@@ -47,3 +47,4 @@ tmp-onrc/
 # Supabase temp files
 supabase/.temp/
 .lovable
+.vite/
