@@ -1,0 +1,537 @@
+import { useState, useEffect, useCallback } from 'react';
+import { cn } from '@/lib/utils';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Plus, LayoutList, LayoutGrid, Download, Trash2, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { CarsList } from '@/components/cars/CarsList';
+import { CarsGridView } from '@/components/cars/CarsGridView';
+import { CarsFilters } from '@/components/cars/CarsFilters';
+import { CarFormDialog } from '@/components/cars/CarFormDialog';
+import { CarDetailPage } from '@/components/cars/CarDetailPage';
+import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
+import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
+import { useCars, CarsFilters as FiltersType, Car } from '@/hooks/useCars';
+import { useCarReservations } from '@/hooks/useCarReservations';
+import { useAuth } from '@/hooks/useAuth';
+import { CarsKpiCards } from '@/components/cars/CarsKpiCards';
+import { Badge } from '@/components/ui/badge';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
+import { ErrorCard } from '@/components/ui/error-card';
+import { ContractType } from '@/hooks/useContracts';
+import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+
+type ViewMode = 'list' | 'grid';
+type PageView = 'list' | 'form' | 'detail';
+
+const CAR_STATUS_OPTIONS = [
+  { value: 'available', label: 'Disponibil' },
+  { value: 'reserved', label: 'Rezervat' },
+  { value: 'sold', label: 'Vândut' },
+  { value: 'in_transit', label: 'Pe drum' },
+  { value: 'in_compliance', label: 'În conformizare' },
+];
+
+const CarsIndex = () => {
+  const navigate = useNavigate();
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    const saved = localStorage.getItem('cars-view-mode');
+    return saved === 'grid' ? 'grid' : 'list';
+  });
+  const handleViewModeChange = (v: string) => {
+    if (v) {
+      setViewMode(v as ViewMode);
+      localStorage.setItem('cars-view-mode', v);
+    }
+  };
+  const [pageView, setPageView] = useState<PageView>('list');
+  const [filters, setFilters] = useState<FiltersType>({});
+  const [carToDelete, setCarToDelete] = useState<Car | null>(null);
+  const [carToEdit, setCarToEdit] = useState<Car | null>(null);
+  const [selectedCar, setSelectedCar] = useState<Car | null>(null);
+
+  // Document creation state
+  const [isDocumentDialogOpen, setIsDocumentDialogOpen] = useState(false);
+  const [documentCarId, setDocumentCarId] = useState<string | undefined>(undefined);
+  const [documentType, setDocumentType] = useState<ContractType | undefined>(undefined);
+  const [documentSalePrice, setDocumentSalePrice] = useState<number | undefined>(undefined);
+
+  // Reserve dialog state
+  const [isReserveDialogOpen, setIsReserveDialogOpen] = useState(false);
+  const [carToReserve, setCarToReserve] = useState<Car | null>(null);
+  const [selectedCarIds, setSelectedCarIds] = useState<Set<string>>(new Set());
+  const [isBatchDeleting, setIsBatchDeleting] = useState(false);
+  const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { cars, isLoading, error, deleteCar, isDeleting, addCar, updateCar, isAdding, isUpdating } = useCars(filters);
+  const { createReservation } = useCarReservations();
+  const { profile } = useAuth();
+
+  // Open car detail from URL param (e.g. from ITP/RCA alert click)
+  useEffect(() => {
+    const carIdParam = searchParams.get('carId');
+    if (carIdParam && cars.length > 0 && pageView !== 'detail') {
+      const found = cars.find(c => c.id === carIdParam);
+      if (found) {
+        setSelectedCar(found);
+        setPageView('detail');
+      }
+      setSearchParams(prev => { prev.delete('carId'); return prev; }, { replace: true });
+    }
+  }, [searchParams, cars]);
+
+  const handleViewDetails = (car: Car) => {
+    navigate(`/cars/${car.id}`);
+  };
+
+  const handleStatusChange = async (carId: string, status: string) => {
+    // If changing to "reserved", open the reserve dialog instead
+    if (status === 'reserved') {
+      const car = cars.find(c => c.id === carId);
+      if (car) {
+        setCarToReserve(car);
+        setIsReserveDialogOpen(true);
+      }
+      return;
+    }
+
+    try {
+      await updateCar({ id: carId, status });
+      toast.success('Status actualizat');
+      if (selectedCar?.id === carId) {
+        setSelectedCar({ ...selectedCar, status });
+      }
+    } catch {
+      toast.error('Eroare la actualizarea statusului');
+    }
+  };
+
+  const handleEdit = (car: Car) => {
+    navigate(`/cars/${car.id}/edit`);
+  };
+
+  const handleCreateDocument = (car: Car, type?: string) => {
+    setDocumentCarId(car.id);
+    setDocumentType(type as ContractType | undefined);
+    setDocumentSalePrice(car.list_price || undefined);
+    setIsDocumentDialogOpen(true);
+  };
+
+  const handleReserve = (car: Car) => {
+    setCarToReserve(car);
+    setIsReserveDialogOpen(true);
+  };
+
+  const handleConfirmReserve = async (carId: string, customerId: string | null) => {
+    await updateCar({
+      id: carId,
+      status: 'reserved',
+      sold_to: customerId,
+    });
+    if (customerId) {
+      await createReservation.mutateAsync({ car_id: carId, customer_id: customerId, reserved_by: profile?.id });
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!carToDelete) return;
+
+    try {
+      await deleteCar(carToDelete.id);
+      toast.success('Mașină ștearsă cu succes!');
+      setCarToDelete(null);
+      // If we deleted the selected car, go back to list
+      if (selectedCar?.id === carToDelete.id) {
+        setPageView('list');
+        setSelectedCar(null);
+      }
+    } catch {
+      toast.error('Eroare la ștergerea mașinii');
+    }
+  };
+
+  const handleAddCar = () => {
+    navigate('/cars/new');
+  };
+
+  const handleBackToList = () => {
+    setPageView('list');
+    setCarToEdit(null);
+    setSelectedCar(null);
+  };
+
+  const handleFormSubmit = async (data: any): Promise<string | null> => {
+    try {
+      const featuresArray = Array.isArray(data.features)
+        ? data.features
+        : (data.features
+            ? data.features.split(',').map((f: string) => f.trim()).filter(Boolean)
+            : null);
+
+      const carData = {
+        ...data,
+        features: featuresArray,
+        horsepower: data.horsepower ?? null,
+        mileage: data.mileage ?? null,
+        seats: data.seats ?? null,
+        price_eur: data.price_eur ?? null,
+        exchange_rate: data.exchange_rate ?? null,
+        price_ron: data.price_ron ?? null,
+        msrp: data.msrp ?? null,
+        invoice_date: data.invoice_date || null,
+        trim: data.trim || null,
+        body_type: data.body_type || null,
+        engine: data.engine || null,
+        transmission: data.transmission || null,
+        drivetrain: data.drivetrain || null,
+        fuel_type: data.fuel_type || null,
+        fuel_economy: data.fuel_economy || null,
+        color_exterior: data.color_exterior || null,
+        color_interior: data.color_interior || null,
+        country_of_origin: data.country_of_origin || null,
+        supplier: data.supplier || null,
+        invoice_number: data.invoice_number || null,
+        location_spot: data.location_spot || null,
+        itp_expiry_date: data.itp_expiry_date || null,
+        rca_expiry_date: data.rca_expiry_date || null,
+        notes: data.notes || null,
+      };
+
+      delete carData.total_cost;
+
+      if (carToEdit) {
+        await updateCar({ id: carToEdit.id, ...carData });
+        toast.success('Mașină actualizată cu succes!');
+        setPageView('list');
+        setCarToEdit(null);
+        return carToEdit.id;
+      } else {
+        const newCar = await addCar(carData);
+        toast.success('Mașină adăugată cu succes!');
+        setPageView('list');
+        setCarToEdit(null);
+        return newCar.id;
+      }
+    } catch (error: any) {
+      let errorMessage = carToEdit
+        ? 'Nu s-a putut actualiza mașina.'
+        : 'Nu s-a putut adăuga mașina.';
+
+      if (error?.code === '23505' || error?.message?.includes('duplicate key')) {
+        if (error?.message?.includes('idx_cars_unique_vin') || error?.message?.includes('vin')) {
+          errorMessage = 'Acest VIN există deja în inventar. Te rugăm să verifici.';
+        } else if (error?.message?.includes('idx_cars_unique_stock') || error?.message?.includes('stock_number')) {
+          errorMessage = 'Acest număr de stoc există deja. Te rugăm să folosești un alt număr.';
+        } else {
+          errorMessage = 'Această mașină există deja în inventar.';
+        }
+      }
+
+      toast.error(errorMessage);
+      return null;
+    }
+  };
+
+  // === Export CSV ===
+  const handleExport = useCallback(() => {
+    const dataToExport = selectedCarIds.size > 0
+      ? cars.filter(c => selectedCarIds.has(c.id))
+      : cars;
+
+    if (dataToExport.length === 0) {
+      toast.error('Nu sunt mașini de exportat');
+      return;
+    }
+
+    const statusLabel = (s: string | null) =>
+      CAR_STATUS_OPTIONS.find(st => st.value === s)?.label || s || '';
+
+    const headers = [
+      'Stoc #', 'Marcă', 'Model', 'An', 'VIN', 'Condiție', 'Status',
+      'Preț EUR', 'Preț RON', 'MSRP', 'KM',
+      'Combustibil', 'Transmisie', 'Tracțiune', 'Motor', 'CP',
+      'Culoare Ext.', 'Culoare Int.', 'Caroserie', 'Locuri',
+      'ITP Expirare', 'RCA Expirare',
+      'Furnizor', 'Nr. Factură', 'Data Factură',
+      'Locație', 'Țara Origine',
+      'Adăugat la',
+    ];
+
+    const escCsv = (v: string | null | undefined | boolean | number) => {
+      if (v == null) return '';
+      const s = String(v);
+      if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+        return `"${s.replace(/"/g, '""')}"`;
+      }
+      return s;
+    };
+
+    const rows = dataToExport.map(c => [
+      c.stock_number, c.make, c.model, c.year, c.vin, c.condition, statusLabel(c.status),
+      c.price_eur, c.price_ron, c.msrp, c.mileage,
+      c.fuel_type, c.transmission, c.drivetrain, c.engine, c.horsepower,
+      c.color_exterior, c.color_interior, c.body_type, c.seats,
+      c.itp_expiry_date, c.rca_expiry_date,
+      c.supplier, c.invoice_number, c.invoice_date,
+      c.location_spot, c.country_of_origin,
+      c.created_at,
+    ].map(escCsv).join(','));
+
+    const bom = '\uFEFF';
+    const csv = bom + headers.map(escCsv).join(',') + '\n' + rows.join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `inventar_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    toast.success(`${dataToExport.length} mașini exportate`);
+  }, [cars, selectedCarIds]);
+
+  // === Batch Delete ===
+  const handleBatchDelete = async () => {
+    const ids = Array.from(selectedCarIds);
+    setIsBatchDeleting(true);
+    let deleted = 0;
+    for (const id of ids) {
+      try { await deleteCar(id); deleted++; } catch { /* continue */ }
+    }
+    setIsBatchDeleting(false);
+    setShowBatchDeleteConfirm(false);
+    setSelectedCarIds(new Set());
+    toast.success(`${deleted} mașini șterse`);
+  };
+
+  // === Batch Status Change ===
+  const handleBatchStatusChange = async (status: string) => {
+    const ids = Array.from(selectedCarIds);
+    let updated = 0;
+    for (const id of ids) {
+      try { await updateCar({ id, status }); updated++; } catch { /* continue */ }
+    }
+    toast.success(`${updated} mașini actualizate la „${CAR_STATUS_OPTIONS.find(s => s.value === status)?.label || status}"`);
+  };
+
+  if (error) return <ErrorCard message="Nu s-au putut încărca mașinile." onRetry={() => window.location.reload()} />;
+
+  // Full-page form view
+  if (pageView === 'form') {
+    return (
+      <div className="space-y-4 md:space-y-6">
+        <CarFormDialog
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) handleBackToList();
+          }}
+          car={carToEdit}
+          onSubmit={handleFormSubmit}
+          isSubmitting={isAdding || isUpdating}
+          mode="page"
+        />
+      </div>
+    );
+  }
+
+  // Full-page detail view
+  if (pageView === 'detail' && selectedCar) {
+    // Find the latest version of selectedCar from the cars list
+    const latestCar = cars.find(c => c.id === selectedCar.id) || selectedCar;
+    return (
+      <>
+        <CarDetailPage
+          car={latestCar}
+          onBack={handleBackToList}
+          onEdit={handleEdit}
+          onDelete={(car) => setCarToDelete(car)}
+          onStatusChange={handleStatusChange}
+          onReserve={handleReserve}
+          onCreateDocument={handleCreateDocument}
+          isUpdating={isUpdating}
+        />
+        <CarReserveDialog
+          open={isReserveDialogOpen}
+          onOpenChange={(open) => {
+            setIsReserveDialogOpen(open);
+            if (!open) setCarToReserve(null);
+          }}
+          car={carToReserve}
+          onReserve={handleConfirmReserve}
+          isLoading={isUpdating}
+        />
+      </>
+    );
+  }
+
+  // List view (default)
+  return (
+    <div className="space-y-4 md:space-y-6">
+        {/* Header */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold">Inventar</h1>
+            <p className="text-sm text-muted-foreground">
+              Gestionează inventarul de mașini al dealership-ului.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <ToggleGroup
+              type="single"
+              value={viewMode}
+              onValueChange={handleViewModeChange}
+              className="border rounded-md"
+            >
+              <ToggleGroupItem value="list" aria-label="Vizualizare listă" className="h-9 w-9 p-0 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                <LayoutList className="h-4 w-4" />
+              </ToggleGroupItem>
+              <ToggleGroupItem value="grid" aria-label="Vizualizare grilă" className="h-9 w-9 p-0 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                <LayoutGrid className="h-4 w-4" />
+              </ToggleGroupItem>
+            </ToggleGroup>
+            <Button className="w-full sm:w-auto" onClick={handleAddCar}>
+              <Plus className="h-4 w-4 mr-2" />
+              Adaugă mașină
+            </Button>
+          </div>
+        </div>
+
+        {/* KPI Cards */}
+        <CarsKpiCards cars={cars} />
+
+        {/* Filters */}
+        <CarsFilters
+          filters={filters}
+          onFiltersChange={setFilters}
+          onExport={handleExport}
+          selectedCount={selectedCarIds.size}
+          onBatchExport={handleExport}
+          onBatchStatusChange={handleBatchStatusChange}
+          onBatchDelete={() => setShowBatchDeleteConfirm(true)}
+          onClearSelection={() => setSelectedCarIds(new Set())}
+        />
+
+        {/* Cars List / Grid */}
+        {viewMode === 'list' ? (
+          <CarsList
+            cars={cars}
+            isLoading={isLoading}
+            onViewDetails={handleViewDetails}
+            onEdit={handleEdit}
+            onDelete={setCarToDelete}
+            onStatusChange={(car, status) => handleStatusChange(car.id, status)}
+            onCreateDocument={handleCreateDocument}
+            onReserve={handleReserve}
+            onAdd={handleAddCar}
+            selectedIds={selectedCarIds}
+            onSelectionChange={setSelectedCarIds}
+          />
+        ) : (
+          <CarsGridView
+            cars={cars}
+            isLoading={isLoading}
+            onViewDetails={handleViewDetails}
+            onEdit={handleEdit}
+            onDelete={setCarToDelete}
+            onStatusChange={(car, status) => handleStatusChange(car.id, status)}
+            onCreateDocument={handleCreateDocument}
+            onReserve={handleReserve}
+            onAdd={handleAddCar}
+          />
+        )}
+
+        {/* Delete Confirmation Dialog */}
+        <AlertDialog open={!!carToDelete} onOpenChange={() => setCarToDelete(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
+              <AlertDialogDescription>
+                Ești sigur că vrei să ștergi mașina{' '}
+                <strong>
+                  {carToDelete?.make} {carToDelete?.model} ({carToDelete?.year})
+                </strong>
+                ? Această acțiune este ireversibilă.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isDeleting}>Anulează</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={(e) => { e.preventDefault(); handleDelete(); }}
+                disabled={isDeleting}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                {isDeleting ? 'Se șterge...' : 'Șterge'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Document Creation Dialog */}
+        <ContractFormDialog
+          open={isDocumentDialogOpen}
+          onOpenChange={(open) => {
+            setIsDocumentDialogOpen(open);
+            if (!open) {
+              setDocumentCarId(undefined);
+              setDocumentType(undefined);
+              setDocumentSalePrice(undefined);
+            }
+          }}
+          defaultCarId={documentCarId}
+          defaultDocumentType={documentType}
+          defaultSalePrice={documentSalePrice}
+        />
+
+        {/* Reserve Car Dialog */}
+        <CarReserveDialog
+          open={isReserveDialogOpen}
+          onOpenChange={(open) => {
+            setIsReserveDialogOpen(open);
+            if (!open) {
+              setCarToReserve(null);
+            }
+          }}
+          car={carToReserve}
+          onReserve={handleConfirmReserve}
+          isLoading={isUpdating}
+        />
+
+        {/* Batch Delete Confirmation */}
+        <AlertDialog open={showBatchDeleteConfirm} onOpenChange={setShowBatchDeleteConfirm}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirmare ștergere în masă</AlertDialogTitle>
+              <AlertDialogDescription>
+                Sigur doriți să ștergeți <strong>{selectedCarIds.size} mașini</strong>? Această acțiune nu poate fi anulată.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Anulează</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={(e) => { e.preventDefault(); handleBatchDelete(); }}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                disabled={isBatchDeleting}
+              >
+                {isBatchDeleting ? 'Se șterg...' : `Șterge ${selectedCarIds.size} mașini`}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+    </div>
+  );
+};
+
+export default CarsIndex;

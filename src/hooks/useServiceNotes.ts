@@ -1,0 +1,155 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from './useAuth';
+import { toast } from '@/hooks/use-toast';
+
+export interface ServiceNote {
+  id: string;
+  service_order_id: string;
+  content: string;
+  created_by: string;
+  dealership_id: string;
+  created_at: string | null;
+  updated_at: string | null;
+  author: {
+    id: string;
+    full_name: string;
+    avatar_url: string | null;
+  } | null;
+}
+
+export function useServiceNotes(serviceOrderId: string | null) {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  const { data: notes = [], isLoading } = useQuery({
+    queryKey: ['service-notes', serviceOrderId],
+    queryFn: async () => {
+      if (!serviceOrderId) return [];
+      const { data, error } = await supabase
+        .from('service_notes')
+        .select('*, author:profiles!service_notes_created_by_profiles_fkey(id, full_name, avatar_url)')
+        .eq('service_order_id', serviceOrderId)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data as ServiceNote[];
+    },
+    enabled: !!serviceOrderId,
+  });
+
+  const addNote = useMutation({
+    mutationFn: async (content: string) => {
+      if (!profile?.dealership_id || !profile?.id || !serviceOrderId) throw new Error('Date invalide');
+      const { data, error } = await supabase
+        .from('service_notes')
+        .insert({
+          service_order_id: serviceOrderId,
+          dealership_id: profile.dealership_id,
+          created_by: profile.id,
+          content,
+        })
+        .select('*, author:profiles!service_notes_created_by_profiles_fkey(id, full_name, avatar_url)')
+        .single();
+      if (error) throw error;
+      return data as ServiceNote;
+    },
+    onMutate: async (content) => {
+      await queryClient.cancelQueries({ queryKey: ['service-notes', serviceOrderId] });
+      const previous = queryClient.getQueryData<ServiceNote[]>(['service-notes', serviceOrderId]);
+      queryClient.setQueryData<ServiceNote[]>(['service-notes', serviceOrderId], (old = []) => [
+        {
+          id: 'optimistic-' + Date.now(),
+          service_order_id: serviceOrderId!,
+          content,
+          created_by: profile?.id || '',
+          dealership_id: profile?.dealership_id || '',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          author: { id: profile?.id || '', full_name: profile?.full_name || 'Eu', avatar_url: null },
+        },
+        ...old,
+      ]);
+      return { previous };
+    },
+    onError: (_err, _content, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['service-notes', serviceOrderId], context.previous);
+      }
+      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut adăuga nota.' });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['service-notes', serviceOrderId] });
+    },
+    onSuccess: () => {
+      toast({ title: 'Notă adăugată' });
+    },
+  });
+
+  const updateNote = useMutation({
+    mutationFn: async ({ noteId, content }: { noteId: string; content: string }) => {
+      const { data, error } = await supabase
+        .from('service_notes')
+        .update({ content })
+        .eq('id', noteId)
+        .select('id')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error('Notița nu a fost găsită');
+    },
+    onMutate: async ({ noteId, content }) => {
+      await queryClient.cancelQueries({ queryKey: ['service-notes', serviceOrderId] });
+      const previous = queryClient.getQueryData<ServiceNote[]>(['service-notes', serviceOrderId]);
+      queryClient.setQueryData<ServiceNote[]>(['service-notes', serviceOrderId], (old = []) =>
+        old.map((n) => n.id === noteId ? { ...n, content, updated_at: new Date().toISOString() } : n)
+      );
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['service-notes', serviceOrderId], context.previous);
+      }
+      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut actualiza nota.' });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['service-notes', serviceOrderId] });
+    },
+    onSuccess: () => {
+      toast({ title: 'Notă actualizată' });
+    },
+  });
+
+  const deleteNote = useMutation({
+    mutationFn: async (noteId: string) => {
+      const { data, error } = await supabase
+        .from('service_notes')
+        .delete()
+        .eq('id', noteId)
+        .select('id')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error('Notița nu a fost găsită');
+    },
+    onMutate: async (noteId) => {
+      await queryClient.cancelQueries({ queryKey: ['service-notes', serviceOrderId] });
+      const previous = queryClient.getQueryData<ServiceNote[]>(['service-notes', serviceOrderId]);
+      queryClient.setQueryData<ServiceNote[]>(['service-notes', serviceOrderId], (old = []) =>
+        old.filter((n) => n.id !== noteId)
+      );
+      return { previous };
+    },
+    onError: (_err, _noteId, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['service-notes', serviceOrderId], context.previous);
+      }
+      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut șterge nota.' });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['service-notes', serviceOrderId] });
+    },
+    onSuccess: () => {
+      toast({ title: 'Notă ștearsă' });
+    },
+  });
+
+  return { notes, isLoading, addNote, updateNote, deleteNote };
+}

@@ -1,0 +1,319 @@
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { logActivity } from '@/lib/activityLogger';
+import { Database } from '@/integrations/supabase/types';
+import { toast } from 'sonner';
+
+const CAR_STATUS_LABELS: Record<string, string> = {
+  available: 'Disponibil',
+  reserved: 'Rezervat',
+  sold: 'Vândut',
+  in_transit: 'Pe drum',
+  in_compliance: 'În conformizare',
+};
+
+export type CarRow = Database['public']['Tables']['cars']['Row'];
+export type Car = CarRow & {
+  reserved_customer?: { id: string; first_name: string | null; last_name: string | null; company_name: string | null; customer_type: string } | null;
+};
+export type CarInsert = Database['public']['Tables']['cars']['Insert'];
+export type CarUpdate = Database['public']['Tables']['cars']['Update'];
+
+export interface CarsFilters {
+  search?: string;
+  status?: string[];
+  condition?: string;
+  make?: string[];
+  yearFrom?: number;
+  yearTo?: number;
+  priceMin?: number;
+  priceMax?: number;
+  ageRange?: string[];
+}
+
+const AGE_RANGE_DAYS: Record<string, { min: number; max: number }> = {
+  '0-30': { min: 0, max: 30 },
+  '31-60': { min: 31, max: 60 },
+  '61-90': { min: 61, max: 90 },
+  '91-120': { min: 91, max: 120 },
+  '120+': { min: 121, max: Infinity },
+};
+
+export const useCars = (filters: CarsFilters = {}) => {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const dealershipId = profile?.dealership_id;
+
+  const carsQuery = useQuery({
+    placeholderData: keepPreviousData,
+    queryKey: ['cars', dealershipId, filters],
+    queryFn: async () => {
+      if (!dealershipId) return [];
+
+      let query = supabase
+        .from('cars')
+        .select('*, reserved_customer:customers!cars_sold_to_fkey(id, first_name, last_name, company_name, customer_type)')
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
+        .order('updated_at', { ascending: false, nullsFirst: false });
+
+      // Apply status filter
+      if (filters.status && filters.status.length > 0) {
+        query = query.in('status', filters.status);
+      }
+
+      // Apply condition filter
+      if (filters.condition) {
+        query = query.eq('vehicle_condition', filters.condition);
+      }
+
+      // Apply make filter
+      if (filters.make && filters.make.length > 0) {
+        query = query.in('make', filters.make);
+      }
+
+      // Apply year filters
+      if (filters.yearFrom) {
+        query = query.gte('year', filters.yearFrom);
+      }
+      if (filters.yearTo) {
+        query = query.lte('year', filters.yearTo);
+      }
+
+      // Apply price filters (list_price = preț vânzare)
+      if (filters.priceMin) {
+        query = query.gte('list_price', filters.priceMin);
+      }
+      if (filters.priceMax) {
+        query = query.lte('list_price', filters.priceMax);
+      }
+
+      // Search filtering is done client-side to support diacritic-insensitive matching
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+      
+      let result = data as Car[];
+
+      // Apply age range filter client-side (since it's calculated)
+      if (filters.ageRange && filters.ageRange.length > 0) {
+        const ranges = filters.ageRange.map((r) => AGE_RANGE_DAYS[r]).filter(Boolean);
+        result = result.filter((car) => {
+          if (!car.created_at) return false;
+          const days = Math.floor(
+            (Date.now() - new Date(car.created_at).getTime()) / (1000 * 60 * 60 * 24)
+          );
+          return ranges.some((range) => days >= range.min && days <= range.max);
+        });
+      }
+
+      // Apply search filter client-side (diacritic-insensitive)
+      if (filters.search && filters.search.trim()) {
+        const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const term = normalize(filters.search.trim());
+        result = result.filter((car) => {
+          const fields = [car.make, car.model, car.vin, car.stock_number, car.trim].filter(Boolean) as string[];
+          return fields.some((f) => normalize(f).includes(term));
+        });
+      }
+
+      // Sortare: mașinile vândute apar ultimele
+      result = result.sort((a, b) => {
+        const aIsSold = a.status === 'sold';
+        const bIsSold = b.status === 'sold';
+        
+        if (aIsSold && !bIsSold) return 1;
+        if (!aIsSold && bIsSold) return -1;
+        
+        return 0;
+      });
+
+      return result;
+    },
+    enabled: !!dealershipId,
+  });
+
+  const addCarMutation = useMutation({
+    mutationFn: async (car: Omit<CarInsert, 'dealership_id' | 'added_by'>) => {
+      if (!dealershipId || !profile?.id) {
+        throw new Error('Utilizator neautentificat');
+      }
+
+      // Strip total_cost — it's a GENERATED column in PostgreSQL
+      const { total_cost: _tc, ...carData } = car as Record<string, unknown>;
+      const insertData = {
+        ...carData,
+        dealership_id: dealershipId,
+        added_by: profile.id,
+      };
+
+      const { data, error } = await supabase
+        .from('cars')
+        .insert(insertData as any)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Supabase error:', error);
+        throw { code: error.code, message: error.message, details: error.details, hint: error.hint };
+      }
+      return data;
+    },
+    onSuccess: async (data) => {
+      queryClient.invalidateQueries({ queryKey: ['cars', dealershipId] });
+      if (dealershipId && profile?.id && data) {
+        await logActivity({
+          dealershipId,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: 'car_created',
+          entityType: 'cars',
+          entityId: data.id,
+          carId: data.id,
+          description: `Mașină adăugată: ${data.make} ${data.model}`,
+        });
+      }
+    },
+    onError: (error: Error) => {
+      toast.error('Eroare: ' + error.message);
+    },
+  });
+
+  const updateCarMutation = useMutation({
+    mutationFn: async ({ id, ...updates }: CarUpdate & { id: string }) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+
+      // Fetch previous status for reservation change detection
+      const { data: prevCar } = await supabase
+        .from('cars')
+        .select('status, make, model, sold_to')
+        .eq('id', id)
+        .single();
+
+      // Strip total_cost — it's a GENERATED column in PostgreSQL
+      const { total_cost: _tc, ...safeUpdates } = updates as Record<string, unknown>;
+
+      const { data, error } = await supabase
+        .from('cars')
+        .update(safeUpdates)
+        .eq('id', id)
+        .eq('dealership_id', dealershipId)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return { car: data, prevStatus: prevCar?.status, prevSoldTo: prevCar?.sold_to };
+    },
+    onSuccess: async (result) => {
+      queryClient.invalidateQueries({ queryKey: ['cars', dealershipId] });
+      if (!result?.car || !dealershipId || !profile?.id) return;
+      const { car, prevStatus } = result;
+      const customerId = car.sold_to || result.prevSoldTo;
+
+      // Log status changes (including reservations)
+      if (prevStatus && car.status !== prevStatus) {
+        if (car.status === 'reserved' && customerId) {
+          await logActivity({
+            dealershipId,
+            userId: profile.id,
+            userName: profile.full_name || 'Utilizator',
+            actionType: 'car_reserved',
+            entityType: 'cars',
+            entityId: car.id,
+            carId: car.id,
+            customerId,
+            description: `Mașină rezervată: ${car.make} ${car.model}`,
+          });
+          queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
+        } else if (car.status === 'available' && prevStatus === 'reserved' && customerId) {
+          await logActivity({
+            dealershipId,
+            userId: profile.id,
+            userName: profile.full_name || 'Utilizator',
+            actionType: 'car_reservation_cancelled',
+            entityType: 'cars',
+            entityId: car.id,
+            carId: car.id,
+            customerId,
+            description: `Rezervare anulată: ${car.make} ${car.model}`,
+          });
+          queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
+        } else {
+          await logActivity({
+            dealershipId,
+            userId: profile.id,
+            userName: profile.full_name || 'Utilizator',
+            actionType: 'car_status_changed',
+            entityType: 'cars',
+            entityId: car.id,
+            carId: car.id,
+            customerId: customerId || undefined,
+            description: `Status: ${CAR_STATUS_LABELS[prevStatus] || prevStatus} → ${CAR_STATUS_LABELS[car.status] || car.status}`,
+            metadata: { old_status: prevStatus, new_status: car.status },
+          });
+          if (customerId) {
+            queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
+          }
+        }
+      } else {
+        // Log general car update (no status change)
+        await logActivity({
+          dealershipId,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: 'car_updated',
+          entityType: 'cars',
+          entityId: car.id,
+          carId: car.id,
+          customerId: customerId || undefined,
+          description: `Mașină actualizată: ${car.make} ${car.model}`,
+        });
+        if (customerId) {
+          queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
+        }
+      }
+    },
+    onError: (error: Error) => {
+      toast.error('Eroare: ' + error.message);
+    },
+  });
+
+  const deleteCarMutation = useMutation({
+    mutationFn: async (carId: string) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+
+      const { error } = await supabase
+        .from('cars')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', carId)
+        .eq('dealership_id', dealershipId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cars', dealershipId] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline'] });
+      queryClient.invalidateQueries({ queryKey: ['contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
+    },
+    onError: (error: Error) => {
+      toast.error('Eroare: ' + error.message);
+    },
+  });
+
+  return {
+    cars: carsQuery.data || [],
+    isLoading: carsQuery.isLoading,
+    error: carsQuery.error,
+    refetch: carsQuery.refetch,
+    addCar: addCarMutation.mutateAsync,
+    updateCar: updateCarMutation.mutateAsync,
+    deleteCar: deleteCarMutation.mutateAsync,
+    isAdding: addCarMutation.isPending,
+    isUpdating: updateCarMutation.isPending,
+    isDeleting: deleteCarMutation.isPending,
+  };
+};

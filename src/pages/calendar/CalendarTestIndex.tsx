@@ -1,0 +1,222 @@
+import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  format,
+  addMonths,
+  subMonths,
+  addWeeks,
+  subWeeks,
+  addDays,
+  subDays,
+  startOfMonth,
+  endOfMonth,
+  startOfWeek,
+  endOfWeek,
+  parseISO,
+  isValid,
+} from 'date-fns';
+import { useAuth } from '@/hooks/useAuth';
+import { useCalendarEvents } from '@/hooks/useCalendarEvents';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { CalendarHeader, CalendarViewType, EventTypeFilter } from '@/components/calendar/CalendarHeader';
+import { FullCalendarView } from '@/components/calendar/FullCalendarView';
+import { CalendarSidebar } from '@/components/calendar/CalendarSidebar';
+
+
+const ALL_FILTERS: EventTypeFilter[] = ['test_drive', 'service', 'sale', 'task'];
+
+const LS_KEY_VIEW = 'calendar-view';
+const LS_KEY_FILTERS = 'calendar-filters';
+const LS_KEY_ONLY_MINE = 'calendar-only-mine';
+
+function loadFilters(): EventTypeFilter[] {
+  try {
+    const raw = localStorage.getItem(LS_KEY_FILTERS);
+    if (!raw) return [...ALL_FILTERS];
+    const parsed = JSON.parse(raw) as string[];
+    const valid = parsed.filter((f) => ALL_FILTERS.includes(f as EventTypeFilter)) as EventTypeFilter[];
+    return valid.length > 0 ? valid : [...ALL_FILTERS];
+  } catch {
+    return [...ALL_FILTERS];
+  }
+}
+
+function loadShowOnlyMine(): boolean {
+  try {
+    return localStorage.getItem(LS_KEY_ONLY_MINE) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function loadView(urlView: string | null): CalendarViewType {
+  // URL takes priority, then localStorage, then default
+  if (VALID_VIEWS.includes(urlView as CalendarViewType)) return urlView as CalendarViewType;
+  try {
+    const stored = localStorage.getItem(LS_KEY_VIEW);
+    if (VALID_VIEWS.includes(stored as CalendarViewType)) return stored as CalendarViewType;
+  } catch {}
+  return 'month';
+}
+
+function getDateRange(view: CalendarViewType, date: Date): { startDate: string; endDate: string } {
+  let start: Date;
+  let end: Date;
+
+  switch (view) {
+    case 'month': {
+      const monthStart = startOfMonth(date);
+      const monthEnd = endOfMonth(date);
+      start = startOfWeek(monthStart, { weekStartsOn: 1 });
+      end = endOfWeek(monthEnd, { weekStartsOn: 1 });
+      break;
+    }
+    case 'week': {
+      start = startOfWeek(date, { weekStartsOn: 1 });
+      end = endOfWeek(date, { weekStartsOn: 1 });
+      break;
+    }
+    case 'day': {
+      start = date;
+      end = date;
+      break;
+    }
+  }
+
+  return {
+    startDate: format(start, 'yyyy-MM-dd'),
+    endDate: format(end, 'yyyy-MM-dd') + 'T23:59:59',
+  };
+}
+
+function parseUrlDate(dateStr: string | null): Date {
+  if (!dateStr) return new Date();
+  const parsed = parseISO(dateStr);
+  return isValid(parsed) ? parsed : new Date();
+}
+
+const VALID_VIEWS: CalendarViewType[] = ['month', 'week', 'day'];
+
+const CalendarTestIndex = () => {
+  const { dealershipId, profile } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isMobile = useIsMobile();
+
+  const [view, setViewRaw] = useState<CalendarViewType>(() => loadView(searchParams.get('view')));
+  const [currentDate, setCurrentDate] = useState<Date>(() => parseUrlDate(searchParams.get('date')));
+  const [activeFilters, setActiveFilters] = useState<EventTypeFilter[]>(loadFilters);
+  const [showOnlyMine, setShowOnlyMine] = useState(loadShowOnlyMine);
+
+  // On mobile, force week view to day view (week not available on mobile)
+  useEffect(() => {
+    if (isMobile && view === 'week') {
+      setViewRaw('day');
+    }
+  }, [isMobile, view]);
+
+  // Sync state → URL + localStorage
+  useEffect(() => {
+    setSearchParams(
+      { view, date: format(currentDate, 'yyyy-MM-dd') },
+      { replace: true }
+    );
+    localStorage.setItem(LS_KEY_VIEW, view);
+  }, [view, currentDate, setSearchParams]);
+
+  // Persist filters to localStorage
+  useEffect(() => {
+    localStorage.setItem(LS_KEY_FILTERS, JSON.stringify(activeFilters));
+  }, [activeFilters]);
+
+  // Persist showOnlyMine to localStorage
+  useEffect(() => {
+    localStorage.setItem(LS_KEY_ONLY_MINE, String(showOnlyMine));
+  }, [showOnlyMine]);
+
+  // Switching view preserves current date (no reset to today)
+  const setView = useCallback((newView: CalendarViewType) => {
+    setViewRaw(newView);
+  }, []);
+
+  const { startDate, endDate } = useMemo(
+    () => getDateRange(view, currentDate),
+    [view, currentDate]
+  );
+
+  const { events, isLoading } = useCalendarEvents(dealershipId, startDate, endDate, showOnlyMine ? profile?.id : null);
+
+  const filteredEvents = useMemo(
+    () => events.filter((e) => activeFilters.includes(e.type)),
+    [events, activeFilters]
+  );
+
+  const handleNavigate = useCallback(
+    (direction: 'prev' | 'next' | 'today') => {
+      if (direction === 'today') {
+        setCurrentDate(new Date());
+        return;
+      }
+
+      setCurrentDate((prev) => {
+        switch (view) {
+          case 'month':
+            return direction === 'next' ? addMonths(prev, 1) : subMonths(prev, 1);
+          case 'week':
+            return direction === 'next' ? addWeeks(prev, 1) : subWeeks(prev, 1);
+          case 'day':
+            return direction === 'next' ? addDays(prev, 1) : subDays(prev, 1);
+        }
+      });
+    },
+    [view]
+  );
+
+  const handleToggleFilter = useCallback((filter: EventTypeFilter) => {
+    setActiveFilters((prev) => {
+      if (prev.includes(filter)) {
+        if (prev.length === 1) return prev;
+        return prev.filter((f) => f !== filter);
+      }
+      return [...prev, filter];
+    });
+  }, []);
+
+  return (
+    <div className="space-y-4 md:space-y-6">
+      <div>
+        <h1 className="text-xl sm:text-2xl font-bold">Calendar</h1>
+        <p className="text-sm text-muted-foreground">
+          {isLoading ? 'Se încarcă...' : `${filteredEvents.length} evenimente`}
+        </p>
+      </div>
+
+      <CalendarHeader
+        view={view}
+        onViewChange={setView}
+        currentDate={currentDate}
+        onNavigate={handleNavigate}
+        activeFilters={activeFilters}
+        onToggleFilter={handleToggleFilter}
+        showOnlyMine={showOnlyMine}
+        onToggleShowOnlyMine={() => setShowOnlyMine((prev) => !prev)}
+        isMobile={isMobile}
+      />
+
+      <div className="flex gap-4">
+        <div className="flex-1 min-w-0">
+          <FullCalendarView
+            events={filteredEvents}
+            currentDate={currentDate}
+            view={view}
+            onDateChange={setCurrentDate}
+            onViewChange={setViewRaw}
+            isMobile={isMobile}
+          />
+        </div>
+        <CalendarSidebar events={filteredEvents} isMobile={isMobile} />
+      </div>
+    </div>
+  );
+};
+
+export default CalendarTestIndex;

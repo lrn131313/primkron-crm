@@ -1,0 +1,416 @@
+import { useState, useEffect, useRef } from 'react';
+import { Mail, Phone, Users, Plus, Eye, Pencil, Trash2 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { cn } from '@/lib/utils';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { CustomerTypeBadge } from './CustomerTypeBadge';
+import { CustomerStatusBadge } from './LeadStatusBadge';
+import { CustomerActionsDropdown } from './CustomerActionsDropdown';
+import { Customer } from '@/hooks/useCustomers';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+
+
+const CUSTOMER_STATUS_OPTIONS = [
+  { value: 'nou', label: 'Nou' },
+  { value: 'activ', label: 'Activ' },
+  { value: 'client', label: 'Client' },
+  { value: 'inactiv', label: 'Inactiv' },
+  { value: 'de_recontactat', label: 'De recontactat' },
+  { value: 'refuzat', label: 'Refuzat' },
+];
+
+const customerStatusTriggerClass = (status: string | null) => {
+  switch (status) {
+    case 'nou': return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700';
+    case 'activ': return 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
+    case 'client': return 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
+    case 'inactiv': return 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700';
+    case 'de_recontactat': return 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800';
+    case 'refuzat': return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
+    default: return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700';
+  }
+};
+
+interface CustomersListProps {
+  customers: Customer[];
+  isLoading: boolean;
+  onView: (customer: Customer) => void;
+  onEdit: (customer: Customer) => void;
+  onDelete: (customer: Customer) => void;
+  onCreateDocument?: (customer: Customer) => void;
+  onReserveCar?: (customer: Customer) => void;
+  onCancelReservation?: (customer: Customer) => void;
+  reservedCarsByCustomer?: Map<string, { id: string; make: string; model: string; year: number }>;
+  onCreateTask?: (customer: Customer) => void;
+  onStatusChange?: (customer: Customer, status: string) => void;
+  onAdd?: () => void;
+  selectedIds: Set<string>;
+  onSelectionChange: (ids: Set<string>) => void;
+}
+
+const ITEMS_PER_PAGE = 20;
+
+export const CustomersList = ({
+  customers,
+  isLoading,
+  onView,
+  onEdit,
+  onDelete,
+  onCreateDocument,
+  onReserveCar,
+  onCancelReservation,
+  reservedCarsByCustomer,
+  onCreateTask,
+  onStatusChange,
+  onAdd,
+  selectedIds,
+  onSelectionChange,
+}: CustomersListProps) => {
+  const [currentPage, setCurrentPage] = useState(1);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const goToPage = (page: number) => {
+    setCurrentPage(page);
+    listRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Reset to last valid page when data changes (not page 1)
+  const totalPages = Math.max(1, Math.ceil(customers.length / ITEMS_PER_PAGE));
+  const validPage = Math.min(currentPage, totalPages);
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [customers.length, totalPages, currentPage]);
+  const startIndex = (validPage - 1) * ITEMS_PER_PAGE;
+  const paginatedCustomers = customers.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
+  const toggleSelect = (id: string) => {
+    const next = new Set(selectedIds);
+    next.has(id) ? next.delete(id) : next.add(id);
+    onSelectionChange(next);
+  };
+  const allSelected = customers.length > 0 && selectedIds.size === customers.length;
+  const someSelected = selectedIds.size > 0 && !allSelected;
+
+  const toggleAll = () => {
+    if (allSelected) {
+      onSelectionChange(new Set());
+    } else {
+      onSelectionChange(new Set(customers.map(c => c.id)));
+    }
+  };
+
+  const getDisplayName = (customer: Customer) => {
+    if (customer.customer_type === 'business') {
+      return customer.company_name || '—';
+    }
+    return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || '—';
+  };
+
+  const getLocation = (customer: Customer) => {
+    return customer.county || '—';
+  };
+
+
+  if (!isLoading && customers.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <div className="rounded-full bg-muted p-4">
+          <Users className="h-12 w-12 text-muted-foreground" />
+        </div>
+        <h3 className="mt-4 text-lg font-semibold">Nu există clienți</h3>
+        <p className="mt-1 text-sm text-muted-foreground">Adaugă primul client pentru a începe.</p>
+        {onAdd && (
+          <Button className="mt-4" onClick={onAdd}>
+            <Plus className="mr-2 h-4 w-4" />
+            Adaugă client
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4 flex-1 min-h-0" ref={listRef}>
+      {/* Mobile & Tablet: Card view */}
+      <div className="grid gap-3 lg:hidden">
+        {paginatedCustomers.map((customer) => (
+          <Card
+            key={customer.id}
+            className={cn("p-4", selectedIds.has(customer.id) && "ring-2 ring-primary")}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <Checkbox
+                checked={selectedIds.has(customer.id)}
+                onCheckedChange={() => toggleSelect(customer.id)}
+                onClick={(e) => e.stopPropagation()}
+                className="mt-1 shrink-0"
+              />
+              <div className="flex-1 min-w-0 space-y-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-medium truncate cursor-pointer hover:underline" onClick={(e) => { e.stopPropagation(); onView(customer); }}>{getDisplayName(customer)}</span>
+                  <CustomerTypeBadge type={customer.customer_type} />
+                </div>
+                <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+                  {customer.email && (
+                    <span className="flex items-center gap-1 truncate">
+                      <Mail className="h-3 w-3 shrink-0" />
+                      {customer.email}
+                    </span>
+                  )}
+                  {customer.phone && (
+                    <span className="flex items-center gap-1">
+                      <Phone className="h-3 w-3 shrink-0" />
+                      {customer.phone}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {onStatusChange ? (
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <Select value={customer.lead_status || 'nou'} onValueChange={(val) => onStatusChange(customer, val)}>
+                        <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium", customerStatusTriggerClass(customer.lead_status))}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CUSTOMER_STATUS_OPTIONS.map((o) => (
+                            <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : (
+                    <CustomerStatusBadge status={customer.lead_status} />
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={(e) => { e.stopPropagation(); onEdit(customer); }}
+                  title="Editează"
+                  aria-label="Editează clientul"
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                <CustomerActionsDropdown
+                  customer={customer}
+                  onView={onView}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                  onCreateDocument={onCreateDocument}
+                  onReserveCar={onReserveCar}
+                  onCancelReservation={reservedCarsByCustomer?.has(customer.id) ? onCancelReservation : undefined}
+                  reservedCar={reservedCarsByCustomer?.get(customer.id) || null}
+                  onCreateTask={onCreateTask}
+                  onStatusChange={onStatusChange}
+                  onViewDocuments={onView}
+                />
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      {/* Desktop: Table view */}
+      <div className="hidden lg:block rounded-md border overflow-auto flex-1 min-h-[50vh] bg-white dark:bg-background">
+        <Table className="table-fixed w-full">
+          <colgroup>
+            <col style={{ width: '4%' }} />
+            <col style={{ width: '18%' }} />
+            <col style={{ width: '6%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '12%' }} />
+            <col style={{ width: '16%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '16%' }} />
+            <col style={{ width: '8%' }} />
+          </colgroup>
+          <TableHeader className="sticky top-0 z-10 bg-muted/40 dark:bg-muted/40">
+            <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
+              <TableHead>
+                <Checkbox
+                  checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+                  onCheckedChange={toggleAll}
+                  aria-label="Selectează toți clienții"
+                />
+              </TableHead>
+              <TableHead>Nume / Denumire</TableHead>
+              <TableHead>Tip</TableHead>
+              <TableHead>CUI/CNP</TableHead>
+              <TableHead>Telefon</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead>Județ</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="whitespace-nowrap">Acțiuni</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {paginatedCustomers.map((customer) => (
+              <TableRow
+                key={customer.id}
+                className={cn("bg-white dark:bg-background hover:bg-muted/50", selectedIds.has(customer.id) && "bg-primary/5")}
+              >
+                <TableCell className="pl-4">
+                  <Checkbox
+                    checked={selectedIds.has(customer.id)}
+                    onCheckedChange={() => toggleSelect(customer.id)}
+                  />
+                </TableCell>
+                <TableCell className="font-medium truncate">
+                  <span className="cursor-pointer hover:underline" onClick={() => onView(customer)}>{getDisplayName(customer)}</span>
+                </TableCell>
+                <TableCell>
+                  <CustomerTypeBadge type={customer.customer_type} />
+                </TableCell>
+                <TableCell className="text-muted-foreground text-sm truncate">
+                  {customer.customer_type === 'business' ? (customer.cnp_cui || '—') : 'vezi detalii'}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-sm truncate">
+                  {customer.phone || '—'}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-sm truncate">
+                  {customer.email || '—'}
+                </TableCell>
+                <TableCell className="text-muted-foreground truncate">
+                  {getLocation(customer)}
+                </TableCell>
+                <TableCell>
+                  {onStatusChange ? (
+                    <Select value={customer.lead_status || 'nou'} onValueChange={(val) => onStatusChange(customer, val)}>
+                      <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium", customerStatusTriggerClass(customer.lead_status))}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CUSTOMER_STATUS_OPTIONS.map((o) => (
+                          <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <CustomerStatusBadge status={customer.lead_status} />
+                  )}
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-0.5">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => onView(customer)}
+                      title="Detalii"
+                      aria-label="Detalii client"
+                    >
+                      <Eye className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => onEdit(customer)}
+                      title="Editează"
+                      aria-label="Editează client"
+                    >
+                      <Pencil className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-destructive hover:text-destructive"
+                      onClick={() => onDelete(customer)}
+                      title="Șterge"
+                      aria-label="Șterge client"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                    <CustomerActionsDropdown
+                      customer={customer}
+                      onView={onView}
+                      onEdit={onEdit}
+                      onDelete={onDelete}
+                      onCreateDocument={onCreateDocument}
+                      onReserveCar={onReserveCar}
+                      onCancelReservation={reservedCarsByCustomer?.has(customer.id) ? onCancelReservation : undefined}
+                  reservedCar={reservedCarsByCustomer?.get(customer.id) || null}
+                      onCreateTask={onCreateTask}
+                      onStatusChange={onStatusChange}
+                      onViewDocuments={onView}
+                    />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex flex-col items-center gap-2 px-2">
+          <div className="flex gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => goToPage(Math.max(1, currentPage - 1))}
+              disabled={currentPage === 1}
+            >
+              Anterior
+            </Button>
+            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+              let pageNum: number;
+              if (totalPages <= 5) {
+                pageNum = i + 1;
+              } else if (currentPage <= 3) {
+                pageNum = i + 1;
+              } else if (currentPage >= totalPages - 2) {
+                pageNum = totalPages - 4 + i;
+              } else {
+                pageNum = currentPage - 2 + i;
+              }
+              return (
+                <Button
+                  key={pageNum}
+                  variant={currentPage === pageNum ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => goToPage(pageNum)}
+                >
+                  {pageNum}
+                </Button>
+              );
+            })}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
+              disabled={currentPage === totalPages}
+            >
+              Următor
+            </Button>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, customers.length)} din {customers.length} clienți
+          </p>
+        </div>
+      )}
+    </div>
+  );
+};

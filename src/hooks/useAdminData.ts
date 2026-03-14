@@ -1,0 +1,700 @@
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+export interface AdminStats {
+  totalDealerships: number;
+  activeDealerships: number;
+  pendingDealerships: number;
+  totalUsers: number;
+  totalCars: number;
+  totalFeatures: number;
+}
+
+export interface DealerWithAccess {
+  id: string;
+  company_name: string;
+  email: string;
+  created_at: string;
+  onboarding_progress: {
+    step_payment_method: boolean;
+    is_complete: boolean;
+  } | null;
+  owner_email: string | null;
+  user_count: number;
+  car_count: number;
+}
+
+export interface FeatureDefinition {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  is_premium: boolean;
+  created_at: string;
+}
+
+export interface DealershipBasic {
+  id: string;
+  company_name: string;
+  email: string;
+}
+
+export interface DealershipFeature {
+  id: string;
+  dealership_id: string;
+  feature_code: string;
+  enabled: boolean;
+  config: Record<string, unknown>;
+  notes: string | null;
+  enabled_at: string | null;
+}
+
+// ─── Queries ─────────────────────────────────────────────────────────────────
+
+export const useAdminStats = () =>
+  useQuery({
+    queryKey: ['admin', 'stats'],
+    queryFn: async (): Promise<AdminStats> => {
+      const [dealershipsRes, onboardingRes, usersRes, carsRes, featuresRes] = await Promise.all([
+        supabase.from('dealerships').select('*', { count: 'exact', head: true }).is('deleted_at', null),
+        supabase.from('onboarding_progress').select('*', { count: 'exact', head: true }).eq('step_payment_method', true),
+        supabase.from('profiles').select('*', { count: 'exact', head: true }),
+        supabase.from('cars').select('*', { count: 'exact', head: true }),
+        supabase.from('feature_definitions').select('*', { count: 'exact', head: true }),
+      ]);
+
+      const totalDealerships = dealershipsRes.count || 0;
+      const activeDealerships = onboardingRes.count || 0;
+
+      return {
+        totalDealerships,
+        activeDealerships,
+        pendingDealerships: totalDealerships - activeDealerships,
+        totalUsers: usersRes.count || 0,
+        totalCars: carsRes.count || 0,
+        totalFeatures: featuresRes.count || 0,
+      };
+    },
+    staleTime: 30_000,
+  });
+
+export const useRecentDealers = () =>
+  useQuery({
+    queryKey: ['admin', 'recent-dealers'],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('dealerships')
+        .select('id, company_name, created_at')
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+        .limit(5);
+      return data || [];
+    },
+    staleTime: 30_000,
+  });
+
+export const useAdminDealers = () =>
+  useQuery({
+    queryKey: ['admin', 'dealers'],
+    queryFn: async (): Promise<DealerWithAccess[]> => {
+      const { data: dealershipsData, error } = await supabase
+        .from('dealerships')
+        .select(`
+          id, company_name, email, created_at,
+          onboarding_progress ( step_payment_method, is_complete )
+        `)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      // Bulk fetch profiles and cars to avoid N+1 queries
+      const dealerIds = (dealershipsData || []).map(d => d.id);
+      const [profilesRes, carsRes] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('dealership_id, email, created_at')
+          .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
+        supabase
+          .from('cars')
+          .select('dealership_id')
+          .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
+      ]);
+
+      const profiles = profilesRes.data || [];
+      const cars = carsRes.data || [];
+
+      // Group by dealership_id
+      const profilesByDealer = new Map<string, typeof profiles>();
+      for (const p of profiles) {
+        if (!p.dealership_id) continue;
+        const arr = profilesByDealer.get(p.dealership_id) || [];
+        arr.push(p);
+        profilesByDealer.set(p.dealership_id, arr);
+      }
+
+      const carCountByDealer = new Map<string, number>();
+      for (const c of cars) {
+        if (!c.dealership_id) continue;
+        carCountByDealer.set(c.dealership_id, (carCountByDealer.get(c.dealership_id) || 0) + 1);
+      }
+
+      return (dealershipsData || []).map((dealer) => {
+        const dealerProfiles = profilesByDealer.get(dealer.id) || [];
+        // Owner = earliest created profile
+        const sorted = [...dealerProfiles].sort((a, b) =>
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        );
+
+        return {
+          ...dealer,
+          onboarding_progress: Array.isArray(dealer.onboarding_progress)
+            ? dealer.onboarding_progress[0] || null
+            : dealer.onboarding_progress,
+          owner_email: sorted[0]?.email || null,
+          user_count: dealerProfiles.length,
+          car_count: carCountByDealer.get(dealer.id) || 0,
+        };
+      });
+    },
+    staleTime: 30_000,
+  });
+
+export const useFeatureDefinitions = () =>
+  useQuery({
+    queryKey: ['admin', 'features'],
+    queryFn: async (): Promise<FeatureDefinition[]> => {
+      const { data } = await supabase
+        .from('feature_definitions')
+        .select('*')
+        .order('name');
+      return data || [];
+    },
+    staleTime: 30_000,
+  });
+
+export const useAdminDealerships = () =>
+  useQuery({
+    queryKey: ['admin', 'dealerships-basic'],
+    queryFn: async (): Promise<DealershipBasic[]> => {
+      const { data } = await supabase
+        .from('dealerships')
+        .select('id, company_name, email')
+        .is('deleted_at', null)
+        .order('company_name');
+      return data || [];
+    },
+    staleTime: 30_000,
+  });
+
+export const useDealershipFeatures = () =>
+  useQuery({
+    queryKey: ['admin', 'dealership-features'],
+    queryFn: async (): Promise<DealershipFeature[]> => {
+      const { data } = await supabase
+        .from('dealership_features')
+        .select('*');
+      return (data as DealershipFeature[]) || [];
+    },
+    staleTime: 30_000,
+  });
+
+// ─── Mutations ───────────────────────────────────────────────────────────────
+
+export const useToggleAccess = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ dealershipId, currentAccess }: { dealershipId: string; currentAccess: boolean }) => {
+      const { error } = await supabase
+        .from('onboarding_progress')
+        .update({ step_payment_method: !currentAccess })
+        .eq('dealership_id', dealershipId);
+      if (error) throw error;
+    },
+    onSuccess: (_, { currentAccess }) => {
+      toast.success(currentAccess ? 'Acces revocat' : 'Acces acordat');
+      queryClient.invalidateQueries({ queryKey: ['admin'] });
+    },
+    onError: () => {
+      toast.error('Eroare la actualizarea accesului');
+    },
+  });
+};
+
+export const useDeleteDealership = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ dealershipId, companyName }: { dealershipId: string; companyName: string }) => {
+      // 1. Call cleanup edge function
+      const { error: fnError } = await supabase.functions.invoke('cleanup-dealership-storage', {
+        body: {
+          type: 'DELETE',
+          table: 'dealerships',
+          record: null,
+          old_record: { id: dealershipId, name: companyName },
+        },
+      });
+      if (fnError) {
+        console.error('Edge function error:', fnError);
+      }
+
+      // 2. Delete dealership (cascade handles related tables)
+      const { error } = await supabase
+        .from('dealerships')
+        .delete()
+        .eq('id', dealershipId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Dealership șters cu succes', {
+        description: 'Toate datele asociate au fost eliminate.',
+      });
+      queryClient.invalidateQueries({ queryKey: ['admin'] });
+    },
+    onError: () => {
+      toast.error('Eroare la ștergerea dealership-ului');
+    },
+  });
+};
+
+export const useCreateFeature = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (feature: { code: string; name: string; description: string | null; is_premium: boolean }) => {
+      const { error } = await supabase
+        .from('feature_definitions')
+        .insert({
+          code: feature.code.toLowerCase().replace(/\s+/g, '_'),
+          name: feature.name,
+          description: feature.description,
+          is_premium: feature.is_premium,
+        });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Feature creat cu succes');
+      queryClient.invalidateQueries({ queryKey: ['admin'] });
+    },
+    onError: (error: Error & { code?: string }) => {
+      if (error.code === '23505') {
+        toast.error('Un feature cu acest cod există deja');
+      } else {
+        toast.error('Eroare la crearea feature-ului');
+      }
+    },
+  });
+};
+
+export const useToggleFeature = () => {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ dealershipId, featureCode, enabled }: { dealershipId: string; featureCode: string; enabled: boolean }) => {
+      if (enabled) {
+        const { error } = await supabase
+          .from('dealership_features')
+          .update({ enabled: false })
+          .eq('dealership_id', dealershipId)
+          .eq('feature_code', featureCode);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('dealership_features')
+          .upsert({
+            dealership_id: dealershipId,
+            feature_code: featureCode,
+            enabled: true,
+            enabled_at: new Date().toISOString(),
+            enabled_by: user?.id,
+          }, { onConflict: 'dealership_id,feature_code' });
+        if (error) throw error;
+      }
+    },
+    onSuccess: (_, { enabled }) => {
+      toast.success(enabled ? 'Feature dezactivat' : 'Feature activat');
+      queryClient.invalidateQueries({ queryKey: ['admin', 'dealership-features'] });
+    },
+    onError: () => {
+      toast.error('Eroare la actualizarea feature-ului');
+    },
+  });
+};
+
+export const useToggleFeatureForAll = () => {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ featureCode, enable, dealershipIds }: { featureCode: string; enable: boolean; dealershipIds: string[] }) => {
+      if (enable) {
+        const inserts = dealershipIds.map(id => ({
+          dealership_id: id,
+          feature_code: featureCode,
+          enabled: true,
+          enabled_at: new Date().toISOString(),
+          enabled_by: user?.id,
+        }));
+        const { error } = await supabase
+          .from('dealership_features')
+          .upsert(inserts, { onConflict: 'dealership_id,feature_code' });
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('dealership_features')
+          .update({ enabled: false })
+          .eq('feature_code', featureCode)
+          .in('dealership_id', dealershipIds);
+        if (error) throw error;
+      }
+    },
+    onSuccess: (_, { enable }) => {
+      toast.success(enable ? 'Feature activat pentru toți dealerii' : 'Feature dezactivat pentru toți dealerii');
+      queryClient.invalidateQueries({ queryKey: ['admin', 'dealership-features'] });
+    },
+    onError: () => {
+      toast.error('Eroare la actualizare');
+    },
+  });
+};
+
+export const useDeleteFeature = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ featureId, featureCode }: { featureId: string; featureCode: string }) => {
+      // Delete assignments first
+      const { error: assignError } = await supabase
+        .from('dealership_features')
+        .delete()
+        .eq('feature_code', featureCode);
+      if (assignError) throw assignError;
+
+      // Delete definition
+      const { error } = await supabase
+        .from('feature_definitions')
+        .delete()
+        .eq('id', featureId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Feature șters cu succes');
+      queryClient.invalidateQueries({ queryKey: ['admin'] });
+    },
+    onError: () => {
+      toast.error('Eroare la ștergerea feature-ului');
+    },
+  });
+};
+
+// ─── Audit Log ───────────────────────────────────────────────────────────────
+
+export interface AuditLogEntry {
+  id: string;
+  admin_id: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  entity_name: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface AuditLogFilters {
+  action?: string;
+  entityType?: string;
+  search?: string;
+  page?: number;
+}
+
+const AUDIT_PAGE_SIZE = 20;
+
+export const useAuditLog = (filters: AuditLogFilters = {}) =>
+  useQuery({
+    queryKey: ['admin', 'audit-log', filters],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      let query = supabase
+        .from('admin_audit_log')
+        .select('*', { count: 'exact' })
+        .order('created_at', { ascending: false });
+
+      if (filters.action) {
+        query = query.eq('action', filters.action);
+      }
+      if (filters.entityType) {
+        query = query.eq('entity_type', filters.entityType);
+      }
+      if (filters.search) {
+        query = query.or(`entity_name.ilike.%${filters.search}%,action.ilike.%${filters.search}%`);
+      }
+
+      const page = filters.page || 0;
+      query = query.range(page * AUDIT_PAGE_SIZE, (page + 1) * AUDIT_PAGE_SIZE - 1);
+
+      const { data, count, error } = await query;
+      if (error) throw error;
+
+      return {
+        entries: (data || []) as AuditLogEntry[],
+        totalCount: count || 0,
+        pageSize: AUDIT_PAGE_SIZE,
+      };
+    },
+    staleTime: 10_000,
+  });
+
+export const useLogAdminAction = () => {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (entry: {
+      action: string;
+      entity_type: string;
+      entity_id?: string;
+      entity_name?: string;
+      details?: Record<string, unknown>;
+    }) => {
+      const { error } = await supabase.from('admin_audit_log').insert({
+        admin_id: user?.id,
+        action: entry.action,
+        entity_type: entry.entity_type,
+        entity_id: entry.entity_id || null,
+        entity_name: entry.entity_name || null,
+        details: entry.details || {},
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-log'] });
+    },
+  });
+};
+
+// ─── System Settings ─────────────────────────────────────────────────────────
+
+export interface SystemSetting {
+  key: string;
+  value: unknown;
+  label: string | null;
+  description: string | null;
+  updated_at: string;
+  updated_by: string | null;
+}
+
+export const useSystemSettings = () =>
+  useQuery({
+    queryKey: ['admin', 'system-settings'],
+    queryFn: async (): Promise<SystemSetting[]> => {
+      const { data, error } = await supabase
+        .from('system_settings')
+        .select('*')
+        .order('key');
+      if (error) throw error;
+      return data || [];
+    },
+    staleTime: 30_000,
+  });
+
+export const useUpdateSetting = () => {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ key, value }: { key: string; value: unknown }) => {
+      const { error } = await supabase
+        .from('system_settings')
+        .update({
+          value: JSON.parse(JSON.stringify(value)),
+          updated_at: new Date().toISOString(),
+          updated_by: user?.id,
+        })
+        .eq('key', key);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Setare actualizată');
+      queryClient.invalidateQueries({ queryKey: ['admin', 'system-settings'] });
+    },
+    onError: () => {
+      toast.error('Eroare la actualizarea setării');
+    },
+  });
+};
+
+// ─── Admin Reports (cross-dealership) ────────────────────────────────────────
+
+export interface DealerReportRow {
+  id: string;
+  company_name: string;
+  created_at: string;
+  user_count: number;
+  car_count: number;
+  has_access: boolean;
+  is_complete: boolean;
+}
+
+export const useAdminReportData = () =>
+  useQuery({
+    queryKey: ['admin', 'reports'],
+    queryFn: async () => {
+      // Fetch all dealerships with onboarding
+      const { data: dealerships } = await supabase
+        .from('dealerships')
+        .select(`
+          id, company_name, created_at,
+          onboarding_progress ( step_payment_method, is_complete )
+        `)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false });
+
+      // Bulk fetch profiles and cars counts
+      const dealerIds = (dealerships || []).map(d => d.id);
+      const [profilesRes, carsRes, contractsRes] = await Promise.all([
+        supabase.from('profiles').select('dealership_id').in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
+        supabase.from('cars').select('dealership_id, status').in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
+        supabase.from('contracts').select('dealership_id, sale_price, created_at').in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
+      ]);
+
+      const profiles = profilesRes.data || [];
+      const cars = carsRes.data || [];
+      const contracts = contractsRes.data || [];
+
+      // Group counts
+      const usersByDealer = new Map<string, number>();
+      for (const p of profiles) {
+        if (!p.dealership_id) continue;
+        usersByDealer.set(p.dealership_id, (usersByDealer.get(p.dealership_id) || 0) + 1);
+      }
+
+      const carsByDealer = new Map<string, number>();
+      const soldByDealer = new Map<string, number>();
+      for (const c of cars) {
+        if (!c.dealership_id) continue;
+        carsByDealer.set(c.dealership_id, (carsByDealer.get(c.dealership_id) || 0) + 1);
+        if (c.status === 'sold') {
+          soldByDealer.set(c.dealership_id, (soldByDealer.get(c.dealership_id) || 0) + 1);
+        }
+      }
+
+      const revenueByDealer = new Map<string, number>();
+      const contractCountByDealer = new Map<string, number>();
+      for (const c of contracts) {
+        if (!c.dealership_id) continue;
+        revenueByDealer.set(c.dealership_id, (revenueByDealer.get(c.dealership_id) || 0) + (c.sale_price || 0));
+        contractCountByDealer.set(c.dealership_id, (contractCountByDealer.get(c.dealership_id) || 0) + 1);
+      }
+
+      // Monthly growth (dealerships created per month, last 12 months)
+      const monthlyGrowth: { month: string; count: number }[] = [];
+      const now = new Date();
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const monthStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const count = (dealerships || []).filter(dl => {
+          const created = new Date(dl.created_at);
+          return created.getFullYear() === d.getFullYear() && created.getMonth() === d.getMonth();
+        }).length;
+        monthlyGrowth.push({ month: monthStr, count });
+      }
+
+      const dealerRows: (DealerReportRow & { sold_count: number; revenue: number; contract_count: number })[] = (dealerships || []).map(d => {
+        const onb = Array.isArray(d.onboarding_progress) ? d.onboarding_progress[0] : d.onboarding_progress;
+        return {
+          id: d.id,
+          company_name: d.company_name,
+          created_at: d.created_at,
+          user_count: usersByDealer.get(d.id) || 0,
+          car_count: carsByDealer.get(d.id) || 0,
+          sold_count: soldByDealer.get(d.id) || 0,
+          revenue: revenueByDealer.get(d.id) || 0,
+          contract_count: contractCountByDealer.get(d.id) || 0,
+          has_access: !!onb?.step_payment_method,
+          is_complete: !!onb?.is_complete,
+        };
+      });
+
+      return {
+        dealerRows,
+        monthlyGrowth,
+        totals: {
+          dealerships: dealerRows.length,
+          active: dealerRows.filter(d => d.has_access).length,
+          users: profiles.length,
+          cars: cars.length,
+          sold: cars.filter(c => c.status === 'sold').length,
+          revenue: contracts.reduce((s, c) => s + (c.sale_price || 0), 0),
+          contracts: contracts.length,
+        },
+      };
+    },
+    staleTime: 60_000,
+  });
+
+// ─── Dealer Detail ───────────────────────────────────────────────────────────
+
+export const useAdminDealerDetail = (dealershipId: string | null) =>
+  useQuery({
+    queryKey: ['admin', 'dealer-detail', dealershipId],
+    enabled: !!dealershipId,
+    queryFn: async () => {
+      if (!dealershipId) throw new Error('No dealership ID');
+
+      const [dealerRes, profilesRes, carsRes, contractsRes, onbRes, featuresRes] = await Promise.all([
+        supabase.from('dealerships').select('*').eq('id', dealershipId).single(),
+        supabase.from('profiles').select('id, full_name, email, created_at').eq('dealership_id', dealershipId).order('created_at'),
+        supabase.from('cars').select('id, make, model, year, status, list_price, created_at').eq('dealership_id', dealershipId).order('created_at', { ascending: false }).limit(50),
+        supabase.from('contracts').select('id, contract_number, sale_price, status, created_at').eq('dealership_id', dealershipId).order('created_at', { ascending: false }).limit(50),
+        supabase.from('onboarding_progress').select('*').eq('dealership_id', dealershipId).maybeSingle(),
+        supabase.from('dealership_features').select('feature_code, enabled').eq('dealership_id', dealershipId),
+      ]);
+
+      // Fetch roles separately from user_roles table
+      const profileIds = (profilesRes.data || []).map(p => p.id);
+      const rolesRes = profileIds.length > 0
+        ? await supabase.from('user_roles').select('user_id, role').in('user_id', profileIds)
+        : { data: [] };
+      const rolesByUserId = new Map<string, string>();
+      for (const r of (rolesRes.data || [])) {
+        rolesByUserId.set(r.user_id, r.role);
+      }
+
+      if (dealerRes.error) throw dealerRes.error;
+
+      const carStatusCounts: Record<string, number> = {};
+      for (const c of (carsRes.data || [])) {
+        carStatusCounts[c.status || 'unknown'] = (carStatusCounts[c.status || 'unknown'] || 0) + 1;
+      }
+
+      // Merge role into each profile
+      const profilesWithRoles = (profilesRes.data || []).map(p => ({
+        ...p,
+        role: rolesByUserId.get(p.id) || 'agent',
+      }));
+
+      return {
+        dealer: dealerRes.data,
+        profiles: profilesWithRoles,
+        cars: carsRes.data || [],
+        contracts: contractsRes.data || [],
+        onboarding: onbRes.data,
+        features: (featuresRes.data || []).filter(f => f.enabled),
+        carStatusCounts,
+        totals: {
+          users: (profilesRes.data || []).length,
+          cars: (carsRes.data || []).length,
+          contracts: (contractsRes.data || []).length,
+          revenue: (contractsRes.data || []).reduce((s, c) => s + (c.sale_price || 0), 0),
+        },
+      };
+    },
+    staleTime: 30_000,
+  });

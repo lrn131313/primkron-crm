@@ -1,0 +1,197 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from './useAuth';
+import { toast } from '@/hooks/use-toast';
+import { useState } from 'react';
+
+interface ProfileUpdate {
+  first_name?: string;
+  last_name?: string;
+  phone?: string | null;
+  position?: string | null;
+}
+
+export function useUpdateProfile() {
+  const { profile, refreshProfile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: ProfileUpdate) => {
+      if (!profile?.id) throw new Error('Nu ești autentificat');
+
+      const fullName = [data.first_name, data.last_name].filter(Boolean).join(' ') || null;
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          first_name: data.first_name,
+          last_name: data.last_name,
+          full_name: fullName,
+          phone: data.phone,
+          position: data.position,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', profile.id);
+
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await refreshProfile();
+      queryClient.invalidateQueries({ queryKey: ['team-members'] });
+    },
+    onError: (error) => {
+      console.error('Profile update error:', error);
+      toast({
+        title: 'Eroare',
+        description: 'Nu s-a putut actualiza profilul.',
+        variant: 'destructive',
+      });
+    },
+  });
+}
+
+export function useUploadAvatar() {
+  const { profile, refreshProfile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (file: File) => {
+      if (!profile?.id || !profile?.dealership_id) {
+        throw new Error('Nu ești autentificat');
+      }
+
+      const fileExt = file.name.split('.').pop();
+      const timestamp = Date.now();
+      const fileName = `${profile.dealership_id}/avatars/${profile.id}_${timestamp}.${fileExt}`;
+
+      // Delete old avatar if exists
+      if (profile.avatar_url) {
+        try {
+          // Extract path from URL: everything after 'dealership_assets/'
+          const match = profile.avatar_url.match(/dealership_assets\/(.+)$/);
+          if (match && match[1]) {
+            await supabase.storage.from('dealership_assets').remove([match[1]]);
+          }
+        } catch (e) {
+          // Continue even if delete fails
+          console.warn('Could not delete old avatar:', e);
+        }
+      }
+
+      // Upload new avatar
+      const { error: uploadError } = await supabase.storage
+        .from('dealership_assets')
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: urlData } = supabase.storage
+        .from('dealership_assets')
+        .getPublicUrl(fileName);
+
+      // Update profile with new avatar URL
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ avatar_url: urlData.publicUrl })
+        .eq('id', profile.id);
+
+      if (updateError) throw updateError;
+
+      return urlData.publicUrl;
+    },
+    onSuccess: async () => {
+      await refreshProfile();
+      queryClient.invalidateQueries({ queryKey: ['team-members'] });
+      toast({
+        title: 'Avatar actualizat',
+        description: 'Imaginea de profil a fost schimbată.',
+      });
+    },
+    onError: (error) => {
+      console.error('Avatar upload error:', error);
+      toast({
+        title: 'Eroare',
+        description: 'Nu s-a putut încărca avatarul.',
+        variant: 'destructive',
+      });
+    },
+  });
+}
+
+export function useDeleteAvatar() {
+  const { profile, refreshProfile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      if (!profile?.id || !profile?.avatar_url) {
+        throw new Error('Nu există avatar de șters');
+      }
+
+      // Extract path from URL: everything after 'dealership_assets/'
+      const match = profile.avatar_url.match(/dealership_assets\/(.+)$/);
+      if (match && match[1]) {
+        await supabase.storage.from('dealership_assets').remove([match[1]]);
+      }
+
+      // Update profile to remove avatar URL
+      const { error } = await supabase
+        .from('profiles')
+        .update({ avatar_url: null })
+        .eq('id', profile.id);
+
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await refreshProfile();
+      queryClient.invalidateQueries({ queryKey: ['team-members'] });
+      toast({
+        title: 'Avatar șters',
+        description: 'Imaginea de profil a fost eliminată.',
+      });
+    },
+    onError: (error) => {
+      console.error('Avatar delete error:', error);
+      toast({
+        title: 'Eroare',
+        description: 'Nu s-a putut șterge avatarul.',
+        variant: 'destructive',
+      });
+    },
+  });
+}
+
+export function useResetPassword() {
+  const [isLoading, setIsLoading] = useState(false);
+
+  const resetPassword = async () => {
+    setIsLoading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user?.email) throw new Error('Email necunoscut');
+
+      const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      
+      if (error) throw error;
+
+      toast({
+        title: 'Email trimis!',
+        description: 'Verifică inbox-ul pentru linkul de resetare a parolei.',
+      });
+    } catch (error) {
+      console.error('Reset password error:', error);
+      toast({
+        title: 'Eroare',
+        description: 'Nu s-a putut trimite emailul de resetare.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return { resetPassword, isLoading };
+}

@@ -1,0 +1,565 @@
+import { useState, useEffect } from 'react';
+import { Search, X, Download, Trash2, ChevronsUpDown, SlidersHorizontal, CalendarDays } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { cn } from '@/lib/utils';
+import { TestDriveFilters } from '@/hooks/useAllTestDrives';
+import { useTeamMembers } from '@/hooks/useTeamMembers';
+
+interface TestDrivesFiltersProps {
+  filters: TestDriveFilters;
+  onFiltersChange: (filters: TestDriveFilters) => void;
+  onExport?: () => void;
+  selectedCount?: number;
+  onBatchExport?: () => void;
+  onBatchStatusChange?: (status: string) => void;
+  onBatchDelete?: () => void;
+  onClearSelection?: () => void;
+}
+
+const STATUS_OPTIONS = [
+  { value: 'scheduled', label: 'Programat' },
+  { value: 'in_progress', label: 'În desfășurare' },
+  { value: 'completed', label: 'Finalizat' },
+  { value: 'cancelled', label: 'Anulat' },
+  { value: 'no_show', label: 'Neprezentat' },
+];
+
+const accordOptions = [
+  { value: 'all', label: 'Toate' },
+  { value: 'signed', label: 'Cu acord' },
+  { value: 'unsigned', label: 'Fără acord' },
+];
+
+const batchStatusOptions = [
+  { value: 'scheduled', label: 'Marchează Programat' },
+  { value: 'in_progress', label: 'Marchează În desfășurare' },
+  { value: 'completed', label: 'Marchează Finalizat' },
+  { value: 'cancelled', label: 'Marchează Anulat' },
+  { value: 'no_show', label: 'Marchează Neprezentat' },
+];
+
+export const TestDrivesFilters = ({
+  filters, onFiltersChange, onExport,
+  selectedCount = 0, onBatchExport, onBatchStatusChange, onBatchDelete, onClearSelection,
+}: TestDrivesFiltersProps) => {
+  const [searchValue, setSearchValue] = useState(filters.search || '');
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [agentOpen, setAgentOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [mobileBatchOpen, setMobileBatchOpen] = useState(false);
+  const [mobileStatusOpen, setMobileStatusOpen] = useState(false);
+  const [mobileAgentOpen, setMobileAgentOpen] = useState(false);
+  const { members: teamMembers } = useTeamMembers();
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (searchValue !== (filters.search || '')) {
+        onFiltersChange({ ...filters, search: searchValue || undefined });
+      }
+    }, 300);
+    return () => clearTimeout(timeoutId);
+  }, [searchValue]);
+
+  // Sync searchValue when parent resets filters externally
+  useEffect(() => {
+    setSearchValue(filters.search || '');
+  }, [filters.search]);
+
+  const toggleStatus = (value: string) => {
+    const current = filters.statuses || [];
+    const next = current.includes(value)
+      ? current.filter(s => s !== value)
+      : [...current, value];
+    onFiltersChange({ ...filters, statuses: next.length > 0 ? next : undefined });
+  };
+
+  const toggleAgent = (id: string) => {
+    const current = filters.agentIds || [];
+    const next = current.includes(id)
+      ? current.filter(a => a !== id)
+      : [...current, id];
+    onFiltersChange({ ...filters, agentIds: next.length > 0 ? next : undefined });
+  };
+
+  const handleAccordChange = (value: string) => {
+    onFiltersChange({
+      ...filters,
+      accord: value === 'all' ? undefined : (value as TestDriveFilters['accord']),
+    });
+  };
+
+  const handleDateFromChange = (value: string) => {
+    onFiltersChange({ ...filters, dateFrom: value || undefined });
+  };
+
+  const handleDateToChange = (value: string) => {
+    onFiltersChange({ ...filters, dateTo: value || undefined });
+  };
+
+  const clearDateRange = () => {
+    onFiltersChange({ ...filters, dateFrom: undefined, dateTo: undefined });
+  };
+
+  const resetFilters = () => {
+    setSearchValue('');
+    onFiltersChange({});
+  };
+
+  const selectedStatuses = filters.statuses || [];
+  const selectedAgentIds = filters.agentIds || [];
+
+  const hasDateFilter = filters.dateFrom || filters.dateTo;
+  const dateLabel = hasDateFilter
+    ? `${filters.dateFrom || '...'} → ${filters.dateTo || '...'}`
+    : null;
+
+  const hasActiveFilters =
+    selectedStatuses.length > 0 ||
+    selectedAgentIds.length > 0 ||
+    (filters.accord && filters.accord !== 'all') ||
+    hasDateFilter ||
+    filters.search;
+
+  const activeFilterCount = [
+    selectedStatuses.length > 0,
+    selectedAgentIds.length > 0,
+    filters.accord && filters.accord !== 'all',
+    hasDateFilter,
+  ].filter(Boolean).length;
+
+  const getStatusLabel = () => {
+    if (selectedStatuses.length === 0) return 'Status';
+    if (selectedStatuses.length === 1) return STATUS_OPTIONS.find(s => s.value === selectedStatuses[0])?.label || 'Status';
+    return `${selectedStatuses.length} statusuri`;
+  };
+
+  const getAgentLabel = () => {
+    if (selectedAgentIds.length === 0) return 'Agent';
+    if (selectedAgentIds.length === 1) {
+      const member = teamMembers.find(m => m.id === selectedAgentIds[0]);
+      return member?.full_name || 'Agent';
+    }
+    return `${selectedAgentIds.length} agenți`;
+  };
+
+  // Desktop filter controls
+  const desktopFilterControls = () => (
+    <>
+      {/* Status — multi-select Popover */}
+      <Popover open={statusOpen} onOpenChange={setStatusOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            role="combobox"
+            className={cn(
+              'sm:w-[150px] justify-between font-normal',
+              selectedStatuses.length > 0 && 'border-primary/50'
+            )}
+          >
+            {getStatusLabel()}
+            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[200px] p-0" align="start">
+          <div className="flex flex-col">
+            {STATUS_OPTIONS.map((status) => (
+              <button
+                key={status.value}
+                type="button"
+                className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                onClick={() => toggleStatus(status.value)}
+              >
+                <Checkbox checked={selectedStatuses.includes(status.value)} className="pointer-events-none" />
+                {status.label}
+              </button>
+            ))}
+            {selectedStatuses.length > 0 && (
+              <>
+                <div className="border-t" />
+                <button
+                  type="button"
+                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                  onClick={() => { onFiltersChange({ ...filters, statuses: undefined }); setStatusOpen(false); }}
+                >
+                  <X className="h-3.5 w-3.5" /> Resetează
+                </button>
+              </>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      {/* Acord */}
+      <Select value={filters.accord || 'all'} onValueChange={handleAccordChange}>
+        <SelectTrigger className="sm:w-[140px]">
+          {filters.accord ? <SelectValue /> : <span>Acord</span>}
+        </SelectTrigger>
+        <SelectContent>
+          {accordOptions.map((option) => (
+            <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      {/* Agent — multi-select Popover */}
+      <Popover open={agentOpen} onOpenChange={setAgentOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            role="combobox"
+            className={cn(
+              'sm:w-[150px] justify-between font-normal',
+              selectedAgentIds.length > 0 && 'border-primary/50'
+            )}
+          >
+            {getAgentLabel()}
+            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[200px] p-0" align="start">
+          <div className="flex flex-col max-h-[280px] overflow-auto">
+            {teamMembers.map((member) => (
+              <button
+                key={member.id}
+                type="button"
+                className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                onClick={() => toggleAgent(member.id)}
+              >
+                <Checkbox checked={selectedAgentIds.includes(member.id)} className="pointer-events-none" />
+                {member.full_name}
+              </button>
+            ))}
+          </div>
+          {selectedAgentIds.length > 0 && (
+            <>
+              <div className="border-t" />
+              <button
+                type="button"
+                className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
+                onClick={() => { onFiltersChange({ ...filters, agentIds: undefined }); setAgentOpen(false); }}
+              >
+                <X className="h-3.5 w-3.5" /> Resetează
+              </button>
+            </>
+          )}
+        </PopoverContent>
+      </Popover>
+
+      {/* Date range */}
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant={hasDateFilter ? "secondary" : "outline"} size="sm" className="h-9 gap-1.5">
+            <CalendarDays className="h-4 w-4" />
+            {dateLabel || 'Perioadă'}
+            {hasDateFilter && (
+              <span className="ml-1 cursor-pointer" onClick={(e) => { e.stopPropagation(); clearDateRange(); }}>
+                <X className="h-3 w-3" />
+              </span>
+            )}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-3" align="start">
+          <div className="space-y-2">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">De la</label>
+              <Input type="date" value={filters.dateFrom || ''} onChange={(e) => handleDateFromChange(e.target.value)} className="w-[160px]" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Până la</label>
+              <Input type="date" value={filters.dateTo || ''} onChange={(e) => handleDateToChange(e.target.value)} className="w-[160px]" />
+            </div>
+            {hasDateFilter && (
+              <Button variant="ghost" size="sm" className="w-full text-xs" onClick={clearDateRange}>
+                <X className="h-3 w-3 mr-1" /> Șterge perioadă
+              </Button>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
+    </>
+  );
+
+  // Mobile filter controls (inside Sheet)
+  const mobileFilterControls = () => (
+    <>
+      {/* Status — multi-select Popover in Sheet */}
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-muted-foreground">Status</label>
+        <Popover open={mobileStatusOpen} onOpenChange={setMobileStatusOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', selectedStatuses.length > 0 && 'border-primary/50')}>
+              {getStatusLabel()}
+              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+            <div className="flex flex-col">
+              {STATUS_OPTIONS.map((status) => (
+                <button key={status.value} type="button"
+                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                  onClick={() => toggleStatus(status.value)}>
+                  <Checkbox checked={selectedStatuses.includes(status.value)} className="pointer-events-none" />
+                  {status.label}
+                </button>
+              ))}
+              {selectedStatuses.length > 0 && (
+                <>
+                  <div className="border-t" />
+                  <button type="button" className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                    onClick={() => { onFiltersChange({ ...filters, statuses: undefined }); setMobileStatusOpen(false); }}>
+                    <X className="h-3.5 w-3.5" /> Resetează
+                  </button>
+                </>
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+
+      {/* Acord */}
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-muted-foreground">Acord</label>
+        <Select value={filters.accord || 'all'} onValueChange={handleAccordChange}>
+          <SelectTrigger className="w-full">{filters.accord ? <SelectValue /> : <span>Acord</span>}</SelectTrigger>
+          <SelectContent>
+            {accordOptions.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Agent — multi-select Popover in Sheet */}
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-muted-foreground">Agent</label>
+        <Popover open={mobileAgentOpen} onOpenChange={setMobileAgentOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', selectedAgentIds.length > 0 && 'border-primary/50')}>
+              {getAgentLabel()}
+              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+            <div className="flex flex-col max-h-[280px] overflow-auto">
+              {teamMembers.map((member) => (
+                <button key={member.id} type="button"
+                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                  onClick={() => toggleAgent(member.id)}>
+                  <Checkbox checked={selectedAgentIds.includes(member.id)} className="pointer-events-none" />
+                  {member.full_name}
+                </button>
+              ))}
+            </div>
+            {selectedAgentIds.length > 0 && (
+              <>
+                <div className="border-t" />
+                <button type="button" className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
+                  onClick={() => { onFiltersChange({ ...filters, agentIds: undefined }); setMobileAgentOpen(false); }}>
+                  <X className="h-3.5 w-3.5" /> Resetează
+                </button>
+              </>
+            )}
+          </PopoverContent>
+        </Popover>
+      </div>
+
+      {/* Date range */}
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-muted-foreground">Perioadă</label>
+        <div className="flex gap-2">
+          <Input type="date" value={filters.dateFrom || ''} onChange={(e) => handleDateFromChange(e.target.value)} className="flex-1" />
+          <Input type="date" value={filters.dateTo || ''} onChange={(e) => handleDateToChange(e.target.value)} className="flex-1" />
+        </div>
+        {hasDateFilter && (
+          <Button variant="ghost" size="sm" className="w-full text-xs" onClick={clearDateRange}>
+            <X className="h-3 w-3 mr-1" /> Șterge perioadă
+          </Button>
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <div className="space-y-2">
+      {/* Mobile/Tablet */}
+      <div className="lg:hidden space-y-2">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Caută client sau mașină..."
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <div className="space-y-2">
+          <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen} modal={false}>
+            <SheetTrigger asChild>
+              <Button variant="outline" className="w-full">
+                <SlidersHorizontal className="h-4 w-4 mr-2" />
+                Filtre
+                {activeFilterCount > 0 && (
+                  <Badge variant="secondary" className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full">
+                    {activeFilterCount}
+                  </Badge>
+                )}
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-[320px] sm:w-[380px]">
+              <SheetHeader>
+                <SheetTitle>Filtre</SheetTitle>
+              </SheetHeader>
+              <div className="mt-6 space-y-4">
+                {mobileFilterControls()}
+                {hasActiveFilters && (
+                  <Button variant="secondary" size="sm" onClick={resetFilters} className="w-full">
+                    <X className="h-4 w-4 mr-1" />
+                    Resetează toate filtrele
+                  </Button>
+                )}
+              </div>
+            </SheetContent>
+          </Sheet>
+
+          {selectedCount === 0 && onExport && (
+            <Button variant="outline" className="w-full" size="sm" onClick={onExport}>
+              <Download className="h-4 w-4 mr-1.5" />
+              Export CSV
+            </Button>
+          )}
+        </div>
+
+        {/* Mobile batch actions — FAB bottom-right */}
+        {selectedCount > 0 && (
+          <div className="fixed right-4 z-30 flex flex-col items-end gap-2" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}>
+            {mobileBatchOpen && (
+              <div className="bg-background border rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 min-w-[170px] max-h-[60vh] overflow-auto overscroll-contain animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2">
+                {onBatchStatusChange && (
+                  <>
+                    <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">Schimbă status</p>
+                    {batchStatusOptions.map((s) => (
+                      <button key={s.value} type="button"
+                        className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
+                        onClick={() => { onBatchStatusChange(s.value); setMobileBatchOpen(false); }}>
+                        {s.label}
+                      </button>
+                    ))}
+                    <div className="border-t my-1" />
+                  </>
+                )}
+                {onBatchExport && (
+                  <button type="button"
+                    className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
+                    onClick={() => { onBatchExport(); setMobileBatchOpen(false); }}>
+                    <Download className="h-3.5 w-3.5" /> Export
+                  </button>
+                )}
+                {onBatchDelete && (
+                  <button type="button"
+                    className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-destructive"
+                    onClick={() => { onBatchDelete(); setMobileBatchOpen(false); }}>
+                    <Trash2 className="h-3.5 w-3.5" /> Șterge
+                  </button>
+                )}
+                <div className="border-t my-1" />
+                {onClearSelection && (
+                  <button type="button"
+                    className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-muted-foreground"
+                    onClick={() => { onClearSelection(); setMobileBatchOpen(false); }}>
+                    <X className="h-3.5 w-3.5" /> Deselectează
+                  </button>
+                )}
+              </div>
+            )}
+            <button
+              type="button"
+              className="h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center text-lg font-bold hover:bg-primary/90 transition-colors"
+              onClick={() => setMobileBatchOpen(!mobileBatchOpen)}
+            >
+              {selectedCount}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Desktop */}
+      <div className="hidden lg:flex lg:flex-wrap gap-2 items-center">
+        <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Caută client sau mașină..."
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+
+        {desktopFilterControls()}
+
+        {hasActiveFilters && (
+          <Button variant="ghost" size="sm" onClick={resetFilters}>
+            <X className="h-4 w-4 mr-1" />
+            Resetează
+          </Button>
+        )}
+
+        {/* Export / Batch actions — pushed to the right */}
+        {selectedCount > 0 ? (
+          <div className="ml-auto flex items-center gap-2 shrink-0">
+            <Badge variant="secondary" className="shrink-0 h-9 px-3 flex items-center text-xs">
+              {selectedCount} selectați
+            </Badge>
+            {onBatchStatusChange && (
+              <Select onValueChange={onBatchStatusChange}>
+                <SelectTrigger className="h-9 w-[155px] text-xs">
+                  <SelectValue placeholder="Schimbă status" />
+                </SelectTrigger>
+                <SelectContent>
+                  {batchStatusOptions.map((s) => (
+                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {onBatchDelete && (
+              <Button variant="destructive" size="sm" onClick={onBatchDelete}>
+                <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                Șterge
+              </Button>
+            )}
+            {onClearSelection && (
+              <Button variant="ghost" size="sm" className="px-2" onClick={onClearSelection}>
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+            {onBatchExport && (
+              <Button variant="outline" size="sm" onClick={onBatchExport}>
+                <Download className="h-4 w-4 mr-1.5" />
+                Export selectați
+              </Button>
+            )}
+          </div>
+        ) : (
+          onExport && (
+            <Button variant="outline" size="sm" onClick={onExport} className="ml-auto shrink-0">
+              <Download className="h-4 w-4 mr-1.5" />
+              Export CSV
+            </Button>
+          )
+        )}
+      </div>
+    </div>
+  );
+};

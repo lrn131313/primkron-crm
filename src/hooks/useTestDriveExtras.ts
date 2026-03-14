@@ -1,0 +1,262 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
+
+// ─── Checklist ───
+
+export interface TestDriveChecklist {
+  id_verified: boolean;
+  agreement_signed: boolean;
+  insurance_active: boolean;
+}
+
+const DEFAULT_CHECKLIST: TestDriveChecklist = {
+  id_verified: false,
+  agreement_signed: false,
+  insurance_active: false,
+};
+
+export function parseChecklist(raw: unknown): TestDriveChecklist {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_CHECKLIST };
+  const obj = raw as Record<string, unknown>;
+  return {
+    id_verified: obj.id_verified === true,
+    agreement_signed: obj.agreement_signed === true,
+    insurance_active: obj.insurance_active === true,
+  };
+}
+
+export function useUpdateChecklist() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ id, checklist }: { id: string; checklist: TestDriveChecklist }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership ID required');
+      const { error } = await supabase
+        .from('test_drives' as any)
+        .update({
+          test_drive_checklist: checklist as unknown as Record<string, unknown>,
+          updated_at: new Date().toISOString(),
+        } as Record<string, unknown>)
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
+      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+    },
+    onError: () => {
+      toast.error('Eroare la salvarea checklistului');
+    },
+  });
+}
+
+// ─── Customer Feedback ───
+
+export function useUpdateCustomerFeedback() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ id, feedback }: { id: string; feedback: string }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership ID required');
+      const { error } = await supabase
+        .from('test_drives' as any)
+        .update({
+          customer_feedback: feedback,
+          updated_at: new Date().toISOString(),
+        } as Record<string, unknown>)
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
+      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+      toast.success('Feedback salvat');
+    },
+    onError: () => {
+      toast.error('Eroare la salvarea feedback-ului');
+    },
+  });
+}
+
+// ─── Activity Log ───
+
+export interface ActivityEntry {
+  id: string;
+  action_type: string;
+  description: string | null;
+  user_name: string | null;
+  created_at: string | null;
+  metadata: Record<string, unknown> | null;
+}
+
+export function useTestDriveActivity(testDriveId: string | undefined) {
+  return useQuery({
+    queryKey: ['test-drive-activity', testDriveId],
+    queryFn: async () => {
+      if (!testDriveId) return [];
+      const { data, error } = await supabase
+        .from('activity_log')
+        .select('id, action_type, description, user_name, created_at, metadata')
+        .eq('entity_type', 'test_drive')
+        .eq('entity_id', testDriveId)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return (data || []) as ActivityEntry[];
+    },
+    enabled: !!testDriveId,
+  });
+}
+
+export function useLogTestDriveActivity() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({
+      testDriveId,
+      actionType,
+      description,
+      metadata,
+      customerId,
+      carId,
+    }: {
+      testDriveId: string;
+      actionType: string;
+      description: string;
+      metadata?: Record<string, unknown>;
+      customerId?: string;
+      carId?: string | null;
+    }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership ID required');
+      const { error } = await supabase.from('activity_log').insert({
+        dealership_id: profile.dealership_id,
+        user_id: profile?.id,
+        user_name: profile?.full_name || `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim(),
+        action_type: actionType,
+        entity_type: 'test_drive',
+        entity_id: testDriveId,
+        description,
+        metadata: metadata || null,
+        customer_id: customerId || null,
+        car_id: carId || null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+    },
+  });
+}
+
+// ─── Attachments ───
+
+export interface ContractAttachment {
+  id: string;
+  contract_id: string;
+  file_name: string;
+  file_size: number | null;
+  file_type: string | null;
+  storage_path: string;
+  created_at: string | null;
+}
+
+export function useContractAttachments(contractId: string | undefined) {
+  return useQuery({
+    queryKey: ['contract-attachments', contractId],
+    queryFn: async () => {
+      if (!contractId) return [];
+      const { data, error } = await supabase
+        .from('contract_attachments')
+        .select('id, contract_id, file_name, file_size, file_type, storage_path, created_at')
+        .eq('contract_id', contractId)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data || []) as ContractAttachment[];
+    },
+    enabled: !!contractId,
+  });
+}
+
+export function useUploadAttachment() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ contractId, file }: { contractId: string; file: File }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership ID required');
+
+      const ext = file.name.includes('.') ? file.name.split('.').pop() : '';
+      const suffix = ext ? `.${ext}` : '';
+      const storagePath = `${profile.dealership_id}/${contractId}/${crypto.randomUUID()}${suffix}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('test-drive-documents')
+        .upload(storagePath, file);
+      if (uploadError) throw uploadError;
+
+      const { error: dbError } = await supabase.from('contract_attachments').insert({
+        contract_id: contractId,
+        dealership_id: profile.dealership_id,
+        uploaded_by: profile.id,
+        file_name: file.name,
+        file_size: file.size,
+        file_type: file.type,
+        storage_path: storagePath,
+      });
+      if (dbError) {
+        // Clean up orphaned file from storage
+        await supabase.storage.from('test-drive-documents').remove([storagePath]);
+        throw dbError;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['contract-attachments'] });
+      toast.success('Document încărcat');
+    },
+    onError: () => {
+      toast.error('Eroare la încărcarea documentului');
+    },
+  });
+}
+
+export function useDeleteAttachment() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ id, storagePath }: { id: string; storagePath: string }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership ID required');
+      // Delete DB record first so UI always cleans up
+      const { error } = await supabase
+        .from('contract_attachments')
+        .delete()
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id);
+      if (error) throw error;
+      // Then remove from storage (best-effort — orphaned file is acceptable)
+      await supabase.storage.from('test-drive-documents').remove([storagePath]);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['contract-attachments'] });
+      toast.success('Document șters');
+    },
+    onError: () => {
+      toast.error('Eroare la ștergerea documentului');
+    },
+  });
+}
+
+export async function getAttachmentSignedUrl(storagePath: string): Promise<string | null> {
+  const { data, error } = await supabase.storage
+    .from('test-drive-documents')
+    .createSignedUrl(storagePath, 3600);
+  if (error) return null;
+  return data.signedUrl;
+}

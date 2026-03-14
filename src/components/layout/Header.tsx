@@ -1,0 +1,218 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Bell, LogOut, User, Building2, Shield, Users, Puzzle, Plus, Car, UserPlus, FileText, CalendarPlus, ClipboardList } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useTheme } from 'next-themes';
+import logoLight from '@/assets/logos/logo-primkron-light.jpeg';
+import logoDark from '@/assets/logos/logo-primkron-dark.jpeg';
+import { NotificationsPopover } from '@/components/notifications/NotificationsPopover';
+import { useNotifications } from '@/hooks/useNotifications';
+import { SidebarTrigger } from '@/components/ui/sidebar';
+import { GlobalSearch } from '@/components/layout/GlobalSearch';
+
+export const Header = () => {
+  const { profile, role, dealershipId, signOut } = useAuth();
+  const { resolvedTheme } = useTheme();
+  const navigate = useNavigate();
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  
+  const isSaasAdmin = role === 'saas_admin';
+
+  // Fetch dealership info - using distinct key to avoid cache collision with full dealership settings
+  const { data: dealership } = useQuery({
+    queryKey: ['dealership-name', dealershipId],
+    queryFn: async () => {
+      if (!dealershipId) return null;
+      const { data, error } = await supabase
+        .from('dealerships')
+        .select('company_name')
+        .eq('id', dealershipId)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!dealershipId,
+  });
+
+  // Get unread count from the notifications hook (shared with NotificationsPopover)
+  const { unreadCount } = useNotifications();
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/login', { replace: true });
+  };
+
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const getRoleBadge = () => {
+    switch (role) {
+      case 'owner':
+        return <Badge variant="default">Owner</Badge>;
+      case 'agent':
+        return <Badge variant="secondary">Agent</Badge>;
+      case 'saas_admin':
+        return <Badge variant="destructive">Admin</Badge>;
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <header className="sticky top-0 z-20 flex h-14 md:h-16 shrink-0 items-center justify-between border-b bg-background px-3 md:px-4">
+      <div className="flex items-center gap-2 md:gap-4">
+        {/* Mobile menu trigger */}
+        <SidebarTrigger className="md:hidden" />
+        
+        {/* Logo — switches between light/dark variants */}
+        <img
+          src={resolvedTheme === 'dark' ? logoDark : logoLight}
+          alt="PrimKron"
+          className="h-10 w-10 md:h-11 md:w-11 rounded-md object-cover"
+        />
+        
+        {/* Separator vizual + Dealership info - hidden on small mobile */}
+        {dealership && (
+          <div className="hidden sm:flex items-center gap-2 text-sm border-l border-border pl-3 md:pl-4">
+            <Building2 className="h-4 w-4 text-muted-foreground" />
+            <span className="font-medium truncate max-w-[150px] md:max-w-none">{dealership.company_name}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1 md:gap-3">
+        {/* Global Search */}
+        {!isSaasAdmin && <GlobalSearch />}
+
+        {/* Quick Actions - only for owner/agent */}
+        {!isSaasAdmin && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="relative" aria-label="Acțiuni rapide">
+                <Plus className="h-5 w-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuLabel>Acțiuni rapide</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => navigate('/cars/new')}>
+                <Car className="mr-2 h-4 w-4" />
+                Adaugă mașină
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate('/customers/new')}>
+                <UserPlus className="mr-2 h-4 w-4" />
+                Adaugă client
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate('/documente')}>
+                <FileText className="mr-2 h-4 w-4" />
+                Document nou
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate('/test-drives/new')}>
+                <CalendarPlus className="mr-2 h-4 w-4" />
+                Programează test drive
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate('/tasks/new')}>
+                <ClipboardList className="mr-2 h-4 w-4" />
+                Task nou
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+
+        {/* Notifications - only for owner/agent */}
+        {!isSaasAdmin && (
+          <Popover open={notificationsOpen} onOpenChange={setNotificationsOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="icon" className="relative" aria-label="Notificări">
+                <Bell className="h-5 w-5" />
+                {unreadCount && unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-xs text-destructive-foreground">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="p-0 w-auto">
+              <NotificationsPopover onClose={() => setNotificationsOpen(false)} />
+            </PopoverContent>
+          </Popover>
+        )}
+
+        {/* User Menu */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="flex items-center gap-2 px-2">
+              <Avatar className="h-8 w-8">
+                <AvatarImage src={profile?.avatar_url || undefined} />
+                <AvatarFallback>
+                  {profile?.full_name ? getInitials(profile.full_name) : 'U'}
+                </AvatarFallback>
+              </Avatar>
+              <div className="hidden flex-col items-start md:flex">
+                <span className="text-sm font-medium">
+                  {profile?.full_name || 'Utilizator'}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {profile?.email}
+                </span>
+              </div>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel className="flex items-center justify-between">
+              Contul meu
+              {getRoleBadge()}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => navigate('/settings?tab=profile')}>
+              <User className="mr-2 h-4 w-4" />
+              Profil
+            </DropdownMenuItem>
+            {isSaasAdmin && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="flex items-center gap-2">
+                  <Shield className="h-4 w-4" />
+                  Admin Panel
+                </DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => navigate('/admin/dealers')}>
+                  <Users className="mr-2 h-4 w-4" />
+                  Gestionare Dealerships
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate('/admin/features')}>
+                  <Puzzle className="mr-2 h-4 w-4" />
+                  Feature Flags
+                </DropdownMenuItem>
+              </>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
+              <LogOut className="mr-2 h-4 w-4" />
+              Deconectare
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </header>
+  );
+};

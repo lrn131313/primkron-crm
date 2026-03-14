@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!--
+    PrimKron Crown Logo — traced from brand assets
+    Uses currentColor for auto light/dark mode support
+
+    Crown structure:
+    - 2 outer lines from bottom corners going up to side peaks
+    - 2 inner lines from side peaks going down to center-bottom
+    - Center vertical line from center-bottom to top peak
+    - 2 lines from side peaks to top peak
+    - A small diamond in the center
+  -->
+
+  <!-- Left outer line: bottom-left to left peak -->
+  <line x1="18" y1="65" x2="32" y2="18" />
+  <!-- Right outer line: bottom-right to right peak -->
+  <line x1="82" y1="65" x2="68" y2="18" />
+
+  <!-- Left peak down to center-bottom -->
+  <line x1="32" y1="18" x2="50" y2="55" />
+  <!-- Right peak down to center-bottom -->
+  <line x1="68" y1="18" x2="50" y2="55" />
+
+  <!-- Center-bottom up to top peak -->
+  <line x1="50" y1="55" x2="50" y2="5" />
+
+  <!-- Left peak to top peak -->
+  <line x1="32" y1="18" x2="50" y2="5" />
+  <!-- Right peak to top peak -->
+  <line x1="68" y1="18" x2="50" y2="5" />
+
+  <!-- Bottom zigzag: left-bottom to left-peak area, then to center-bottom, then to right-peak area, then to right-bottom -->
+  <polyline points="18,65 32,50 50,65 68,50 82,65" />
+
+  <!-- Center diamond -->
+  <polygon points="50,30 44,38 50,46 56,38" fill="none" />
+
+  <!-- Underline (brand accent) — using a subtle line below where text would be -->
+</svg>

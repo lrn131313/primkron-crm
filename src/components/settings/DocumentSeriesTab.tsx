@@ -1,0 +1,267 @@
+import { useState, useEffect } from 'react';
+import { FileText, Save, Eye } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  useDocumentSeries,
+  useUpdateDocumentSeries,
+  DOCUMENT_TYPE_LABELS,
+} from '@/hooks/useDocumentSeries';
+
+function formatPreview(prefix: string, nextNumber: number, padding: number): string {
+  return `${prefix}${String(nextNumber).padStart(padding, '0')}`;
+}
+
+interface SeriesEdit {
+  prefix: string;
+  next_number: number;
+}
+
+export function DocumentSeriesTab() {
+  const { data: series, isLoading } = useDocumentSeries();
+  const updateSeries = useUpdateDocumentSeries();
+  const [edits, setEdits] = useState<Record<string, SeriesEdit>>({});
+
+  // Initialize edits from data — only on first load, not on background refetch
+  useEffect(() => {
+    if (series && series.length > 0 && Object.keys(edits).length === 0) {
+      const initial: Record<string, SeriesEdit> = {};
+      for (const s of series) {
+        initial[s.id] = { prefix: s.prefix, next_number: s.next_number };
+      }
+      setEdits(initial);
+    }
+  }, [series]);
+
+  const hasChanges = series ? series.some(s => {
+    const edit = edits[s.id];
+    return edit && (edit.prefix !== s.prefix || edit.next_number !== s.next_number);
+  }) : false;
+
+  const handleChange = (id: string, field: keyof SeriesEdit, value: string | number) => {
+    setEdits((prev) => ({
+      ...prev,
+      [id]: { ...prev[id], [field]: value },
+    }));
+  };
+
+  const handleSave = () => {
+    if (!series) return;
+    const updates = series
+      .filter((s) => {
+        const edit = edits[s.id];
+        return edit && (edit.prefix !== s.prefix || edit.next_number !== s.next_number);
+      })
+      .map((s) => ({
+        id: s.id,
+        prefix: edits[s.id].prefix,
+        next_number: edits[s.id].next_number,
+      }));
+
+    if (updates.length === 0) return;
+    updateSeries.mutate(updates, {
+      onSuccess: () => {
+        // Reset edits to match saved data - will be refreshed by query invalidation
+        const fresh: Record<string, SeriesEdit> = {};
+        for (const s of series) {
+          const edit = edits[s.id];
+          fresh[s.id] = edit ? { prefix: edit.prefix, next_number: edit.next_number } : { prefix: s.prefix, next_number: s.next_number };
+        }
+        setEdits(fresh);
+      }
+    });
+  };
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader className="pb-3">
+          <Skeleton className="h-6 w-48" />
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {[...Array(5)].map((_, i) => (
+              <div key={i} className="flex items-center gap-4">
+                <Skeleton className="h-10 w-40" />
+                <Skeleton className="h-10 w-24" />
+                <Skeleton className="h-10 w-24" />
+                <Skeleton className="h-6 w-32" />
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!series || series.length === 0) {
+    return (
+      <Card>
+        <CardContent className="py-16 text-center">
+          <div className="rounded-full bg-muted p-4 mx-auto w-fit">
+            <FileText className="h-12 w-12 text-muted-foreground" />
+          </div>
+          <h3 className="mt-4 text-lg font-semibold">Nicio serie configurată</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Seriile de documente vor fi create automat.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <>
+    <Card>
+      <CardHeader className="shrink-0 pb-3">
+        <CardTitle className="text-base flex items-center gap-2">
+          <FileText className="h-5 w-5" />
+          Serii Documente
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {/* Desktop Table */}
+        <div className="hidden md:block rounded-md border overflow-auto">
+          <Table className="table-fixed w-full">
+            <colgroup>
+              <col style={{ width: '35%' }} />
+              <col style={{ width: '20%' }} />
+              <col style={{ width: '20%' }} />
+              <col style={{ width: '25%' }} />
+            </colgroup>
+            <TableHeader className="sticky top-0 z-10 bg-muted/40">
+              <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
+                <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">Tip Document</TableHead>
+                <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">Prefix</TableHead>
+                <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">Nr. Următor</TableHead>
+                <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
+                  <div className="flex items-center gap-1">
+                    <Eye className="h-3.5 w-3.5" />
+                    Preview
+                  </div>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {series.map((s) => {
+                const edit = edits[s.id] || { prefix: s.prefix, next_number: s.next_number };
+                return (
+                  <TableRow key={s.id} className="border-b">
+                    <TableCell className="p-4 align-middle font-medium">
+                      {DOCUMENT_TYPE_LABELS[s.document_type] || s.document_type}
+                    </TableCell>
+                    <TableCell className="p-4 align-middle">
+                      <Input
+                        value={edit.prefix}
+                        onChange={(e) => handleChange(s.id, 'prefix', e.target.value)}
+                        className="w-24"
+                        maxLength={10}
+                      />
+                    </TableCell>
+                    <TableCell className="p-4 align-middle">
+                      <Input
+                        type="number"
+                        value={edit.next_number}
+                        onChange={(e) =>
+                          handleChange(s.id, 'next_number', parseInt(e.target.value) || 0)
+                        }
+                        onBlur={() => {
+                          const ed = edits[s.id];
+                          if (ed && ed.next_number < 1) {
+                            handleChange(s.id, 'next_number', 1);
+                          }
+                        }}
+                        className="w-28"
+                        min={1}
+                      />
+                    </TableCell>
+                    <TableCell className="p-4 align-middle">
+                      <Badge variant="outline" className="rounded-md font-mono text-sm">
+                        {formatPreview(edit.prefix, edit.next_number, s.padding)}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+
+        {/* Mobile Cards */}
+        <div className="grid gap-3 md:hidden">
+          {series.map((s) => {
+            const edit = edits[s.id] || { prefix: s.prefix, next_number: s.next_number };
+            return (
+              <div key={s.id} className="rounded-md border p-3">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium text-sm">
+                      {DOCUMENT_TYPE_LABELS[s.document_type] || s.document_type}
+                    </span>
+                    <Badge variant="outline" className="rounded-md font-mono text-xs">
+                      {formatPreview(edit.prefix, edit.next_number, s.padding)}
+                    </Badge>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label htmlFor={`prefix-${s.id}`} className="text-xs text-muted-foreground">Prefix</label>
+                      <Input
+                        id={`prefix-${s.id}`}
+                        value={edit.prefix}
+                        onChange={(e) => handleChange(s.id, 'prefix', e.target.value)}
+                        maxLength={10}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor={`next-${s.id}`} className="text-xs text-muted-foreground">Nr. Următor</label>
+                      <Input
+                        id={`next-${s.id}`}
+                        type="number"
+                        value={edit.next_number}
+                        onChange={(e) =>
+                          handleChange(s.id, 'next_number', parseInt(e.target.value) || 0)
+                        }
+                        onBlur={() => {
+                          const ed = edits[s.id];
+                          if (ed && ed.next_number < 1) {
+                            handleChange(s.id, 'next_number', 1);
+                          }
+                        }}
+                        min={1}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
+    {hasChanges && (
+      <div className="sticky bottom-0 z-10 flex items-center justify-between rounded-md border bg-card p-3 shadow-sm mt-4">
+        <span className="text-sm text-muted-foreground">Ai modificări nesalvate</span>
+        <Button
+          size="sm"
+          onClick={handleSave}
+          disabled={updateSeries.isPending}
+        >
+          <Save className="h-4 w-4 mr-1" />
+          {updateSeries.isPending ? 'Se salvează...' : 'Salvează Modificările'}
+        </Button>
+      </div>
+    )}
+    </>
+  );
+}

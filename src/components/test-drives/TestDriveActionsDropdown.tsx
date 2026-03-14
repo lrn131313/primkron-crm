@@ -1,0 +1,108 @@
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuPortal,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import {
+  MoreVertical,
+  Eye,
+  Gauge,
+  Trash2,
+  RefreshCw,
+} from 'lucide-react';
+import { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
+
+const statusOptions = [
+  { value: 'scheduled', label: 'Programat' },
+  { value: 'in_progress', label: 'În desfășurare' },
+  { value: 'completed', label: 'Finalizat' },
+  { value: 'cancelled', label: 'Anulat' },
+  { value: 'no_show', label: 'Neprezentat' },
+];
+
+interface TestDriveActionsDropdownProps {
+  testDrive: TestDriveWithRelations;
+  onView: (testDrive: TestDriveWithRelations) => void;
+  onStatusChange?: (id: string, status: string) => void;
+  onCompleteKm?: (testDrive: TestDriveWithRelations) => void;
+  onDelete?: (testDrive: TestDriveWithRelations) => void;
+}
+
+export const TestDriveActionsDropdown = ({
+  testDrive,
+  onView,
+  onStatusChange,
+  onCompleteKm,
+  onDelete,
+}: TestDriveActionsDropdownProps) => {
+  const isCancelled = testDrive.status === 'cancelled';
+  const isNoShow = testDrive.status === 'no_show';
+  const canCompleteKm = !isCancelled && !isNoShow && testDrive.test_drive_km_end == null;
+  const currentStatus = testDrive.status || 'scheduled';
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+        <Button variant="ghost" size="icon" className="h-8 w-8">
+          <MoreVertical className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onView(testDrive); }}>
+          <Eye className="h-4 w-4 mr-2" />
+          Vezi Detalii
+        </DropdownMenuItem>
+
+        {canCompleteKm && onCompleteKm && (
+          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onCompleteKm(testDrive); }}>
+            <Gauge className="h-4 w-4 mr-2" />
+            Completează KM Final
+          </DropdownMenuItem>
+        )}
+
+        {onStatusChange && (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger onClick={(e) => e.stopPropagation()}>
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Schimbă status
+            </DropdownMenuSubTrigger>
+            <DropdownMenuPortal>
+              <DropdownMenuSubContent>
+                {statusOptions
+                  .filter((o) => o.value !== currentStatus)
+                  .map((o) => (
+                    <DropdownMenuItem
+                      key={o.value}
+                      onClick={(e) => { e.stopPropagation(); onStatusChange(testDrive.id, o.value); }}
+                    >
+                      {o.label}
+                    </DropdownMenuItem>
+                  ))}
+              </DropdownMenuSubContent>
+            </DropdownMenuPortal>
+          </DropdownMenuSub>
+        )}
+
+        {onDelete && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={(e) => { e.stopPropagation(); onDelete(testDrive); }}
+              className="text-destructive focus:text-destructive"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Șterge Test Drive
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};

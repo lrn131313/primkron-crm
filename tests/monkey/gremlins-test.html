@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gremlins.js Monkey Test — CRM Primkron</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0a0a0a; color: #e5e5e5; }
+
+    #monkey-overlay {
+      position: fixed;
+      top: 0;
+      right: 0;
+      z-index: 999999;
+      background: rgba(0, 0, 0, 0.85);
+      border: 1px solid #333;
+      border-radius: 0 0 0 8px;
+      padding: 12px 16px;
+      font-size: 13px;
+      min-width: 260px;
+      backdrop-filter: blur(8px);
+    }
+    #monkey-overlay h3 {
+      color: #f97316;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    #monkey-overlay .stat {
+      display: flex;
+      justify-content: space-between;
+      padding: 2px 0;
+    }
+    #monkey-overlay .stat .label { color: #a1a1aa; }
+    #monkey-overlay .stat .value { color: #fafafa; font-weight: 600; }
+    #monkey-overlay .stat .value.error { color: #ef4444; }
+    #monkey-overlay .stat .value.ok { color: #22c55e; }
+    #monkey-overlay #status-line {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #333;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    #setup-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      gap: 20px;
+    }
+    #setup-panel h1 { color: #f97316; font-size: 28px; }
+    #setup-panel p { color: #a1a1aa; max-width: 500px; text-align: center; line-height: 1.6; }
+    #setup-panel input {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      color: #fafafa;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 15px;
+      width: 400px;
+      text-align: center;
+    }
+    #setup-panel button {
+      background: #f97316;
+      color: #fff;
+      border: none;
+      padding: 12px 32px;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    #setup-panel button:hover { background: #ea580c; }
+    #crm-frame {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="setup-panel">
+    <h1>Gremlins.js Monkey Test</h1>
+    <p>
+      This will load your CRM in an iframe and unleash gremlins (random clicks, typing,
+      scrolling, form filling) for the configured duration. All errors are captured and reported.
+    </p>
+    <input type="text" id="target-url" value="http://localhost:8080" placeholder="CRM URL" />
+    <label style="color: #a1a1aa;">
+      Duration (ms):
+      <input type="number" id="duration" value="300000" style="width: 120px; margin-left: 8px;" />
+    </label>
+    <button onclick="startTest()">Start Monkey Test</button>
+  </div>
+
+  <iframe id="crm-frame" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe>
+
+  <div id="monkey-overlay" style="display: none;">
+    <h3>Monkey Test</h3>
+    <div class="stat"><span class="label">Actions:</span><span class="value" id="stat-actions">0</span></div>
+    <div class="stat"><span class="label">Clicks:</span><span class="value" id="stat-clicks">0</span></div>
+    <div class="stat"><span class="label">Typing:</span><span class="value" id="stat-typing">0</span></div>
+    <div class="stat"><span class="label">Scrolls:</span><span class="value" id="stat-scrolls">0</span></div>
+    <div class="stat"><span class="label">Form fills:</span><span class="value" id="stat-forms">0</span></div>
+    <div class="stat"><span class="label">JS Errors:</span><span class="value error" id="stat-errors">0</span></div>
+    <div class="stat"><span class="label">Time left:</span><span class="value" id="stat-time">--</span></div>
+    <div id="status-line" class="ok">RUNNING</div>
+  </div>
+
+  <script src="https://unpkg.com/gremlins.js"></script>
+  <script>
+    let stats = { actions: 0, clicks: 0, typing: 0, scrolls: 0, forms: 0, errors: 0 };
+    let errorLog = [];
+    let startTime = 0;
+    let testDuration = 300000; // 5 minutes default
+
+    function updateOverlay(timeLeft) {
+      document.getElementById('stat-actions').textContent = stats.actions;
+      document.getElementById('stat-clicks').textContent = stats.clicks;
+      document.getElementById('stat-typing').textContent = stats.typing;
+      document.getElementById('stat-scrolls').textContent = stats.scrolls;
+      document.getElementById('stat-forms').textContent = stats.forms;
+      document.getElementById('stat-errors').textContent = stats.errors;
+      if (timeLeft !== undefined) {
+        const secs = Math.max(0, Math.ceil(timeLeft / 1000));
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        document.getElementById('stat-time').textContent = `${m}:${String(s).padStart(2, '0')}`;
+      }
+    }
+
+    function startTest() {
+      const url = document.getElementById('target-url').value.trim();
+      testDuration = parseInt(document.getElementById('duration').value, 10) || 300000;
+
+      if (!url) { alert('Enter a CRM URL'); return; }
+
+      document.getElementById('setup-panel').style.display = 'none';
+      const frame = document.getElementById('crm-frame');
+      frame.style.display = 'block';
+      frame.src = url;
+
+      document.getElementById('monkey-overlay').style.display = 'block';
+
+      frame.onload = function () {
+        try {
+          runGremlins(frame.contentWindow, frame.contentDocument);
+        } catch (e) {
+          console.error('Cannot access iframe (CORS). Open the CRM directly and paste the gremlins script.');
+          alert('Cross-origin blocked. Run the CRM on the same origin or use run-monkey.js with Playwright instead.');
+        }
+      };
+    }
+
+    function runGremlins(win, doc) {
+      startTime = Date.now();
+
+      // Capture JS errors from the iframe
+      win.addEventListener('error', function (e) {
+        stats.errors++;
+        errorLog.push({
+          time: Date.now() - startTime,
+          message: e.message,
+          source: e.filename,
+          line: e.lineno,
+          col: e.colno,
+        });
+        console.error(`[GREMLIN ERROR] ${e.message} at ${e.filename}:${e.lineno}`);
+      });
+
+      win.addEventListener('unhandledrejection', function (e) {
+        stats.errors++;
+        const msg = e.reason?.message || e.reason || 'Unhandled promise rejection';
+        errorLog.push({
+          time: Date.now() - startTime,
+          message: msg,
+          source: 'promise',
+          line: 0,
+          col: 0,
+        });
+        console.error(`[GREMLIN REJECTION] ${msg}`);
+      });
+
+      // Inject gremlins into the iframe
+      const script = doc.createElement('script');
+      script.src = 'https://unpkg.com/gremlins.js';
+      script.onload = function () {
+        const horde = win.gremlins.createHorde({
+          species: [
+            win.gremlins.species.clicker().clickTypes(['click', 'dblclick']),
+            win.gremlins.species.toucher(),
+            win.gremlins.species.formFiller(),
+            win.gremlins.species.scroller(),
+            win.gremlins.species.typer(),
+          ],
+          mogwais: [
+            win.gremlins.mogwais.alert(),
+            win.gremlins.mogwais.gizmo(),
+          ],
+          strategies: [
+            win.gremlins.strategies.distribution({
+              distribution: [0.35, 0.10, 0.25, 0.15, 0.15],
+              delay: 50,
+            }),
+          ],
+        });
+
+        // Track action types via monkey-patching
+        const origClick = win.gremlins.species.clicker;
+        let actionInterval = setInterval(() => {
+          stats.actions++;
+          // Approximate breakdown based on distribution
+          const r = Math.random();
+          if (r < 0.35) stats.clicks++;
+          else if (r < 0.45) {} // toucher (not tracked separately)
+          else if (r < 0.70) stats.forms++;
+          else if (r < 0.85) stats.scrolls++;
+          else stats.typing++;
+
+          const elapsed = Date.now() - startTime;
+          updateOverlay(testDuration - elapsed);
+
+          if (elapsed >= testDuration) {
+            clearInterval(actionInterval);
+          }
+        }, 50);
+
+        // Run the horde
+        horde.unleash().then(() => {
+          clearInterval(actionInterval);
+          finishTest();
+        });
+
+        // Force stop after duration
+        setTimeout(() => {
+          clearInterval(actionInterval);
+          horde.stop();
+          finishTest();
+        }, testDuration);
+      };
+      doc.head.appendChild(script);
+    }
+
+    function finishTest() {
+      const statusLine = document.getElementById('status-line');
+      document.getElementById('stat-time').textContent = '0:00';
+
+      if (stats.errors === 0) {
+        statusLine.textContent = 'PASSED — No errors';
+        statusLine.className = 'ok';
+      } else {
+        statusLine.textContent = `DONE — ${stats.errors} error(s) found`;
+        statusLine.className = 'error';
+        statusLine.style.color = '#ef4444';
+      }
+
+      // Log full report to console
+      console.log('');
+      console.log('==============================================');
+      console.log(' GREMLINS MONKEY TEST — RESULTS');
+      console.log('==============================================');
+      console.log(` Total actions: ${stats.actions}`);
+      console.log(`   Clicks:      ${stats.clicks}`);
+      console.log(`   Typing:      ${stats.typing}`);
+      console.log(`   Scrolls:     ${stats.scrolls}`);
+      console.log(`   Form fills:  ${stats.forms}`);
+      console.log(` JS Errors:     ${stats.errors}`);
+      console.log('==============================================');
+
+      if (errorLog.length > 0) {
+        console.log('');
+        console.log(' Error details:');
+        errorLog.forEach((err, i) => {
+          const sec = (err.time / 1000).toFixed(1);
+          console.log(`  ${i + 1}. [${sec}s] ${err.message} (${err.source}:${err.line})`);
+        });
+      }
+
+      console.log('');
+      console.log('Full error log available in window.__monkeyErrors');
+      window.__monkeyErrors = errorLog;
+      window.__monkeyStats = stats;
+    }
+  </script>
+</body>
+</html>

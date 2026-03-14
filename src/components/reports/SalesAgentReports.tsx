@@ -1,0 +1,266 @@
+import { createPortal } from 'react-dom';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { useSalesReport, ReportFilters } from '@/hooks/useReportData';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Download } from 'lucide-react';
+import { Currency, formatCurrency } from '@/pages/reports/ReportsIndex';
+import { exportToCSV, exportToPDF, currencyVal, fmtNum } from '@/lib/reportExport';
+import { Button } from '@/components/ui/button';
+
+interface SalesAgentReportsProps {
+  currency: Currency;
+  filters: ReportFilters;
+  exportSlotRef?: HTMLDivElement | null;
+}
+
+export const SalesAgentReports = ({ currency, filters, exportSlotRef }: SalesAgentReportsProps) => {
+  const { marginRows, agentSales, isLoading } = useSalesReport(filters);
+  const fmt = (v: number | null | undefined) => formatCurrency(v, currency);
+
+  if (isLoading) {
+    return <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-64 w-full" />)}</div>;
+  }
+
+  const totalRevenue = agentSales.reduce((s, a) => s + a.totalRevenue, 0);
+  const totalMargin = agentSales.reduce((s, a) => s + a.totalMargin, 0);
+  const totalSales = agentSales.reduce((s, a) => s + a.salesCount, 0);
+
+  const handleExportCSV = () => {
+    exportToCSV(agentSales, [
+      { header: 'Agent', accessor: r => r.agentName },
+      { header: 'Vânzări', accessor: r => r.salesCount },
+      { header: 'Venit Total', accessor: r => currencyVal(r.totalRevenue, currency) },
+      { header: 'Marjă Totală', accessor: r => currencyVal(r.totalMargin, currency) },
+      { header: 'Marjă Medie', accessor: r => currencyVal(r.avgMargin, currency) },
+      { header: 'Marjă %', accessor: r => r.marginPct },
+      { header: 'Discount Mediu %', accessor: r => r.avgDiscountPct },
+    ], 'raport_vanzari');
+  };
+
+  const handleExportPDF = () => {
+    exportToPDF({
+      title: 'Raport Vânzări & Agenți',
+      subtitle: 'Primkron CRM',
+      currency,
+      kpis: [
+        { label: 'Venit Total', value: fmt(totalRevenue) },
+        { label: 'Marjă Totală', value: fmt(totalMargin) },
+        { label: 'Contracte Semnate', value: String(totalSales) },
+        { label: 'Marjă Medie', value: totalSales > 0 ? fmt(totalMargin / totalSales) : '0' },
+      ],
+      tables: [
+        {
+          title: 'Profitabilitate per Agent',
+          headers: ['Agent', 'Vânzări', 'Venit', 'Marjă', 'Marjă %'],
+          rows: agentSales.map(a => [a.agentName, a.salesCount, fmtNum(currencyVal(a.totalRevenue, currency)), fmtNum(currencyVal(a.totalMargin, currency)), `${a.marginPct}%`]),
+        },
+        {
+          title: 'Marjă per Mașină',
+          headers: ['Mașină', 'Preț Vânzare', 'Cost', 'Marjă', '%'],
+          rows: marginRows.slice(0, 50).map(r => [r.carLabel, fmtNum(currencyVal(r.salePrice, currency)), fmtNum(currencyVal(r.totalCost, currency)), fmtNum(currencyVal(r.margin, currency)), `${r.marginPct}%`]),
+        },
+      ],
+    });
+  };
+
+  const marginChartConfig = {
+    margin: { label: 'Marjă', color: '#22c55e' },
+  };
+
+  const salesChartConfig = {
+    salesCount: { label: 'Vânzări', color: '#3b82f6' },
+    totalRevenue: { label: 'Venit', color: '#22c55e' },
+  };
+
+  const exportButtons = (
+    <>
+      <Button variant="outline" size="sm" className="rounded-md" onClick={handleExportCSV}>
+        <Download className="h-4 w-4 mr-1" /> CSV
+      </Button>
+      <Button variant="outline" size="sm" className="rounded-md" onClick={handleExportPDF}>
+        <Download className="h-4 w-4 mr-1" /> PDF
+      </Button>
+    </>
+  );
+
+  return (
+    <div className="space-y-6">
+      {exportSlotRef ? createPortal(exportButtons, exportSlotRef) : (
+        <div className="flex justify-end gap-2">{exportButtons}</div>
+      )}
+      {/* KPI Summary */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="rounded-md border bg-muted/30 px-3 py-2">
+          <p className="text-xs text-muted-foreground">Venit Total</p>
+          <p className="text-lg font-bold">{fmt(totalRevenue)}</p>
+        </div>
+        <div className="rounded-md border bg-muted/30 px-3 py-2">
+          <p className="text-xs text-muted-foreground">Marjă Totală</p>
+          <p className="text-lg font-bold">{fmt(totalMargin)}</p>
+        </div>
+        <div className="rounded-md border bg-muted/30 px-3 py-2">
+          <p className="text-xs text-muted-foreground">Contracte Semnate</p>
+          <p className="text-lg font-bold">{totalSales}</p>
+        </div>
+        <div className="rounded-md border bg-muted/30 px-3 py-2">
+          <p className="text-xs text-muted-foreground">Marjă Medie</p>
+          <p className="text-lg font-bold">{totalSales > 0 ? fmt(totalMargin / totalSales) : fmt(0)}</p>
+        </div>
+      </div>
+
+      {/* Raport 5: Marjă per mașină vândută */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Marjă per Mașină Vândută</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {marginRows.length > 0 ? (
+            <ChartContainer config={marginChartConfig} className="h-[300px] w-full">
+              <BarChart data={marginRows.slice(0, 20)}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="carLabel" angle={-45} textAnchor="end" height={80} tick={{ fontSize: 11 }} />
+                <YAxis />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Bar dataKey="margin" fill="#22c55e" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ChartContainer>
+          ) : (
+            <p className="text-muted-foreground text-center py-16">Nu există contracte semnate.</p>
+          )}
+          <Table className="table-fixed w-full mt-4">
+            <TableHeader className="sticky top-0 z-10 bg-muted/40">
+              <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
+                <TableHead>Mașină</TableHead>
+                <TableHead className="text-right">Preț Vânzare</TableHead>
+                <TableHead className="text-right">Cost Total</TableHead>
+                <TableHead className="text-right">Marjă</TableHead>
+                <TableHead className="text-right">%</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {marginRows.slice(0, 20).map(row => (
+                <TableRow key={row.contractId} className="hover:bg-muted/50">
+                  <TableCell className="font-medium truncate">{row.carLabel}</TableCell>
+                  <TableCell className="text-right">{fmt(row.salePrice)}</TableCell>
+                  <TableCell className="text-right">{fmt(row.totalCost)}</TableCell>
+                  <TableCell className="text-right">
+                    <span className={row.margin >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>{fmt(row.margin)}</span>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Badge variant="outline" className={`rounded-md ${row.marginPct >= 10 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : row.marginPct >= 0 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}>
+                      {row.marginPct}%
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* Raport 6: Vânzări per Agent */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Vânzări per Agent</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {agentSales.length > 0 ? (
+            <ChartContainer config={salesChartConfig} className="h-[300px] w-full">
+              <BarChart data={agentSales}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="agentName" />
+                <YAxis yAxisId="left" />
+                <YAxis yAxisId="right" orientation="right" />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Bar yAxisId="left" dataKey="salesCount" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                <Bar yAxisId="right" dataKey="totalRevenue" fill="#22c55e" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ChartContainer>
+          ) : (
+            <p className="text-muted-foreground text-center py-8">Nu există date.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Raport 7: Profitabilitate per Agent */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Profitabilitate per Agent</CardTitle>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          <Table className="table-fixed w-full">
+            <TableHeader className="sticky top-0 z-10 bg-muted/40">
+              <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
+                <TableHead>Agent</TableHead>
+                <TableHead className="text-right">Vânzări</TableHead>
+                <TableHead className="text-right">Venit Total</TableHead>
+                <TableHead className="text-right">Marjă Totală</TableHead>
+                <TableHead className="text-right">Marjă Medie</TableHead>
+                <TableHead className="text-right">Marjă %</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {agentSales.map(agent => (
+                <TableRow key={agent.agentId} className="hover:bg-muted/50">
+                  <TableCell className="font-medium">{agent.agentName}</TableCell>
+                  <TableCell className="text-right">{agent.salesCount}</TableCell>
+                  <TableCell className="text-right">{fmt(agent.totalRevenue)}</TableCell>
+                  <TableCell className="text-right">
+                    <span className={agent.totalMargin >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>{fmt(agent.totalMargin)}</span>
+                  </TableCell>
+                  <TableCell className="text-right">{fmt(agent.avgMargin)}</TableCell>
+                  <TableCell className="text-right">
+                    <Badge variant="outline" className={`rounded-md ${agent.marginPct >= 10 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : agent.marginPct >= 0 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}>{agent.marginPct}%</Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {agentSales.length === 0 && (
+                <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Nu există date.</TableCell></TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* Raport 12: Discount Mediu per Agent */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Discount Mediu per Agent</CardTitle>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          <Table className="table-fixed w-full">
+            <TableHeader className="sticky top-0 z-10 bg-muted/40">
+              <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
+                <TableHead>Agent</TableHead>
+                <TableHead className="text-right">Discount Mediu</TableHead>
+                <TableHead className="text-right">Discount %</TableHead>
+                <TableHead className="text-right">Impact Total Marjă</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {agentSales.map(agent => (
+                <TableRow key={agent.agentId} className="hover:bg-muted/50">
+                  <TableCell className="font-medium">{agent.agentName}</TableCell>
+                  <TableCell className="text-right">{fmt(agent.avgDiscount)}</TableCell>
+                  <TableCell className="text-right">
+                    <Badge variant="outline" className={`rounded-md ${agent.avgDiscountPct <= 3 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : agent.avgDiscountPct <= 7 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}>
+                      {agent.avgDiscountPct}%
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right text-red-600 dark:text-red-400">{agent.discountImpact > 0 ? `-${fmt(agent.discountImpact)}` : fmt(0)}</TableCell>
+                </TableRow>
+              ))}
+              {agentSales.length === 0 && (
+                <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground">Nu există date.</TableCell></TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};

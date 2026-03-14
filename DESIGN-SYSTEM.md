@@ -1,0 +1,570 @@
+# Primkron CRM — Design System
+
+> **Gold standard: Customers section.** Clonează și adaptează. Nu improviza. Nu "îmbunătăți".
+
+---
+
+## 1. Design Tokens
+
+### Culori (CSS Custom Properties — HSL)
+
+| Token | Light | Dark | Uz |
+|-------|-------|------|----|
+| `--background` | `0 0% 100%` | `222.2 84% 4.9%` | Fundal pagină |
+| `--foreground` | `222.2 84% 4.9%` | `210 40% 98%` | Text principal |
+| `--card` | `0 0% 100%` | `222.2 84% 4.9%` | Fundal card |
+| `--primary` | `222.2 47.4% 11.2%` | `210 40% 98%` | Butoane principale |
+| `--secondary` | `210 40% 96.1%` | `217.2 32.6% 17.5%` | Elemente secundare |
+| `--muted` | `210 40% 96.1%` | `217.2 32.6% 17.5%` | Disabled, fundal subtle |
+| `--muted-foreground` | `215.4 16.3% 46.9%` | `215 20.2% 65.1%` | Text secundar/label |
+| `--destructive` | `0 84.2% 60.2%` | `0 62.8% 30.6%` | Delete, erori |
+| `--border` | `214.3 31.8% 91.4%` | `217.2 32.6% 17.5%` | Borduri |
+| `--ring` | `222.2 84% 4.9%` | `212.7 26.8% 83.9%` | Focus ring |
+
+**Brand:** Sidebar accent `#FF4500` (portocaliu-roșu). Base: Slate (shadcn default).
+
+### Border Radius
+
+| Dimensiune | Valoare | Când |
+|------------|---------|------|
+| `rounded-md` | 6px | **STANDARD — badges, butoane, alerte, inputs, KPI boxes** |
+| `rounded-lg` | 8px | Doar Card wrapper |
+| `rounded-full` | 50% | Doar avataruri și icon circles |
+
+**NICIODATĂ `rounded-xl` sau `rounded-2xl`.**
+
+### Spacing Scale
+
+| Valoare | Px | Unde |
+|---------|-----|------|
+| `gap-0.5` | 2px | Butoane inline acțiuni |
+| `gap-1` | 4px | Tab triggers, flex items mici |
+| `gap-1.5` | 6px | Icon + text în tab trigger |
+| `gap-2` | 8px | Badge-uri, items in row |
+| `gap-3` | 12px | Grid mobile cards, KPI boxes |
+| `gap-4` | 16px | Grid md:grid-cols-2 |
+| `gap-6` | 24px | Secțiuni principale |
+
+### Font Sizes
+
+| Element | Clasă |
+|---------|-------|
+| Page title (header card) | `text-lg font-bold` |
+| Page title (index) | `text-xl sm:text-2xl font-bold` |
+| Form title | `text-xl font-bold` |
+| Section/card title | `text-base` |
+| Table header | `text-[12.5px]` |
+| Body text | `text-sm` |
+| Labels/muted | `text-sm text-muted-foreground` |
+| Badges | `text-xs font-medium` |
+| KPI value | `text-lg font-bold` |
+| KPI/dates/meta | `text-xs text-muted-foreground` |
+
+### Typography Line Heights
+
+| Context | Leading |
+|---------|---------|
+| Labels, badges, buttons, KPI numbers | `leading-none` |
+| Card titles | `leading-none tracking-tight` |
+| Headings | `leading-tight` |
+| Body text | implicit (nu specifica) |
+| Alert descriptions | `leading-relaxed` |
+
+### Surface & Elevation
+
+| Level | Element | Border | Shadow | Background |
+|-------|---------|--------|--------|------------|
+| Base | Page | — | — | `bg-background` |
+| Card | Card, sidebar | `border` | `shadow-sm` | `bg-card` |
+| Floating | Dropdown, Popover | Radix implicit | Radix implicit | `bg-popover` |
+| Overlay | Dialog, Sheet | `border` | `shadow-lg` | `bg-background` |
+| Backdrop | Modal overlay | — | — | `bg-black/80` |
+
+**NU se folosesc `shadow-md`, `shadow-xl`. NU pune shadow pe tabele, rows, inputs, badges.**
+
+### Z-Index Scale
+
+| Layer | Z-Index | Element |
+|-------|---------|---------|
+| Sticky table header | `z-10` | `sticky top-0` |
+| App header | `z-20` | Header.tsx |
+| Floating filters | `z-30` | CalendarSidebar |
+| Modal backdrop | `z-40` | Custom overlays |
+| Modals / Dropdowns | `z-50` | Dialog, Sheet, DropdownMenu |
+
+**NICIODATĂ `z-[999]` sau valori arbitrare. shadcn dropdowns = z-50 by default.**
+
+---
+
+## 2. Layout Patterns
+
+### 2.1 List Page (Tabel cu paginare)
+
+**Structure:** `flex flex-col gap-4 flex-1 min-h-0`
+- Mobile (`lg:hidden`): grid cards `gap-3`
+- Desktop (`hidden lg:block`): tabel
+
+**Table wrapper:** `rounded-md border overflow-auto flex-1 min-h-0 bg-white dark:bg-background`
+**Table:** `table-fixed w-full` cu `colgroup` (widths fixe %, pe o singură linie)
+**Header:** `sticky top-0 z-10 bg-muted/40`, row `[&>th]:py-1.5 [&>th]:text-[12.5px]`, cell `h-12 px-4 text-left font-medium text-muted-foreground`
+**Body cell:** `p-4 align-middle`
+**Body row:** `bg-white dark:bg-background hover:bg-muted/50 border-b`
+**Selected row:** `bg-primary/5`
+**Checkbox cell:** `pl-4`, cu `e.stopPropagation()`
+**Name cell:** `font-medium truncate cursor-pointer hover:underline`
+**Text cells:** `text-muted-foreground text-sm truncate` (adaugă `title` pt tooltip)
+**Numeric cells:** `text-right` pe TableHead + TableCell
+**Sort:** text symbols `↑`/`↓`, nu icons
+**Items per page:** `ITEMS_PER_PAGE = 20`
+
+**Status dropdown în tabel:** `h-7 w-[140px] text-xs font-medium` + culoare dinamică
+
+**Acțiuni tabel (desktop):** `flex items-center gap-0.5`
+- Buttons: `variant="ghost" size="icon" className="h-8 w-8"`, icons `h-4 w-4`
+- Trash: `text-destructive hover:text-destructive`
+- MoreVertical dropdown (CustomerActionsDropdown pattern)
+
+**Paginare:** `flex flex-col items-center gap-2 px-2`
+- Buttons `variant="outline|default" size="sm"`, max 5 pagini vizibile
+- Text: `text-sm text-muted-foreground` — "Afișare {start}-{end} din {total}"
+
+**Empty state:** `py-16 text-center`, icon `h-12 w-12` în `rounded-full bg-muted p-4`, title `mt-4 text-lg font-semibold`, subtitle `mt-1 text-sm text-muted-foreground`, buton `mt-4`
+
+### 2.2 Detail Page
+
+**Container:** `flex gap-6 lg:h-[calc(100vh-100px)]`
+**Left:** `flex-1 min-w-0 flex flex-col gap-6 overflow-auto lg:overflow-hidden`
+**Right sidebar:** `hidden lg:flex flex-col gap-4 w-96 shrink-0`
+
+**Back button:** `variant="ghost" size="sm" className="gap-2 shrink-0 self-start"`, ArrowLeft `h-4 w-4`
+
+**Header Card:** `shrink-0`, CardContent `p-4 sm:p-6 pt-4 sm:pt-6`
+- Top row: `flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2`
+- Title: `text-lg font-bold` (NU text-xl)
+- Edit: `variant="outline" size="sm" className="h-8"`, Pencil `h-3.5 w-3.5 mr-1.5`
+- Delete: `variant="destructive" size="icon" className="h-8 w-8"`, Trash2 `h-3.5 w-3.5`
+- Status select: `w-[140px] h-8 text-sm`
+- Contact info: `gap-1 text-sm text-muted-foreground`, icons `h-3.5 w-3.5 shrink-0`
+
+**KPI Grid:** `grid grid-cols-2 sm:grid-cols-5 gap-3 mt-6`
+- Box: `rounded-md border bg-muted/30 px-3 py-2 text-center`
+- Value: `text-lg font-bold`, label: `text-xs text-muted-foreground`
+
+**Tabs:**
+- Desktop: `TabsList className="w-full justify-start overflow-x-auto shrink-0 gap-1 hidden sm:flex"`, trigger `gap-1.5 px-3`, icon `h-4 w-4`
+- Mobile: `Select` dropdown în `div.sm:hidden`, trigger `w-full h-9`
+- Content: `flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden`
+
+**Info tab grid:** `grid gap-6 md:grid-cols-2`, CardHeader `pb-3`, CardTitle `text-base`, CardContent `space-y-0`
+**InfoRow:** `flex items-center justify-between py-1.5`, label `text-sm text-muted-foreground`, value `text-sm font-medium text-right max-w-[60%]`
+
+**Tab card:** `flex-1 flex flex-col min-h-0 overflow-hidden`
+**CardHeader cu buton:** `shrink-0 flex flex-row items-center justify-between space-y-0`, CardTitle `text-base flex items-center gap-2`
+**Add button în tab:** `size="sm" variant="outline"`, Plus `h-4 w-4 sm:mr-1`, text `hidden sm:inline`
+**Split tabs:** `grid grid-cols-1 lg:grid-cols-2 gap-6`
+**Empty tab (mic):** `text-sm text-muted-foreground text-center py-4`
+**EmptyTabState (cu icon):** `py-12 text-center`, icon `h-8 w-8` în `rounded-full bg-muted p-3`, text `mt-3 text-sm`
+
+**Sidebar:** `w-96 shrink-0` (NU w-80)
+- Quick actions: `variant="outline" size="sm" className="w-full justify-start"`, icon `h-4 w-4 mr-2`
+- Activity log: card scrollable `flex-1 flex flex-col min-h-0 overflow-hidden`
+
+**Activity Timeline:** `pl-6 space-y-4`, vertical line `absolute left-2 top-2 bottom-2 w-px bg-border`
+- Dot: `absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background`
+- Colors: contracts=`bg-primary`, tasks=`bg-amber-500`, notes=`bg-purple-500`, cars=`bg-blue-500`, service=`bg-green-500`, customer=`bg-emerald-500`, default=`bg-muted-foreground`
+
+### 2.3 Form Page (Add/Edit)
+
+**Back button:** `variant="default" size="sm"` (NU ghost ca pe detail!)
+**Header:** `text-xl font-bold` + `text-sm text-muted-foreground`
+**Container:** `max-w-3xl mx-auto space-y-6` — FĂRĂ Card/bg alb
+**Form:** `space-y-6`, tab content `space-y-4 mt-4`
+
+**Tabbed form:** TabsList `grid w-full grid-cols-{N}` (NU flex ca pe detail)
+**Grids:** `grid-cols-2 gap-4` perechi, `grid-cols-2 sm:grid-cols-4 gap-4` adresă
+
+**FormItem:** `space-y-2` intern
+- Label: `text-sm font-medium leading-none` — required marker: `*` la sfârșit
+- Input: `h-10`, FormControl wrapper
+- Description: `text-sm text-muted-foreground`
+- Error: `text-sm font-medium text-destructive` (FormMessage)
+- Label pe eroare: auto `text-destructive`
+
+**Checkbox item:** `flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4 bg-background`
+**Combobox:** PopoverContent `w-[--radix-popover-trigger-width] p-0`, Command pattern
+**Search input prefix:** icon `absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground`, input `pl-9`
+**Section separator:** `text-xs font-medium text-muted-foreground pt-2 border-t`
+**Nav footer:** `flex justify-between pt-4 border-t`, buttons dreapta `flex gap-3`
+**Submit loading:** "Se salvează..." + `Loader2 animate-spin`
+**Validation:** Zod + react-hook-form, validare per tab cu `form.trigger(fields)`
+
+**Note card:** `rounded-md border p-3 space-y-2`, action buttons `h-6 px-2`, icons `h-3 w-3 mr-1`, delete `text-destructive`
+
+---
+
+## 3. Component Patterns
+
+### 3.1 Badges — Culori per Status
+
+**Pattern universal:** `variant="outline" className="rounded-md {colors}"`
+
+**Customer:** nou=slate, activ=blue, client=green, inactiv=gray, de_recontactat=amber, refuzat=red
+**Task status:** default=muted, completed=green, cancelled=red
+**Task priority:** low=muted+ArrowDown, medium=yellow+Minus, high=orange+ArrowUp (icons `h-3 w-3`)
+**Service:** scheduled=blue, in_service=orange, completed=green, cancelled=red
+**Car:** available=green, reserved=yellow, sold=blue, in_transit=purple, in_compliance=sky
+**ITP/RCA:** ok=green+ShieldCheck, warning(<60d)=yellow+ShieldAlert, critical(<30d)=orange, expired=red
+
+**Color pattern (light/dark):**
+```
+bg-{color}-100 text-{color}-700 border-{color}-200
+dark:bg-{color}-950 dark:text-{color}-300 dark:border-{color}-800
+```
+
+### 3.2 Action Dropdown
+
+- Trigger: `variant="ghost" size="icon" className="h-8 w-8"`, MoreVertical `h-4 w-4`
+- Content: `align="end" className="w-52"`
+- Items: icon `h-4 w-4 mr-2`
+- Status sub-menu: `DropdownMenuSub` + `DropdownMenuSubTrigger` (RefreshCw icon) + `DropdownMenuPortal` + `DropdownMenuSubContent`
+- Destructive: `className="text-destructive focus:text-destructive"`
+- **TOATE onClick: `e.stopPropagation()`**
+
+### 3.3 Butoane
+
+| Context | Variant | Size | Extra |
+|---------|---------|------|-------|
+| Acțiune principală | `default` | `default` | — |
+| Acțiune secundară | `outline` | `sm` | `h-8` |
+| Icon în tabel | `ghost` | `icon` | `h-8 w-8` |
+| Delete icon | `destructive` | `icon` | `h-8 w-8` |
+| Back (detail) | `ghost` | `sm` | `gap-2 shrink-0 self-start` |
+| Back (form) | `default` | `sm` | — |
+| Inline small | `ghost` | `icon` | `h-7 w-7` |
+
+**Icon sizes:** header=`h-3.5 w-3.5`, tabel=`h-4 w-4`, empty state=`h-12 w-12`, dropdown=`h-4 w-4 mr-2`
+
+### 3.4 Dialogs
+
+**Delete (AlertDialog):** `e.preventDefault()` pe Action, buton `bg-destructive text-destructive-foreground hover:bg-destructive/90`, text "Se șterge..." loading
+**View/Edit (Dialog):** `max-w-md [&>*]:min-w-0`, DialogTitle `flex items-center gap-2` icon `h-5 w-5`
+**Selection (Dialog):** `sm:max-w-md max-h-[80vh] sm:max-h-[55vh] flex flex-col`, search `pl-9`, list items `rounded-md border p-3 hover:bg-muted/50 cursor-pointer`
+**Warning banner:** `rounded-md border border-amber-200 bg-amber-50 p-3 text-sm`
+**Alert panel:** `flex items-center gap-3 p-3 rounded-md border` — yellow=warning, red=error, green=success, blue=info
+
+### 3.5 Inline Item Card (în tab-uri)
+
+**Standard:** `flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors`
+- Title: `text-sm font-medium`, details `text-xs text-muted-foreground`, detail icons `h-3 w-3`
+- Actions: `h-7 w-7` ghost icon buttons
+
+**Task card:** `group flex items-stretch rounded-md border overflow-hidden hover:border-primary/30`
+- Priority bar: `w-1 shrink-0 {color}` (high=orange-500, medium=yellow-500, low=gray-400, completed=green-500)
+- Priority badge: `text-[10px] px-1.5 py-0`
+- Completed: `opacity-75 hover:opacity-100 transition-all`
+
+### 3.6 Bulk Selection
+
+**Desktop bar:** Badge `h-9 px-3`, status Select `h-9 w-[155px] text-xs`, delete `variant="destructive" size="sm"`, clear `variant="ghost" size="sm" px-2`
+**Mobile FAB:** `fixed right-4 z-30`, button `h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg`
+**Select all:** `label` cu Checkbox + "Selectează toate" `text-sm text-muted-foreground cursor-pointer`
+
+### 3.7 Loading & Skeleton
+
+**Page:** `space-y-6` cu `Skeleton h-8 w-48`, `h-32 w-full`, `h-64 w-full`
+**Button:** `disabled` + `Loader2 mr-2 h-4 w-4 animate-spin` + "Se salvează..."
+**Inline:** `Loader2 mr-1 h-3 w-3 animate-spin`
+**Pulse:** `h-12 rounded-md bg-muted animate-pulse`
+
+### 3.8 Error States
+
+**Page-level:** NotFound.tsx cu mesaj + buton
+**Query error:** `py-16 text-center`, AlertCircle `h-12 w-12 opacity-50`, `text-muted-foreground`, retry Button `mt-4`
+**Tab error (recomandat):** `Alert variant="destructive" className="m-4"` cu retry button
+**Form error:** `bg-destructive/10 text-destructive text-sm p-3 rounded-md`
+**Inline error:** `text-sm text-destructive`
+
+---
+
+## 4. Mobile Card Pattern (lg:hidden)
+
+Card `p-4`, selected `ring-2 ring-primary`
+- Layout: `flex items-start justify-between gap-3`
+- Checkbox: `mt-1 shrink-0`
+- Content: `flex-1 min-w-0 space-y-2`
+- Name: `font-medium truncate cursor-pointer hover:underline`
+
+---
+
+## 5. Responsive Breakpoints
+
+| Breakpoint | Px | Folosit pentru |
+|------------|-----|----------------|
+| `sm` | 640px | Tabs desktop vs dropdown, header layout |
+| `md` | 768px | Grid 2 coloane în forms/info |
+| `lg` | 1024px | Table vs cards, sidebar show/hide |
+
+Mobile only: `sm:hidden` · Tablet+: `hidden sm:flex` · Desktop: `hidden lg:block` · Cards: `lg:hidden`
+
+---
+
+## 6. Convenții & Reguli
+
+### DO
+- ✅ `rounded-md` pe badges, alerte, KPI boxes
+- ✅ `table-fixed w-full` + `colgroup` pe o singură linie
+- ✅ `sticky top-0 z-10` pe TableHeader
+- ✅ `e.stopPropagation()` pe TOATE onClick-urile din tabel/dropdown
+- ✅ `truncate` pe text cells, `title` pt tooltip
+- ✅ Dark mode variants pe TOATE culorile custom
+- ✅ `data-[state=inactive]:hidden` pe TabsContent
+- ✅ `ITEMS_PER_PAGE = 20`
+- ✅ Hash-based tab navigation (`#tab`)
+- ✅ Select dropdown pe mobile pentru tabs
+- ✅ Loading skeleton înainte de date
+
+### DON'T
+- ❌ `rounded-lg` pe badges/buttons (doar Card wrapper)
+- ❌ `rounded-xl`, `rounded-2xl` NICĂIERI
+- ❌ Schimba `py-16` pe empty states / icon sizes
+- ❌ Shadows custom pe carduri (doar `shadow-sm` pe Card)
+- ❌ Culori hardcodate hex/rgb
+- ❌ Mai mult de 5 KPI boxes pe rând
+- ❌ `transition-all` (doar `transition-colors`)
+- ❌ Custom CSS animations (doar Tailwind utilities)
+- ❌ `z-[999]` sau z-index arbitrar
+- ❌ Inventa noi layout patterns — clonează Customers
+
+---
+
+## 7. Checklist Pagină Nouă
+
+### List Page
+- [ ] `ITEMS_PER_PAGE = 20`, empty state `py-16` icon `h-12 w-12`
+- [ ] Table: `rounded-md border`, `table-fixed w-full`, colgroup, header `sticky top-0 z-10 bg-muted/40`
+- [ ] Rows: `hover:bg-muted/50`, selected `bg-primary/5`
+- [ ] Status dropdown `h-7 w-[140px] text-xs font-medium`
+- [ ] Mobile cards `p-4`, selection `ring-2 ring-primary`
+
+### Detail Page
+- [ ] Container `flex gap-6 lg:h-[calc(100vh-100px)]`
+- [ ] Back `variant="ghost" size="sm"` cu `gap-2 shrink-0 self-start`
+- [ ] Header card `shrink-0`, CardContent `p-4 sm:p-6 pt-4 sm:pt-6`
+- [ ] Title `text-lg font-bold`, Edit `h-8 outline sm`, Delete `h-8 w-8 destructive icon`
+- [ ] KPI grid `grid-cols-2 sm:grid-cols-5 gap-3 mt-6`, box `rounded-md border bg-muted/30 px-3 py-2`
+- [ ] Tabs: desktop `hidden sm:flex`, mobile `sm:hidden` Select
+- [ ] Info cards: CardHeader `pb-3`, CardTitle `text-base`, CardContent `space-y-0`
+- [ ] Sidebar `hidden lg:flex flex-col gap-4 w-96 shrink-0`
+
+### Detail Page — Tabs
+- [ ] Tab content: `flex-1 min-h-0 overflow-hidden data-[state=inactive]:hidden`
+- [ ] Card in tab: `flex-1 flex flex-col min-h-0 overflow-hidden`
+- [ ] CardHeader cu buton: `shrink-0 flex flex-row items-center justify-between space-y-0`
+- [ ] Split: `grid grid-cols-1 lg:grid-cols-2 gap-6`
+- [ ] Item cards: `rounded-md border p-3 hover:bg-muted/50 transition-colors`
+- [ ] Inline actions: `h-7 w-7 ghost icon`
+- [ ] Timeline: `pl-6 space-y-4`, dot `h-2.5 w-2.5`, line `w-px bg-border`
+
+### Page Index (Wrapper)
+- [ ] Container `space-y-4 md:space-y-6`
+- [ ] Header: title `text-xl sm:text-2xl font-bold`, add button `w-full sm:w-auto`
+- [ ] Search `pl-9` cu icon `absolute left-3`, container `flex-1 min-w-[220px] max-w-sm`
+- [ ] Filter select `sm:w-[140px]`, multi-select Popover `w-[200px]`
+- [ ] Mobile filters: Sheet `w-[320px] sm:w-[380px]`, filter badge `h-5 w-5 rounded-full`
+- [ ] Batch: Badge `h-9 px-3`, mobile FAB `h-14 w-14 rounded-full`
+- [ ] Order: Header → KPI → Filters → List → Dialogs
+
+### Form Page
+- [ ] Back `variant="default" size="sm"` (NU ghost!)
+- [ ] Container `max-w-3xl mx-auto space-y-6` — FĂRĂ Card
+- [ ] TabsList `grid w-full grid-cols-{N}`, content `space-y-4 mt-4`
+- [ ] Grid `grid-cols-2 gap-4`, adresă `sm:grid-cols-4 gap-4`
+- [ ] Zod + react-hook-form, validare per tab
+- [ ] Footer `flex justify-between pt-4 border-t`
+
+### Dialogs
+- [ ] Delete: AlertDialog, `e.preventDefault()`, `bg-destructive`
+- [ ] View/Edit: `max-w-md [&>*]:min-w-0`
+- [ ] Selection: `sm:max-w-md max-h-[80vh] sm:max-h-[55vh] flex flex-col`
+- [ ] Loading: `Loader2 mr-2 h-4 w-4 animate-spin`
+
+---
+
+## 8. Page Index Pattern
+
+**Header:** `flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`
+**Search:** `relative flex-1 min-w-[220px] max-w-sm`, debounce 300ms
+**Filter select:** `sm:w-[140px]`, value "all" pt "Toate"
+**Multi-select:** Popover `w-[200px] p-0`, items `px-3 py-2 text-sm hover:bg-muted`, active border `border-primary/50`
+**Reset:** `variant="ghost" size="sm"`, X icon
+**Mobile filters:** Sheet `w-[320px] sm:w-[380px]`, label `text-xs font-medium text-muted-foreground`, spacing `mt-6 space-y-4`
+**View toggle:** `flex items-center border rounded-md`, buttons `h-9 w-9` ghost/default, rounded corners clipped
+
+---
+
+## 9. Icon Mapping
+
+### Sidebar
+Dashboard=`LayoutDashboard`, Calendar=`Calendar`, Clienți=`Users`, Inventar=`Car`, Comparare=`GitCompareArrows`, Lead-uri=`Target`, Test Drive=`CarFront`, Documente=`FileText`, Service=`Wrench`, Tasks=`CheckSquare`, Rapoarte=`BarChart3`, Setări=`Settings`
+
+### Detail Tabs (Customer)
+info=`UserIcon`, sales=`CreditCard`, contracts=`FileText`, testdrives=`Car`, reserved=`Lock`, tasks=`ClipboardList`, notes=`MessageSquare`, activity=`History`
+
+### Common Actions
+| Acțiune | Icon | Size |
+|---------|------|------|
+| Vezi | `Eye` | `h-4 w-4` |
+| Editează | `Pencil` | `h-4 w-4` (tabel), `h-3.5 w-3.5` (header) |
+| Șterge | `Trash2` | `h-4 w-4` (tabel), `h-3.5 w-3.5` (header) |
+| Adaugă | `Plus` | `h-4 w-4` |
+| Înapoi | `ArrowLeft` | `h-4 w-4` |
+| Schimbă status | `RefreshCw` | `h-4 w-4` |
+| Filtre | `SlidersHorizontal` | `h-4 w-4` |
+| Căutare | `Search` | `h-4 w-4` |
+| Export | `Download` | `h-4 w-4` |
+| Loading | `Loader2` | `h-4 w-4 animate-spin` |
+| Dropdown | `MoreVertical` | `h-4 w-4` |
+| Close | `X` | `h-4 w-4` |
+
+---
+
+## 10. URL / Routing
+
+```
+/entity          → List   /entity/new    → Create
+/entity/:id      → Detail /entity/:id/edit → Edit
+/entity/:id#tab  → Detail cu tab activ
+```
+
+Entități: customers, cars, tasks, test-drives, service, pipeline (/pipeline/deals/new), documente
+
+---
+
+## 11. Toast Messages (sonner)
+
+| Acțiune | Success | Error |
+|---------|---------|-------|
+| Create | `'{Entity} adăugat cu succes!'` | `'Eroare la adăugarea {entity}'` |
+| Update | `'{Entity} actualizat cu succes!'` | `'Eroare la actualizarea {entity}'` |
+| Delete | `'{Entity} șters cu succes!'` | `'Eroare la ștergerea {entity}'` |
+| Status | `'Status actualizat'` | `'Eroare la actualizarea statusului'` |
+| Bulk | `'{N} {entities} {acțiune}'` | warning cu count |
+
+Loading text: "Se salvează...", "Se șterge...", "Se adaugă..."
+
+---
+
+## 12. Date & Currency
+
+**Date:** `date-fns` + `locale: ro`. ALWAYS `safeFormatDate()` (null-safe wrapper).
+- Tabel: `'dd MMM yyyy'` → `12 mar 2026`
+- Cu oră: `'dd MMM yyyy, HH:mm'`
+- Full: `'dd MMMM yyyy'`
+
+**Currency:** `Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 })` → `12.500 €`
+
+---
+
+## 13. Hover & Transitions
+
+| Element | Pattern |
+|---------|---------|
+| Table row | `hover:bg-muted/50` |
+| Card item | `hover:bg-muted/50 transition-colors` |
+| Task card | `hover:border-primary/30` |
+| Link text | `cursor-pointer hover:underline` |
+| Completed | `opacity-75 hover:opacity-100 transition-all` |
+| Selected row | `bg-primary/5` |
+
+**ALWAYS `transition-colors`. NEVER `transition-all` (except completed items).**
+
+---
+
+## 14. Animation Patterns
+
+**Dialog/Sheet mount:** `data-[state=open]:animate-in fade-in-0 zoom-in-95`, `data-[state=closed]:animate-out fade-out-0 zoom-out-95`
+**Overlay:** fade only (no zoom)
+**Sheet slide:** `slide-in-from-right` / `slide-in-from-bottom`
+**Accordion:** `animate-accordion-down/up`, `0.2s ease-out`
+**Tabs:** instant switch `data-[state=inactive]:hidden` — NO fade
+**Spinner:** `animate-spin` pe Loader2
+**Pulse:** `animate-pulse` pe skeletons
+
+---
+
+## 15. Focus & Keyboard
+
+**Focus ring (shadcn default, automat pe Button/Input/Checkbox/Select/Textarea):**
+`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2`
+
+**Sidebar:** `focus-visible:ring-2 focus-visible:ring-sidebar-ring`
+
+**Keyboard:** Dialog/Dropdown: Esc close, ↑↓ navigate, Enter select. Tabs: ←→ switch. Forms: Tab/Shift+Tab.
+
+**Custom clickable div:** add `role="button" tabIndex={0} onKeyDown` + focus ring classes
+
+---
+
+## 16. Mobile & Touch
+
+**Min touch target:** 40px (`h-10`). Small buttons (`h-7`, `h-8`) doar pe desktop.
+**Touch detection:** `"ontouchstart" in window || navigator.maxTouchPoints > 0`
+**Prevent keyboard popup:** `onOpenAutoFocus={isTouchDevice() ? (e) => e.preventDefault() : undefined}`
+**Drag elements:** `touch-none select-none`
+
+---
+
+## 17. Scrollbar
+
+**Hidden (horizontal):** `overflow-x-auto scrollbar-none` (CSS: `-ms-overflow-style:none; scrollbar-width:none; ::-webkit-scrollbar{display:none}`)
+**Vertical:** `ScrollArea` component, thumb `bg-border rounded-full`
+**Body:** `html,body,#root { overflow:hidden }`. Doar main content area `overflow-auto scrollbarGutter:stable`. Radix handles `body[data-scroll-locked]` automat.
+
+---
+
+## 18. Component State Matrix
+
+### Button
+Default → Hover `hover:bg-primary/90` → Focus `ring-2 ring-ring ring-offset-2` → Disabled `opacity-50 cursor-not-allowed` → Loading `disabled + Loader2 animate-spin`
+
+### Input
+Default `border-input` → Focus `ring-2 ring-ring` → Error `FormMessage text-destructive` + label `text-destructive` → Disabled `opacity-50 cursor-not-allowed` → Placeholder `text-muted-foreground`
+
+### Table Row
+Default `bg-white` → Hover `hover:bg-muted/50` → Selected `bg-primary/5`
+
+### Tab
+Default `text-muted-foreground` → Active `data-[state=active]:bg-background shadow-sm text-foreground`
+
+### Menu Item
+Default transparent → Focus `focus:bg-accent focus:text-accent-foreground` → Disabled `opacity-50 pointer-events-none` → Destructive `text-destructive focus:bg-destructive/10`
+
+### Sidebar Item
+Default → Hover `hover:bg-sidebar-accent` → Active `bg-[hsl(16,100%,50%)] text-white` (brand) → Focus `ring-2 ring-sidebar-ring`
+
+### Label
+Default `text-sm font-medium leading-none` → Error `text-destructive` → Disabled peer `opacity-70 cursor-not-allowed`
+
+---
+
+## 19. Fișiere Referință
+
+| Pattern | Fișier Gold Standard |
+|---------|---------------------|
+| List + Table + Pagination | `src/components/customers/CustomersList.tsx` |
+| Detail Page + Tabs | `src/pages/customers/CustomerDetailsPage.tsx` |
+| Actions Dropdown | `src/components/customers/CustomerActionsDropdown.tsx` |
+| Status Badge | `src/components/customers/LeadStatusBadge.tsx` |
+| Form Page | `src/components/customers/CustomerEditForm.tsx` |
+| Form Dialog | `src/components/customers/CustomerFormDialog.tsx` |
+| Page Index | `src/pages/customers/CustomersIndex.tsx` |
+| Filters | `src/components/customers/CustomersFilters.tsx` |
+| InfoRow | `CustomerDetailsPage.tsx` — line 2030 |
+| EmptyTabState | `CustomerDetailsPage.tsx` — line 2040 |
+| Split Tab | `CustomerDetailsPage.tsx` — Test Drives tab |
+| Notes CRUD | `CustomerDetailsPage.tsx` — Notes tab |
+| Activity Timeline | `CustomerDetailsPage.tsx` — Sidebar |
+| Delete Confirm | `CustomerDetailsPage.tsx` — AlertDialog |
+| Selection Dialog | `CustomerDetailsPage.tsx` — Reserve Car |
+| App Routes | `src/App.tsx` |
+| Sidebar Nav | `src/components/layout/AppSidebar.tsx` |

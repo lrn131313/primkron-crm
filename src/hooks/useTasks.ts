@@ -1,0 +1,524 @@
+import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from './useAuth';
+import { toast } from '@/hooks/use-toast';
+import { logActivity } from '@/lib/activityLogger';
+import type { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
+
+export type Task = Tables<'tasks'>;
+export type TaskInsert = TablesInsert<'tasks'>;
+export type TaskUpdate = TablesUpdate<'tasks'>;
+
+export interface TasksFilters {
+  search?: string;
+  status?: string[];
+  priority?: string[];
+  assignedTo?: string[];
+  taskType?: string[];
+  hideCompleted?: boolean;
+  dueDateFrom?: string;
+  dueDateTo?: string;
+  customerId?: string;
+}
+
+export interface TaskWithRelations extends Task {
+  assigned_profile: {
+    id: string;
+    full_name: string;
+    avatar_url: string | null;
+  } | null;
+  creator: {
+    id: string;
+    full_name: string;
+  } | null;
+  customer: {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    company_name: string | null;
+    customer_type: string;
+  } | null;
+  car: {
+    id: string;
+    make: string;
+    model: string;
+    stock_number: string;
+  } | null;
+}
+
+export const TASK_STATUSES = [
+  { value: 'pending', label: 'În așteptare', color: 'gray' },
+  { value: 'completed', label: 'Finalizat', color: 'green' },
+  { value: 'cancelled', label: 'Anulat', color: 'red' },
+] as const;
+
+export const TASK_PRIORITIES = [
+  { value: 'low', label: 'Scăzută', color: 'gray' },
+  { value: 'medium', label: 'Medie', color: 'yellow' },
+  { value: 'high', label: 'Ridicată', color: 'orange' },
+] as const;
+
+export const TASK_TYPES = [
+  { value: 'contact', label: 'Contact' },
+  { value: 'documentation', label: 'Documentație' },
+  { value: 'delivery', label: 'Livrare' },
+  { value: 'offer', label: 'Ofertare' },
+  { value: 'other', label: 'Altele' },
+] as const;
+
+export function useTasks(filters: TasksFilters = {}) {
+  const { profile, role } = useAuth();
+  const queryClient = useQueryClient();
+
+  // Debounce search input to avoid firing a query on every keystroke
+  const [debouncedSearch, setDebouncedSearch] = useState(filters.search || '');
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(filters.search || '');
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [filters.search]);
+
+  // Exclude search from queryKey — search is applied client-side via `select`
+  const { search: _search, ...serverFilters } = filters;
+
+  const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+  const { data: tasks = [], isLoading, error } = useQuery({
+    placeholderData: keepPreviousData,
+    queryKey: ['tasks', profile?.dealership_id, profile?.id, role, serverFilters],
+    queryFn: async () => {
+      if (!profile?.dealership_id) return [];
+
+      let query = supabase
+        .from('tasks')
+        .select(`
+          *,
+          assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
+          creator:profiles!tasks_created_by_fkey(id, full_name),
+          customer:customers(id, first_name, last_name, company_name, customer_type),
+          car:cars(id, make, model, stock_number)
+        `)
+        .eq('dealership_id', profile.dealership_id);
+
+      // Agents can only see their own tasks, owners/admins see all
+      if (role === 'agent' && profile.id) {
+        query = query.eq('assigned_to', profile.id);
+      }
+
+      if (filters.status && filters.status.length > 0) {
+        query = query.in('status', filters.status);
+      } else if (filters.hideCompleted) {
+        query = query.neq('status', 'completed').neq('status', 'cancelled');
+      }
+
+      if (filters.priority && filters.priority.length > 0) {
+        query = query.in('priority', filters.priority);
+      }
+
+      if (filters.assignedTo && filters.assignedTo.length > 0) {
+        query = query.in('assigned_to', filters.assignedTo);
+      }
+
+      if (filters.taskType && filters.taskType.length > 0) {
+        query = query.in('task_type', filters.taskType);
+      }
+
+      if (filters.customerId) {
+        query = query.eq('related_customer_id', filters.customerId);
+      }
+
+      if (filters.dueDateFrom && !isNaN(Date.parse(filters.dueDateFrom))) {
+        query = query.gte('due_date', new Date(filters.dueDateFrom).toISOString());
+      }
+
+      if (filters.dueDateTo && !isNaN(Date.parse(filters.dueDateTo))) {
+        const endOfDay = new Date(filters.dueDateTo);
+        endOfDay.setHours(23, 59, 59, 999);
+        query = query.lte('due_date', endOfDay.toISOString());
+      }
+
+      query = query.order('updated_at', { ascending: false, nullsFirst: false });
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+      return data as TaskWithRelations[];
+    },
+    // Client-side search filtering (diacritic-insensitive) — no network refetch on typing
+    select: (data) => {
+      if (!debouncedSearch?.trim()) return data;
+      const term = normalize(debouncedSearch.trim());
+      return data.filter((t) => {
+        const fields = [t.title, t.description].filter(Boolean) as string[];
+        return fields.some((f) => normalize(f).includes(term));
+      });
+    },
+    enabled: !!profile?.dealership_id,
+  });
+
+  const addTask = useMutation({
+    mutationFn: async (task: Omit<TaskInsert, 'dealership_id' | 'created_by'>) => {
+      if (!profile?.dealership_id || !profile?.id) {
+        throw new Error('Nu sunteți autentificat');
+      }
+
+      const { data, error } = await supabase
+        .from('tasks')
+        .insert({
+          ...task,
+          dealership_id: profile.dealership_id,
+          created_by: profile.id,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: async (data) => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      toast({
+        title: 'Succes',
+        description: 'Task-ul a fost creat cu succes.',
+      });
+      if (profile?.dealership_id && profile?.id) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: 'task_created',
+          entityType: 'tasks',
+          entityId: data.id,
+          customerId: data.related_customer_id || undefined,
+          carId: data.related_car_id || undefined,
+          description: `Task creat: ${data.title}`,
+        });
+      }
+      if (data.related_customer_id) {
+        queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.related_customer_id] });
+      }
+      if (data.related_car_id) {
+        queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.related_car_id] });
+      }
+    },
+    onError: (error) => {
+      toast({
+        variant: 'destructive',
+        title: 'Eroare',
+        description: error.message || 'Nu s-a putut crea task-ul.',
+      });
+    },
+  });
+
+  const updateTask = useMutation({
+    mutationFn: async ({ id, ...updates }: TaskUpdate & { id: string }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+
+      const { data, error } = await supabase
+        .from('tasks')
+        .update(updates)
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onMutate: async ({ id, ...updates }) => {
+      await queryClient.cancelQueries({ queryKey: ['tasks'] });
+
+      const previousQueries = queryClient.getQueriesData<TaskWithRelations[]>({ queryKey: ['tasks'] });
+
+      // Optimistically apply the updates to the task in cache
+      queryClient.setQueriesData<TaskWithRelations[]>({ queryKey: ['tasks'] }, (old) => {
+        if (!old) return old;
+        const now = new Date().toISOString();
+        return old.map((t) =>
+          t.id === id ? { ...t, ...updates, updated_at: now } : t
+        ).sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
+      });
+
+      return { previousQueries };
+    },
+    onError: (error, _vars, context) => {
+      if (context?.previousQueries) {
+        for (const [queryKey, data] of context.previousQueries) {
+          queryClient.setQueryData(queryKey, data);
+        }
+      }
+      toast({
+        variant: 'destructive',
+        title: 'Eroare',
+        description: error.message || 'Nu s-a putut actualiza task-ul.',
+      });
+    },
+    onSuccess: (data, variables) => {
+      toast({
+        title: 'Succes',
+        description: 'Task-ul a fost actualizat.',
+      });
+      if (profile?.dealership_id && profile?.id && data) {
+        const actionType = variables.status === 'completed' ? 'task_completed' : 'task_updated';
+        const desc = variables.status === 'completed' ? `Task finalizat: ${data.title}` : `Task editat: ${data.title}`;
+        // Fire-and-forget — don't block UI with activity logging
+        logActivity({
+          dealershipId: profile.dealership_id,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType,
+          entityType: 'tasks',
+          entityId: data.id,
+          customerId: data.related_customer_id || undefined,
+          carId: data.related_car_id || undefined,
+          description: desc,
+        }).then(() => {
+          if (data.related_customer_id) {
+            queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.related_customer_id] });
+          }
+          if (data.related_car_id) {
+            queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.related_car_id] });
+          }
+        });
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+    },
+  });
+
+  const deleteTask = useMutation({
+    mutationFn: async (id: string) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+
+      const { data, error } = await supabase
+        .from('tasks')
+        .delete()
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id)
+        .select('id, title, related_customer_id, related_car_id')
+        .single();
+
+      if (error) throw error;
+      return { id: data.id, title: data.title, customerId: data.related_customer_id, carId: data.related_car_id };
+    },
+    onSuccess: async (result) => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      toast({
+        title: 'Succes',
+        description: 'Task-ul a fost șters.',
+      });
+      if (profile?.dealership_id && profile?.id && result) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: 'task_deleted',
+          entityType: 'tasks',
+          entityId: result.id,
+          customerId: result.customerId || undefined,
+          carId: result.carId || undefined,
+          description: `Task șters: ${result.title || 'fără titlu'}`,
+        });
+      }
+      if (result?.customerId) {
+        queryClient.invalidateQueries({ queryKey: ['customer-activity-log', result.customerId] });
+      }
+      if (result?.carId) {
+        queryClient.invalidateQueries({ queryKey: ['car-activity-log', result.carId] });
+      }
+    },
+    onError: (error) => {
+      toast({
+        variant: 'destructive',
+        title: 'Eroare',
+        description: error.message || 'Nu s-a putut șterge task-ul.',
+      });
+    },
+  });
+
+  const completeTask = useMutation({
+    mutationFn: async (id: string) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+
+      const { data, error } = await supabase
+        .from('tasks')
+        .update({
+          status: 'completed',
+          completed_at: new Date().toISOString(),
+        })
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onMutate: async (id) => {
+      // Cancel any outgoing refetches so they don't overwrite our optimistic update
+      await queryClient.cancelQueries({ queryKey: ['tasks'] });
+
+      // Snapshot previous task lists for rollback
+      const previousQueries = queryClient.getQueriesData<TaskWithRelations[]>({ queryKey: ['tasks'] });
+
+      // Optimistically update all matching task query caches
+      queryClient.setQueriesData<TaskWithRelations[]>({ queryKey: ['tasks'] }, (old) => {
+        if (!old) return old;
+        const now = new Date().toISOString();
+        return old.map((t) =>
+          t.id === id ? { ...t, status: 'completed', completed_at: now } : t
+        );
+      });
+
+      return { previousQueries };
+    },
+    onError: (error, _id, context) => {
+      // Rollback to the previous state
+      if (context?.previousQueries) {
+        for (const [queryKey, data] of context.previousQueries) {
+          queryClient.setQueryData(queryKey, data);
+        }
+      }
+      toast({
+        variant: 'destructive',
+        title: 'Eroare',
+        description: error.message || 'Nu s-a putut finaliza task-ul.',
+      });
+    },
+    onSuccess: async (data) => {
+      toast({
+        title: 'Succes',
+        description: 'Task-ul a fost marcat ca finalizat.',
+      });
+      if (profile?.dealership_id && profile?.id && data) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: 'task_completed',
+          entityType: 'tasks',
+          entityId: data.id,
+          customerId: data.related_customer_id || undefined,
+          carId: data.related_car_id || undefined,
+          description: `Task finalizat: ${data.title}`,
+        });
+        if (data.related_customer_id) {
+          queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.related_customer_id] });
+        }
+        if (data.related_car_id) {
+          queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.related_car_id] });
+        }
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+    },
+  });
+
+  const bulkComplete = useMutation({
+    mutationFn: async (ids: string[]) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+
+      const { error } = await supabase
+        .from('tasks')
+        .update({ status: 'completed', completed_at: new Date().toISOString() })
+        .in('id', ids)
+        .eq('dealership_id', profile.dealership_id);
+
+      if (error) throw error;
+    },
+    onSuccess: (_, ids) => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      toast({
+        title: 'Succes',
+        description: `${ids.length} task-uri marcate ca finalizate.`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        variant: 'destructive',
+        title: 'Eroare',
+        description: error.message || 'Nu s-au putut finaliza task-urile.',
+      });
+    },
+  });
+
+  const bulkDelete = useMutation({
+    mutationFn: async (ids: string[]) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+
+      const { error } = await supabase
+        .from('tasks')
+        .delete()
+        .in('id', ids)
+        .eq('dealership_id', profile.dealership_id);
+
+      if (error) throw error;
+    },
+    onSuccess: (_, ids) => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      toast({
+        title: 'Succes',
+        description: `${ids.length} task-uri șterse.`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        variant: 'destructive',
+        title: 'Eroare',
+        description: error.message || 'Nu s-au putut șterge task-urile.',
+      });
+    },
+  });
+
+  const bulkReassign = useMutation({
+    mutationFn: async ({ ids, assignedTo }: { ids: string[]; assignedTo: string }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+
+      const { error } = await supabase
+        .from('tasks')
+        .update({ assigned_to: assignedTo })
+        .in('id', ids)
+        .eq('dealership_id', profile.dealership_id);
+
+      if (error) throw error;
+    },
+    onSuccess: (_, { ids }) => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      toast({
+        title: 'Succes',
+        description: `${ids.length} task-uri reasignate.`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        variant: 'destructive',
+        title: 'Eroare',
+        description: error.message || 'Nu s-au putut reasigna task-urile.',
+      });
+    },
+  });
+
+  return {
+    tasks,
+    isLoading,
+    error,
+    addTask,
+    updateTask,
+    deleteTask,
+    completeTask,
+    bulkComplete,
+    bulkDelete,
+    bulkReassign,
+  };
+}

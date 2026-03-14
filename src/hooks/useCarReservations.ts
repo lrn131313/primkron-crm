@@ -1,0 +1,178 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+
+export interface CarReservation {
+  id: string;
+  car_id: string;
+  customer_id: string;
+  reserved_by: string | null;
+  reserved_at: string;
+  released_at: string | null;
+  release_reason: string | null;
+  created_at: string;
+  car?: {
+    id: string;
+    make: string;
+    model: string;
+    year: number | null;
+    stock_number: string | null;
+    vin: string | null;
+    list_price: number | null;
+  };
+}
+
+export interface CarReservationByCar {
+  id: string;
+  car_id: string;
+  customer_id: string | null;
+  reserved_by: string | null;
+  reserved_at: string;
+  released_at: string | null;
+  release_reason: string | null;
+  created_at: string;
+  customer?: {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    company_name: string | null;
+    customer_type: string | null;
+    phone: string | null;
+    email: string | null;
+  } | null;
+}
+
+export function useCarReservationsByCar(carId?: string) {
+  const query = useQuery({
+    queryKey: ['car-reservations-by-car', carId],
+    queryFn: async () => {
+      if (!carId) return [];
+      const { data, error } = await supabase
+        .from('car_reservations')
+        .select('*, customer:customers(id, first_name, last_name, company_name, customer_type, phone, email)')
+        .eq('car_id', carId)
+        .order('reserved_at', { ascending: false });
+      if (error) throw error;
+      return (data || []) as CarReservationByCar[];
+    },
+    enabled: !!carId,
+  });
+
+  const sorted = [...(query.data || [])].sort((a, b) => {
+    const aDate = new Date(a.released_at || a.reserved_at).getTime();
+    const bDate = new Date(b.released_at || b.reserved_at).getTime();
+    return bDate - aDate;
+  });
+
+  return {
+    reservations: sorted,
+    activeReservations: sorted.filter((r) => !r.released_at),
+    pastReservations: sorted.filter((r) => !!r.released_at),
+    isLoading: query.isLoading,
+  };
+}
+
+export function useCarReservations(customerId?: string) {
+  const queryClient = useQueryClient();
+
+  const query = useQuery({
+    queryKey: ['car-reservations', customerId],
+    queryFn: async () => {
+      if (!customerId) return [];
+      const { data, error } = await supabase
+        .from('car_reservations')
+        .select('*, car:cars(id, make, model, year, stock_number, vin, list_price)')
+        .eq('customer_id', customerId)
+        .order('reserved_at', { ascending: false });
+      if (error) throw error;
+      return (data || []) as CarReservation[];
+    },
+    enabled: !!customerId,
+  });
+
+  const createReservation = useMutation({
+    mutationFn: async (input: { car_id: string; customer_id?: string | null; reserved_by?: string }) => {
+      const { data, error } = await supabase
+        .from('car_reservations')
+        .insert({
+          car_id: input.car_id,
+          customer_id: input.customer_id || null,
+          reserved_by: input.reserved_by || null,
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
+      queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
+      queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
+    },
+    onError: (error: Error) => {
+      toast.error('Eroare: ' + error.message);
+    },
+  });
+
+  const releaseReservation = useMutation({
+    mutationFn: async (input: { car_id: string; customer_id?: string | null; reason: 'sold' | 'cancelled' | 'replaced' }) => {
+      let query = supabase
+        .from('car_reservations')
+        .update({
+          released_at: new Date().toISOString(),
+          release_reason: input.reason,
+        })
+        .eq('car_id', input.car_id)
+        .is('released_at', null);
+      if (input.customer_id) {
+        query = query.eq('customer_id', input.customer_id);
+      } else {
+        query = query.is('customer_id', null);
+      }
+      const { error } = await query;
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
+      queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
+      queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
+    },
+    onError: (error: Error) => {
+      toast.error('Eroare: ' + error.message);
+    },
+  });
+
+  const updateReservation = useMutation({
+    mutationFn: async (input: { id: string; customer_id?: string | null }) => {
+      const { error } = await supabase
+        .from('car_reservations')
+        .update({ customer_id: input.customer_id ?? null })
+        .eq('id', input.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
+      queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
+      queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
+    },
+    onError: (error: Error) => {
+      toast.error('Eroare: ' + error.message);
+    },
+  });
+
+  const sorted = [...(query.data || [])].sort((a, b) => {
+    const aDate = new Date(a.released_at || a.reserved_at).getTime();
+    const bDate = new Date(b.released_at || b.reserved_at).getTime();
+    return bDate - aDate;
+  });
+
+  return {
+    reservations: sorted,
+    activeReservations: sorted.filter((r) => !r.released_at),
+    pastReservations: sorted.filter((r) => !!r.released_at),
+    isLoading: query.isLoading,
+    createReservation,
+    releaseReservation,
+    updateReservation,
+  };
+}

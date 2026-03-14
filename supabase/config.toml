@@ -1,0 +1,10 @@
+project_id = "rlimecnytanppzmgbtlp"
+
+[functions.create-agent]
+verify_jwt = false
+
+[functions.delete-agent]
+verify_jwt = false
+
+[functions.lookup-cui]
+verify_jwt = false

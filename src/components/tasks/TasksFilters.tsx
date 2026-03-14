@@ -1,0 +1,657 @@
+import { useState, useEffect, useRef } from 'react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Search, X, CalendarDays, SlidersHorizontal, Download, Trash2, CheckCircle2, UserCheck, EyeOff, Eye, ChevronsUpDown } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
+import { TASK_STATUSES, TASK_PRIORITIES, TASK_TYPES, type TasksFilters as Filters } from '@/hooks/useTasks';
+import { useTeamMembers } from '@/hooks/useTeamMembers';
+
+// Extracted outside TasksFilters to prevent unmount/remount flicker on re-renders
+function MultiSelectPopover({
+  open,
+  onOpenChange,
+  selected,
+  options,
+  placeholder,
+  labelFn,
+  onToggle,
+  onReset,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  selected: string[];
+  options: readonly { value: string; label: string }[];
+  placeholder: string;
+  labelFn?: () => string;
+  onToggle: (value: string) => void;
+  onReset: () => void;
+}) {
+  const label = labelFn
+    ? labelFn()
+    : selected.length === 0
+      ? placeholder
+      : selected.length === 1
+        ? options.find(o => o.value === selected[0])?.label || selected[0]
+        : `${selected.length} selectate`;
+
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          className={cn(
+            'sm:w-[140px] justify-between font-normal',
+            selected.length > 0 && 'border-primary/50'
+          )}
+        >
+          <span className="truncate">{label}</span>
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[200px] p-0" align="start">
+        <div className="flex flex-col">
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+              onClick={() => onToggle(option.value)}
+            >
+              <Checkbox checked={selected.includes(option.value)} className="pointer-events-none" />
+              {option.label}
+            </button>
+          ))}
+          {selected.length > 0 && (
+            <>
+              <div className="border-t" />
+              <button
+                type="button"
+                className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                onClick={() => { onReset(); onOpenChange(false); }}
+              >
+                <X className="h-3.5 w-3.5" /> Resetează
+              </button>
+            </>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function AgentMultiSelect({
+  open,
+  onOpenChange,
+  selected,
+  members,
+  label,
+  onToggle,
+  onReset,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  selected: string[];
+  members: { id: string; full_name: string; avatar_url: string | null }[];
+  label: string;
+  onToggle: (value: string) => void;
+  onReset: () => void;
+}) {
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          className={cn(
+            'sm:w-[140px] justify-between font-normal',
+            selected.length > 0 && 'border-primary/50'
+          )}
+        >
+          <span className="truncate">{label}</span>
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[220px] p-0" align="start">
+        <div className="flex flex-col">
+          {members.map((member) => (
+            <button
+              key={member.id}
+              type="button"
+              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+              onClick={() => onToggle(member.id)}
+            >
+              <Checkbox checked={selected.includes(member.id)} className="pointer-events-none" />
+              <Avatar className="h-5 w-5">
+                <AvatarImage src={member.avatar_url || undefined} />
+                <AvatarFallback className="text-xs">{member.full_name.charAt(0)}</AvatarFallback>
+              </Avatar>
+              <span className="truncate">{member.full_name}</span>
+            </button>
+          ))}
+          {selected.length > 0 && (
+            <>
+              <div className="border-t" />
+              <button
+                type="button"
+                className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                onClick={() => { onReset(); onOpenChange(false); }}
+              >
+                <X className="h-3.5 w-3.5" /> Resetează
+              </button>
+            </>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+interface TasksFiltersProps {
+  filters: Filters;
+  onFiltersChange: (filters: Filters) => void;
+  onExport?: () => void;
+  selectedCount?: number;
+  onBatchComplete?: () => void;
+  onBatchReassign?: () => void;
+  onBatchDelete?: () => void;
+  onClearSelection?: () => void;
+}
+
+export function TasksFilters({
+  filters,
+  onFiltersChange,
+  onExport,
+  selectedCount = 0,
+  onBatchComplete,
+  onBatchReassign,
+  onBatchDelete,
+  onClearSelection,
+}: TasksFiltersProps) {
+  const { members } = useTeamMembers();
+  const [searchValue, setSearchValue] = useState(filters.search || '');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [mobileBatchOpen, setMobileBatchOpen] = useState(false);
+
+  // Popover open states
+  const [typeOpen, setTypeOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [priorityOpen, setPriorityOpen] = useState(false);
+  const [agentOpen, setAgentOpen] = useState(false);
+
+  // Keep a ref to the latest filters to avoid stale closures in debounce
+  const filtersRef = useRef(filters);
+  useEffect(() => { filtersRef.current = filters; }, [filters]);
+
+  // Sync local search if parent clears/changes filters externally
+  useEffect(() => {
+    setSearchValue(filters.search || '');
+  }, [filters.search]);
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- onFiltersChange is stable (useState setter)
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (searchValue !== filtersRef.current.search) {
+        onFiltersChange({ ...filtersRef.current, search: searchValue || undefined });
+      }
+    }, 300);
+    return () => clearTimeout(timeoutId);
+  }, [searchValue]);
+
+  const hasDateFilter = filters.dueDateFrom || filters.dueDateTo;
+  const dateLabel = hasDateFilter
+    ? `${filters.dueDateFrom || '...'} → ${filters.dueDateTo || '...'}`
+    : null;
+
+  const selectedTypes = filters.taskType || [];
+  const selectedStatuses = filters.status || [];
+  const selectedPriorities = filters.priority || [];
+  const selectedAgents = filters.assignedTo || [];
+
+  const hasActiveFilters = !!(
+    filters.search ||
+    selectedPriorities.length > 0 ||
+    selectedAgents.length > 0 ||
+    selectedTypes.length > 0 ||
+    filters.dueDateFrom ||
+    filters.dueDateTo ||
+    selectedStatuses.length > 0
+  );
+
+  const activeFilterCount = [
+    selectedStatuses.length > 0,
+    selectedPriorities.length > 0,
+    selectedAgents.length > 0,
+    selectedTypes.length > 0,
+    hasDateFilter,
+  ].filter(Boolean).length;
+
+  const clearFilters = () => {
+    setSearchValue('');
+    onFiltersChange({ hideCompleted: filters.hideCompleted });
+  };
+
+  const clearDateRange = () => {
+    onFiltersChange({ ...filters, dueDateFrom: undefined, dueDateTo: undefined });
+  };
+
+  const toggleHideCompleted = () => {
+    onFiltersChange({ ...filters, hideCompleted: !filters.hideCompleted });
+  };
+
+  // Multi-select toggle helpers
+  const toggleArrayFilter = (key: 'taskType' | 'status' | 'priority' | 'assignedTo', value: string) => {
+    const current = (filters[key] as string[] | undefined) || [];
+    const next = current.includes(value)
+      ? current.filter((v) => v !== value)
+      : [...current, value];
+    onFiltersChange({ ...filters, [key]: next.length > 0 ? next : undefined });
+  };
+
+  const getAgentLabel = () => {
+    if (selectedAgents.length === 0) return 'Agent';
+    if (selectedAgents.length === 1) {
+      const m = members.find(m => m.id === selectedAgents[0]);
+      return m?.full_name || 'Agent';
+    }
+    return `${selectedAgents.length} selectați`;
+  };
+
+  // Desktop filter controls
+  const desktopFilterControls = () => (
+    <>
+      <MultiSelectPopover
+        open={statusOpen}
+        onOpenChange={setStatusOpen}
+        selected={selectedStatuses}
+        options={TASK_STATUSES}
+        placeholder="Status"
+        onToggle={(v) => toggleArrayFilter('status', v)}
+        onReset={() => onFiltersChange({ ...filters, status: undefined })}
+      />
+
+      <MultiSelectPopover
+        open={typeOpen}
+        onOpenChange={setTypeOpen}
+        selected={selectedTypes}
+        options={TASK_TYPES}
+        placeholder="Tip Task"
+        onToggle={(v) => toggleArrayFilter('taskType', v)}
+        onReset={() => onFiltersChange({ ...filters, taskType: undefined })}
+      />
+
+      <MultiSelectPopover
+        open={priorityOpen}
+        onOpenChange={setPriorityOpen}
+        selected={selectedPriorities}
+        options={TASK_PRIORITIES}
+        placeholder="Prioritate"
+        onToggle={(v) => toggleArrayFilter('priority', v)}
+        onReset={() => onFiltersChange({ ...filters, priority: undefined })}
+      />
+
+      <AgentMultiSelect
+        open={agentOpen}
+        onOpenChange={setAgentOpen}
+        selected={selectedAgents}
+        members={members}
+        label={getAgentLabel()}
+        onToggle={(v) => toggleArrayFilter('assignedTo', v)}
+        onReset={() => onFiltersChange({ ...filters, assignedTo: undefined })}
+      />
+
+      {/* Date Range — single button with popover */}
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant={hasDateFilter ? "secondary" : "outline"} size="sm" className="h-9 gap-1.5">
+            <CalendarDays className="h-4 w-4" />
+            {dateLabel || 'Perioadă'}
+            {hasDateFilter && (
+              <button type="button" className="ml-1 cursor-pointer" aria-label="Șterge perioada" onClick={(e) => { e.stopPropagation(); clearDateRange(); }}>
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-3" align="start">
+          <div className="space-y-2">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">De la</label>
+              <Input
+                type="date"
+                value={filters.dueDateFrom || ''}
+                onChange={(e) => onFiltersChange({ ...filters, dueDateFrom: e.target.value || undefined })}
+                className="w-[160px]"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Până la</label>
+              <Input
+                type="date"
+                value={filters.dueDateTo || ''}
+                onChange={(e) => onFiltersChange({ ...filters, dueDateTo: e.target.value || undefined })}
+                className="w-[160px]"
+              />
+            </div>
+            {hasDateFilter && (
+              <Button variant="ghost" size="sm" className="w-full text-xs" onClick={clearDateRange}>
+                <X className="h-3 w-3 mr-1" /> Șterge perioadă
+              </Button>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      {/* Hide Completed toggle */}
+      <Button
+        variant={filters.hideCompleted ? "secondary" : "outline"}
+        size="sm"
+        className="h-9 gap-1.5"
+        onClick={toggleHideCompleted}
+      >
+        {filters.hideCompleted ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        {filters.hideCompleted ? 'Finalizate ascunse' : 'Ascunde finalizate'}
+      </Button>
+    </>
+  );
+
+  // Mobile filter controls (inside Sheet) — use same checkbox lists inline
+  const mobileFilterControls = () => (
+    <>
+      {/* Status */}
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-muted-foreground">Status</label>
+        <div className="flex flex-col rounded-md border">
+          {TASK_STATUSES.map((status) => (
+            <button
+              key={status.value}
+              type="button"
+              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+              onClick={() => toggleArrayFilter('status', status.value)}
+            >
+              <Checkbox checked={selectedStatuses.includes(status.value)} className="pointer-events-none" />
+              {status.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Task Type */}
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-muted-foreground">Tip Task</label>
+        <div className="flex flex-col rounded-md border">
+          {TASK_TYPES.map((type) => (
+            <button
+              key={type.value}
+              type="button"
+              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+              onClick={() => toggleArrayFilter('taskType', type.value)}
+            >
+              <Checkbox checked={selectedTypes.includes(type.value)} className="pointer-events-none" />
+              {type.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Priority */}
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-muted-foreground">Prioritate</label>
+        <div className="flex flex-col rounded-md border">
+          {TASK_PRIORITIES.map((priority) => (
+            <button
+              key={priority.value}
+              type="button"
+              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+              onClick={() => toggleArrayFilter('priority', priority.value)}
+            >
+              <Checkbox checked={selectedPriorities.includes(priority.value)} className="pointer-events-none" />
+              {priority.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Agent */}
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-muted-foreground">Agent</label>
+        <div className="flex flex-col rounded-md border">
+          {members.map((member) => (
+            <button
+              key={member.id}
+              type="button"
+              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+              onClick={() => toggleArrayFilter('assignedTo', member.id)}
+            >
+              <Checkbox checked={selectedAgents.includes(member.id)} className="pointer-events-none" />
+              <Avatar className="h-5 w-5">
+                <AvatarImage src={member.avatar_url || undefined} />
+                <AvatarFallback className="text-xs">{member.full_name.charAt(0)}</AvatarFallback>
+              </Avatar>
+              <span className="truncate">{member.full_name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Date Range */}
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-muted-foreground">Perioadă</label>
+        <div className="flex gap-2">
+          <Input
+            type="date"
+            value={filters.dueDateFrom || ''}
+            onChange={(e) => onFiltersChange({ ...filters, dueDateFrom: e.target.value || undefined })}
+            className="flex-1"
+          />
+          <Input
+            type="date"
+            value={filters.dueDateTo || ''}
+            onChange={(e) => onFiltersChange({ ...filters, dueDateTo: e.target.value || undefined })}
+            className="flex-1"
+          />
+        </div>
+        {hasDateFilter && (
+          <Button variant="ghost" size="sm" className="w-full text-xs" onClick={clearDateRange}>
+            <X className="h-3 w-3 mr-1" /> Șterge perioadă
+          </Button>
+        )}
+      </div>
+
+      {/* Hide Completed toggle */}
+      <Button
+        variant={filters.hideCompleted ? "secondary" : "outline"}
+        size="sm"
+        className="w-full gap-1.5"
+        onClick={toggleHideCompleted}
+      >
+        {filters.hideCompleted ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        {filters.hideCompleted ? 'Finalizate ascunse' : 'Ascunde finalizate'}
+      </Button>
+    </>
+  );
+
+  return (
+    <div className="space-y-2">
+      {/* Mobile/Tablet: Search full width, then Filtre + Export */}
+      <div className="lg:hidden space-y-2">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Cauta in task-uri..."
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <div className="space-y-2">
+          <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen} modal={false}>
+            <SheetTrigger asChild>
+              <Button variant="outline" className="w-full">
+                <SlidersHorizontal className="h-4 w-4 mr-2" />
+                Filtre
+                {activeFilterCount > 0 && (
+                  <Badge variant="secondary" className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full">
+                    {activeFilterCount}
+                  </Badge>
+                )}
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-[320px] sm:w-[380px]">
+              <SheetHeader>
+                <SheetTitle>Filtre</SheetTitle>
+              </SheetHeader>
+              <div className="mt-6 space-y-4">
+                {mobileFilterControls()}
+
+                {hasActiveFilters && (
+                  <Button variant="secondary" size="sm" onClick={clearFilters} className="w-full">
+                    <X className="h-4 w-4 mr-1" />
+                    Resetează toate filtrele
+                  </Button>
+                )}
+              </div>
+            </SheetContent>
+          </Sheet>
+
+          {selectedCount === 0 && onExport && (
+            <Button variant="outline" className="w-full" size="sm" onClick={onExport}>
+              <Download className="h-4 w-4 mr-1.5" />
+              Export CSV
+            </Button>
+          )}
+        </div>
+
+        {/* Mobile batch actions -- FAB bottom-right */}
+        {selectedCount > 0 && (
+          <div className="fixed right-4 z-30 flex flex-col items-end gap-2" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}>
+            {mobileBatchOpen && (
+              <div className="bg-background border rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 min-w-[170px] max-h-[60vh] overflow-auto overscroll-contain animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2">
+                {onBatchComplete && (
+                  <button type="button"
+                    className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
+                    onClick={() => { onBatchComplete(); setMobileBatchOpen(false); }}>
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Finalizează
+                  </button>
+                )}
+                {onBatchReassign && (
+                  <button type="button"
+                    className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
+                    onClick={() => { onBatchReassign(); setMobileBatchOpen(false); }}>
+                    <UserCheck className="h-3.5 w-3.5" /> Reasignează
+                  </button>
+                )}
+                {onExport && (
+                  <button type="button"
+                    className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
+                    onClick={() => { onExport(); setMobileBatchOpen(false); }}>
+                    <Download className="h-3.5 w-3.5" /> Export
+                  </button>
+                )}
+                {onBatchDelete && (
+                  <>
+                    <div className="border-t my-1" />
+                    <button type="button"
+                      className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-destructive"
+                      onClick={() => { onBatchDelete(); setMobileBatchOpen(false); }}>
+                      <Trash2 className="h-3.5 w-3.5" /> Șterge
+                    </button>
+                  </>
+                )}
+                <div className="border-t my-1" />
+                {onClearSelection && (
+                  <button type="button"
+                    className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-muted-foreground"
+                    onClick={() => { onClearSelection(); setMobileBatchOpen(false); }}>
+                    <X className="h-3.5 w-3.5" /> Deselectează
+                  </button>
+                )}
+              </div>
+            )}
+            <button
+              type="button"
+              className="h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center text-lg font-bold hover:bg-primary/90 transition-colors"
+              aria-label={`Acțiuni pentru ${selectedCount} task-uri selectate`}
+              aria-expanded={mobileBatchOpen}
+              onClick={() => setMobileBatchOpen(!mobileBatchOpen)}
+            >
+              {selectedCount}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Desktop: Search + filters inline */}
+      <div className="hidden lg:flex lg:flex-wrap gap-2 items-center">
+        <div className="relative min-w-[220px] max-w-sm flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Cauta in task-uri..."
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+
+        {desktopFilterControls()}
+
+        {hasActiveFilters && (
+          <Button variant="ghost" size="sm" onClick={clearFilters}>
+            <X className="h-4 w-4 mr-1" />
+            Resetează
+          </Button>
+        )}
+
+        {/* Export / Batch actions -- pushed to the right */}
+        {selectedCount > 0 ? (
+          <div className="ml-auto flex items-center gap-2 shrink-0">
+            <Badge variant="secondary" className="shrink-0 h-9 px-3 flex items-center text-xs">
+              {selectedCount} selectați
+            </Badge>
+            {onBatchComplete && (
+              <Button variant="outline" size="sm" onClick={onBatchComplete}>
+                <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+                Finalizează
+              </Button>
+            )}
+            {onBatchReassign && (
+              <Button variant="outline" size="sm" onClick={onBatchReassign}>
+                <UserCheck className="h-3.5 w-3.5 mr-1.5" />
+                Reasignează
+              </Button>
+            )}
+            {onBatchDelete && (
+              <Button variant="destructive" size="sm" onClick={onBatchDelete}>
+                <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                Șterge
+              </Button>
+            )}
+            {onClearSelection && (
+              <Button variant="ghost" size="sm" className="px-2" onClick={onClearSelection}>
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+            {onExport && (
+              <Button variant="outline" size="sm" onClick={onExport}>
+                <Download className="h-4 w-4 mr-1.5" />
+                Export selectați
+              </Button>
+            )}
+          </div>
+        ) : (
+          onExport && (
+            <Button variant="outline" size="sm" onClick={onExport} className="ml-auto shrink-0">
+              <Download className="h-4 w-4 mr-1.5" />
+              Export CSV
+            </Button>
+          )
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,307 @@
+import { createContext, useCallback, useEffect, useRef, useState, ReactNode } from 'react';
+import { User, Session } from '@supabase/supabase-js';
+import { supabase } from '@/integrations/supabase/client';
+import { Database } from '@/integrations/supabase/types';
+
+type AppRole = Database['public']['Enums']['app_role'];
+
+interface Profile {
+  id: string;
+  email: string;
+  first_name: string | null;
+  last_name: string | null;
+  full_name: string;
+  avatar_url: string | null;
+  phone: string | null;
+  position: string | null;
+  dealership_id: string | null;
+  is_active: boolean | null;
+  created_at: string | null;
+  last_login: string | null;
+}
+
+interface AuthContextType {
+  user: User | null;
+  session: Session | null;
+  profile: Profile | null;
+  role: AppRole | null;
+  dealershipId: string | null;
+  isLoading: boolean;
+  isEmailConfirmed: boolean;
+  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string) => Promise<{ data: unknown; error: Error | null }>;
+  signOut: () => Promise<void>;
+  resendConfirmation: (email: string) => Promise<{ error: Error | null }>;
+  refreshProfile: () => Promise<void>;
+  ensureDealershipExists: () => Promise<string | null>;
+}
+
+export const AuthContext = createContext<AuthContextType | null>(null);
+
+interface AuthProviderProps {
+  children: ReactNode;
+}
+
+export const AuthProvider = ({ children }: AuthProviderProps) => {
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [role, setRole] = useState<AppRole | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const initialLoadComplete = useRef(false);
+
+  const updateLastLogin = async (userId: string) => {
+    try {
+      await supabase
+        .from('profiles')
+        .update({ last_login: new Date().toISOString() })
+        .eq('id', userId);
+    } catch (error) {
+      console.error('Error updating last_login:', error);
+    }
+  };
+
+  const fetchUserData = async (userId: string, shouldUpdateLastLogin = false, userCreatedAt?: string): Promise<boolean> => {
+    try {
+      // Fetch profile
+      let { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .single();
+
+      if (profileError) {
+        if (profileError.code === 'PGRST116') {
+          // Profile not found — only allow new user flow if account was created recently (< 5 min)
+          // This prevents an existing user whose profile was deleted from re-entering signup flow
+          if (userCreatedAt) {
+            const createdAt = new Date(userCreatedAt).getTime();
+            const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
+            if (createdAt < fiveMinutesAgo) {
+              console.error('Existing user has no profile — signing out for safety');
+              await supabase.auth.signOut();
+              return false;
+            }
+          }
+          console.log('Profile not found - new user, will be set up via Index.tsx');
+          setProfile(null);
+          setRole(null);
+          return true; // Continue to Index.tsx which handles the setup flow
+        }
+        console.error('Error fetching profile:', profileError);
+        // Retry once after 1 second for transient errors
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        const { data: retryData, error: retryError } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', userId)
+          .single();
+        if (retryError) {
+          console.error('Profile fetch retry failed:', retryError);
+          return false;
+        }
+        profileData = retryData;
+      }
+
+      // Check if user is deactivated
+      if (profileData.is_active === false) {
+        console.log('User account is deactivated, signing out...');
+        await supabase.auth.signOut();
+        setUser(null);
+        setSession(null);
+        setProfile(null);
+        setRole(null);
+        // Dispatch event so LoginForm can show the message
+        window.dispatchEvent(new CustomEvent('account-deactivated'));
+        return false;
+      }
+
+      // Update last_login if this is a fresh sign in
+      if (shouldUpdateLastLogin) {
+        await updateLastLogin(userId);
+      }
+
+      setProfile(profileData);
+
+      // Fetch role from user_roles table (prefer saas_admin if user has multiple roles)
+      const { data: rolesData, error: roleError } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId);
+
+      if (roleError) {
+        console.error('Error fetching role:', roleError);
+        return false;
+      }
+
+      // Deterministic role priority: saas_admin > owner > agent
+      const roles = rolesData?.map(r => r.role) || [];
+      const rolePriority = ['saas_admin', 'owner', 'agent'] as const;
+      const userRole = rolePriority.find(r => roles.includes(r)) || null;
+      setRole(userRole);
+      return true;
+    } catch (error) {
+      console.error('Error fetching user data:', error);
+      return false;
+    }
+  };
+
+  useEffect(() => {
+    let latestUserId: string | null = null;
+
+    // Set up auth state listener FIRST
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        // TOKEN_REFRESHED fires on tab visibility change (Supabase auto-refresh).
+        // The Supabase client already has the new token internally for API calls.
+        // Do NOT update any React state here — new object refs for session/user
+        // cascade re-renders through the entire tree (AuthProvider → OnboardingProvider
+        // → OnboardingPage), which unmounts active forms and loses user input.
+        if (event === 'TOKEN_REFRESHED') {
+          return;
+        }
+
+        if (session?.user) {
+          const userId = session.user.id;
+          const isSignIn = event === 'SIGNED_IN';
+
+          setSession(session);
+          setUser(session?.user ?? null);
+          latestUserId = userId;
+
+          if (!initialLoadComplete.current) {
+            // First load: show spinner, fetch data, then mark complete
+            setIsLoading(true);
+            setTimeout(() => {
+              if (latestUserId === userId) {
+                fetchUserData(userId, isSignIn, session.user.created_at).finally(() => {
+                  setIsLoading(false);
+                  initialLoadComplete.current = true;
+                });
+              }
+            }, 0);
+          } else {
+            // Subsequent events (e.g. SIGNED_IN on tab switch / session recovery):
+            // fetch data silently WITHOUT setting isLoading=true.
+            // This prevents ProtectedRoute from showing spinner and unmounting children.
+            setTimeout(() => {
+              if (latestUserId === userId) {
+                fetchUserData(userId, false, session.user.created_at);
+              }
+            }, 0);
+          }
+        } else {
+          // Sign out
+          setSession(null);
+          setUser(null);
+          latestUserId = null;
+          setProfile(null);
+          setRole(null);
+          setIsLoading(false);
+          initialLoadComplete.current = true;
+        }
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const signIn = async (email: string, password: string) => {
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    return { error: error as Error | null };
+  };
+
+  const signUp = async (email: string, password: string) => {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/`
+      }
+    });
+    return { data, error: error as Error | null };
+  };
+
+  const signOut = useCallback(async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    setSession(null);
+    setProfile(null);
+    setRole(null);
+  }, []);
+
+  const resendConfirmation = async (email: string) => {
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+    });
+    return { error: error as Error | null };
+  };
+
+  const refreshProfile = async () => {
+    if (user?.id) {
+      await fetchUserData(user.id, false);
+    }
+  };
+
+  const ensureDealershipExists = async (): Promise<string | null> => {
+    if (!user) return null;
+    
+    // If already has dealership, return it
+    if (profile?.dealership_id) {
+      return profile.dealership_id;
+    }
+
+    try {
+      // Call the RPC function to create dealership
+      const { data, error } = await supabase.rpc('create_owner_dealership', {
+        p_user_id: user.id,
+        p_email: user.email || ''
+      });
+
+      if (error) {
+        console.error('Error creating dealership:', error);
+        return null;
+      }
+
+      // Refresh profile to get the new dealership
+      await fetchUserData(user.id, false);
+      return data as string;
+    } catch (error) {
+      console.error('Error in ensureDealershipExists:', error);
+      return null;
+    }
+  };
+
+  const value: AuthContextType = {
+    user,
+    session,
+    profile,
+    role,
+    dealershipId: profile?.dealership_id ?? null,
+    isLoading,
+    isEmailConfirmed: user?.email_confirmed_at != null,
+    signIn,
+    signUp,
+    signOut,
+    resendConfirmation,
+    refreshProfile,
+    ensureDealershipExists,
+  };
+
+  // Don't render children until context is ready
+  if (isLoading) {
+    return (
+      <AuthContext.Provider value={value}>
+        <div className="flex min-h-screen items-center justify-center bg-background">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        </div>
+      </AuthContext.Provider>
+    );
+  }
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};

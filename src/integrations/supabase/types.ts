@@ -1,0 +1,3869 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.1"
+  }
+  public: {
+    Tables: {
+      activity_log: {
+        Row: {
+          action_type: string
+          car_id: string | null
+          created_at: string | null
+          customer_id: string | null
+          dealership_id: string | null
+          description: string | null
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+          metadata: Json | null
+          user_id: string | null
+          user_name: string | null
+        }
+        Insert: {
+          action_type: string
+          car_id?: string | null
+          created_at?: string | null
+          customer_id?: string | null
+          dealership_id?: string | null
+          description?: string | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          metadata?: Json | null
+          user_id?: string | null
+          user_name?: string | null
+        }
+        Update: {
+          action_type?: string
+          car_id?: string | null
+          created_at?: string | null
+          customer_id?: string | null
+          dealership_id?: string | null
+          description?: string | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          metadata?: Json | null
+          user_id?: string | null
+          user_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_log_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "active_inventory_with_profit"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_log_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "cars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_log_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_log_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_log_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_log_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      admin_audit_log: {
+        Row: {
+          action: string
+          admin_id: string
+          created_at: string
+          details: Json | null
+          entity_id: string | null
+          entity_name: string | null
+          entity_type: string
+          id: string
+        }
+        Insert: {
+          action: string
+          admin_id: string
+          created_at?: string
+          details?: Json | null
+          entity_id?: string | null
+          entity_name?: string | null
+          entity_type: string
+          id?: string
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          created_at?: string
+          details?: Json | null
+          entity_id?: string | null
+          entity_name?: string | null
+          entity_type?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      car_images: {
+        Row: {
+          car_id: string
+          created_at: string | null
+          dealership_id: string
+          display_order: number | null
+          id: string
+          image_url: string
+          is_primary: boolean | null
+        }
+        Insert: {
+          car_id: string
+          created_at?: string | null
+          dealership_id: string
+          display_order?: number | null
+          id?: string
+          image_url: string
+          is_primary?: boolean | null
+        }
+        Update: {
+          car_id?: string
+          created_at?: string | null
+          dealership_id?: string
+          display_order?: number | null
+          id?: string
+          image_url?: string
+          is_primary?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "car_images_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "active_inventory_with_profit"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "car_images_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "cars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "car_images_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "car_images_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "car_images_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      car_notes: {
+        Row: {
+          car_id: string
+          content: string
+          created_at: string | null
+          created_by: string
+          dealership_id: string
+          id: string
+          updated_at: string | null
+        }
+        Insert: {
+          car_id: string
+          content: string
+          created_at?: string | null
+          created_by: string
+          dealership_id: string
+          id?: string
+          updated_at?: string | null
+        }
+        Update: {
+          car_id?: string
+          content?: string
+          created_at?: string | null
+          created_by?: string
+          dealership_id?: string
+          id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "car_notes_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "active_inventory_with_profit"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "car_notes_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "cars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "car_notes_created_by_profiles_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "car_notes_created_by_profiles_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "car_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "car_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "car_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      car_reservations: {
+        Row: {
+          car_id: string
+          created_at: string
+          customer_id: string | null
+          id: string
+          release_reason: string | null
+          released_at: string | null
+          reserved_at: string
+          reserved_by: string | null
+        }
+        Insert: {
+          car_id: string
+          created_at?: string
+          customer_id?: string | null
+          id?: string
+          release_reason?: string | null
+          released_at?: string | null
+          reserved_at?: string
+          reserved_by?: string | null
+        }
+        Update: {
+          car_id?: string
+          created_at?: string
+          customer_id?: string | null
+          id?: string
+          release_reason?: string | null
+          released_at?: string | null
+          reserved_at?: string
+          reserved_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "car_reservations_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "active_inventory_with_profit"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "car_reservations_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "cars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "car_reservations_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cars: {
+        Row: {
+          accident_details: string | null
+          added_by: string | null
+          body_type: string | null
+          certificat_autenticitate_numar: string | null
+          certificat_autenticitate_seria: string | null
+          civ_series: string | null
+          co2_emissions: number | null
+          color_exterior: string | null
+          color_interior: string | null
+          color_type: string | null
+          cost_ad_platform: number | null
+          cost_buyer_commission: number | null
+          cost_detailing: number | null
+          cost_maintenance: number | null
+          cost_other: number | null
+          cost_other_2: number | null
+          cost_other_2_label: string | null
+          cost_other_3: number | null
+          cost_other_3_label: string | null
+          cost_other_label: string | null
+          cost_rar: number | null
+          cost_rca: number | null
+          cost_reconditioning: number | null
+          cost_sale_commission: number | null
+          cost_temp_plates: number | null
+          cost_tires: number | null
+          cost_transport: number | null
+          cost_tv: number | null
+          cost_warranty: number | null
+          country_of_origin: string | null
+          created_at: string | null
+          dealership_id: string
+          deleted_at: string | null
+          doors: number | null
+          drivetrain: string | null
+          emission_standard: string | null
+          engine: string | null
+          engine_capacity_cc: number | null
+          engine_serial: string | null
+          exchange_rate: number | null
+          fabrication_date: string | null
+          featured: boolean | null
+          featured_until: string | null
+          features: string[] | null
+          financing_available: boolean | null
+          first_owner: boolean | null
+          first_registration_date: string | null
+          flood_damaged: boolean | null
+          frame_damage: boolean | null
+          fuel_economy: string | null
+          fuel_type: string | null
+          generation: string | null
+          horsepower: number | null
+          id: string
+          inspection_date: string | null
+          inspection_notes: string | null
+          inspection_passed: boolean | null
+          invoice_date: string | null
+          invoice_number: string | null
+          itp_certificate_number: string | null
+          itp_expiry_date: string | null
+          leasing_takeover: boolean | null
+          list_price: number | null
+          location_spot: string | null
+          make: string
+          market_value_estimated: number | null
+          mileage: number | null
+          model: string
+          msrp: number | null
+          negotiable: boolean | null
+          no_accident: boolean | null
+          notes: string | null
+          num_keys: number | null
+          price_eur: number | null
+          price_ron: number | null
+          primary_image_url: string | null
+          purchaser: string | null
+          rca_expiry_date: string | null
+          rca_insurer: string | null
+          rca_policy_number: string | null
+          registered_in_romania: boolean | null
+          registration_number: string | null
+          right_hand_drive: boolean | null
+          seats: number | null
+          service_book: boolean | null
+          sold_at: string | null
+          sold_to: string | null
+          status: string | null
+          stock_number: string
+          supplier: string | null
+          total_cost: number | null
+          trade_in_value: number | null
+          transmission: string | null
+          trim: string | null
+          tuning: boolean | null
+          tva_la_marja: boolean | null
+          updated_at: string | null
+          vat_deductible: boolean | null
+          vehicle_condition: string
+          vin: string
+          vintage_car: boolean | null
+          warranty_date: string | null
+          warranty_km: number | null
+          year: number
+        }
+        Insert: {
+          accident_details?: string | null
+          added_by?: string | null
+          body_type?: string | null
+          certificat_autenticitate_numar?: string | null
+          certificat_autenticitate_seria?: string | null
+          civ_series?: string | null
+          co2_emissions?: number | null
+          color_exterior?: string | null
+          color_interior?: string | null
+          color_type?: string | null
+          cost_ad_platform?: number | null
+          cost_buyer_commission?: number | null
+          cost_detailing?: number | null
+          cost_maintenance?: number | null
+          cost_other?: number | null
+          cost_other_2?: number | null
+          cost_other_2_label?: string | null
+          cost_other_3?: number | null
+          cost_other_3_label?: string | null
+          cost_other_label?: string | null
+          cost_rar?: number | null
+          cost_rca?: number | null
+          cost_reconditioning?: number | null
+          cost_sale_commission?: number | null
+          cost_temp_plates?: number | null
+          cost_tires?: number | null
+          cost_transport?: number | null
+          cost_tv?: number | null
+          cost_warranty?: number | null
+          country_of_origin?: string | null
+          created_at?: string | null
+          dealership_id: string
+          deleted_at?: string | null
+          doors?: number | null
+          drivetrain?: string | null
+          emission_standard?: string | null
+          engine?: string | null
+          engine_capacity_cc?: number | null
+          engine_serial?: string | null
+          exchange_rate?: number | null
+          fabrication_date?: string | null
+          featured?: boolean | null
+          featured_until?: string | null
+          features?: string[] | null
+          financing_available?: boolean | null
+          first_owner?: boolean | null
+          first_registration_date?: string | null
+          flood_damaged?: boolean | null
+          frame_damage?: boolean | null
+          fuel_economy?: string | null
+          fuel_type?: string | null
+          generation?: string | null
+          horsepower?: number | null
+          id?: string
+          inspection_date?: string | null
+          inspection_notes?: string | null
+          inspection_passed?: boolean | null
+          invoice_date?: string | null
+          invoice_number?: string | null
+          itp_certificate_number?: string | null
+          itp_expiry_date?: string | null
+          leasing_takeover?: boolean | null
+          list_price?: number | null
+          location_spot?: string | null
+          make: string
+          market_value_estimated?: number | null
+          mileage?: number | null
+          model: string
+          msrp?: number | null
+          negotiable?: boolean | null
+          no_accident?: boolean | null
+          notes?: string | null
+          num_keys?: number | null
+          price_eur?: number | null
+          price_ron?: number | null
+          primary_image_url?: string | null
+          purchaser?: string | null
+          rca_expiry_date?: string | null
+          rca_insurer?: string | null
+          rca_policy_number?: string | null
+          registered_in_romania?: boolean | null
+          registration_number?: string | null
+          right_hand_drive?: boolean | null
+          seats?: number | null
+          service_book?: boolean | null
+          sold_at?: string | null
+          sold_to?: string | null
+          status?: string | null
+          stock_number: string
+          supplier?: string | null
+          total_cost?: number | null
+          trade_in_value?: number | null
+          transmission?: string | null
+          trim?: string | null
+          tuning?: boolean | null
+          tva_la_marja?: boolean | null
+          updated_at?: string | null
+          vat_deductible?: boolean | null
+          vehicle_condition: string
+          vin: string
+          vintage_car?: boolean | null
+          warranty_date?: string | null
+          warranty_km?: number | null
+          year: number
+        }
+        Update: {
+          accident_details?: string | null
+          added_by?: string | null
+          body_type?: string | null
+          certificat_autenticitate_numar?: string | null
+          certificat_autenticitate_seria?: string | null
+          civ_series?: string | null
+          co2_emissions?: number | null
+          color_exterior?: string | null
+          color_interior?: string | null
+          color_type?: string | null
+          cost_ad_platform?: number | null
+          cost_buyer_commission?: number | null
+          cost_detailing?: number | null
+          cost_maintenance?: number | null
+          cost_other?: number | null
+          cost_other_2?: number | null
+          cost_other_2_label?: string | null
+          cost_other_3?: number | null
+          cost_other_3_label?: string | null
+          cost_other_label?: string | null
+          cost_rar?: number | null
+          cost_rca?: number | null
+          cost_reconditioning?: number | null
+          cost_sale_commission?: number | null
+          cost_temp_plates?: number | null
+          cost_tires?: number | null
+          cost_transport?: number | null
+          cost_tv?: number | null
+          cost_warranty?: number | null
+          country_of_origin?: string | null
+          created_at?: string | null
+          dealership_id?: string
+          deleted_at?: string | null
+          doors?: number | null
+          drivetrain?: string | null
+          emission_standard?: string | null
+          engine?: string | null
+          engine_capacity_cc?: number | null
+          engine_serial?: string | null
+          exchange_rate?: number | null
+          fabrication_date?: string | null
+          featured?: boolean | null
+          featured_until?: string | null
+          features?: string[] | null
+          financing_available?: boolean | null
+          first_owner?: boolean | null
+          first_registration_date?: string | null
+          flood_damaged?: boolean | null
+          frame_damage?: boolean | null
+          fuel_economy?: string | null
+          fuel_type?: string | null
+          generation?: string | null
+          horsepower?: number | null
+          id?: string
+          inspection_date?: string | null
+          inspection_notes?: string | null
+          inspection_passed?: boolean | null
+          invoice_date?: string | null
+          invoice_number?: string | null
+          itp_certificate_number?: string | null
+          itp_expiry_date?: string | null
+          leasing_takeover?: boolean | null
+          list_price?: number | null
+          location_spot?: string | null
+          make?: string
+          market_value_estimated?: number | null
+          mileage?: number | null
+          model?: string
+          msrp?: number | null
+          negotiable?: boolean | null
+          no_accident?: boolean | null
+          notes?: string | null
+          num_keys?: number | null
+          price_eur?: number | null
+          price_ron?: number | null
+          primary_image_url?: string | null
+          purchaser?: string | null
+          rca_expiry_date?: string | null
+          rca_insurer?: string | null
+          rca_policy_number?: string | null
+          registered_in_romania?: boolean | null
+          registration_number?: string | null
+          right_hand_drive?: boolean | null
+          seats?: number | null
+          service_book?: boolean | null
+          sold_at?: string | null
+          sold_to?: string | null
+          status?: string | null
+          stock_number?: string
+          supplier?: string | null
+          total_cost?: number | null
+          trade_in_value?: number | null
+          transmission?: string | null
+          trim?: string | null
+          tuning?: boolean | null
+          tva_la_marja?: boolean | null
+          updated_at?: string | null
+          vat_deductible?: boolean | null
+          vehicle_condition?: string
+          vin?: string
+          vintage_car?: boolean | null
+          warranty_date?: string | null
+          warranty_km?: number | null
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cars_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cars_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "cars_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cars_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cars_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cars_sold_to_fkey"
+            columns: ["sold_to"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contract_attachments: {
+        Row: {
+          contract_id: string
+          created_at: string | null
+          dealership_id: string
+          file_name: string
+          file_size: number | null
+          file_type: string | null
+          id: string
+          storage_path: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          contract_id: string
+          created_at?: string | null
+          dealership_id: string
+          file_name: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          storage_path: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          contract_id?: string
+          created_at?: string | null
+          dealership_id?: string
+          file_name?: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          storage_path?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_attachments_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_attachments_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_attachments_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_attachments_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contracts: {
+        Row: {
+          assigned_agent_id: string | null
+          car_id: string | null
+          contract_data: Json | null
+          contract_number: string
+          contract_type: string | null
+          cost_at_signing: number | null
+          created_at: string | null
+          created_by: string | null
+          customer_feedback: string | null
+          customer_id: string
+          dealership_id: string
+          delivery_term_days: number | null
+          discount: number | null
+          document_number: string | null
+          document_type: string
+          docx_url: string | null
+          down_payment: number | null
+          id: string
+          list_price_at_signing: number | null
+          notes: string | null
+          offer_benefits: string[] | null
+          payment_method: string | null
+          pdf_url: string | null
+          sale_price: number
+          signed_date: string | null
+          status: string | null
+          test_drive_checklist: Json | null
+          test_drive_date: string | null
+          test_drive_duration: number | null
+          test_drive_interested: boolean | null
+          test_drive_km_end: number | null
+          test_drive_km_start: number | null
+          test_drive_route: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_agent_id?: string | null
+          car_id?: string | null
+          contract_data?: Json | null
+          contract_number: string
+          contract_type?: string | null
+          cost_at_signing?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          customer_feedback?: string | null
+          customer_id: string
+          dealership_id: string
+          delivery_term_days?: number | null
+          discount?: number | null
+          document_number?: string | null
+          document_type?: string
+          docx_url?: string | null
+          down_payment?: number | null
+          id?: string
+          list_price_at_signing?: number | null
+          notes?: string | null
+          offer_benefits?: string[] | null
+          payment_method?: string | null
+          pdf_url?: string | null
+          sale_price: number
+          signed_date?: string | null
+          status?: string | null
+          test_drive_checklist?: Json | null
+          test_drive_date?: string | null
+          test_drive_duration?: number | null
+          test_drive_interested?: boolean | null
+          test_drive_km_end?: number | null
+          test_drive_km_start?: number | null
+          test_drive_route?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_agent_id?: string | null
+          car_id?: string | null
+          contract_data?: Json | null
+          contract_number?: string
+          contract_type?: string | null
+          cost_at_signing?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          customer_feedback?: string | null
+          customer_id?: string
+          dealership_id?: string
+          delivery_term_days?: number | null
+          discount?: number | null
+          document_number?: string | null
+          document_type?: string
+          docx_url?: string | null
+          down_payment?: number | null
+          id?: string
+          list_price_at_signing?: number | null
+          notes?: string | null
+          offer_benefits?: string[] | null
+          payment_method?: string | null
+          pdf_url?: string | null
+          sale_price?: number
+          signed_date?: string | null
+          status?: string | null
+          test_drive_checklist?: Json | null
+          test_drive_date?: string | null
+          test_drive_duration?: number | null
+          test_drive_interested?: boolean | null
+          test_drive_km_end?: number | null
+          test_drive_km_start?: number | null
+          test_drive_route?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contracts_assigned_agent_id_fkey"
+            columns: ["assigned_agent_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_assigned_agent_id_fkey"
+            columns: ["assigned_agent_id"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "contracts_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "active_inventory_with_profit"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "cars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "contracts_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cui_cache: {
+        Row: {
+          cached_at: string
+          cui: string
+          result: Json
+        }
+        Insert: {
+          cached_at?: string
+          cui: string
+          result: Json
+        }
+        Update: {
+          cached_at?: string
+          cui?: string
+          result?: Json
+        }
+        Relationships: []
+      }
+      customer_notes: {
+        Row: {
+          content: string
+          created_at: string | null
+          created_by: string
+          customer_id: string
+          dealership_id: string
+          id: string
+          updated_at: string | null
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          created_by: string
+          customer_id: string
+          dealership_id: string
+          id?: string
+          updated_at?: string | null
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          created_by?: string
+          customer_id?: string
+          dealership_id?: string
+          id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_notes_created_by_profiles_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_notes_created_by_profiles_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "customer_notes_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customers: {
+        Row: {
+          added_by: string | null
+          apartment: string | null
+          bank: string | null
+          birth_date: string | null
+          building: string | null
+          city: string
+          cnp_cui: string | null
+          company_name: string | null
+          country: string | null
+          county: string | null
+          created_at: string | null
+          customer_category: string | null
+          customer_type: string
+          dealership_id: string
+          deleted_at: string | null
+          driving_license_number: string | null
+          email: string
+          first_name: string | null
+          floor: string | null
+          gdpr_consent: boolean
+          gdpr_consent_date: string | null
+          iban: string | null
+          id: string
+          id_number: string | null
+          id_series: string | null
+          last_contact_date: string | null
+          last_contacted_by: string | null
+          last_name: string | null
+          lead_source: string | null
+          lead_status: string | null
+          notes: string | null
+          phone: string
+          postal_code: string | null
+          reg_commerce: string | null
+          representative_name: string | null
+          representative_position: string | null
+          staircase: string | null
+          street: string | null
+          street_number: string | null
+          updated_at: string | null
+          vat_payer: boolean | null
+        }
+        Insert: {
+          added_by?: string | null
+          apartment?: string | null
+          bank?: string | null
+          birth_date?: string | null
+          building?: string | null
+          city: string
+          cnp_cui?: string | null
+          company_name?: string | null
+          country?: string | null
+          county?: string | null
+          created_at?: string | null
+          customer_category?: string | null
+          customer_type: string
+          dealership_id: string
+          deleted_at?: string | null
+          driving_license_number?: string | null
+          email: string
+          first_name?: string | null
+          floor?: string | null
+          gdpr_consent?: boolean
+          gdpr_consent_date?: string | null
+          iban?: string | null
+          id?: string
+          id_number?: string | null
+          id_series?: string | null
+          last_contact_date?: string | null
+          last_contacted_by?: string | null
+          last_name?: string | null
+          lead_source?: string | null
+          lead_status?: string | null
+          notes?: string | null
+          phone: string
+          postal_code?: string | null
+          reg_commerce?: string | null
+          representative_name?: string | null
+          representative_position?: string | null
+          staircase?: string | null
+          street?: string | null
+          street_number?: string | null
+          updated_at?: string | null
+          vat_payer?: boolean | null
+        }
+        Update: {
+          added_by?: string | null
+          apartment?: string | null
+          bank?: string | null
+          birth_date?: string | null
+          building?: string | null
+          city?: string
+          cnp_cui?: string | null
+          company_name?: string | null
+          country?: string | null
+          county?: string | null
+          created_at?: string | null
+          customer_category?: string | null
+          customer_type?: string
+          dealership_id?: string
+          deleted_at?: string | null
+          driving_license_number?: string | null
+          email?: string
+          first_name?: string | null
+          floor?: string | null
+          gdpr_consent?: boolean
+          gdpr_consent_date?: string | null
+          iban?: string | null
+          id?: string
+          id_number?: string | null
+          id_series?: string | null
+          last_contact_date?: string | null
+          last_contacted_by?: string | null
+          last_name?: string | null
+          lead_source?: string | null
+          lead_status?: string | null
+          notes?: string | null
+          phone?: string
+          postal_code?: string | null
+          reg_commerce?: string | null
+          representative_name?: string | null
+          representative_position?: string | null
+          staircase?: string | null
+          street?: string | null
+          street_number?: string | null
+          updated_at?: string | null
+          vat_payer?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customers_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "customers_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_last_contacted_by_fkey"
+            columns: ["last_contacted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_last_contacted_by_fkey"
+            columns: ["last_contacted_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      deal_notes: {
+        Row: {
+          content: string
+          created_at: string
+          created_by: string
+          deal_id: string
+          dealership_id: string
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          created_by: string
+          deal_id: string
+          dealership_id: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          created_by?: string
+          deal_id?: string
+          dealership_id?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_notes_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "sales_pipeline"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dealership_features: {
+        Row: {
+          config: Json | null
+          created_at: string | null
+          dealership_id: string
+          enabled: boolean | null
+          enabled_at: string | null
+          enabled_by: string | null
+          feature_code: string
+          id: string
+          notes: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          config?: Json | null
+          created_at?: string | null
+          dealership_id: string
+          enabled?: boolean | null
+          enabled_at?: string | null
+          enabled_by?: string | null
+          feature_code: string
+          id?: string
+          notes?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          config?: Json | null
+          created_at?: string | null
+          dealership_id?: string
+          enabled?: boolean | null
+          enabled_at?: string | null
+          enabled_by?: string | null
+          feature_code?: string
+          id?: string
+          notes?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dealership_features_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_features_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_features_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dealership_settings: {
+        Row: {
+          contract_template: Json | null
+          created_at: string | null
+          custom_clauses: string[] | null
+          dealership_id: string
+          id: string
+          logo_url: string | null
+          signature_url: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          contract_template?: Json | null
+          created_at?: string | null
+          custom_clauses?: string[] | null
+          dealership_id: string
+          id?: string
+          logo_url?: string | null
+          signature_url?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          contract_template?: Json | null
+          created_at?: string | null
+          custom_clauses?: string[] | null
+          dealership_id?: string
+          id?: string
+          logo_url?: string | null
+          signature_url?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dealership_settings_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_settings_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_settings_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dealerships: {
+        Row: {
+          address: string | null
+          bank_branch: string | null
+          bank_name: string | null
+          city: string | null
+          company_name: string
+          country: string | null
+          county: string | null
+          created_at: string | null
+          cui: string
+          deleted_at: string | null
+          email: string
+          iban: string | null
+          id: string
+          pending_settings_change: Json | null
+          phone: string | null
+          postal_code: string | null
+          reg_commerce: string | null
+          settings_approval_status:
+            | Database["public"]["Enums"]["approval_status"]
+            | null
+          settings_change_requested_at: string | null
+          subscription_end_date: string | null
+          subscription_plan: string | null
+          subscription_start_date: string | null
+          subscription_status: string | null
+          updated_at: string | null
+          vat_payer: boolean | null
+        }
+        Insert: {
+          address?: string | null
+          bank_branch?: string | null
+          bank_name?: string | null
+          city?: string | null
+          company_name: string
+          country?: string | null
+          county?: string | null
+          created_at?: string | null
+          cui: string
+          deleted_at?: string | null
+          email: string
+          iban?: string | null
+          id?: string
+          pending_settings_change?: Json | null
+          phone?: string | null
+          postal_code?: string | null
+          reg_commerce?: string | null
+          settings_approval_status?:
+            | Database["public"]["Enums"]["approval_status"]
+            | null
+          settings_change_requested_at?: string | null
+          subscription_end_date?: string | null
+          subscription_plan?: string | null
+          subscription_start_date?: string | null
+          subscription_status?: string | null
+          updated_at?: string | null
+          vat_payer?: boolean | null
+        }
+        Update: {
+          address?: string | null
+          bank_branch?: string | null
+          bank_name?: string | null
+          city?: string | null
+          company_name?: string
+          country?: string | null
+          county?: string | null
+          created_at?: string | null
+          cui?: string
+          deleted_at?: string | null
+          email?: string
+          iban?: string | null
+          id?: string
+          pending_settings_change?: Json | null
+          phone?: string | null
+          postal_code?: string | null
+          reg_commerce?: string | null
+          settings_approval_status?:
+            | Database["public"]["Enums"]["approval_status"]
+            | null
+          settings_change_requested_at?: string | null
+          subscription_end_date?: string | null
+          subscription_plan?: string | null
+          subscription_start_date?: string | null
+          subscription_status?: string | null
+          updated_at?: string | null
+          vat_payer?: boolean | null
+        }
+        Relationships: []
+      }
+      document_series: {
+        Row: {
+          created_at: string
+          dealership_id: string
+          document_type: string
+          id: string
+          next_number: number
+          padding: number
+          prefix: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          dealership_id: string
+          document_type: string
+          id?: string
+          next_number?: number
+          padding?: number
+          prefix?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          dealership_id?: string
+          document_type?: string
+          id?: string
+          next_number?: number
+          padding?: number
+          prefix?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_series_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_series_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_series_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feature_definitions: {
+        Row: {
+          code: string
+          created_at: string | null
+          description: string | null
+          id: string
+          is_premium: boolean | null
+          name: string
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_premium?: boolean | null
+          name: string
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_premium?: boolean | null
+          name?: string
+        }
+        Relationships: []
+      }
+      invoices: {
+        Row: {
+          created_at: string | null
+          currency: string | null
+          dealership_id: string
+          due_date: string
+          id: string
+          invoice_number: string
+          issue_date: string
+          paid_at: string | null
+          pdf_url: string | null
+          period_end: string | null
+          period_start: string | null
+          status: Database["public"]["Enums"]["invoice_status"] | null
+          stripe_invoice_id: string | null
+          stripe_payment_intent_id: string | null
+          subscription_id: string | null
+          subtotal: number
+          total: number
+          vat_amount: number
+          vat_percent: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          currency?: string | null
+          dealership_id: string
+          due_date: string
+          id?: string
+          invoice_number: string
+          issue_date?: string
+          paid_at?: string | null
+          pdf_url?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          status?: Database["public"]["Enums"]["invoice_status"] | null
+          stripe_invoice_id?: string | null
+          stripe_payment_intent_id?: string | null
+          subscription_id?: string | null
+          subtotal: number
+          total: number
+          vat_amount: number
+          vat_percent?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          currency?: string | null
+          dealership_id?: string
+          due_date?: string
+          id?: string
+          invoice_number?: string
+          issue_date?: string
+          paid_at?: string | null
+          pdf_url?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          status?: Database["public"]["Enums"]["invoice_status"] | null
+          stripe_invoice_id?: string | null
+          stripe_payment_intent_id?: string | null
+          subscription_id?: string | null
+          subtotal?: number
+          total?: number
+          vat_amount?: number
+          vat_percent?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          action_label: string | null
+          action_url: string | null
+          created_at: string | null
+          dealership_id: string | null
+          id: string
+          is_read: boolean | null
+          message: string
+          read_at: string | null
+          related_entity_id: string | null
+          related_entity_type: string | null
+          title: string
+          type: Database["public"]["Enums"]["notification_type"]
+          user_id: string | null
+        }
+        Insert: {
+          action_label?: string | null
+          action_url?: string | null
+          created_at?: string | null
+          dealership_id?: string | null
+          id?: string
+          is_read?: boolean | null
+          message: string
+          read_at?: string | null
+          related_entity_id?: string | null
+          related_entity_type?: string | null
+          title: string
+          type: Database["public"]["Enums"]["notification_type"]
+          user_id?: string | null
+        }
+        Update: {
+          action_label?: string | null
+          action_url?: string | null
+          created_at?: string | null
+          dealership_id?: string | null
+          id?: string
+          is_read?: boolean | null
+          message?: string
+          read_at?: string | null
+          related_entity_id?: string | null
+          related_entity_type?: string | null
+          title?: string
+          type?: Database["public"]["Enums"]["notification_type"]
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      onboarding_progress: {
+        Row: {
+          completed_at: string | null
+          completed_steps: number | null
+          created_at: string | null
+          dealership_id: string
+          id: string
+          is_complete: boolean | null
+          step_branding: boolean | null
+          step_company_info: boolean | null
+          step_first_car: boolean | null
+          step_first_customer: boolean | null
+          step_fiscal_data: boolean | null
+          step_invite_agent: boolean | null
+          step_payment_method: boolean | null
+          total_steps: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          completed_steps?: number | null
+          created_at?: string | null
+          dealership_id: string
+          id?: string
+          is_complete?: boolean | null
+          step_branding?: boolean | null
+          step_company_info?: boolean | null
+          step_first_car?: boolean | null
+          step_first_customer?: boolean | null
+          step_fiscal_data?: boolean | null
+          step_invite_agent?: boolean | null
+          step_payment_method?: boolean | null
+          total_steps?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          completed_steps?: number | null
+          created_at?: string | null
+          dealership_id?: string
+          id?: string
+          is_complete?: boolean | null
+          step_branding?: boolean | null
+          step_company_info?: boolean | null
+          step_first_car?: boolean | null
+          step_first_customer?: boolean | null
+          step_fiscal_data?: boolean | null
+          step_invite_agent?: boolean | null
+          step_payment_method?: boolean | null
+          total_steps?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_progress_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "onboarding_progress_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "onboarding_progress_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      onrc_companies: {
+        Row: {
+          bloc: string | null
+          cod_inmatriculare: string | null
+          cod_postal: string | null
+          completare: string | null
+          cui: number
+          denumire: string
+          judet: string | null
+          localitate: string | null
+          numar: string | null
+          sector: string | null
+          strada: string | null
+        }
+        Insert: {
+          bloc?: string | null
+          cod_inmatriculare?: string | null
+          cod_postal?: string | null
+          completare?: string | null
+          cui: number
+          denumire: string
+          judet?: string | null
+          localitate?: string | null
+          numar?: string | null
+          sector?: string | null
+          strada?: string | null
+        }
+        Update: {
+          bloc?: string | null
+          cod_inmatriculare?: string | null
+          cod_postal?: string | null
+          completare?: string | null
+          cui?: number
+          denumire?: string
+          judet?: string | null
+          localitate?: string | null
+          numar?: string | null
+          sector?: string | null
+          strada?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string | null
+          created_by: string | null
+          dealership_id: string | null
+          email: string
+          first_name: string | null
+          full_name: string
+          id: string
+          is_active: boolean | null
+          last_login: string | null
+          last_name: string | null
+          phone: string | null
+          position: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          dealership_id?: string | null
+          email: string
+          first_name?: string | null
+          full_name: string
+          id: string
+          is_active?: boolean | null
+          last_login?: string | null
+          last_name?: string | null
+          phone?: string | null
+          position?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          dealership_id?: string | null
+          email?: string
+          first_name?: string | null
+          full_name?: string
+          id?: string
+          is_active?: boolean | null
+          last_login?: string | null
+          last_name?: string | null
+          phone?: string | null
+          position?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "profiles_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sales_pipeline: {
+        Row: {
+          assigned_to: string
+          car_id: string | null
+          closed_date: string | null
+          created_at: string | null
+          customer_id: string
+          deal_name: string
+          dealership_id: string
+          expected_price: number | null
+          id: string
+          loss_reason: string | null
+          notes: string | null
+          priority: string | null
+          probability_percentage: number | null
+          source: string | null
+          stage: string | null
+          stage_changed_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_to: string
+          car_id?: string | null
+          closed_date?: string | null
+          created_at?: string | null
+          customer_id: string
+          deal_name: string
+          dealership_id: string
+          expected_price?: number | null
+          id?: string
+          loss_reason?: string | null
+          notes?: string | null
+          priority?: string | null
+          probability_percentage?: number | null
+          source?: string | null
+          stage?: string | null
+          stage_changed_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_to?: string
+          car_id?: string | null
+          closed_date?: string | null
+          created_at?: string | null
+          customer_id?: string
+          deal_name?: string
+          dealership_id?: string
+          expected_price?: number | null
+          id?: string
+          loss_reason?: string | null
+          notes?: string | null
+          priority?: string | null
+          probability_percentage?: number | null
+          source?: string | null
+          stage?: string | null
+          stage_changed_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_pipeline_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_pipeline_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "sales_pipeline_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "active_inventory_with_profit"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_pipeline_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "cars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_pipeline_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_pipeline_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_pipeline_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_pipeline_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_items: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          item_type: string
+          quantity: number
+          service_order_id: string
+          sort_order: number
+          total_price: number
+          unit_price: number
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          item_type?: string
+          quantity?: number
+          service_order_id: string
+          sort_order?: number
+          total_price?: number
+          unit_price?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          item_type?: string
+          quantity?: number
+          service_order_id?: string
+          sort_order?: number
+          total_price?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_items_service_order_id_fkey"
+            columns: ["service_order_id"]
+            isOneToOne: false
+            referencedRelation: "service_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_notes: {
+        Row: {
+          content: string
+          created_at: string | null
+          created_by: string
+          dealership_id: string
+          id: string
+          service_order_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          created_by: string
+          dealership_id: string
+          id?: string
+          service_order_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          created_by?: string
+          dealership_id?: string
+          id?: string
+          service_order_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_notes_created_by_profiles_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_notes_created_by_profiles_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "service_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_notes_service_order_id_fkey"
+            columns: ["service_order_id"]
+            isOneToOne: false
+            referencedRelation: "service_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_orders: {
+        Row: {
+          car_id: string
+          client_request: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          customer_id: string | null
+          dealership_id: string
+          estimated_completion: string | null
+          exchange_rate: number | null
+          id: string
+          internal_notes: string | null
+          km_at_reception: number | null
+          labor_total: number
+          mechanic_id: string | null
+          mechanic_text: string | null
+          order_number: string
+          parts_total: number
+          priority: string
+          reception_date: string
+          status: string
+          total_amount: number
+          updated_at: string
+          warranty_until: string | null
+        }
+        Insert: {
+          car_id: string
+          client_request?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          currency?: string
+          customer_id?: string | null
+          dealership_id: string
+          estimated_completion?: string | null
+          exchange_rate?: number | null
+          id?: string
+          internal_notes?: string | null
+          km_at_reception?: number | null
+          labor_total?: number
+          mechanic_id?: string | null
+          mechanic_text?: string | null
+          order_number: string
+          parts_total?: number
+          priority?: string
+          reception_date?: string
+          status?: string
+          total_amount?: number
+          updated_at?: string
+          warranty_until?: string | null
+        }
+        Update: {
+          car_id?: string
+          client_request?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          customer_id?: string | null
+          dealership_id?: string
+          estimated_completion?: string | null
+          exchange_rate?: number | null
+          id?: string
+          internal_notes?: string | null
+          km_at_reception?: number | null
+          labor_total?: number
+          mechanic_id?: string | null
+          mechanic_text?: string | null
+          order_number?: string
+          parts_total?: number
+          priority?: string
+          reception_date?: string
+          status?: string
+          total_amount?: number
+          updated_at?: string
+          warranty_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_orders_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "active_inventory_with_profit"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_orders_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "cars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "service_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_orders_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_orders_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_orders_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_orders_mechanic_id_fkey"
+            columns: ["mechanic_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_orders_mechanic_id_fkey"
+            columns: ["mechanic_id"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      service_parts: {
+        Row: {
+          created_at: string
+          id: string
+          part_name: string
+          part_number: string | null
+          quantity: number
+          service_order_id: string
+          sort_order: number
+          supplier: string | null
+          total_price: number
+          unit_price: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          part_name: string
+          part_number?: string | null
+          quantity?: number
+          service_order_id: string
+          sort_order?: number
+          supplier?: string | null
+          total_price?: number
+          unit_price?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          part_name?: string
+          part_number?: string | null
+          quantity?: number
+          service_order_id?: string
+          sort_order?: number
+          supplier?: string | null
+          total_price?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_parts_service_order_id_fkey"
+            columns: ["service_order_id"]
+            isOneToOne: false
+            referencedRelation: "service_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_photos: {
+        Row: {
+          created_at: string
+          dealership_id: string
+          description: string | null
+          id: string
+          photo_type: string
+          service_order_id: string
+          sort_order: number
+          storage_path: string
+          uploaded_by: string
+        }
+        Insert: {
+          created_at?: string
+          dealership_id: string
+          description?: string | null
+          id?: string
+          photo_type: string
+          service_order_id: string
+          sort_order?: number
+          storage_path: string
+          uploaded_by: string
+        }
+        Update: {
+          created_at?: string
+          dealership_id?: string
+          description?: string | null
+          id?: string
+          photo_type?: string
+          service_order_id?: string
+          sort_order?: number
+          storage_path?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_photos_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_photos_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_photos_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_photos_service_order_id_fkey"
+            columns: ["service_order_id"]
+            isOneToOne: false
+            referencedRelation: "service_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscription_plans: {
+        Row: {
+          billing_interval: string | null
+          code: Database["public"]["Enums"]["subscription_plan_type"]
+          created_at: string | null
+          features: Json | null
+          id: string
+          is_active: boolean | null
+          is_visible: boolean | null
+          max_agents: number | null
+          max_cars: number | null
+          max_storage_mb: number | null
+          name: string
+          price_eur: number | null
+          price_ron: number
+          updated_at: string | null
+        }
+        Insert: {
+          billing_interval?: string | null
+          code: Database["public"]["Enums"]["subscription_plan_type"]
+          created_at?: string | null
+          features?: Json | null
+          id?: string
+          is_active?: boolean | null
+          is_visible?: boolean | null
+          max_agents?: number | null
+          max_cars?: number | null
+          max_storage_mb?: number | null
+          name: string
+          price_eur?: number | null
+          price_ron: number
+          updated_at?: string | null
+        }
+        Update: {
+          billing_interval?: string | null
+          code?: Database["public"]["Enums"]["subscription_plan_type"]
+          created_at?: string | null
+          features?: Json | null
+          id?: string
+          is_active?: boolean | null
+          is_visible?: boolean | null
+          max_agents?: number | null
+          max_cars?: number | null
+          max_storage_mb?: number | null
+          name?: string
+          price_eur?: number | null
+          price_ron?: number
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          cancel_reason: string | null
+          cancelled_at: string | null
+          created_at: string | null
+          current_period_end: string
+          current_period_start: string
+          dealership_id: string
+          id: string
+          plan_id: string
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          trial_ends_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          created_at?: string | null
+          current_period_end: string
+          current_period_start?: string
+          dealership_id: string
+          id?: string
+          plan_id: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          trial_ends_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          created_at?: string | null
+          current_period_end?: string
+          current_period_start?: string
+          dealership_id?: string
+          id?: string
+          plan_id?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          trial_ends_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      system_settings: {
+        Row: {
+          description: string | null
+          key: string
+          label: string | null
+          updated_at: string | null
+          updated_by: string | null
+          value: Json
+        }
+        Insert: {
+          description?: string | null
+          key: string
+          label?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+          value?: Json
+        }
+        Update: {
+          description?: string | null
+          key?: string
+          label?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+          value?: Json
+        }
+        Relationships: []
+      }
+      task_attachments: {
+        Row: {
+          created_at: string | null
+          dealership_id: string
+          file_name: string
+          file_size: number
+          file_type: string
+          id: string
+          storage_path: string
+          task_id: string
+          uploaded_by: string
+        }
+        Insert: {
+          created_at?: string | null
+          dealership_id: string
+          file_name: string
+          file_size: number
+          file_type: string
+          id?: string
+          storage_path: string
+          task_id: string
+          uploaded_by: string
+        }
+        Update: {
+          created_at?: string | null
+          dealership_id?: string
+          file_name?: string
+          file_size?: number
+          file_type?: string
+          id?: string
+          storage_path?: string
+          task_id?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_attachments_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_attachments_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_attachments_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_attachments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_attachments_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_attachments_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      task_comments: {
+        Row: {
+          author_id: string
+          content: string
+          created_at: string | null
+          dealership_id: string
+          id: string
+          task_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          author_id: string
+          content: string
+          created_at?: string | null
+          dealership_id: string
+          id?: string
+          task_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          author_id?: string
+          content?: string
+          created_at?: string | null
+          dealership_id?: string
+          id?: string
+          task_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "task_comments_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_comments_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_comments_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_comments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_dependencies: {
+        Row: {
+          created_at: string | null
+          dealership_id: string
+          depends_on_id: string
+          id: string
+          task_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          dealership_id: string
+          depends_on_id: string
+          id?: string
+          task_id: string
+        }
+        Update: {
+          created_at?: string | null
+          dealership_id?: string
+          depends_on_id?: string
+          id?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_dependencies_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_dependencies_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_dependencies_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_dependencies_depends_on_id_fkey"
+            columns: ["depends_on_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_dependencies_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_history: {
+        Row: {
+          action: string
+          changed_by: string | null
+          created_at: string | null
+          dealership_id: string
+          description: string | null
+          field_name: string | null
+          id: string
+          new_value: string | null
+          old_value: string | null
+          task_id: string
+        }
+        Insert: {
+          action: string
+          changed_by?: string | null
+          created_at?: string | null
+          dealership_id: string
+          description?: string | null
+          field_name?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          task_id: string
+        }
+        Update: {
+          action?: string
+          changed_by?: string | null
+          created_at?: string | null
+          dealership_id?: string
+          description?: string | null
+          field_name?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "task_history_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_history_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_history_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_history_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_templates: {
+        Row: {
+          created_at: string | null
+          created_by: string
+          dealership_id: string
+          description: string | null
+          id: string
+          is_shared: boolean | null
+          name: string
+          priority: string | null
+          recurrence_interval: number | null
+          recurrence_type: string | null
+          task_type: string | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by: string
+          dealership_id: string
+          description?: string | null
+          id?: string
+          is_shared?: boolean | null
+          name: string
+          priority?: string | null
+          recurrence_interval?: number | null
+          recurrence_type?: string | null
+          task_type?: string | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string
+          dealership_id?: string
+          description?: string | null
+          id?: string
+          is_shared?: boolean | null
+          name?: string
+          priority?: string | null
+          recurrence_interval?: number | null
+          recurrence_type?: string | null
+          task_type?: string | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "task_templates_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_templates_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_templates_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tasks: {
+        Row: {
+          assigned_to: string
+          completed_at: string | null
+          created_at: string | null
+          created_by: string
+          dealership_id: string
+          description: string | null
+          due_date: string | null
+          id: string
+          is_recurring_instance: boolean | null
+          parent_task_id: string | null
+          priority: string | null
+          recurrence_end_date: string | null
+          recurrence_interval: number | null
+          recurrence_type: string | null
+          related_car_id: string | null
+          related_customer_id: string | null
+          status: string | null
+          task_type: string | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_to: string
+          completed_at?: string | null
+          created_at?: string | null
+          created_by: string
+          dealership_id: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          is_recurring_instance?: boolean | null
+          parent_task_id?: string | null
+          priority?: string | null
+          recurrence_end_date?: string | null
+          recurrence_interval?: number | null
+          recurrence_type?: string | null
+          related_car_id?: string | null
+          related_customer_id?: string | null
+          status?: string | null
+          task_type?: string | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_to?: string
+          completed_at?: string | null
+          created_at?: string | null
+          created_by?: string
+          dealership_id?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          is_recurring_instance?: boolean | null
+          parent_task_id?: string | null
+          priority?: string | null
+          recurrence_end_date?: string | null
+          recurrence_interval?: number | null
+          recurrence_type?: string | null
+          related_car_id?: string | null
+          related_customer_id?: string | null
+          status?: string | null
+          task_type?: string | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "tasks_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_parent_task_id_fkey"
+            columns: ["parent_task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_related_car_id_fkey"
+            columns: ["related_car_id"]
+            isOneToOne: false
+            referencedRelation: "active_inventory_with_profit"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_related_car_id_fkey"
+            columns: ["related_car_id"]
+            isOneToOne: false
+            referencedRelation: "cars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_related_customer_id_fkey"
+            columns: ["related_customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      test_drive_notes: {
+        Row: {
+          content: string
+          contract_id: string
+          created_at: string | null
+          created_by: string
+          dealership_id: string
+          id: string
+          note_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          content: string
+          contract_id: string
+          created_at?: string | null
+          created_by: string
+          dealership_id: string
+          id?: string
+          note_type?: string
+          updated_at?: string | null
+        }
+        Update: {
+          content?: string
+          contract_id?: string
+          created_at?: string | null
+          created_by?: string
+          dealership_id?: string
+          id?: string
+          note_type?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_drive_notes_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_drive_notes_created_by_profiles_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_drive_notes_created_by_profiles_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "test_drive_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_drive_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_drive_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      active_inventory_with_profit: {
+        Row: {
+          created_at: string | null
+          days_in_inventory: number | null
+          dealership_id: string | null
+          id: string | null
+          list_price: number | null
+          make: string | null
+          model: string | null
+          potential_profit: number | null
+          profit_margin_percentage: number | null
+          status: string | null
+          stock_number: string | null
+          total_cost: number | null
+          vin: string | null
+          year: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          days_in_inventory?: never
+          dealership_id?: string | null
+          id?: string | null
+          list_price?: number | null
+          make?: string | null
+          model?: string | null
+          potential_profit?: never
+          profit_margin_percentage?: never
+          status?: string | null
+          stock_number?: string | null
+          total_cost?: number | null
+          vin?: string | null
+          year?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          days_in_inventory?: never
+          dealership_id?: string | null
+          id?: string | null
+          list_price?: number | null
+          make?: string | null
+          model?: string | null
+          potential_profit?: never
+          profit_margin_percentage?: never
+          status?: string | null
+          stock_number?: string | null
+          total_cost?: number | null
+          vin?: string | null
+          year?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cars_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cars_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cars_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_pipeline_summary: {
+        Row: {
+          contacted_last_week: number | null
+          customer_count: number | null
+          dealership_id: string | null
+          lead_status: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customers_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saas_dealers_overview: {
+        Row: {
+          city: string | null
+          company_name: string | null
+          cui: string | null
+          current_period_end: string | null
+          email: string | null
+          has_pending_approval: boolean | null
+          id: string | null
+          is_expired: boolean | null
+          plan_name: string | null
+          registered_at: string | null
+          subscription_status: string | null
+          total_cars: number | null
+          total_users: number | null
+          trial_ends_at: string | null
+        }
+        Relationships: []
+      }
+      saas_pending_approvals: {
+        Row: {
+          company_name: string | null
+          days_pending: number | null
+          id: string | null
+          pending_settings_change: Json | null
+          settings_change_requested_at: string | null
+        }
+        Insert: {
+          company_name?: string | null
+          days_pending?: never
+          id?: string | null
+          pending_settings_change?: Json | null
+          settings_change_requested_at?: string | null
+        }
+        Update: {
+          company_name?: string | null
+          days_pending?: never
+          id?: string | null
+          pending_settings_change?: Json | null
+          settings_change_requested_at?: string | null
+        }
+        Relationships: []
+      }
+      saas_revenue_summary: {
+        Row: {
+          currency: string | null
+          invoices_paid: number | null
+          month: string | null
+          total_revenue: number | null
+          total_vat: number | null
+        }
+        Relationships: []
+      }
+      user_task_workload: {
+        Row: {
+          completed_tasks: number | null
+          dealership_id: string | null
+          full_name: string | null
+          high_priority_tasks: number | null
+          overdue_tasks: number | null
+          pending_tasks: number | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Functions: {
+      can_manage_users: { Args: { _user_id: string }; Returns: boolean }
+      check_itp_rca_expiring: { Args: never; Returns: Json }
+      create_owner_dealership: {
+        Args: { p_email: string; p_user_id: string }
+        Returns: string
+      }
+      get_dealership_stats: {
+        Args: { p_dealership_id: string }
+        Returns: {
+          active_customers: number
+          active_deals: number
+          available_cars: number
+          total_cars: number
+          total_customers: number
+          total_revenue: number
+        }[]
+      }
+      get_monthly_sales: {
+        Args: { p_dealership_id: string }
+        Returns: {
+          month_label: string
+          total_revenue: number
+          total_sales: number
+        }[]
+      }
+      get_overdue_tasks: {
+        Args: { p_dealership_id: string }
+        Returns: {
+          assigned_to_name: string
+          days_overdue: number
+          description: string
+          task_id: string
+          title: string
+        }[]
+      }
+      get_service_stats: {
+        Args: { p_dealership_id: string }
+        Returns: {
+          active_orders: number
+          avg_order_value: number
+          completed_orders: number
+          total_orders: number
+          total_revenue: number
+        }[]
+      }
+      get_stale_inventory: {
+        Args: { p_days?: number; p_dealership_id: string }
+        Returns: {
+          car_id: string
+          days_in_stock: number
+          list_price: number
+          make: string
+          model: string
+          stock_number: string
+        }[]
+      }
+      get_test_drive_kpis: {
+        Args: { p_dealership_id: string }
+        Returns: {
+          cancelled: number
+          completed: number
+          no_show: number
+          scheduled: number
+          total: number
+        }[]
+      }
+      get_top_brands_sold: {
+        Args: { p_dealership_id: string }
+        Returns: {
+          brand: string
+          sold_count: number
+        }[]
+      }
+      get_user_dealership_id: { Args: { _user_id: string }; Returns: string }
+      get_user_role: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_dealership_owner: { Args: { _user_id?: string }; Returns: boolean }
+      is_saas_admin: { Args: { _user_id: string }; Returns: boolean }
+      merge_contract_template: {
+        Args: { p_dealership_id: string; p_merge_data: Json }
+        Returns: undefined
+      }
+      notify_overdue_tasks: { Args: never; Returns: undefined }
+      search_test_drives: {
+        Args: {
+          p_accord?: string
+          p_agent_ids?: string[]
+          p_customer_id?: string
+          p_date_from?: string
+          p_date_to?: string
+          p_dealership_id: string
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_statuses?: string[]
+        }
+        Returns: {
+          agent_first_name: string
+          agent_full_name: string
+          agent_last_name: string
+          assigned_agent_id: string
+          car_id: string
+          car_make: string
+          car_model: string
+          car_stock_number: string
+          car_year: number
+          contract_number: string
+          created_at: string
+          customer_company_name: string
+          customer_email: string
+          customer_first_name: string
+          customer_id: string
+          customer_last_name: string
+          customer_phone: string
+          customer_type: string
+          id: string
+          notes: string
+          status: string
+          test_drive_date: string
+          test_drive_duration: number
+          test_drive_interested: boolean
+          test_drive_km_end: number
+          test_drive_km_start: number
+          test_drive_route: string
+          total_count: number
+          updated_at: string
+        }[]
+      }
+      unaccent: { Args: { "": string }; Returns: string }
+      user_belongs_to_dealership: {
+        Args: { _dealership_id: string; _user_id: string }
+        Returns: boolean
+      }
+    }
+    Enums: {
+      app_role: "saas_admin" | "owner" | "agent" | "mechanic"
+      approval_status: "pending" | "approved" | "rejected"
+      contract_status: "draft" | "signed" | "cancelled"
+      customer_category: "retail" | "commercial" | "fleet"
+      customer_type: "individual" | "business"
+      invoice_status:
+        | "draft"
+        | "pending"
+        | "paid"
+        | "failed"
+        | "refunded"
+        | "void"
+      lead_source:
+        | "website"
+        | "walk-in"
+        | "referral"
+        | "social_media"
+        | "phone"
+        | "other"
+      lead_status:
+        | "prospect"
+        | "qualified"
+        | "negotiation"
+        | "contacted"
+        | "proposal"
+        | "closed_won"
+        | "closed_lost"
+      notification_type:
+        | "approval_required"
+        | "approval_granted"
+        | "approval_rejected"
+        | "subscription_expiring"
+        | "subscription_expired"
+        | "payment_failed"
+        | "payment_received"
+        | "new_dealer_signup"
+        | "task_assigned"
+        | "task_overdue"
+        | "system"
+        | "itp_expiring"
+        | "rca_expiring"
+        | "new_lead"
+        | "service_completed"
+        | "test_drive_scheduled"
+        | "task_due_soon"
+      payment_method: "cash" | "bank_transfer" | "financing" | "leasing"
+      pipeline_stage:
+        | "prospect"
+        | "qualified"
+        | "needs_analysis"
+        | "presentation"
+        | "negotiation"
+        | "closing"
+        | "closed_won"
+        | "closed_lost"
+      subscription_plan_type: "basic" | "premium" | "enterprise"
+      task_priority: "low" | "medium" | "high"
+      task_status:
+        | "pending"
+        | "in_progress"
+        | "completed"
+        | "overdue"
+        | "cancelled"
+      task_type:
+        | "call"
+        | "email"
+        | "meeting"
+        | "follow-up"
+        | "document_review"
+        | "other"
+      vehicle_body_type:
+        | "Sedan"
+        | "SUV"
+        | "Truck"
+        | "Van"
+        | "Coupe"
+        | "Hatchback"
+        | "Convertible"
+        | "Wagon"
+        | "Other"
+      vehicle_condition: "new" | "used"
+      vehicle_status: "available" | "reserved" | "sold" | "in_transit"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["saas_admin", "owner", "agent", "mechanic"],
+      approval_status: ["pending", "approved", "rejected"],
+      contract_status: ["draft", "signed", "cancelled"],
+      customer_category: ["retail", "commercial", "fleet"],
+      customer_type: ["individual", "business"],
+      invoice_status: [
+        "draft",
+        "pending",
+        "paid",
+        "failed",
+        "refunded",
+        "void",
+      ],
+      lead_source: [
+        "website",
+        "walk-in",
+        "referral",
+        "social_media",
+        "phone",
+        "other",
+      ],
+      lead_status: [
+        "prospect",
+        "qualified",
+        "negotiation",
+        "contacted",
+        "proposal",
+        "closed_won",
+        "closed_lost",
+      ],
+      notification_type: [
+        "approval_required",
+        "approval_granted",
+        "approval_rejected",
+        "subscription_expiring",
+        "subscription_expired",
+        "payment_failed",
+        "payment_received",
+        "new_dealer_signup",
+        "task_assigned",
+        "task_overdue",
+        "system",
+        "itp_expiring",
+        "rca_expiring",
+        "new_lead",
+        "service_completed",
+        "test_drive_scheduled",
+        "task_due_soon",
+      ],
+      payment_method: ["cash", "bank_transfer", "financing", "leasing"],
+      pipeline_stage: [
+        "prospect",
+        "qualified",
+        "needs_analysis",
+        "presentation",
+        "negotiation",
+        "closing",
+        "closed_won",
+        "closed_lost",
+      ],
+      subscription_plan_type: ["basic", "premium", "enterprise"],
+      task_priority: ["low", "medium", "high"],
+      task_status: [
+        "pending",
+        "in_progress",
+        "completed",
+        "overdue",
+        "cancelled",
+      ],
+      task_type: [
+        "call",
+        "email",
+        "meeting",
+        "follow-up",
+        "document_review",
+        "other",
+      ],
+      vehicle_body_type: [
+        "Sedan",
+        "SUV",
+        "Truck",
+        "Van",
+        "Coupe",
+        "Hatchback",
+        "Convertible",
+        "Wagon",
+        "Other",
+      ],
+      vehicle_condition: ["new", "used"],
+      vehicle_status: ["available", "reserved", "sold", "in_transit"],
+    },
+  },
+} as const

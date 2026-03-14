@@ -1,0 +1,15 @@
+ALTER TABLE cars
+  ADD COLUMN doors SMALLINT,
+  ADD COLUMN generation TEXT,
+  ADD COLUMN first_registration_date DATE,
+  ADD COLUMN right_hand_drive BOOLEAN DEFAULT false,
+  ADD COLUMN color_type TEXT,
+  ADD COLUMN first_owner BOOLEAN DEFAULT false,
+  ADD COLUMN no_accident BOOLEAN DEFAULT false,
+  ADD COLUMN service_book BOOLEAN DEFAULT false,
+  ADD COLUMN vintage_car BOOLEAN DEFAULT false,
+  ADD COLUMN tuning BOOLEAN DEFAULT false,
+  ADD COLUMN warranty_date DATE,
+  ADD COLUMN warranty_km INTEGER,
+  ADD COLUMN negotiable BOOLEAN DEFAULT false,
+  ADD COLUMN leasing_takeover BOOLEAN DEFAULT false;

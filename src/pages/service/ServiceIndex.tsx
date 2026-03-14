@@ -1,0 +1,311 @@
+import { useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Plus } from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  useServiceOrders,
+  SERVICE_STATUSES,
+  type ServiceFilters,
+  type ServiceOrderWithRelations,
+  type ServiceOrderStatus,
+} from '@/hooks/useServiceOrders';
+import { ErrorCard } from '@/components/ui/error-card';
+import { ServiceKPICards } from '@/components/service/ServiceKPICards';
+import { ServiceFilters as ServiceFiltersComponent } from '@/components/service/ServiceFilters';
+import { ServiceList } from '@/components/service/ServiceList';
+import { ServiceDetailsSheet } from '@/components/service/ServiceDetailsSheet';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+
+const ServiceIndex = () => {
+  const navigate = useNavigate();
+  const [filters, setFilters] = useState<ServiceFilters>({});
+  const [detailsOrder, setDetailsOrder] = useState<ServiceOrderWithRelations | null>(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [deleteOrderId, setDeleteOrderId] = useState<string | null>(null);
+  const [selectedServiceIds, setSelectedServiceIds] = useState<Set<string>>(new Set());
+  const [isBatchDeleting, setIsBatchDeleting] = useState(false);
+  const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
+
+  const { orders, isLoading, error, kpis, updateStatus, deleteOrder } =
+    useServiceOrders(filters);
+
+  // ---- Form handlers ----
+  const handleOpenForm = (order?: ServiceOrderWithRelations) => {
+    if (order) {
+      navigate(`/service/${order.id}/edit`);
+    } else {
+      navigate('/service/new');
+    }
+  };
+
+  // ---- Details handlers ----
+  const handleViewDetails = (order: ServiceOrderWithRelations) => {
+    navigate(`/service/${order.id}`);
+  };
+
+  const handleEditFromDetails = () => {
+    if (detailsOrder) {
+      navigate(`/service/${detailsOrder.id}/edit`);
+    }
+  };
+
+  // ---- Status change ----
+  const handleStatusChange = async (orderId: string, status: string) => {
+    try {
+      await updateStatus.mutateAsync({ id: orderId, status: status as ServiceOrderStatus });
+      // Update local state for immediate feedback in details sheet
+      if (detailsOrder?.id === orderId) {
+        setDetailsOrder((prev) =>
+          prev ? { ...prev, status: status as ServiceOrderStatus } : null
+        );
+      }
+    } catch {
+      // toast is shown by mutation onError
+    }
+  };
+
+  // ---- Delete handlers ----
+  const handleDelete = (orderId: string) => {
+    setDeleteOrderId(orderId);
+  };
+
+  const handleDeleteFromDetails = () => {
+    if (detailsOrder) {
+      setIsDetailsOpen(false);
+      setTimeout(() => {
+        setDeleteOrderId(detailsOrder.id);
+      }, 350);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (deleteOrderId) {
+      try {
+        await deleteOrder.mutateAsync(deleteOrderId);
+        setDeleteOrderId(null);
+        setIsDetailsOpen(false);
+        setDetailsOrder(null);
+      } catch {
+        setDeleteOrderId(null);
+        // toast is shown by mutation onError
+      }
+    }
+  };
+
+  // === Export CSV ===
+  const handleExport = useCallback(() => {
+    const dataToExport = selectedServiceIds.size > 0
+      ? orders.filter(o => selectedServiceIds.has(o.id))
+      : orders;
+
+    if (dataToExport.length === 0) {
+      toast.error('Nu sunt comenzi de exportat');
+      return;
+    }
+
+    const statusLabel = (s: string | null) =>
+      SERVICE_STATUSES.find(st => st.value === s)?.label || s || '';
+
+    const headers = [
+      'Nr. Comandă', 'Status', 'Prioritate', 'Mașină', 'Nr. Înmatriculare',
+      'Lucrări', 'Mecanic',
+      'Data Recepție', 'Finalizare Estimată',
+      'Total Manoperă', 'Total Piese', 'Total', 'Monedă',
+      'Note',
+    ];
+
+    const escCsv = (v: string | null | undefined | boolean | number) => {
+      if (v == null) return '';
+      const s = String(v);
+      if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+        return `"${s.replace(/"/g, '""')}"`;
+      }
+      return s;
+    };
+
+    const rows = dataToExport.map(o => [
+      o.order_number,
+      statusLabel(o.status),
+      o.priority,
+      o.car ? `${o.car.make} ${o.car.model} (${o.car.year})` : '',
+      o.car?.registration_number,
+      o.service_items?.map(i => i.description).join('; '),
+      o.mechanic_text,
+      o.reception_date,
+      o.estimated_completion,
+      o.labor_total,
+      o.parts_total,
+      o.total_amount,
+      o.currency,
+      o.internal_notes,
+    ].map(escCsv).join(','));
+
+    const bom = '\uFEFF';
+    const csv = bom + headers.map(escCsv).join(',') + '\n' + rows.join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `service_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    toast.success(`${dataToExport.length} comenzi exportate`);
+  }, [orders, selectedServiceIds]);
+
+  // === Batch Delete ===
+  const handleBatchDelete = async () => {
+    const ids = Array.from(selectedServiceIds);
+    setIsBatchDeleting(true);
+    const results = await Promise.allSettled(
+      ids.map(id => deleteOrder.mutateAsync(id))
+    );
+    const deleted = results.filter(r => r.status === 'fulfilled').length;
+    setIsBatchDeleting(false);
+    setShowBatchDeleteConfirm(false);
+    setSelectedServiceIds(new Set());
+    toast.success(`${deleted} comenzi șterse`);
+  };
+
+  // === Batch Status Change ===
+  const handleBatchStatusChange = async (status: string) => {
+    const ids = Array.from(selectedServiceIds);
+    const results = await Promise.allSettled(
+      ids.map(id => updateStatus.mutateAsync({ id, status: status as ServiceOrderStatus }))
+    );
+    const updated = results.filter(r => r.status === 'fulfilled').length;
+    toast.success(`${updated} comenzi actualizate la „${SERVICE_STATUSES.find(s => s.value === status)?.label || status}"`);
+  };
+
+  if (error) {
+    return (
+      <ErrorCard
+        message="Nu s-au putut încărca comenzile de service."
+        onRetry={() => window.location.reload()}
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-4 md:space-y-6">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold">Service Auto</h1>
+          <p className="text-sm text-muted-foreground">
+            Gestionează comenzile de service și reparații.
+          </p>
+        </div>
+        <Button className="w-full sm:w-auto" onClick={() => handleOpenForm()}>
+          <Plus className="mr-2 h-4 w-4" />
+          Comandă Nouă
+        </Button>
+      </div>
+
+      {/* KPI Cards */}
+      <ServiceKPICards
+        inProgress={kpis.inProgress}
+        scheduled={kpis.scheduled}
+        completed={kpis.completed}
+        totalValue={kpis.totalValue}
+      />
+
+      {/* Filters */}
+      <ServiceFiltersComponent
+        filters={filters}
+        onFiltersChange={setFilters}
+        onExport={handleExport}
+        selectedCount={selectedServiceIds.size}
+        onBatchExport={handleExport}
+        onBatchStatusChange={handleBatchStatusChange}
+        onBatchDelete={() => setShowBatchDeleteConfirm(true)}
+        onClearSelection={() => setSelectedServiceIds(new Set())}
+      />
+
+      {/* List */}
+      <ServiceList
+        orders={orders}
+        isLoading={isLoading}
+        onViewDetails={handleViewDetails}
+        onEdit={handleOpenForm}
+        onDelete={handleDelete}
+        onStatusChange={handleStatusChange}
+        onAdd={() => handleOpenForm()}
+        selectedIds={selectedServiceIds}
+        onSelectionChange={setSelectedServiceIds}
+      />
+
+      {/* Details Sheet */}
+      <ServiceDetailsSheet
+        order={detailsOrder}
+        open={isDetailsOpen}
+        onOpenChange={setIsDetailsOpen}
+        onEdit={handleEditFromDetails}
+        onDelete={handleDeleteFromDetails}
+        onStatusChange={(status) =>
+          detailsOrder && handleStatusChange(detailsOrder.id, status)
+        }
+      />
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!deleteOrderId} onOpenChange={() => setDeleteOrderId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
+            <AlertDialogDescription>
+              Sigur doriți să ștergeți comanda{' '}
+              <strong>
+                {orders.find(o => o.id === deleteOrderId)?.order_number || ''}
+              </strong>
+              ? Această acțiune nu poate fi anulată. Toate lucrările și piesele asociate vor fi șterse.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteOrder.isPending}>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); confirmDelete(); }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleteOrder.isPending}
+            >
+              {deleteOrder.isPending ? 'Se șterge...' : 'Șterge'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Batch Delete Confirmation */}
+      <AlertDialog open={showBatchDeleteConfirm} onOpenChange={setShowBatchDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmare ștergere în masă</AlertDialogTitle>
+            <AlertDialogDescription>
+              Sigur doriți să ștergeți <strong>{selectedServiceIds.size} comenzi de service</strong>? Această acțiune nu poate fi anulată.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); handleBatchDelete(); }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={isBatchDeleting}
+            >
+              {isBatchDeleting ? 'Se șterg...' : `Șterge ${selectedServiceIds.size} comenzi`}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+};
+
+export default ServiceIndex;

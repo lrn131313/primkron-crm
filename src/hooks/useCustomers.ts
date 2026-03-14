@@ -1,0 +1,211 @@
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { Database } from '@/integrations/supabase/types';
+import { toast } from 'sonner';
+
+export type Customer = Database['public']['Tables']['customers']['Row'];
+export type CustomerInsert = Database['public']['Tables']['customers']['Insert'];
+export type CustomerUpdate = Database['public']['Tables']['customers']['Update'];
+
+export interface CustomersFilters {
+  search?: string;
+  customerType?: 'individual' | 'business';
+  leadStatus?: string[];
+  leadSource?: string[];
+  customerId?: string;
+}
+
+export const CUSTOMER_STATUSES = [
+  { value: 'nou', label: 'Nou', color: 'slate' },
+  { value: 'activ', label: 'Activ', color: 'blue' },
+  { value: 'client', label: 'Client', color: 'green' },
+  { value: 'inactiv', label: 'Inactiv', color: 'gray' },
+  { value: 'de_recontactat', label: 'De recontactat', color: 'amber' },
+  { value: 'refuzat', label: 'Refuzat', color: 'red' },
+] as const;
+
+/** @deprecated Use CUSTOMER_STATUSES instead */
+export const LEAD_STATUSES = CUSTOMER_STATUSES;
+
+export const LEAD_SOURCES = [
+  'Showroom',
+  'Online',
+  'Referral',
+  'Facebook',
+  'Instagram',
+  'OLX',
+  'Autovit',
+  'Mobile.de',
+  'Walk-in',
+  'Phone',
+  'Email',
+  'Altele',
+] as const;
+
+export const CUSTOMER_CATEGORIES = [
+  { value: 'vip', label: 'VIP' },
+  { value: 'regular', label: 'Standard' },
+  { value: 'wholesale', label: 'En-gros' },
+] as const;
+
+export const ROMANIAN_COUNTIES = [
+  'Alba', 'Arad', 'Argeș', 'Bacău', 'Bihor', 'Bistrița-Năsăud',
+  'Botoșani', 'Brașov', 'Brăila', 'București', 'Buzău', 'Caraș-Severin',
+  'Călărași', 'Cluj', 'Constanța', 'Covasna', 'Dâmbovița', 'Dolj',
+  'Galați', 'Giurgiu', 'Gorj', 'Harghita', 'Hunedoara', 'Ialomița',
+  'Iași', 'Ilfov', 'Maramureș', 'Mehedinți', 'Mureș', 'Neamț',
+  'Olt', 'Prahova', 'Satu Mare', 'Sălaj', 'Sibiu', 'Suceava',
+  'Teleorman', 'Timiș', 'Tulcea', 'Vaslui', 'Vâlcea', 'Vrancea',
+] as const;
+
+export const useCustomers = (filters: CustomersFilters = {}) => {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const dealershipId = profile?.dealership_id;
+
+  const customersQuery = useQuery({
+    placeholderData: keepPreviousData,
+    queryKey: ['customers', dealershipId, filters],
+    queryFn: async () => {
+      if (!dealershipId) return [];
+
+      let query = supabase
+        .from('customers')
+        .select('*, active_deal:sales_pipeline(id, stage, deal_name)')
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
+        .order('updated_at', { ascending: false, nullsFirst: false });
+
+      // Fetch single customer by ID
+      if (filters.customerId) {
+        query = query.eq('id', filters.customerId);
+      }
+
+      // Apply customer type filter
+      if (filters.customerType) {
+        query = query.eq('customer_type', filters.customerType);
+      }
+
+      // Apply lead status filter
+      if (filters.leadStatus && filters.leadStatus.length > 0) {
+        query = query.in('lead_status', filters.leadStatus);
+      }
+
+      // Apply lead source filter
+      if (filters.leadSource && filters.leadSource.length > 0) {
+        query = query.in('lead_source', filters.leadSource);
+      }
+
+      // Search filtering is done client-side to support diacritic-insensitive matching
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+      let result = data as Customer[];
+
+      // Apply search filter client-side (diacritic-insensitive)
+      if (filters.search && filters.search.trim()) {
+        const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const term = normalize(filters.search.trim());
+        result = result.filter((c) => {
+          const fields = [
+            c.first_name, c.last_name, c.company_name,
+            c.email, c.phone, c.cnp_cui, c.city, c.county,
+          ].filter(Boolean) as string[];
+          return fields.some((f) => normalize(f).includes(term));
+        });
+      }
+
+      return result;
+    },
+    enabled: !!dealershipId,
+  });
+
+  const addCustomerMutation = useMutation({
+    mutationFn: async (customer: Omit<CustomerInsert, 'dealership_id' | 'added_by'>) => {
+      if (!dealershipId || !profile?.id) {
+        throw new Error('Utilizator neautentificat');
+      }
+
+      const { data, error } = await supabase
+        .from('customers')
+        .insert({
+          ...customer,
+          dealership_id: dealershipId,
+          added_by: profile.id,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['customers', dealershipId] });
+    },
+    onError: (error: Error) => {
+      toast.error('Eroare: ' + error.message);
+    },
+  });
+
+  const updateCustomerMutation = useMutation({
+    mutationFn: async ({ id, ...updates }: CustomerUpdate & { id: string }) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+
+      const { data, error } = await supabase
+        .from('customers')
+        .update(updates)
+        .eq('id', id)
+        .eq('dealership_id', dealershipId)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['customers', dealershipId] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline'] });
+    },
+    onError: (error: Error) => {
+      toast.error('Eroare: ' + error.message);
+    },
+  });
+
+  const deleteCustomerMutation = useMutation({
+    mutationFn: async (customerId: string) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+
+      const { error } = await supabase
+        .from('customers')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', customerId)
+        .eq('dealership_id', dealershipId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['customers', dealershipId] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline'] });
+      queryClient.invalidateQueries({ queryKey: ['contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
+    },
+    onError: (error: Error) => {
+      toast.error('Eroare: ' + error.message);
+    },
+  });
+
+  return {
+    customers: customersQuery.data || [],
+    isLoading: customersQuery.isLoading,
+    error: customersQuery.error,
+    refetch: customersQuery.refetch,
+    addCustomer: addCustomerMutation.mutateAsync,
+    updateCustomer: updateCustomerMutation.mutateAsync,
+    deleteCustomer: deleteCustomerMutation.mutateAsync,
+    isAdding: addCustomerMutation.isPending,
+    isUpdating: updateCustomerMutation.isPending,
+    isDeleting: deleteCustomerMutation.isPending,
+  };
+};

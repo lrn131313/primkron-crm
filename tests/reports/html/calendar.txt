@@ -1,0 +1,328 @@
+=== CALENDAR — https://sperm-kissing-sheet-throwing.trycloudflare.com/calendar ===
+
+--- VISIBLE TEXT ---
+VeloDesk
+CRM Auto
+
+PRINCIPAL
+
+Dashboard
+Calendar
+Inventar
+Clienți
+
+VÂNZĂRI
+
+Lead-uri
+Test Drive
+Vânzări
+
+SERVICE
+
+Service
+
+ADMIN
+
+Documente
+Rapoarte
+Setări
+Mod întunecat
+Restrânge
+Caută...
+Ctrl+K
+A
+Calendar
+
+19 evenimente
+
+Test Drive
+Service
+Lună
+Săpt.
+Zi
+Test Drive
+Service
+Vânzare
+Task
+Follow-up
+Azi
+Martie 2026
+Lu
+Ma
+Mi
+Jo
+Vi
+Sâ
+Du
+23
+11:00 Auto Premium SRL
+24
+09:00 Ion Popescu
+12:00 Food Distribution SRL
+Elena Dumitru
+
++3 mai mult
+
+25
+10:00 Mihai Ionescu
+11:00 Maria Ionescu
+13:00 Adrian Moise
+26
+14:00 Security Plus SRL
+14:30 Alexandru Popa
+27
+10:00 Elena Dumitru
+15:00 Diana Florescu
+28
+16:00 Alexandru Popa
+1
+09:00 Mihaela Serban
+15:00 Gheorghe Stanescu
+2
+10:00 SC TRANS AUTO SRL
+3
+09:30 Ion Popescu
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+1
+2
+3
+4
+5
+Sumar Perioadă
+Test Drive
+15
+Service
+3
+Vânzare
+1
+Task
+0
+Follow-up
+0
+Următoarele Evenimente
+
+Mihaela Serban
+
+1 mar • 09:00 • Test Drive
+
+Gheorghe Stanescu
+
+1 mar • 15:00 • Test Drive
+
+SC TRANS AUTO SRL
+
+2 mar • 10:00 • Test Drive
+
+Ion Popescu
+
+3 mar • 09:30 • Test Drive
+
+Test Drive
+Service
+
+--- HTML STRUCTURE (first 50000 chars) ---
+
+    <div id="root"><div class=""><section aria-label="Notifications alt+T" tabindex="-1" aria-live="polite" aria-relevant="additions text" aria-atomic="false"></section><div class="flex h-screen overflow-hidden bg-gray-50 dark:bg-dark-bg"><aside class="fixed left-0 top-0 h-full z-30 flex flex-col bg-white dark:bg-dark-surface border-r border-gray-200 dark:border-dark-border transition-all duration-300 ease-in-out lg:relative lg:translate-x-0 -translate-x-full w-64"><div class="flex items-center h-16 px-4 border-b border-gray-200 dark:border-dark-border flex-shrink-0 justify-between"><div class="flex items-center gap-2"><div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-zap w-5 h-5 text-white"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg></div><div><span class="text-sm font-bold text-gray-900 dark:text-white">VeloDesk</span><div class="text-[10px] text-gray-400 leading-none">CRM Auto</div></div></div><button class="lg:hidden p-1 text-gray-400 hover:text-gray-600"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x w-5 h-5"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><nav class="flex-1 overflow-y-auto py-4 px-2 space-y-4"><div><p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-600 px-3 mb-1">Principal</p><div class="space-y-0.5"><a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150  text-gray-500 hover:bg-indigo-50 hover:text-indigo-700" href="/dashboard"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard w-5 h-5 flex-shrink-0"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg><span>Dashboard</span></a><a aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150  bg-indigo-600 text-white shadow-sm" href="/calendar"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days w-5 h-5 flex-shrink-0"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path><path d="M8 14h.01"></path><path d="M12 14h.01"></path><path d="M16 14h.01"></path><path d="M8 18h.01"></path><path d="M12 18h.01"></path><path d="M16 18h.01"></path></svg><span>Calendar</span></a><a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150  text-gray-500 hover:bg-indigo-50 hover:text-indigo-700" href="/inventar"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-5 h-5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span>Inventar</span></a><a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150  text-gray-500 hover:bg-indigo-50 hover:text-indigo-700" href="/clienti"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-users w-5 h-5 flex-shrink-0"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span>Clienți</span></a></div></div><div><p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-600 px-3 mb-1">Vânzări</p><div class="space-y-0.5"><a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150  text-gray-500 hover:bg-indigo-50 hover:text-indigo-700" href="/leaduri"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-target w-5 h-5 flex-shrink-0"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg><span>Lead-uri</span></a><a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150  text-gray-500 hover:bg-indigo-50 hover:text-indigo-700" href="/test-drive"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-gauge w-5 h-5 flex-shrink-0"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></svg><span>Test Drive</span></a><a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150  text-gray-500 hover:bg-indigo-50 hover:text-indigo-700" href="/vanzari"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-dollar-sign w-5 h-5 flex-shrink-0"><line x1="12" x2="12" y1="2" y2="22"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg><span>Vânzări</span></a></div></div><div><p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-600 px-3 mb-1">Service</p><div class="space-y-0.5"><a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150  text-gray-500 hover:bg-indigo-50 hover:text-indigo-700" href="/service"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wrench w-5 h-5 flex-shrink-0"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg><span>Service</span></a></div></div><div><p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-600 px-3 mb-1">Admin</p><div class="space-y-0.5"><a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150  text-gray-500 hover:bg-indigo-50 hover:text-indigo-700" href="/documente"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder-open w-5 h-5 flex-shrink-0"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg><span>Documente</span></a><a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150  text-gray-500 hover:bg-indigo-50 hover:text-indigo-700" href="/rapoarte"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bar-chart3 w-5 h-5 flex-shrink-0"><path d="M3 3v18h18"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg><span>Rapoarte</span></a><a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150  text-gray-500 hover:bg-indigo-50 hover:text-indigo-700" href="/setari"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings w-5 h-5 flex-shrink-0"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg><span>Setări</span></a></div></div></nav><div class="flex-shrink-0 p-2 border-t border-gray-200 dark:border-dark-border space-y-1"><button class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-500 hover:bg-indigo-50 hover:text-indigo-700 w-full transition-all "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-moon w-5 h-5 flex-shrink-0"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg><span>Mod întunecat</span></button><button class="hidden lg:flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-500 hover:bg-indigo-50 hover:text-indigo-700 w-full transition-all"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left w-5 h-5 flex-shrink-0"><path d="m15 18-6-6 6-6"></path></svg><span>Restrânge</span></button></div></aside><div class="flex flex-col flex-1 overflow-hidden"><header class="h-16 flex items-center justify-between px-6 bg-white dark:bg-dark-surface border-b border-gray-200 dark:border-dark-border flex-shrink-0 z-10"><div class="flex items-center gap-4"><button class="lg:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-dark-border text-gray-600 dark:text-dark-muted"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu w-5 h-5"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button class="hidden sm:flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-100 dark:bg-dark-border text-gray-500 dark:text-dark-muted hover:bg-gray-200 text-sm w-64"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search w-4 h-4"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span>Caută...</span><kbd class="ml-auto text-xs bg-white dark:bg-dark-surface px-1.5 py-0.5 rounded border border-gray-300 dark:border-dark-border">Ctrl+K</kbd></button></div><div class="flex items-center gap-2"><button class="sm:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-dark-border text-gray-600 dark:text-dark-muted"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search w-5 h-5"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button><div class="relative"><button class="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-dark-border text-gray-600 dark:text-dark-muted"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell w-5 h-5"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg><span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span></button></div><div class="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center text-white text-sm font-medium cursor-pointer">A</div></div></header><main class="flex-1 overflow-y-auto p-3 sm:p-6"><div class="space-y-3 pb-6"><div class="flex items-start justify-between gap-2"><div><h1 class="text-xl font-bold sm:text-2xl">Calendar</h1><p class="text-xs text-muted-foreground">19 evenimente</p></div><div class="flex gap-2"><a class="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md h-8 px-2 sm:px-3" href="/test-drive/nou"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-4 h-4"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="hidden sm:inline ml-1.5">Test Drive</span></a><a class="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md h-8 px-2 sm:px-3" href="/service/nou"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wrench w-4 h-4"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg><span class="hidden sm:inline ml-1.5">Service</span></a></div></div><div class="flex flex-wrap items-center gap-2"><div class="flex bg-muted rounded-lg p-1"><button class="px-2.5 py-1 rounded-md text-xs font-medium transition-all bg-white dark:bg-gray-800 shadow-sm font-semibold">Lună</button><button class="px-2.5 py-1 rounded-md text-xs font-medium transition-all text-muted-foreground">Săpt.</button><button class="px-2.5 py-1 rounded-md text-xs font-medium transition-all text-muted-foreground">Zi</button></div><div class="flex flex-wrap gap-1.5"><span class="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-700"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>Test Drive</span><span class="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200 border-purple-200 dark:border-purple-700"><span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>Service</span><span class="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Vânzare</span><span class="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border bg-orange-100 dark:bg-orange-900/50 text-orange-800 dark:text-orange-200 border-orange-200 dark:border-orange-700"><span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span>Task</span><span class="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200 border-indigo-200 dark:border-indigo-700"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>Follow-up</span></div></div><div class="flex flex-col lg:flex-row gap-4"><div class="rounded-lg border bg-card text-card-foreground shadow-sm flex-1 min-w-0 overflow-hidden"><div class="flex items-center justify-between px-3 py-2.5 border-b bg-muted/30"><div class="flex items-center gap-1"><button class="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground rounded-md h-8 w-8 p-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left w-4 h-4"><path d="m15 18-6-6 6-6"></path></svg></button><button class="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground rounded-md h-8 w-8 p-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-4 h-4"><path d="m9 18 6-6-6-6"></path></svg></button><button class="inline-flex items-center justify-center whitespace-nowrap font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground rounded-md h-7 px-2 text-xs">Azi</button></div><h2 class="text-sm font-semibold capitalize">martie 2026</h2><div class="w-4"></div></div><div class="grid grid-cols-7 border-b bg-muted/20"><div class="text-center py-2"><span class="sm:hidden text-[10px] font-semibold text-muted-foreground">L</span><span class="hidden sm:block text-xs font-semibold text-muted-foreground">Lu</span></div><div class="text-center py-2"><span class="sm:hidden text-[10px] font-semibold text-muted-foreground">M</span><span class="hidden sm:block text-xs font-semibold text-muted-foreground">Ma</span></div><div class="text-center py-2"><span class="sm:hidden text-[10px] font-semibold text-muted-foreground">M</span><span class="hidden sm:block text-xs font-semibold text-muted-foreground">Mi</span></div><div class="text-center py-2"><span class="sm:hidden text-[10px] font-semibold text-muted-foreground">J</span><span class="hidden sm:block text-xs font-semibold text-muted-foreground">Jo</span></div><div class="text-center py-2"><span class="sm:hidden text-[10px] font-semibold text-muted-foreground">V</span><span class="hidden sm:block text-xs font-semibold text-muted-foreground">Vi</span></div><div class="text-center py-2"><span class="sm:hidden text-[10px] font-semibold text-muted-foreground">S</span><span class="hidden sm:block text-xs font-semibold text-muted-foreground">Sâ</span></div><div class="text-center py-2"><span class="sm:hidden text-[10px] font-semibold text-muted-foreground">D</span><span class="hidden sm:block text-xs font-semibold text-muted-foreground">Du</span></div></div><div class="grid grid-cols-7"><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        bg-muted/20
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-muted-foreground/40
+                        ">23</span><span class="sm:hidden text-[9px] text-muted-foreground font-medium mt-0.5">1</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-3.5 h-3.5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="truncate">11:00 Auto Premium SRL </span></button></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        bg-muted/20
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-muted-foreground/40
+                        ">24</span><span class="sm:hidden text-[9px] text-muted-foreground font-medium mt-0.5">6</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"><span class="w-2 h-2 rounded-full bg-green-500"></span><span class="w-2 h-2 rounded-full bg-blue-500"></span><span class="w-2 h-2 rounded-full bg-green-500"></span><span class="w-2 h-2 rounded-full bg-purple-500"></span></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 border-green-200 dark:border-green-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-3.5 h-3.5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="truncate">09:00 Ion Popescu</span></button><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-3.5 h-3.5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="truncate">12:00 Food Distribution SRL </span></button><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 border-green-200 dark:border-green-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wrench w-3.5 h-3.5 flex-shrink-0"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg><span class="truncate">Elena Dumitru</span></button><p class="text-[9px] text-muted-foreground pl-1">+3 mai mult</p></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        bg-muted/20
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-muted-foreground/40
+                        ">25</span><span class="sm:hidden text-[9px] text-muted-foreground font-medium mt-0.5">3</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span><span class="w-2 h-2 rounded-full bg-blue-500"></span><span class="w-2 h-2 rounded-full bg-blue-500"></span></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-3.5 h-3.5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="truncate">10:00 Mihai Ionescu</span></button><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-3.5 h-3.5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="truncate">11:00 Maria Ionescu</span></button><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-3.5 h-3.5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="truncate">13:00 Adrian Moise</span></button></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        bg-muted/20
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-muted-foreground/40
+                        ">26</span><span class="sm:hidden text-[9px] text-muted-foreground font-medium mt-0.5">2</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"><span class="w-2 h-2 rounded-full bg-green-500"></span><span class="w-2 h-2 rounded-full bg-blue-500"></span></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 border-green-200 dark:border-green-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-3.5 h-3.5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="truncate">14:00 Security Plus SRL </span></button><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-3.5 h-3.5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="truncate">14:30 Alexandru Popa</span></button></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        bg-muted/20
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-muted-foreground/40
+                        ">27</span><span class="sm:hidden text-[9px] text-muted-foreground font-medium mt-0.5">2</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span><span class="w-2 h-2 rounded-full bg-green-500"></span></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-3.5 h-3.5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="truncate">10:00 Elena Dumitru</span></button><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 border-green-200 dark:border-green-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-3.5 h-3.5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="truncate">15:00 Diana Florescu</span></button></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        bg-muted/20
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-muted-foreground/40
+                        ">28</span><span class="sm:hidden text-[9px] text-muted-foreground font-medium mt-0.5">1</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"><span class="w-2 h-2 rounded-full bg-green-500"></span></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 border-green-200 dark:border-green-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-3.5 h-3.5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="truncate">16:00 Alexandru Popa</span></button></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          bg-primary text-white
+                        ">1</span><span class="sm:hidden text-[9px] text-muted-foreground font-medium mt-0.5">2</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"><span class="w-2 h-2 rounded-full bg-red-500"></span><span class="w-2 h-2 rounded-full bg-blue-500"></span></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-200 border-red-200 dark:border-red-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-3.5 h-3.5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="truncate">09:00 Mihaela Serban</span></button><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-3.5 h-3.5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="truncate">15:00 Gheorghe Stanescu</span></button></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-foreground
+                        ">2</span><span class="sm:hidden text-[9px] text-muted-foreground font-medium mt-0.5">1</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-3.5 h-3.5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="truncate">10:00 SC TRANS AUTO SRL </span></button></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-foreground
+                        ">3</span><span class="sm:hidden text-[9px] text-muted-foreground font-medium mt-0.5">1</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"><button class="w-full text-left text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 truncate border bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-700 hover:opacity-80"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car w-3.5 h-3.5 flex-shrink-0"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg><span class="truncate">09:30 Ion Popescu</span></button></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-foreground
+                        ">4</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-foreground
+                        ">5</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-foreground
+                        ">6</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-foreground
+                        ">7</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-foreground
+                        ">8</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-foreground
+                        ">9</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-foreground
+                        ">10</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-foreground
+                        ">11</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-foreground
+                        ">12</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-foreground
+                        ">13</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-foreground
+                        ">14</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-foreground
+                        ">15</span></div><div class="sm:hidden flex flex-wrap gap-0.5 px-1 pb-1"></div><div class="hidden sm:block space-y-0.5 px-1 pb-1"></div></div><div class="
+                        relative border-r border-b cursor-pointer transition-colors select-none
+                        min-h-[60px] sm:min-h-[90px]
+                        hover:bg-muted/30 active:bg-muted/50
+                        
+                      "><div class="flex items-start justify-between p-1 sm:p-1.5"><span class="
+                          text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full leading-none
+                          text-foreground
+                        ">16</span></div><div class="sm:hidden flex

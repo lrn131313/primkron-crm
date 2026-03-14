@@ -1,0 +1,155 @@
+import { Navigate, useLocation, Outlet } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { useOnboarding } from '@/hooks/useOnboarding';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { Loader2, Clock, RefreshCw, LogOut, Wrench } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+
+interface ProtectedRouteProps {
+  children?: React.ReactNode;
+  allowedRoles?: ('saas_admin' | 'owner' | 'agent')[];
+  requireOnboarding?: boolean;
+}
+
+export const ProtectedRoute = ({ 
+  children, 
+  allowedRoles,
+  requireOnboarding = true 
+}: ProtectedRouteProps) => {
+  const { user, role, isLoading: authLoading, isEmailConfirmed, signOut } = useAuth();
+  const { onboardingStatus, isLoading: onboardingLoading, refetch } = useOnboarding();
+  const location = useLocation();
+
+  // Check maintenance mode from system_settings
+  // Fail-open: if the query fails (DB down), we allow access rather than locking everyone out
+  const { data: maintenanceMode, isError: maintenanceError } = useQuery({
+    queryKey: ['system-settings', 'maintenance_mode'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('system_settings')
+        .select('value')
+        .eq('key', 'maintenance_mode')
+        .single();
+      if (error) {
+        console.warn('[ProtectedRoute] Failed to check maintenance_mode:', error.message);
+        return false;
+      }
+      return data?.value === true || data?.value === 'true';
+    },
+    staleTime: 30_000, // re-check every 30s
+  });
+
+  if (maintenanceError) {
+    console.warn('[ProtectedRoute] maintenance_mode query failed — defaulting to access allowed (fail-open)');
+  }
+
+  if (authLoading || (user && requireOnboarding && onboardingLoading)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4" role="status">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-muted-foreground">Se încarcă...</p>
+          <span className="sr-only">Se încarcă pagina...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/" state={{ from: location }} replace />;
+  }
+
+  // Email not confirmed
+  if (!isEmailConfirmed) {
+    return <Navigate to="/" replace />;
+  }
+
+  // If user exists but role is still null after auth loaded, redirect to index for setup
+  if (user && !role && !authLoading) {
+    return <Navigate to="/" replace />;
+  }
+
+  // If specific roles are required, check them
+  if (allowedRoles && !allowedRoles.includes(role as typeof allowedRoles[number])) {
+    // Redirect to index (public page) to avoid redirect loops
+    return <Navigate to="/" replace />;
+  }
+
+  // Maintenance mode — block all non-admin users
+  if (maintenanceMode && role !== 'saas_admin') {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-background">
+        <div className="text-center space-y-4 max-w-md mx-auto p-6">
+          <Wrench className="h-12 w-12 mx-auto text-muted-foreground" />
+          <h2 className="text-lg font-semibold">Platformă în mentenanță</h2>
+          <p className="text-sm text-muted-foreground">
+            Platforma este temporar indisponibilă pentru lucrări de mentenanță.
+            Vă rugăm reveniți în curând.
+          </p>
+          <Button variant="ghost" size="sm" onClick={() => signOut()} className="rounded-md">
+            <LogOut className="h-4 w-4 mr-2" />
+            Deconectare
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // If onboarding data failed to load after loading completed, deny access
+  // This prevents bypassing payment/onboarding checks when onboardingStatus is null
+  if (requireOnboarding && !onboardingLoading && !onboardingStatus && role !== 'saas_admin') {
+    return <Navigate to="/" replace />;
+  }
+
+  // Check payment access for owners/agents - if no payment access, ALWAYS redirect to index (will show PaymentRequired)
+  // This applies even if onboarding was previously completed - access can be revoked anytime
+  if ((role === 'owner' || role === 'agent') && onboardingStatus && !onboardingStatus.hasPaymentAccess) {
+    return <Navigate to="/" replace />;
+  }
+
+  // Check onboarding if required (only if they have payment access)
+  if (requireOnboarding && onboardingStatus && !onboardingStatus.isComplete && role !== 'saas_admin') {
+    // Only owners can complete onboarding. Agents must wait for the owner to finish setup.
+    // Guard: don't redirect if already on /onboarding (prevents loop if misconfigured)
+    if (role === 'owner') {
+      if (location.pathname !== '/onboarding') {
+        return <Navigate to="/onboarding" replace />;
+      }
+      // Owner is on /onboarding - render it
+      return children ? <>{children}</> : <Outlet />;
+    }
+    // Agent (or other non-owner roles) — show a waiting screen instead of redirecting to /onboarding
+    const handleRefresh = async () => {
+      await refetch();
+    };
+
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-background">
+        <div className="text-center space-y-4 max-w-md mx-auto p-6">
+          <Clock className="h-12 w-12 mx-auto text-muted-foreground" />
+          <h2 className="text-lg font-semibold">Cont în configurare</h2>
+          <p className="text-sm text-muted-foreground">
+            Proprietarul dealership-ului nu a finalizat configurarea contului.
+          </p>
+          <div className="flex flex-col gap-2">
+            <Button variant="outline" size="sm" onClick={handleRefresh} className="rounded-md">
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Verifică din nou
+            </Button>
+            <Button variant="ghost" size="sm" onClick={signOut} className="rounded-md">
+              <LogOut className="h-4 w-4 mr-2" />
+              Deconectare
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Contactează administratorul pentru mai multe detalii.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Support both wrapper mode (children) and layout route mode (Outlet)
+  return children ? <>{children}</> : <Outlet />;
+};

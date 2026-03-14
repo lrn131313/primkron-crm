@@ -1,0 +1,555 @@
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
+import { logActivity } from '@/lib/activityLogger';
+import { FileText, Car, Building2, Tag, FileSpreadsheet, FileCheck, FileCheck2, FileX, FileQuestion, LucideIcon } from 'lucide-react';
+
+// Types
+export interface Contract {
+  id: string;
+  dealership_id: string;
+  customer_id: string;
+  car_id: string | null;
+  contract_number: string;
+  document_type: ContractType;
+  document_number: string | null;
+  sale_price: number;
+  down_payment: number | null;
+  payment_method: string | null;
+  status: ContractStatus;
+  signed_date: string | null;
+  pdf_url: string | null;
+  notes: string | null;
+  test_drive_date: string | null;
+  test_drive_route: string | null;
+  contract_data: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+  created_by: string | null;
+  // Joined data
+  customer?: {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    company_name: string | null;
+    customer_type: string;
+    email: string;
+    phone: string;
+  };
+  car?: {
+    id: string;
+    make: string;
+    model: string;
+    year: number;
+    vin: string;
+    stock_number: string;
+  };
+  creator?: {
+    full_name: string;
+  };
+}
+
+export interface ContractTypeInfo {
+  value: ContractType;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+  requiresCar: boolean;
+  requiresCustomer: boolean;
+}
+
+export const CONTRACT_TYPES: ContractTypeInfo[] = [
+  { 
+    value: 'cvcs', 
+    label: 'Contract Vânzare-Cumpărare Standard', 
+    description: 'Contract standard pentru vânzare națională PF/PJ',
+    icon: FileText, 
+    requiresCar: true,
+    requiresCustomer: true 
+  },
+  { 
+    value: 'test_drive', 
+    label: 'Formular Test-Drive', 
+    description: 'Autorizare pentru test-drive',
+    icon: Car, 
+    requiresCar: true,
+    requiresCustomer: true 
+  },
+  { 
+    value: 'cvc_cadru', 
+    label: 'Contract Cadru (PJ)', 
+    description: 'Contract cadru PJ-PF sau PJ-PJ',
+    icon: Building2, 
+    requiresCar: true,
+    requiresCustomer: true 
+  },
+  { 
+    value: 'oferta', 
+    label: 'Ofertă Auto Rulat', 
+    description: 'Ofertă de preț pentru vehicul',
+    icon: Tag, 
+    requiresCar: true,
+    requiresCustomer: true
+  },
+  {
+    value: 'anexa_spec',
+    label: 'ANEXA 1 - Specificație Tehnică',
+    description: 'Specificații tehnice și dotări',
+    icon: FileSpreadsheet,
+    requiresCar: true,
+    requiresCustomer: true
+  },
+  { 
+    value: 'ditl_inreg', 
+    label: 'Luare în Evidență DITL', 
+    description: 'Formular înregistrare fiscală',
+    icon: FileCheck, 
+    requiresCar: true,
+    requiresCustomer: true 
+  },
+  { 
+    value: 'ditl_scot', 
+    label: 'Scoatere din Evidență Fiscală', 
+    description: 'Formular radiere fiscală',
+    icon: FileX, 
+    requiresCar: true,
+    requiresCustomer: true 
+  },
+  {
+    value: 'atestare',
+    label: 'Cerere Atestare Fiscală',
+    description: 'Cerere certificat fiscal',
+    icon: FileQuestion,
+    requiresCar: false,
+    requiresCustomer: true
+  },
+  {
+    value: 'pvr',
+    label: 'Proces Verbal Predare-Primire',
+    description: 'PVR predare-primire vehicul',
+    icon: FileCheck2,
+    requiresCar: true,
+    requiresCustomer: true
+  },
+] as const;
+
+export type ContractType = 'cvcs' | 'test_drive' | 'cvc_cadru' | 'oferta' | 'anexa_spec' | 'ditl_inreg' | 'ditl_scot' | 'atestare' | 'pvr';
+
+export const CONTRACT_STATUSES = [
+  { value: 'draft', label: 'Draft', color: 'gray' },
+  { value: 'generated', label: 'Generat', color: 'blue' },
+  { value: 'in_progress', label: 'În desfășurare', color: 'amber' },
+  { value: 'signed', label: 'Semnat', color: 'green' },
+  { value: 'no_show', label: 'Neprezentare', color: 'orange' },
+  { value: 'cancelled', label: 'Anulat', color: 'red' },
+] as const;
+
+export type ContractStatus = 'draft' | 'generated' | 'signed' | 'cancelled' | 'in_progress' | 'no_show';
+
+export interface ContractFilters {
+  search?: string;
+  documentTypes?: ContractType[];
+  statuses?: ContractStatus[];
+  agentIds?: string[];
+  customerId?: string;
+  carId?: string;
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+export interface CreateContractInput {
+  document_type: ContractType;
+  customer_id?: string;
+  car_id?: string;
+  signed_date?: string;
+  sale_price?: number;
+  down_payment?: number;
+  payment_method?: string;
+  notes?: string;
+  customer_feedback?: string;
+  test_drive_date?: string;
+  test_drive_route?: string;
+  test_drive_duration?: number;
+  test_drive_km_start?: number;
+  test_drive_km_end?: number;
+  assigned_agent_id?: string;
+  status?: ContractStatus;
+  test_drive_interested?: boolean;
+  contract_data?: Record<string, unknown>;
+}
+
+export interface UpdateContractInput extends Partial<CreateContractInput> {
+  id: string;
+  status?: ContractStatus;
+}
+
+// Helper functions
+export const getContractTypeInfo = (type: ContractType): ContractTypeInfo => {
+  return CONTRACT_TYPES.find(t => t.value === type) || CONTRACT_TYPES[0];
+};
+
+export const getContractStatusInfo = (status: ContractStatus) => {
+  return CONTRACT_STATUSES.find(s => s.value === status) || CONTRACT_STATUSES[0];
+};
+
+const generateContractNumber = (type: ContractType): string => {
+  const prefixes: Record<ContractType, string> = {
+    cvcs: 'CVC',
+    test_drive: 'TD',
+    cvc_cadru: 'CC',
+    oferta: 'OFR',
+    anexa_spec: 'ANX',
+    ditl_inreg: 'DIN',
+    ditl_scot: 'DSC',
+    atestare: 'ATF',
+    pvr: 'PVR',
+  };
+  
+  const year = new Date().getFullYear();
+  const seq = Date.now().toString().slice(-6);
+  return `${prefixes[type]}-${year}-${seq}`;
+};
+
+// Hooks
+export const useContracts = (filters?: ContractFilters) => {
+  const { profile } = useAuth();
+
+  return useQuery({
+    placeholderData: keepPreviousData,
+    queryKey: ['contracts', profile?.dealership_id, filters],
+    queryFn: async () => {
+      if (!profile?.dealership_id) return [];
+
+      let query = supabase
+        .from('contracts')
+        .select(`
+          *,
+          customer:customers!contracts_customer_id_fkey(
+            id, first_name, last_name, company_name, customer_type, email, phone
+          ),
+          car:cars!contracts_car_id_fkey(
+            id, make, model, year, vin, stock_number
+          ),
+          creator:profiles!contracts_created_by_fkey(full_name)
+        `)
+        .eq('dealership_id', profile.dealership_id)
+        .order('updated_at', { ascending: false, nullsFirst: false });
+
+      if (filters?.documentTypes && filters.documentTypes.length > 0) {
+        query = query.in('document_type', filters.documentTypes);
+      }
+      if (filters?.statuses && filters.statuses.length > 0) {
+        query = query.in('status', filters.statuses);
+      }
+      if (filters?.agentIds && filters.agentIds.length > 0) {
+        query = query.in('created_by', filters.agentIds);
+      }
+      if (filters?.customerId) {
+        query = query.eq('customer_id', filters.customerId);
+      }
+      if (filters?.carId) {
+        query = query.eq('car_id', filters.carId);
+      }
+      if (filters?.dateFrom) {
+        query = query.gte('created_at', filters.dateFrom);
+      }
+      if (filters?.dateTo) {
+        query = query.lte('created_at', filters.dateTo);
+      }
+      // Search filtering is done client-side to also match customer name and car
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return data as Contract[];
+    },
+    enabled: !!profile?.dealership_id,
+  });
+};
+
+export const useContract = (id: string) => {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ['contract', id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('contracts')
+        .select(`
+          *,
+          customer:customers!contracts_customer_id_fkey(
+            id, first_name, last_name, company_name, customer_type, email, phone,
+            city, county, street, street_number, building, staircase, floor, apartment,
+            postal_code, cnp_cui, id_series, id_number, reg_commerce, representative_name,
+            iban, bank
+          ),
+          car:cars!contracts_car_id_fkey(
+            id, make, model, year, vin, stock_number, color_exterior, color_type, engine,
+            transmission, mileage, list_price, horsepower, drivetrain, fuel_type, body_type,
+            engine_serial, engine_capacity_cc, emission_standard, co2_emissions,
+            civ_series, features, num_keys, trim, doors, generation,
+            fabrication_date, vat_deductible, registered_in_romania,
+            certificat_autenticitate_seria, certificat_autenticitate_numar
+          )
+        `)
+        .eq('id', id)
+        .single();
+
+      if (error) throw error;
+      return data as Contract;
+    },
+    enabled: !!id && !!profile?.dealership_id,
+  });
+};
+
+export const useCreateContract = () => {
+  const queryClient = useQueryClient();
+  const { profile, user } = useAuth();
+
+  return useMutation({
+    mutationFn: async (input: CreateContractInput) => {
+      if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
+
+      const typeInfo = getContractTypeInfo(input.document_type);
+      
+      // Validate required fields based on document type
+      if (typeInfo.requiresCustomer && !input.customer_id) {
+        throw new Error('Clientul este obligatoriu pentru acest tip de document');
+      }
+      if (typeInfo.requiresCar && !input.car_id) {
+        throw new Error('Mașina este obligatorie pentru acest tip de document');
+      }
+
+      // DB requires customer_id for all document types
+      if (!input.customer_id) {
+        throw new Error('Clientul este obligatoriu');
+      }
+
+      const contractNumber = generateContractNumber(input.document_type);
+
+      const { data, error } = await supabase
+        .from('contracts')
+        .insert({
+          dealership_id: profile.dealership_id,
+          created_by: user?.id || null,
+          contract_number: contractNumber,
+          document_type: input.document_type,
+          customer_id: input.customer_id,
+          car_id: input.car_id || null,
+          sale_price: input.sale_price || 0,
+          down_payment: input.down_payment || null,
+          payment_method: input.payment_method || null,
+          signed_date: input.signed_date || null,
+          notes: input.notes || null,
+          customer_feedback: input.customer_feedback || null,
+          test_drive_date: input.test_drive_date || null,
+          test_drive_route: input.test_drive_route || null,
+          test_drive_duration: input.test_drive_duration || null,
+          test_drive_km_start: input.test_drive_km_start || null,
+          test_drive_km_end: input.test_drive_km_end || null,
+          test_drive_interested: input.test_drive_interested ?? null,
+          assigned_agent_id: input.assigned_agent_id || null,
+          contract_data: input.contract_data ? JSON.parse(JSON.stringify(input.contract_data)) : null,
+          status: input.status || 'draft',
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: async (data) => {
+      queryClient.invalidateQueries({ queryKey: ['contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      const isTestDrive = data.document_type === 'test_drive';
+      if (isTestDrive) {
+        queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+      }
+      toast.success(isTestDrive ? 'Test drive programat cu succes' : 'Document creat cu succes');
+      if (profile?.dealership_id && user?.id) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: user.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: isTestDrive ? 'test_drive_created' : 'contract_created',
+          entityType: isTestDrive ? 'test_drives' : 'contracts',
+          entityId: data.id,
+          customerId: data.customer_id || undefined,
+          carId: data.car_id || undefined,
+          description: isTestDrive
+            ? `Test drive programat: ${data.contract_number}`
+            : `Document creat: ${data.contract_number}`,
+        });
+      }
+      if (data.customer_id) {
+        queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.customer_id] });
+      }
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Eroare la crearea documentului');
+    },
+  });
+};
+
+export const useUpdateContract = () => {
+  const queryClient = useQueryClient();
+  const { profile, user } = useAuth();
+
+  return useMutation({
+    mutationFn: async (input: UpdateContractInput) => {
+      const { id, contract_data, ...restData } = input;
+
+      // Build update object with proper types
+      const updatePayload: Record<string, unknown> = { ...restData };
+      if (contract_data !== undefined) {
+        updatePayload.contract_data = contract_data ? JSON.parse(JSON.stringify(contract_data)) : null;
+      }
+
+      const { data, error } = await supabase
+        .from('contracts')
+        .update(updatePayload)
+        .eq('id', id)
+        .select('*, customer:customers!contracts_customer_id_fkey(first_name, last_name, company_name, customer_type)')
+        .single();
+
+      if (error) throw error;
+
+      // When contract is signed, sync car + pipeline + customer
+      if (input.status === 'signed') {
+        // Mark car as sold
+        if (data.car_id) {
+          const { error: carError } = await supabase
+            .from('cars')
+            .update({
+              status: 'sold',
+              sold_at: new Date().toISOString(),
+              sold_to: data.customer_id || null,
+            })
+            .eq('id', data.car_id);
+
+          if (carError) {
+            console.error('Failed to update car status:', carError);
+            toast.error('Contractul a fost semnat, dar statusul mașinii nu a putut fi actualizat.');
+          }
+        }
+
+        // Sync pipeline deal → castigat
+        if (data.customer_id && data.dealership_id) {
+          await supabase
+            .from('sales_pipeline')
+            .update({
+              stage: 'castigat',
+              stage_changed_at: new Date().toISOString(),
+              closed_date: new Date().toISOString().split('T')[0],
+            })
+            .eq('customer_id', data.customer_id)
+            .eq('dealership_id', data.dealership_id)
+            .is('closed_date', null);
+
+          // Sync customer lead_status → client (contract signed = customer)
+          await supabase
+            .from('customers')
+            .update({ lead_status: 'client' })
+            .eq('id', data.customer_id);
+        }
+      }
+
+      return data;
+    },
+    onSuccess: async (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['contract', data.id] });
+      queryClient.invalidateQueries({ queryKey: ['cars'] });
+      queryClient.invalidateQueries({ queryKey: ['report-contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['report-cars'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline'] });
+      queryClient.invalidateQueries({ queryKey: ['customers'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
+      if (data.document_type === 'test_drive') {
+        queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+      }
+      const isSigned = variables.status === 'signed';
+      if (variables.status) {
+        const statusLabel = getContractStatusInfo(variables.status).label;
+        toast.success(`Status actualizat: ${statusLabel}`);
+      } else {
+        toast.success('Document actualizat cu succes');
+      }
+      if (profile?.dealership_id && user?.id) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: user.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: isSigned ? 'contract_signed' : 'contract_updated',
+          entityType: 'contracts',
+          entityId: data.id,
+          customerId: data.customer_id || undefined,
+          carId: data.car_id || undefined,
+          description: isSigned
+            ? `Contract semnat: ${data.contract_number}`
+            : `Document actualizat: ${data.contract_number}`,
+        });
+      }
+      if (data.customer_id) {
+        queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.customer_id] });
+      }
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Eroare la actualizare');
+    },
+  });
+};
+
+export const useDeleteContract = () => {
+  const queryClient = useQueryClient();
+  const { profile, user } = useAuth();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      // Fetch contract info before deletion for activity log
+      const { data: contractData } = await supabase
+        .from('contracts')
+        .select('contract_number, customer_id, car_id, document_type')
+        .eq('id', id)
+        .single();
+
+      const { error } = await supabase
+        .from('contracts')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      return { id, contractNumber: contractData?.contract_number, customerId: contractData?.customer_id, carId: contractData?.car_id, documentType: contractData?.document_type };
+    },
+    onSuccess: async (result) => {
+      queryClient.invalidateQueries({ queryKey: ['contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+      queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
+      const isTestDrive = result?.documentType === 'test_drive';
+      toast.success(isTestDrive ? 'Test drive șters' : 'Document șters');
+      if (profile?.dealership_id && user?.id && result) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: user.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: isTestDrive ? 'test_drive_deleted' : 'contract_deleted',
+          entityType: isTestDrive ? 'test_drives' : 'contracts',
+          entityId: result.id,
+          customerId: result.customerId || undefined,
+          carId: result.carId || undefined,
+          description: isTestDrive
+            ? `Test drive șters: ${result.contractNumber || ''}`
+            : `Document șters: ${result.contractNumber || ''}`,
+        });
+      }
+      if (result?.customerId) {
+        queryClient.invalidateQueries({ queryKey: ['customer-activity-log', result.customerId] });
+      }
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Eroare la ștergere');
+    },
+  });
+};

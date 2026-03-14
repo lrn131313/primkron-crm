@@ -1,0 +1,508 @@
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
+
+export interface TestDriveWithRelations {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  test_drive_date: string | null;
+  test_drive_route: string | null;
+  test_drive_duration: number | null;
+  test_drive_km_start: number | null;
+  test_drive_km_end: number | null;
+  test_drive_interested: boolean | null;
+  assigned_agent_id: string | null;
+  status: string | null;
+  notes: string | null;
+  customer_feedback: string | null;
+  test_drive_checklist: Record<string, boolean> | null;
+  contract_id: string | null;
+  customer_id: string;
+  car_id: string | null;
+  customer: {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    company_name: string | null;
+    customer_type: string;
+    phone: string;
+    email: string;
+  } | null;
+  car: {
+    id: string;
+    make: string;
+    model: string;
+    year: number;
+    stock_number: string;
+  } | null;
+  agent: {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    full_name: string;
+  } | null;
+}
+
+export interface TestDriveFilters {
+  statuses?: string[];
+  agentIds?: string[];
+  accord?: 'all' | 'signed' | 'unsigned';
+  dateFrom?: string;
+  dateTo?: string;
+  search?: string;
+  customerId?: string;
+}
+
+export interface TestDriveKPIs {
+  total: number;
+  scheduled: number;
+  completed: number;
+  cancelled: number;
+  no_show: number;
+}
+
+// Extended interface for detail page (richer customer + car data)
+export interface TestDriveDetail extends Omit<TestDriveWithRelations, 'customer' | 'car'> {
+  customer: {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    company_name: string | null;
+    customer_type: string;
+    phone: string;
+    email: string;
+    city: string;
+    county: string | null;
+    cnp_cui: string | null;
+    lead_status: string | null;
+    representative_name: string | null;
+  } | null;
+  car: {
+    id: string;
+    make: string;
+    model: string;
+    year: number;
+    stock_number: string;
+    vin: string;
+    registration_number: string | null;
+    engine: string | null;
+    horsepower: number | null;
+    transmission: string | null;
+    fuel_type: string | null;
+    mileage: number | null;
+    color_exterior: string | null;
+    status: string | null;
+    list_price: number | null;
+    primary_image_url: string | null;
+    vehicle_condition: string;
+  } | null;
+}
+
+export function useTestDriveById(id: string | undefined) {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+
+  return useQuery({
+    queryKey: ['test-drive', id, dealershipId],
+    queryFn: async () => {
+      if (!dealershipId || !id) return null;
+
+      const { data, error } = await supabase
+        .from('test_drives' as any)
+        .select(`
+          id,
+          created_at,
+          updated_at,
+          test_drive_date,
+          test_drive_route,
+          test_drive_duration,
+          test_drive_km_start,
+          test_drive_km_end,
+          test_drive_interested,
+          assigned_agent_id,
+          status,
+          notes,
+          customer_feedback,
+          test_drive_checklist,
+          contract_id,
+          customer_id,
+          car_id,
+          customer:customers!test_drives_customer_id_fkey(id, first_name, last_name, company_name, customer_type, phone, email, city, county, cnp_cui, lead_status, representative_name),
+          car:cars!test_drives_car_id_fkey(id, make, model, year, stock_number, vin, registration_number, engine, horsepower, transmission, fuel_type, mileage, color_exterior, status, list_price, primary_image_url, vehicle_condition),
+          agent:profiles!test_drives_assigned_agent_id_profiles_fkey(id, first_name, last_name, full_name)
+        `)
+        .eq('id', id)
+        .eq('dealership_id', dealershipId)
+        .single();
+
+      if (error) throw error;
+      return data as unknown as TestDriveDetail;
+    },
+    enabled: !!dealershipId && !!id,
+  });
+}
+
+export function useAllTestDrives(filters?: TestDriveFilters) {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+
+  return useQuery({
+    placeholderData: keepPreviousData,
+    queryKey: ['all-test-drives', dealershipId, filters],
+    queryFn: async () => {
+      if (!dealershipId) return [];
+
+      const { data, error } = await supabase.rpc('search_test_drives', {
+        p_dealership_id: dealershipId,
+        p_search: filters?.search || null,
+        p_statuses: filters?.statuses?.length ? filters.statuses : null,
+        p_agent_ids: filters?.agentIds?.length ? filters.agentIds : null,
+        p_accord: filters?.accord || 'all',
+        p_date_from: filters?.dateFrom || null,
+        p_date_to: filters?.dateTo || null,
+        p_customer_id: filters?.customerId || null,
+        p_limit: 500,
+        p_offset: 0,
+      } as Record<string, unknown>);
+
+      if (error) throw error;
+
+      // Reshape flat RPC rows into nested TestDriveWithRelations
+      return ((data || []) as Record<string, unknown>[]).map((row): TestDriveWithRelations => ({
+        id: row.id,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        test_drive_date: row.test_drive_date,
+        test_drive_route: row.test_drive_route,
+        test_drive_duration: row.test_drive_duration,
+        test_drive_km_start: row.test_drive_km_start,
+        test_drive_km_end: row.test_drive_km_end,
+        test_drive_interested: row.test_drive_interested,
+        assigned_agent_id: row.assigned_agent_id,
+        status: row.status,
+        notes: row.notes,
+        customer_feedback: null,
+        test_drive_checklist: null,
+        contract_id: row.contract_id as string | null ?? null,
+        customer_id: row.customer_id,
+        car_id: row.car_id,
+        customer: row.customer_id ? {
+          id: row.customer_id,
+          first_name: row.customer_first_name,
+          last_name: row.customer_last_name,
+          company_name: row.customer_company_name,
+          customer_type: row.customer_type,
+          phone: row.customer_phone,
+          email: row.customer_email,
+        } : null,
+        car: row.car_id ? {
+          id: row.car_id,
+          make: row.car_make,
+          model: row.car_model,
+          year: row.car_year,
+          stock_number: row.car_stock_number,
+        } : null,
+        agent: row.assigned_agent_id ? {
+          id: row.assigned_agent_id,
+          first_name: row.agent_first_name,
+          last_name: row.agent_last_name,
+          full_name: row.agent_full_name,
+        } : null,
+      }));
+    },
+    enabled: !!dealershipId,
+  });
+}
+
+export function useTestDriveKPIs() {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+
+  return useQuery({
+    queryKey: ['test-drive-kpis', dealershipId],
+    queryFn: async (): Promise<TestDriveKPIs> => {
+      if (!dealershipId) return { total: 0, scheduled: 0, completed: 0, cancelled: 0, no_show: 0 };
+
+      const { data, error } = await supabase.rpc('get_test_drive_kpis', {
+        p_dealership_id: dealershipId,
+      });
+
+      if (error) throw error;
+
+      const row = Array.isArray(data) ? data[0] : data;
+      return {
+        total: Number(row?.total ?? 0),
+        scheduled: Number(row?.scheduled ?? 0),
+        completed: Number(row?.completed ?? 0),
+        cancelled: Number(row?.cancelled ?? 0),
+        no_show: Number(row?.no_show ?? 0),
+      };
+    },
+    enabled: !!dealershipId,
+  });
+}
+
+export interface TestDriveUpdateInput {
+  id: string;
+  test_drive_date?: string | null;
+  test_drive_route?: string | null;
+  test_drive_duration?: number | null;
+  test_drive_km_start?: number | null;
+  test_drive_km_end?: number | null;
+  test_drive_interested?: boolean | null;
+  notes?: string | null;
+  status?: string;
+  car_id?: string | null;
+  assigned_agent_id?: string | null;
+}
+
+export interface TestDriveCreateInput {
+  customer_id: string;
+  car_id?: string | null;
+  assigned_agent_id?: string | null;
+  test_drive_date?: string | null;
+  test_drive_route?: string | null;
+  test_drive_duration?: number | null;
+  test_drive_km_start?: number | null;
+  test_drive_km_end?: number | null;
+  notes?: string | null;
+  customer_feedback?: string | null;
+  status?: string;
+  test_drive_interested?: boolean | null;
+}
+
+export function useCreateTestDrive() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (input: TestDriveCreateInput) => {
+      if (!profile?.dealership_id) throw new Error('Dealership ID is required');
+      const { data, error } = await supabase
+        .from('test_drives' as any)
+        .insert({
+          ...input,
+          dealership_id: profile.dealership_id,
+          created_by: profile.id,
+          status: input.status || 'scheduled',
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['test-drives'] });
+      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+      queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      toast.success('Test drive programat cu succes');
+    },
+    onError: (error: Error) => {
+      toast.error('Eroare: ' + error.message);
+    },
+  });
+}
+
+export function useUpdateTestDrive() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ id, ...updates }: TestDriveUpdateInput) => {
+      if (!profile?.dealership_id) throw new Error('Dealership ID is required');
+      const { data, error } = await supabase
+        .from('test_drives' as any)
+        .update({ ...updates, updated_at: new Date().toISOString() } as Record<string, unknown>)
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onMutate: async ({ id, ...updates }) => {
+      // Cancel outgoing refetches so they don't overwrite optimistic update
+      await queryClient.cancelQueries({ queryKey: ['test-drive', id, profile?.dealership_id] });
+
+      // Snapshot previous value
+      const previous = queryClient.getQueryData(['test-drive', id, profile?.dealership_id]);
+
+      // Optimistically update the cache
+      queryClient.setQueryData(['test-drive', id, profile?.dealership_id], (old: any) => {
+        if (!old) return old;
+        return { ...old, ...updates, updated_at: new Date().toISOString() };
+      });
+
+      return { previous, id };
+    },
+    onError: (_err, _vars, context) => {
+      // Rollback on error
+      if (context?.previous) {
+        queryClient.setQueryData(['test-drive', context.id, profile?.dealership_id], context.previous);
+      }
+      toast.error('Eroare la actualizarea test drive-ului');
+    },
+    onSuccess: () => {
+      toast.success('Test drive actualizat');
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
+      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+      queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
+      queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+    },
+  });
+}
+
+export function useUpdateTestDriveStatus() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership ID is required');
+      const { error } = await supabase
+        .from('test_drives' as any)
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
+      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+      queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
+      queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      toast.success('Status actualizat cu succes');
+    },
+    onError: () => {
+      toast.error('Eroare la actualizarea statusului');
+    },
+  });
+}
+
+export function useUpdateTestDriveKmEnd() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ id, km_end }: { id: string; km_end: number }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership ID is required');
+      const { data, error } = await supabase
+        .from('test_drives' as any)
+        .update({ test_drive_km_end: km_end, updated_at: new Date().toISOString() } as Record<string, unknown>)
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id)
+        .select('id')
+        .single();
+
+      if (error) throw error;
+      if (!data) throw new Error('Test drive-ul nu a fost găsit');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
+      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+      queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      toast.success('KM final salvat cu succes');
+    },
+    onError: () => {
+      toast.error('Eroare la salvarea KM final');
+    },
+  });
+}
+
+export function useUpdateTestDriveInterested() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ id, interested }: { id: string; interested: boolean }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership ID is required');
+      const { data, error } = await supabase
+        .from('test_drives' as any)
+        .update({ test_drive_interested: interested, updated_at: new Date().toISOString() } as Record<string, unknown>)
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id)
+        .select('id')
+        .single();
+
+      if (error) throw error;
+      if (!data) throw new Error('Test drive-ul nu a fost găsit');
+      return data;
+    },
+    onMutate: async ({ id, interested }) => {
+      // Cancel outgoing refetches so they don't overwrite optimistic update
+      await queryClient.cancelQueries({ queryKey: ['test-drive', id, profile?.dealership_id] });
+
+      // Snapshot previous value
+      const previous = queryClient.getQueryData(['test-drive', id, profile?.dealership_id]);
+
+      // Optimistically update the cache
+      queryClient.setQueryData(['test-drive', id, profile?.dealership_id], (old: any) => {
+        if (!old) return old;
+        return { ...old, test_drive_interested: interested, updated_at: new Date().toISOString() };
+      });
+
+      return { previous, id };
+    },
+    onError: (_err, _vars, context) => {
+      // Rollback on error
+      if (context?.previous) {
+        queryClient.setQueryData(['test-drive', context.id, profile?.dealership_id], context.previous);
+      }
+      toast.error('Eroare la actualizare');
+    },
+    onSuccess: () => {
+      toast.success('Interes actualizat');
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
+      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+      queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+    },
+  });
+}
+
+export function useDeleteTestDrive() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      if (!profile?.dealership_id) throw new Error('Nu se poate șterge test drive-ul');
+      const { data, error } = await supabase
+        .from('test_drives' as any)
+        .delete()
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id)
+        .select('id')
+        .single();
+
+      if (error) throw error;
+      if (!data) throw new Error('Nu se poate șterge test drive-ul');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
+      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+      queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
+      queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      toast.success('Test drive șters');
+    },
+    onError: () => {
+      toast.error('Eroare la ștergerea test drive-ului');
+    },
+  });
+}

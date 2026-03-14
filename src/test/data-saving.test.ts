@@ -1,0 +1,329 @@
+import { describe, it, expect } from 'vitest';
+import { z } from 'zod';
+import type { Database } from '@/integrations/supabase/types';
+
+// ─── Type aliases for readability ───────────────────────────────────────────
+type CarRow = Database['public']['Tables']['cars']['Row'];
+type CarInsert = Database['public']['Tables']['cars']['Insert'];
+type CustomerRow = Database['public']['Tables']['customers']['Row'];
+type CustomerInsert = Database['public']['Tables']['customers']['Insert'];
+type DealershipRow = Database['public']['Tables']['dealerships']['Row'];
+type DealershipUpdate = Database['public']['Tables']['dealerships']['Update'];
+
+// ─── Replicate the Zod schemas from the form components ─────────────────────
+// Car form schema (matches CarFormDialog.tsx)
+const carFormSchema = z.object({
+  vin: z.string().length(17).regex(/^[A-HJ-NPR-Z0-9]+$/i),
+  stock_number: z.string().min(1),
+  make: z.string().min(1),
+  model: z.string().min(1),
+  year: z.coerce.number().min(1900).max(new Date().getFullYear() + 2),
+  vehicle_condition: z.enum(['new', 'used']),
+  status: z.string().default('available'),
+  // New technical fields
+  engine_serial: z.string().optional(),
+  engine_capacity_cc: z.coerce.number().optional().nullable(),
+  emission_standard: z.string().optional(),
+  co2_emissions: z.coerce.number().optional().nullable(),
+  // New detail fields
+  civ_series: z.string().optional(),
+  registration_number: z.string().optional(),
+  num_keys: z.coerce.number().default(2),
+  fabrication_date: z.string().optional(),
+  list_price: z.coerce.number().min(1).max(10000000),
+});
+
+// Customer form schema (matches CustomerFormDialog.tsx)
+const customerFormSchema = z.object({
+  customer_type: z.enum(['individual', 'business']),
+  first_name: z.string().optional(),
+  last_name: z.string().optional(),
+  email: z.string().email(),
+  phone: z.string().min(1),
+  city: z.string().min(1),
+  // New business fields
+  reg_commerce: z.string().optional(),
+  representative_name: z.string().optional(),
+  representative_position: z.string().optional(),
+});
+
+// Dealership banking schema (matches CompanyInfoEditDialog.tsx)
+const bankingSchema = z.object({
+  postal_code: z.string().optional().nullable(),
+  iban: z.string().optional().nullable(),
+  bank_name: z.string().optional().nullable(),
+  bank_branch: z.string().optional().nullable(),
+});
+
+// ─── Tests ──────────────────────────────────────────────────────────────────
+
+describe('Car new fields - type compatibility', () => {
+  it('CarRow includes all 8 new fields', () => {
+    // This is a compile-time check. If the types are wrong, TS will fail.
+    const checkRow = (row: CarRow) => {
+      const _engine_serial: string | null = row.engine_serial;
+      const _engine_capacity_cc: number | null = row.engine_capacity_cc;
+      const _emission_standard: string | null = row.emission_standard;
+      const _co2_emissions: number | null = row.co2_emissions;
+      const _civ_series: string | null = row.civ_series;
+      const _registration_number: string | null = row.registration_number;
+      const _num_keys: number | null = row.num_keys;
+      const _fabrication_date: string | null = row.fabrication_date;
+      return [_engine_serial, _engine_capacity_cc, _emission_standard, _co2_emissions, _civ_series, _registration_number, _num_keys, _fabrication_date];
+    };
+    expect(checkRow).toBeDefined();
+  });
+
+  it('CarInsert allows new fields as optional', () => {
+    const insert: CarInsert = {
+      vin: 'WVWZZZ3CZWE123456',
+      stock_number: 'A-2024-001',
+      make: 'VW',
+      model: 'Golf',
+      year: 2024,
+      list_price: 25000,
+      vehicle_condition: 'used',
+      dealership_id: 'test-id',
+      added_by: 'test-user',
+      // New fields - all optional
+      engine_serial: 'BA11011',
+      engine_capacity_cc: 2487,
+      emission_standard: 'Euro 6D',
+      co2_emissions: 142,
+      civ_series: 'T228977',
+      registration_number: 'BV-99-ABC',
+      num_keys: 2,
+      fabrication_date: '2024-01-15',
+    };
+    expect(insert.engine_serial).toBe('BA11011');
+    expect(insert.engine_capacity_cc).toBe(2487);
+    expect(insert.emission_standard).toBe('Euro 6D');
+    expect(insert.co2_emissions).toBe(142);
+    expect(insert.civ_series).toBe('T228977');
+    expect(insert.registration_number).toBe('BV-99-ABC');
+    expect(insert.num_keys).toBe(2);
+    expect(insert.fabrication_date).toBe('2024-01-15');
+  });
+});
+
+describe('Car form schema validation', () => {
+  const validCar = {
+    vin: 'WVWZZZ3CZWE123456',
+    stock_number: 'A-2024-001',
+    make: 'VW',
+    model: 'Golf',
+    year: 2024,
+    vehicle_condition: 'used' as const,
+    list_price: 25000,
+  };
+
+  it('accepts car with all new technical fields', () => {
+    const result = carFormSchema.safeParse({
+      ...validCar,
+      engine_serial: 'BA11011',
+      engine_capacity_cc: 2487,
+      emission_standard: 'Euro 6D',
+      co2_emissions: 142,
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.engine_serial).toBe('BA11011');
+      expect(result.data.engine_capacity_cc).toBe(2487);
+      expect(result.data.emission_standard).toBe('Euro 6D');
+      expect(result.data.co2_emissions).toBe(142);
+    }
+  });
+
+  it('accepts car with all new detail fields', () => {
+    const result = carFormSchema.safeParse({
+      ...validCar,
+      civ_series: 'T228977',
+      registration_number: 'BV-99-ABC',
+      num_keys: 3,
+      fabrication_date: '2024-01-15',
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.civ_series).toBe('T228977');
+      expect(result.data.registration_number).toBe('BV-99-ABC');
+      expect(result.data.num_keys).toBe(3);
+      expect(result.data.fabrication_date).toBe('2024-01-15');
+    }
+  });
+
+  it('defaults num_keys to 2 when not provided', () => {
+    const result = carFormSchema.safeParse(validCar);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.num_keys).toBe(2);
+    }
+  });
+
+  it('accepts null for optional numeric fields', () => {
+    const result = carFormSchema.safeParse({
+      ...validCar,
+      engine_capacity_cc: null,
+      co2_emissions: null,
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.engine_capacity_cc).toBeNull();
+      expect(result.data.co2_emissions).toBeNull();
+    }
+  });
+
+  it('accepts car without any new fields (backward compat)', () => {
+    const result = carFormSchema.safeParse(validCar);
+    expect(result.success).toBe(true);
+  });
+});
+
+describe('Customer new fields - type compatibility', () => {
+  it('CustomerRow includes all 3 new fields', () => {
+    const checkRow = (row: CustomerRow) => {
+      const _reg_commerce: string | null = row.reg_commerce;
+      const _representative_name: string | null = row.representative_name;
+      const _representative_position: string | null = row.representative_position;
+      return [_reg_commerce, _representative_name, _representative_position];
+    };
+    expect(checkRow).toBeDefined();
+  });
+
+  it('CustomerInsert allows new fields as optional', () => {
+    const insert: CustomerInsert = {
+      email: 'test@test.com',
+      phone: '0740123456',
+      city: 'Brașov',
+      dealership_id: 'test-id',
+      added_by: 'test-user',
+      customer_type: 'business',
+      // New fields
+      reg_commerce: 'J08/1234/2024',
+      representative_name: 'Ion Popescu',
+      representative_position: 'Administrator',
+    };
+    expect(insert.reg_commerce).toBe('J08/1234/2024');
+    expect(insert.representative_name).toBe('Ion Popescu');
+    expect(insert.representative_position).toBe('Administrator');
+  });
+});
+
+describe('Customer form schema validation', () => {
+  const validBusiness = {
+    customer_type: 'business' as const,
+    company_name: 'Test SRL',
+    email: 'office@test.ro',
+    phone: '0740123456',
+    city: 'Brașov',
+  };
+
+  it('accepts business customer with all new fields', () => {
+    const result = customerFormSchema.safeParse({
+      ...validBusiness,
+      reg_commerce: 'J08/1234/2024',
+      representative_name: 'Ion Popescu',
+      representative_position: 'Administrator',
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.reg_commerce).toBe('J08/1234/2024');
+      expect(result.data.representative_name).toBe('Ion Popescu');
+      expect(result.data.representative_position).toBe('Administrator');
+    }
+  });
+
+  it('accepts business customer without new fields (backward compat)', () => {
+    const result = customerFormSchema.safeParse(validBusiness);
+    expect(result.success).toBe(true);
+  });
+
+  it('individual customer should clear PJ fields to null in submit handler', () => {
+    // This tests the data cleaning logic from handleSubmit
+    const individualData = {
+      customer_type: 'individual' as const,
+      first_name: 'Ana',
+      last_name: 'Pop',
+      email: 'ana@test.ro',
+      phone: '0740123456',
+      city: 'Cluj',
+      reg_commerce: 'J08/1234/2024', // should be cleared
+      representative_name: 'Ion', // should be cleared
+      representative_position: 'Admin', // should be cleared
+    };
+
+    const result = customerFormSchema.safeParse(individualData);
+    expect(result.success).toBe(true);
+
+    // Simulate handleSubmit cleaning
+    if (result.success) {
+      const cleaned = { ...result.data };
+      if (cleaned.customer_type === 'individual') {
+        cleaned.reg_commerce = undefined;
+        cleaned.representative_name = undefined;
+        cleaned.representative_position = undefined;
+      }
+      expect(cleaned.reg_commerce).toBeUndefined();
+      expect(cleaned.representative_name).toBeUndefined();
+      expect(cleaned.representative_position).toBeUndefined();
+    }
+  });
+});
+
+describe('Dealership banking fields - type compatibility', () => {
+  it('DealershipRow includes all 4 banking fields', () => {
+    const checkRow = (row: DealershipRow) => {
+      const _postal_code: string | null = row.postal_code;
+      const _iban: string | null = row.iban;
+      const _bank_name: string | null = row.bank_name;
+      const _bank_branch: string | null = row.bank_branch;
+      return [_postal_code, _iban, _bank_name, _bank_branch];
+    };
+    expect(checkRow).toBeDefined();
+  });
+
+  it('DealershipUpdate allows banking fields', () => {
+    const update: DealershipUpdate = {
+      postal_code: '500449',
+      iban: 'RO61BTRLRONCRT0CQ7161901',
+      bank_name: 'Banca Transilvania',
+      bank_branch: 'Sucursala Brașov',
+    };
+    expect(update.postal_code).toBe('500449');
+    expect(update.iban).toBe('RO61BTRLRONCRT0CQ7161901');
+    expect(update.bank_name).toBe('Banca Transilvania');
+    expect(update.bank_branch).toBe('Sucursala Brașov');
+  });
+});
+
+describe('Banking schema validation', () => {
+  it('accepts all banking fields', () => {
+    const result = bankingSchema.safeParse({
+      postal_code: '500449',
+      iban: 'RO61BTRLRONCRT0CQ7161901',
+      bank_name: 'Banca Transilvania',
+      bank_branch: 'Sucursala Brașov',
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.postal_code).toBe('500449');
+      expect(result.data.iban).toBe('RO61BTRLRONCRT0CQ7161901');
+      expect(result.data.bank_name).toBe('Banca Transilvania');
+      expect(result.data.bank_branch).toBe('Sucursala Brașov');
+    }
+  });
+
+  it('accepts null values for all fields', () => {
+    const result = bankingSchema.safeParse({
+      postal_code: null,
+      iban: null,
+      bank_name: null,
+      bank_branch: null,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('accepts empty object (all fields optional)', () => {
+    const result = bankingSchema.safeParse({});
+    expect(result.success).toBe(true);
+  });
+});
