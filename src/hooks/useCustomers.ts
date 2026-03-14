@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Database } from '@/integrations/supabase/types';
 import { toast } from 'sonner';
+import { logActivity } from '@/lib/activityLogger';
 
 export type Customer = Database['public']['Tables']['customers']['Row'];
 export type CustomerInsert = Database['public']['Tables']['customers']['Insert'];
@@ -178,9 +179,22 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
+    onSuccess: async (data) => {
       queryClient.invalidateQueries({ queryKey: ['customers', dealershipId] });
       queryClient.invalidateQueries({ queryKey: ['pipeline'] });
+      if (dealershipId && profile?.id && data) {
+        await logActivity({
+          dealershipId,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: 'customer_updated',
+          entityType: 'customers',
+          entityId: data.id,
+          customerId: data.id,
+          description: `Client actualizat: ${data.customer_type === 'business' ? data.company_name : `${data.first_name} ${data.last_name}`}`,
+        });
+        queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.id] });
+      }
     },
     onError: (error: Error) => {
       toast.error('Eroare: ' + error.message);
