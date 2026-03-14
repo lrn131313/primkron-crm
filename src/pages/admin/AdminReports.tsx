@@ -25,7 +25,7 @@ export default function AdminReports() {
 
   useEffect(() => {
     if (!authLoading && role !== 'saas_admin') {
-      navigate('/login', { replace: true });
+      navigate('/', { replace: true });
     }
   }, [role, authLoading, navigate]);
 

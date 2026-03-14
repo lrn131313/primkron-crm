@@ -53,7 +53,7 @@ export const Header = () => {
 
   const handleSignOut = async () => {
     await signOut();
-    navigate('/login', { replace: true });
+    navigate('/', { replace: true });
   };
 
   const getInitials = (name: string) => {

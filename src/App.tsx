@@ -61,7 +61,7 @@ const App = () => (
             <BrowserRouter>
               <Routes>
                 <Route path="/" element={<Index />} />
-                <Route path="/login" element={<Login />} />
+                <Route path="/login" element={<Navigate to="/" replace />} />
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
 
                 {/* Onboarding - Owner only, no onboarding check */}
