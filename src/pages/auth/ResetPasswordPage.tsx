@@ -79,14 +79,17 @@ export default function ResetPasswordPage() {
       }
 
       if ((type === 'recovery' || type === 'invite') && accessToken) {
-        // Valid recovery or invite link
+        // Valid recovery or invite link (implicit flow with hash params)
         setIsValidSession(true);
         if (type === 'invite') {
           setIsInviteFlow(true);
         }
+      } else if (session) {
+        // PKCE flow: Supabase already exchanged the token server-side and set the session.
+        // The hash is empty but user has a valid session after clicking the recovery link.
+        setIsValidSession(true);
       } else {
-        // No recovery/invite token in URL - this is not a valid reset session.
-        // A normal logged-in session is NOT sufficient; user must use the forgot password flow.
+        // No session and no hash params — truly invalid
         setIsValidSession(false);
       }
     };
