@@ -115,7 +115,14 @@ export const useCarImages = ({ carId, dealershipId }: UseCarImagesOptions) => {
           });
 
         if (uploadError) {
-          console.error('Upload error:', uploadError);
+          console.error('Storage upload error:', {
+            message: uploadError.message,
+            name: uploadError.name,
+            fileName,
+            bucket: 'car_images',
+            dealershipId,
+            carId: targetCarId,
+          });
           failedCount++;
           continue;
         }
@@ -139,7 +146,15 @@ export const useCarImages = ({ carId, dealershipId }: UseCarImagesOptions) => {
           });
 
         if (dbError) {
-          console.error('DB insert error:', dbError);
+          console.error('car_images table INSERT error:', {
+            message: dbError.message,
+            code: dbError.code,
+            details: dbError.details,
+            hint: dbError.hint,
+            carId: targetCarId,
+            dealershipId,
+            imageUrl,
+          });
           // Cleanup orphaned file from storage
           await supabase.storage.from('car_images').remove([fileName]);
           failedCount++;

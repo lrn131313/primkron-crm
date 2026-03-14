@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { toast } from 'sonner';
+import { logActivity } from '@/lib/activityLogger';
 
 export interface TestDriveNote {
   id: string;
@@ -98,8 +99,19 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey });
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success(noteType === 'note' ? 'Notă adăugată' : 'Feedback adăugat');
+      if (profile?.dealership_id && profile?.id && testDriveId) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: noteType === 'note' ? 'test_drive_note_added' : 'test_drive_feedback_added',
+          entityType: 'test_drive',
+          entityId: testDriveId,
+          description: noteType === 'note' ? 'Notă adăugată' : 'Feedback adăugat',
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
     },
   });
@@ -132,8 +144,20 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey });
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success(noteType === 'note' ? 'Notă actualizată' : 'Feedback actualizat');
+      if (profile?.dealership_id && profile?.id && testDriveId) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: noteType === 'note' ? 'test_drive_note_edited' : 'test_drive_feedback_edited',
+          entityType: 'test_drive',
+          entityId: testDriveId,
+          description: noteType === 'note' ? 'Notă editată' : 'Feedback editat',
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
     },
   });
 
@@ -165,8 +189,20 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey });
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success(noteType === 'note' ? 'Notă ștearsă' : 'Feedback șters');
+      if (profile?.dealership_id && profile?.id && testDriveId) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: noteType === 'note' ? 'test_drive_note_deleted' : 'test_drive_feedback_deleted',
+          entityType: 'test_drive',
+          entityId: testDriveId,
+          description: noteType === 'note' ? 'Notă ștearsă' : 'Feedback șters',
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
     },
   });
 

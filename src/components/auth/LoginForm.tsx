@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Turnstile } from '@marsidev/react-turnstile';
 import { useAuth } from '@/hooks/useAuth';
 import { useResendEmail } from '@/hooks/useResendEmail';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,8 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showResendOption, setShowResendOption] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string>('');
+  const captchaRef = useRef<any>(null);
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const { resend, isResending, cooldown } = useResendEmail(email);
@@ -60,7 +63,9 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
     setIsSubmitting(true);
 
     try {
-      const { error: signInError } = await signIn(email, password);
+      const { error: signInError } = await signIn(email, password, captchaToken);
+      captchaRef.current?.reset();
+      setCaptchaToken('');
 
       if (signInError) {
         // Handle specific error messages
@@ -169,7 +174,13 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
         </div>
       </div>
 
-      <Button type="submit" className="w-full" disabled={isSubmitting}>
+      <Turnstile
+        ref={captchaRef}
+        siteKey="0x4AAAAAACqwwht14n4U_53l"
+        onSuccess={(token) => setCaptchaToken(token)}
+      />
+
+      <Button type="submit" className="w-full" disabled={isSubmitting || !captchaToken}>
         {isSubmitting ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

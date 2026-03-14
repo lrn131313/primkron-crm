@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { Turnstile } from '@marsidev/react-turnstile';
 import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,8 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string>('');
+  const captchaRef = useRef<any>(null);
 
   const {
     register,
@@ -44,8 +47,10 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
     setError(null);
 
     try {
-      const result = await signUp(data.email, data.password);
-      
+      const result = await signUp(data.email, data.password, captchaToken);
+      captchaRef.current?.reset();
+      setCaptchaToken('');
+
       // Verifică dacă există eroare explicită
       if (result.error) {
         const msg = (result.error?.message || '').toLowerCase();
@@ -168,7 +173,13 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
         )}
       </div>
 
-      <Button type="submit" className="w-full" disabled={isLoading}>
+      <Turnstile
+        ref={captchaRef}
+        siteKey="0x4AAAAAACqwwht14n4U_53l"
+        onSuccess={(token) => setCaptchaToken(token)}
+      />
+
+      <Button type="submit" className="w-full" disabled={isLoading || !captchaToken}>
         {isLoading ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

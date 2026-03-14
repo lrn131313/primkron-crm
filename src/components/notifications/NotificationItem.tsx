@@ -23,7 +23,18 @@ export function NotificationItem({ notification, onMarkAsRead, onDismiss, onClos
       onMarkAsRead(notification.id);
     }
     if (notification.action_url) {
-      navigate(notification.action_url);
+      let url = notification.action_url;
+      // Fix old-format URLs: /pipeline?selected=ID → /pipeline/deals/ID
+      if (url.includes('?selected=')) {
+        const match = url.match(/\/([^?]+)\?selected=(.+)/);
+        if (match) {
+          const section = match[1];
+          const id = match[2];
+          if (section === 'pipeline') url = `/pipeline/deals/${id}`;
+          else url = `/${section}/${id}`;
+        }
+      }
+      navigate(url);
       onClose();
     }
   };

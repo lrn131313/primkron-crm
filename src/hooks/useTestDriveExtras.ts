@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { logActivity } from '@/lib/activityLogger';
 
 // ─── Checklist ───
 
@@ -43,10 +44,23 @@ export function useUpdateChecklist() {
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id);
       if (error) throw error;
+      return { id };
     },
-    onSuccess: () => {
+    onSuccess: async (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+      if (profile?.dealership_id && profile?.id) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: 'test_drive_checklist_updated',
+          entityType: 'test_drive',
+          entityId: variables.id,
+          description: 'Checklist actualizat',
+        });
+        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      }
     },
     onError: () => {
       toast.error('Eroare la salvarea checklistului');
@@ -73,10 +87,22 @@ export function useUpdateCustomerFeedback() {
         .eq('dealership_id', profile.dealership_id);
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: async (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
       toast.success('Feedback salvat');
+      if (profile?.dealership_id && profile?.id) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: 'test_drive_customer_feedback_updated',
+          entityType: 'test_drive',
+          entityId: variables.id,
+          description: 'Feedback client actualizat',
+        });
+        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      }
     },
     onError: () => {
       toast.error('Eroare la salvarea feedback-ului');

@@ -663,19 +663,22 @@ export function CarFormDialog({
 
     // 1. Save the car and get the ID
     const carId = await onSubmit(submitData as any);
-    
+
+    // If car save failed, don't proceed
+    if (!carId) return;
+
     // 2. If we have pending images and a valid carId, upload them
-    if (carId && pendingImages.length > 0) {
+    if (pendingImages.length > 0) {
       try {
         const primaryImageUrl = await uploadImages(carId);
-        
+
         // 3. Update the car's primary_image_url
         if (primaryImageUrl) {
           await supabase
             .from('cars')
             .update({ primary_image_url: primaryImageUrl })
             .eq('id', carId);
-          
+
           // Refresh cars list to show the new image
           queryClient.invalidateQueries({ queryKey: ['cars'] });
         }
@@ -684,6 +687,9 @@ export function CarFormDialog({
         toast.error('Mașina a fost salvată, dar imaginile nu au fost încărcate.');
       }
     }
+
+    // 4. Navigate away AFTER images are uploaded (prevents component unmount during upload)
+    onOpenChange(false);
   };
 
   const goToNextTab = () => {

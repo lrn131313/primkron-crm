@@ -67,12 +67,12 @@ const CarFormPage = () => {
         }
         await updateCar({ id: existingCar.id, ...carDataClean });
         toast.success('Mașină actualizată cu succes!');
-        navigate(`/cars/${existingCar.id}`);
+        // NOTE: navigation is handled by CarFormDialog after image upload completes
         return existingCar.id;
       } else {
         const newCar = await addCar(carDataClean);
         toast.success('Mașină adăugată cu succes!');
-        navigate('/cars');
+        // NOTE: navigation is handled by CarFormDialog after image upload completes
         return newCar?.id ?? null;
       }
     } catch (error: any) {

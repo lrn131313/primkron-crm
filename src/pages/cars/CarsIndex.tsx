@@ -215,14 +215,12 @@ const CarsIndex = () => {
       if (carToEdit) {
         await updateCar({ id: carToEdit.id, ...carData });
         toast.success('Mașină actualizată cu succes!');
-        setPageView('list');
-        setCarToEdit(null);
+        // NOTE: page view change is handled by CarFormDialog after image upload completes
         return carToEdit.id;
       } else {
         const newCar = await addCar(carData);
         toast.success('Mașină adăugată cu succes!');
-        setPageView('list');
-        setCarToEdit(null);
+        // NOTE: page view change is handled by CarFormDialog after image upload completes
         return newCar.id;
       }
     } catch (error: any) {
@@ -280,7 +278,7 @@ const CarsIndex = () => {
     };
 
     const rows = dataToExport.map(c => [
-      c.stock_number, c.make, c.model, c.year, c.vin, c.condition, statusLabel(c.status),
+      c.stock_number, c.make, c.model, c.year, c.vin, c.vehicle_condition, statusLabel(c.status),
       c.price_eur, c.price_ron, c.msrp, c.mileage,
       c.fuel_type, c.transmission, c.drivetrain, c.engine, c.horsepower,
       c.color_exterior, c.color_interior, c.body_type, c.seats,

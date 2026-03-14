@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { Turnstile } from '@marsidev/react-turnstile';
 import { Loader2, ArrowLeft, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +24,8 @@ export const ForgotPasswordForm = ({ onBack }: ForgotPasswordFormProps) => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState('');
+  const [captchaToken, setCaptchaToken] = useState<string>('');
+  const captchaRef = useRef<any>(null);
 
   const {
     register,
@@ -39,7 +42,10 @@ export const ForgotPasswordForm = ({ onBack }: ForgotPasswordFormProps) => {
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
         redirectTo: `${window.location.origin}/reset-password`,
+        captchaToken,
       });
+      captchaRef.current?.reset();
+      setCaptchaToken('');
 
       if (error) {
         if (error.message.includes('rate limit')) {
@@ -122,7 +128,13 @@ export const ForgotPasswordForm = ({ onBack }: ForgotPasswordFormProps) => {
           )}
         </div>
 
-        <Button type="submit" className="w-full" disabled={isLoading}>
+        <Turnstile
+          ref={captchaRef}
+          siteKey="0x4AAAAAACqwwht14n4U_53l"
+          onSuccess={(token) => setCaptchaToken(token)}
+        />
+
+        <Button type="submit" className="w-full" disabled={isLoading || !captchaToken}>
           {isLoading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />

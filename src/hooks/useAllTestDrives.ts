@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { logActivity } from '@/lib/activityLogger';
 
 export interface TestDriveWithRelations {
   id: string;
@@ -401,7 +402,7 @@ export function useUpdateTestDriveStatus() {
 
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: async (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
       queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
@@ -409,6 +410,21 @@ export function useUpdateTestDriveStatus() {
       queryClient.invalidateQueries({ queryKey: ['contracts'] });
       queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
       toast.success('Status actualizat cu succes');
+      if (profile?.dealership_id && profile?.id) {
+        const statusLabels: Record<string, string> = { scheduled: 'Programat', in_progress: 'În desfășurare', completed: 'Finalizat', cancelled: 'Anulat', no_show: 'Neprezentat' };
+        const label = statusLabels[variables.status] || variables.status;
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: 'test_drive_status_changed',
+          entityType: 'test_drive',
+          entityId: variables.id,
+          description: `Status schimbat la „${label}"`,
+          metadata: { new_status: variables.status },
+        });
+        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      }
     },
     onError: () => {
       toast.error('Eroare la actualizarea statusului');
@@ -434,12 +450,25 @@ export function useUpdateTestDriveKmEnd() {
       if (error) throw error;
       if (!data) throw new Error('Test drive-ul nu a fost găsit');
     },
-    onSuccess: () => {
+    onSuccess: async (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
       queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
       queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
       toast.success('KM final salvat cu succes');
+      if (profile?.dealership_id && profile?.id) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: 'test_drive_km_end_updated',
+          entityType: 'test_drive',
+          entityId: variables.id,
+          description: `KM final completat: ${variables.km_end.toLocaleString('ro-RO')} km`,
+          metadata: { km_end: variables.km_end },
+        });
+        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      }
     },
     onError: () => {
       toast.error('Eroare la salvarea KM final');
@@ -488,8 +517,21 @@ export function useUpdateTestDriveInterested() {
       }
       toast.error('Eroare la actualizare');
     },
-    onSuccess: () => {
+    onSuccess: async (_data, variables) => {
       toast.success('Interes actualizat');
+      if (profile?.dealership_id && profile?.id) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: 'test_drive_interested_toggled',
+          entityType: 'test_drive',
+          entityId: variables.id,
+          description: variables.interested ? 'Marcat ca interesat' : 'Marcat ca neinteresat',
+          metadata: { interested: variables.interested },
+        });
+        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      }
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
