@@ -347,6 +347,20 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
           carId: order.car_id || undefined,
           description: `Comandă service creată: ${order.order_number}`,
         });
+        // Also insert note into service_notes table so it appears in the Notițe tab
+        if (order.internal_notes?.trim()) {
+          try {
+            await supabase.from('service_notes').insert({
+              service_order_id: order.id,
+              dealership_id: dealershipId,
+              created_by: profile.id,
+              content: order.internal_notes.trim(),
+            });
+            queryClient.invalidateQueries({ queryKey: ['service-notes', order.id] });
+          } catch (e) {
+            console.error('Failed to insert service note:', e);
+          }
+        }
       }
       if (order.customer_id) {
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', order.customer_id] });

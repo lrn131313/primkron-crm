@@ -141,8 +141,22 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
+    onSuccess: async (data) => {
       queryClient.invalidateQueries({ queryKey: ['customers', dealershipId] });
+      // Also insert note into customer_notes table so it appears in the Notițe tab
+      if (data?.notes?.trim() && profile?.id && data.dealership_id) {
+        try {
+          await supabase.from('customer_notes').insert({
+            customer_id: data.id,
+            dealership_id: data.dealership_id,
+            created_by: profile.id,
+            content: data.notes.trim(),
+          });
+          queryClient.invalidateQueries({ queryKey: ['customer-notes', data.id] });
+        } catch (e) {
+          console.error('Failed to insert customer note:', e);
+        }
+      }
     },
     onError: (error: Error) => {
       toast.error('Eroare: ' + error.message);

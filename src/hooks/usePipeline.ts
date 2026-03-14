@@ -204,6 +204,20 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
           carId: data.car_id || undefined,
           description: `Deal creat: ${data.deal_name}`,
         });
+        // Also insert note into deal_notes table so it appears in the Notițe tab
+        if (data.notes?.trim()) {
+          try {
+            await supabase.from('deal_notes').insert({
+              deal_id: data.id,
+              dealership_id: dealershipId,
+              created_by: profile.id,
+              content: data.notes.trim(),
+            });
+            queryClient.invalidateQueries({ queryKey: ['deal-notes', data.id] });
+          } catch (e) {
+            console.error('Failed to insert deal note:', e);
+          }
+        }
       }
       queryClient.invalidateQueries({ queryKey: ['pipeline'] });
       queryClient.invalidateQueries({ queryKey: ['customers'] });

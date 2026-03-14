@@ -174,6 +174,20 @@ export const useCars = (filters: CarsFilters = {}) => {
           carId: data.id,
           description: `Mașină adăugată: ${data.make} ${data.model}`,
         });
+        // Also insert note into car_notes table so it appears in the Notițe tab
+        if (data.notes?.trim()) {
+          try {
+            await supabase.from('car_notes').insert({
+              car_id: data.id,
+              dealership_id: dealershipId,
+              created_by: profile.id,
+              content: data.notes.trim(),
+            });
+            queryClient.invalidateQueries({ queryKey: ['car-notes', data.id] });
+          } catch (e) {
+            console.error('Failed to insert car note:', e);
+          }
+        }
       }
     },
     onError: (error: Error) => {
@@ -209,6 +223,8 @@ export const useCars = (filters: CarsFilters = {}) => {
     onSuccess: async (result) => {
       queryClient.invalidateQueries({ queryKey: ['cars', dealershipId] });
       if (!result?.car || !dealershipId || !profile?.id) return;
+      // Always invalidate car activity log so detail page updates live
+      queryClient.invalidateQueries({ queryKey: ['car-activity-log', result.car.id] });
       const { car, prevStatus } = result;
       const customerId = car.sold_to || result.prevSoldTo;
 
