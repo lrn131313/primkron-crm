@@ -26,7 +26,7 @@ interface RegisterFormProps {
 }
 
 export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
-  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  const turnstileSiteKey = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? '1x00000000000000000000AA' : '0x4AAAAAACqwwht14n4U_53l';
   const { signUp } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -48,7 +48,7 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
     setError(null);
 
     try {
-      const result = await signUp(data.email, data.password, isLocalhost ? undefined : captchaToken);
+      const result = await signUp(data.email, data.password, captchaToken);
       captchaRef.current?.reset();
       setCaptchaToken('');
 
@@ -174,15 +174,13 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
         )}
       </div>
 
-      {!isLocalhost && (
-        <Turnstile
-          ref={captchaRef}
-          siteKey="0x4AAAAAACqwwht14n4U_53l"
-          onSuccess={(token) => setCaptchaToken(token)}
-        />
-      )}
+      <Turnstile
+        ref={captchaRef}
+        siteKey={turnstileSiteKey}
+        onSuccess={(token) => setCaptchaToken(token)}
+      />
 
-      <Button type="submit" className="w-full" disabled={isLoading || (!isLocalhost && !captchaToken)}>
+      <Button type="submit" className="w-full" disabled={isLoading || !captchaToken}>
         {isLoading ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

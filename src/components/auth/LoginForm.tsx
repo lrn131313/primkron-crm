@@ -20,7 +20,7 @@ interface LoginFormProps {
 }
 
 export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
-  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  const turnstileSiteKey = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? '1x00000000000000000000AA' : '0x4AAAAAACqwwht14n4U_53l';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +64,7 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
     setIsSubmitting(true);
 
     try {
-      const { error: signInError } = await signIn(email, password, isLocalhost ? undefined : captchaToken);
+      const { error: signInError } = await signIn(email, password, captchaToken);
       captchaRef.current?.reset();
       setCaptchaToken('');
 
@@ -175,15 +175,13 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
         </div>
       </div>
 
-      {!isLocalhost && (
-        <Turnstile
-          ref={captchaRef}
-          siteKey="0x4AAAAAACqwwht14n4U_53l"
-          onSuccess={(token) => setCaptchaToken(token)}
-        />
-      )}
+      <Turnstile
+        ref={captchaRef}
+        siteKey={turnstileSiteKey}
+        onSuccess={(token) => setCaptchaToken(token)}
+      />
 
-      <Button type="submit" className="w-full" disabled={isSubmitting || (!isLocalhost && !captchaToken)}>
+      <Button type="submit" className="w-full" disabled={isSubmitting || !captchaToken}>
         {isSubmitting ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
