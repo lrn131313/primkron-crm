@@ -26,6 +26,7 @@ interface RegisterFormProps {
 }
 
 export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
+  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   const { signUp } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -47,7 +48,7 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
     setError(null);
 
     try {
-      const result = await signUp(data.email, data.password, captchaToken);
+      const result = await signUp(data.email, data.password, isLocalhost ? undefined : captchaToken);
       captchaRef.current?.reset();
       setCaptchaToken('');
 
@@ -173,13 +174,15 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
         )}
       </div>
 
-      <Turnstile
-        ref={captchaRef}
-        siteKey="0x4AAAAAACqwwht14n4U_53l"
-        onSuccess={(token) => setCaptchaToken(token)}
-      />
+      {!isLocalhost && (
+        <Turnstile
+          ref={captchaRef}
+          siteKey="0x4AAAAAACqwwht14n4U_53l"
+          onSuccess={(token) => setCaptchaToken(token)}
+        />
+      )}
 
-      <Button type="submit" className="w-full" disabled={isLoading || !captchaToken}>
+      <Button type="submit" className="w-full" disabled={isLoading || (!isLocalhost && !captchaToken)}>
         {isLoading ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

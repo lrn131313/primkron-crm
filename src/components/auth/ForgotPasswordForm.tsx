@@ -20,6 +20,7 @@ interface ForgotPasswordFormProps {
 }
 
 export const ForgotPasswordForm = ({ onBack }: ForgotPasswordFormProps) => {
+  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -42,7 +43,7 @@ export const ForgotPasswordForm = ({ onBack }: ForgotPasswordFormProps) => {
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
         redirectTo: `${window.location.origin}/reset-password`,
-        captchaToken,
+        captchaToken: isLocalhost ? undefined : captchaToken,
       });
       captchaRef.current?.reset();
       setCaptchaToken('');
@@ -128,13 +129,15 @@ export const ForgotPasswordForm = ({ onBack }: ForgotPasswordFormProps) => {
           )}
         </div>
 
-        <Turnstile
-          ref={captchaRef}
-          siteKey="0x4AAAAAACqwwht14n4U_53l"
-          onSuccess={(token) => setCaptchaToken(token)}
-        />
+        {!isLocalhost && (
+          <Turnstile
+            ref={captchaRef}
+            siteKey="0x4AAAAAACqwwht14n4U_53l"
+            onSuccess={(token) => setCaptchaToken(token)}
+          />
+        )}
 
-        <Button type="submit" className="w-full" disabled={isLoading || !captchaToken}>
+        <Button type="submit" className="w-full" disabled={isLoading || (!isLocalhost && !captchaToken)}>
           {isLoading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
