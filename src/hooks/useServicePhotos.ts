@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 
 export interface ServicePhoto {
   id: string;
@@ -127,14 +127,14 @@ export function useServicePhotos(serviceOrderId: string | null) {
         queryClient.setQueryData(['service-photos', serviceOrderId], context.previous);
       }
       if (context?.objectUrl) URL.revokeObjectURL(context.objectUrl);
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Eroare la încărcarea fotografiei.' });
+      toast.error('Eroare la încărcarea fotografiei.');
     },
     onSettled: (_data, _err, _vars, context) => {
       if (context?.objectUrl) URL.revokeObjectURL(context.objectUrl);
       queryClient.invalidateQueries({ queryKey: ['service-photos', serviceOrderId] });
     },
     onSuccess: () => {
-      toast({ title: 'Foto adăugată' });
+      toast.success('Foto adăugată');
     },
   });
 
@@ -169,13 +169,13 @@ export function useServicePhotos(serviceOrderId: string | null) {
       if (context?.previous) {
         queryClient.setQueryData(['service-photos', serviceOrderId], context.previous);
       }
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut actualiza fotografia.' });
+      toast.error('Nu s-a putut actualiza fotografia.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['service-photos', serviceOrderId] });
     },
     onSuccess: () => {
-      toast({ title: 'Foto actualizată' });
+      toast.success('Foto actualizată');
     },
   });
 
@@ -217,13 +217,13 @@ export function useServicePhotos(serviceOrderId: string | null) {
       if (context?.previous) {
         queryClient.setQueryData(['service-photos', serviceOrderId], context.previous);
       }
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut șterge fotografia.' });
+      toast.error('Nu s-a putut șterge fotografia.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['service-photos', serviceOrderId] });
     },
     onSuccess: () => {
-      toast({ title: 'Foto ștearsă' });
+      toast.success('Foto ștearsă');
     },
   });
 

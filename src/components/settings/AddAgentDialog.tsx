@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useCreateAgent } from '@/hooks/useTeamManagement';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { Camera, X } from 'lucide-react';
 
 const agentSchema = z.object({
@@ -61,21 +61,13 @@ export function AddAgentDialog({ open, onOpenChange }: AddAgentDialogProps) {
     if (file) {
       // Validate file size (max 2MB)
       if (file.size > 2 * 1024 * 1024) {
-        toast({
-          title: 'Eroare',
-          description: 'Imaginea trebuie să fie mai mică de 2MB',
-          variant: 'destructive',
-        });
+        toast.error('Imaginea trebuie să fie mai mică de 2MB');
         return;
       }
 
       // Validate file type
       if (!file.type.startsWith('image/')) {
-        toast({
-          title: 'Eroare',
-          description: 'Fișierul trebuie să fie o imagine',
-          variant: 'destructive',
-        });
+        toast.error('Fișierul trebuie să fie o imagine');
         return;
       }
 

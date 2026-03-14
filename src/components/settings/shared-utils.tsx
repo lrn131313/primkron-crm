@@ -19,8 +19,6 @@ export function RoleBadge({ role }: { role: string | null }) {
       return <Badge variant="outline" className="rounded-md bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">Proprietar</Badge>;
     case 'agent':
       return <Badge variant="outline" className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800">Agent</Badge>;
-    case 'mechanic':
-      return <Badge variant="outline" className="rounded-md bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800">Mecanic</Badge>;
     default:
       return <Badge variant="secondary">-</Badge>;
   }

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 
 interface CreateAgentData {
   email: string;
@@ -73,11 +73,7 @@ export function useCreateAgent() {
         if (uploadError) {
           console.error('Avatar upload error:', uploadError);
           // Don't fail the whole operation, just log the error
-          toast({
-            title: 'Atenție',
-            description: 'Agentul a fost creat, dar avatarul nu a putut fi încărcat.',
-            variant: 'destructive',
-          });
+          toast.error('Agentul a fost creat, dar avatarul nu a putut fi încărcat.');
         } else {
           // Get public URL and update profile
           const { data: urlData } = supabase.storage
@@ -101,18 +97,11 @@ export function useCreateAgent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['team-members'] });
-      toast({
-        title: 'Invitație trimisă',
-        description: 'Agentul va primi un email cu link de creare a parolei.',
-      });
+      toast.success('Agentul va primi un email cu link de creare a parolei.');
     },
     onError: (error: Error) => {
       console.error('Create agent error:', error);
-      toast({
-        title: 'Eroare',
-        description: error.message || 'Nu s-a putut trimite invitația.',
-        variant: 'destructive',
-      });
+      toast.error(error.message || 'Nu s-a putut trimite invitația.');
     },
   });
 }
@@ -137,18 +126,11 @@ export function useDeactivateAgent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['team-members'] });
-      toast({
-        title: 'Agent dezactivat',
-        description: 'Agentul a fost dezactivat și nu se mai poate autentifica.',
-      });
+      toast.success('Agentul a fost dezactivat și nu se mai poate autentifica.');
     },
     onError: (error) => {
       console.error('Deactivate agent error:', error);
-      toast({
-        title: 'Eroare',
-        description: 'Nu s-a putut dezactiva agentul.',
-        variant: 'destructive',
-      });
+      toast.error('Nu s-a putut dezactiva agentul.');
     },
   });
 }
@@ -173,18 +155,11 @@ export function useReactivateAgent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['team-members'] });
-      toast({
-        title: 'Agent reactivat',
-        description: 'Agentul a fost reactivat și se poate autentifica din nou.',
-      });
+      toast.success('Agentul a fost reactivat și se poate autentifica din nou.');
     },
     onError: (error) => {
       console.error('Reactivate agent error:', error);
-      toast({
-        title: 'Eroare',
-        description: 'Nu s-a putut reactiva agentul.',
-        variant: 'destructive',
-      });
+      toast.error('Nu s-a putut reactiva agentul.');
     },
   });
 }
@@ -219,18 +194,11 @@ export function useUpdateAgent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['team-members'] });
-      toast({
-        title: 'Agent actualizat',
-        description: 'Datele agentului au fost salvate.',
-      });
+      toast.success('Datele agentului au fost salvate.');
     },
     onError: (error) => {
       console.error('Update agent error:', error);
-      toast({
-        title: 'Eroare',
-        description: 'Nu s-a putut actualiza agentul.',
-        variant: 'destructive',
-      });
+      toast.error('Nu s-a putut actualiza agentul.');
     },
   });
 }
@@ -254,18 +222,11 @@ export function useUpdateAgentRole() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['team-members'] });
-      toast({
-        title: 'Rol actualizat',
-        description: 'Rolul a fost schimbat cu succes.',
-      });
+      toast.success('Rolul a fost schimbat cu succes.');
     },
     onError: (error) => {
       console.error('Update role error:', error);
-      toast({
-        title: 'Eroare',
-        description: 'Nu s-a putut actualiza rolul.',
-        variant: 'destructive',
-      });
+      toast.error('Nu s-a putut actualiza rolul.');
     },
   });
 }
@@ -297,18 +258,11 @@ export function useDeleteAgent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['team-members'] });
-      toast({
-        title: 'Agent șters',
-        description: 'Agentul a fost șters definitiv.',
-      });
+      toast.success('Agentul a fost șters definitiv.');
     },
     onError: (error: Error) => {
       console.error('Delete agent error:', error);
-      toast({
-        title: 'Eroare',
-        description: error.message || 'Nu s-a putut șterge agentul.',
-        variant: 'destructive',
-      });
+      toast.error(error.message || 'Nu s-a putut șterge agentul.');
     },
   });
 }

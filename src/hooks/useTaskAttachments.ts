@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 
 export interface TaskAttachment {
   id: string;
@@ -72,10 +72,10 @@ export function useTaskAttachments(taskId: string | null) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['task-attachments', taskId] });
-      toast({ title: 'Succes', description: 'Fișierul a fost încărcat.' });
+      toast.success('Fișierul a fost încărcat.');
     },
     onError: (error: any) => {
-      toast({ variant: 'destructive', title: 'Eroare', description: error.message || 'Nu s-a putut încărca fișierul.' });
+      toast.error(error.message || 'Nu s-a putut încărca fișierul.');
     },
   });
 
@@ -89,10 +89,10 @@ export function useTaskAttachments(taskId: string | null) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['task-attachments', taskId] });
-      toast({ title: 'Succes', description: 'Fișierul a fost șters.' });
+      toast.success('Fișierul a fost șters.');
     },
     onError: () => {
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut șterge fișierul.' });
+      toast.error('Nu s-a putut șterge fișierul.');
     },
   });
 
@@ -101,7 +101,7 @@ export function useTaskAttachments(taskId: string | null) {
       .from('task-attachments')
       .download(attachment.storage_path);
     if (error) {
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut descărca fișierul.' });
+      toast.error('Nu s-a putut descărca fișierul.');
       return;
     }
     const url = URL.createObjectURL(data);
@@ -125,7 +125,7 @@ export function useTaskAttachments(taskId: string | null) {
     if (url) {
       window.open(url, '_blank', 'noopener,noreferrer');
     } else {
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut genera link-ul de vizualizare.' });
+      toast.error('Nu s-a putut genera link-ul de vizualizare.');
     }
   };
 

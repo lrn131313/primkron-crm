@@ -6,7 +6,7 @@ import { ro } from 'date-fns/locale';
 import {
   ArrowLeft, Pencil, Trash2, Calendar, User, Building2, Car, Wrench,
   FileText, StickyNote, AlertCircle, CheckCircle2, Loader2, Paperclip,
-  AlignLeft, History, ExternalLink, Phone, Mail, MapPin, Hash, Gauge,
+  AlignLeft, History, ExternalLink, Phone, Mail, MapPin, Hash, Gauge, MessageSquare,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,6 +27,7 @@ import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
 import { TaskAttachments } from '@/components/tasks/TaskAttachments';
+import { TaskComments } from '@/components/tasks/TaskComments';
 import { ErrorCard } from '@/components/ui/error-card';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
@@ -53,10 +54,11 @@ const recurrenceLabel = (type: string | null | undefined, interval: number | nul
   return text;
 };
 
-const VALID_TABS = ['overview', 'description', 'attachments', 'activity'];
+const VALID_TABS = ['overview', 'description', 'comments', 'attachments', 'activity'];
 const TAB_LABELS: Record<string, string> = {
   overview: 'Sumar',
   description: 'Descriere',
+  comments: 'Comentarii',
   attachments: 'Atașamente',
   activity: 'Activitate',
 };
@@ -361,6 +363,9 @@ export default function TaskDetailPage() {
             <TabsTrigger value="description" className="gap-1.5 px-3">
               <AlignLeft className="h-4 w-4" /> Descriere
             </TabsTrigger>
+            <TabsTrigger value="comments" className="gap-1.5 px-3">
+              <MessageSquare className="h-4 w-4" /> Comentarii
+            </TabsTrigger>
             <TabsTrigger value="attachments" className="gap-1.5 px-3">
               <Paperclip className="h-4 w-4" /> Atașamente
             </TabsTrigger>
@@ -652,6 +657,20 @@ export default function TaskDetailPage() {
                     Nicio descriere — apasă pentru a adăuga
                   </button>
                 )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* ─── TAB: Comentarii ─── */}
+          <TabsContent value="comments" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4" /> Comentarii
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <TaskComments taskId={task.id} />
               </CardContent>
             </Card>
           </TabsContent>

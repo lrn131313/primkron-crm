@@ -158,7 +158,6 @@ export function TeamTab() {
                   <SelectItem value="all">Toate Rolurile</SelectItem>
                   <SelectItem value="owner">Proprietar</SelectItem>
                   <SelectItem value="agent">Agent</SelectItem>
-                  <SelectItem value="mechanic">Mecanic</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -207,7 +206,7 @@ export function TeamTab() {
                         <div className="font-medium truncate">{member.full_name}</div>
                         <div className="flex items-center gap-2 flex-wrap mt-1">
                           <RoleBadge role={member.role} />
-                          {canManageAgents && member.id !== profile?.id && (member.role === 'agent' || member.role === 'mechanic') ? (
+                          {canManageAgents && member.id !== profile?.id && member.role === 'agent' ? (
                             <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                               <Switch
                                 checked={member.is_active}
@@ -235,7 +234,7 @@ export function TeamTab() {
                             : 'Niciodată'}
                         </div>
                       </div>
-                      {canManageAgents && member.id !== profile?.id && (member.role === 'agent' || member.role === 'mechanic') && (
+                      {canManageAgents && member.id !== profile?.id && member.role === 'agent' && (
                         <div onClick={(e) => e.stopPropagation()}>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -339,7 +338,7 @@ export function TeamTab() {
                             : 'Niciodată'}
                         </TableCell>
                         <TableCell className="p-4 align-middle" onClick={(e) => e.stopPropagation()}>
-                          {canManageAgents && member.id !== profile?.id && (member.role === 'agent' || member.role === 'mechanic') ? (
+                          {canManageAgents && member.id !== profile?.id && member.role === 'agent' ? (
                             <div className="flex items-center gap-2">
                               <Switch
                                 checked={member.is_active}
@@ -362,7 +361,7 @@ export function TeamTab() {
                         </TableCell>
                         {canManageAgents && (
                           <TableCell className="p-4 align-middle" onClick={(e) => e.stopPropagation()}>
-                            {member.id !== profile?.id && (member.role === 'agent' || member.role === 'mechanic') && (
+                            {member.id !== profile?.id && member.role === 'agent' && (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                   <Button variant="ghost" size="icon" className="h-8 w-8">

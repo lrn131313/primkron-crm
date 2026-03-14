@@ -14,7 +14,7 @@ import { TaskStatusBadge } from '@/components/tasks/TaskStatusBadge';
 import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge';
 import { TaskDetailsSheet } from '@/components/tasks/TaskDetailsSheet';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import type { TaskWithRelations, TaskInsert, TaskUpdate } from '@/hooks/useTasks';
 
 interface RecentTask extends TaskWithRelations {
@@ -89,17 +89,10 @@ export const RecentTasks = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['recent-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      toast({
-        title: 'Succes',
-        description: 'Task-ul a fost creat cu succes.',
-      });
+      toast.success('Task-ul a fost creat cu succes.');
     },
     onError: (error) => {
-      toast({
-        variant: 'destructive',
-        title: 'Eroare',
-        description: error.message || 'Nu s-a putut crea task-ul.',
-      });
+      toast.error(error.message || 'Nu s-a putut crea task-ul.');
     },
   });
 
@@ -118,17 +111,10 @@ export const RecentTasks = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['recent-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      toast({
-        title: 'Succes',
-        description: 'Task-ul a fost actualizat.',
-      });
+      toast.success('Task-ul a fost actualizat.');
     },
     onError: (error) => {
-      toast({
-        variant: 'destructive',
-        title: 'Eroare',
-        description: error.message || 'Nu s-a putut actualiza task-ul.',
-      });
+      toast.error(error.message || 'Nu s-a putut actualiza task-ul.');
     },
   });
 
@@ -140,17 +126,10 @@ export const RecentTasks = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['recent-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      toast({
-        title: 'Succes',
-        description: 'Task-ul a fost șters.',
-      });
+      toast.success('Task-ul a fost șters.');
     },
     onError: (error) => {
-      toast({
-        variant: 'destructive',
-        title: 'Eroare',
-        description: error.message || 'Nu s-a putut șterge task-ul.',
-      });
+      toast.error(error.message || 'Nu s-a putut șterge task-ul.');
     },
   });
 
@@ -172,17 +151,10 @@ export const RecentTasks = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['recent-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      toast({
-        title: 'Succes',
-        description: 'Task-ul a fost marcat ca finalizat.',
-      });
+      toast.success('Task-ul a fost marcat ca finalizat.');
     },
     onError: (error) => {
-      toast({
-        variant: 'destructive',
-        title: 'Eroare',
-        description: error.message || 'Nu s-a putut finaliza task-ul.',
-      });
+      toast.error(error.message || 'Nu s-a putut finaliza task-ul.');
     },
   });
 
@@ -273,11 +245,7 @@ export const RecentTasks = () => {
         }
       }
       if (created < assignees.length) {
-        toast({
-          variant: 'destructive',
-          title: 'Atenție',
-          description: `Doar ${created} din ${assignees.length} task-uri au fost create.`,
-        });
+        toast.error(`Doar ${created} din ${assignees.length} task-uri au fost create.`);
       }
     }
 

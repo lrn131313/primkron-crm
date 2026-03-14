@@ -34,8 +34,6 @@ function getRoleLabel(role: string | null): string {
       return 'Proprietar Dealership';
     case 'agent':
       return 'Agent Vânzări';
-    case 'mechanic':
-      return 'Mecanic';
     default:
       return 'Necunoscut';
   }
@@ -54,7 +52,7 @@ export function TeamMemberDetailsSheet({
 }: TeamMemberDetailsSheetProps) {
   if (!member) return null;
 
-  const canShowActions = canManage && member.id !== currentUserId && (member.role === 'agent' || member.role === 'mechanic');
+  const canShowActions = canManage && member.id !== currentUserId && member.role === 'agent';
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

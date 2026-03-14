@@ -119,7 +119,7 @@ export type Database = {
       admin_audit_log: {
         Row: {
           action: string
-          admin_id: string
+          admin_id: string | null
           created_at: string
           details: Json | null
           entity_id: string | null
@@ -129,7 +129,7 @@ export type Database = {
         }
         Insert: {
           action: string
-          admin_id: string
+          admin_id?: string | null
           created_at?: string
           details?: Json | null
           entity_id?: string | null
@@ -139,7 +139,7 @@ export type Database = {
         }
         Update: {
           action?: string
-          admin_id?: string
+          admin_id?: string | null
           created_at?: string
           details?: Json | null
           entity_id?: string | null
@@ -220,7 +220,7 @@ export type Database = {
           car_id: string
           content: string
           created_at: string | null
-          created_by: string
+          created_by: string | null
           dealership_id: string
           id: string
           updated_at: string | null
@@ -229,7 +229,7 @@ export type Database = {
           car_id: string
           content: string
           created_at?: string | null
-          created_by: string
+          created_by?: string | null
           dealership_id: string
           id?: string
           updated_at?: string | null
@@ -238,7 +238,7 @@ export type Database = {
           car_id?: string
           content?: string
           created_at?: string | null
-          created_by?: string
+          created_by?: string | null
           dealership_id?: string
           id?: string
           updated_at?: string | null
@@ -983,7 +983,7 @@ export type Database = {
         Row: {
           content: string
           created_at: string | null
-          created_by: string
+          created_by: string | null
           customer_id: string
           dealership_id: string
           id: string
@@ -992,7 +992,7 @@ export type Database = {
         Insert: {
           content: string
           created_at?: string | null
-          created_by: string
+          created_by?: string | null
           customer_id: string
           dealership_id: string
           id?: string
@@ -1001,7 +1001,7 @@ export type Database = {
         Update: {
           content?: string
           created_at?: string | null
-          created_by?: string
+          created_by?: string | null
           customer_id?: string
           dealership_id?: string
           id?: string
@@ -1238,7 +1238,7 @@ export type Database = {
         Row: {
           content: string
           created_at: string
-          created_by: string
+          created_by: string | null
           deal_id: string
           dealership_id: string
           id: string
@@ -1247,7 +1247,7 @@ export type Database = {
         Insert: {
           content: string
           created_at?: string
-          created_by: string
+          created_by?: string | null
           deal_id: string
           dealership_id: string
           id?: string
@@ -1256,13 +1256,27 @@ export type Database = {
         Update: {
           content?: string
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           deal_id?: string
           dealership_id?: string
           id?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "deal_notes_created_by_profiles_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_notes_created_by_profiles_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
           {
             foreignKeyName: "deal_notes_deal_id_fkey"
             columns: ["deal_id"]
@@ -1961,6 +1975,7 @@ export type Database = {
           deal_name: string
           dealership_id: string
           expected_price: number | null
+          follow_up_date: string | null
           id: string
           loss_reason: string | null
           notes: string | null
@@ -1980,6 +1995,7 @@ export type Database = {
           deal_name: string
           dealership_id: string
           expected_price?: number | null
+          follow_up_date?: string | null
           id?: string
           loss_reason?: string | null
           notes?: string | null
@@ -1999,6 +2015,7 @@ export type Database = {
           deal_name?: string
           dealership_id?: string
           expected_price?: number | null
+          follow_up_date?: string | null
           id?: string
           loss_reason?: string | null
           notes?: string | null
@@ -2116,7 +2133,7 @@ export type Database = {
         Row: {
           content: string
           created_at: string | null
-          created_by: string
+          created_by: string | null
           dealership_id: string
           id: string
           service_order_id: string
@@ -2125,7 +2142,7 @@ export type Database = {
         Insert: {
           content: string
           created_at?: string | null
-          created_by: string
+          created_by?: string | null
           dealership_id: string
           id?: string
           service_order_id: string
@@ -2134,7 +2151,7 @@ export type Database = {
         Update: {
           content?: string
           created_at?: string | null
-          created_by?: string
+          created_by?: string | null
           dealership_id?: string
           id?: string
           service_order_id?: string
@@ -3132,32 +3149,35 @@ export type Database = {
       test_drive_notes: {
         Row: {
           content: string
-          contract_id: string
+          contract_id: string | null
           created_at: string | null
-          created_by: string
+          created_by: string | null
           dealership_id: string
           id: string
           note_type: string
+          test_drive_id: string | null
           updated_at: string | null
         }
         Insert: {
           content: string
-          contract_id: string
+          contract_id?: string | null
           created_at?: string | null
-          created_by: string
+          created_by?: string | null
           dealership_id: string
           id?: string
           note_type?: string
+          test_drive_id?: string | null
           updated_at?: string | null
         }
         Update: {
           content?: string
-          contract_id?: string
+          contract_id?: string | null
           created_at?: string | null
-          created_by?: string
+          created_by?: string | null
           dealership_id?: string
           id?: string
           note_type?: string
+          test_drive_id?: string | null
           updated_at?: string | null
         }
         Relationships: [
@@ -3198,6 +3218,143 @@ export type Database = {
           },
           {
             foreignKeyName: "test_drive_notes_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_drive_notes_test_drive_id_fkey"
+            columns: ["test_drive_id"]
+            isOneToOne: false
+            referencedRelation: "test_drives"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      test_drives: {
+        Row: {
+          assigned_agent_id: string | null
+          car_id: string | null
+          contract_id: string | null
+          created_at: string
+          created_by: string | null
+          customer_feedback: string | null
+          customer_id: string
+          dealership_id: string
+          id: string
+          notes: string | null
+          status: string
+          test_drive_checklist: Json | null
+          test_drive_date: string | null
+          test_drive_duration: number | null
+          test_drive_interested: boolean | null
+          test_drive_km_end: number | null
+          test_drive_km_start: number | null
+          test_drive_route: string | null
+          updated_at: string
+        }
+        Insert: {
+          assigned_agent_id?: string | null
+          car_id?: string | null
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_feedback?: string | null
+          customer_id: string
+          dealership_id: string
+          id?: string
+          notes?: string | null
+          status?: string
+          test_drive_checklist?: Json | null
+          test_drive_date?: string | null
+          test_drive_duration?: number | null
+          test_drive_interested?: boolean | null
+          test_drive_km_end?: number | null
+          test_drive_km_start?: number | null
+          test_drive_route?: string | null
+          updated_at?: string
+        }
+        Update: {
+          assigned_agent_id?: string | null
+          car_id?: string | null
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_feedback?: string | null
+          customer_id?: string
+          dealership_id?: string
+          id?: string
+          notes?: string | null
+          status?: string
+          test_drive_checklist?: Json | null
+          test_drive_date?: string | null
+          test_drive_duration?: number | null
+          test_drive_interested?: boolean | null
+          test_drive_km_end?: number | null
+          test_drive_km_start?: number | null
+          test_drive_route?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_drives_assigned_agent_id_profiles_fkey"
+            columns: ["assigned_agent_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_drives_assigned_agent_id_profiles_fkey"
+            columns: ["assigned_agent_id"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "test_drives_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "active_inventory_with_profit"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_drives_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "cars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_drives_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_drives_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_drives_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_drives_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_drives_dealership_id_fkey"
             columns: ["dealership_id"]
             isOneToOne: false
             referencedRelation: "saas_pending_approvals"
@@ -3446,6 +3603,7 @@ export type Database = {
           total_sales: number
         }[]
       }
+      get_my_dealership_id: { Args: never; Returns: string }
       get_overdue_tasks: {
         Args: { p_dealership_id: string }
         Returns: {
@@ -3482,6 +3640,7 @@ export type Database = {
         Returns: {
           cancelled: number
           completed: number
+          in_progress: number
           no_show: number
           scheduled: number
           total: number
@@ -3577,13 +3736,6 @@ export type Database = {
         | "failed"
         | "refunded"
         | "void"
-      lead_source:
-        | "website"
-        | "walk-in"
-        | "referral"
-        | "social_media"
-        | "phone"
-        | "other"
       lead_status:
         | "prospect"
         | "qualified"
@@ -3786,14 +3938,6 @@ export const Constants = {
         "failed",
         "refunded",
         "void",
-      ],
-      lead_source: [
-        "website",
-        "walk-in",
-        "referral",
-        "social_media",
-        "phone",
-        "other",
       ],
       lead_status: [
         "prospect",

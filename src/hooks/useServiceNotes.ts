@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 
 export interface ServiceNote {
   id: string;
@@ -75,13 +75,13 @@ export function useServiceNotes(serviceOrderId: string | null) {
       if (context?.previous) {
         queryClient.setQueryData(['service-notes', serviceOrderId], context.previous);
       }
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut adăuga nota.' });
+      toast.error('Nu s-a putut adăuga nota.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['service-notes', serviceOrderId] });
     },
     onSuccess: () => {
-      toast({ title: 'Notă adăugată' });
+      toast.success('Notă adăugată');
     },
   });
 
@@ -108,13 +108,13 @@ export function useServiceNotes(serviceOrderId: string | null) {
       if (context?.previous) {
         queryClient.setQueryData(['service-notes', serviceOrderId], context.previous);
       }
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut actualiza nota.' });
+      toast.error('Nu s-a putut actualiza nota.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['service-notes', serviceOrderId] });
     },
     onSuccess: () => {
-      toast({ title: 'Notă actualizată' });
+      toast.success('Notă actualizată');
     },
   });
 
@@ -141,13 +141,13 @@ export function useServiceNotes(serviceOrderId: string | null) {
       if (context?.previous) {
         queryClient.setQueryData(['service-notes', serviceOrderId], context.previous);
       }
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut șterge nota.' });
+      toast.error('Nu s-a putut șterge nota.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['service-notes', serviceOrderId] });
     },
     onSuccess: () => {
-      toast({ title: 'Notă ștearsă' });
+      toast.success('Notă ștearsă');
     },
   });
 

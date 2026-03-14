@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { logActivity } from '@/lib/activityLogger';
 
 export const PIPELINE_STAGES = [
@@ -98,7 +98,6 @@ export interface DealFormData {
 }
 
 export const usePipeline = (filters: PipelineFilters = {}) => {
-  const { toast } = useToast();
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const dealershipId = profile?.dealership_id;
@@ -210,17 +209,10 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
       queryClient.invalidateQueries({ queryKey: ['customer-activity-log'] });
-      toast({
-        title: 'Deal adăugat',
-        description: 'Deal-ul a fost creat cu succes.',
-      });
+      toast.success('Deal-ul a fost creat cu succes.');
     },
     onError: (error: Error) => {
-      toast({
-        title: 'Eroare',
-        description: error.message,
-        variant: 'destructive',
-      });
+      toast.error(error.message);
     },
   });
 
@@ -257,17 +249,10 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
       queryClient.invalidateQueries({ queryKey: ['customer-activity-log'] });
-      toast({
-        title: 'Deal actualizat',
-        description: 'Modificările au fost salvate.',
-      });
+      toast.success('Modificările au fost salvate.');
     },
     onError: (error: Error) => {
-      toast({
-        title: 'Eroare',
-        description: error.message,
-        variant: 'destructive',
-      });
+      toast.error(error.message);
     },
   });
 
@@ -331,11 +316,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       queryClient.invalidateQueries({ queryKey: ['customer-activity-log'] });
     },
     onError: (error: Error) => {
-      toast({
-        title: 'Eroare',
-        description: error.message,
-        variant: 'destructive',
-      });
+      toast.error(error.message);
     },
   });
 
@@ -377,17 +358,10 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
       queryClient.invalidateQueries({ queryKey: ['customer-activity-log'] });
-      toast({
-        title: 'Deal șters',
-        description: 'Deal-ul a fost eliminat.',
-      });
+      toast.success('Deal-ul a fost eliminat.');
     },
     onError: (error: Error) => {
-      toast({
-        title: 'Eroare',
-        description: error.message,
-        variant: 'destructive',
-      });
+      toast.error(error.message);
     },
   });
 

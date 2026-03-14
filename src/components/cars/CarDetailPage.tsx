@@ -145,7 +145,7 @@ const STATUSES = [
   { value: 'available', label: 'Disponibil' },
   { value: 'reserved', label: 'Rezervat' },
   { value: 'in_transit', label: 'Pe drum' },
-  { value: 'in_compliance', label: 'În conformizare' },
+  { value: 'in_compliance', label: 'Conformizare' },
   { value: 'sold', label: 'Vândut' },
 ];
 
@@ -656,6 +656,26 @@ export function CarDetailPage({
               <span>Ultima actualizare: {safeFormatDate(car.updated_at, 'dd MMM yyyy, HH:mm') || '—'}</span>
             )}
           </div>
+
+          {/* Inline notes (set at creation) */}
+          {car.notes && (
+            <div className="flex items-start gap-2 p-3 rounded-md border bg-muted/30">
+              <StickyNote className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-muted-foreground mb-0.5">Note interne</p>
+                <p className="text-sm whitespace-pre-line break-words">{car.notes}</p>
+              </div>
+            </div>
+          )}
+          {car.inspection_notes && (
+            <div className="flex items-start gap-2 p-3 rounded-md border bg-muted/30">
+              <ClipboardList className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-muted-foreground mb-0.5">Observații Inspecție</p>
+                <p className="text-sm whitespace-pre-line break-words">{car.inspection_notes}</p>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 

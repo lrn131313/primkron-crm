@@ -575,6 +575,21 @@ export default function TestDriveDetailPage() {
                       {td.test_drive_interested === true ? <span className="text-emerald-700 font-medium">Da</span>
                         : td.test_drive_interested === false ? <span className="text-red-600 font-medium">Nu</span> : EMPTY}
                     </DetailRow>
+                    {(td.notes || td.customer_feedback) && (
+                      <>
+                        <Separator className="my-2" />
+                        {td.notes && (
+                          <DetailRow icon={StickyNote} label="Observații">
+                            <span className="whitespace-pre-line">{td.notes}</span>
+                          </DetailRow>
+                        )}
+                        {td.customer_feedback && (
+                          <DetailRow icon={MessageSquare} label="Feedback client">
+                            <span className="whitespace-pre-line">{td.customer_feedback}</span>
+                          </DetailRow>
+                        )}
+                      </>
+                    )}
                   </CardContent>
                 </Card>
                 <Card>

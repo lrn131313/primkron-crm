@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 
 export interface TaskComment {
   id: string;
@@ -52,7 +52,7 @@ export function useTaskComments(taskId: string | null) {
       queryClient.invalidateQueries({ queryKey: ['task-comments', taskId] });
     },
     onError: () => {
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut adăuga comentariul.' });
+      toast.error('Nu s-a putut adăuga comentariul.');
     },
   });
 
@@ -68,7 +68,7 @@ export function useTaskComments(taskId: string | null) {
       queryClient.invalidateQueries({ queryKey: ['task-comments', taskId] });
     },
     onError: () => {
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut șterge comentariul.' });
+      toast.error('Nu s-a putut șterge comentariul.');
     },
   });
 

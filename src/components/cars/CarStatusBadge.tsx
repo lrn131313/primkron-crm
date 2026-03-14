@@ -26,7 +26,7 @@ const statusConfig: Record<CarStatus, { label: string; className: string }> = {
     className: 'rounded-md bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800',
   },
   in_compliance: {
-    label: 'În conformizare',
+    label: 'Conformizare',
     className: 'rounded-md bg-sky-100 text-sky-700 border-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-800',
   },
 };

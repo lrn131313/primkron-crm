@@ -102,21 +102,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Get caller's dealership_id for validation
-    const { data: callerProfile, error: profileError } = await adminClient
-      .from('profiles')
-      .select('dealership_id')
-      .eq('id', callerId)
-      .single();
-
-    if (profileError || !callerProfile?.dealership_id) {
-      console.error('Profile fetch error:', profileError);
-      return new Response(
-        JSON.stringify({ error: 'Nu s-a găsit dealership-ul' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
     // Parse request body
     const body: CreateAgentRequest = await req.json();
     const { email, first_name, last_name, phone, position, dealership_id, origin } = body;
@@ -138,13 +123,37 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Ensure owner is creating agent for their own dealership
-    if (callerRole.role === 'owner' && callerProfile.dealership_id !== dealership_id) {
+    // Get caller's dealership_id for validation (saas_admin may not have one)
+    const { data: callerProfile, error: profileError } = await adminClient
+      .from('profiles')
+      .select('dealership_id')
+      .eq('id', callerId)
+      .single();
+
+    if (profileError) {
+      console.error('Profile fetch error:', profileError);
       return new Response(
-        JSON.stringify({ error: 'Nu poți crea agenți pentru alt dealership' }),
-        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({ error: 'Nu s-a găsit profilul utilizatorului' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    // Ensure owner is creating agent for their own dealership
+    if (callerRole.role === 'owner') {
+      if (!callerProfile?.dealership_id) {
+        return new Response(
+          JSON.stringify({ error: 'Nu s-a găsit dealership-ul' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      if (callerProfile.dealership_id !== dealership_id) {
+        return new Response(
+          JSON.stringify({ error: 'Nu poți crea agenți pentru alt dealership' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
+    // saas_admin uses dealership_id from the request body (target dealership)
 
     console.log(`Inviting ${role} for dealership:`, dealership_id);
 

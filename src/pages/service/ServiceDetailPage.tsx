@@ -427,6 +427,18 @@ export default function ServiceDetailPage() {
                     {order.exchange_rate && order.exchange_rate > 0 && (
                       <DetailRow label="Curs" value={order.exchange_rate.toString()} />
                     )}
+                    {order.internal_notes && (
+                      <>
+                        <Separator className="my-2" />
+                        <div className="flex items-start gap-2 py-1.5">
+                          <StickyNote className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-muted-foreground mb-0.5">Note interne</p>
+                            <p className="text-sm whitespace-pre-line break-words">{order.internal_notes}</p>
+                          </div>
+                        </div>
+                      </>
+                    )}
                   </CardContent>
                 </Card>
               </div>

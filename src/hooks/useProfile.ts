@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { useState } from 'react';
 
 interface ProfileUpdate {
@@ -41,11 +41,7 @@ export function useUpdateProfile() {
     },
     onError: (error) => {
       console.error('Profile update error:', error);
-      toast({
-        title: 'Eroare',
-        description: 'Nu s-a putut actualiza profilul.',
-        variant: 'destructive',
-      });
+      toast.error('Nu s-a putut actualiza profilul.');
     },
   });
 }
@@ -103,18 +99,11 @@ export function useUploadAvatar() {
     onSuccess: async () => {
       await refreshProfile();
       queryClient.invalidateQueries({ queryKey: ['team-members'] });
-      toast({
-        title: 'Avatar actualizat',
-        description: 'Imaginea de profil a fost schimbată.',
-      });
+      toast.success('Imaginea de profil a fost schimbată.');
     },
     onError: (error) => {
       console.error('Avatar upload error:', error);
-      toast({
-        title: 'Eroare',
-        description: 'Nu s-a putut încărca avatarul.',
-        variant: 'destructive',
-      });
+      toast.error('Nu s-a putut încărca avatarul.');
     },
   });
 }
@@ -146,18 +135,11 @@ export function useDeleteAvatar() {
     onSuccess: async () => {
       await refreshProfile();
       queryClient.invalidateQueries({ queryKey: ['team-members'] });
-      toast({
-        title: 'Avatar șters',
-        description: 'Imaginea de profil a fost eliminată.',
-      });
+      toast.success('Imaginea de profil a fost eliminată.');
     },
     onError: (error) => {
       console.error('Avatar delete error:', error);
-      toast({
-        title: 'Eroare',
-        description: 'Nu s-a putut șterge avatarul.',
-        variant: 'destructive',
-      });
+      toast.error('Nu s-a putut șterge avatarul.');
     },
   });
 }
@@ -177,17 +159,10 @@ export function useResetPassword() {
       
       if (error) throw error;
 
-      toast({
-        title: 'Email trimis!',
-        description: 'Verifică inbox-ul pentru linkul de resetare a parolei.',
-      });
+      toast.success('Verifică inbox-ul pentru linkul de resetare a parolei.');
     } catch (error) {
       console.error('Reset password error:', error);
-      toast({
-        title: 'Eroare',
-        description: 'Nu s-a putut trimite emailul de resetare.',
-        variant: 'destructive',
-      });
+      toast.error('Nu s-a putut trimite emailul de resetare.');
     } finally {
       setIsLoading(false);
     }

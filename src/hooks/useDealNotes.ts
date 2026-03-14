@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { logActivity } from '@/lib/activityLogger';
 
 export interface DealNote {
@@ -76,13 +76,13 @@ export function useDealNotes(dealId: string | null) {
       if (context?.previous) {
         queryClient.setQueryData(['deal-notes', dealId], context.previous);
       }
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut adăuga nota.' });
+      toast.error('Nu s-a putut adăuga nota.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['deal-notes', dealId] });
     },
     onSuccess: async (newNote) => {
-      toast({ title: 'Notă adăugată' });
+      toast.success('Notă adăugată');
       if (profile?.dealership_id && profile?.id && dealId) {
         const preview = newNote.content.length > 40 ? newNote.content.slice(0, 40) + '...' : newNote.content;
         await logActivity({
@@ -122,13 +122,13 @@ export function useDealNotes(dealId: string | null) {
       if (context?.previous) {
         queryClient.setQueryData(['deal-notes', dealId], context.previous);
       }
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut actualiza nota.' });
+      toast.error('Nu s-a putut actualiza nota.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['deal-notes', dealId] });
     },
     onSuccess: async () => {
-      toast({ title: 'Notă actualizată' });
+      toast.success('Notă actualizată');
       if (profile?.dealership_id && profile?.id) {
         await logActivity({
           dealershipId: profile.dealership_id,
@@ -167,13 +167,13 @@ export function useDealNotes(dealId: string | null) {
       if (context?.previous) {
         queryClient.setQueryData(['deal-notes', dealId], context.previous);
       }
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut șterge nota.' });
+      toast.error('Nu s-a putut șterge nota.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['deal-notes', dealId] });
     },
     onSuccess: async () => {
-      toast({ title: 'Notă ștearsă' });
+      toast.success('Notă ștearsă');
       if (profile?.dealership_id && profile?.id) {
         await logActivity({
           dealershipId: profile.dealership_id,

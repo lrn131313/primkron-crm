@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { logActivity } from '@/lib/activityLogger';
 import type { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
 
@@ -181,10 +181,7 @@ export function useTasks(filters: TasksFilters = {}) {
     onSuccess: async (data) => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
-      toast({
-        title: 'Succes',
-        description: 'Task-ul a fost creat cu succes.',
-      });
+      toast.success('Task-ul a fost creat cu succes.');
       if (profile?.dealership_id && profile?.id) {
         await logActivity({
           dealershipId: profile.dealership_id,
@@ -206,11 +203,7 @@ export function useTasks(filters: TasksFilters = {}) {
       }
     },
     onError: (error) => {
-      toast({
-        variant: 'destructive',
-        title: 'Eroare',
-        description: error.message || 'Nu s-a putut crea task-ul.',
-      });
+      toast.error(error.message || 'Nu s-a putut crea task-ul.');
     },
   });
 
@@ -251,17 +244,10 @@ export function useTasks(filters: TasksFilters = {}) {
           queryClient.setQueryData(queryKey, data);
         }
       }
-      toast({
-        variant: 'destructive',
-        title: 'Eroare',
-        description: error.message || 'Nu s-a putut actualiza task-ul.',
-      });
+      toast.error(error.message || 'Nu s-a putut actualiza task-ul.');
     },
     onSuccess: (data, variables) => {
-      toast({
-        title: 'Succes',
-        description: 'Task-ul a fost actualizat.',
-      });
+      toast.success('Task-ul a fost actualizat.');
       if (profile?.dealership_id && profile?.id && data) {
         const actionType = variables.status === 'completed' ? 'task_completed' : 'task_updated';
         const desc = variables.status === 'completed' ? `Task finalizat: ${data.title}` : `Task editat: ${data.title}`;
@@ -310,10 +296,7 @@ export function useTasks(filters: TasksFilters = {}) {
     onSuccess: async (result) => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
-      toast({
-        title: 'Succes',
-        description: 'Task-ul a fost șters.',
-      });
+      toast.success('Task-ul a fost șters.');
       if (profile?.dealership_id && profile?.id && result) {
         await logActivity({
           dealershipId: profile.dealership_id,
@@ -335,11 +318,7 @@ export function useTasks(filters: TasksFilters = {}) {
       }
     },
     onError: (error) => {
-      toast({
-        variant: 'destructive',
-        title: 'Eroare',
-        description: error.message || 'Nu s-a putut șterge task-ul.',
-      });
+      toast.error(error.message || 'Nu s-a putut șterge task-ul.');
     },
   });
 
@@ -386,17 +365,10 @@ export function useTasks(filters: TasksFilters = {}) {
           queryClient.setQueryData(queryKey, data);
         }
       }
-      toast({
-        variant: 'destructive',
-        title: 'Eroare',
-        description: error.message || 'Nu s-a putut finaliza task-ul.',
-      });
+      toast.error(error.message || 'Nu s-a putut finaliza task-ul.');
     },
     onSuccess: async (data) => {
-      toast({
-        title: 'Succes',
-        description: 'Task-ul a fost marcat ca finalizat.',
-      });
+      toast.success('Task-ul a fost marcat ca finalizat.');
       if (profile?.dealership_id && profile?.id && data) {
         await logActivity({
           dealershipId: profile.dealership_id,
@@ -438,17 +410,10 @@ export function useTasks(filters: TasksFilters = {}) {
     onSuccess: (_, ids) => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
-      toast({
-        title: 'Succes',
-        description: `${ids.length} task-uri marcate ca finalizate.`,
-      });
+      toast.success(`${ids.length} task-uri marcate ca finalizate.`);
     },
     onError: (error) => {
-      toast({
-        variant: 'destructive',
-        title: 'Eroare',
-        description: error.message || 'Nu s-au putut finaliza task-urile.',
-      });
+      toast.error(error.message || 'Nu s-au putut finaliza task-urile.');
     },
   });
 
@@ -467,17 +432,10 @@ export function useTasks(filters: TasksFilters = {}) {
     onSuccess: (_, ids) => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
-      toast({
-        title: 'Succes',
-        description: `${ids.length} task-uri șterse.`,
-      });
+      toast.success(`${ids.length} task-uri șterse.`);
     },
     onError: (error) => {
-      toast({
-        variant: 'destructive',
-        title: 'Eroare',
-        description: error.message || 'Nu s-au putut șterge task-urile.',
-      });
+      toast.error(error.message || 'Nu s-au putut șterge task-urile.');
     },
   });
 
@@ -495,17 +453,10 @@ export function useTasks(filters: TasksFilters = {}) {
     },
     onSuccess: (_, { ids }) => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      toast({
-        title: 'Succes',
-        description: `${ids.length} task-uri reasignate.`,
-      });
+      toast.success(`${ids.length} task-uri reasignate.`);
     },
     onError: (error) => {
-      toast({
-        variant: 'destructive',
-        title: 'Eroare',
-        description: error.message || 'Nu s-au putut reasigna task-urile.',
-      });
+      toast.error(error.message || 'Nu s-au putut reasigna task-urile.');
     },
   });
 

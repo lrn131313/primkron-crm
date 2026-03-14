@@ -41,7 +41,7 @@ const CAR_STATUS_OPTIONS = [
   { value: 'reserved', label: 'Rezervat' },
   { value: 'sold', label: 'Vândut' },
   { value: 'in_transit', label: 'Pe drum' },
-  { value: 'in_compliance', label: 'În conformizare' },
+  { value: 'in_compliance', label: 'Conformizare' },
 ];
 
 const CarsIndex = () => {

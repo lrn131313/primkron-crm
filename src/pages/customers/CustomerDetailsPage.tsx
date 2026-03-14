@@ -411,6 +411,17 @@ const CustomerDetailsPage = () => {
                 <span>Ultima modificare: {safeFormatDate(customer.updated_at, 'dd MMM yyyy')}</span>
               )}
             </div>
+
+            {/* Initial note (set at creation) */}
+            {customer.notes && (
+              <div className="flex items-start gap-2 p-3 rounded-md border bg-muted/30 mt-2">
+                <StickyNote className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-muted-foreground mb-0.5">Notă inițială</p>
+                  <p className="text-sm whitespace-pre-line break-words">{customer.notes}</p>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Mini KPIs */}

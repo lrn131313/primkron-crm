@@ -10,7 +10,7 @@ const CAR_STATUS_LABELS: Record<string, string> = {
   reserved: 'Rezervat',
   sold: 'Vândut',
   in_transit: 'Pe drum',
-  in_compliance: 'În conformizare',
+  in_compliance: 'Conformizare',
 };
 
 export type CarRow = Database['public']['Tables']['cars']['Row'];

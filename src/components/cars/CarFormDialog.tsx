@@ -198,7 +198,7 @@ const STATUSES = [
   { value: 'available', label: 'Disponibil' },
   { value: 'reserved', label: 'Rezervat' },
   { value: 'in_transit', label: 'Pe drum' },
-  { value: 'in_compliance', label: 'În conformizare' },
+  { value: 'in_compliance', label: 'Conformizare' },
   { value: 'sold', label: 'Vândut' },
 ];
 

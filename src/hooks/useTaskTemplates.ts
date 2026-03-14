@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 
 export interface TaskTemplate {
   id: string;
@@ -55,10 +55,10 @@ export function useTaskTemplates() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['task-templates'] });
-      toast({ title: 'Succes', description: 'Șablonul a fost salvat.' });
+      toast.success('Șablonul a fost salvat.');
     },
     onError: () => {
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut salva șablonul.' });
+      toast.error('Nu s-a putut salva șablonul.');
     },
   });
 
@@ -69,10 +69,10 @@ export function useTaskTemplates() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['task-templates'] });
-      toast({ title: 'Succes', description: 'Șablonul a fost șters.' });
+      toast.success('Șablonul a fost șters.');
     },
     onError: () => {
-      toast({ variant: 'destructive', title: 'Eroare', description: 'Nu s-a putut șterge șablonul.' });
+      toast.error('Nu s-a putut șterge șablonul.');
     },
   });
 

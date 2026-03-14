@@ -77,15 +77,23 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Get caller's dealership_id
+    // Get caller's profile
     const { data: callerProfile, error: callerProfileError } = await adminClient
       .from('profiles')
       .select('dealership_id, full_name')
       .eq('id', callerId)
       .single();
 
-    if (callerProfileError || !callerProfile?.dealership_id) {
+    if (callerProfileError) {
       console.error('Caller profile fetch error:', callerProfileError);
+      return new Response(
+        JSON.stringify({ error: 'Nu s-a găsit profilul utilizatorului' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Owners must have a dealership_id; saas_admin can operate without one
+    if (callerRole.role === 'owner' && !callerProfile?.dealership_id) {
       return new Response(
         JSON.stringify({ error: 'Nu s-a găsit dealership-ul' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -149,6 +157,7 @@ Deno.serve(async (req) => {
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+    // saas_admin can delete agents from any dealership
 
     // Store agent info before deletion for logging
     const agentName = targetProfile.full_name;

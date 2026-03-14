@@ -105,7 +105,7 @@ export function GlobalSearch() {
           id: c.id,
           label: `${c.make} ${c.model} ${c.year}`,
           description: `#${c.stock_number} · ${c.status === 'available' ? 'Disponibil' : c.status === 'reserved' ? 'Rezervat' : c.status === 'sold' ? 'Vândut' : c.status}`,
-          href: `/cars?selected=${c.id}`,
+          href: `/cars/${c.id}`,
           icon: Car,
         }))
       );
@@ -117,8 +117,8 @@ export function GlobalSearch() {
             c.customer_type === 'business' && c.company_name
               ? c.company_name
               : [c.first_name, c.last_name].filter(Boolean).join(' ') || 'Client',
-          description: c.phone || c.customer_type === 'business' ? 'PJ' : 'PF',
-          href: `/customers?selected=${c.id}`,
+          description: c.customer_type === 'business' ? 'PJ' : 'PF',
+          href: `/customers/${c.id}`,
           icon: Users,
         }))
       );
@@ -136,7 +136,7 @@ export function GlobalSearch() {
           id: l.id,
           label: l.deal_name,
           description: `${STAGE_LABELS[l.stage] || l.stage}${l.customers ? ` · ${[l.customers.first_name, l.customers.last_name].filter(Boolean).join(' ')}` : ''}`,
-          href: `/pipeline?selected=${l.id}`,
+          href: `/pipeline/deals/${l.id}`,
           icon: Target,
         }))
       );

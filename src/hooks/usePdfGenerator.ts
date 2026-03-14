@@ -77,7 +77,7 @@ async function fetchPdfData(contractId: string, dealershipId: string, fullName: 
       signatureUrl = settings.signature_url;
     } else {
       const { data: sigData } = await supabase.storage
-        .from('dealership_assets')
+        .from('dealership_signatures')
         .createSignedUrl(settings.signature_url, 300);
       signatureUrl = sigData?.signedUrl || null;
     }

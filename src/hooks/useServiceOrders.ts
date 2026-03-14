@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { logActivity } from '@/lib/activityLogger';
 
 // ============================================================================
@@ -334,7 +334,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
     onSuccess: async (order) => {
       queryClient.invalidateQueries({ queryKey: ['service_orders'] });
       queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
-      toast({ title: 'Succes', description: 'Comanda de service a fost creată.' });
+      toast.success('Comanda de service a fost creată.');
       if (dealershipId && profile?.id) {
         await logActivity({
           dealershipId,
@@ -353,11 +353,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       }
     },
     onError: (error) => {
-      toast({
-        variant: 'destructive',
-        title: 'Eroare',
-        description: error.message || 'Nu s-a putut crea comanda.',
-      });
+      toast.error(error.message || 'Nu s-a putut crea comanda.');
     },
   });
 
@@ -424,7 +420,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       queryClient.invalidateQueries({ queryKey: ['service_orders'] });
       queryClient.invalidateQueries({ queryKey: ['service_order', variables.id] });
       queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
-      toast({ title: 'Succes', description: 'Comanda a fost actualizată.' });
+      toast.success('Comanda a fost actualizată.');
       // Find the order in cache to get customer_id
       const order = orders.find((o) => o.id === variables.id);
       if (dealershipId && profile?.id && order) {
@@ -445,11 +441,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       }
     },
     onError: (error) => {
-      toast({
-        variant: 'destructive',
-        title: 'Eroare',
-        description: error.message || 'Nu s-a putut actualiza comanda.',
-      });
+      toast.error(error.message || 'Nu s-a putut actualiza comanda.');
     },
   });
 
@@ -475,7 +467,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       queryClient.invalidateQueries({ queryKey: ['service_orders'] });
       queryClient.invalidateQueries({ queryKey: ['service_order', variables.id] });
       queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
-      toast({ title: 'Succes', description: 'Statusul a fost actualizat.' });
+      toast.success('Statusul a fost actualizat.');
       // Find the order in cache to get customer_id
       const order = orders.find((o) => o.id === variables.id);
       if (dealershipId && profile?.id) {
@@ -496,11 +488,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       }
     },
     onError: (error) => {
-      toast({
-        variant: 'destructive',
-        title: 'Eroare',
-        description: error.message || 'Nu s-a putut actualiza statusul.',
-      });
+      toast.error(error.message || 'Nu s-a putut actualiza statusul.');
     },
   });
 
@@ -528,7 +516,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
     onSuccess: async (result) => {
       queryClient.invalidateQueries({ queryKey: ['service_orders'] });
       queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
-      toast({ title: 'Succes', description: 'Comanda a fost ștearsă.' });
+      toast.success('Comanda a fost ștearsă.');
       if (dealershipId && profile?.id && result) {
         await logActivity({
           dealershipId,
@@ -547,11 +535,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       }
     },
     onError: (error) => {
-      toast({
-        variant: 'destructive',
-        title: 'Eroare',
-        description: error.message || 'Nu s-a putut șterge comanda.',
-      });
+      toast.error(error.message || 'Nu s-a putut șterge comanda.');
     },
   });
 
