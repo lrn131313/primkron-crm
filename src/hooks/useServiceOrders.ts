@@ -280,6 +280,10 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
 
       const { items, parts, ...orderData } = input;
 
+      // Sanitize empty date strings to null (Postgres rejects "")
+      if (orderData.reception_date === '') orderData.reception_date = new Date().toISOString();
+      if (orderData.estimated_completion === '') orderData.estimated_completion = null;
+
       // Insert order
       const { data: order, error: orderError } = await supabase
         .from('service_orders')
@@ -332,7 +336,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       return order;
     },
     onSuccess: async (order) => {
-      queryClient.invalidateQueries({ queryKey: ['service_orders'] });
+      queryClient.invalidateQueries({ queryKey: ['service_orders'], exact: false });
       queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
       toast.success('Comanda de service a fost creată.');
       if (dealershipId && profile?.id) {
@@ -371,6 +375,9 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut crea comanda.');
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['service_orders'] });
     },
   });
 
