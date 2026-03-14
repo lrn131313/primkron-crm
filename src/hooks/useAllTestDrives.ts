@@ -300,17 +300,29 @@ export function useCreateTestDrive() {
       queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
       toast.success('Test drive programat cu succes');
       // Also insert note into test_drive_notes table so it appears in the Notițe tab
-      if (data?.notes?.trim() && profile?.id && profile?.dealership_id) {
+      if (profile?.id && profile?.dealership_id) {
         try {
-          await supabase.from('test_drive_notes' as any).insert({
-            test_drive_id: data.id,
-            dealership_id: profile.dealership_id,
-            created_by: profile.id,
-            content: data.notes.trim(),
-          });
+          if (data?.notes?.trim()) {
+            await supabase.from('test_drive_notes' as any).insert({
+              test_drive_id: data.id,
+              dealership_id: profile.dealership_id,
+              created_by: profile.id,
+              content: data.notes.trim(),
+              note_type: 'note',
+            });
+          }
+          if (data?.customer_feedback?.trim()) {
+            await supabase.from('test_drive_notes' as any).insert({
+              test_drive_id: data.id,
+              dealership_id: profile.dealership_id,
+              created_by: profile.id,
+              content: data.customer_feedback.trim(),
+              note_type: 'feedback',
+            });
+          }
           queryClient.invalidateQueries({ queryKey: ['test-drive-notes', data.id] });
         } catch (e) {
-          console.error('Failed to insert test drive note:', e);
+          console.error('Failed to insert test drive notes:', e);
         }
       }
     },

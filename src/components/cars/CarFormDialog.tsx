@@ -338,27 +338,27 @@ export function CarFormDialog({
       price_eur: null,
       exchange_rate: 5.0,
       price_ron: null,
-      cost_transport: 0,
-      cost_reconditioning: 0,
-      cost_detailing: 0,
-      cost_tires: 0,
-      cost_maintenance: 0,
-      cost_other: 0,
-      cost_buyer_commission: 0,
-      cost_ad_platform: 0,
-      cost_tv: 0,
-      cost_rar: 0,
-      cost_temp_plates: 0,
-      cost_rca: 0,
-      cost_warranty: 0,
-      cost_sale_commission: 0,
-      cost_other_2: 0,
-      cost_other_3: 0,
+      cost_transport: undefined,
+      cost_reconditioning: undefined,
+      cost_detailing: undefined,
+      cost_tires: undefined,
+      cost_maintenance: undefined,
+      cost_other: undefined,
+      cost_buyer_commission: undefined,
+      cost_ad_platform: undefined,
+      cost_tv: undefined,
+      cost_rar: undefined,
+      cost_temp_plates: undefined,
+      cost_rca: undefined,
+      cost_warranty: undefined,
+      cost_sale_commission: undefined,
+      cost_other_2: undefined,
+      cost_other_3: undefined,
       cost_other_label: null,
       cost_other_2_label: null,
       cost_other_3_label: null,
       total_cost: null,
-      list_price: 0,
+      list_price: undefined,
       msrp: null,
       vat_deductible: false,
       negotiable: false,
@@ -449,27 +449,27 @@ export function CarFormDialog({
         price_eur: car.price_eur ?? null,
         exchange_rate: car.exchange_rate ?? 5.0,
         price_ron: car.price_ron ?? null,
-        cost_transport: car.cost_transport ?? 0,
-        cost_reconditioning: car.cost_reconditioning ?? 0,
-        cost_detailing: car.cost_detailing ?? 0,
-        cost_tires: car.cost_tires ?? 0,
-        cost_maintenance: car.cost_maintenance ?? 0,
-        cost_other: car.cost_other ?? 0,
-        cost_buyer_commission: car.cost_buyer_commission ?? 0,
-        cost_ad_platform: car.cost_ad_platform ?? 0,
-        cost_tv: car.cost_tv ?? 0,
-        cost_rar: car.cost_rar ?? 0,
-        cost_temp_plates: car.cost_temp_plates ?? 0,
-        cost_rca: car.cost_rca ?? 0,
-        cost_warranty: car.cost_warranty ?? 0,
-        cost_sale_commission: car.cost_sale_commission ?? 0,
-        cost_other_2: car.cost_other_2 ?? 0,
-        cost_other_3: car.cost_other_3 ?? 0,
+        cost_transport: car.cost_transport || undefined,
+        cost_reconditioning: car.cost_reconditioning || undefined,
+        cost_detailing: car.cost_detailing || undefined,
+        cost_tires: car.cost_tires || undefined,
+        cost_maintenance: car.cost_maintenance || undefined,
+        cost_other: car.cost_other || undefined,
+        cost_buyer_commission: car.cost_buyer_commission || undefined,
+        cost_ad_platform: car.cost_ad_platform || undefined,
+        cost_tv: car.cost_tv || undefined,
+        cost_rar: car.cost_rar || undefined,
+        cost_temp_plates: car.cost_temp_plates || undefined,
+        cost_rca: car.cost_rca || undefined,
+        cost_warranty: car.cost_warranty || undefined,
+        cost_sale_commission: car.cost_sale_commission || undefined,
+        cost_other_2: car.cost_other_2 || undefined,
+        cost_other_3: car.cost_other_3 || undefined,
         cost_other_label: car.cost_other_label || null,
         cost_other_2_label: car.cost_other_2_label || null,
         cost_other_3_label: car.cost_other_3_label || null,
         total_cost: car.total_cost ?? null,
-        list_price: car.list_price ?? 0,
+        list_price: car.list_price || undefined,
         msrp: car.msrp ?? null,
         vat_deductible: car.vat_deductible || false,
         negotiable: car.negotiable || false,
@@ -1390,7 +1390,7 @@ export function CarFormDialog({
                           <FormLabel>Recondiționare</FormLabel>
                           <div className="relative">
                             <FormControl>
-                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                             </FormControl>
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                           </div>
@@ -1406,7 +1406,7 @@ export function CarFormDialog({
                           <FormLabel>Detailing</FormLabel>
                           <div className="relative">
                             <FormControl>
-                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                             </FormControl>
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                           </div>
@@ -1422,7 +1422,7 @@ export function CarFormDialog({
                           <FormLabel>Anvelope</FormLabel>
                           <div className="relative">
                             <FormControl>
-                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                             </FormControl>
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                           </div>
@@ -1438,7 +1438,7 @@ export function CarFormDialog({
                           <FormLabel>Mentenanță</FormLabel>
                           <div className="relative">
                             <FormControl>
-                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                             </FormControl>
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                           </div>
@@ -1459,7 +1459,7 @@ export function CarFormDialog({
                           <FormLabel>Transport</FormLabel>
                           <div className="relative">
                             <FormControl>
-                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                             </FormControl>
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                           </div>
@@ -1475,7 +1475,7 @@ export function CarFormDialog({
                           <FormLabel>Activități RAR</FormLabel>
                           <div className="relative">
                             <FormControl>
-                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                             </FormControl>
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                           </div>
@@ -1491,7 +1491,7 @@ export function CarFormDialog({
                           <FormLabel>Numere Provizorii</FormLabel>
                           <div className="relative">
                             <FormControl>
-                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                             </FormControl>
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                           </div>
@@ -1507,7 +1507,7 @@ export function CarFormDialog({
                           <FormLabel>Cost T/V</FormLabel>
                           <div className="relative">
                             <FormControl>
-                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                             </FormControl>
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                           </div>
@@ -1528,7 +1528,7 @@ export function CarFormDialog({
                           <FormLabel>Comision Achizitor</FormLabel>
                           <div className="relative">
                             <FormControl>
-                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                             </FormControl>
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                           </div>
@@ -1544,7 +1544,7 @@ export function CarFormDialog({
                           <FormLabel>Comision Vânzare</FormLabel>
                           <div className="relative">
                             <FormControl>
-                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                             </FormControl>
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                           </div>
@@ -1560,7 +1560,7 @@ export function CarFormDialog({
                           <FormLabel>Publicare Anunț</FormLabel>
                           <div className="relative">
                             <FormControl>
-                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                             </FormControl>
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                           </div>
@@ -1578,7 +1578,7 @@ export function CarFormDialog({
                           <FormLabel>Asigurare RCA</FormLabel>
                           <div className="relative">
                             <FormControl>
-                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                             </FormControl>
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                           </div>
@@ -1594,7 +1594,7 @@ export function CarFormDialog({
                           <FormLabel>Garanție Autoturism</FormLabel>
                           <div className="relative">
                             <FormControl>
-                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                              <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                             </FormControl>
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                           </div>
@@ -1632,7 +1632,7 @@ export function CarFormDialog({
                                 <FormLabel>Sumă</FormLabel>
                                 <div className="relative">
                                   <FormControl>
-                                    <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                                    <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                                   </FormControl>
                                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                                 </div>
@@ -1692,7 +1692,7 @@ export function CarFormDialog({
                                 <FormLabel>Sumă</FormLabel>
                                 <div className="relative">
                                   <FormControl>
-                                    <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                                    <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                                   </FormControl>
                                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                                 </div>
@@ -1745,7 +1745,7 @@ export function CarFormDialog({
                                 <FormLabel>Sumă</FormLabel>
                                 <div className="relative">
                                   <FormControl>
-                                    <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                                    <Input {...field} type="number" min={0} step={0.01} className="pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                                   </FormControl>
                                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                                 </div>
@@ -1822,7 +1822,7 @@ export function CarFormDialog({
                           <FormLabel className="text-primary font-semibold">Preț Vânzare</FormLabel>
                           <div className="relative">
                             <FormControl>
-                              <Input {...field} type="number" min={0} step={0.01} className="border-primary/30 ring-1 ring-primary/20 font-semibold pr-14" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+                              <Input {...field} type="number" min={0} step={0.01} className="border-primary/30 ring-1 ring-primary/20 font-semibold pr-14" value={field.value || ''} onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
                             </FormControl>
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">{costCurrency === 'EUR' ? '€' : 'RON'}</span>
                           </div>

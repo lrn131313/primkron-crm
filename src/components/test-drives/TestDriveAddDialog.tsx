@@ -431,8 +431,8 @@ export function TestDriveAddDialog({ open, onOpenChange, customerId }: TestDrive
                         type="number"
                         placeholder="ex: 45230"
                         {...field}
-                        value={field.value ?? ''}
-                        onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
+                        value={field.value || ''}
+                        onChange={(e) => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
                       />
                     </FormControl>
                     <FormMessage />
