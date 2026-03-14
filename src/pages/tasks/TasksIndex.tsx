@@ -218,10 +218,7 @@ const TasksIndex = () => {
                 <LayoutGrid className="h-4 w-4" />
               </Button>
             </div>
-            <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setTemplatesOpen(true)} title="Sabloane">
-              <BookTemplate className="h-4 w-4" />
-            </Button>
-            <Button className="w-full sm:w-auto" onClick={() => handleOpenForm()}>
+<Button className="w-full sm:w-auto" onClick={() => handleOpenForm()}>
               <Plus className="mr-2 h-4 w-4" />
               Adauga Task
             </Button>
