@@ -17,6 +17,18 @@ const actionLabels: Record<string, string> = {
   document_uploaded: 'Document încărcat',
   document_deleted: 'Document șters',
   notes_updated: 'Observații actualizate',
+  rescheduled: 'Reprogramat',
+  test_drive_status_changed: 'Status schimbat',
+  test_drive_interested_toggled: 'Interes client',
+  test_drive_km_end_updated: 'KM final actualizat',
+  test_drive_checklist_updated: 'Checklist actualizat',
+  test_drive_customer_feedback_updated: 'Feedback actualizat',
+  test_drive_note_added: 'Notă adăugată',
+  test_drive_note_edited: 'Notă editată',
+  test_drive_note_deleted: 'Notă ștearsă',
+  test_drive_feedback_added: 'Feedback adăugat',
+  test_drive_feedback_edited: 'Feedback editat',
+  test_drive_feedback_deleted: 'Feedback șters',
 };
 
 const actionColors: Record<string, string> = {
@@ -28,6 +40,18 @@ const actionColors: Record<string, string> = {
   document_uploaded: 'bg-violet-500',
   document_deleted: 'bg-red-500',
   notes_updated: 'bg-gray-500',
+  rescheduled: 'bg-amber-500',
+  test_drive_status_changed: 'bg-amber-500',
+  test_drive_interested_toggled: 'bg-emerald-500',
+  test_drive_km_end_updated: 'bg-blue-500',
+  test_drive_checklist_updated: 'bg-emerald-500',
+  test_drive_customer_feedback_updated: 'bg-cyan-500',
+  test_drive_note_added: 'bg-gray-500',
+  test_drive_note_edited: 'bg-gray-500',
+  test_drive_note_deleted: 'bg-red-500',
+  test_drive_feedback_added: 'bg-cyan-500',
+  test_drive_feedback_edited: 'bg-cyan-500',
+  test_drive_feedback_deleted: 'bg-red-500',
 };
 
 export function TestDriveActivityLog({ testDriveId }: Props) {
