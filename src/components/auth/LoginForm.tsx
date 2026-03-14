@@ -20,7 +20,7 @@ interface LoginFormProps {
 }
 
 export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
-  || window.location.hostname === '127.0.0.1' ? '1x00000000000000000000AA' : '0x4AAAAAACqwwht14n4U_53l';
+  const turnstileSiteKey = '0x4AAAAAACqwwht14n4U_53l';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);

@@ -20,7 +20,7 @@ interface ForgotPasswordFormProps {
 }
 
 export const ForgotPasswordForm = ({ onBack }: ForgotPasswordFormProps) => {
-  || window.location.hostname === '127.0.0.1' ? '1x00000000000000000000AA' : '0x4AAAAAACqwwht14n4U_53l';
+  const turnstileSiteKey = '0x4AAAAAACqwwht14n4U_53l';
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);

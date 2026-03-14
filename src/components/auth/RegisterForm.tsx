@@ -26,7 +26,7 @@ interface RegisterFormProps {
 }
 
 export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
-  || window.location.hostname === '127.0.0.1' ? '1x00000000000000000000AA' : '0x4AAAAAACqwwht14n4U_53l';
+  const turnstileSiteKey = '0x4AAAAAACqwwht14n4U_53l';
   const { signUp } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
