@@ -121,10 +121,9 @@ export default function ResetPasswordPage() {
 
       setSuccess(true);
 
-      // Sign out and redirect to login after 3 seconds
-      timeoutRef.current = setTimeout(async () => {
-        await supabase.auth.signOut();
-        navigate('/', { replace: true });
+      // Redirect to dashboard after 3 seconds (user stays logged in with new password)
+      timeoutRef.current = setTimeout(() => {
+        navigate('/dashboard', { replace: true });
       }, 3000);
     } catch (err) {
       setError('A apărut o eroare neașteptată.');
