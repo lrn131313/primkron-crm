@@ -174,30 +174,24 @@ export default function TestDriveDetailPage() {
   };
 
   const handleReschedule = async () => {
-    if (!td || !rescheduleDate || createTestDriveMutation.isPending) return;
+    if (!td || !rescheduleDate || updateTd.isPending) return;
     try {
-      await createTestDriveMutation.mutateAsync({
-        customer_id: td.customer_id,
-        car_id: td.car_id || undefined,
-        assigned_agent_id: td.assigned_agent_id || undefined,
+      const updates: Record<string, unknown> = {
         test_drive_date: rescheduleDate,
-        test_drive_route: rescheduleRoute || td.test_drive_route || undefined,
-        test_drive_duration: rescheduleDuration ? parseInt(rescheduleDuration, 10) : td.test_drive_duration || undefined,
-      });
-      // Close dialog immediately to prevent duplicate clicks
+        status: 'scheduled',
+      };
+      if (rescheduleRoute) updates.test_drive_route = rescheduleRoute;
+      if (rescheduleDuration) updates.test_drive_duration = parseInt(rescheduleDuration, 10);
+
+      await updateTd.mutateAsync({ id: td.id, ...updates });
       setRescheduleOpen(false);
       setRescheduleDate('');
       setRescheduleRoute('');
       setRescheduleDuration('');
-      // Cancel old test drive (non-blocking — contract already created)
-      try {
-        await updateStatus.mutateAsync({ id: td.id, status: 'cancelled' });
-      } catch {
-        toast.error('Test drive reprogramat, dar anularea celui vechi a eșuat.');
-      }
+      toast.success('Test drive reprogramat cu succes');
       logActivity.mutate({
         testDriveId: td.id, actionType: 'rescheduled',
-        description: `Anulat și reprogramat pentru ${safeFormat(rescheduleDate, 'dd MMM yyyy, HH:mm')}`,
+        description: `Reprogramat pentru ${safeFormat(rescheduleDate, 'dd MMM yyyy, HH:mm')}`,
         customerId: td.customer_id, carId: td.car_id,
       });
     } catch { /* Error handled by mutation */ }
