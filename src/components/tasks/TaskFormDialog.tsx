@@ -309,7 +309,7 @@ export function TaskFormDialog({
             />
 
             {/* Data și Ora + Agent */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
               {/* Due Date & Time */}
               <FormField
                 control={form.control}

@@ -2440,19 +2440,7 @@ export function CarFormDialog({
                 <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-2 pt-2">
                   INSPECȚIE INTERNĂ
                 </h4>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="inspection_passed"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border px-3 py-2 bg-background h-10">
-                        <FormControl>
-                          <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                        </FormControl>
-                        <FormLabel className="font-medium leading-none cursor-pointer select-none">Inspecție trecută</FormLabel>
-                      </FormItem>
-                    )}
-                  />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                   <FormField
                     control={form.control}
                     name="inspection_date"
@@ -2467,6 +2455,20 @@ export function CarFormDialog({
                           />
                         </FormControl>
                         <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="inspection_passed"
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="flex flex-row items-center space-x-3 rounded-md border px-3 h-10 bg-background">
+                          <FormControl>
+                            <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                          </FormControl>
+                          <span className="font-medium text-sm leading-none cursor-pointer select-none" onClick={() => field.onChange(!field.value)}>Inspecție trecută</span>
+                        </div>
                       </FormItem>
                     )}
                   />
