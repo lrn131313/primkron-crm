@@ -365,6 +365,9 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       if (order.customer_id) {
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', order.customer_id] });
       }
+      if (order.car_id) {
+        queryClient.invalidateQueries({ queryKey: ['car-activity-log', order.car_id] });
+      }
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut crea comanda.');
@@ -452,6 +455,9 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
         if (order.customer_id) {
           queryClient.invalidateQueries({ queryKey: ['customer-activity-log', order.customer_id] });
         }
+        if (order.car_id) {
+          queryClient.invalidateQueries({ queryKey: ['car-activity-log', order.car_id] });
+        }
       }
     },
     onError: (error) => {
@@ -498,6 +504,9 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
         });
         if (order?.customer_id) {
           queryClient.invalidateQueries({ queryKey: ['customer-activity-log', order.customer_id] });
+        }
+        if (order?.car_id) {
+          queryClient.invalidateQueries({ queryKey: ['car-activity-log', order.car_id] });
         }
       }
     },
@@ -546,6 +555,9 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       }
       if (result?.customerId) {
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', result.customerId] });
+      }
+      if (result?.carId) {
+        queryClient.invalidateQueries({ queryKey: ['car-activity-log', result.carId] });
       }
     },
     onError: (error) => {

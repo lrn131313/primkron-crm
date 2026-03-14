@@ -223,8 +223,6 @@ export const useCars = (filters: CarsFilters = {}) => {
     onSuccess: async (result) => {
       queryClient.invalidateQueries({ queryKey: ['cars', dealershipId] });
       if (!result?.car || !dealershipId || !profile?.id) return;
-      // Always invalidate car activity log so detail page updates live
-      queryClient.invalidateQueries({ queryKey: ['car-activity-log', result.car.id] });
       const { car, prevStatus } = result;
       const customerId = car.sold_to || result.prevSoldTo;
 
@@ -290,6 +288,8 @@ export const useCars = (filters: CarsFilters = {}) => {
           queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
         }
       }
+      // Invalidate car activity log AFTER all logActivity calls complete
+      queryClient.invalidateQueries({ queryKey: ['car-activity-log', car.id] });
     },
     onError: (error: Error) => {
       toast.error('Eroare: ' + error.message);

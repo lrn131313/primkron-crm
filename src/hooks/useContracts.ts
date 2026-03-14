@@ -384,6 +384,9 @@ export const useCreateContract = () => {
       if (data.customer_id) {
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.customer_id] });
       }
+      if (data.car_id) {
+        queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
+      }
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Eroare la crearea documentului');
@@ -494,6 +497,9 @@ export const useUpdateContract = () => {
       if (data.customer_id) {
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.customer_id] });
       }
+      if (data.car_id) {
+        queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
+      }
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Eroare la actualizare');
@@ -546,6 +552,9 @@ export const useDeleteContract = () => {
       }
       if (result?.customerId) {
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', result.customerId] });
+      }
+      if (result?.carId) {
+        queryClient.invalidateQueries({ queryKey: ['car-activity-log', result.carId] });
       }
     },
     onError: (error: Error) => {

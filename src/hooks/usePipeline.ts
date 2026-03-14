@@ -223,6 +223,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
       queryClient.invalidateQueries({ queryKey: ['customer-activity-log'] });
+      queryClient.invalidateQueries({ queryKey: ['deal-activity-log', data.id] });
       toast.success('Deal-ul a fost creat cu succes.');
     },
     onError: (error: Error) => {
@@ -263,6 +264,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
       queryClient.invalidateQueries({ queryKey: ['customer-activity-log'] });
+      queryClient.invalidateQueries({ queryKey: ['deal-activity-log', data.id] });
       toast.success('Modificările au fost salvate.');
     },
     onError: (error: Error) => {
@@ -328,6 +330,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
       queryClient.invalidateQueries({ queryKey: ['customer-activity-log'] });
+      queryClient.invalidateQueries({ queryKey: ['deal-activity-log', data.id] });
     },
     onError: (error: Error) => {
       toast.error(error.message);
@@ -372,6 +375,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
       queryClient.invalidateQueries({ queryKey: ['customer-activity-log'] });
+      queryClient.invalidateQueries({ queryKey: ['deal-activity-log', result.id] });
       toast.success('Deal-ul a fost eliminat.');
     },
     onError: (error: Error) => {
