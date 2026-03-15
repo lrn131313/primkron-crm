@@ -1,9 +1,15 @@
-import { Copy, Eye, HandCoins } from 'lucide-react';
+import { Copy, Eye, HandCoins, Pencil } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -13,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { SaleWithRelations } from '@/hooks/useSales';
+import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 import { cn } from '@/lib/utils';
 import { FinancialBadge, SaleStatusBadge } from './SaleStatusBadge';
 
@@ -21,6 +27,8 @@ interface SalesListProps {
   sales: SaleWithRelations[];
   isLoading: boolean;
   onView: (sale: SaleWithRelations) => void;
+  onEdit?: (sale: SaleWithRelations) => void;
+  onStatusChange?: (sale: SaleWithRelations, newStatus: string) => void;
 }
 
 const ITEMS_PER_PAGE = 20;
@@ -40,16 +48,12 @@ function getFinancial(sale: SaleWithRelations): string {
   return (sale.substatus as Record<string, string>)?.financial || 'unpaid';
 }
 
-function getInitials(name: string) {
-  return name
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+function saleStatusTriggerClass(status: string) {
+  const found = SALE_STATUSES.find((s) => s.value === status);
+  return found?.color || '';
 }
 
-export function SalesList({ sales, isLoading, onView }: SalesListProps) {
+export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: SalesListProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -139,27 +143,27 @@ export function SalesList({ sales, isLoading, onView }: SalesListProps) {
       <div className="hidden lg:block rounded-md border overflow-auto flex-1 min-h-[50vh] bg-white dark:bg-background">
         <Table className="table-fixed w-full">
           <colgroup>
-            <col style={{ width: '18%' }} />
-            <col style={{ width: '14%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '12%' }} />
-            <col style={{ width: '12%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '4%' }} />
+            <col style={{ width: '16%' }} /> {/* Client */}
+            <col style={{ width: '18%' }} /> {/* Mașină */}
+            <col style={{ width: '10%' }} /> {/* Agent */}
+            <col style={{ width: '8%' }} /> {/* Data */}
+            <col style={{ width: '8%' }} /> {/* Plată */}
+            <col style={{ width: '8%' }} /> {/* Sumă */}
+            <col style={{ width: '8%' }} /> {/* Rest */}
+            <col style={{ width: '16%' }} /> {/* Status */}
+            <col style={{ width: '8%' }} /> {/* Acțiuni */}
           </colgroup>
           <TableHeader className="sticky top-0 z-10 bg-muted/40 dark:bg-muted/40">
             <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
               <TableHead>Client</TableHead>
               <TableHead>Mașină</TableHead>
-              <TableHead>VIN</TableHead>
               <TableHead>Agent</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead>Data</TableHead>
               <TableHead>Plată</TableHead>
-              <TableHead className="text-right">Sumă</TableHead>
-              <TableHead className="text-right">Rest</TableHead>
-              <TableHead className="whitespace-nowrap">Acțiuni</TableHead>
+              <TableHead>Sumă</TableHead>
+              <TableHead>Rest</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Acțiuni</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -174,58 +178,55 @@ export function SalesList({ sales, isLoading, onView }: SalesListProps) {
                   <div className="text-xs text-muted-foreground font-normal truncate">
                     {sale.customer?.phone || ''}
                   </div>
+                  {sale.customer?.email && (
+                    <div className="text-xs text-muted-foreground font-normal truncate">
+                      {sale.customer.email}
+                    </div>
+                  )}
                 </TableCell>
                 <TableCell className="truncate">
                   <span className="text-sm">{getCarLabel(sale)}</span>
                   <div className="text-xs text-muted-foreground truncate">
                     {sale.car?.stock_number || ''}
                   </div>
-                </TableCell>
-                <TableCell className="text-muted-foreground text-sm">
-                  {sale.car?.vin ? (
+                  {sale.car?.vin && (
                     <button
                       type="button"
-                      className="truncate hover:text-foreground transition-colors flex items-center gap-1 text-left group"
+                      className="text-xs text-muted-foreground truncate hover:text-foreground transition-colors flex items-center gap-1 text-left group"
                       onClick={(e) => {
                         e.stopPropagation();
                         navigator.clipboard.writeText(sale.car?.vin || '');
                         toast.success('VIN copiat');
                       }}
                     >
-                      <span className="truncate">{sale.car.vin.slice(-6)}</span>
+                      <span className="truncate">{sale.car.vin}</span>
                       <Copy className="h-3 w-3 shrink-0 opacity-50 group-hover:opacity-100 transition-opacity" />
                     </button>
-                  ) : (
-                    '—'
                   )}
                 </TableCell>
                 <TableCell>
                   {sale.agent ? (
-                    <div className="flex items-center gap-2">
-                      <Avatar className="h-6 w-6">
-                        <AvatarImage src={sale.agent.avatar_url || undefined} />
-                        <AvatarFallback className="text-[10px]">
-                          {getInitials(sale.agent.full_name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="text-sm truncate">{sale.agent.full_name}</span>
-                    </div>
+                    <span className="text-sm truncate">{sale.agent.full_name}</span>
                   ) : (
                     <span className="text-xs text-muted-foreground">—</span>
                   )}
                 </TableCell>
-                <TableCell>
-                  <SaleStatusBadge status={sale.status} />
+                <TableCell className="text-xs text-muted-foreground">
+                  {new Date(sale.created_at).toLocaleDateString('ro-RO', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
                 </TableCell>
                 <TableCell>
                   <FinancialBadge financial={getFinancial(sale)} />
                 </TableCell>
-                <TableCell className="text-right text-sm font-medium">
+                <TableCell className="text-sm font-medium">
                   {sale.sale_price.toLocaleString('ro-RO')}
                 </TableCell>
                 <TableCell
                   className={cn(
-                    'text-right text-sm',
+                    'text-sm',
                     (sale.remaining_amount || 0) > 0
                       ? 'text-red-600 font-medium'
                       : 'text-muted-foreground'
@@ -236,19 +237,66 @@ export function SalesList({ sales, isLoading, onView }: SalesListProps) {
                     : '0'}
                 </TableCell>
                 <TableCell>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onView(sale);
-                    }}
-                    title="Detalii"
-                    aria-label="Detalii vânzare"
-                  >
-                    <Eye className="h-4 w-4 text-muted-foreground" />
-                  </Button>
+                  {onStatusChange ? (
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <Select
+                        value={sale.status}
+                        onValueChange={(val) => onStatusChange(sale, val)}
+                      >
+                        <SelectTrigger
+                          className={cn(
+                            'h-7 w-[140px] text-xs font-medium',
+                            saleStatusTriggerClass(sale.status)
+                          )}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {SALE_STATUSES.map((s) => (
+                            <SelectItem key={s.value} value={s.value}>
+                              {s.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : (
+                    <span className="text-sm">
+                      {SALE_STATUSES.find((s) => s.value === sale.status)?.label || sale.status}
+                    </span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onView(sale);
+                      }}
+                      title="Detalii"
+                      aria-label="Detalii vânzare"
+                    >
+                      <Eye className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                    {onEdit && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEdit(sale);
+                        }}
+                        title="Editează"
+                        aria-label="Editează vânzare"
+                      >
+                        <Pencil className="h-4 w-4 text-muted-foreground" />
+                      </Button>
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

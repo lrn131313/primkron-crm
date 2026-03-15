@@ -23,9 +23,14 @@ import { PAYMENT_METHODS, type useSalePayments } from '@/hooks/useSalePayments';
 interface AddPaymentDialogProps {
   addPayment: ReturnType<typeof useSalePayments>['addPayment'];
   remainingAmount: number;
+  triggerVariant?: 'default' | 'sidebar';
 }
 
-export function AddPaymentDialog({ addPayment, remainingAmount }: AddPaymentDialogProps) {
+export function AddPaymentDialog({
+  addPayment,
+  remainingAmount,
+  triggerVariant = 'default',
+}: AddPaymentDialogProps) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('bank_transfer');
@@ -69,10 +74,17 @@ export function AddPaymentDialog({ addPayment, remainingAmount }: AddPaymentDial
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" className="gap-1.5">
-          <Plus className="h-4 w-4" />
-          Adaugă plată
-        </Button>
+        {triggerVariant === 'sidebar' ? (
+          <Button variant="outline" size="sm" className="w-full justify-start gap-2">
+            <Plus className="h-4 w-4" />
+            Adaugă plată
+          </Button>
+        ) : (
+          <Button size="sm" className="gap-1.5">
+            <Plus className="h-4 w-4" />
+            Adaugă plată
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
@@ -101,6 +113,7 @@ export function AddPaymentDialog({ addPayment, remainingAmount }: AddPaymentDial
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="payment">Plată</SelectItem>
+                  <SelectItem value="advance">Avans</SelectItem>
                   <SelectItem value="refund">Refund</SelectItem>
                 </SelectContent>
               </Select>

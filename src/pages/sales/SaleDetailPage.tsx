@@ -1,22 +1,43 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
+import { ro } from 'date-fns/locale';
 import {
   ArrowLeft,
   Banknote,
+  Building2,
   Car,
   CheckCircle2,
   Circle,
-  Clock,
+  ClipboardList,
+  Copy,
+  CreditCard,
+  ExternalLink,
   FileText,
+  Gauge,
+  Hash,
+  History,
   Loader2,
+  Mail,
+  MapPin,
   Package,
+  Phone,
+  Save,
+  ShieldCheck,
   Trash2,
   Truck,
-  User,
+  User as UserIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
+import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
+import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
 import { AddPaymentDialog } from '@/components/sales/AddPaymentDialog';
+import {
+  PaymentActionButtons,
+  PaymentViewEditDialog,
+} from '@/components/sales/PaymentViewEditDialog';
 import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
 import {
   AlertDialog,
@@ -28,8 +49,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ErrorCard } from '@/components/ui/error-card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -37,11 +62,39 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@/hooks/useAuth';
 import { PAYMENT_METHODS, useSalePayments } from '@/hooks/useSalePayments';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 import { supabase } from '@/integrations/supabase/client';
+import { logActivity } from '@/lib/activityLogger';
+import { cn } from '@/lib/utils';
+
+const translateDbError = (msg: string): string => {
+  const map: Record<string, string> = {
+    'PDI not completed': 'PDI (inspecția pre-livrare) nu este finalizată',
+    'Detailing not completed': 'Detailing-ul nu este finalizat',
+    'RCA not issued': 'RCA nu a fost emisă',
+    'Invoice not issued': 'Factura nu a fost emisă',
+    'Plates not done': 'Numerele nu au fost înmatriculate',
+    'Handover not signed': 'Procesul verbal nu a fost semnat',
+    'Payment not complete': 'Plata nu este completă',
+  };
+  for (const [en, ro] of Object.entries(map)) {
+    if (msg.includes(en)) return ro;
+  }
+  return msg;
+};
+
+const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return null;
+  return format(d, fmt, { locale: ro });
+};
 
 const CHECKLIST_ITEMS = [
   { key: 'pdi_done', label: 'PDI (Pre-Delivery Inspection)' },
@@ -57,8 +110,22 @@ type ChecklistKey = (typeof CHECKLIST_ITEMS)[number]['key'];
 export default function SaleDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
   const [deliverConfirm, setDeliverConfirm] = useState(false);
+  const [paymentDialog, setPaymentDialog] = useState<{
+    payment: any;
+    mode: 'view' | 'edit';
+  } | null>(null);
+
+  const validTabs = ['sumar', 'plati', 'checklist', 'livrare', 'timeline'];
+  const hashTab = location.hash.replace('#', '');
+  const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
+  const resolvedHash = hashTab === 'timeline' && isDesktop ? 'sumar' : hashTab;
+  const [activeTab, setActiveTab] = useState(
+    validTabs.includes(resolvedHash) ? resolvedHash : 'sumar'
+  );
 
   const {
     data: sale,
@@ -72,8 +139,8 @@ export default function SaleDetailPage() {
         .from('sales')
         .select(
           `*,
-          customer:customers!customer_id(id, first_name, last_name, company_name, customer_type, phone, email),
-          car:cars!car_id(id, make, model, year, stock_number, vin),
+          customer:customers!customer_id(id, first_name, last_name, company_name, customer_type, phone, email, cnp_cui, representative_name, city, county, lead_status),
+          car:cars!car_id(id, make, model, year, stock_number, vin, status, vehicle_condition, horsepower, fuel_type, transmission, mileage, list_price, primary_image_url),
           agent:profiles!fk_sale_agent(id, full_name, avatar_url)`
         )
         .eq('id', id)
@@ -87,6 +154,36 @@ export default function SaleDetailPage() {
   });
 
   const { payments, addPayment, deletePayment } = useSalePayments(id);
+
+  // Update payment
+  const updatePayment = useMutation({
+    mutationFn: async ({ paymentId, data }: { paymentId: string; data: any }) => {
+      const { error } = await supabase.from('sale_payments').update(data).eq('id', paymentId);
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: async (data) => {
+      if (profile?.dealership_id && profile?.id && profile?.full_name) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: profile.id,
+          userName: profile.full_name,
+          actionType: 'update',
+          entityType: 'sale_payments',
+          entityId: id,
+          description: `Plată editată: ${Number(data.amount).toLocaleString('ro-RO')} RON`,
+          metadata: { sale_id: id },
+        });
+      }
+      toast.success('Plată actualizată.');
+      queryClient.invalidateQueries({ queryKey: ['sale-payments', id] });
+      queryClient.invalidateQueries({ queryKey: ['sale', id] });
+      queryClient.invalidateQueries({ queryKey: ['sales'] });
+      queryClient.invalidateQueries({ queryKey: ['sale-activity-log', id] });
+      setPaymentDialog(null);
+    },
+    onError: (err) => toast.error(err.message || 'Nu s-a putut actualiza plata.'),
+  });
 
   // Toggle checklist item
   const toggleChecklist = useMutation({
@@ -105,41 +202,107 @@ export default function SaleDetailPage() {
     onError: (err) => toast.error(err.message),
   });
 
+  // Toggle financially secured
+  const toggleFinanciallySecured = useMutation({
+    mutationFn: async (value: boolean) => {
+      if (!id) throw new Error('Missing ID');
+      const { error } = await supabase
+        .from('sales')
+        .update({ is_financially_secured: value })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      refetch();
+      queryClient.invalidateQueries({ queryKey: ['sales'] });
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  // Save financing details
+  const saveFinancingDetails = useMutation({
+    mutationFn: async (details: Record<string, unknown>) => {
+      if (!id) throw new Error('Missing ID');
+      const { error } = await supabase
+        .from('sales')
+        .update({ financing_details: details })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Detalii finanțare salvate.');
+      refetch();
+      queryClient.invalidateQueries({ queryKey: ['sales'] });
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
   // Change status
   const changeStatus = useMutation({
     mutationFn: async (newStatus: string) => {
       if (!id) throw new Error('Missing ID');
       const { error } = await supabase.from('sales').update({ status: newStatus }).eq('id', id);
       if (error) throw error;
+      return newStatus;
     },
-    onSuccess: () => {
+    onSuccess: async (newStatus) => {
+      const oldLabel = SALE_STATUSES.find((s) => s.value === sale?.status)?.label || sale?.status;
+      const newLabel = SALE_STATUSES.find((s) => s.value === newStatus)?.label || newStatus;
+      if (profile?.dealership_id && profile?.id && profile?.full_name) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: profile.id,
+          userName: profile.full_name,
+          actionType: 'status_change',
+          entityType: 'sale',
+          entityId: id,
+          customerId: sale?.customer?.id,
+          carId: sale?.car?.id,
+          description: `Status vânzare schimbat: ${oldLabel} → ${newLabel}`,
+          metadata: { sale_id: id, old_status: sale?.status, new_status: newStatus },
+        });
+      }
       toast.success('Status actualizat.');
       refetch();
       queryClient.invalidateQueries({ queryKey: ['sales'] });
+      queryClient.invalidateQueries({ queryKey: ['sale-activity-log', id] });
     },
     onError: (err) => {
-      toast.error(err.message || 'Nu s-a putut actualiza statusul.');
+      toast.error(translateDbError(err.message) || 'Nu s-a putut actualiza statusul.');
     },
+  });
+
+  // Activity log for this sale
+  const { data: activityLog = [] } = useQuery({
+    queryKey: ['sale-activity-log', id],
+    queryFn: async () => {
+      if (!id) return [];
+      const { data, error } = await supabase
+        .from('activity_log')
+        .select(
+          'id, action_type, entity_type, entity_id, description, user_name, created_at, metadata'
+        )
+        .or(`entity_id.eq.${id},metadata->>sale_id.eq.${id}`)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!id,
   });
 
   if (isLoading) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-6">
         <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-32 w-full" />
         <Skeleton className="h-64 w-full" />
       </div>
     );
   }
 
   if (!sale) {
-    return (
-      <div className="p-8 text-center">
-        <p className="text-destructive">Vânzarea nu a fost găsită.</p>
-        <Button variant="outline" className="mt-4" onClick={() => navigate('/sales')}>
-          Înapoi la vânzări
-        </Button>
-      </div>
-    );
+    return <ErrorCard message="Vânzarea nu a fost găsită." onRetry={() => navigate('/sales')} />;
   }
 
   const financial = (sale.substatus as Record<string, string>)?.financial || 'unpaid';
@@ -149,282 +312,867 @@ export default function SaleDetailPage() {
       : `${sale.customer.first_name || ''} ${sale.customer.last_name || ''}`.trim()
     : '—';
   const carLabel = sale.car ? `${sale.car.make} ${sale.car.model} ${sale.car.year || ''}` : '—';
+  const carSpecs = sale.car
+    ? [
+        sale.car.horsepower ? `${sale.car.horsepower} CP` : null,
+        sale.car.transmission,
+        sale.car.fuel_type,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
   const checkedCount = CHECKLIST_ITEMS.filter(
     (item) => sale[item.key as keyof typeof sale] === true
   ).length;
   const progress = Math.round((checkedCount / CHECKLIST_ITEMS.length) * 100);
   const isTerminal = sale.status === 'delivered' || sale.status === 'cancelled';
   const canDeliver =
-    checkedCount === CHECKLIST_ITEMS.length && (sale.remaining_amount || 0) <= 0 && !isTerminal;
+    checkedCount === CHECKLIST_ITEMS.length &&
+    ((sale.remaining_amount || 0) <= 0 || sale.is_financially_secured) &&
+    !isTerminal;
 
   return (
-    <div className="space-y-6">
-      {/* Back */}
-      <Button variant="ghost" size="sm" className="gap-2" onClick={() => navigate('/sales')}>
-        <ArrowLeft className="h-4 w-4" />
-        Înapoi
-      </Button>
+    <div className="flex gap-6 lg:h-[calc(100vh-100px)]">
+      {/* Left: Main Content */}
+      <div className="flex-1 min-w-0 flex flex-col gap-6 overflow-auto lg:overflow-hidden">
+        {/* Back button */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate('/sales')}
+          className="gap-2 shrink-0 self-start"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Înapoi la vânzări
+        </Button>
 
-      {/* Header */}
-      <Card>
-        <CardContent className="p-4 sm:p-6 pt-4 sm:pt-6">
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-            <div>
-              <h1 className="text-lg font-bold">{customerName}</h1>
-              <p className="text-sm text-muted-foreground">{carLabel}</p>
-              {sale.car?.stock_number && (
-                <p className="text-xs text-muted-foreground">Nr. stoc: {sale.car.stock_number}</p>
-              )}
-            </div>
-            <div className="flex gap-2 flex-wrap items-center">
-              <SaleStatusBadge status={sale.status} />
-              <FinancialBadge financial={financial} />
-              {!isTerminal && (
-                <Select
-                  value={sale.status}
-                  onValueChange={(v) => {
-                    if (v === 'delivered') {
-                      setDeliverConfirm(true);
-                    } else {
-                      changeStatus.mutate(v);
-                    }
-                  }}
-                >
-                  <SelectTrigger className="h-8 w-[140px] text-xs">
-                    <SelectValue placeholder="Schimbă status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SALE_STATUSES.filter((s) => s.value !== 'delivered').map((s) => (
-                      <SelectItem key={s.value} value={s.value}>
-                        {s.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-          </div>
+        {/* Header */}
+        <Card className="shrink-0">
+          <CardContent className="p-4 sm:p-6 pt-4 sm:pt-6">
+            <div className="space-y-2">
+              {/* Top row: name+badges left, actions right */}
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <SaleStatusBadge status={sale.status} />
+                  <h1 className="text-lg font-bold">{customerName}</h1>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <FinancialBadge financial={financial} />
+                  <Select
+                    value={sale.status}
+                    onValueChange={(v) => {
+                      if (v === 'delivered') {
+                        setDeliverConfirm(true);
+                      } else {
+                        changeStatus.mutate(v);
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="w-[140px] h-8 text-sm" aria-label="Status vânzare">
+                      <SelectValue placeholder="Schimbă status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SALE_STATUSES.map((s) => (
+                        <SelectItem key={s.value} value={s.value}>
+                          {s.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
 
-          {/* KPI grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-6">
-            <KpiBox label="Preț (RON)" value={sale.sale_price.toLocaleString('ro-RO')} />
-            <KpiBox label="Discount" value={sale.discount_amount.toLocaleString('ro-RO')} />
-            <KpiBox label="Achitat" value={sale.total_paid.toLocaleString('ro-RO')} />
-            <KpiBox
-              label="Rest de plată"
-              value={(sale.remaining_amount || 0).toLocaleString('ro-RO')}
-              className={(sale.remaining_amount || 0) > 0 ? 'text-red-600' : 'text-green-600'}
-            />
-            <KpiBox label="Pregătire" value={`${progress}%`} />
-          </div>
-        </CardContent>
-      </Card>
+              {/* Car + contact info */}
+              <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+                <span className="flex items-center gap-1.5">
+                  <Car className="h-3.5 w-3.5 shrink-0" />
+                  {carLabel}
+                  {sale.car?.stock_number && ` · Nr. stoc: ${sale.car.stock_number}`}
+                </span>
+                {sale.car?.vin && (
+                  <span className="flex items-center gap-1.5">
+                    <FileText className="h-3.5 w-3.5 shrink-0" />
+                    VIN: {sale.car.vin}
+                  </span>
+                )}
+                {sale.customer?.phone && (
+                  <span className="flex items-center gap-1.5">
+                    <UserIcon className="h-3.5 w-3.5 shrink-0" />
+                    <a href={`tel:${sale.customer.phone}`} className="hover:underline">
+                      {sale.customer.phone}
+                    </a>
+                  </span>
+                )}
+                {(sale.customer as any)?.email && (
+                  <span className="flex items-center gap-1.5">
+                    <UserIcon className="h-3.5 w-3.5 shrink-0" />
+                    <a href={`mailto:${(sale.customer as any).email}`} className="hover:underline">
+                      {(sale.customer as any).email}
+                    </a>
+                  </span>
+                )}
+              </div>
 
-      {/* Content grid */}
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Checklist - interactive */}
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Package className="h-4 w-4" />
-                Checklist ({checkedCount}/{CHECKLIST_ITEMS.length})
-              </CardTitle>
-              {canDeliver && (
-                <Button
-                  size="sm"
-                  className="gap-1.5 bg-green-600 hover:bg-green-700"
-                  onClick={() => setDeliverConfirm(true)}
-                >
-                  <Truck className="h-4 w-4" />
-                  Marchează livrat
-                </Button>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-1">
-            <div className="h-2 rounded-full bg-muted overflow-hidden mb-4">
-              <div
-                className="h-full bg-green-500 rounded-full transition-all"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-            {CHECKLIST_ITEMS.map((item) => {
-              const done = sale[item.key as keyof typeof sale] === true;
-              return (
-                <label
-                  key={item.key}
-                  className="flex items-center justify-between py-1.5 px-1 rounded-md hover:bg-muted/50 cursor-pointer"
-                >
-                  <div className="flex items-center gap-2 text-sm">
-                    {done ? (
-                      <CheckCircle2 className="h-4 w-4 text-green-600 shrink-0" />
-                    ) : (
-                      <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
-                    )}
-                    <span className={done ? '' : 'text-muted-foreground'}>{item.label}</span>
+              {/* Dates */}
+              <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
+                <span>Creat: {safeFormatDate(sale.created_at, 'dd MMM yyyy')}</span>
+                {sale.updated_at && sale.updated_at !== sale.created_at && (
+                  <span>Actualizat: {safeFormatDate(sale.updated_at, 'dd MMM yyyy')}</span>
+                )}
+              </div>
+
+              {/* Notes */}
+              {sale.notes && (
+                <div className="flex items-start gap-2 p-3 rounded-md border bg-muted/30 mt-2">
+                  <FileText className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-muted-foreground mb-0.5">Note</p>
+                    <p className="text-sm whitespace-pre-line break-words">{sale.notes}</p>
                   </div>
-                  <Switch
-                    checked={done}
-                    disabled={isTerminal || toggleChecklist.isPending}
-                    onCheckedChange={(checked) =>
-                      toggleChecklist.mutate({ key: item.key, value: checked })
-                    }
-                  />
-                </label>
-              );
-            })}
+                </div>
+              )}
+            </div>
+
+            {/* Mini KPIs */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-6">
+              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
+                <p className="text-lg font-bold">{sale.sale_price.toLocaleString('ro-RO')} RON</p>
+                <p className="text-xs text-muted-foreground">Preț vânzare</p>
+              </div>
+              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
+                <p className="text-lg font-bold">
+                  {sale.discount_amount.toLocaleString('ro-RO')} RON
+                </p>
+                <p className="text-xs text-muted-foreground">Discount</p>
+              </div>
+              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
+                <p className="text-lg font-bold">{sale.total_paid.toLocaleString('ro-RO')} RON</p>
+                <p className="text-xs text-muted-foreground">Achitat</p>
+              </div>
+              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
+                <p
+                  className={cn(
+                    'text-lg font-bold',
+                    (sale.remaining_amount || 0) > 0 ? 'text-red-600' : 'text-green-600'
+                  )}
+                >
+                  {(sale.remaining_amount || 0).toLocaleString('ro-RO')} RON
+                </p>
+                <p className="text-xs text-muted-foreground">Rest de plată</p>
+              </div>
+              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
+                <p className="text-lg font-bold">{progress}%</p>
+                <p className="text-xs text-muted-foreground">Pregătire</p>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
-        {/* Payments */}
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Banknote className="h-4 w-4" />
-                Plăți ({payments.length})
-              </CardTitle>
-              {!isTerminal && (
-                <AddPaymentDialog
-                  addPayment={addPayment}
-                  remainingAmount={sale.remaining_amount || 0}
-                />
-              )}
-            </div>
-          </CardHeader>
-          <CardContent>
-            {payments.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">
-                Nicio plată înregistrată.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {payments.map((p) => (
-                  <div
-                    key={p.id}
-                    className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`font-medium ${p.type === 'refund' ? 'text-red-600' : ''}`}
-                        >
-                          {p.type === 'refund' ? '-' : '+'}
-                          {p.amount.toLocaleString('ro-RO')} RON
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {PAYMENT_METHODS.find((m) => m.value === p.payment_method)?.label ||
-                            p.payment_method}
-                        </span>
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {new Date(p.payment_date).toLocaleDateString('ro-RO')}
-                        {p.receipt_number && ` · ${p.receipt_number}`}
-                      </div>
-                    </div>
-                    {!isTerminal && (
+        {/* Tabs */}
+        <Tabs
+          value={activeTab}
+          onValueChange={(val) => {
+            setActiveTab(val);
+            navigate(`#${val}`, { replace: true });
+          }}
+          className="w-full flex-1 min-h-0 min-w-0 flex flex-col"
+        >
+          {/* Mobile: dropdown */}
+          <div className="sm:hidden shrink-0">
+            <Select
+              value={activeTab}
+              onValueChange={(val) => {
+                setActiveTab(val);
+                navigate(`#${val}`, { replace: true });
+              }}
+            >
+              <SelectTrigger className="w-full h-9">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="sumar">
+                  <span className="flex items-center gap-2">
+                    <FileText className="h-4 w-4" />
+                    Sumar
+                  </span>
+                </SelectItem>
+                <SelectItem value="plati">
+                  <span className="flex items-center gap-2">
+                    <Banknote className="h-4 w-4" />
+                    Plăți
+                  </span>
+                </SelectItem>
+                <SelectItem value="checklist">
+                  <span className="flex items-center gap-2">
+                    <ClipboardList className="h-4 w-4" />
+                    Checklist
+                  </span>
+                </SelectItem>
+                <SelectItem value="livrare">
+                  <span className="flex items-center gap-2">
+                    <Truck className="h-4 w-4" />
+                    Livrare
+                  </span>
+                </SelectItem>
+                <SelectItem value="timeline" className="lg:hidden">
+                  <span className="flex items-center gap-2">
+                    <History className="h-4 w-4" />
+                    Activitate
+                  </span>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Desktop: tabs */}
+          <TabsList className="w-full justify-start overflow-x-auto shrink-0 gap-1 hidden sm:flex">
+            <TabsTrigger value="sumar" className="gap-1.5 px-3">
+              <FileText className="h-4 w-4" />
+              Sumar
+            </TabsTrigger>
+            <TabsTrigger value="plati" className="gap-1.5 px-3">
+              <Banknote className="h-4 w-4" />
+              Plăți
+            </TabsTrigger>
+            <TabsTrigger value="checklist" className="gap-1.5 px-3">
+              <ClipboardList className="h-4 w-4" />
+              Checklist
+            </TabsTrigger>
+            <TabsTrigger value="livrare" className="gap-1.5 px-3">
+              <Truck className="h-4 w-4" />
+              Livrare
+            </TabsTrigger>
+            <TabsTrigger value="timeline" className="gap-1.5 px-3 lg:hidden">
+              <History className="h-4 w-4" />
+              Activitate
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Sumar Tab */}
+          <TabsContent
+            value="sumar"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
+            <div className="grid gap-6 md:grid-cols-2">
+              {/* Client Card */}
+              <Card className="relative">
+                <CardHeader className="pb-2 pt-4 px-4">
+                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
+                    <span className="flex items-center gap-1.5">
+                      {sale.customer?.customer_type === 'business' ? (
+                        <Building2 className="h-4 w-4" />
+                      ) : (
+                        <UserIcon className="h-4 w-4" />
+                      )}
+                      Client
+                    </span>
+                    {sale.customer && (
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                        onClick={() => deletePayment.mutate(p.id)}
+                        className="h-6 w-6"
+                        onClick={() => window.open(`/customers/${sale.customer?.id}`, '_blank')}
+                        aria-label="Deschide profil client"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <ExternalLink className="h-3.5 w-3.5" />
                       </Button>
                     )}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="px-4 pb-4 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={`/customers/${sale.customer?.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-sm hover:underline"
+                    >
+                      {customerName}
+                    </a>
+                    {sale.customer && <CustomerTypeBadge type={sale.customer.customer_type} />}
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  {sale.customer?.customer_type === 'business' &&
+                    sale.customer.representative_name && (
+                      <p className="text-xs text-muted-foreground">
+                        Repr: {sale.customer.representative_name}
+                      </p>
+                    )}
+                  {sale.customer?.cnp_cui && (
+                    <p className="text-xs text-muted-foreground font-mono">
+                      {sale.customer.customer_type === 'business' ? 'CUI' : 'CNP'}:{' '}
+                      {sale.customer.cnp_cui}
+                    </p>
+                  )}
+                  {sale.customer?.phone && (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <Phone className="h-3 w-3 shrink-0" />
+                      <a href={`tel:${sale.customer.phone}`} className="hover:underline">
+                        {sale.customer.phone}
+                      </a>
+                    </p>
+                  )}
+                  {(sale.customer as any)?.email && (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <Mail className="h-3 w-3 shrink-0" />
+                      <a
+                        href={`mailto:${(sale.customer as any).email}`}
+                        className="hover:underline truncate"
+                      >
+                        {(sale.customer as any).email}
+                      </a>
+                    </p>
+                  )}
+                  {(sale.customer as any)?.city && (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <MapPin className="h-3 w-3 shrink-0" />
+                      {(sale.customer as any).city}
+                      {(sale.customer as any)?.county ? `, ${(sale.customer as any).county}` : ''}
+                    </p>
+                  )}
+                  {sale.customer?.lead_status && (
+                    <div className="pt-1">
+                      <LeadStatusBadge status={sale.customer.lead_status} className="text-[10px]" />
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
 
-        {/* Info */}
+              {/* Car Card */}
+              <Card className="relative">
+                <CardHeader className="pb-2 pt-4 px-4">
+                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
+                    <span className="flex items-center gap-1.5">
+                      <Car className="h-4 w-4" /> Mașină
+                    </span>
+                    {sale.car && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => window.open(`/cars/${sale.car?.id}`, '_blank')}
+                        aria-label="Deschide detalii mașină"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="px-4 pb-4 space-y-2">
+                  <div className="flex items-start gap-3">
+                    {sale.car?.primary_image_url ? (
+                      <img
+                        src={sale.car.primary_image_url}
+                        alt={carLabel}
+                        className="w-16 h-12 rounded-md object-cover shrink-0 border"
+                      />
+                    ) : (
+                      <div className="w-16 h-12 rounded-md bg-muted flex items-center justify-center shrink-0 border">
+                        <Car className="h-5 w-5 text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <a
+                        href={`/cars/${sale.car?.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-sm hover:underline"
+                      >
+                        {carLabel}
+                      </a>
+                      {carSpecs && (
+                        <p className="text-xs text-muted-foreground mt-0.5">{carSpecs}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="space-y-1.5 pt-1">
+                    {sale.car?.stock_number && (
+                      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                        <Hash className="h-3 w-3 shrink-0" /> Stoc: {sale.car.stock_number}
+                      </p>
+                    )}
+                    {sale.car?.vin && (
+                      <p className="text-xs text-muted-foreground flex items-center gap-1.5 font-mono">
+                        <ShieldCheck className="h-3 w-3 shrink-0" /> {sale.car.vin}
+                        <button
+                          type="button"
+                          className="ml-1 hover:text-foreground transition-colors"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(sale.car?.vin ?? '');
+                              toast.success('VIN copiat');
+                            } catch {
+                              toast.error('Nu s-a putut copia VIN-ul');
+                            }
+                          }}
+                          aria-label="Copiază VIN"
+                        >
+                          <Copy className="h-3 w-3" />
+                        </button>
+                      </p>
+                    )}
+                    {sale.car?.mileage != null && (
+                      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                        <Gauge className="h-3 w-3 shrink-0" />{' '}
+                        {sale.car.mileage.toLocaleString('ro-RO')} km
+                      </p>
+                    )}
+                    {sale.car?.list_price != null && (
+                      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                        <CreditCard className="h-3 w-3 shrink-0" />{' '}
+                        {sale.car.list_price.toLocaleString('ro-RO')} €
+                      </p>
+                    )}
+                  </div>
+                  {sale.car && (
+                    <div className="flex items-center gap-2 pt-1">
+                      <CarStatusBadge status={sale.car.status} className="text-[10px]" />
+                      <Badge variant="outline" className="text-[10px]">
+                        {sale.car.vehicle_condition === 'new' ? 'Nou' : 'Second-hand'}
+                      </Badge>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Sale details */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Detalii Vânzare</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-0">
+                  <InfoRow label="Agent" value={sale.agent?.full_name} />
+                  <InfoRow label="Metodă plată" value={sale.payment_method || '—'} />
+                  <InfoRow label="Tip vânzare" value={sale.sale_type || 'retail'} />
+                  <InfoRow label="Finanțare" value={sale.financing_provider || null} />
+                </CardContent>
+              </Card>
+
+              {/* Financial summary */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Sumar Financiar</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-0">
+                  <InfoRow
+                    label="Preț vânzare"
+                    value={`${sale.sale_price.toLocaleString('ro-RO')} RON`}
+                  />
+                  <InfoRow
+                    label="Discount"
+                    value={
+                      sale.discount_amount > 0
+                        ? `${sale.discount_amount.toLocaleString('ro-RO')} RON`
+                        : null
+                    }
+                  />
+                  <InfoRow
+                    label="Achitat"
+                    value={`${sale.total_paid.toLocaleString('ro-RO')} RON`}
+                  />
+                  <Separator className="my-1" />
+                  <div className="flex items-start justify-between py-1.5">
+                    <span className="text-sm text-muted-foreground shrink-0">Rest de plată</span>
+                    <span
+                      className={cn(
+                        'text-sm font-medium',
+                        (sale.remaining_amount || 0) > 0 ? 'text-red-600' : 'text-green-600'
+                      )}
+                    >
+                      {(sale.remaining_amount || 0).toLocaleString('ro-RO')} RON
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* Plăți Tab */}
+          <TabsContent
+            value="plati"
+            className="flex-1 min-h-0 flex flex-col overflow-hidden data-[state=inactive]:hidden"
+          >
+            <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              <CardHeader className="shrink-0">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Banknote className="h-4 w-4" />
+                    Plăți ({payments.length})
+                  </CardTitle>
+                  {sale.status !== 'cancelled' && (
+                    <AddPaymentDialog
+                      addPayment={addPayment}
+                      remainingAmount={sale.remaining_amount || 0}
+                    />
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="flex-1 overflow-auto">
+                {payments.length === 0 ? (
+                  <EmptyTabState icon={Banknote} message="Nicio plată înregistrată." />
+                ) : (
+                  <div className="space-y-2">
+                    {payments.map((p) => (
+                      <div
+                        key={p.id}
+                        className="flex items-center justify-between rounded-md border p-3 hover:bg-muted/50 transition-colors"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span
+                              className={cn(
+                                'text-sm font-medium',
+                                p.type === 'refund' && 'text-red-600'
+                              )}
+                            >
+                              {p.type === 'refund' ? '-' : '+'}
+                              {p.amount.toLocaleString('ro-RO')} RON
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {PAYMENT_METHODS.find((m) => m.value === p.payment_method)?.label ||
+                                p.payment_method}
+                            </span>
+                          </div>
+                          <div className="text-xs text-muted-foreground mt-0.5">
+                            {safeFormatDate(p.payment_date, 'dd MMM yyyy')}
+                            {p.receipt_number && ` · ${p.receipt_number}`}
+                            {p.notes && ` · ${p.notes}`}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          <PaymentActionButtons
+                            onView={() => setPaymentDialog({ payment: p, mode: 'view' })}
+                            onEdit={
+                              sale.status !== 'cancelled'
+                                ? () => setPaymentDialog({ payment: p, mode: 'edit' })
+                                : undefined
+                            }
+                          />
+                          {sale.status !== 'cancelled' && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                              onClick={() => {
+                                deletePayment.mutate(p.id, {
+                                  onSuccess: async () => {
+                                    if (
+                                      profile?.dealership_id &&
+                                      profile?.id &&
+                                      profile?.full_name
+                                    ) {
+                                      await logActivity({
+                                        dealershipId: profile.dealership_id,
+                                        userId: profile.id,
+                                        userName: profile.full_name,
+                                        actionType: 'delete',
+                                        entityType: 'sale_payments',
+                                        entityId: id,
+                                        description: `Plată ștearsă: ${p.amount.toLocaleString('ro-RO')} RON`,
+                                        metadata: { sale_id: id },
+                                      });
+                                      queryClient.invalidateQueries({
+                                        queryKey: ['sale-activity-log', id],
+                                      });
+                                    }
+                                  },
+                                });
+                              }}
+                              title="Șterge"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Checklist Tab */}
+          <TabsContent
+            value="checklist"
+            className="flex-1 min-h-0 flex flex-col overflow-hidden data-[state=inactive]:hidden"
+          >
+            <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              <CardHeader className="shrink-0">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Package className="h-4 w-4" />
+                    Checklist ({checkedCount}/{CHECKLIST_ITEMS.length})
+                  </CardTitle>
+                  {canDeliver && (
+                    <Button
+                      size="sm"
+                      className="gap-1.5 bg-green-600 hover:bg-green-700"
+                      onClick={() => setDeliverConfirm(true)}
+                    >
+                      <Truck className="h-4 w-4" />
+                      Marchează livrat
+                    </Button>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="flex-1 overflow-auto">
+                {/* Progress bar */}
+                <div className="h-2 rounded-full bg-muted overflow-hidden mb-4">
+                  <div
+                    className="h-full bg-green-500 rounded-full transition-all"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  {CHECKLIST_ITEMS.map((item) => {
+                    const done = sale[item.key as keyof typeof sale] === true;
+                    return (
+                      <label
+                        key={item.key}
+                        className="flex items-center justify-between py-1.5 px-1 rounded-md hover:bg-muted/50 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2 text-sm">
+                          {done ? (
+                            <CheckCircle2 className="h-4 w-4 text-green-600 shrink-0" />
+                          ) : (
+                            <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
+                          )}
+                          <span className={done ? '' : 'text-muted-foreground'}>{item.label}</span>
+                        </div>
+                        <Switch
+                          checked={done}
+                          disabled={isTerminal || toggleChecklist.isPending}
+                          onCheckedChange={(checked) =>
+                            toggleChecklist.mutate({ key: item.key, value: checked })
+                          }
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Livrare Tab */}
+          <TabsContent
+            value="livrare"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
+            <div className="grid gap-6 md:grid-cols-2">
+              {/* Delivery status */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Status Livrare</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-0">
+                  <InfoRow
+                    label="Status"
+                    value={SALE_STATUSES.find((s) => s.value === sale.status)?.label || sale.status}
+                  />
+                  <InfoRow
+                    label="Pregătire"
+                    value={`${checkedCount}/${CHECKLIST_ITEMS.length} (${progress}%)`}
+                  />
+                  <InfoRow
+                    label="Plată"
+                    value={
+                      financial === 'fully_paid'
+                        ? 'Completă'
+                        : financial === 'partially_paid'
+                          ? 'Parțială'
+                          : 'Neplătit'
+                    }
+                  />
+                  <Separator className="my-2" />
+                  <div className="flex items-center justify-between py-1.5">
+                    <div className="text-sm text-muted-foreground">Finanțare securizată</div>
+                    <div className="flex items-center gap-2">
+                      {sale.is_financially_secured ? (
+                        <Badge
+                          variant="outline"
+                          className="border-green-200 bg-green-50 text-green-700 text-xs"
+                        >
+                          Finanțare confirmată
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Neconfirmată</span>
+                      )}
+                      <Switch
+                        checked={sale.is_financially_secured ?? false}
+                        disabled={isTerminal || toggleFinanciallySecured.isPending}
+                        onCheckedChange={(checked) => toggleFinanciallySecured.mutate(checked)}
+                      />
+                    </div>
+                  </div>
+                  {canDeliver && (
+                    <>
+                      <Separator className="my-2" />
+                      <Button
+                        className="w-full gap-1.5 bg-green-600 hover:bg-green-700"
+                        onClick={() => setDeliverConfirm(true)}
+                      >
+                        <Truck className="h-4 w-4" />
+                        Marchează livrat
+                      </Button>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Financing details */}
+              {sale.is_financially_secured && (
+                <FinancingDetailsCard
+                  financingDetails={(sale.financing_details as Record<string, string>) || {}}
+                  onSave={(details) => saveFinancingDetails.mutate(details)}
+                  isPending={saveFinancingDetails.isPending}
+                  disabled={isTerminal}
+                />
+              )}
+
+              {/* Delivery dates */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Date Livrare</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-0">
+                  <InfoRow
+                    label="Livrare estimată"
+                    value={safeFormatDate(sale.estimated_delivery_date, 'dd MMMM yyyy')}
+                  />
+                  <InfoRow
+                    label="Livrat la"
+                    value={safeFormatDate(sale.actual_delivery_date, 'dd MMMM yyyy')}
+                  />
+                  <InfoRow
+                    label="Contract semnat"
+                    value={safeFormatDate(sale.contract_signed_at, 'dd MMMM yyyy')}
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Trade-in */}
+              {sale.trade_in_car_id && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base">Trade-in</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-0">
+                    <InfoRow
+                      label="Valoare trade-in"
+                      value={
+                        sale.trade_in_value
+                          ? `${sale.trade_in_value.toLocaleString('ro-RO')} RON`
+                          : null
+                      }
+                    />
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Cancellation */}
+              {sale.status === 'cancelled' && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base text-destructive">Anulare</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-0">
+                    <InfoRow
+                      label="Anulat la"
+                      value={safeFormatDate(sale.cancelled_at, 'dd MMMM yyyy, HH:mm')}
+                    />
+                    <InfoRow label="Motiv" value={sale.cancellation_reason} />
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </TabsContent>
+
+          {/* Timeline Tab (mobile/tablet only — desktop shows in sidebar) */}
+          <TabsContent
+            value="timeline"
+            className="flex-1 min-h-0 flex flex-col overflow-hidden data-[state=inactive]:hidden lg:hidden"
+          >
+            <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              <CardHeader className="shrink-0">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <History className="h-4 w-4" />
+                  Istoric Activitate
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex-1 overflow-auto pb-4">
+                <UnifiedTimeline sale={sale} activityLog={activityLog} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      {/* Right Sidebar (desktop only) */}
+      <div className="hidden lg:flex lg:flex-col w-96 shrink-0 gap-4">
+        {/* Quick Actions */}
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <FileText className="h-4 w-4" />
-              Informații
-            </CardTitle>
+            <CardTitle className="text-base">Acțiuni Rapide</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <InfoRow icon={User} label="Client" value={customerName} />
-            <InfoRow icon={Car} label="Mașină" value={carLabel} />
-            {sale.car?.vin && <InfoRow label="VIN" value={sale.car.vin} />}
-            <InfoRow label="Agent" value={sale.agent?.full_name || '—'} />
-            <InfoRow icon={Banknote} label="Metodă plată" value={sale.payment_method || '—'} />
-            <InfoRow label="Tip vânzare" value={sale.sale_type || 'retail'} />
-            {sale.estimated_delivery_date && (
-              <InfoRow
-                icon={Clock}
-                label="Livrare estimată"
-                value={new Date(sale.estimated_delivery_date).toLocaleDateString('ro-RO')}
+          <CardContent className="space-y-2">
+            {sale.status !== 'cancelled' && (
+              <AddPaymentDialog
+                addPayment={addPayment}
+                remainingAmount={sale.remaining_amount || 0}
+                triggerVariant="sidebar"
               />
             )}
-            {sale.actual_delivery_date && (
-              <InfoRow
-                label="Livrat la"
-                value={new Date(sale.actual_delivery_date).toLocaleDateString('ro-RO')}
-              />
+            {canDeliver && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start gap-2 text-green-600 hover:text-green-700 hover:bg-green-50"
+                onClick={() => setDeliverConfirm(true)}
+              >
+                <Truck className="h-4 w-4" />
+                Marchează livrat
+              </Button>
             )}
-            {sale.notes && (
-              <div className="pt-2 border-t">
-                <div className="text-xs text-muted-foreground mb-1">Note</div>
-                <p className="text-sm">{sale.notes}</p>
-              </div>
+            {sale.customer?.id && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start"
+                onClick={() => navigate(`/customers/${sale.customer?.id}`)}
+              >
+                <UserIcon className="h-4 w-4 mr-2" />
+                Vezi client
+              </Button>
             )}
           </CardContent>
         </Card>
 
         {/* Timeline */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Timeline</CardTitle>
+        <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <CardHeader className="pb-3 shrink-0">
+            <CardTitle className="text-base flex items-center gap-2">
+              <History className="h-4 w-4" />
+              Istoric Activitate
+            </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <InfoRow
-              label="Creat"
-              value={new Date(sale.created_at).toLocaleDateString('ro-RO', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            />
-            {sale.contract_signed_at && (
-              <InfoRow
-                label="Contract semnat"
-                value={new Date(sale.contract_signed_at).toLocaleDateString('ro-RO')}
-              />
-            )}
-            {sale.first_payment_at && (
-              <InfoRow
-                label="Prima plată"
-                value={new Date(sale.first_payment_at).toLocaleDateString('ro-RO')}
-              />
-            )}
-            {sale.fully_paid_at && (
-              <InfoRow
-                label="Plată integrală"
-                value={new Date(sale.fully_paid_at).toLocaleDateString('ro-RO')}
-              />
-            )}
-            {sale.cancelled_at && (
-              <>
-                <InfoRow
-                  label="Anulat la"
-                  value={new Date(sale.cancelled_at).toLocaleDateString('ro-RO')}
-                />
-                {sale.cancellation_reason && (
-                  <InfoRow label="Motiv anulare" value={sale.cancellation_reason} />
-                )}
-              </>
-            )}
+          <CardContent className="flex-1 overflow-auto pb-4">
+            <UnifiedTimeline sale={sale} activityLog={activityLog} />
           </CardContent>
         </Card>
       </div>
+
+      {/* Payment view/edit dialog */}
+      {paymentDialog && (
+        <PaymentViewEditDialog
+          payment={paymentDialog.payment}
+          mode={paymentDialog.mode}
+          onClose={() => setPaymentDialog(null)}
+          onSave={(paymentId, data) => updatePayment.mutate({ paymentId, data })}
+          isSaving={updatePayment.isPending}
+        />
+      )}
 
       {/* Delivery confirmation dialog */}
       <AlertDialog open={deliverConfirm} onOpenChange={setDeliverConfirm}>
@@ -459,31 +1207,244 @@ export default function SaleDetailPage() {
   );
 }
 
-function KpiBox({ label, value, className }: { label: string; value: string; className?: string }) {
-  return (
-    <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-      <div className={`text-lg font-bold ${className || ''}`}>{value}</div>
-      <div className="text-xs text-muted-foreground">{label}</div>
-    </div>
-  );
-}
+/* Helper Components */
 
-function InfoRow({
-  icon: Icon,
+const FinancingDetailsCard = ({
+  financingDetails,
+  onSave,
+  isPending,
+  disabled,
+}: {
+  financingDetails: Record<string, string>;
+  onSave: (details: Record<string, string>) => void;
+  isPending: boolean;
+  disabled: boolean;
+}) => {
+  const [form, setForm] = useState({
+    financier: financingDetails.financier || '',
+    approval_number: financingDetails.approval_number || '',
+    down_payment: financingDetails.down_payment || '',
+    contract_duration: financingDetails.contract_duration || '',
+  });
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base flex items-center gap-2">
+          <CreditCard className="h-4 w-4" />
+          Detalii Finanțare
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="financier" className="text-sm">
+            Finanțator
+          </Label>
+          <Input
+            id="financier"
+            placeholder="Ex: BRD, ING..."
+            value={form.financier}
+            onChange={(e) => setForm({ ...form, financier: e.target.value })}
+            disabled={disabled}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="approval_number" className="text-sm">
+            Nr. aprobare
+          </Label>
+          <Input
+            id="approval_number"
+            placeholder="Nr. aprobare credit"
+            value={form.approval_number}
+            onChange={(e) => setForm({ ...form, approval_number: e.target.value })}
+            disabled={disabled}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="down_payment" className="text-sm">
+            Avans
+          </Label>
+          <Input
+            id="down_payment"
+            type="number"
+            placeholder="0"
+            value={form.down_payment}
+            onChange={(e) => setForm({ ...form, down_payment: e.target.value })}
+            disabled={disabled}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="contract_duration" className="text-sm">
+            Durată contract
+          </Label>
+          <Input
+            id="contract_duration"
+            placeholder="Ex: 60 luni"
+            value={form.contract_duration}
+            onChange={(e) => setForm({ ...form, contract_duration: e.target.value })}
+            disabled={disabled}
+          />
+        </div>
+        <Button
+          className="w-full gap-1.5"
+          size="sm"
+          disabled={disabled || isPending}
+          onClick={() => onSave(form)}
+        >
+          {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+          Salvează
+        </Button>
+      </CardContent>
+    </Card>
+  );
+};
+
+const InfoRow = ({
   label,
   value,
+  mono,
 }: {
-  icon?: React.ComponentType<{ className?: string }>;
   label: string;
-  value: string;
-}) {
+  value: string | null | undefined;
+  mono?: boolean;
+}) => {
+  if (value == null || value === '' || value === '—') return null;
   return (
-    <div className="flex items-start gap-2">
-      {Icon && <Icon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />}
-      <div className="min-w-0">
-        <div className="text-xs text-muted-foreground">{label}</div>
-        <div className="truncate">{value}</div>
-      </div>
+    <div className="flex items-start justify-between py-1.5">
+      <span className="text-sm text-muted-foreground shrink-0">{label}</span>
+      <span className={cn('text-sm font-medium text-right max-w-[60%]', mono && 'font-mono')}>
+        {value}
+      </span>
     </div>
   );
+};
+
+const EmptyTabState = ({ icon: Icon, message }: { icon: typeof FileText; message: string }) => (
+  <div className="flex flex-col items-center justify-center py-12 text-center">
+    <div className="rounded-full bg-muted p-3">
+      <Icon className="h-8 w-8 text-muted-foreground" />
+    </div>
+    <p className="mt-3 text-sm text-muted-foreground">{message}</p>
+  </div>
+);
+
+interface TimelineItem {
+  id: string;
+  color: string;
+  text: string;
+  subtitle?: string | null;
+  date: Date;
 }
+
+const UnifiedTimeline = ({
+  sale,
+  activityLog,
+}: {
+  sale: SaleWithRelations;
+  activityLog: any[];
+}) => {
+  // Build milestone entries from sale dates
+  const milestones: TimelineItem[] = [];
+
+  milestones.push({
+    id: 'created',
+    color: 'bg-primary',
+    text: 'Vânzare creată',
+    date: new Date(sale.created_at),
+  });
+
+  if (sale.contract_signed_at) {
+    milestones.push({
+      id: 'contract',
+      color: 'bg-blue-500',
+      text: 'Contract semnat',
+      date: new Date(sale.contract_signed_at),
+    });
+  }
+
+  if (sale.first_payment_at) {
+    milestones.push({
+      id: 'first_payment',
+      color: 'bg-amber-500',
+      text: 'Prima plată',
+      date: new Date(sale.first_payment_at),
+    });
+  }
+
+  if (sale.fully_paid_at) {
+    milestones.push({
+      id: 'fully_paid',
+      color: 'bg-green-500',
+      text: 'Plată integrală',
+      date: new Date(sale.fully_paid_at),
+    });
+  }
+
+  if (sale.actual_delivery_date) {
+    milestones.push({
+      id: 'delivered',
+      color: 'bg-green-600',
+      text: 'Livrat',
+      date: new Date(sale.actual_delivery_date),
+    });
+  }
+
+  if (sale.cancelled_at) {
+    milestones.push({
+      id: 'cancelled',
+      color: 'bg-red-500',
+      text: 'Anulat',
+      subtitle: sale.cancellation_reason,
+      date: new Date(sale.cancelled_at),
+    });
+  }
+
+  // Convert activity log entries
+  const logEntries: TimelineItem[] = activityLog.map((entry) => ({
+    id: entry.id,
+    color:
+      entry.entity_type === 'sale'
+        ? 'bg-primary'
+        : entry.entity_type === 'sale_payments'
+          ? 'bg-amber-500'
+          : entry.entity_type === 'tasks'
+            ? 'bg-blue-500'
+            : 'bg-muted-foreground',
+    text: entry.description || '',
+    subtitle: entry.user_name || null,
+    date: new Date(entry.created_at),
+  }));
+
+  // Merge and sort descending (newest first)
+  const allItems = [...milestones, ...logEntries].sort(
+    (a, b) => b.date.getTime() - a.date.getTime()
+  );
+
+  if (allItems.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground text-center py-8">
+        Nicio activitate înregistrată.
+      </p>
+    );
+  }
+
+  return (
+    <div className="relative pl-6 space-y-4">
+      <div className="absolute left-2 top-2 bottom-2 w-px bg-border" />
+      {allItems.map((item) => (
+        <div key={item.id} className="relative flex items-start gap-3">
+          <div
+            className={`absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background ${item.color}`}
+          />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm">{item.text}</p>
+            <p className="text-xs text-muted-foreground">
+              {item.subtitle && <span>{item.subtitle} &middot; </span>}
+              {safeFormatDate(item.date.toISOString(), 'dd MMM yyyy, HH:mm')}
+            </p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};

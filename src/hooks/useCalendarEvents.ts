@@ -214,6 +214,52 @@ async function fetchSales(
   }));
 }
 
+async function fetchDeliveries(
+  dealershipId: string,
+  startDate: string,
+  endDate: string,
+  userId?: string | null
+): Promise<CalendarEvent[]> {
+  let query = supabase
+    .from('sales')
+    .select(
+      'id, status, estimated_delivery_date, customer:customers!customer_id(first_name, last_name, company_name, customer_type), car:cars!car_id(make, model, stock_number), agent:profiles!fk_sale_agent(id)'
+    )
+    .eq('dealership_id', dealershipId)
+    .not('estimated_delivery_date', 'is', null)
+    .neq('status', 'delivered')
+    .neq('status', 'cancelled')
+    .gte('estimated_delivery_date', startDate)
+    .lte('estimated_delivery_date', endDate);
+  if (userId) query = query.eq('agent_id', userId);
+  const { data, error } = await query;
+
+  if (error) {
+    console.error('Error fetching deliveries:', error);
+    return [];
+  }
+
+  return (data || []).map((d: any) => {
+    const customerName = getCustomerName(d.customer);
+    const carInfo = getCarInfo(d.car);
+    const carLabel = carInfo ? ` - ${d.car?.make} ${d.car?.model}` : '';
+    return {
+      id: `delivery-${d.id}`,
+      type: 'sale' as const,
+      title: `Livrare: ${customerName}${carLabel}`,
+      date: (() => {
+        const dt = parseISO(d.estimated_delivery_date);
+        if (dt.getHours() === 0 && dt.getMinutes() === 0) dt.setHours(10, 0, 0, 0);
+        return dt;
+      })(),
+      customerName,
+      carInfo,
+      status: d.status,
+      actionUrl: `/sales/${d.id}`,
+    };
+  });
+}
+
 async function fetchServiceOrders(
   dealershipId: string,
   startDate: string,
@@ -264,14 +310,15 @@ export function useCalendarEvents(
     queryFn: async () => {
       if (!dealershipId) return [];
 
-      const [testDrives, tasks, sales, serviceOrders] = await Promise.all([
+      const [testDrives, tasks, sales, serviceOrders, deliveries] = await Promise.all([
         fetchTestDrives(dealershipId, startDate, endDate, userId),
         fetchTasks(dealershipId, startDate, endDate, userId),
         fetchSales(dealershipId, startDate, endDate, userId),
         fetchServiceOrders(dealershipId, startDate, endDate, userId),
+        fetchDeliveries(dealershipId, startDate, endDate, userId),
       ]);
 
-      return [...testDrives, ...tasks, ...sales, ...serviceOrders].sort(
+      return [...testDrives, ...tasks, ...sales, ...serviceOrders, ...deliveries].sort(
         (a, b) => a.date.getTime() - b.date.getTime()
       );
     },

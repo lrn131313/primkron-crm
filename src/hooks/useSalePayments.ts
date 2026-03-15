@@ -10,9 +10,11 @@ export type SalePaymentInsert = TablesInsert<'sale_payments'>;
 export const PAYMENT_METHODS = [
   { value: 'cash', label: 'Numerar' },
   { value: 'bank_transfer', label: 'Transfer bancar' },
-  { value: 'financing', label: 'Finanțare' },
+  { value: 'financing', label: 'Finanțare bancară' },
   { value: 'leasing', label: 'Leasing' },
+  { value: 'ifn', label: 'IFN (finanțare nebancară)' },
   { value: 'card', label: 'Card' },
+  { value: 'buy_back', label: 'Buy-Back (trade-in)' },
 ] as const;
 
 export function useSalePayments(saleId: string | undefined) {

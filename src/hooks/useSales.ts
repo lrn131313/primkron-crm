@@ -26,6 +26,7 @@ export interface SaleWithRelations extends Sale {
     company_name: string | null;
     customer_type: string;
     phone: string | null;
+    email: string | null;
   } | null;
   car: {
     id: string;
@@ -142,7 +143,7 @@ export function useSales(filters: SalesFilters = {}) {
         .from('sales')
         .select(`
           *,
-          customer:customers!customer_id(id, first_name, last_name, company_name, customer_type, phone),
+          customer:customers!customer_id(id, first_name, last_name, company_name, customer_type, phone, email),
           car:cars!car_id(id, make, model, year, stock_number, vin),
           agent:profiles!fk_sale_agent(id, full_name, avatar_url)
         `)

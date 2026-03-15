@@ -1,8 +1,9 @@
 import { format, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Building2, CalendarClock, Car, Clock, Euro, User } from 'lucide-react';
+import { Building2, CalendarClock, Car, Clock, Euro, HandCoins, User } from 'lucide-react';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import type { PipelineDeal } from '@/hooks/usePipeline';
 import { cn } from '@/lib/utils';
@@ -122,6 +123,21 @@ export const PipelineDealCard = ({ deal, onDragStart, isDragging }: PipelineDeal
             <CalendarClock className="h-3.5 w-3.5 shrink-0" />
             <span>Follow-up: {followUpInfo.label}</span>
           </div>
+        )}
+
+        {/* Sale indicator for won deals */}
+        {deal.stage === 'castigat' && (
+          <Badge
+            variant="outline"
+            className="text-[10px] border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-950 dark:text-green-400 w-fit cursor-pointer"
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate('/sales');
+            }}
+          >
+            <HandCoins className="h-3 w-3 mr-1" />
+            Vânzare
+          </Badge>
         )}
 
         {/* Divider */}
