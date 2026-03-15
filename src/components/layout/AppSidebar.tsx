@@ -9,6 +9,7 @@ import {
   HandCoins,
   LayoutDashboard,
   Moon,
+  Receipt,
   Settings,
   ShieldAlert,
   Sun,
@@ -50,6 +51,7 @@ const salesItems = [
   { title: 'Lead-uri', url: '/pipeline', icon: Target },
   { title: 'Vânzări', url: '/sales', icon: HandCoins },
   { title: 'Test Drive', url: '/test-drives', icon: CarFront },
+  { title: 'Facturi', url: '/facturi', icon: Receipt },
   { title: 'Documente', url: '/documente', icon: FileText },
 ];
 

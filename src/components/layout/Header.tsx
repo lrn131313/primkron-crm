@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logoDark from '@/assets/logos/logo-primkron-dark.jpeg';
 import logoLight from '@/assets/logos/logo-primkron-light.jpeg';
+import { BranchSelector } from '@/components/layout/BranchSelector';
 import { GlobalSearch } from '@/components/layout/GlobalSearch';
 import { NotificationsPopover } from '@/components/notifications/NotificationsPopover';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -112,6 +113,13 @@ export const Header = () => {
             <span className="font-medium truncate max-w-[150px] md:max-w-none">
               {dealership.company_name}
             </span>
+          </div>
+        )}
+
+        {/* Branch selector — shown only when branches exist */}
+        {!isSaasAdmin && (
+          <div className="hidden sm:flex border-l border-border pl-3 md:pl-4">
+            <BranchSelector />
           </div>
         )}
       </div>

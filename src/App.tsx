@@ -44,6 +44,8 @@ const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import CalendarTestIndex from './pages/calendar/CalendarTestIndex';
 import AlertsPage from './pages/cars/AlertsPage';
+import InvoiceDetailPage from './pages/invoices/InvoiceDetailPage';
+import InvoicesPage from './pages/invoices/InvoicesPage';
 import NotFound from './pages/NotFound';
 import SaleDetailPage from './pages/sales/SaleDetailPage';
 import SalesIndex from './pages/sales/SalesIndex';
@@ -152,6 +154,8 @@ const App = () => (
                       <Route path="/reports" element={<ReportsIndex />} />
                       <Route path="/sales" element={<SalesIndex />} />
                       <Route path="/sales/:id" element={<SaleDetailPage />} />
+                      <Route path="/facturi" element={<InvoicesPage />} />
+                      <Route path="/facturi/:id" element={<InvoiceDetailPage />} />
                       <Route path="/service" element={<ServiceIndex />} />
                       <Route path="/service/new" element={<ServiceFormPage />} />
                       <Route path="/service/:id" element={<ServiceDetailPage />} />

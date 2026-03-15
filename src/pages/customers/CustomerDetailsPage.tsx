@@ -45,6 +45,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
+import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import { CustomerContractsSection } from '@/components/customers/CustomerContractsSection';
 import { CustomerEditForm } from '@/components/customers/CustomerEditForm';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
@@ -139,6 +140,7 @@ const CustomerDetailsPage = () => {
     'testdrives',
     'reserved',
     'notes',
+    'communication',
     'tasks',
     'activity',
   ];
@@ -617,6 +619,12 @@ const CustomerDetailsPage = () => {
                     Note
                   </span>
                 </SelectItem>
+                <SelectItem value="communication">
+                  <span className="flex items-center gap-2">
+                    <Phone className="h-4 w-4" />
+                    Comunicare
+                  </span>
+                </SelectItem>
                 <SelectItem value="activity" className="lg:hidden">
                   <span className="flex items-center gap-2">
                     <History className="h-4 w-4" />
@@ -655,6 +663,10 @@ const CustomerDetailsPage = () => {
             <TabsTrigger value="notes" className="gap-1.5 px-3">
               <MessageSquare className="h-4 w-4" />
               Note
+            </TabsTrigger>
+            <TabsTrigger value="communication" className="gap-1.5 px-3">
+              <Phone className="h-4 w-4" />
+              Comunicare
             </TabsTrigger>
             <TabsTrigger value="activity" className="gap-1.5 px-3 lg:hidden">
               <History className="h-4 w-4" />
@@ -1354,6 +1366,14 @@ const CustomerDetailsPage = () => {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* Communication Tab */}
+          <TabsContent
+            value="communication"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
+            {id && <CustomerCommunicationTab customerId={id} />}
           </TabsContent>
 
           {/* Reserved Cars Tab */}

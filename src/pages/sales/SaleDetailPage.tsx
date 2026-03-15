@@ -27,6 +27,7 @@ import {
   Phone,
   Plus,
   Printer,
+  Receipt,
   Save,
   ShieldCheck,
   Tag,
@@ -38,6 +39,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
+import { LogCommunicationDialog } from '@/components/customers/CustomerCommunicationTab';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
 import { AddPaymentDialog } from '@/components/sales/AddPaymentDialog';
@@ -77,6 +79,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuth';
+import {
+  CHANNEL_LABELS,
+  DIRECTION_LABELS,
+  useCommunicationLogs,
+} from '@/hooks/useCommunicationLogs';
 import { CONTRACT_STATUSES, getContractTypeInfo } from '@/hooks/useContracts';
 import { PAYMENT_METHODS, useSalePayments } from '@/hooks/useSalePayments';
 import { useSalePdfGenerator } from '@/hooks/useSalePdfGenerator';
@@ -142,6 +149,7 @@ export default function SaleDetailPage() {
   } | null>(null);
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
   const [viewTask, setViewTask] = useState<TaskWithRelations | null>(null);
+  const [isCommDialogOpen, setIsCommDialogOpen] = useState(false);
 
   const validTabs = ['sumar', 'plati', 'checklist', 'taskuri', 'livrare', 'timeline'];
   const hashTab = location.hash.replace('#', '');
@@ -178,6 +186,8 @@ export default function SaleDetailPage() {
 
   const { payments, addPayment, deletePayment } = useSalePayments(id);
   const generateProcesVerbal = useSalePdfGenerator();
+  const { logs: commLogs } = useCommunicationLogs(sale?.customer?.id ?? null);
+  const latestComm = commLogs[0] ?? null;
   const { addTask, updateTask } = useTasks();
 
   const { data: saleTasks = [] } = useQuery({
@@ -1568,8 +1578,52 @@ export default function SaleDetailPage() {
               <ListTodo className="h-4 w-4" />
               Adaugă Task
             </Button>
+            {sale.customer?.id && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start gap-2"
+                onClick={() => setIsCommDialogOpen(true)}
+              >
+                <Phone className="h-4 w-4" />
+                Log comunicare
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full justify-start gap-2"
+              onClick={() => navigate(`/facturi/new?saleId=${id}`)}
+            >
+              <Receipt className="h-4 w-4" />
+              Generează factură
+            </Button>
           </CardContent>
         </Card>
+
+        {/* Ultima comunicare */}
+        {latestComm && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Ultima comunicare
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm space-y-1">
+              <p className="font-medium">
+                {CHANNEL_LABELS[latestComm.channel]} &middot;{' '}
+                {DIRECTION_LABELS[latestComm.direction]}
+              </p>
+              {latestComm.subject && (
+                <p className="text-muted-foreground line-clamp-1">{latestComm.subject}</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {latestComm.agent?.full_name || 'Necunoscut'} &middot;{' '}
+                {safeFormatDate(latestComm.created_at, 'dd MMM yyyy, HH:mm')}
+              </p>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Timeline */}
         <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
@@ -1644,6 +1698,15 @@ export default function SaleDetailPage() {
         }}
         task={viewTask}
       />
+
+      {sale.customer?.id && (
+        <LogCommunicationDialog
+          open={isCommDialogOpen}
+          onOpenChange={setIsCommDialogOpen}
+          customerId={sale.customer.id}
+          saleId={id}
+        />
+      )}
     </div>
   );
 }

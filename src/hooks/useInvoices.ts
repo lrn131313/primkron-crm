@@ -1,0 +1,431 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from './useAuth';
+
+// ============================================================================
+// TYPES
+// ============================================================================
+
+export type InvoiceType = 'standard' | 'advance' | 'storno' | 'proforma';
+export type AnafStatus = 'draft' | 'xml_generated' | 'sent' | 'accepted' | 'rejected' | 'error';
+
+export interface Invoice {
+  id: string;
+  dealership_id: string;
+  sale_id: string | null;
+  customer_id: string | null;
+  branch_id: string | null;
+  invoice_number: string;
+  invoice_type: InvoiceType;
+  issue_date: string;
+  due_date: string | null;
+  currency: string;
+  supplier_name: string;
+  supplier_cui: string;
+  supplier_reg_com: string | null;
+  supplier_address: string | null;
+  supplier_city: string | null;
+  supplier_county: string | null;
+  supplier_iban: string | null;
+  supplier_bank: string | null;
+  supplier_phone: string | null;
+  supplier_email: string | null;
+  customer_name: string;
+  customer_cui: string | null;
+  customer_cnp: string | null;
+  customer_address: string | null;
+  customer_city: string | null;
+  customer_county: string | null;
+  customer_phone: string | null;
+  customer_email: string | null;
+  total_without_vat: number;
+  vat_total: number;
+  total_with_vat: number;
+  payment_method: string | null;
+  payment_terms: string | null;
+  anaf_status: AnafStatus;
+  anaf_upload_time: string | null;
+  anaf_index_incarcare: string | null;
+  anaf_error_message: string | null;
+  notes: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InvoiceLine {
+  id: string;
+  invoice_id: string;
+  line_no: number;
+  description: string;
+  quantity: number;
+  unit_code: string;
+  unit_price: number;
+  discount_amount: number;
+  line_total: number;
+  vat_rate: number;
+  vat_amount: number;
+  vin: string | null;
+  created_at: string;
+}
+
+export interface InvoiceWithLines extends Invoice {
+  invoice_lines: InvoiceLine[];
+}
+
+export interface InvoiceInsert {
+  dealership_id: string;
+  sale_id?: string | null;
+  customer_id?: string | null;
+  branch_id?: string | null;
+  invoice_number: string;
+  invoice_type?: InvoiceType;
+  issue_date?: string;
+  due_date?: string | null;
+  currency?: string;
+  supplier_name: string;
+  supplier_cui: string;
+  supplier_reg_com?: string | null;
+  supplier_address?: string | null;
+  supplier_city?: string | null;
+  supplier_county?: string | null;
+  supplier_iban?: string | null;
+  supplier_bank?: string | null;
+  supplier_phone?: string | null;
+  supplier_email?: string | null;
+  customer_name: string;
+  customer_cui?: string | null;
+  customer_cnp?: string | null;
+  customer_address?: string | null;
+  customer_city?: string | null;
+  customer_county?: string | null;
+  customer_phone?: string | null;
+  customer_email?: string | null;
+  total_without_vat?: number;
+  vat_total?: number;
+  total_with_vat?: number;
+  payment_method?: string | null;
+  payment_terms?: string | null;
+  notes?: string | null;
+  created_by?: string | null;
+}
+
+export interface InvoiceLineInsert {
+  invoice_id: string;
+  line_no: number;
+  description: string;
+  quantity?: number;
+  unit_code?: string;
+  unit_price: number;
+  discount_amount?: number;
+  line_total: number;
+  vat_rate?: number;
+  vat_amount?: number;
+  vin?: string | null;
+}
+
+// ============================================================================
+// CONSTANTS
+// ============================================================================
+
+export const INVOICE_TYPES = [
+  { value: 'standard', label: 'Factură' },
+  { value: 'advance', label: 'Factură avans' },
+  { value: 'storno', label: 'Storno' },
+  { value: 'proforma', label: 'Proformă' },
+] as const;
+
+export const ANAF_STATUSES = [
+  {
+    value: 'draft',
+    label: 'Ciornă',
+    color:
+      'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700',
+  },
+  {
+    value: 'xml_generated',
+    label: 'XML generat',
+    color:
+      'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
+  },
+  {
+    value: 'sent',
+    label: 'Trimis ANAF',
+    color:
+      'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
+  },
+  {
+    value: 'accepted',
+    label: 'Acceptat',
+    color:
+      'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
+  },
+  {
+    value: 'rejected',
+    label: 'Respins',
+    color:
+      'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
+  },
+  {
+    value: 'error',
+    label: 'Eroare',
+    color:
+      'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
+  },
+] as const;
+
+export function getAnafStatusLabel(status: string) {
+  return ANAF_STATUSES.find((s) => s.value === status)?.label || status;
+}
+
+export function getAnafStatusColor(status: string) {
+  return (
+    ANAF_STATUSES.find((s) => s.value === status)?.color ||
+    'bg-gray-100 text-gray-700 border-gray-200'
+  );
+}
+
+export function getInvoiceTypeLabel(type: string) {
+  return INVOICE_TYPES.find((t) => t.value === type)?.label || type;
+}
+
+// ============================================================================
+// HOOKS
+// ============================================================================
+
+export function useInvoices() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  const {
+    data: invoices = [],
+    isLoading,
+    error,
+  } = useQuery({
+    placeholderData: keepPreviousData,
+    queryKey: ['invoices', profile?.dealership_id],
+    queryFn: async () => {
+      if (!profile?.dealership_id) return [];
+
+      const { data, error } = await supabase
+        .from('invoices')
+        .select('*')
+        .eq('dealership_id', profile.dealership_id)
+        .order('issue_date', { ascending: false });
+
+      if (error) throw error;
+      return (data || []) as Invoice[];
+    },
+    enabled: !!profile?.dealership_id,
+  });
+
+  const createInvoice = useMutation({
+    mutationFn: async ({
+      invoice,
+      lines,
+    }: {
+      invoice: InvoiceInsert;
+      lines: Omit<InvoiceLineInsert, 'invoice_id'>[];
+    }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+
+      // Insert invoice
+      const { data: invoiceData, error: invoiceError } = await supabase
+        .from('invoices')
+        .insert({
+          ...invoice,
+          dealership_id: profile.dealership_id,
+          created_by: profile.id,
+        })
+        .select()
+        .single();
+
+      if (invoiceError) throw invoiceError;
+
+      // Insert lines if any
+      if (lines.length > 0) {
+        const linesWithInvoiceId = lines.map((line) => ({
+          ...line,
+          invoice_id: invoiceData.id,
+        }));
+        const { error: linesError } = await supabase
+          .from('invoice_lines')
+          .insert(linesWithInvoiceId);
+        if (linesError) throw linesError;
+      }
+
+      return invoiceData as Invoice;
+    },
+    onSuccess: () => {
+      toast.success('Factura a fost creată.');
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut crea factura.');
+    },
+  });
+
+  const updateInvoice = useMutation({
+    mutationFn: async ({ id, ...updates }: Partial<Invoice> & { id: string }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+      const { data, error } = await supabase
+        .from('invoices')
+        .update(updates)
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id)
+        .select()
+        .single();
+      if (error) throw error;
+      return data as Invoice;
+    },
+    onSuccess: () => {
+      toast.success('Factura a fost actualizată.');
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut actualiza factura.');
+    },
+  });
+
+  const deleteInvoice = useMutation({
+    mutationFn: async (id: string) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+      const { error } = await supabase
+        .from('invoices')
+        .delete()
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id);
+      if (error) throw error;
+      return id;
+    },
+    onSuccess: () => {
+      toast.success('Factura a fost ștearsă.');
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut șterge factura.');
+    },
+  });
+
+  return { invoices, isLoading, error, createInvoice, updateInvoice, deleteInvoice };
+}
+
+export function useInvoice(id: string | undefined) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ['invoice', id],
+    queryFn: async () => {
+      if (!id) return null;
+
+      const { data, error } = await supabase
+        .from('invoices')
+        .select('*, invoice_lines(*)')
+        .eq('id', id)
+        .single();
+
+      if (error) throw error;
+      return data as InvoiceWithLines;
+    },
+    enabled: !!id && !!profile?.dealership_id,
+  });
+}
+
+/**
+ * Pre-fill invoice data from a sale record.
+ * Fetches dealership info (supplier) and customer info, plus car as line item.
+ */
+export async function createInvoiceDataFromSale(saleId: string, dealershipId: string) {
+  // Fetch sale with relations
+  const { data: sale, error: saleError } = await supabase
+    .from('sales')
+    .select(
+      `
+      *,
+      customer:customers!customer_id(
+        id, first_name, last_name, company_name, customer_type,
+        phone, email, cnp_cui, address, city, county
+      ),
+      car:cars!car_id(
+        id, make, model, year, vin, list_price, stock_number
+      )
+    `
+    )
+    .eq('id', saleId)
+    .single();
+
+  if (saleError || !sale) throw saleError || new Error('Vânzarea nu a fost găsită');
+
+  // Fetch dealership (supplier)
+  const { data: dealership, error: dealershipError } = await supabase
+    .from('dealerships')
+    .select(
+      'id, company_name, cui, reg_commerce, address, city, county, phone, email, iban, bank_name'
+    )
+    .eq('id', dealershipId)
+    .single();
+
+  if (dealershipError || !dealership)
+    throw dealershipError || new Error('Dealership-ul nu a fost găsit');
+
+  const customer = sale.customer as Record<string, string | null> | null;
+  const car = sale.car as Record<string, string | number | null> | null;
+
+  // Build customer name
+  const customerName = customer
+    ? customer.customer_type === 'company'
+      ? (customer.company_name as string) || ''
+      : [customer.first_name, customer.last_name].filter(Boolean).join(' ')
+    : '';
+
+  // Sale price
+  const salePrice = (sale.sale_price as number) || (car?.list_price as number) || 0;
+  const vatRate = 19;
+  const totalWithoutVat = Math.round((salePrice / (1 + vatRate / 100)) * 100) / 100;
+  const vatTotal = Math.round((salePrice - totalWithoutVat) * 100) / 100;
+
+  const invoiceData: InvoiceInsert = {
+    dealership_id: dealershipId,
+    sale_id: saleId,
+    customer_id: customer?.id as string,
+    invoice_number: '', // Will be set by user or auto-generated
+    invoice_type: 'standard',
+    supplier_name: dealership.company_name,
+    supplier_cui: dealership.cui,
+    supplier_reg_com: dealership.reg_commerce,
+    supplier_address: dealership.address,
+    supplier_city: dealership.city,
+    supplier_county: dealership.county,
+    supplier_iban: dealership.iban,
+    supplier_bank: dealership.bank_name,
+    supplier_phone: dealership.phone,
+    supplier_email: dealership.email,
+    customer_name: customerName,
+    customer_cui: customer?.cnp_cui as string | null,
+    customer_address: customer?.address as string | null,
+    customer_city: customer?.city as string | null,
+    customer_county: customer?.county as string | null,
+    customer_phone: customer?.phone as string | null,
+    customer_email: customer?.email as string | null,
+    total_without_vat: totalWithoutVat,
+    vat_total: vatTotal,
+    total_with_vat: salePrice,
+  };
+
+  const line: Omit<InvoiceLineInsert, 'invoice_id'> = {
+    line_no: 1,
+    description: car
+      ? `${car.make} ${car.model} ${car.year}${car.vin ? ` (VIN: ${car.vin})` : ''}`
+      : 'Autoturism',
+    quantity: 1,
+    unit_code: 'BUC',
+    unit_price: totalWithoutVat,
+    line_total: totalWithoutVat,
+    vat_rate: vatRate,
+    vat_amount: vatTotal,
+    vin: (car?.vin as string) || null,
+  };
+
+  return { invoiceData, lines: [line] };
+}
