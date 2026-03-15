@@ -1,5 +1,9 @@
+-- Drop old invoices table if it exists (from previous incomplete migration)
+DROP TABLE IF EXISTS public.invoice_lines CASCADE;
+DROP TABLE IF EXISTS public.invoices CASCADE;
+
 -- Invoices table for e-Factura
-CREATE TABLE IF NOT EXISTS public.invoices (
+CREATE TABLE public.invoices (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   dealership_id UUID NOT NULL REFERENCES public.dealerships(id),
   sale_id UUID REFERENCES public.sales(id) ON DELETE SET NULL,
