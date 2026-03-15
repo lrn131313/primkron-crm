@@ -48,6 +48,7 @@ export interface Invoice {
   anaf_upload_time: string | null;
   anaf_index_incarcare: string | null;
   anaf_error_message: string | null;
+  xml_storage_path: string | null;
   notes: string | null;
   created_by: string | null;
   created_at: string;

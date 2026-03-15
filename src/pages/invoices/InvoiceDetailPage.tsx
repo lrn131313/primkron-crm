@@ -18,6 +18,7 @@ import {
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,6 +44,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { useDealershipInfo } from '@/hooks/useDealershipSettings';
+import { useDownloadStoredXml, useStoreAuditXml } from '@/hooks/useEfactura';
 import {
   type AnafStatus,
   getAnafStatusColor,
@@ -53,6 +56,7 @@ import {
   useInvoices,
 } from '@/hooks/useInvoices';
 import { generateInvoiceXml, type InvoiceXmlData } from '@/lib/efactura/generateInvoiceXml';
+import { type ValidationError, validateInvoiceForAnaf } from '@/lib/efactura/validateInvoice';
 
 // ============================================================================
 // HELPERS
@@ -183,6 +187,9 @@ export default function InvoiceDetailPage() {
   const isNewMode = id === 'new';
   const { data: invoice, isLoading, error } = useInvoice(isNewMode ? undefined : id);
   const { updateInvoice } = useInvoices();
+  const downloadStoredXml = useDownloadStoredXml();
+  const storeAuditXml = useStoreAuditXml();
+  const { data: dealershipInfo } = useDealershipInfo();
 
   // Dialog states
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
@@ -190,13 +197,28 @@ export default function InvoiceDetailPage() {
   const [markRejectedDialogOpen, setMarkRejectedDialogOpen] = useState(false);
   const [indexIncarcare, setIndexIncarcare] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
 
   const formatCurrency = (amount: number, currency = 'RON') =>
     new Intl.NumberFormat('ro-RO', { style: 'currency', currency }).format(amount);
 
+  // --- Validation helper ---
+  const runValidation = (inv: InvoiceWithLines): { hasErrors: boolean; hasWarnings: boolean } => {
+    const results = validateInvoiceForAnaf(inv);
+    setValidationErrors(results);
+    const hasErrors = results.some((e) => e.severity === 'error');
+    const hasWarnings = results.some((e) => e.severity === 'warning');
+    return { hasErrors, hasWarnings };
+  };
+
   // --- XML Generation ---
   const handleGenerateXml = () => {
     if (!invoice) return;
+    const { hasErrors } = runValidation(invoice);
+    if (hasErrors) {
+      toast.error('Factura conține erori de validare. Corectează-le înainte de generare.');
+      return;
+    }
     try {
       buildXmlAndDownload(invoice);
       updateInvoice.mutate({ id: invoice.id, anaf_status: 'xml_generated' });
@@ -207,7 +229,7 @@ export default function InvoiceDetailPage() {
     }
   };
 
-  // --- XML Download ---
+  // --- XML Download (re-generate) ---
   const handleDownloadXml = () => {
     if (!invoice) return;
     try {
@@ -219,9 +241,24 @@ export default function InvoiceDetailPage() {
     }
   };
 
+  // --- Download stored XML from Storage (audit copy) ---
+  const handleDownloadStoredXml = () => {
+    if (!invoice?.xml_storage_path) return;
+    downloadStoredXml.mutate({
+      storagePath: invoice.xml_storage_path,
+      invoiceNumber: invoice.invoice_number,
+    });
+  };
+
   // --- Mark as sent ---
   const handleMarkSent = () => {
     if (!invoice || !indexIncarcare.trim()) return;
+
+    // Store immutable audit copy of the XML when marking as sent
+    if (dealershipInfo) {
+      storeAuditXml.mutate({ invoice, dealership: dealershipInfo });
+    }
+
     updateInvoice.mutate(
       {
         id: invoice.id,
@@ -598,6 +635,42 @@ export default function InvoiceDetailPage() {
                 </p>
               )}
 
+              {/* Validation errors display */}
+              {validationErrors.length > 0 && (
+                <>
+                  {validationErrors.some((e) => e.severity === 'error') && (
+                    <Alert variant="destructive">
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertTitle>Erori de validare</AlertTitle>
+                      <AlertDescription>
+                        <ul className="list-disc pl-4 mt-1 space-y-0.5 text-sm">
+                          {validationErrors
+                            .filter((e) => e.severity === 'error')
+                            .map((e) => (
+                              <li key={e.field}>{e.message}</li>
+                            ))}
+                        </ul>
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                  {validationErrors.some((e) => e.severity === 'warning') && (
+                    <Alert className="border-amber-500/50 text-amber-700 dark:text-amber-400 [&>svg]:text-amber-600">
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertTitle>Avertismente</AlertTitle>
+                      <AlertDescription>
+                        <ul className="list-disc pl-4 mt-1 space-y-0.5 text-sm">
+                          {validationErrors
+                            .filter((e) => e.severity === 'warning')
+                            .map((e) => (
+                              <li key={e.field}>{e.message}</li>
+                            ))}
+                        </ul>
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                </>
+              )}
+
               <Separator />
 
               {/* Action buttons */}
@@ -633,13 +706,40 @@ export default function InvoiceDetailPage() {
                   </Button>
                 )}
 
+                {/* Download stored XML from Storage — audit copy */}
+                {invoice.xml_storage_path && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full justify-start gap-2"
+                    onClick={handleDownloadStoredXml}
+                    disabled={downloadStoredXml.isPending}
+                  >
+                    {downloadStoredXml.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Download className="h-4 w-4" />
+                    )}
+                    Descarcă XML salvat
+                  </Button>
+                )}
+
                 {/* Send to ANAF — available when xml_generated */}
                 {invoice.anaf_status === 'xml_generated' && (
                   <Button
                     variant="outline"
                     size="sm"
                     className="w-full justify-start gap-2"
-                    onClick={() => setSendDialogOpen(true)}
+                    onClick={() => {
+                      const { hasErrors } = runValidation(invoice);
+                      if (hasErrors) {
+                        toast.error(
+                          'Factura conține erori de validare. Corectează-le înainte de trimitere.'
+                        );
+                        return;
+                      }
+                      setSendDialogOpen(true);
+                    }}
                     disabled={updateInvoice.isPending}
                   >
                     <Send className="h-4 w-4" />

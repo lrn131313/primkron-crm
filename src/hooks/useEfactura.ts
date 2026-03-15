@@ -187,11 +187,40 @@ function buildVatBreakdown(
   }));
 }
 
+// ============================================================================
+// XML Storage helpers
+// ============================================================================
+
 /**
- * Generate XML and trigger browser download.
- * This is the MVP approach - user downloads XML and uploads manually to SPV.
+ * Upload XML string to Supabase Storage bucket `efactura-xml`.
+ * Returns the storage path on success.
+ */
+async function uploadXmlToStorage(
+  dealershipId: string,
+  invoiceNumber: string,
+  xml: string
+): Promise<string> {
+  const timestamp = Date.now();
+  const safeName = invoiceNumber.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const storagePath = `${dealershipId}/${safeName}_${timestamp}.xml`;
+
+  const blob = new Blob([xml], { type: 'application/xml' });
+  const { error } = await supabase.storage.from('efactura-xml').upload(storagePath, blob, {
+    contentType: 'application/xml',
+    upsert: false,
+  });
+
+  if (error) throw error;
+  return storagePath;
+}
+
+/**
+ * Generate XML, upload to Storage for audit, and trigger browser download.
  */
 export const useGenerateInvoiceXml = () => {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: async ({
       invoice,
@@ -200,8 +229,27 @@ export const useGenerateInvoiceXml = () => {
       invoice: InvoiceWithLines;
       dealership: DealershipInfo;
     }) => {
+      if (!profile?.dealership_id) throw new Error('No dealership');
+
       const xmlData = buildXmlDataFromInvoice(invoice, dealership);
       const xml = generateInvoiceXml(xmlData);
+
+      // Upload to Supabase Storage for audit trail
+      const storagePath = await uploadXmlToStorage(
+        profile.dealership_id,
+        invoice.invoice_number,
+        xml
+      );
+
+      // Save storage path on the invoice record
+      const { error: updateError } = await supabase
+        .from('invoices')
+        .update({ xml_storage_path: storagePath })
+        .eq('id', invoice.id);
+
+      if (updateError) {
+        console.error('Failed to save xml_storage_path:', updateError);
+      }
 
       // Trigger file download
       const blob = new Blob([xml], { type: 'application/xml' });
@@ -217,11 +265,98 @@ export const useGenerateInvoiceXml = () => {
       return xml;
     },
     onSuccess: () => {
-      toast.success('Fișier XML generat și descărcat');
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['invoice'] });
+      toast.success('Fișier XML generat, salvat și descărcat');
     },
     onError: (error) => {
       console.error('Error generating XML:', error);
       toast.error('Eroare la generarea XML');
+    },
+  });
+};
+
+/**
+ * Download the stored XML file from Supabase Storage (audit copy).
+ */
+export const useDownloadStoredXml = () => {
+  return useMutation({
+    mutationFn: async ({
+      storagePath,
+      invoiceNumber,
+    }: {
+      storagePath: string;
+      invoiceNumber: string;
+    }) => {
+      const { data, error } = await supabase.storage.from('efactura-xml').download(storagePath);
+
+      if (error) throw error;
+      if (!data) throw new Error('Fișierul nu a fost găsit');
+
+      const url = URL.createObjectURL(data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `efactura_${invoiceNumber}.xml`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    },
+    onSuccess: () => {
+      toast.success('XML salvat descărcat');
+    },
+    onError: (error) => {
+      console.error('Error downloading stored XML:', error);
+      toast.error('Eroare la descărcarea XML-ului salvat');
+    },
+  });
+};
+
+/**
+ * Store an immutable audit copy of the XML when invoice is marked as "sent".
+ * This creates a separate file with "_sent" suffix so the exact XML sent to ANAF is preserved.
+ */
+export const useStoreAuditXml = () => {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      invoice,
+      dealership,
+    }: {
+      invoice: InvoiceWithLines;
+      dealership: DealershipInfo;
+    }) => {
+      if (!profile?.dealership_id) throw new Error('No dealership');
+
+      const xmlData = buildXmlDataFromInvoice(invoice, dealership);
+      const xml = generateInvoiceXml(xmlData);
+
+      // Upload immutable audit copy with "_sent" suffix
+      const timestamp = Date.now();
+      const safeName = invoice.invoice_number.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const auditPath = `${profile.dealership_id}/${safeName}_sent_${timestamp}.xml`;
+
+      const blob = new Blob([xml], { type: 'application/xml' });
+      const { error: uploadError } = await supabase.storage
+        .from('efactura-xml')
+        .upload(auditPath, blob, {
+          contentType: 'application/xml',
+          upsert: false,
+        });
+
+      if (uploadError) throw uploadError;
+
+      return auditPath;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['invoice'] });
+    },
+    onError: (error) => {
+      console.error('Error storing audit XML:', error);
+      // Non-blocking: don't prevent the status change
     },
   });
 };

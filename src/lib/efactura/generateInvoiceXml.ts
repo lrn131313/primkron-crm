@@ -1,5 +1,3 @@
-import { create } from 'xmlbuilder2';
-
 export interface InvoiceXmlData {
   invoiceNumber: string;
   issueDate: string;
@@ -66,263 +64,191 @@ export interface InvoiceXmlData {
   note?: string;
 }
 
-const NS_INVOICE = 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2';
-const NS_CAC = 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2';
-const NS_CBC = 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2';
-
 const CUSTOMIZATION_ID = 'urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1';
+
+function esc(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
 
 function amt(value: number): string {
   return value.toFixed(2);
 }
 
-export function generateInvoiceXml(invoice: InvoiceXmlData): string {
-  const doc = create({ version: '1.0', encoding: 'UTF-8' });
-
-  const root = doc.ele(NS_INVOICE, 'Invoice');
-  root.att('xmlns:cac', NS_CAC);
-  root.att('xmlns:cbc', NS_CBC);
-
-  root.ele(NS_CBC, 'cbc:CustomizationID').txt(CUSTOMIZATION_ID);
-  root.ele(NS_CBC, 'cbc:ID').txt(invoice.invoiceNumber);
-  root.ele(NS_CBC, 'cbc:IssueDate').txt(invoice.issueDate);
-
-  if (invoice.dueDate) {
-    root.ele(NS_CBC, 'cbc:DueDate').txt(invoice.dueDate);
-  }
-
-  root.ele(NS_CBC, 'cbc:InvoiceTypeCode').txt(invoice.invoiceTypeCode);
-
-  if (invoice.note) {
-    root.ele(NS_CBC, 'cbc:Note').txt(invoice.note);
-  }
-
-  root.ele(NS_CBC, 'cbc:DocumentCurrencyCode').txt(invoice.currencyCode);
-
-  // --- AccountingSupplierParty ---
-  buildSupplierParty(root, invoice.supplier);
-
-  // --- AccountingCustomerParty ---
-  buildCustomerParty(root, invoice.customer);
-
-  // --- PaymentMeans ---
-  if (invoice.paymentMeansCode) {
-    const pm = root.ele(NS_CAC, 'cac:PaymentMeans');
-    pm.ele(NS_CBC, 'cbc:PaymentMeansCode').txt(invoice.paymentMeansCode);
-
-    if (invoice.paymentNote) {
-      pm.ele(NS_CBC, 'cbc:PaymentNote').txt(invoice.paymentNote);
-    }
-
-    if (invoice.supplier.iban && invoice.paymentMeansCode === '42') {
-      const account = pm.ele(NS_CAC, 'cac:PayeeFinancialAccount');
-      account.ele(NS_CBC, 'cbc:ID').txt(invoice.supplier.iban);
-
-      if (invoice.supplier.bank) {
-        const branch = account.ele(NS_CAC, 'cac:FinancialInstitutionBranch');
-        branch.ele(NS_CBC, 'cbc:Name').txt(invoice.supplier.bank);
-      }
-    }
-  }
-
-  // --- TaxTotal ---
-  buildTaxTotal(root, invoice);
-
-  // --- LegalMonetaryTotal ---
-  buildLegalMonetaryTotal(root, invoice.totals, invoice.currencyCode);
-
-  // --- InvoiceLines ---
-  for (const line of invoice.lines) {
-    buildInvoiceLine(root, line, invoice.currencyCode);
-  }
-
-  return doc.end({ prettyPrint: true });
+function tag(name: string, value: string, attrs?: Record<string, string>): string {
+  const attrStr = attrs
+    ? Object.entries(attrs)
+        .map(([k, v]) => ` ${k}="${esc(v)}"`)
+        .join('')
+    : '';
+  return `<${name}${attrStr}>${esc(value)}</${name}>`;
 }
 
-function buildSupplierParty(root: ReturnType<typeof create>, supplier: InvoiceXmlData['supplier']) {
-  const asp = root.ele(NS_CAC, 'cac:AccountingSupplierParty');
-  const party = asp.ele(NS_CAC, 'cac:Party');
-
-  // PartyName
-  party.ele(NS_CAC, 'cac:PartyName').ele(NS_CBC, 'cbc:Name').txt(supplier.name);
-
-  // PostalAddress
-  const addr = party.ele(NS_CAC, 'cac:PostalAddress');
-  addr.ele(NS_CBC, 'cbc:StreetName').txt(supplier.address);
-  addr.ele(NS_CBC, 'cbc:CityName').txt(supplier.city);
-
-  if (supplier.postalCode) {
-    addr.ele(NS_CBC, 'cbc:PostalZone').txt(supplier.postalCode);
-  }
-
-  addr.ele(NS_CBC, 'cbc:CountrySubentity').txt(supplier.county);
-  addr.ele(NS_CAC, 'cac:Country').ele(NS_CBC, 'cbc:IdentificationCode').txt(supplier.countryCode);
-
-  // PartyTaxScheme
-  const pts = party.ele(NS_CAC, 'cac:PartyTaxScheme');
-  pts.ele(NS_CBC, 'cbc:CompanyID').txt(`RO${supplier.cui}`);
-  pts.ele(NS_CAC, 'cac:TaxScheme').ele(NS_CBC, 'cbc:ID').txt('VAT');
-
-  // PartyLegalEntity
-  const ple = party.ele(NS_CAC, 'cac:PartyLegalEntity');
-  ple.ele(NS_CBC, 'cbc:RegistrationName').txt(supplier.name);
-
-  if (supplier.regCom) {
-    ple.ele(NS_CBC, 'cbc:CompanyID').txt(supplier.regCom);
-  }
-
-  // Contact
-  if (supplier.phone || supplier.email) {
-    const contact = party.ele(NS_CAC, 'cac:Contact');
-    if (supplier.phone) {
-      contact.ele(NS_CBC, 'cbc:Telephone').txt(supplier.phone);
-    }
-    if (supplier.email) {
-      contact.ele(NS_CBC, 'cbc:ElectronicMail').txt(supplier.email);
-    }
-  }
+function optTag(name: string, value: string | undefined | null): string {
+  if (!value) return '';
+  return tag(name, value);
 }
 
-function buildCustomerParty(root: ReturnType<typeof create>, customer: InvoiceXmlData['customer']) {
-  const acp = root.ele(NS_CAC, 'cac:AccountingCustomerParty');
-  const party = acp.ele(NS_CAC, 'cac:Party');
-
-  // PartyName
-  party.ele(NS_CAC, 'cac:PartyName').ele(NS_CBC, 'cbc:Name').txt(customer.name);
-
-  // PostalAddress
-  if (customer.address || customer.city) {
-    const addr = party.ele(NS_CAC, 'cac:PostalAddress');
-
-    if (customer.address) {
-      addr.ele(NS_CBC, 'cbc:StreetName').txt(customer.address);
-    }
-    if (customer.city) {
-      addr.ele(NS_CBC, 'cbc:CityName').txt(customer.city);
-    }
-    if (customer.county) {
-      addr.ele(NS_CBC, 'cbc:CountrySubentity').txt(customer.county);
-    }
-
-    addr.ele(NS_CAC, 'cac:Country').ele(NS_CBC, 'cbc:IdentificationCode').txt(customer.countryCode);
-  }
-
-  // PartyTaxScheme — only for B2B (customer has CUI)
-  if (customer.cui) {
-    const pts = party.ele(NS_CAC, 'cac:PartyTaxScheme');
-    pts.ele(NS_CBC, 'cbc:CompanyID').txt(`RO${customer.cui}`);
-    pts.ele(NS_CAC, 'cac:TaxScheme').ele(NS_CBC, 'cbc:ID').txt('VAT');
-  }
-
-  // PartyLegalEntity
-  const ple = party.ele(NS_CAC, 'cac:PartyLegalEntity');
-  ple.ele(NS_CBC, 'cbc:RegistrationName').txt(customer.name);
-
-  if (customer.cui) {
-    ple.ele(NS_CBC, 'cbc:CompanyID').txt(customer.cui);
-  } else if (customer.cnp) {
-    ple.ele(NS_CBC, 'cbc:CompanyID').txt(customer.cnp);
-  }
-
-  // Contact
-  if (customer.phone || customer.email) {
-    const contact = party.ele(NS_CAC, 'cac:Contact');
-    if (customer.phone) {
-      contact.ele(NS_CBC, 'cbc:Telephone').txt(customer.phone);
-    }
-    if (customer.email) {
-      contact.ele(NS_CBC, 'cbc:ElectronicMail').txt(customer.email);
-    }
-  }
+function amtTag(name: string, value: number, currency: string): string {
+  return `<${name} currencyID="${currency}">${amt(value)}</${name}>`;
 }
 
-function buildTaxTotal(root: ReturnType<typeof create>, invoice: InvoiceXmlData) {
-  const tt = root.ele(NS_CAC, 'cac:TaxTotal');
+function buildContact(phone?: string, email?: string): string {
+  if (!phone && !email) return '';
+  let xml = '<cac:Contact>';
+  if (phone) xml += tag('cbc:Telephone', phone);
+  if (email) xml += tag('cbc:ElectronicMail', email);
+  xml += '</cac:Contact>';
+  return xml;
+}
 
+function buildSupplier(s: InvoiceXmlData['supplier']): string {
+  return `<cac:AccountingSupplierParty>
+  <cac:Party>
+    <cac:PartyName>${tag('cbc:Name', s.name)}</cac:PartyName>
+    <cac:PostalAddress>
+      ${tag('cbc:StreetName', s.address)}
+      ${tag('cbc:CityName', s.city)}
+      ${optTag('cbc:PostalZone', s.postalCode)}
+      ${tag('cbc:CountrySubentity', s.county)}
+      <cac:Country>${tag('cbc:IdentificationCode', s.countryCode)}</cac:Country>
+    </cac:PostalAddress>
+    <cac:PartyTaxScheme>
+      ${tag('cbc:CompanyID', `RO${s.cui}`)}
+      <cac:TaxScheme>${tag('cbc:ID', 'VAT')}</cac:TaxScheme>
+    </cac:PartyTaxScheme>
+    <cac:PartyLegalEntity>
+      ${tag('cbc:RegistrationName', s.name)}
+      ${optTag('cbc:CompanyID', s.regCom)}
+    </cac:PartyLegalEntity>
+    ${buildContact(s.phone, s.email)}
+  </cac:Party>
+</cac:AccountingSupplierParty>`;
+}
+
+function buildCustomer(c: InvoiceXmlData['customer']): string {
+  const addressBlock =
+    c.address || c.city
+      ? `<cac:PostalAddress>
+      ${optTag('cbc:StreetName', c.address)}
+      ${optTag('cbc:CityName', c.city)}
+      ${optTag('cbc:CountrySubentity', c.county)}
+      <cac:Country>${tag('cbc:IdentificationCode', c.countryCode)}</cac:Country>
+    </cac:PostalAddress>`
+      : '';
+
+  const taxScheme = c.cui
+    ? `<cac:PartyTaxScheme>
+      ${tag('cbc:CompanyID', `RO${c.cui}`)}
+      <cac:TaxScheme>${tag('cbc:ID', 'VAT')}</cac:TaxScheme>
+    </cac:PartyTaxScheme>`
+    : '';
+
+  const companyId = c.cui ? tag('cbc:CompanyID', c.cui) : c.cnp ? tag('cbc:CompanyID', c.cnp) : '';
+
+  return `<cac:AccountingCustomerParty>
+  <cac:Party>
+    <cac:PartyName>${tag('cbc:Name', c.name)}</cac:PartyName>
+    ${addressBlock}
+    ${taxScheme}
+    <cac:PartyLegalEntity>
+      ${tag('cbc:RegistrationName', c.name)}
+      ${companyId}
+    </cac:PartyLegalEntity>
+    ${buildContact(c.phone, c.email)}
+  </cac:Party>
+</cac:AccountingCustomerParty>`;
+}
+
+function buildPaymentMeans(invoice: InvoiceXmlData): string {
+  if (!invoice.paymentMeansCode) return '';
+  let xml = `<cac:PaymentMeans>
+    ${tag('cbc:PaymentMeansCode', invoice.paymentMeansCode)}
+    ${optTag('cbc:PaymentNote', invoice.paymentNote)}`;
+
+  if (invoice.supplier.iban && invoice.paymentMeansCode === '42') {
+    xml += `<cac:PayeeFinancialAccount>
+      ${tag('cbc:ID', invoice.supplier.iban)}
+      ${invoice.supplier.bank ? `<cac:FinancialInstitutionBranch>${tag('cbc:Name', invoice.supplier.bank)}</cac:FinancialInstitutionBranch>` : ''}
+    </cac:PayeeFinancialAccount>`;
+  }
+  xml += '</cac:PaymentMeans>';
+  return xml;
+}
+
+function buildTaxTotal(invoice: InvoiceXmlData): string {
   const totalTax = invoice.vatBreakdown.reduce((sum, v) => sum + v.taxAmount, 0);
-
-  tt.ele(NS_CBC, 'cbc:TaxAmount').att('currencyID', invoice.currencyCode).txt(amt(totalTax));
+  let xml = `<cac:TaxTotal>
+    ${amtTag('cbc:TaxAmount', totalTax, invoice.currencyCode)}`;
 
   for (const vat of invoice.vatBreakdown) {
-    const sub = tt.ele(NS_CAC, 'cac:TaxSubtotal');
-
-    sub
-      .ele(NS_CBC, 'cbc:TaxableAmount')
-      .att('currencyID', invoice.currencyCode)
-      .txt(amt(vat.taxableAmount));
-
-    sub
-      .ele(NS_CBC, 'cbc:TaxAmount')
-      .att('currencyID', invoice.currencyCode)
-      .txt(amt(vat.taxAmount));
-
-    const tc = sub.ele(NS_CAC, 'cac:TaxCategory');
-    tc.ele(NS_CBC, 'cbc:ID').txt(vat.vatCategoryCode);
-    tc.ele(NS_CBC, 'cbc:Percent').txt(String(vat.vatRate));
-    tc.ele(NS_CAC, 'cac:TaxScheme').ele(NS_CBC, 'cbc:ID').txt('VAT');
+    xml += `<cac:TaxSubtotal>
+      ${amtTag('cbc:TaxableAmount', vat.taxableAmount, invoice.currencyCode)}
+      ${amtTag('cbc:TaxAmount', vat.taxAmount, invoice.currencyCode)}
+      <cac:TaxCategory>
+        ${tag('cbc:ID', vat.vatCategoryCode)}
+        ${tag('cbc:Percent', String(vat.vatRate))}
+        <cac:TaxScheme>${tag('cbc:ID', 'VAT')}</cac:TaxScheme>
+      </cac:TaxCategory>
+    </cac:TaxSubtotal>`;
   }
+  xml += '</cac:TaxTotal>';
+  return xml;
 }
 
-function buildLegalMonetaryTotal(
-  root: ReturnType<typeof create>,
-  totals: InvoiceXmlData['totals'],
-  currencyCode: string
-) {
-  const lmt = root.ele(NS_CAC, 'cac:LegalMonetaryTotal');
+function buildLine(line: InvoiceXmlData['lines'][number], currency: string): string {
+  const vinBlock = line.vin
+    ? `<cac:SellersItemIdentification>${tag('cbc:ID', line.vin)}</cac:SellersItemIdentification>`
+    : '';
 
-  lmt
-    .ele(NS_CBC, 'cbc:LineExtensionAmount')
-    .att('currencyID', currencyCode)
-    .txt(amt(totals.lineExtensionAmount));
-
-  lmt
-    .ele(NS_CBC, 'cbc:TaxExclusiveAmount')
-    .att('currencyID', currencyCode)
-    .txt(amt(totals.taxExclusiveAmount));
-
-  lmt
-    .ele(NS_CBC, 'cbc:TaxInclusiveAmount')
-    .att('currencyID', currencyCode)
-    .txt(amt(totals.taxInclusiveAmount));
-
-  lmt
-    .ele(NS_CBC, 'cbc:PayableAmount')
-    .att('currencyID', currencyCode)
-    .txt(amt(totals.payableAmount));
+  return `<cac:InvoiceLine>
+    ${tag('cbc:ID', String(line.id))}
+    <cbc:InvoicedQuantity unitCode="${esc(line.unitCode)}">${line.quantity}</cbc:InvoicedQuantity>
+    ${amtTag('cbc:LineExtensionAmount', line.lineTotal, currency)}
+    <cac:Item>
+      ${tag('cbc:Name', line.description)}
+      ${vinBlock}
+      <cac:ClassifiedTaxCategory>
+        ${tag('cbc:ID', line.vatCategoryCode)}
+        ${tag('cbc:Percent', String(line.vatRate))}
+        <cac:TaxScheme>${tag('cbc:ID', 'VAT')}</cac:TaxScheme>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price>${amtTag('cbc:PriceAmount', line.unitPrice, currency)}</cac:Price>
+  </cac:InvoiceLine>`;
 }
 
-function buildInvoiceLine(
-  root: ReturnType<typeof create>,
-  line: InvoiceXmlData['lines'][number],
-  currencyCode: string
-) {
-  const il = root.ele(NS_CAC, 'cac:InvoiceLine');
+export function generateInvoiceXml(invoice: InvoiceXmlData): string {
+  const t = invoice.totals;
+  const c = invoice.currencyCode;
 
-  il.ele(NS_CBC, 'cbc:ID').txt(String(line.id));
+  const lines = invoice.lines.map((l) => buildLine(l, c)).join('\n');
 
-  il.ele(NS_CBC, 'cbc:InvoicedQuantity').att('unitCode', line.unitCode).txt(String(line.quantity));
-
-  il.ele(NS_CBC, 'cbc:LineExtensionAmount')
-    .att('currencyID', currencyCode)
-    .txt(amt(line.lineTotal));
-
-  // Item
-  const item = il.ele(NS_CAC, 'cac:Item');
-  item.ele(NS_CBC, 'cbc:Name').txt(line.description);
-
-  if (line.vin) {
-    item.ele(NS_CAC, 'cac:SellersItemIdentification').ele(NS_CBC, 'cbc:ID').txt(line.vin);
-  }
-
-  // ClassifiedTaxCategory on Item
-  const ctc = item.ele(NS_CAC, 'cac:ClassifiedTaxCategory');
-  ctc.ele(NS_CBC, 'cbc:ID').txt(line.vatCategoryCode);
-  ctc.ele(NS_CBC, 'cbc:Percent').txt(String(line.vatRate));
-  ctc.ele(NS_CAC, 'cac:TaxScheme').ele(NS_CBC, 'cbc:ID').txt('VAT');
-
-  // Price
-  il.ele(NS_CAC, 'cac:Price')
-    .ele(NS_CBC, 'cbc:PriceAmount')
-    .att('currencyID', currencyCode)
-    .txt(amt(line.unitPrice));
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+         xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  ${tag('cbc:CustomizationID', CUSTOMIZATION_ID)}
+  ${tag('cbc:ID', invoice.invoiceNumber)}
+  ${tag('cbc:IssueDate', invoice.issueDate)}
+  ${optTag('cbc:DueDate', invoice.dueDate)}
+  ${tag('cbc:InvoiceTypeCode', invoice.invoiceTypeCode)}
+  ${optTag('cbc:Note', invoice.note)}
+  ${tag('cbc:DocumentCurrencyCode', c)}
+  ${buildSupplier(invoice.supplier)}
+  ${buildCustomer(invoice.customer)}
+  ${buildPaymentMeans(invoice)}
+  ${buildTaxTotal(invoice)}
+  <cac:LegalMonetaryTotal>
+    ${amtTag('cbc:LineExtensionAmount', t.lineExtensionAmount, c)}
+    ${amtTag('cbc:TaxExclusiveAmount', t.taxExclusiveAmount, c)}
+    ${amtTag('cbc:TaxInclusiveAmount', t.taxInclusiveAmount, c)}
+    ${amtTag('cbc:PayableAmount', t.payableAmount, c)}
+  </cac:LegalMonetaryTotal>
+  ${lines}
+</Invoice>`;
 }

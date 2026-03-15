@@ -1,16 +1,14 @@
 /**
  * ANAF e-Factura API Client
  *
- * NOTE: These functions cannot be called directly from the browser due to CORS
- * restrictions on the ANAF API. They are designed to be used via a Supabase Edge
- * Function proxy. For the MVP, we provide XML download and manual status update.
- *
- * When the Edge Function proxy is ready, these functions will be called server-side.
+ * Calls ANAF API via the `anaf-proxy` Supabase Edge Function to bypass CORS.
  */
 
-// ANAF API endpoints
-const ANAF_PROD = 'https://api.anaf.ro/prod/FCTEL/rest';
-const ANAF_TEST = 'https://api.anaf.ro/test/FCTEL/rest';
+import { supabase } from '@/integrations/supabase/client';
+
+// Direct ANAF API endpoints (kept as reference / fallback)
+// const ANAF_PROD = 'https://api.anaf.ro/prod/FCTEL/rest';
+// const ANAF_TEST = 'https://api.anaf.ro/test/FCTEL/rest';
 
 export interface AnafUploadResult {
   dateResponse: string;
@@ -25,8 +23,7 @@ export interface AnafStatusResult {
 }
 
 /**
- * Upload invoice XML to ANAF SPV.
- * Must be called from Edge Function (CORS blocked in browser).
+ * Upload invoice XML to ANAF SPV via Edge Function proxy.
  */
 export async function uploadInvoiceToAnaf(
   xml: string,
@@ -34,62 +31,65 @@ export async function uploadInvoiceToAnaf(
   token: string,
   isTest = false
 ): Promise<AnafUploadResult> {
-  const baseUrl = isTest ? ANAF_TEST : ANAF_PROD;
-  const response = await fetch(`${baseUrl}/upload?standard=UBL&cif=${cui}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/xml',
-      Authorization: `Bearer ${token}`,
-    },
-    body: xml,
+  const { data, error } = await supabase.functions.invoke('anaf-proxy', {
+    body: { action: 'upload', cui, xml, token, testMode: isTest },
   });
-  if (!response.ok) {
-    throw new Error(`ANAF upload failed: ${response.status}`);
+
+  if (error) {
+    throw new Error(`ANAF upload failed: ${error.message}`);
   }
-  return response.json();
+  if (data?.error) {
+    throw new Error(`ANAF upload failed: ${data.error}`);
+  }
+  return data as AnafUploadResult;
 }
 
 /**
- * Check invoice processing status at ANAF.
- * Must be called from Edge Function (CORS blocked in browser).
+ * Check invoice processing status at ANAF via Edge Function proxy.
  */
 export async function checkInvoiceStatus(
   indexIncarcare: string,
   token: string,
   isTest = false
 ): Promise<AnafStatusResult> {
-  const baseUrl = isTest ? ANAF_TEST : ANAF_PROD;
-  const response = await fetch(`${baseUrl}/stareMesaj?id_incarcare=${indexIncarcare}`, {
-    headers: { Authorization: `Bearer ${token}` },
+  const { data, error } = await supabase.functions.invoke('anaf-proxy', {
+    body: { action: 'status', indexIncarcare, token, testMode: isTest },
   });
-  if (!response.ok) {
-    throw new Error(`ANAF status check failed: ${response.status}`);
+
+  if (error) {
+    throw new Error(`ANAF status check failed: ${error.message}`);
   }
-  return response.json();
+  if (data?.error) {
+    throw new Error(`ANAF status check failed: ${data.error}`);
+  }
+  return data as AnafStatusResult;
 }
 
 /**
- * Download ANAF response ZIP.
- * Must be called from Edge Function (CORS blocked in browser).
+ * Download ANAF response ZIP via Edge Function proxy.
  */
 export async function downloadAnafResponse(
   idDescarcare: string,
   token: string,
   isTest = false
 ): Promise<Blob> {
-  const baseUrl = isTest ? ANAF_TEST : ANAF_PROD;
-  const response = await fetch(`${baseUrl}/descarcare?id=${idDescarcare}`, {
-    headers: { Authorization: `Bearer ${token}` },
+  const { data, error } = await supabase.functions.invoke('anaf-proxy', {
+    body: { action: 'download', idDescarcare, token, testMode: isTest },
   });
-  if (!response.ok) {
-    throw new Error(`ANAF download failed: ${response.status}`);
+
+  if (error) {
+    throw new Error(`ANAF download failed: ${error.message}`);
   }
-  return response.blob();
+  // Edge Function returns raw ArrayBuffer for download action
+  if (data instanceof Blob) {
+    return data;
+  }
+  return new Blob([data], { type: 'application/zip' });
 }
 
 /**
  * Get the correct base URL based on test mode.
  */
 export function getAnafBaseUrl(isTest: boolean): string {
-  return isTest ? ANAF_TEST : ANAF_PROD;
+  return isTest ? 'https://api.anaf.ro/test/FCTEL/rest' : 'https://api.anaf.ro/prod/FCTEL/rest';
 }
