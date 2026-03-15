@@ -1,14 +1,9 @@
-import { Copy, Eye, MoreHorizontal, Plus } from 'lucide-react';
+import { Copy, Eye, HandCoins } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -19,6 +14,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { SaleWithRelations } from '@/hooks/useSales';
+import { cn } from '@/lib/utils';
 import { FinancialBadge, SaleStatusBadge } from './SaleStatusBadge';
 
 interface SalesListProps {
@@ -26,6 +22,8 @@ interface SalesListProps {
   isLoading: boolean;
   onView: (sale: SaleWithRelations) => void;
 }
+
+const ITEMS_PER_PAGE = 20;
 
 function getCustomerName(sale: SaleWithRelations) {
   if (!sale.customer) return '—';
@@ -52,11 +50,27 @@ function getInitials(name: string) {
 }
 
 export function SalesList({ sales, isLoading, onView }: SalesListProps) {
+  const [currentPage, setCurrentPage] = useState(1);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const goToPage = (page: number) => {
+    setCurrentPage(page);
+    listRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const totalPages = Math.max(1, Math.ceil(sales.length / ITEMS_PER_PAGE));
+  const validPage = Math.min(currentPage, totalPages);
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [totalPages, currentPage]);
+  const startIndex = (validPage - 1) * ITEMS_PER_PAGE;
+  const paginatedSales = sales.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
   if (isLoading) {
     return (
-      <div className="space-y-3">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <Skeleton key={`skel-${i}`} className="h-16 w-full rounded-md" />
+      <div className="space-y-2">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <Skeleton key={i} className="h-[52px] w-full rounded-md" />
         ))}
       </div>
     );
@@ -64,9 +78,9 @@ export function SalesList({ sales, isLoading, onView }: SalesListProps) {
 
   if (sales.length === 0) {
     return (
-      <div className="py-16 text-center">
-        <div className="mx-auto w-fit rounded-full bg-muted p-4">
-          <Plus className="h-12 w-12 text-muted-foreground" />
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <div className="rounded-full bg-muted p-4">
+          <HandCoins className="h-12 w-12 text-muted-foreground" />
         </div>
         <h3 className="mt-4 text-lg font-semibold">Nicio vânzare</h3>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -77,92 +91,112 @@ export function SalesList({ sales, isLoading, onView }: SalesListProps) {
   }
 
   return (
-    <>
-      {/* MOBILE CARDS */}
-      <div className="lg:hidden grid gap-3">
-        {sales.map((sale) => (
+    <div className="flex flex-col gap-4 flex-1 min-h-0" ref={listRef}>
+      {/* Mobile & Tablet: Card view */}
+      <div className="grid gap-3 lg:hidden">
+        {paginatedSales.map((sale) => (
           <Card
             key={sale.id}
             className="p-4 cursor-pointer hover:bg-muted/50 transition-colors"
             onClick={() => onView(sale)}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="font-medium truncate">{getCustomerName(sale)}</div>
-                <div className="text-sm text-muted-foreground truncate">{getCarLabel(sale)}</div>
-                {sale.customer?.phone && (
-                  <div className="text-xs text-muted-foreground">{sale.customer.phone}</div>
-                )}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex-1 min-w-0 space-y-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-medium truncate">{getCustomerName(sale)}</span>
+                  <SaleStatusBadge status={sale.status} />
+                </div>
+                <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+                  <span className="truncate">
+                    {getCarLabel(sale)} · {sale.car?.stock_number || ''}
+                  </span>
+                  {sale.customer?.phone && <span>{sale.customer.phone}</span>}
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium">
+                    {sale.sale_price.toLocaleString('ro-RO')} RON
+                  </span>
+                  <FinancialBadge financial={getFinancial(sale)} />
+                </div>
               </div>
-              <SaleStatusBadge status={sale.status} />
-            </div>
-            <div className="flex items-center justify-between mt-3 pt-3 border-t">
-              <div className="flex items-center gap-2">
-                {sale.agent && (
-                  <Avatar className="h-5 w-5">
-                    <AvatarImage src={sale.agent.avatar_url || undefined} />
-                    <AvatarFallback className="text-[8px]">
-                      {getInitials(sale.agent.full_name)}
-                    </AvatarFallback>
-                  </Avatar>
-                )}
-                <span className="text-sm font-medium">
-                  {sale.sale_price.toLocaleString('ro-RO')} RON
-                </span>
-              </div>
-              <FinancialBadge financial={getFinancial(sale)} />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 shrink-0"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onView(sale);
+                }}
+              >
+                <Eye className="h-4 w-4 text-muted-foreground" />
+              </Button>
             </div>
           </Card>
         ))}
       </div>
 
-      {/* DESKTOP TABLE */}
-      <div className="hidden lg:block rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/40 hover:bg-muted/40 [&>th]:py-2 [&>th]:text-xs [&>th]:font-medium">
-              <TableHead className="w-[18%]">Client</TableHead>
-              <TableHead className="w-[14%]">Mașină</TableHead>
-              <TableHead className="w-[10%]">VIN</TableHead>
-              <TableHead className="w-[12%]">Agent</TableHead>
-              <TableHead className="w-[12%]">Status</TableHead>
-              <TableHead className="w-[10%]">Plată</TableHead>
-              <TableHead className="w-[10%] text-right">Sumă</TableHead>
-              <TableHead className="w-[10%] text-right">Rest</TableHead>
-              <TableHead className="w-[4%]" />
+      {/* Desktop: Table view */}
+      <div className="hidden lg:block rounded-md border overflow-auto flex-1 min-h-[50vh] bg-white dark:bg-background">
+        <Table className="table-fixed w-full">
+          <colgroup>
+            <col style={{ width: '18%' }} />
+            <col style={{ width: '14%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '12%' }} />
+            <col style={{ width: '12%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '4%' }} />
+          </colgroup>
+          <TableHeader className="sticky top-0 z-10 bg-muted/40 dark:bg-muted/40">
+            <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
+              <TableHead>Client</TableHead>
+              <TableHead>Mașină</TableHead>
+              <TableHead>VIN</TableHead>
+              <TableHead>Agent</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Plată</TableHead>
+              <TableHead className="text-right">Sumă</TableHead>
+              <TableHead className="text-right">Rest</TableHead>
+              <TableHead className="whitespace-nowrap">Acțiuni</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {sales.map((sale) => (
-              <TableRow key={sale.id} className="cursor-pointer" onClick={() => onView(sale)}>
-                <TableCell>
-                  <div className="font-medium text-sm truncate">{getCustomerName(sale)}</div>
-                  <div className="text-xs text-muted-foreground truncate">
+            {paginatedSales.map((sale) => (
+              <TableRow
+                key={sale.id}
+                className={cn('bg-white dark:bg-background hover:bg-muted/50 cursor-pointer')}
+                onClick={() => onView(sale)}
+              >
+                <TableCell className="font-medium truncate">
+                  <span className="cursor-pointer hover:underline">{getCustomerName(sale)}</span>
+                  <div className="text-xs text-muted-foreground font-normal truncate">
                     {sale.customer?.phone || ''}
                   </div>
                 </TableCell>
-                <TableCell>
-                  <div className="text-sm truncate">{getCarLabel(sale)}</div>
+                <TableCell className="truncate">
+                  <span className="text-sm">{getCarLabel(sale)}</span>
                   <div className="text-xs text-muted-foreground truncate">
                     {sale.car?.stock_number || ''}
                   </div>
                 </TableCell>
-                <TableCell>
+                <TableCell className="text-muted-foreground text-sm">
                   {sale.car?.vin ? (
                     <button
                       type="button"
-                      className="text-xs font-mono text-muted-foreground hover:text-foreground flex items-center gap-1"
+                      className="truncate hover:text-foreground transition-colors flex items-center gap-1 text-left group"
                       onClick={(e) => {
                         e.stopPropagation();
                         navigator.clipboard.writeText(sale.car?.vin || '');
                         toast.success('VIN copiat');
                       }}
                     >
-                      {sale.car.vin.slice(-6)}
-                      <Copy className="h-3 w-3" />
+                      <span className="truncate">{sale.car.vin.slice(-6)}</span>
+                      <Copy className="h-3 w-3 shrink-0 opacity-50 group-hover:opacity-100 transition-opacity" />
                     </button>
                   ) : (
-                    <span className="text-xs text-muted-foreground">—</span>
+                    '—'
                   )}
                 </TableCell>
                 <TableCell>
@@ -190,32 +224,87 @@ export function SalesList({ sales, isLoading, onView }: SalesListProps) {
                   {sale.sale_price.toLocaleString('ro-RO')}
                 </TableCell>
                 <TableCell
-                  className={`text-right text-sm ${(sale.remaining_amount || 0) > 0 ? 'text-red-600 font-medium' : 'text-muted-foreground'}`}
+                  className={cn(
+                    'text-right text-sm',
+                    (sale.remaining_amount || 0) > 0
+                      ? 'text-red-600 font-medium'
+                      : 'text-muted-foreground'
+                  )}
                 >
                   {(sale.remaining_amount || 0) > 0
                     ? (sale.remaining_amount || 0).toLocaleString('ro-RO')
                     : '0'}
                 </TableCell>
                 <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => onView(sale)}>
-                        <Eye className="h-4 w-4 mr-2" />
-                        Detalii
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onView(sale);
+                    }}
+                    title="Detalii"
+                    aria-label="Detalii vânzare"
+                  >
+                    <Eye className="h-4 w-4 text-muted-foreground" />
+                  </Button>
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </div>
-    </>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex flex-col items-center gap-2 px-2">
+          <div className="flex gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => goToPage(Math.max(1, currentPage - 1))}
+              disabled={currentPage === 1}
+            >
+              Anterior
+            </Button>
+            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+              let pageNum: number;
+              if (totalPages <= 5) {
+                pageNum = i + 1;
+              } else if (currentPage <= 3) {
+                pageNum = i + 1;
+              } else if (currentPage >= totalPages - 2) {
+                pageNum = totalPages - 4 + i;
+              } else {
+                pageNum = currentPage - 2 + i;
+              }
+              return (
+                <Button
+                  key={pageNum}
+                  variant={currentPage === pageNum ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => goToPage(pageNum)}
+                >
+                  {pageNum}
+                </Button>
+              );
+            })}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
+              disabled={currentPage === totalPages}
+            >
+              Următor
+            </Button>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, sales.length)} din{' '}
+            {sales.length} vânzări
+          </p>
+        </div>
+      )}
+    </div>
   );
 }
