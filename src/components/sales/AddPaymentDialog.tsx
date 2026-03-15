@@ -1,0 +1,172 @@
+import { Loader2, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { PAYMENT_METHODS, type useSalePayments } from '@/hooks/useSalePayments';
+
+interface AddPaymentDialogProps {
+  addPayment: ReturnType<typeof useSalePayments>['addPayment'];
+  remainingAmount: number;
+}
+
+export function AddPaymentDialog({ addPayment, remainingAmount }: AddPaymentDialogProps) {
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState('');
+  const [method, setMethod] = useState('bank_transfer');
+  const [type, setType] = useState<'payment' | 'refund'>('payment');
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [receiptNumber, setReceiptNumber] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const reset = () => {
+    setAmount('');
+    setMethod('bank_transfer');
+    setType('payment');
+    setDate(new Date().toISOString().split('T')[0]);
+    setReceiptNumber('');
+    setNotes('');
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const numAmount = Number.parseFloat(amount);
+    if (!numAmount || numAmount <= 0) return;
+
+    addPayment.mutate(
+      {
+        amount: numAmount,
+        payment_method: method,
+        type,
+        payment_date: date,
+        receipt_number: receiptNumber || null,
+        notes: notes || null,
+      },
+      {
+        onSuccess: () => {
+          reset();
+          setOpen(false);
+        },
+      }
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" className="gap-1.5">
+          <Plus className="h-4 w-4" />
+          Adaugă plată
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Înregistrează plată</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="pay-amount">Sumă (RON)</Label>
+              <Input
+                id="pay-amount"
+                type="number"
+                step="0.01"
+                min="0.01"
+                placeholder={remainingAmount > 0 ? remainingAmount.toString() : '0'}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pay-type">Tip</Label>
+              <Select value={type} onValueChange={(v) => setType(v as 'payment' | 'refund')}>
+                <SelectTrigger id="pay-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="payment">Plată</SelectItem>
+                  <SelectItem value="refund">Refund</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="pay-method">Metodă</Label>
+              <Select value={method} onValueChange={setMethod}>
+                <SelectTrigger id="pay-method">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAYMENT_METHODS.map((m) => (
+                    <SelectItem key={m.value} value={m.value}>
+                      {m.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pay-date">Data</Label>
+              <Input
+                id="pay-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="pay-receipt">Nr. chitanță / factură</Label>
+            <Input
+              id="pay-receipt"
+              value={receiptNumber}
+              onChange={(e) => setReceiptNumber(e.target.value)}
+              placeholder="Opțional"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="pay-notes">Note</Label>
+            <Textarea
+              id="pay-notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Opțional"
+              rows={2}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+              Anulează
+            </Button>
+            <Button type="submit" disabled={addPayment.isPending}>
+              {addPayment.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Salvează
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

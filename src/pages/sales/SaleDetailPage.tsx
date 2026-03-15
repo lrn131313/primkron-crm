@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Banknote,
@@ -7,15 +7,40 @@ import {
   Circle,
   Clock,
   FileText,
+  Loader2,
   Package,
+  Trash2,
+  Truck,
   User,
 } from 'lucide-react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { AddPaymentDialog } from '@/components/sales/AddPaymentDialog';
 import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { SaleWithRelations } from '@/hooks/useSales';
+import { Switch } from '@/components/ui/switch';
+import { PAYMENT_METHODS, useSalePayments } from '@/hooks/useSalePayments';
+import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 import { supabase } from '@/integrations/supabase/client';
 
 const CHECKLIST_ITEMS = [
@@ -27,22 +52,30 @@ const CHECKLIST_ITEMS = [
   { key: 'handover_signed', label: 'Proces verbal semnat' },
 ] as const;
 
+type ChecklistKey = (typeof CHECKLIST_ITEMS)[number]['key'];
+
 export default function SaleDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [deliverConfirm, setDeliverConfirm] = useState(false);
 
-  const { data: sale, isLoading } = useQuery({
+  const {
+    data: sale,
+    isLoading,
+    refetch,
+  } = useQuery({
     queryKey: ['sale', id],
     queryFn: async () => {
       if (!id) return null;
       const { data, error } = await supabase
         .from('sales')
-        .select(`
-          *,
+        .select(
+          `*,
           customer:customers!customer_id(id, first_name, last_name, company_name, customer_type, phone, email),
           car:cars!car_id(id, make, model, year, stock_number, vin),
-          agent:profiles!fk_sale_agent(id, full_name, avatar_url)
-        `)
+          agent:profiles!fk_sale_agent(id, full_name, avatar_url)`
+        )
         .eq('id', id)
         .single();
       if (error) throw error;
@@ -51,6 +84,42 @@ export default function SaleDetailPage() {
       };
     },
     enabled: !!id,
+  });
+
+  const { payments, addPayment, deletePayment } = useSalePayments(id);
+
+  // Toggle checklist item
+  const toggleChecklist = useMutation({
+    mutationFn: async ({ key, value }: { key: ChecklistKey; value: boolean }) => {
+      if (!id) throw new Error('Missing ID');
+      const { error } = await supabase
+        .from('sales')
+        .update({ [key]: value })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      refetch();
+      queryClient.invalidateQueries({ queryKey: ['sales'] });
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  // Change status
+  const changeStatus = useMutation({
+    mutationFn: async (newStatus: string) => {
+      if (!id) throw new Error('Missing ID');
+      const { error } = await supabase.from('sales').update({ status: newStatus }).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Status actualizat.');
+      refetch();
+      queryClient.invalidateQueries({ queryKey: ['sales'] });
+    },
+    onError: (err) => {
+      toast.error(err.message || 'Nu s-a putut actualiza statusul.');
+    },
   });
 
   if (isLoading) {
@@ -84,6 +153,9 @@ export default function SaleDetailPage() {
     (item) => sale[item.key as keyof typeof sale] === true
   ).length;
   const progress = Math.round((checkedCount / CHECKLIST_ITEMS.length) * 100);
+  const isTerminal = sale.status === 'delivered' || sale.status === 'cancelled';
+  const canDeliver =
+    checkedCount === CHECKLIST_ITEMS.length && (sale.remaining_amount || 0) <= 0 && !isTerminal;
 
   return (
     <div className="space-y-6">
@@ -104,56 +176,73 @@ export default function SaleDetailPage() {
                 <p className="text-xs text-muted-foreground">Nr. stoc: {sale.car.stock_number}</p>
               )}
             </div>
-            <div className="flex gap-2 flex-wrap">
+            <div className="flex gap-2 flex-wrap items-center">
               <SaleStatusBadge status={sale.status} />
               <FinancialBadge financial={financial} />
+              {!isTerminal && (
+                <Select
+                  value={sale.status}
+                  onValueChange={(v) => {
+                    if (v === 'delivered') {
+                      setDeliverConfirm(true);
+                    } else {
+                      changeStatus.mutate(v);
+                    }
+                  }}
+                >
+                  <SelectTrigger className="h-8 w-[140px] text-xs">
+                    <SelectValue placeholder="Schimbă status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SALE_STATUSES.filter((s) => s.value !== 'delivered').map((s) => (
+                      <SelectItem key={s.value} value={s.value}>
+                        {s.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
           </div>
 
           {/* KPI grid */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-6">
-            <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-              <div className="text-lg font-bold">{sale.sale_price.toLocaleString('ro-RO')}</div>
-              <div className="text-xs text-muted-foreground">Preț (RON)</div>
-            </div>
-            <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-              <div className="text-lg font-bold">
-                {sale.discount_amount.toLocaleString('ro-RO')}
-              </div>
-              <div className="text-xs text-muted-foreground">Discount</div>
-            </div>
-            <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-              <div className="text-lg font-bold">{sale.total_paid.toLocaleString('ro-RO')}</div>
-              <div className="text-xs text-muted-foreground">Achitat</div>
-            </div>
-            <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-              <div
-                className={`text-lg font-bold ${(sale.remaining_amount || 0) > 0 ? 'text-red-600' : 'text-green-600'}`}
-              >
-                {(sale.remaining_amount || 0).toLocaleString('ro-RO')}
-              </div>
-              <div className="text-xs text-muted-foreground">Rest de plată</div>
-            </div>
-            <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-              <div className="text-lg font-bold">{progress}%</div>
-              <div className="text-xs text-muted-foreground">Pregătire</div>
-            </div>
+            <KpiBox label="Preț (RON)" value={sale.sale_price.toLocaleString('ro-RO')} />
+            <KpiBox label="Discount" value={sale.discount_amount.toLocaleString('ro-RO')} />
+            <KpiBox label="Achitat" value={sale.total_paid.toLocaleString('ro-RO')} />
+            <KpiBox
+              label="Rest de plată"
+              value={(sale.remaining_amount || 0).toLocaleString('ro-RO')}
+              className={(sale.remaining_amount || 0) > 0 ? 'text-red-600' : 'text-green-600'}
+            />
+            <KpiBox label="Pregătire" value={`${progress}%`} />
           </div>
         </CardContent>
       </Card>
 
       {/* Content grid */}
       <div className="grid gap-6 md:grid-cols-2">
-        {/* Checklist */}
+        {/* Checklist - interactive */}
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Package className="h-4 w-4" />
-              Checklist pre-livrare ({checkedCount}/{CHECKLIST_ITEMS.length})
-            </CardTitle>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Package className="h-4 w-4" />
+                Checklist ({checkedCount}/{CHECKLIST_ITEMS.length})
+              </CardTitle>
+              {canDeliver && (
+                <Button
+                  size="sm"
+                  className="gap-1.5 bg-green-600 hover:bg-green-700"
+                  onClick={() => setDeliverConfirm(true)}
+                >
+                  <Truck className="h-4 w-4" />
+                  Marchează livrat
+                </Button>
+              )}
+            </div>
           </CardHeader>
-          <CardContent className="space-y-2">
-            {/* Progress bar */}
+          <CardContent className="space-y-1">
             <div className="h-2 rounded-full bg-muted overflow-hidden mb-4">
               <div
                 className="h-full bg-green-500 rounded-full transition-all"
@@ -163,16 +252,91 @@ export default function SaleDetailPage() {
             {CHECKLIST_ITEMS.map((item) => {
               const done = sale[item.key as keyof typeof sale] === true;
               return (
-                <div key={item.key} className="flex items-center gap-2 text-sm">
-                  {done ? (
-                    <CheckCircle2 className="h-4 w-4 text-green-600 shrink-0" />
-                  ) : (
-                    <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
-                  )}
-                  <span className={done ? '' : 'text-muted-foreground'}>{item.label}</span>
-                </div>
+                <label
+                  key={item.key}
+                  className="flex items-center justify-between py-1.5 px-1 rounded-md hover:bg-muted/50 cursor-pointer"
+                >
+                  <div className="flex items-center gap-2 text-sm">
+                    {done ? (
+                      <CheckCircle2 className="h-4 w-4 text-green-600 shrink-0" />
+                    ) : (
+                      <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
+                    )}
+                    <span className={done ? '' : 'text-muted-foreground'}>{item.label}</span>
+                  </div>
+                  <Switch
+                    checked={done}
+                    disabled={isTerminal || toggleChecklist.isPending}
+                    onCheckedChange={(checked) =>
+                      toggleChecklist.mutate({ key: item.key, value: checked })
+                    }
+                  />
+                </label>
               );
             })}
+          </CardContent>
+        </Card>
+
+        {/* Payments */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Banknote className="h-4 w-4" />
+                Plăți ({payments.length})
+              </CardTitle>
+              {!isTerminal && (
+                <AddPaymentDialog
+                  addPayment={addPayment}
+                  remainingAmount={sale.remaining_amount || 0}
+                />
+              )}
+            </div>
+          </CardHeader>
+          <CardContent>
+            {payments.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-4">
+                Nicio plată înregistrată.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {payments.map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`font-medium ${p.type === 'refund' ? 'text-red-600' : ''}`}
+                        >
+                          {p.type === 'refund' ? '-' : '+'}
+                          {p.amount.toLocaleString('ro-RO')} RON
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {PAYMENT_METHODS.find((m) => m.value === p.payment_method)?.label ||
+                            p.payment_method}
+                        </span>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {new Date(p.payment_date).toLocaleDateString('ro-RO')}
+                        {p.receipt_number && ` · ${p.receipt_number}`}
+                      </div>
+                    </div>
+                    {!isTerminal && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                        onClick={() => deletePayment.mutate(p.id)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -213,28 +377,7 @@ export default function SaleDetailPage() {
           </CardContent>
         </Card>
 
-        {/* Livrare */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Livrare</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <InfoRow
-              label="Tip livrare"
-              value={
-                sale.delivery_type === 'home_delivery'
-                  ? 'La domiciliu'
-                  : sale.delivery_type === 'transport'
-                    ? 'Transport'
-                    : 'La sediu'
-              }
-            />
-            {sale.delivery_address && <InfoRow label="Adresă" value={sale.delivery_address} />}
-            {sale.delivery_notes && <InfoRow label="Note livrare" value={sale.delivery_notes} />}
-          </CardContent>
-        </Card>
-
-        {/* Timestamps */}
+        {/* Timeline */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Timeline</CardTitle>
@@ -282,6 +425,45 @@ export default function SaleDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Delivery confirmation dialog */}
+      <AlertDialog open={deliverConfirm} onOpenChange={setDeliverConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmare livrare</AlertDialogTitle>
+            <AlertDialogDescription>
+              Marchezi această vânzare ca livrată? Verifică că toate condițiile sunt îndeplinite
+              (checklist complet, plata integrală). Această acțiune este validată de baza de date.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-green-600 hover:bg-green-700"
+              disabled={changeStatus.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                changeStatus.mutate('delivered', {
+                  onSuccess: () => setDeliverConfirm(false),
+                  onError: () => setDeliverConfirm(false),
+                });
+              }}
+            >
+              {changeStatus.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Confirmă livrarea
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function KpiBox({ label, value, className }: { label: string; value: string; className?: string }) {
+  return (
+    <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
+      <div className={`text-lg font-bold ${className || ''}`}>{value}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
     </div>
   );
 }
