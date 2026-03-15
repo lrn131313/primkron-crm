@@ -6,6 +6,7 @@ import {
   CheckSquare,
   FileText,
   GitCompareArrows,
+  HandCoins,
   LayoutDashboard,
   Moon,
   Settings,
@@ -47,6 +48,7 @@ const principalItems = [
 // VÂNZĂRI
 const salesItems = [
   { title: 'Lead-uri', url: '/pipeline', icon: Target },
+  { title: 'Vânzări', url: '/sales', icon: HandCoins },
   { title: 'Test Drive', url: '/test-drives', icon: CarFront },
   { title: 'Documente', url: '/documente', icon: FileText },
 ];

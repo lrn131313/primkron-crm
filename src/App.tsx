@@ -45,6 +45,8 @@ import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import CalendarTestIndex from './pages/calendar/CalendarTestIndex';
 import AlertsPage from './pages/cars/AlertsPage';
 import NotFound from './pages/NotFound';
+import SaleDetailPage from './pages/sales/SaleDetailPage';
+import SalesIndex from './pages/sales/SalesIndex';
 import ServiceDetailPage from './pages/service/ServiceDetailPage';
 import ServiceFormPage from './pages/service/ServiceFormPage';
 import ServiceIndex from './pages/service/ServiceIndex';
@@ -148,6 +150,8 @@ const App = () => (
                       <Route path="/documente" element={<ContractsIndex />} />
                       <Route path="/compare" element={<CompareIndex />} />
                       <Route path="/reports" element={<ReportsIndex />} />
+                      <Route path="/sales" element={<SalesIndex />} />
+                      <Route path="/sales/:id" element={<SaleDetailPage />} />
                       <Route path="/service" element={<ServiceIndex />} />
                       <Route path="/service/new" element={<ServiceFormPage />} />
                       <Route path="/service/:id" element={<ServiceDetailPage />} />
