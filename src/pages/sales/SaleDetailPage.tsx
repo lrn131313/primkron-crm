@@ -61,6 +61,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { ErrorCard } from '@/components/ui/error-card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -118,6 +119,15 @@ const CHECKLIST_ITEMS = [
 ] as const;
 
 type ChecklistKey = (typeof CHECKLIST_ITEMS)[number]['key'];
+
+const SALE_EXTRAS = [
+  'CASCO (asigurare)',
+  'Garanție extinsă',
+  'Anvelope iarnă',
+  'Folie protecție',
+  'Covorașe premium',
+  'Alarmă/GPS tracker',
+] as const;
 
 export default function SaleDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -875,6 +885,25 @@ export default function SaleDetailPage() {
                   </div>
                 </CardContent>
               </Card>
+
+              {/* Sale Extras */}
+              <SaleExtrasCard
+                extras={
+                  ((sale.financing_details as Record<string, unknown>)?.sale_extras as string[]) ||
+                  []
+                }
+                onToggle={(extra, checked) => {
+                  const current =
+                    ((sale.financing_details as Record<string, unknown>)
+                      ?.sale_extras as string[]) || [];
+                  const next = checked ? [...current, extra] : current.filter((e) => e !== extra);
+                  saveFinancingDetails.mutate({
+                    ...((sale.financing_details as Record<string, unknown>) || {}),
+                    sale_extras: next,
+                  });
+                }}
+                isPending={saveFinancingDetails.isPending}
+              />
 
               {/* Trade-in summary */}
               {sale.trade_in_car_id && (
@@ -1710,6 +1739,73 @@ const FinancingDetailsCard = ({
     </Card>
   );
 };
+
+const SaleExtrasCard = ({
+  extras,
+  onToggle,
+  isPending,
+}: {
+  extras: string[];
+  onToggle: (extra: string, checked: boolean) => void;
+  isPending: boolean;
+}) => (
+  <Card>
+    <CardHeader className="pb-3">
+      <CardTitle className="text-base flex items-center gap-2">
+        <Package className="h-4 w-4" />
+        Produse adiționale
+      </CardTitle>
+    </CardHeader>
+    <CardContent className="space-y-2.5">
+      {SALE_EXTRAS.map((extra) => {
+        const id = `extra-${extra.replace(/\s+/g, '-').toLowerCase()}`;
+        return (
+          <label
+            key={extra}
+            htmlFor={id}
+            className="flex items-center gap-2.5 cursor-pointer group"
+          >
+            <Checkbox
+              id={id}
+              checked={extras.includes(extra)}
+              onCheckedChange={(checked) => onToggle(extra, !!checked)}
+              disabled={isPending}
+            />
+            <span className="text-sm group-hover:text-foreground transition-colors">{extra}</span>
+          </label>
+        );
+      })}
+      {extras.filter((e) => !SALE_EXTRAS.includes(e as (typeof SALE_EXTRAS)[number])).length >
+        0 && (
+        <>
+          <Separator className="my-1" />
+          {extras
+            .filter((e) => !SALE_EXTRAS.includes(e as (typeof SALE_EXTRAS)[number]))
+            .map((extra) => {
+              const id = `extra-custom-${extra.replace(/\s+/g, '-').toLowerCase()}`;
+              return (
+                <label
+                  key={extra}
+                  htmlFor={id}
+                  className="flex items-center gap-2.5 cursor-pointer group"
+                >
+                  <Checkbox
+                    id={id}
+                    checked
+                    onCheckedChange={() => onToggle(extra, false)}
+                    disabled={isPending}
+                  />
+                  <span className="text-sm group-hover:text-foreground transition-colors">
+                    {extra}
+                  </span>
+                </label>
+              );
+            })}
+        </>
+      )}
+    </CardContent>
+  </Card>
+);
 
 const InfoRow = ({
   label,

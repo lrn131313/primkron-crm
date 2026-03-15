@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
@@ -12,6 +13,7 @@ import {
   ExternalLink,
   FileText,
   Gauge,
+  HandCoins,
   Hash,
   Loader2,
   Pencil,
@@ -69,6 +71,7 @@ import {
   useServiceOrderById,
   useServiceOrders,
 } from '@/hooks/useServiceOrders';
+import { supabase } from '@/integrations/supabase/client';
 
 const EMPTY = '—';
 
@@ -153,6 +156,25 @@ export default function ServiceDetailPage() {
     updateNote,
     deleteNote,
   } = useServiceNotes(id || null);
+
+  // Check if the car has an active sale
+  const { data: linkedSale } = useQuery({
+    queryKey: ['sale-for-car', order?.car_id],
+    queryFn: async () => {
+      if (!order?.car_id) return null;
+      const { data, error } = await supabase
+        .from('sales')
+        .select('id, status')
+        .eq('car_id', order.car_id)
+        .neq('status', 'cancelled')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!order?.car_id,
+  });
 
   // Tab state from URL hash
   const hashTab = location.hash.replace('#', '');
@@ -316,6 +338,25 @@ export default function ServiceDetailPage() {
                     Termen depășit — estimare finalizare:{' '}
                     {safeFormat(order.estimated_completion, 'dd MMM yyyy')}
                   </span>
+                </div>
+              )}
+
+              {/* Linked sale banner */}
+              {linkedSale && (
+                <div className="flex items-center justify-between gap-2 text-sm text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 rounded-md px-3 py-1.5 border border-emerald-200 dark:border-emerald-800">
+                  <span className="flex items-center gap-2">
+                    <HandCoins className="h-4 w-4 shrink-0" />
+                    Această mașină face parte dintr-o vânzare
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-100 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 px-2"
+                    onClick={() => navigate(`/sales/${linkedSale.id}`)}
+                  >
+                    Vezi vânzarea
+                    <ExternalLink className="h-3.5 w-3.5 ml-1" />
+                  </Button>
                 </div>
               )}
 

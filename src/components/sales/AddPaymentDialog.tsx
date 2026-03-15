@@ -1,4 +1,4 @@
-import { Loader2, Plus } from 'lucide-react';
+import { AlertTriangle, Loader2, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -104,6 +104,15 @@ export function AddPaymentDialog({
                 onChange={(e) => setAmount(e.target.value)}
                 required
               />
+              {method === 'cash' && Number.parseFloat(amount) > 10000 && (
+                <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>
+                    Atenție: Plafon numerar depășit! Limita legală este de 10.000 RON/zi per
+                    persoană fizică (Legea 70/2015).
+                  </span>
+                </div>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="pay-type">Tip</Label>
