@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
+  AlertTriangle,
   ArrowLeft,
   Calendar,
   CalendarCheck,
@@ -103,6 +104,7 @@ import { useCarReservationsByCar } from '@/hooks/useCarReservations';
 import type { Car } from '@/hooks/useCars';
 import type { ActivityLogEntry } from '@/hooks/useCustomerActivityLog';
 import { useCustomers } from '@/hooks/useCustomers';
+import { PIPELINE_STAGES } from '@/hooks/usePipeline';
 import { type ServiceOrderWithRelations, useServiceOrders } from '@/hooks/useServiceOrders';
 import { TASK_PRIORITIES, TASK_TYPES, type TaskWithRelations, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
@@ -368,6 +370,25 @@ export function CarDetailPage({
         .maybeSingle();
       if (error) throw error;
       return data;
+    },
+    enabled: !!car.id,
+  });
+
+  // Active pipeline deals for this car (prevents double-selling)
+  const { data: activePipelineDeals = [] } = useQuery({
+    queryKey: ['car-pipeline-deals', car.id],
+    queryFn: async () => {
+      if (!car.id) return [];
+      const { data, error } = await supabase
+        .from('sales_pipeline')
+        .select(
+          'id, deal_name, stage, expected_price, created_at, customer:customers!customer_id(first_name, last_name, company_name, customer_type)'
+        )
+        .eq('car_id', car.id)
+        .not('stage', 'in', '("castigat","pierdut")')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
     },
     enabled: !!car.id,
   });
@@ -756,6 +777,57 @@ export function CarDetailPage({
                     Vezi vânzarea
                   </Link>
                 </Button>
+              </div>
+            )}
+
+            {/* Active pipeline deals warning */}
+            {activePipelineDeals.length > 0 && (
+              <div className="flex items-start gap-3 p-3 rounded-md border border-amber-200 bg-amber-50 dark:bg-amber-900/10 dark:border-amber-800">
+                <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+                <div className="flex-1 text-sm">
+                  <span className="font-medium text-amber-800 dark:text-amber-300">
+                    {activePipelineDeals.length} deal
+                    {activePipelineDeals.length > 1 ? '-uri active' : ' activ'} pe acest VIN
+                  </span>
+                  <div className="mt-1.5 space-y-1">
+                    {activePipelineDeals.map((deal) => {
+                      const stageInfo = PIPELINE_STAGES.find((s) => s.value === deal.stage);
+                      const customer = deal.customer as {
+                        first_name?: string;
+                        last_name?: string;
+                        company_name?: string;
+                        customer_type?: string;
+                      } | null;
+                      const customerName = customer
+                        ? customer.customer_type === 'business'
+                          ? customer.company_name ||
+                            [customer.first_name, customer.last_name].filter(Boolean).join(' ')
+                          : [customer.first_name, customer.last_name].filter(Boolean).join(' ')
+                        : '—';
+                      return (
+                        <div
+                          key={deal.id}
+                          className="flex items-center gap-2 text-amber-700 dark:text-amber-400"
+                        >
+                          <span className="text-xs">•</span>
+                          <Link
+                            to={`/pipeline?dealId=${deal.id}`}
+                            className="hover:underline font-medium"
+                          >
+                            {deal.deal_name}
+                          </Link>
+                          <span className="text-muted-foreground">—</span>
+                          <span>{customerName}</span>
+                          {stageInfo && (
+                            <Badge variant="outline" className="text-xs py-0 h-5">
+                              {stageInfo.label}
+                            </Badge>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             )}
 

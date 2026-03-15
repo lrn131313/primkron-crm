@@ -76,6 +76,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuth';
+import { CONTRACT_STATUSES, getContractTypeInfo } from '@/hooks/useContracts';
 import { PAYMENT_METHODS, useSalePayments } from '@/hooks/useSalePayments';
 import { useSalePdfGenerator } from '@/hooks/useSalePdfGenerator';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
@@ -333,6 +334,23 @@ export default function SaleDetailPage() {
     onError: (err) => {
       toast.error(translateDbError(err.message) || 'Nu s-a putut actualiza statusul.');
     },
+  });
+
+  // Related contracts/documents for this sale
+  const { data: relatedContracts = [] } = useQuery({
+    queryKey: ['sale-contracts', sale?.customer?.id, sale?.car?.id],
+    queryFn: async () => {
+      if (!sale?.customer?.id || !sale?.car?.id) return [];
+      const { data, error } = await supabase
+        .from('contracts')
+        .select('id, contract_number, document_type, status, signed_date, sale_price')
+        .eq('customer_id', sale.customer.id)
+        .eq('car_id', sale.car.id)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!sale?.customer?.id && !!sale?.car?.id,
   });
 
   // Activity log for this sale
@@ -898,6 +916,75 @@ export default function SaleDetailPage() {
                   </CardContent>
                 </Card>
               )}
+
+              {/* Documente asociate */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <FileText className="h-4 w-4" />
+                      Documente asociate
+                    </CardTitle>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 gap-1.5 text-xs"
+                      onClick={() =>
+                        navigate(`/documente?customerId=${sale.customer?.id}&carId=${sale.car?.id}`)
+                      }
+                    >
+                      <Plus className="h-3 w-3" />
+                      Generare document
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {relatedContracts.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      Niciun document asociat.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {relatedContracts.map((contract) => {
+                        const typeInfo = getContractTypeInfo(contract.document_type);
+                        const statusInfo = CONTRACT_STATUSES.find(
+                          (s) => s.value === contract.status
+                        );
+                        return (
+                          <div
+                            key={contract.id}
+                            className="flex items-center justify-between p-2.5 rounded-md border hover:bg-muted/50 cursor-pointer transition-colors"
+                            onClick={() => navigate(`/documente?contractId=${contract.id}`)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ')
+                                navigate(`/documente?contractId=${contract.id}`);
+                            }}
+                            tabIndex={0}
+                            role="button"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium truncate">
+                                  {contract.contract_number || '—'}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {typeInfo.label}
+                                  {contract.signed_date &&
+                                    ` · ${format(new Date(contract.signed_date), 'dd MMM yyyy', { locale: ro })}`}
+                                </p>
+                              </div>
+                            </div>
+                            <Badge variant="outline" className="shrink-0 text-xs">
+                              {statusInfo?.label || contract.status || 'Draft'}
+                            </Badge>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </div>
           </TabsContent>
 

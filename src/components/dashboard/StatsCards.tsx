@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { endOfDay, endOfMonth, startOfDay, startOfMonth, subDays } from 'date-fns';
+import { endOfDay, endOfMonth, format, startOfDay, startOfMonth, subDays } from 'date-fns';
+import { ro } from 'date-fns/locale';
 import type { LucideIcon } from 'lucide-react';
 import {
   AlertTriangle,
@@ -9,6 +10,7 @@ import {
   CheckSquare,
   Target,
   TrendingUp,
+  Truck,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
@@ -31,6 +33,9 @@ interface StatsData {
   revenueThisMonth: number;
   testDrivesToday: number;
   testDrivesMonth: number;
+  pendingDeliveries: number;
+  nearestDeliveryDate: string | null;
+  uncollectedAmount: number;
 }
 
 interface StatCard {
@@ -90,6 +95,8 @@ export const StatsCards = () => {
         testDrivesTodayResult,
         testDrivesMonthResult,
         activeDealsResult,
+        pendingDeliveriesResult,
+        uncollectedResult,
       ] = await Promise.all([
         supabase
           .from('cars')
@@ -137,6 +144,18 @@ export const StatsCards = () => {
           .select('expected_price')
           .eq('dealership_id', dealershipId)
           .not('stage', 'in', CLOSED_DEAL_STAGES),
+        supabase
+          .from('sales')
+          .select('estimated_delivery_date')
+          .eq('dealership_id', dealershipId)
+          .not('status', 'in', '("delivered","cancelled")')
+          .not('estimated_delivery_date', 'is', null)
+          .order('estimated_delivery_date', { ascending: true }),
+        supabase
+          .from('sales')
+          .select('remaining_amount')
+          .eq('dealership_id', dealershipId)
+          .neq('status', 'cancelled'),
       ]);
 
       const errors = [
@@ -149,6 +168,8 @@ export const StatsCards = () => {
         testDrivesTodayResult.error,
         testDrivesMonthResult.error,
         activeDealsResult.error,
+        pendingDeliveriesResult.error,
+        uncollectedResult.error,
       ].filter(Boolean);
 
       if (errors.length > 0) {
@@ -157,6 +178,8 @@ export const StatsCards = () => {
 
       const monthlySales = monthlySalesResult.data ?? [];
       const activeDeals = activeDealsResult.data ?? [];
+      const pendingDeliveries = pendingDeliveriesResult.data ?? [];
+      const uncollectedSales = uncollectedResult.data ?? [];
 
       return {
         totalCars: totalCarsResult.count ?? 0,
@@ -173,6 +196,9 @@ export const StatsCards = () => {
         ),
         testDrivesToday: testDrivesTodayResult.count ?? 0,
         testDrivesMonth: testDrivesMonthResult.count ?? 0,
+        pendingDeliveries: pendingDeliveries.length,
+        nearestDeliveryDate: pendingDeliveries[0]?.estimated_delivery_date ?? null,
+        uncollectedAmount: uncollectedSales.reduce((sum, s) => sum + (s.remaining_amount || 0), 0),
       };
     },
     enabled: !!dealershipId,
@@ -243,6 +269,26 @@ export const StatsCards = () => {
       bgColor: 'bg-teal-100 dark:bg-teal-950',
       href: '/pipeline',
     },
+    {
+      value: stats?.pendingDeliveries ?? 0,
+      label: 'Livrări în așteptare',
+      description: stats?.nearestDeliveryDate
+        ? `Următoarea: ${format(new Date(stats.nearestDeliveryDate), 'd MMM', { locale: ro })}`
+        : 'Nicio livrare planificată',
+      icon: Truck,
+      color: 'text-blue-600',
+      bgColor: 'bg-blue-100 dark:bg-blue-950',
+      href: '/sales',
+    },
+    {
+      value: formatRevenue(stats?.uncollectedAmount ?? 0),
+      label: 'Sold neîncasat',
+      description: 'resturi de plată active',
+      icon: Banknote,
+      color: 'text-amber-600',
+      bgColor: 'bg-amber-100 dark:bg-amber-950',
+      href: '/sales',
+    },
   ];
 
   if (isLoading && !stats) {
@@ -263,7 +309,7 @@ export const StatsCards = () => {
   }
 
   return (
-    <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+    <div className="grid gap-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-8">
       {cards.map((card) => (
         <Card
           key={card.label}
