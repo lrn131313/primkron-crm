@@ -1,5 +1,13 @@
 import type { Session, User } from '@supabase/supabase-js';
-import { createContext, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 
@@ -160,6 +168,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   useEffect(() => {
     let latestUserId: string | null = null;
+    let fetchInFlight = false;
+    let silentRetryCount = 0;
+    const MAX_SILENT_RETRIES = 3;
 
     // Set up auth state listener FIRST
     const {
@@ -196,10 +207,23 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         } else {
           // Subsequent events (e.g. SIGNED_IN on tab switch / session recovery):
           // fetch data silently WITHOUT setting isLoading=true.
-          // This prevents ProtectedRoute from showing spinner and unmounting children.
+          // Guard against infinite retry loops — skip if already fetching or max retries hit.
+          if (fetchInFlight || silentRetryCount >= MAX_SILENT_RETRIES) {
+            return;
+          }
+          fetchInFlight = true;
+          silentRetryCount++;
           setTimeout(() => {
             if (latestUserId === userId) {
-              fetchUserData(userId, false, session.user.created_at);
+              fetchUserData(userId, false, session.user.created_at)
+                .then((success) => {
+                  if (success) silentRetryCount = 0; // Reset on success
+                })
+                .finally(() => {
+                  fetchInFlight = false;
+                });
+            } else {
+              fetchInFlight = false;
             }
           }, 0);
         }
@@ -216,7 +240,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     });
 
     return () => subscription.unsubscribe();
-  }, [fetchUserData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const signIn = async (email: string, password: string, captchaToken?: string) => {
     const { error } = await supabase.auth.signInWithPassword({
@@ -290,21 +315,24 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     }
   };
 
-  const value: AuthContextType = {
-    user,
-    session,
-    profile,
-    role,
-    dealershipId: profile?.dealership_id ?? null,
-    isLoading,
-    isEmailConfirmed: user?.email_confirmed_at != null,
-    signIn,
-    signUp,
-    signOut,
-    resendConfirmation,
-    refreshProfile,
-    ensureDealershipExists,
-  };
+  const value = useMemo<AuthContextType>(
+    () => ({
+      user,
+      session,
+      profile,
+      role,
+      dealershipId: profile?.dealership_id ?? null,
+      isLoading,
+      isEmailConfirmed: user?.email_confirmed_at != null,
+      signIn,
+      signUp,
+      signOut,
+      resendConfirmation,
+      refreshProfile,
+      ensureDealershipExists,
+    }),
+    [user, session, profile, role, isLoading, signOut]
+  );
 
   // Don't render children until context is ready
   if (isLoading) {

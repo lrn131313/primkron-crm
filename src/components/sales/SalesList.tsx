@@ -1,7 +1,8 @@
-import { Copy, Eye, MoreHorizontal } from 'lucide-react';
+import { Copy, Eye, MoreHorizontal, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,6 +10,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import type { SaleWithRelations } from '@/hooks/useSales';
 import { FinancialBadge, SaleStatusBadge } from './SaleStatusBadge';
 
@@ -47,7 +56,7 @@ export function SalesList({ sales, isLoading, onView }: SalesListProps) {
     return (
       <div className="space-y-3">
         {Array.from({ length: 5 }).map((_, i) => (
-          <Skeleton key={`skeleton-${i}`} className="h-16 w-full rounded-md" />
+          <Skeleton key={`skel-${i}`} className="h-16 w-full rounded-md" />
         ))}
       </div>
     );
@@ -57,7 +66,7 @@ export function SalesList({ sales, isLoading, onView }: SalesListProps) {
     return (
       <div className="py-16 text-center">
         <div className="mx-auto w-fit rounded-full bg-muted p-4">
-          <Eye className="h-12 w-12 text-muted-foreground" />
+          <Plus className="h-12 w-12 text-muted-foreground" />
         </div>
         <h3 className="mt-4 text-lg font-semibold">Nicio vânzare</h3>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -69,75 +78,83 @@ export function SalesList({ sales, isLoading, onView }: SalesListProps) {
 
   return (
     <>
-      {/* MOBILE */}
+      {/* MOBILE CARDS */}
       <div className="lg:hidden grid gap-3">
         {sales.map((sale) => (
-          <button
-            type="button"
+          <Card
             key={sale.id}
-            className="rounded-md border bg-card p-4 text-left hover:bg-muted/50 transition-colors"
+            className="p-4 cursor-pointer hover:bg-muted/50 transition-colors"
             onClick={() => onView(sale)}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="font-medium truncate">{getCustomerName(sale)}</div>
                 <div className="text-sm text-muted-foreground truncate">{getCarLabel(sale)}</div>
+                {sale.customer?.phone && (
+                  <div className="text-xs text-muted-foreground">{sale.customer.phone}</div>
+                )}
               </div>
               <SaleStatusBadge status={sale.status} />
             </div>
-            <div className="flex items-center justify-between mt-3">
-              <div className="text-sm font-medium">
-                {sale.sale_price.toLocaleString('ro-RO')} RON
+            <div className="flex items-center justify-between mt-3 pt-3 border-t">
+              <div className="flex items-center gap-2">
+                {sale.agent && (
+                  <Avatar className="h-5 w-5">
+                    <AvatarImage src={sale.agent.avatar_url || undefined} />
+                    <AvatarFallback className="text-[8px]">
+                      {getInitials(sale.agent.full_name)}
+                    </AvatarFallback>
+                  </Avatar>
+                )}
+                <span className="text-sm font-medium">
+                  {sale.sale_price.toLocaleString('ro-RO')} RON
+                </span>
               </div>
               <FinancialBadge financial={getFinancial(sale)} />
             </div>
-          </button>
+          </Card>
         ))}
       </div>
 
-      {/* DESKTOP */}
+      {/* DESKTOP TABLE */}
       <div className="hidden lg:block rounded-md border">
-        <table className="table-fixed w-full">
-          <thead>
-            <tr className="border-b bg-muted/40 [&>th]:py-2 [&>th]:px-4 [&>th]:text-left [&>th]:text-xs [&>th]:font-medium [&>th]:text-muted-foreground">
-              <th className="w-[18%]">Client</th>
-              <th className="w-[16%]">Mașină</th>
-              <th className="w-[12%]">VIN</th>
-              <th className="w-[12%]">Agent</th>
-              <th className="w-[10%]">Status</th>
-              <th className="w-[8%]">Plată</th>
-              <th className="w-[10%] text-right">Sumă</th>
-              <th className="w-[10%] text-right">Rest</th>
-              <th className="w-[4%]" />
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/40 hover:bg-muted/40 [&>th]:py-2 [&>th]:text-xs [&>th]:font-medium">
+              <TableHead className="w-[18%]">Client</TableHead>
+              <TableHead className="w-[14%]">Mașină</TableHead>
+              <TableHead className="w-[10%]">VIN</TableHead>
+              <TableHead className="w-[12%]">Agent</TableHead>
+              <TableHead className="w-[12%]">Status</TableHead>
+              <TableHead className="w-[10%]">Plată</TableHead>
+              <TableHead className="w-[10%] text-right">Sumă</TableHead>
+              <TableHead className="w-[10%] text-right">Rest</TableHead>
+              <TableHead className="w-[4%]" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {sales.map((sale) => (
-              <tr
-                key={sale.id}
-                className="border-b hover:bg-muted/50 cursor-pointer transition-colors [&>td]:py-3 [&>td]:px-4 [&>td]:align-middle"
-                onClick={() => onView(sale)}
-              >
-                <td>
+              <TableRow key={sale.id} className="cursor-pointer" onClick={() => onView(sale)}>
+                <TableCell>
                   <div className="font-medium text-sm truncate">{getCustomerName(sale)}</div>
                   <div className="text-xs text-muted-foreground truncate">
                     {sale.customer?.phone || ''}
                   </div>
-                </td>
-                <td>
+                </TableCell>
+                <TableCell>
                   <div className="text-sm truncate">{getCarLabel(sale)}</div>
                   <div className="text-xs text-muted-foreground truncate">
                     {sale.car?.stock_number || ''}
                   </div>
-                </td>
-                <td>
+                </TableCell>
+                <TableCell>
                   {sale.car?.vin ? (
                     <button
                       type="button"
                       className="text-xs font-mono text-muted-foreground hover:text-foreground flex items-center gap-1"
                       onClick={(e) => {
                         e.stopPropagation();
-                        navigator.clipboard.writeText(sale.car?.vin!);
+                        navigator.clipboard.writeText(sale.car?.vin || '');
                         toast.success('VIN copiat');
                       }}
                     >
@@ -147,8 +164,8 @@ export function SalesList({ sales, isLoading, onView }: SalesListProps) {
                   ) : (
                     <span className="text-xs text-muted-foreground">—</span>
                   )}
-                </td>
-                <td>
+                </TableCell>
+                <TableCell>
                   {sale.agent ? (
                     <div className="flex items-center gap-2">
                       <Avatar className="h-6 w-6">
@@ -160,26 +177,26 @@ export function SalesList({ sales, isLoading, onView }: SalesListProps) {
                       <span className="text-sm truncate">{sale.agent.full_name}</span>
                     </div>
                   ) : (
-                    '—'
+                    <span className="text-xs text-muted-foreground">—</span>
                   )}
-                </td>
-                <td>
+                </TableCell>
+                <TableCell>
                   <SaleStatusBadge status={sale.status} />
-                </td>
-                <td>
+                </TableCell>
+                <TableCell>
                   <FinancialBadge financial={getFinancial(sale)} />
-                </td>
-                <td className="text-right text-sm font-medium">
+                </TableCell>
+                <TableCell className="text-right text-sm font-medium">
                   {sale.sale_price.toLocaleString('ro-RO')}
-                </td>
-                <td
+                </TableCell>
+                <TableCell
                   className={`text-right text-sm ${(sale.remaining_amount || 0) > 0 ? 'text-red-600 font-medium' : 'text-muted-foreground'}`}
                 >
                   {(sale.remaining_amount || 0) > 0
-                    ? `${(sale.remaining_amount || 0).toLocaleString('ro-RO')}`
+                    ? (sale.remaining_amount || 0).toLocaleString('ro-RO')
                     : '0'}
-                </td>
-                <td>
+                </TableCell>
+                <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                       <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -193,11 +210,11 @@ export function SalesList({ sales, isLoading, onView }: SalesListProps) {
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </>
   );

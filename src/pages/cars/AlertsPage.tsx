@@ -2,6 +2,7 @@ import { format, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   ChevronsUpDown,
   Clock,
@@ -440,7 +441,11 @@ export default function AlertsPage() {
                     </div>
                     <div className="flex flex-col gap-1 text-sm text-muted-foreground">
                       <span className="truncate">Nr. stoc: {alert.car.stock_number || '—'}</span>
-                      {alert.car.vin && <span className="truncate">VIN: {alert.car.vin}</span>}
+                      {alert.car.vin && (
+                        <span className="truncate flex items-center gap-1">
+                          VIN: <VinCopyButton vin={alert.car.vin} />
+                        </span>
+                      )}
                       <span>
                         Expiră: {format(parseISO(alert.date), 'd MMM yyyy', { locale: ro })}
                       </span>
@@ -507,22 +512,7 @@ export default function AlertsPage() {
                       </button>
                     </TableCell>
                     <TableCell className="text-muted-foreground text-sm">
-                      {alert.car.vin ? (
-                        <button
-                          type="button"
-                          className="truncate hover:text-foreground transition-colors flex items-center gap-1 text-left"
-                          onClick={() => {
-                            navigator.clipboard.writeText(alert.car.vin || '');
-                            toast.success('VIN copiat!');
-                          }}
-                          title="Click pentru a copia VIN"
-                        >
-                          <span className="truncate">{alert.car.vin}</span>
-                          <Copy className="h-3 w-3 shrink-0 opacity-0 group-hover:opacity-100" />
-                        </button>
-                      ) : (
-                        '—'
-                      )}
+                      {alert.car.vin ? <VinCopyButton vin={alert.car.vin} /> : '—'}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">{alert.type}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">
@@ -599,5 +589,32 @@ export default function AlertsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+function VinCopyButton({ vin }: { vin: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(vin);
+    toast.success('VIN copiat!');
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <button
+      type="button"
+      className="truncate hover:text-foreground transition-colors flex items-center gap-1.5 text-left group"
+      onClick={handleCopy}
+      title="Click pentru a copia VIN"
+    >
+      <span className="truncate">{vin}</span>
+      {copied ? (
+        <Check className="h-3.5 w-3.5 shrink-0 text-green-500" />
+      ) : (
+        <Copy className="h-3.5 w-3.5 shrink-0 opacity-50 group-hover:opacity-100 transition-opacity" />
+      )}
+    </button>
   );
 }
