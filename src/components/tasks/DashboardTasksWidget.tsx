@@ -1,20 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { format, isPast, isToday, startOfDay, endOfDay } from 'date-fns';
+import { endOfDay, format, isToday, startOfDay } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { CheckSquare, AlertCircle, Clock } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
-import { cn } from '@/lib/utils';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-} from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { AlertCircle, CheckSquare, Clock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { cn } from '@/lib/utils';
 
 interface DashboardTask {
   id: string;
@@ -31,7 +26,7 @@ interface DashboardTask {
 
 const MAX_ITEMS = 5;
 
-const PRIORITY_DOT_COLORS: Record<string, string> = {
+const _PRIORITY_DOT_COLORS: Record<string, string> = {
   high: 'bg-orange-500',
   medium: 'bg-yellow-500',
   low: 'bg-gray-400 dark:bg-gray-500',
@@ -91,10 +86,7 @@ export function DashboardTasksWidget() {
         todayQuery = todayQuery.eq('assigned_to', profile.id);
       }
 
-      const [overdueResult, todayResult] = await Promise.all([
-        overdueQuery,
-        todayQuery,
-      ]);
+      const [overdueResult, todayResult] = await Promise.all([overdueQuery, todayQuery]);
 
       if (overdueResult.error) throw overdueResult.error;
       if (todayResult.error) throw todayResult.error;
@@ -209,7 +201,8 @@ function TaskSection({
         {label}
         {tasks.length > 0 && (
           <span className="ml-auto text-xs font-normal normal-case tracking-normal">
-            {tasks.length}{hasMore ? '+' : ''}
+            {tasks.length}
+            {hasMore ? '+' : ''}
           </span>
         )}
       </div>
@@ -263,9 +256,7 @@ function TaskRow({ task, isOverdue, onClick }: TaskRowProps) {
       )}
     >
       {/* Title */}
-      <span className="flex-1 text-sm truncate font-medium">
-        {task.title}
-      </span>
+      <span className="flex-1 text-sm truncate font-medium">{task.title}</span>
 
       {/* Assignee initials */}
       {task.assigned_profile && (

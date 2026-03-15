@@ -1,22 +1,18 @@
-import * as React from "react";
-import { format, setHours, setMinutes } from "date-fns";
-import { ro } from "date-fns/locale";
-import { Calendar as CalendarIcon, X } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { format, setHours, setMinutes } from 'date-fns';
+import { ro } from 'date-fns/locale';
+import { Calendar as CalendarIcon, X } from 'lucide-react';
+import * as React from 'react';
+import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 
 interface DateTimePickerProps {
   value?: Date;
@@ -32,12 +28,12 @@ interface DateTimePickerProps {
 }
 
 // Generate minutes in 5-minute intervals
-const allMinutes = Array.from({ length: 12 }, (_, i) => (i * 5).toString().padStart(2, "0"));
+const allMinutes = Array.from({ length: 12 }, (_, i) => (i * 5).toString().padStart(2, '0'));
 
 export function DateTimePicker({
   value,
   onChange,
-  placeholder = "Selectează data și ora",
+  placeholder = 'Selectează data și ora',
   disabled = false,
   minHour = 0,
   maxHour = 23,
@@ -49,7 +45,7 @@ export function DateTimePicker({
   const allowedHours = React.useMemo(() => {
     const result: string[] = [];
     for (let h = minHour; h <= maxHour; h++) {
-      result.push(h.toString().padStart(2, "0"));
+      result.push(h.toString().padStart(2, '0'));
     }
     return result;
   }, [minHour, maxHour]);
@@ -57,26 +53,27 @@ export function DateTimePicker({
   // Default hour: use minHour if 10 is out of range
   const defaultHour = Math.max(minHour, Math.min(10, maxHour));
 
-  const selectedHour = value ? format(value, "HH") : defaultHour.toString().padStart(2, "0");
-  const currentHourNum = parseInt(selectedHour);
+  const selectedHour = value ? format(value, 'HH') : defaultHour.toString().padStart(2, '0');
+  const currentHourNum = parseInt(selectedHour, 10);
 
   // Filter minutes: if at maxHour, only show minutes <= maxMinute
   const allowedMinutes = React.useMemo(() => {
     if (currentHourNum === maxHour) {
-      return allMinutes.filter((m) => parseInt(m) <= maxMinute);
+      return allMinutes.filter((m) => parseInt(m, 10) <= maxMinute);
     }
     return allMinutes;
   }, [currentHourNum, maxHour, maxMinute]);
 
   // Round minute to nearest 5 for display
   const displayMinute = value
-    ? (Math.round(parseInt(format(value, "mm")) / 5) * 5).toString().padStart(2, "0")
-    : "00";
+    ? (Math.round(parseInt(format(value, 'mm'), 10) / 5) * 5).toString().padStart(2, '0')
+    : '00';
 
   // Clamp minute if it exceeds allowed range
-  const clampedMinute = currentHourNum === maxHour && parseInt(displayMinute) > maxMinute
-    ? maxMinute.toString().padStart(2, "0")
-    : displayMinute;
+  const clampedMinute =
+    currentHourNum === maxHour && parseInt(displayMinute, 10) > maxMinute
+      ? maxMinute.toString().padStart(2, '0')
+      : displayMinute;
 
   const handleDateSelect = (date: Date | undefined) => {
     if (!date) {
@@ -97,7 +94,7 @@ export function DateTimePicker({
   };
 
   const handleHourChange = (hour: string) => {
-    const h = parseInt(hour);
+    const h = parseInt(hour, 10);
     const base = value || new Date();
     let minute = value ? value.getMinutes() : 0;
 
@@ -113,7 +110,7 @@ export function DateTimePicker({
   const handleMinuteChange = (minute: string) => {
     const base = value || new Date();
     const hour = value ? value.getHours() : defaultHour;
-    const newDate = setMinutes(setHours(base, hour), parseInt(minute));
+    const newDate = setMinutes(setHours(base, hour), parseInt(minute, 10));
     onChange(newDate);
   };
 
@@ -129,24 +126,17 @@ export function DateTimePicker({
           variant="outline"
           disabled={disabled}
           className={cn(
-            "w-full justify-start text-left font-normal",
-            !value && "text-muted-foreground"
+            'w-full justify-start text-left font-normal',
+            !value && 'text-muted-foreground'
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
           {value ? (
-            <span className="flex-1">
-              {format(value, "d MMM yyyy, HH:mm", { locale: ro })}
-            </span>
+            <span className="flex-1">{format(value, 'd MMM yyyy, HH:mm', { locale: ro })}</span>
           ) : (
             <span className="flex-1">{placeholder}</span>
           )}
-          {value && (
-            <X
-              className="h-4 w-4 opacity-50 hover:opacity-100"
-              onClick={handleClear}
-            />
-          )}
+          {value && <X className="h-4 w-4 opacity-50 hover:opacity-100" onClick={handleClear} />}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">

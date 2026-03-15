@@ -1,8 +1,9 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Loader2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -11,25 +12,76 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useUpdateDealership } from '@/hooks/useDealershipSettings';
 
 const ROMANIAN_COUNTIES = [
-  'Alba', 'Arad', 'Argeș', 'Bacău', 'Bihor', 'Bistrița-Năsăud', 'Botoșani', 'Brașov',
-  'Brăila', 'București', 'Buzău', 'Caraș-Severin', 'Călărași', 'Cluj', 'Constanța',
-  'Covasna', 'Dâmbovița', 'Dolj', 'Galați', 'Giurgiu', 'Gorj', 'Harghita', 'Hunedoara',
-  'Ialomița', 'Iași', 'Ilfov', 'Maramureș', 'Mehedinți', 'Mureș', 'Neamț', 'Olt',
-  'Prahova', 'Satu Mare', 'Sălaj', 'Sibiu', 'Suceava', 'Teleorman', 'Timiș', 'Tulcea',
-  'Vaslui', 'Vâlcea', 'Vrancea'
+  'Alba',
+  'Arad',
+  'Argeș',
+  'Bacău',
+  'Bihor',
+  'Bistrița-Năsăud',
+  'Botoșani',
+  'Brașov',
+  'Brăila',
+  'București',
+  'Buzău',
+  'Caraș-Severin',
+  'Călărași',
+  'Cluj',
+  'Constanța',
+  'Covasna',
+  'Dâmbovița',
+  'Dolj',
+  'Galați',
+  'Giurgiu',
+  'Gorj',
+  'Harghita',
+  'Hunedoara',
+  'Ialomița',
+  'Iași',
+  'Ilfov',
+  'Maramureș',
+  'Mehedinți',
+  'Mureș',
+  'Neamț',
+  'Olt',
+  'Prahova',
+  'Satu Mare',
+  'Sălaj',
+  'Sibiu',
+  'Suceava',
+  'Teleorman',
+  'Timiș',
+  'Tulcea',
+  'Vaslui',
+  'Vâlcea',
+  'Vrancea',
 ];
 
 // Schemas for each section
 const legalSchema = z.object({
   company_name: z.string().min(1, 'Denumirea firmei este obligatorie'),
-  cui: z.string().min(2, 'CUI-ul este obligatoriu').max(10, 'CUI-ul nu poate avea mai mult de 10 caractere'),
+  cui: z
+    .string()
+    .min(2, 'CUI-ul este obligatoriu')
+    .max(10, 'CUI-ul nu poate avea mai mult de 10 caractere'),
   reg_commerce: z.string().optional().nullable(),
 });
 
@@ -106,7 +158,12 @@ const SECTION_CONFIG = {
   },
 };
 
-export function CompanyInfoEditDialog({ section, dealership, open, onOpenChange }: CompanyInfoEditDialogProps) {
+export function CompanyInfoEditDialog({
+  section,
+  dealership,
+  open,
+  onOpenChange,
+}: CompanyInfoEditDialogProps) {
   const updateDealership = useUpdateDealership();
   const config = SECTION_CONFIG[section];
 
@@ -302,7 +359,11 @@ function BankingFields({ form }: { form: any }) {
           <FormItem>
             <FormLabel>IBAN</FormLabel>
             <FormControl>
-              <Input placeholder="RO61 BTRL RONC RT0C Q716 1901" {...field} value={field.value || ''} />
+              <Input
+                placeholder="RO61 BTRL RONC RT0C Q716 1901"
+                {...field}
+                value={field.value || ''}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>

@@ -1,8 +1,8 @@
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
-import { Database } from '@/integrations/supabase/types';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
 
 export type Customer = Database['public']['Tables']['customers']['Row'];
@@ -51,13 +51,48 @@ export const CUSTOMER_CATEGORIES = [
 ] as const;
 
 export const ROMANIAN_COUNTIES = [
-  'Alba', 'Arad', 'Argeș', 'Bacău', 'Bihor', 'Bistrița-Năsăud',
-  'Botoșani', 'Brașov', 'Brăila', 'București', 'Buzău', 'Caraș-Severin',
-  'Călărași', 'Cluj', 'Constanța', 'Covasna', 'Dâmbovița', 'Dolj',
-  'Galați', 'Giurgiu', 'Gorj', 'Harghita', 'Hunedoara', 'Ialomița',
-  'Iași', 'Ilfov', 'Maramureș', 'Mehedinți', 'Mureș', 'Neamț',
-  'Olt', 'Prahova', 'Satu Mare', 'Sălaj', 'Sibiu', 'Suceava',
-  'Teleorman', 'Timiș', 'Tulcea', 'Vaslui', 'Vâlcea', 'Vrancea',
+  'Alba',
+  'Arad',
+  'Argeș',
+  'Bacău',
+  'Bihor',
+  'Bistrița-Năsăud',
+  'Botoșani',
+  'Brașov',
+  'Brăila',
+  'București',
+  'Buzău',
+  'Caraș-Severin',
+  'Călărași',
+  'Cluj',
+  'Constanța',
+  'Covasna',
+  'Dâmbovița',
+  'Dolj',
+  'Galați',
+  'Giurgiu',
+  'Gorj',
+  'Harghita',
+  'Hunedoara',
+  'Ialomița',
+  'Iași',
+  'Ilfov',
+  'Maramureș',
+  'Mehedinți',
+  'Mureș',
+  'Neamț',
+  'Olt',
+  'Prahova',
+  'Satu Mare',
+  'Sălaj',
+  'Sibiu',
+  'Suceava',
+  'Teleorman',
+  'Timiș',
+  'Tulcea',
+  'Vaslui',
+  'Vâlcea',
+  'Vrancea',
 ] as const;
 
 export const useCustomers = (filters: CustomersFilters = {}) => {
@@ -106,13 +141,23 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
       let result = data as Customer[];
 
       // Apply search filter client-side (diacritic-insensitive)
-      if (filters.search && filters.search.trim()) {
-        const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      if (filters.search?.trim()) {
+        const normalize = (s: string) =>
+          s
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
         const term = normalize(filters.search.trim());
         result = result.filter((c) => {
           const fields = [
-            c.first_name, c.last_name, c.company_name,
-            c.email, c.phone, c.cnp_cui, c.city, c.county,
+            c.first_name,
+            c.last_name,
+            c.company_name,
+            c.email,
+            c.phone,
+            c.cnp_cui,
+            c.city,
+            c.county,
           ].filter(Boolean) as string[];
           return fields.some((f) => normalize(f).includes(term));
         });
@@ -160,7 +205,7 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
       }
     },
     onError: (error: Error) => {
-      toast.error('Eroare: ' + error.message);
+      toast.error(`Eroare: ${error.message}`);
     },
   });
 
@@ -197,7 +242,7 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
       }
     },
     onError: (error: Error) => {
-      toast.error('Eroare: ' + error.message);
+      toast.error(`Eroare: ${error.message}`);
     },
   });
 
@@ -220,7 +265,7 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
       queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
     },
     onError: (error: Error) => {
-      toast.error('Eroare: ' + error.message);
+      toast.error(`Eroare: ${error.message}`);
     },
   });
 

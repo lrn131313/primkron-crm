@@ -1,8 +1,8 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from './useAuth';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { useAuth } from './useAuth';
 
 export interface TestDriveNote {
   id: string;
@@ -31,7 +31,9 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
       if (!testDriveId) return [];
       const { data, error } = await supabase
         .from('test_drive_notes')
-        .select('*, author:profiles!test_drive_notes_created_by_profiles_fkey(id, full_name, avatar_url)')
+        .select(
+          '*, author:profiles!test_drive_notes_created_by_profiles_fkey(id, full_name, avatar_url)'
+        )
         .eq('test_drive_id', testDriveId)
         .eq('note_type', noteType)
         .order('created_at', { ascending: false });
@@ -76,7 +78,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
       const previous = queryClient.getQueryData<TestDriveNote[]>(queryKey);
       queryClient.setQueryData<TestDriveNote[]>(queryKey, (old = []) => [
         {
-          id: 'optimistic-' + Date.now(),
+          id: `optimistic-${Date.now()}`,
           test_drive_id: testDriveId!,
           note_type: noteType,
           content,
@@ -84,7 +86,11 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
           dealership_id: profile?.dealership_id || '',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-          author: { id: profile?.id || '', full_name: profile?.full_name || 'Eu', avatar_url: null },
+          author: {
+            id: profile?.id || '',
+            full_name: profile?.full_name || 'Eu',
+            avatar_url: null,
+          },
         },
         ...old,
       ]);
@@ -94,7 +100,9 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
       if (context?.previous) {
         queryClient.setQueryData(queryKey, context.previous);
       }
-      toast.error(noteType === 'note' ? 'Nu s-a putut adăuga nota.' : 'Nu s-a putut adăuga feedback-ul.');
+      toast.error(
+        noteType === 'note' ? 'Nu s-a putut adăuga nota.' : 'Nu s-a putut adăuga feedback-ul.'
+      );
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey });
@@ -131,7 +139,9 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<TestDriveNote[]>(queryKey);
       queryClient.setQueryData<TestDriveNote[]>(queryKey, (old = []) =>
-        old.map((n) => n.id === noteId ? { ...n, content, updated_at: new Date().toISOString() } : n)
+        old.map((n) =>
+          n.id === noteId ? { ...n, content, updated_at: new Date().toISOString() } : n
+        )
       );
       return { previous };
     },
@@ -196,7 +206,8 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
           dealershipId: profile.dealership_id,
           userId: profile.id,
           userName: profile.full_name || 'Utilizator',
-          actionType: noteType === 'note' ? 'test_drive_note_deleted' : 'test_drive_feedback_deleted',
+          actionType:
+            noteType === 'note' ? 'test_drive_note_deleted' : 'test_drive_feedback_deleted',
           entityType: 'test_drive',
           entityId: testDriveId,
           description: noteType === 'note' ? 'Notă ștearsă' : 'Feedback șters',

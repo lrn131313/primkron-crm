@@ -1,11 +1,19 @@
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { parseISO } from 'date-fns';
+import { supabase } from '@/integrations/supabase/client';
 
 export type CalendarEventType = 'test_drive' | 'service' | 'sale' | 'task';
 
 // Sub-type for tasks (shown in detail popups)
-export type TaskSubType = 'phone_call' | 'meeting' | 'follow_up' | 'test_drive' | 'documentation' | 'delivery' | 'verification' | 'other';
+export type TaskSubType =
+  | 'phone_call'
+  | 'meeting'
+  | 'follow_up'
+  | 'test_drive'
+  | 'documentation'
+  | 'delivery'
+  | 'verification'
+  | 'other';
 
 export const TASK_SUBTYPE_LABELS: Record<TaskSubType, string> = {
   phone_call: 'Apel telefonic',
@@ -33,7 +41,10 @@ export interface CalendarEvent {
   actionUrl: string;
 }
 
-export const EVENT_COLORS: Record<CalendarEventType, { bg: string; text: string; dot: string; border: string }> = {
+export const EVENT_COLORS: Record<
+  CalendarEventType,
+  { bg: string; text: string; dot: string; border: string }
+> = {
   test_drive: {
     bg: 'bg-blue-100 dark:bg-blue-900/40',
     text: 'text-blue-700 dark:text-blue-300',
@@ -67,7 +78,14 @@ export const EVENT_LABELS: Record<CalendarEventType, string> = {
   task: 'Task',
 };
 
-function getCustomerName(customer: { first_name: string | null; last_name: string | null; company_name: string | null; customer_type: string } | null): string {
+function getCustomerName(
+  customer: {
+    first_name: string | null;
+    last_name: string | null;
+    company_name: string | null;
+    customer_type: string;
+  } | null
+): string {
   if (!customer) return 'Client necunoscut';
   if (customer.customer_type === 'business' && customer.company_name) {
     return customer.company_name;
@@ -75,15 +93,26 @@ function getCustomerName(customer: { first_name: string | null; last_name: strin
   return [customer.first_name, customer.last_name].filter(Boolean).join(' ') || 'Client necunoscut';
 }
 
-function getCarInfo(car: { make: string; model: string; stock_number: string | null } | null): string | undefined {
+function getCarInfo(
+  car: { make: string; model: string; stock_number: string | null } | null
+): string | undefined {
   if (!car) return undefined;
-  return car.stock_number ? `${car.make} ${car.model} (${car.stock_number})` : `${car.make} ${car.model}`;
+  return car.stock_number
+    ? `${car.make} ${car.model} (${car.stock_number})`
+    : `${car.make} ${car.model}`;
 }
 
-async function fetchTestDrives(dealershipId: string, startDate: string, endDate: string, userId?: string | null): Promise<CalendarEvent[]> {
+async function fetchTestDrives(
+  dealershipId: string,
+  startDate: string,
+  endDate: string,
+  userId?: string | null
+): Promise<CalendarEvent[]> {
   let query = supabase
     .from('contracts')
-    .select('id, test_drive_date, status, customer:customers(first_name, last_name, company_name, customer_type), car:cars(make, model, stock_number)')
+    .select(
+      'id, test_drive_date, status, customer:customers(first_name, last_name, company_name, customer_type), car:cars(make, model, stock_number)'
+    )
     .eq('dealership_id', dealershipId)
     .eq('document_type', 'test_drive')
     .not('test_drive_date', 'is', null)
@@ -108,10 +137,17 @@ async function fetchTestDrives(dealershipId: string, startDate: string, endDate:
   }));
 }
 
-async function fetchTasks(dealershipId: string, startDate: string, endDate: string, userId?: string | null): Promise<CalendarEvent[]> {
+async function fetchTasks(
+  dealershipId: string,
+  startDate: string,
+  endDate: string,
+  userId?: string | null
+): Promise<CalendarEvent[]> {
   let query = supabase
     .from('tasks')
-    .select('id, title, due_date, status, priority, task_type, assigned_to, related_customer_id, related_car_id, customer:customers!related_customer_id(first_name, last_name, company_name, customer_type), car:cars!related_car_id(make, model, stock_number), assigned_profile:profiles!tasks_assigned_to_fkey(full_name)')
+    .select(
+      'id, title, due_date, status, priority, task_type, assigned_to, related_customer_id, related_car_id, customer:customers!related_customer_id(first_name, last_name, company_name, customer_type), car:cars!related_car_id(make, model, stock_number), assigned_profile:profiles!tasks_assigned_to_fkey(full_name)'
+    )
     .eq('dealership_id', dealershipId)
     .not('due_date', 'is', null)
     .gte('due_date', startDate)
@@ -138,10 +174,17 @@ async function fetchTasks(dealershipId: string, startDate: string, endDate: stri
   }));
 }
 
-async function fetchSales(dealershipId: string, startDate: string, endDate: string, userId?: string | null): Promise<CalendarEvent[]> {
+async function fetchSales(
+  dealershipId: string,
+  startDate: string,
+  endDate: string,
+  userId?: string | null
+): Promise<CalendarEvent[]> {
   let query = supabase
     .from('contracts')
-    .select('id, contract_number, sale_price, signed_date, status, customer:customers(first_name, last_name, company_name, customer_type), car:cars(make, model, stock_number)')
+    .select(
+      'id, contract_number, sale_price, signed_date, status, customer:customers(first_name, last_name, company_name, customer_type), car:cars(make, model, stock_number)'
+    )
     .eq('dealership_id', dealershipId)
     .in('document_type', ['cvcs', 'cvc_cadru'])
     .eq('status', 'signed')
@@ -160,17 +203,28 @@ async function fetchSales(dealershipId: string, startDate: string, endDate: stri
     id: `sale-${s.id}`,
     type: 'sale' as const,
     title: `Vânzare ${s.contract_number || ''} - ${getCustomerName(s.customer)}`.trim(),
-    date: (() => { const d = parseISO(s.signed_date); if (d.getHours() === 0 && d.getMinutes() === 0) d.setHours(12, 0, 0, 0); return d; })(),
+    date: (() => {
+      const d = parseISO(s.signed_date);
+      if (d.getHours() === 0 && d.getMinutes() === 0) d.setHours(12, 0, 0, 0);
+      return d;
+    })(),
     customerName: getCustomerName(s.customer),
     carInfo: getCarInfo(s.car),
     actionUrl: '/documente',
   }));
 }
 
-async function fetchServiceOrders(dealershipId: string, startDate: string, endDate: string, userId?: string | null): Promise<CalendarEvent[]> {
+async function fetchServiceOrders(
+  dealershipId: string,
+  startDate: string,
+  endDate: string,
+  userId?: string | null
+): Promise<CalendarEvent[]> {
   let query = supabase
     .from('service_orders')
-    .select('id, order_number, status, reception_date, estimated_completion, customer:customers(first_name, last_name, company_name, customer_type), car:cars(make, model, stock_number)')
+    .select(
+      'id, order_number, status, reception_date, estimated_completion, customer:customers(first_name, last_name, company_name, customer_type), car:cars(make, model, stock_number)'
+    )
     .eq('dealership_id', dealershipId)
     .not('reception_date', 'is', null)
     .gte('reception_date', startDate)
@@ -195,8 +249,17 @@ async function fetchServiceOrders(dealershipId: string, startDate: string, endDa
   }));
 }
 
-export function useCalendarEvents(dealershipId: string | null, startDate: string, endDate: string, userId?: string | null) {
-  const { data: events = [], isLoading, refetch } = useQuery({
+export function useCalendarEvents(
+  dealershipId: string | null,
+  startDate: string,
+  endDate: string,
+  userId?: string | null
+) {
+  const {
+    data: events = [],
+    isLoading,
+    refetch,
+  } = useQuery({
     queryKey: ['calendar-events', dealershipId, startDate, endDate, userId || 'all'],
     queryFn: async () => {
       if (!dealershipId) return [];

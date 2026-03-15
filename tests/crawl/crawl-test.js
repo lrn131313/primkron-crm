@@ -20,8 +20,8 @@
 // =============================================================================
 
 const { PlaywrightCrawler, Dataset, log } = require('crawlee');
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 
 // ---------------------------------------------------------------------------
 // Config
@@ -88,7 +88,7 @@ const results = {
 
     // Pre-navigation hook: inject cookies if logged in
     preNavigationHooks: [
-      async ({ page, request }, gotoOptions) => {
+      async ({ page, request }, _gotoOptions) => {
         if (loginCookies) {
           await page.context().addCookies(loginCookies);
         }
@@ -188,7 +188,9 @@ const results = {
       const links = await page.$$eval('a[href]', (anchors) =>
         anchors
           .map((a) => ({ href: a.href, text: a.textContent?.trim().slice(0, 50) || '' }))
-          .filter((l) => l.href && !l.href.startsWith('javascript:') && !l.href.startsWith('mailto:'))
+          .filter(
+            (l) => l.href && !l.href.startsWith('javascript:') && !l.href.startsWith('mailto:')
+          )
       );
 
       // Check anchors that point to external URLs or look broken
@@ -207,7 +209,7 @@ const results = {
               reason: 'URL contains undefined/null',
             });
           }
-        } catch (e) {
+        } catch (_e) {
           results.brokenLinks.push({
             page: url,
             href: link.href,
@@ -239,14 +241,15 @@ const results = {
 
       // Take screenshot of each page
       try {
-        const slug = url
-          .replace(TARGET_URL, '')
-          .replace(/[^a-zA-Z0-9]/g, '_')
-          .slice(0, 60) || 'index';
+        const slug =
+          url
+            .replace(TARGET_URL, '')
+            .replace(/[^a-zA-Z0-9]/g, '_')
+            .slice(0, 60) || 'index';
         await page.screenshot({
           path: path.join(RUN_DIR, `page-${slug}.png`),
         });
-      } catch (e) {
+      } catch (_e) {
         // ignore screenshot errors
       }
     },
@@ -275,9 +278,7 @@ const results = {
   const failedPages = results.pagesVisited.filter((p) => p.status === 'failed').length;
   const avgLoadTime =
     totalPages > 0
-      ? Math.round(
-          results.pagesVisited.reduce((sum, p) => sum + p.loadTimeMs, 0) / totalPages
-        )
+      ? Math.round(results.pagesVisited.reduce((sum, p) => sum + p.loadTimeMs, 0) / totalPages)
       : 0;
 
   results.summary = {
@@ -353,9 +354,7 @@ const results = {
   console.log(` Full report: ${reportPath}`);
 
   const hasIssues =
-    results.consoleErrors.length > 0 ||
-    results.brokenLinks.length > 0 ||
-    failedPages > 0;
+    results.consoleErrors.length > 0 || results.brokenLinks.length > 0 || failedPages > 0;
 
   if (hasIssues) {
     console.log('');

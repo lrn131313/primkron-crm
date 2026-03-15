@@ -1,9 +1,9 @@
-import { useRef, useState, useCallback, useEffect } from 'react';
 import { ImagePlus, Trash2, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { useServicePhotos, ServicePhoto } from '@/hooks/useServicePhotos';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { type ServicePhoto, useServicePhotos } from '@/hooks/useServicePhotos';
 
 // ============================================================================
 // TYPES
@@ -46,10 +46,14 @@ function validateFiles(files: File[]): File[] {
     }
   }
   if (badFormat > 0) {
-    toast.error(`${badFormat} ${badFormat === 1 ? 'fișier cu format neacceptat' : 'fișiere cu format neacceptat'}. Folosește JPEG, PNG sau WebP.`);
+    toast.error(
+      `${badFormat} ${badFormat === 1 ? 'fișier cu format neacceptat' : 'fișiere cu format neacceptat'}. Folosește JPEG, PNG sau WebP.`
+    );
   }
   if (tooLarge > 0) {
-    toast.error(`${tooLarge} ${tooLarge === 1 ? 'fișier depășește' : 'fișiere depășesc'} limita de 5MB.`);
+    toast.error(
+      `${tooLarge} ${tooLarge === 1 ? 'fișier depășește' : 'fișiere depășesc'} limita de 5MB.`
+    );
   }
   return valid;
 }
@@ -100,25 +104,36 @@ function PhotoSection({
     e.preventDefault();
     e.stopPropagation();
     // If relatedTarget is null (left browser) or outside dropzone → stop dragging
-    if (!e.relatedTarget || !(e.relatedTarget instanceof Node) || !dropZoneRef.current?.contains(e.relatedTarget)) {
+    if (
+      !e.relatedTarget ||
+      !(e.relatedTarget instanceof Node) ||
+      !dropZoneRef.current?.contains(e.relatedTarget)
+    ) {
       setIsDragging(false);
     }
   }, []);
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-    const fileList = e.dataTransfer.files;
-    if (!fileList || fileList.length === 0) return;
-    const valid = validateFiles(Array.from(fileList));
-    if (valid.length > 0) onAddFiles(valid, photoType);
-  }, [onAddFiles, photoType]);
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setIsDragging(false);
+      const fileList = e.dataTransfer.files;
+      if (!fileList || fileList.length === 0) return;
+      const valid = validateFiles(Array.from(fileList));
+      if (valid.length > 0) onAddFiles(valid, photoType);
+    },
+    [onAddFiles, photoType]
+  );
 
   // ─── Paste (Ctrl+V) ───
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
-      if (!dropZoneRef.current?.contains(document.activeElement) && document.activeElement !== dropZoneRef.current) return;
+      if (
+        !dropZoneRef.current?.contains(document.activeElement) &&
+        document.activeElement !== dropZoneRef.current
+      )
+        return;
       const items = e.clipboardData?.items;
       if (!items) return;
       const imageFiles: File[] = [];
@@ -253,17 +268,13 @@ function PhotoSection({
       <button
         type="button"
         className={`flex w-full items-center justify-center gap-2 rounded-md border border-dashed p-4 cursor-pointer transition-colors ${
-          isDragging
-            ? 'border-primary bg-primary/5 text-primary'
-            : 'hover:bg-muted/50'
+          isDragging ? 'border-primary bg-primary/5 text-primary' : 'hover:bg-muted/50'
         }`}
         onClick={() => fileInputRef.current?.click()}
       >
         <ImagePlus className="h-5 w-5 text-muted-foreground" />
         <span className="text-sm text-muted-foreground">
-          {isDragging
-            ? 'Lasă fișierele aici'
-            : 'Adaugă foto (click, drag & drop sau Ctrl+V)'}
+          {isDragging ? 'Lasă fișierele aici' : 'Adaugă foto (click, drag & drop sau Ctrl+V)'}
         </span>
       </button>
     </div>
@@ -274,13 +285,17 @@ function PhotoSection({
 // MAIN COMPONENT
 // ============================================================================
 
-export function ServicePhotoUpload({ serviceOrderId, pendingPhotos, onPendingChange }: ServicePhotoUploadProps) {
+export function ServicePhotoUpload({
+  serviceOrderId,
+  pendingPhotos,
+  onPendingChange,
+}: ServicePhotoUploadProps) {
   const { photos, isLoading, updatePhoto, deletePhoto } = useServicePhotos(serviceOrderId);
   const prevPendingRef = useRef<PendingPhoto[]>([]);
 
   // Cleanup objectURLs for removed pending photos (handles parent clearing state)
   useEffect(() => {
-    const prevIds = new Set(prevPendingRef.current.map((p) => p.id));
+    const _prevIds = new Set(prevPendingRef.current.map((p) => p.id));
     const currIds = new Set(pendingPhotos.map((p) => p.id));
     for (const prev of prevPendingRef.current) {
       if (!currIds.has(prev.id)) {

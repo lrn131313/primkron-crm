@@ -1,10 +1,10 @@
-import { Navigate, useLocation, Outlet } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Clock, Loader2, LogOut, RefreshCw, Wrench } from 'lucide-react';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useOnboarding } from '@/hooks/useOnboarding';
-import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, Clock, RefreshCw, LogOut, Wrench } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 
 interface ProtectedRouteProps {
   children?: React.ReactNode;
@@ -12,10 +12,10 @@ interface ProtectedRouteProps {
   requireOnboarding?: boolean;
 }
 
-export const ProtectedRoute = ({ 
-  children, 
+export const ProtectedRoute = ({
+  children,
   allowedRoles,
-  requireOnboarding = true 
+  requireOnboarding = true,
 }: ProtectedRouteProps) => {
   const { user, role, isLoading: authLoading, isEmailConfirmed, signOut } = useAuth();
   const { onboardingStatus, isLoading: onboardingLoading, refetch } = useOnboarding();
@@ -41,7 +41,9 @@ export const ProtectedRoute = ({
   });
 
   if (maintenanceError) {
-    console.warn('[ProtectedRoute] maintenance_mode query failed — defaulting to access allowed (fail-open)');
+    console.warn(
+      '[ProtectedRoute] maintenance_mode query failed — defaulting to access allowed (fail-open)'
+    );
   }
 
   if (authLoading || (user && requireOnboarding && onboardingLoading)) {
@@ -71,7 +73,7 @@ export const ProtectedRoute = ({
   }
 
   // If specific roles are required, check them
-  if (allowedRoles && !allowedRoles.includes(role as typeof allowedRoles[number])) {
+  if (allowedRoles && !allowedRoles.includes(role as (typeof allowedRoles)[number])) {
     // Redirect to index (public page) to avoid redirect loops
     return <Navigate to="/" replace />;
   }
@@ -84,8 +86,8 @@ export const ProtectedRoute = ({
           <Wrench className="h-12 w-12 mx-auto text-muted-foreground" />
           <h2 className="text-lg font-semibold">Platformă în mentenanță</h2>
           <p className="text-sm text-muted-foreground">
-            Platforma este temporar indisponibilă pentru lucrări de mentenanță.
-            Vă rugăm reveniți în curând.
+            Platforma este temporar indisponibilă pentru lucrări de mentenanță. Vă rugăm reveniți în
+            curând.
           </p>
           <Button variant="ghost" size="sm" onClick={() => signOut()} className="rounded-md">
             <LogOut className="h-4 w-4 mr-2" />
@@ -104,12 +106,21 @@ export const ProtectedRoute = ({
 
   // Check payment access for owners/agents - if no payment access, ALWAYS redirect to index (will show PaymentRequired)
   // This applies even if onboarding was previously completed - access can be revoked anytime
-  if ((role === 'owner' || role === 'agent') && onboardingStatus && !onboardingStatus.hasPaymentAccess) {
+  if (
+    (role === 'owner' || role === 'agent') &&
+    onboardingStatus &&
+    !onboardingStatus.hasPaymentAccess
+  ) {
     return <Navigate to="/" replace />;
   }
 
   // Check onboarding if required (only if they have payment access)
-  if (requireOnboarding && onboardingStatus && !onboardingStatus.isComplete && role !== 'saas_admin') {
+  if (
+    requireOnboarding &&
+    onboardingStatus &&
+    !onboardingStatus.isComplete &&
+    role !== 'saas_admin'
+  ) {
     // Only owners can complete onboarding. Agents must wait for the owner to finish setup.
     // Guard: don't redirect if already on /onboarding (prevents loop if misconfigured)
     if (role === 'owner') {
@@ -117,7 +128,7 @@ export const ProtectedRoute = ({
         return <Navigate to="/onboarding" replace />;
       }
       // Owner is on /onboarding - render it
-      return children ? <>{children}</> : <Outlet />;
+      return children ? children : <Outlet />;
     }
     // Agent (or other non-owner roles) — show a waiting screen instead of redirecting to /onboarding
     const handleRefresh = async () => {
@@ -151,5 +162,5 @@ export const ProtectedRoute = ({
   }
 
   // Support both wrapper mode (children) and layout route mode (Outlet)
-  return children ? <>{children}</> : <Outlet />;
+  return children ? children : <Outlet />;
 };

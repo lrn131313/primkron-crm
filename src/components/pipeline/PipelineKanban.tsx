@@ -1,9 +1,8 @@
-import { useState, useCallback, useMemo } from 'react';
-import { Plus } from 'lucide-react';
-import { PipelineColumn } from './PipelineColumn';
-import { MobilePipelineView } from './MobilePipelineView';
-import { PipelineDeal, PIPELINE_STAGES } from '@/hooks/usePipeline';
+import { useCallback, useMemo, useState } from 'react';
 import { useIsTabletOrSmaller } from '@/hooks/use-mobile';
+import { PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
+import { MobilePipelineView } from './MobilePipelineView';
+import { PipelineColumn } from './PipelineColumn';
 
 interface PipelineKanbanProps {
   deals: PipelineDeal[];
@@ -28,10 +27,10 @@ export const PipelineKanban = ({
 
   const dealsByStage = useMemo(() => {
     const grouped: Record<string, PipelineDeal[]> = {};
-    PIPELINE_STAGES.forEach(stage => {
+    PIPELINE_STAGES.forEach((stage) => {
       grouped[stage.value] = [];
     });
-    deals.forEach(deal => {
+    deals.forEach((deal) => {
       const stage = deal.stage || PIPELINE_STAGES[0].value;
       if (grouped[stage]) {
         grouped[stage].push(deal);
@@ -62,20 +61,23 @@ export const PipelineKanban = ({
     }
   }, []);
 
-  const handleDrop = useCallback((e: React.DragEvent, stage: string) => {
-    e.preventDefault();
-    const dealId = e.dataTransfer.getData('text/plain');
+  const handleDrop = useCallback(
+    (e: React.DragEvent, stage: string) => {
+      e.preventDefault();
+      const dealId = e.dataTransfer.getData('text/plain');
 
-    if (dealId) {
-      const currentDeal = deals.find(d => d.id === dealId);
-      if (currentDeal && currentDeal.stage !== stage) {
-        onUpdateStage(dealId, stage);
+      if (dealId) {
+        const currentDeal = deals.find((d) => d.id === dealId);
+        if (currentDeal && currentDeal.stage !== stage) {
+          onUpdateStage(dealId, stage);
+        }
       }
-    }
 
-    setDraggingId(null);
-    setDragOverStage(null);
-  }, [deals, onUpdateStage]);
+      setDraggingId(null);
+      setDragOverStage(null);
+    },
+    [deals, onUpdateStage]
+  );
 
   const handleDragEnd = useCallback(() => {
     setDraggingId(null);
@@ -97,10 +99,7 @@ export const PipelineKanban = ({
   }
 
   return (
-    <div
-      className="flex-1 overflow-auto min-h-0"
-      onDragEnd={handleDragEnd}
-    >
+    <div className="flex-1 overflow-auto min-h-0" onDragEnd={handleDragEnd}>
       <div className="flex gap-3 pb-4 overflow-x-auto h-full">
         {stages.map((stage) => (
           <div

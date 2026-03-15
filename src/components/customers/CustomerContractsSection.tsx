@@ -1,12 +1,10 @@
-import { format } from 'date-fns';
-import { ro } from 'date-fns/locale';
 import { Eye, FileOutput, Loader2, Pencil } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useContracts, Contract, getContractTypeInfo } from '@/hooks/useContracts';
+import { type Contract, useContracts } from '@/hooks/useContracts';
 import { usePdfGenerator, usePdfPreview } from '@/hooks/usePdfGenerator';
-import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 
 const PDF_SUPPORTED_TYPES = ['cvcs', 'cvc_cadru', 'oferta', 'pvr'];
 
@@ -23,7 +21,7 @@ export const CustomerContractsSection = ({
   const { data: allContracts = [], isLoading } = useContracts({ customerId });
   const contracts = allContracts.filter((c) => c.document_type !== 'test_drive');
   const pdfGenerator = usePdfGenerator();
-  const pdfPreview = usePdfPreview();
+  const _pdfPreview = usePdfPreview();
 
   if (isLoading) {
     return (
@@ -56,9 +54,7 @@ export const CustomerContractsSection = ({
             {/* Info */}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-medium truncate">
-                  {contract.contract_number}
-                </span>
+                <span className="text-sm font-medium truncate">{contract.contract_number}</span>
                 <ContractTypeBadge type={contract.document_type} />
               </div>
               {contract.car && (
@@ -102,7 +98,12 @@ export const CustomerContractsSection = ({
                   asChild
                   title="Descarcă PDF"
                 >
-                  <a href={contract.pdf_url!} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+                  <a
+                    href={contract.pdf_url!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <FileOutput className="h-4 w-4" />
                   </a>
                 </Button>
@@ -115,7 +116,10 @@ export const CustomerContractsSection = ({
                   disabled={pdfGenerator.isPending}
                   onClick={(e) => {
                     e.stopPropagation();
-                    pdfGenerator.mutate({ contractId: contract.id, documentType: contract.document_type });
+                    pdfGenerator.mutate({
+                      contractId: contract.id,
+                      documentType: contract.document_type,
+                    });
                   }}
                 >
                   {pdfGenerator.isPending ? (

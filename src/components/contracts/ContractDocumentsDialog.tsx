@@ -1,8 +1,7 @@
-import { useState, useMemo, useEffect } from 'react';
-import {
-  Dialog,
-  DialogContent,
-} from '@/components/ui/dialog';
+import { FileOutput, Loader2, Printer } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -10,17 +9,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import { FileOutput, Loader2, Printer } from 'lucide-react';
-import { Contract, useContracts, useUpdateContract } from '@/hooks/useContracts';
 import { useAuth } from '@/hooks/useAuth';
-import { DocumentsSidebar } from './DocumentsSidebar';
-import { DocumentPreviewEditor } from './DocumentPreviewEditor';
+import { type Contract, useContracts, useUpdateContract } from '@/hooks/useContracts';
 import {
-  DocumentTemplate,
+  type DocumentTemplate,
   generateTemplateHtml,
-  TemplateData,
+  type TemplateData,
 } from '@/lib/documentTemplates';
+import { DocumentPreviewEditor } from './DocumentPreviewEditor';
+import { DocumentsSidebar } from './DocumentsSidebar';
 
 interface ContractDocumentsDialogProps {
   open: boolean;
@@ -59,7 +56,9 @@ export const ContractDocumentsDialog = ({
     if (contract.customer.customer_type === 'business') {
       return contract.customer.company_name || '-';
     }
-    return `${contract.customer.first_name || ''} ${contract.customer.last_name || ''}`.trim() || '-';
+    return (
+      `${contract.customer.first_name || ''} ${contract.customer.last_name || ''}`.trim() || '-'
+    );
   };
 
   const getCarLabel = (contract: Contract) => {
@@ -120,7 +119,8 @@ export const ContractDocumentsDialog = ({
         agentName: profile?.full_name || 'Reprezentant',
       };
 
-      const snapshots = (selectedContract.contract_data as Record<string, unknown>)?.document_snapshots as Record<string, string> | undefined;
+      const snapshots = (selectedContract.contract_data as Record<string, unknown>)
+        ?.document_snapshots as Record<string, string> | undefined;
       const savedHtml = snapshots?.[selectedTemplate.id];
 
       if (savedHtml) {
@@ -176,14 +176,21 @@ export const ContractDocumentsDialog = ({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <Select value={selectedContractId} onValueChange={(v) => { setSelectedContractId(v); setGeneratedHtml(null); }}>
+              <Select
+                value={selectedContractId}
+                onValueChange={(v) => {
+                  setSelectedContractId(v);
+                  setGeneratedHtml(null);
+                }}
+              >
                 <SelectTrigger className="w-[300px]">
                   <SelectValue placeholder="Selectează vânzarea..." />
                 </SelectTrigger>
                 <SelectContent>
                   {contracts.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
-                      {c.contract_number} — {getCustomerName(c)}{getCarLabel(c) ? ` / ${getCarLabel(c)}` : ''}
+                      {c.contract_number} — {getCustomerName(c)}
+                      {getCarLabel(c) ? ` / ${getCarLabel(c)}` : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>

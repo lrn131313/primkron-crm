@@ -1,12 +1,12 @@
 import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
-import { useAdminReportData } from '@/hooks/useAdminData';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useAdminReportData } from '@/hooks/useAdminData';
+import { useAuth } from '@/hooks/useAuth';
 
 const currencyFmt = new Intl.NumberFormat('ro-RO', {
   style: 'currency',
@@ -85,18 +85,13 @@ export default function AdminReports() {
       {/* Header */}
       <div>
         <h1 className="text-xl sm:text-2xl font-bold">Rapoarte Admin</h1>
-        <p className="text-sm text-muted-foreground">
-          Statistici cross-dealership
-        </p>
+        <p className="text-sm text-muted-foreground">Statistici cross-dealership</p>
       </div>
 
       {/* KPI Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
         {kpis.map((kpi) => (
-          <div
-            key={kpi.label}
-            className="rounded-md border bg-muted/30 px-3 py-2 text-center"
-          >
+          <div key={kpi.label} className="rounded-md border bg-muted/30 px-3 py-2 text-center">
             <p className="text-xs text-muted-foreground">{kpi.label}</p>
             <p className="text-lg font-bold">{kpi.value}</p>
           </div>
@@ -106,32 +101,16 @@ export default function AdminReports() {
       {/* Growth Chart */}
       <Card className="shadow-sm">
         <CardHeader>
-          <CardTitle className="text-base">
-            Creștere Dealership-uri (12 luni)
-          </CardTitle>
+          <CardTitle className="text-base">Creștere Dealership-uri (12 luni)</CardTitle>
         </CardHeader>
         <CardContent>
           <ChartContainer config={chartConfig} className="h-[300px] w-full">
             <BarChart data={data?.monthlyGrowth ?? []}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis
-                dataKey="month"
-                tickLine={false}
-                axisLine={false}
-                fontSize={12}
-              />
-              <YAxis
-                tickLine={false}
-                axisLine={false}
-                fontSize={12}
-                allowDecimals={false}
-              />
+              <XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={12} />
+              <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
               <ChartTooltip content={<ChartTooltipContent />} />
-              <Bar
-                dataKey="count"
-                fill="var(--color-count)"
-                radius={[4, 4, 0, 0]}
-              />
+              <Bar dataKey="count" fill="var(--color-count)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ChartContainer>
         </CardContent>
@@ -147,43 +126,45 @@ export default function AdminReports() {
             <table className="table-fixed w-full">
               <thead className="sticky top-0 z-10 bg-muted/40">
                 <tr className="[&>th]:py-1.5 [&>th]:text-[12.5px] [&>th]:font-medium [&>th]:text-muted-foreground">
-                  <th scope="col" className="text-left pl-4 w-[25%]">Dealer</th>
-                  <th scope="col" className="text-center w-[10%]">Utilizatori</th>
-                  <th scope="col" className="text-center w-[10%]">Mașini</th>
-                  <th scope="col" className="text-center w-[10%]">Vândute</th>
-                  <th scope="col" className="text-center w-[12%]">Contracte</th>
-                  <th scope="col" className="text-right w-[18%]">Venit</th>
-                  <th scope="col" className="text-center w-[15%] pr-4">Status</th>
+                  <th scope="col" className="text-left pl-4 w-[25%]">
+                    Dealer
+                  </th>
+                  <th scope="col" className="text-center w-[10%]">
+                    Utilizatori
+                  </th>
+                  <th scope="col" className="text-center w-[10%]">
+                    Mașini
+                  </th>
+                  <th scope="col" className="text-center w-[10%]">
+                    Vândute
+                  </th>
+                  <th scope="col" className="text-center w-[12%]">
+                    Contracte
+                  </th>
+                  <th scope="col" className="text-right w-[18%]">
+                    Venit
+                  </th>
+                  <th scope="col" className="text-center w-[15%] pr-4">
+                    Status
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {sortedDealers.length === 0 ? (
                   <tr>
-                    <td
-                      colSpan={7}
-                      className="p-4 text-center text-sm text-muted-foreground"
-                    >
+                    <td colSpan={7} className="p-4 text-center text-sm text-muted-foreground">
                       Niciun dealer disponibil
                     </td>
                   </tr>
                 ) : (
                   sortedDealers.map((dealer) => (
-                    <tr
-                      key={dealer.id}
-                      className="border-t hover:bg-muted/50 transition-colors"
-                    >
+                    <tr key={dealer.id} className="border-t hover:bg-muted/50 transition-colors">
                       <td className="p-4 align-middle text-sm font-medium truncate pl-4">
                         {dealer.company_name}
                       </td>
-                      <td className="p-4 align-middle text-sm text-center">
-                        {dealer.user_count}
-                      </td>
-                      <td className="p-4 align-middle text-sm text-center">
-                        {dealer.car_count}
-                      </td>
-                      <td className="p-4 align-middle text-sm text-center">
-                        {dealer.sold_count}
-                      </td>
+                      <td className="p-4 align-middle text-sm text-center">{dealer.user_count}</td>
+                      <td className="p-4 align-middle text-sm text-center">{dealer.car_count}</td>
+                      <td className="p-4 align-middle text-sm text-center">{dealer.sold_count}</td>
                       <td className="p-4 align-middle text-sm text-center">
                         {dealer.contract_count}
                       </td>

@@ -96,10 +96,7 @@ export function useFeatureDefinitions() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['feature-definitions'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('feature_definitions')
-        .select('*')
-        .order('name');
+      const { data, error } = await supabase.from('feature_definitions').select('*').order('name');
 
       if (error) {
         console.error('Error fetching feature definitions:', error);

@@ -1,7 +1,7 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 
 type Notification = Database['public']['Tables']['notifications']['Row'];
@@ -83,11 +83,19 @@ export function useNotifications() {
       await queryClient.cancelQueries({ queryKey: ['notifications', profile?.id] });
       await queryClient.cancelQueries({ queryKey: ['notifications-unread-count', profile?.id] });
 
-      const previousNotifications = queryClient.getQueryData<Notification[]>(['notifications', profile?.id]);
-      const previousUnreadCount = queryClient.getQueryData<number>(['notifications-unread-count', profile?.id]);
+      const previousNotifications = queryClient.getQueryData<Notification[]>([
+        'notifications',
+        profile?.id,
+      ]);
+      const previousUnreadCount = queryClient.getQueryData<number>([
+        'notifications-unread-count',
+        profile?.id,
+      ]);
 
       queryClient.setQueryData<Notification[]>(['notifications', profile?.id], (old) =>
-        old?.map(n => n.id === notificationId ? { ...n, is_read: true, read_at: new Date().toISOString() } : n)
+        old?.map((n) =>
+          n.id === notificationId ? { ...n, is_read: true, read_at: new Date().toISOString() } : n
+        )
       );
 
       queryClient.setQueryData<number>(['notifications-unread-count', profile?.id], (old) =>
@@ -101,7 +109,10 @@ export function useNotifications() {
         queryClient.setQueryData(['notifications', profile?.id], context.previousNotifications);
       }
       if (context?.previousUnreadCount !== undefined) {
-        queryClient.setQueryData(['notifications-unread-count', profile?.id], context.previousUnreadCount);
+        queryClient.setQueryData(
+          ['notifications-unread-count', profile?.id],
+          context.previousUnreadCount
+        );
       }
     },
     onSettled: () => {
@@ -112,23 +123,26 @@ export function useNotifications() {
 
   const dismissMutation = useMutation({
     mutationFn: async (notificationId: string) => {
-      const { error } = await supabase
-        .from('notifications')
-        .delete()
-        .eq('id', notificationId);
+      const { error } = await supabase.from('notifications').delete().eq('id', notificationId);
       if (error) throw error;
     },
     onMutate: async (notificationId: string) => {
       await queryClient.cancelQueries({ queryKey: ['notifications', profile?.id] });
       await queryClient.cancelQueries({ queryKey: ['notifications-unread-count', profile?.id] });
 
-      const previousNotifications = queryClient.getQueryData<Notification[]>(['notifications', profile?.id]);
-      const previousUnreadCount = queryClient.getQueryData<number>(['notifications-unread-count', profile?.id]);
+      const previousNotifications = queryClient.getQueryData<Notification[]>([
+        'notifications',
+        profile?.id,
+      ]);
+      const previousUnreadCount = queryClient.getQueryData<number>([
+        'notifications-unread-count',
+        profile?.id,
+      ]);
 
-      const dismissedNotification = previousNotifications?.find(n => n.id === notificationId);
+      const dismissedNotification = previousNotifications?.find((n) => n.id === notificationId);
 
       queryClient.setQueryData<Notification[]>(['notifications', profile?.id], (old) =>
-        old?.filter(n => n.id !== notificationId)
+        old?.filter((n) => n.id !== notificationId)
       );
 
       if (dismissedNotification && !dismissedNotification.is_read) {
@@ -144,7 +158,10 @@ export function useNotifications() {
         queryClient.setQueryData(['notifications', profile?.id], context.previousNotifications);
       }
       if (context?.previousUnreadCount !== undefined) {
-        queryClient.setQueryData(['notifications-unread-count', profile?.id], context.previousUnreadCount);
+        queryClient.setQueryData(
+          ['notifications-unread-count', profile?.id],
+          context.previousUnreadCount
+        );
       }
     },
     onSettled: () => {
@@ -167,11 +184,19 @@ export function useNotifications() {
       await queryClient.cancelQueries({ queryKey: ['notifications', profile?.id] });
       await queryClient.cancelQueries({ queryKey: ['notifications-unread-count', profile?.id] });
 
-      const previousNotifications = queryClient.getQueryData<Notification[]>(['notifications', profile?.id]);
-      const previousUnreadCount = queryClient.getQueryData<number>(['notifications-unread-count', profile?.id]);
+      const previousNotifications = queryClient.getQueryData<Notification[]>([
+        'notifications',
+        profile?.id,
+      ]);
+      const previousUnreadCount = queryClient.getQueryData<number>([
+        'notifications-unread-count',
+        profile?.id,
+      ]);
 
       queryClient.setQueryData<Notification[]>(['notifications', profile?.id], (old) =>
-        old?.map(n => n.is_read ? n : { ...n, is_read: true, read_at: new Date().toISOString() })
+        old?.map((n) =>
+          n.is_read ? n : { ...n, is_read: true, read_at: new Date().toISOString() }
+        )
       );
 
       queryClient.setQueryData<number>(['notifications-unread-count', profile?.id], 0);
@@ -183,7 +208,10 @@ export function useNotifications() {
         queryClient.setQueryData(['notifications', profile?.id], context.previousNotifications);
       }
       if (context?.previousUnreadCount !== undefined) {
-        queryClient.setQueryData(['notifications-unread-count', profile?.id], context.previousUnreadCount);
+        queryClient.setQueryData(
+          ['notifications-unread-count', profile?.id],
+          context.previousUnreadCount
+        );
       }
     },
     onSettled: () => {

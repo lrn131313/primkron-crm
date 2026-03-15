@@ -1,23 +1,25 @@
-import { useState, useRef } from 'react';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
 
-const registerSchema = z.object({
-  email: z.string().email('Adresa de email nu este validă'),
-  password: z.string().min(8, 'Parola trebuie să aibă minim 8 caractere'),
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: 'Parolele nu coincid',
-  path: ['confirmPassword'],
-});
+const registerSchema = z
+  .object({
+    email: z.string().email('Adresa de email nu este validă'),
+    password: z.string().min(8, 'Parola trebuie să aibă minim 8 caractere'),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Parolele nu coincid',
+    path: ['confirmPassword'],
+  });
 
 type RegisterFormData = z.infer<typeof registerSchema>;
 
@@ -55,13 +57,15 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
       // Verifică dacă există eroare explicită
       if (result.error) {
         const msg = (result.error?.message || '').toLowerCase();
-        
+
         if (msg.includes('already registered') || msg.includes('user already registered')) {
           setError('Contul nu a putut fi creat. Dacă ai deja un cont, te rugăm să te autentifici.');
         } else if (msg.includes('signup_disabled')) {
           setError('Înregistrarea este momentan dezactivată. Contactează administratorul.');
         } else if (msg.includes('rate limit') || msg.includes('over_email_send_rate_limit')) {
-          setError('Prea multe încercări. Te rugăm să aștepți câteva minute și să încerci din nou.');
+          setError(
+            'Prea multe încercări. Te rugăm să aștepți câteva minute și să încerci din nou.'
+          );
         } else if (msg.includes('email') && !msg.includes('rate')) {
           setError('Adresa de email nu este validă sau nu poate fi utilizată.');
         } else {
@@ -80,7 +84,7 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
         } | null;
         session: unknown;
       } | null;
-      
+
       const user = signUpData?.user;
 
       // Verifică dacă email-ul există deja (identities array gol)
@@ -96,7 +100,7 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
 
       // Înregistrare reușită - afișează pagina de confirmare email
       onSuccess(data.email);
-    } catch (err) {
+    } catch (_err) {
       setError('A apărut o eroare neașteptată.');
     } finally {
       setIsLoading(false);
@@ -121,9 +125,7 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
           {...register('email')}
           disabled={isLoading}
         />
-        {errors.email && (
-          <p className="text-sm text-destructive">{errors.email.message}</p>
-        )}
+        {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
       </div>
 
       <div className="space-y-2">
@@ -145,9 +147,7 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
             {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
         </div>
-        {errors.password && (
-          <p className="text-sm text-destructive">{errors.password.message}</p>
-        )}
+        {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
       </div>
 
       <div className="space-y-2">

@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { Building2, Landmark, Mail, MapPin, Pencil } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { useDealershipInfo } from '@/hooks/useDealershipSettings';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CompanyInfoEditDialog, EditSection } from './CompanyInfoEditDialog';
+import { useDealershipInfo } from '@/hooks/useDealershipSettings';
+import { CompanyInfoEditDialog, type EditSection } from './CompanyInfoEditDialog';
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -68,7 +68,12 @@ export function CompanyInfoTab() {
               <Building2 className="h-5 w-5" />
               Date Legale
             </CardTitle>
-            <Button variant="outline" size="sm" className="h-8" onClick={() => setEditSection('legal')}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8"
+              onClick={() => setEditSection('legal')}
+            >
               <Pencil className="h-3.5 w-3.5 mr-1.5" />
               Editează
             </Button>
@@ -87,7 +92,12 @@ export function CompanyInfoTab() {
               <Mail className="h-5 w-5" />
               Contact
             </CardTitle>
-            <Button variant="outline" size="sm" className="h-8" onClick={() => setEditSection('contact')}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8"
+              onClick={() => setEditSection('contact')}
+            >
               <Pencil className="h-3.5 w-3.5 mr-1.5" />
               Editează
             </Button>
@@ -105,7 +115,12 @@ export function CompanyInfoTab() {
               <MapPin className="h-5 w-5" />
               Adresă
             </CardTitle>
-            <Button variant="outline" size="sm" className="h-8" onClick={() => setEditSection('address')}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8"
+              onClick={() => setEditSection('address')}
+            >
               <Pencil className="h-3.5 w-3.5 mr-1.5" />
               Editează
             </Button>
@@ -125,7 +140,12 @@ export function CompanyInfoTab() {
               <Landmark className="h-5 w-5" />
               Date Bancare
             </CardTitle>
-            <Button variant="outline" size="sm" className="h-8" onClick={() => setEditSection('banking')}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8"
+              onClick={() => setEditSection('banking')}
+            >
               <Pencil className="h-3.5 w-3.5 mr-1.5" />
               Editează
             </Button>

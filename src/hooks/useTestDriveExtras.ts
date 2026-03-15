@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 
 // ─── Checklist ───
@@ -164,7 +164,8 @@ export function useLogTestDriveActivity() {
       const { error } = await supabase.from('activity_log').insert({
         dealership_id: profile.dealership_id,
         user_id: profile?.id,
-        user_name: profile?.full_name || `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim(),
+        user_name:
+          profile?.full_name || `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim(),
         action_type: actionType,
         entity_type: 'test_drive',
         entity_id: testDriveId,

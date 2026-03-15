@@ -1,14 +1,9 @@
-import { differenceInDays, parseISO, format } from 'date-fns';
+import { differenceInDays, format, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Badge } from '@/components/ui/badge';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
 
 type AlertLevel = 'expired' | 'critical' | 'warning' | 'ok';
 
@@ -28,19 +23,23 @@ function getAlertLevel(expiryDate: string | null): AlertInfo | null {
 
 const levelConfig: Record<AlertLevel, { className: string; label: string }> = {
   expired: {
-    className: 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-400 dark:border-red-800',
+    className:
+      'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-400 dark:border-red-800',
     label: 'Expirat',
   },
   critical: {
-    className: 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-400 dark:border-orange-800',
+    className:
+      'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-400 dark:border-orange-800',
     label: '< 30 zile',
   },
   warning: {
-    className: 'bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-400 dark:border-yellow-800',
+    className:
+      'bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-400 dark:border-yellow-800',
     label: '< 60 zile',
   },
   ok: {
-    className: 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-400 dark:border-green-800',
+    className:
+      'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-400 dark:border-green-800',
     label: 'OK',
   },
 };
@@ -64,11 +63,12 @@ export function ItpRcaBadge({ type, expiryDate, compact = false, className }: It
     ? format(parseISO(expiryDate), 'd MMM yyyy', { locale: ro })
     : '';
 
-  const label = alert.level === 'expired'
-    ? `${type} expirat`
-    : alert.level === 'ok'
-      ? `${type} OK`
-      : `${type} ${alert.daysLeft}z`;
+  const label =
+    alert.level === 'expired'
+      ? `${type} expirat`
+      : alert.level === 'ok'
+        ? `${type} OK`
+        : `${type} ${alert.daysLeft}z`;
 
   if (compact) {
     return (
@@ -76,14 +76,19 @@ export function ItpRcaBadge({ type, expiryDate, compact = false, className }: It
         <Tooltip>
           <TooltipTrigger asChild>
             <span className="inline-flex">
-              <Badge variant="outline" className={cn(config.className, 'rounded-md text-xs gap-1', className)}>
+              <Badge
+                variant="outline"
+                className={cn(config.className, 'rounded-md text-xs gap-1', className)}
+              >
                 <Icon className="h-3 w-3" />
                 {label}
               </Badge>
             </span>
           </TooltipTrigger>
           <TooltipContent>
-            <p>{type} expiră: {formattedDate}</p>
+            <p>
+              {type} expiră: {formattedDate}
+            </p>
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
@@ -93,7 +98,9 @@ export function ItpRcaBadge({ type, expiryDate, compact = false, className }: It
   return (
     <Badge variant="outline" className={cn(config.className, 'rounded-md gap-1', className)}>
       <Icon className="h-3.5 w-3.5" />
-      <span>{type}: {formattedDate}</span>
+      <span>
+        {type}: {formattedDate}
+      </span>
       {alert.level !== 'ok' && (
         <span className="font-bold ml-1">
           ({alert.level === 'expired' ? 'Expirat' : `${alert.daysLeft} zile`})
@@ -110,7 +117,12 @@ interface ItpRcaAlertsProps {
   className?: string;
 }
 
-export function ItpRcaAlerts({ itpExpiryDate, rcaExpiryDate, compact = false, className }: ItpRcaAlertsProps) {
+export function ItpRcaAlerts({
+  itpExpiryDate,
+  rcaExpiryDate,
+  compact = false,
+  className,
+}: ItpRcaAlertsProps) {
   const hasItp = !!itpExpiryDate;
   const hasRca = !!rcaExpiryDate;
 

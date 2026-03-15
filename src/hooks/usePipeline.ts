@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 
 export const PIPELINE_STAGES = [
@@ -14,7 +14,7 @@ export const PIPELINE_STAGES = [
   { value: 'pierdut', label: 'Pierdut', color: 'red', probability: 0 },
 ] as const;
 
-export type PipelineStage = typeof PIPELINE_STAGES[number]['value'];
+export type PipelineStage = (typeof PIPELINE_STAGES)[number]['value'];
 
 export const LEAD_SOURCES = [
   { value: 'website', label: 'Website' },
@@ -102,7 +102,11 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
   const queryClient = useQueryClient();
   const dealershipId = profile?.dealership_id;
 
-  const { data: deals = [], isLoading, error } = useQuery({
+  const {
+    data: deals = [],
+    isLoading,
+    error,
+  } = useQuery({
     placeholderData: keepPreviousData,
     queryKey: ['pipeline', dealershipId, filters],
     queryFn: async () => {
@@ -155,13 +159,19 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       if (error) throw error;
       let result = data as PipelineDeal[];
 
-      if (filters.search && filters.search.trim()) {
-        const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      if (filters.search?.trim()) {
+        const normalize = (s: string) =>
+          s
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
         const term = normalize(filters.search.trim());
         result = result.filter((d: any) => {
           const fields = [
             d.deal_name,
-            d.customer?.first_name, d.customer?.last_name, d.customer?.company_name,
+            d.customer?.first_name,
+            d.customer?.last_name,
+            d.customer?.company_name,
           ].filter(Boolean) as string[];
           return fields.some((f) => normalize(f).includes(term));
         });
@@ -283,7 +293,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
         .eq('id', id)
         .single();
 
-      const stageInfo = PIPELINE_STAGES.find(s => s.value === stage);
+      const stageInfo = PIPELINE_STAGES.find((s) => s.value === stage);
       const isClosed = stage === 'castigat' || stage === 'pierdut';
 
       const updateData: Record<string, unknown> = {
@@ -355,7 +365,12 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
         .eq('dealership_id', dealershipId);
 
       if (error) throw error;
-      return { id, dealName: dealData?.deal_name, customerId: dealData?.customer_id, carId: dealData?.car_id };
+      return {
+        id,
+        dealName: dealData?.deal_name,
+        customerId: dealData?.customer_id,
+        carId: dealData?.car_id,
+      };
     },
     onSuccess: async (result) => {
       if (dealershipId && profile?.id && result) {

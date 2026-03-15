@@ -1,15 +1,15 @@
-import http from 'k6/http';
 import { check, group, sleep } from 'k6';
-import { Rate, Trend, Counter } from 'k6/metrics';
+import http from 'k6/http';
+import { Counter, Rate, Trend } from 'k6/metrics';
 import {
-  SUPABASE_URL,
-  SUPABASE_KEY,
   DEALERSHIP_ID,
-  TEST_EMAIL,
-  TEST_PASSWORD,
-  supabaseHeaders,
   restUrl,
   rpcUrl,
+  SUPABASE_KEY,
+  SUPABASE_URL,
+  supabaseHeaders,
+  TEST_EMAIL,
+  TEST_PASSWORD,
 } from './config.js';
 
 // ─── Custom metrics ──────────────────────────────────────────────────────────
@@ -70,9 +70,7 @@ function expectOk(res, label) {
 // ─── Setup ───────────────────────────────────────────────────────────────────
 export function setup() {
   if (!SUPABASE_KEY || !TEST_EMAIL || !TEST_PASSWORD || !DEALERSHIP_ID) {
-    console.error(
-      'Required env vars: SUPABASE_KEY, TEST_EMAIL, TEST_PASSWORD, DEALERSHIP_ID'
-    );
+    console.error('Required env vars: SUPABASE_KEY, TEST_EMAIL, TEST_PASSWORD, DEALERSHIP_ID');
     return {};
   }
 
@@ -498,21 +496,17 @@ export default function (data) {
 
     // Monthly sales
     const salesRes = timed(reportsDuration, () =>
-      http.post(
-        rpcUrl('get_monthly_sales'),
-        JSON.stringify({ p_dealership_id: DEALERSHIP_ID }),
-        { headers }
-      )
+      http.post(rpcUrl('get_monthly_sales'), JSON.stringify({ p_dealership_id: DEALERSHIP_ID }), {
+        headers,
+      })
     );
     expectOk(salesRes, 'reports.monthlySales');
 
     // Top brands sold
     const brandsRes = timed(reportsDuration, () =>
-      http.post(
-        rpcUrl('get_top_brands_sold'),
-        JSON.stringify({ p_dealership_id: DEALERSHIP_ID }),
-        { headers }
-      )
+      http.post(rpcUrl('get_top_brands_sold'), JSON.stringify({ p_dealership_id: DEALERSHIP_ID }), {
+        headers,
+      })
     );
     expectOk(brandsRes, 'reports.topBrands');
 

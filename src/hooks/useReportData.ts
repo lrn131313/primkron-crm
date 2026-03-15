@@ -1,11 +1,11 @@
-import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { useMemo } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import type { Car } from '@/hooks/useCars';
-import type { Customer } from '@/hooks/useCustomers';
 import type { Contract } from '@/hooks/useContracts';
+import type { Customer } from '@/hooks/useCustomers';
 import { PIPELINE_STAGES } from '@/hooks/usePipeline';
+import { supabase } from '@/integrations/supabase/client';
 
 // ---------- FILTER TYPES ----------
 
@@ -58,7 +58,14 @@ const inDateRange = (dateStr: string | null, from: Date | null, to: Date | null)
 // ---------- shared fetch hooks ----------
 
 type ContractWithCar = Omit<Contract, 'car'> & {
-  car?: { id: string; make: string; model: string; year: number; total_cost: number | null; list_price: number | null };
+  car?: {
+    id: string;
+    make: string;
+    model: string;
+    year: number;
+    total_cost: number | null;
+    list_price: number | null;
+  };
 };
 
 const useAllCars = () => {
@@ -192,11 +199,16 @@ export const useMonthlySalesRPC = () => {
         p_dealership_id: dealershipId,
       });
       if (error) throw error;
-      return (data || []).map((d: { month: string; total_sales: number; total_revenue: number }) => ({
-        month: new Date(d.month + '-01').toLocaleDateString('ro-RO', { month: 'short', year: '2-digit' }),
-        totalSales: d.total_sales || 0,
-        totalRevenue: d.total_revenue || 0,
-      })) as MonthlySalesPoint[];
+      return (data || []).map(
+        (d: { month: string; total_sales: number; total_revenue: number }) => ({
+          month: new Date(`${d.month}-01`).toLocaleDateString('ro-RO', {
+            month: 'short',
+            year: '2-digit',
+          }),
+          totalSales: d.total_sales || 0,
+          totalRevenue: d.total_revenue || 0,
+        })
+      ) as MonthlySalesPoint[];
     },
     enabled: !!dealershipId,
     staleTime: 5 * 60_000,
@@ -236,7 +248,9 @@ export const useUniqueBrands = () => {
   const carsQ = useAllCars();
   return useMemo(() => {
     const brands = new Set<string>();
-    (carsQ.data || []).forEach(c => { if (c.make) brands.add(c.make); });
+    (carsQ.data || []).forEach((c) => {
+      if (c.make) brands.add(c.make);
+    });
     return Array.from(brands).sort();
   }, [carsQ.data]);
 };
@@ -330,15 +344,16 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
 
   const data = useMemo(() => {
     let cars = allCars;
-    if (filters.brands.length > 0) cars = cars.filter(c => filters.brands.includes(c.make));
+    if (filters.brands.length > 0) cars = cars.filter((c) => filters.brands.includes(c.make));
 
-    const available = cars.filter(c => c.status === 'available');
-    const sold = cars.filter(c => c.status === 'sold');
+    const available = cars.filter((c) => c.status === 'available');
+    const sold = cars.filter((c) => c.status === 'sold');
 
     // Apply date range to sold cars (sold_at)
-    const filteredSold = (filters.from || filters.to)
-      ? sold.filter(c => inDateRange(c.sold_at, filters.from, filters.to))
-      : sold;
+    const filteredSold =
+      filters.from || filters.to
+        ? sold.filter((c) => inDateRange(c.sold_at, filters.from, filters.to))
+        : sold;
 
     // 1. Age distribution (available only)
     const ageBuckets: [string, number, number][] = [
@@ -349,7 +364,7 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       ['120+ zile', 121, Infinity],
     ];
     const ageDistribution: AgeDistribution[] = ageBuckets.map(([range, min, max]) => {
-      const matching = available.filter(c => {
+      const matching = available.filter((c) => {
         const stockDate = c.invoice_date || c.created_at;
         if (!stockDate) return false;
         const d = daysAgo(stockDate);
@@ -363,7 +378,7 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     });
 
     // 2. Cost per unit (all filtered cars)
-    const costRows: CarCostRow[] = cars.map(c => {
+    const costRows: CarCostRow[] = cars.map((c) => {
       const totalCost = c.total_cost || 0;
       const listPrice = c.list_price || 0;
       const margin = listPrice - totalCost;
@@ -377,7 +392,12 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
         listPrice,
         margin,
         marginPct: listPrice > 0 ? fmt((margin / listPrice) * 100) : 0,
-        daysInStock: (c.invoice_date || c.created_at) ? (c.sold_at ? daysBetween(c.invoice_date || c.created_at!, c.sold_at) : daysAgo(c.invoice_date || c.created_at!)) : 0,
+        daysInStock:
+          c.invoice_date || c.created_at
+            ? c.sold_at
+              ? daysBetween(c.invoice_date || c.created_at!, c.sold_at)
+              : daysAgo(c.invoice_date || c.created_at!)
+            : 0,
         costTransport: c.cost_transport || 0,
         costReconditioning: c.cost_reconditioning || 0,
         costDetailing: c.cost_detailing || 0,
@@ -398,7 +418,7 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
 
     // 3. Total stock cost breakdown
     const totalStockCost = available.reduce((s, c) => s + (c.total_cost || 0), 0);
-    const sumField = (field: keyof typeof available[0]) =>
+    const sumField = (field: keyof (typeof available)[0]) =>
       available.reduce((s, c) => s + (Number(c[field]) || 0), 0);
     const totalTransport = sumField('cost_transport');
     const totalReconditioning = sumField('cost_reconditioning');
@@ -416,9 +436,23 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     const totalSaleComm = sumField('cost_sale_commission');
     const totalOther2 = sumField('cost_other_2');
     const totalOther3 = sumField('cost_other_3');
-    const allExtraCosts = totalTransport + totalReconditioning + totalDetailing + totalTires
-      + totalMaintenance + totalOther + totalBuyerComm + totalAdPlatform + totalTv
-      + totalRar + totalTempPlates + totalRca + totalWarranty + totalSaleComm + totalOther2 + totalOther3;
+    const allExtraCosts =
+      totalTransport +
+      totalReconditioning +
+      totalDetailing +
+      totalTires +
+      totalMaintenance +
+      totalOther +
+      totalBuyerComm +
+      totalAdPlatform +
+      totalTv +
+      totalRar +
+      totalTempPlates +
+      totalRca +
+      totalWarranty +
+      totalSaleComm +
+      totalOther2 +
+      totalOther3;
     const costBreakdown = [
       { name: 'Transport', value: totalTransport },
       { name: 'Recondiționare', value: totalReconditioning },
@@ -435,36 +469,56 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       { name: 'Garanție Auto', value: totalWarranty },
       { name: 'Comision Vânzare', value: totalSaleComm },
       { name: 'Achiziție (rest)', value: Math.max(0, totalStockCost - allExtraCosts) },
-    ].filter(item => item.value > 0);
+    ].filter((item) => item.value > 0);
 
     // Stock rotation
-    const soldWithDates = filteredSold.filter(c => (c.invoice_date || c.created_at) && c.sold_at);
-    const avgDaysToSell = soldWithDates.length > 0
-      ? fmt(soldWithDates.reduce((s, c) => s + daysBetween((c.invoice_date || c.created_at)!, c.sold_at!), 0) / soldWithDates.length)
-      : 0;
+    const soldWithDates = filteredSold.filter((c) => (c.invoice_date || c.created_at) && c.sold_at);
+    const avgDaysToSell =
+      soldWithDates.length > 0
+        ? fmt(
+            soldWithDates.reduce(
+              (s, c) => s + daysBetween((c.invoice_date || c.created_at)!, c.sold_at!),
+              0
+            ) / soldWithDates.length
+          )
+        : 0;
 
     // Monthly rotation data (last 6 months)
     const now = new Date();
     const monthlyRotation = Array.from({ length: 6 }, (_, i) => {
       const month = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
-      const monthEnd = new Date(now.getFullYear(), now.getMonth() - (5 - i) + 1, 0, 23, 59, 59, 999);
+      const monthEnd = new Date(
+        now.getFullYear(),
+        now.getMonth() - (5 - i) + 1,
+        0,
+        23,
+        59,
+        59,
+        999
+      );
       const monthLabel = month.toLocaleDateString('ro-RO', { month: 'short', year: '2-digit' });
-      const monthSold = filteredSold.filter(c => {
+      const monthSold = filteredSold.filter((c) => {
         if (!c.sold_at) return false;
         const d = new Date(c.sold_at);
         return d >= month && d <= monthEnd;
       });
-      const monthSoldWithDates = monthSold.filter(c => c.invoice_date || c.created_at);
-      const avgDays = monthSoldWithDates.length > 0
-        ? fmt(monthSoldWithDates.reduce((s, c) => s + daysBetween((c.invoice_date || c.created_at)!, c.sold_at!), 0) / monthSoldWithDates.length)
-        : 0;
+      const monthSoldWithDates = monthSold.filter((c) => c.invoice_date || c.created_at);
+      const avgDays =
+        monthSoldWithDates.length > 0
+          ? fmt(
+              monthSoldWithDates.reduce(
+                (s, c) => s + daysBetween((c.invoice_date || c.created_at)!, c.sold_at!),
+                0
+              ) / monthSoldWithDates.length
+            )
+          : 0;
       return { month: monthLabel, sold: monthSold.length, avgDays };
     });
 
     // KPI rotation per brand/model
     const byBrand = new Map<string, number[]>();
     const byModel = new Map<string, number[]>();
-    soldWithDates.forEach(c => {
+    soldWithDates.forEach((c) => {
       const days = daysBetween((c.invoice_date || c.created_at)!, c.sold_at!);
       const brand = c.make || 'Necunoscut';
       const model = `${c.make} ${c.model}`;
@@ -474,18 +528,26 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
 
     const rotationByBrand: RotationKpi[] = Array.from(byBrand.entries())
       .filter(([, days]) => days.length > 0)
-      .map(([label, days]) => ({ label, avgDays: fmt(days.reduce((a, b) => a + b, 0) / days.length), count: days.length }))
+      .map(([label, days]) => ({
+        label,
+        avgDays: fmt(days.reduce((a, b) => a + b, 0) / days.length),
+        count: days.length,
+      }))
       .sort((a, b) => a.avgDays - b.avgDays);
 
     const rotationByModel: RotationKpi[] = Array.from(byModel.entries())
       .filter(([, days]) => days.length > 0)
-      .map(([label, days]) => ({ label, avgDays: fmt(days.reduce((a, b) => a + b, 0) / days.length), count: days.length }))
+      .map(([label, days]) => ({
+        label,
+        avgDays: fmt(days.reduce((a, b) => a + b, 0) / days.length),
+        count: days.length,
+      }))
       .sort((a, b) => a.avgDays - b.avgDays);
 
     // Rotation per lead source (join sold cars -> customer via sold_to -> lead_source)
-    const customerMap = new Map(allCustomers.map(c => [c.id, c]));
+    const customerMap = new Map(allCustomers.map((c) => [c.id, c]));
     const bySource = new Map<string, number[]>();
-    soldWithDates.forEach(c => {
+    soldWithDates.forEach((c) => {
       const days = daysBetween((c.invoice_date || c.created_at)!, c.sold_at!);
       const customer = c.sold_to ? customerMap.get(c.sold_to) : null;
       const source = customer?.lead_source || 'necunoscut';
@@ -516,14 +578,16 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
 
     // Aging losses (>120 days)
     const agingCars: AgingLoss[] = available
-      .filter(c => (c.invoice_date || c.created_at) && daysAgo((c.invoice_date || c.created_at)!) > 120)
-      .map(c => {
+      .filter(
+        (c) => (c.invoice_date || c.created_at) && daysAgo((c.invoice_date || c.created_at)!) > 120
+      )
+      .map((c) => {
         const days = daysAgo((c.invoice_date || c.created_at)!);
         const totalCost = c.total_cost || 0;
         const listPrice = c.list_price || 0;
         const initialMargin = listPrice - totalCost;
         const monthsOver4 = Math.max(0, (days - 120) / 30);
-        const depreciatedPrice = listPrice * Math.pow(0.95, monthsOver4);
+        const depreciatedPrice = listPrice * 0.95 ** monthsOver4;
         const currentMargin = depreciatedPrice - totalCost;
         const marginLoss = initialMargin - currentMargin;
         const marginLossPct = initialMargin > 0 ? fmt((marginLoss / initialMargin) * 100) : 0;
@@ -548,8 +612,9 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
 
     // Risk scoring for available cars
     const carsAtRisk: CarAtRisk[] = available
-      .map(c => {
-        const days = (c.invoice_date || c.created_at) ? daysAgo((c.invoice_date || c.created_at)!) : 0;
+      .map((c) => {
+        const days =
+          c.invoice_date || c.created_at ? daysAgo((c.invoice_date || c.created_at)!) : 0;
         const totalCost = c.total_cost || 0;
         const listPrice = c.list_price || 0;
         const margin = listPrice - totalCost;
@@ -567,7 +632,10 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
         const msrp = (c as Record<string, unknown>).msrp as number | null; // TODO: add msrp to Car type
         if (msrp && msrp > 0) {
           if (listPrice > msrp * 1.1) priceScore = 80;
-          else priceScore = Math.round(Math.max(0, Math.min(80, ((listPrice / msrp) - 0.9) / 0.2 * 80)));
+          else
+            priceScore = Math.round(
+              Math.max(0, Math.min(80, ((listPrice / msrp - 0.9) / 0.2) * 80))
+            );
         }
 
         // Margin pressure score (30% weight)
@@ -579,7 +647,14 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
         else if (marginPct < 10) marginScore = 40;
 
         const riskScore = Math.round(ageScore * 0.4 + priceScore * 0.3 + marginScore * 0.3);
-        const riskLevel: RiskLevel = riskScore >= 80 ? 'critical' : riskScore >= 60 ? 'high' : riskScore >= 40 ? 'medium' : 'low';
+        const riskLevel: RiskLevel =
+          riskScore >= 80
+            ? 'critical'
+            : riskScore >= 60
+              ? 'high'
+              : riskScore >= 40
+                ? 'medium'
+                : 'low';
 
         return {
           carId: c.id,
@@ -595,7 +670,7 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
           margin: fmt(margin),
         };
       })
-      .filter(c => c.riskScore >= 30)
+      .filter((c) => c.riskScore >= 30)
       .sort((a, b) => b.riskScore - a.riskScore);
 
     return {
@@ -649,29 +724,29 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
   const profiles = profilesQ.data || [];
 
   const data = useMemo(() => {
-    const profileMap = new Map(profiles.map(p => [p.id, p.full_name || 'Agent']));
+    const profileMap = new Map(profiles.map((p) => [p.id, p.full_name || 'Agent']));
 
     let contracts = allContracts;
     if (filters.from || filters.to) {
-      contracts = contracts.filter(c => inDateRange(c.signed_date, filters.from, filters.to));
+      contracts = contracts.filter((c) => inDateRange(c.signed_date, filters.from, filters.to));
     }
     if (filters.agentIds.length > 0) {
-      contracts = contracts.filter(c => c.created_by && filters.agentIds.includes(c.created_by));
+      contracts = contracts.filter((c) => c.created_by && filters.agentIds.includes(c.created_by));
     }
     if (filters.brands.length > 0) {
-      contracts = contracts.filter(c => c.car?.make && filters.brands.includes(c.car.make));
+      contracts = contracts.filter((c) => c.car?.make && filters.brands.includes(c.car.make));
     }
 
     // Margin per sold car
     const marginRows: SaleMarginRow[] = contracts
-      .filter(c => c.car)
-      .map(c => {
+      .filter((c) => c.car)
+      .map((c) => {
         const salePrice = c.sale_price || 0;
         const totalCost = c.cost_at_signing ?? c.car?.total_cost ?? 0;
         const margin = salePrice - totalCost;
         return {
           contractId: c.id,
-          carLabel: `${c.car!.make} ${c.car!.model} ${c.car!.year}`,
+          carLabel: `${c.car?.make} ${c.car?.model} ${c.car?.year}`,
           salePrice,
           totalCost,
           margin,
@@ -681,10 +756,25 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       .sort((a, b) => b.margin - a.margin);
 
     // Per-agent stats
-    const agentMap = new Map<string, { sales: number; revenue: number; margin: number; discounts: number[]; discountPcts: number[] }>();
-    contracts.forEach(c => {
+    const agentMap = new Map<
+      string,
+      {
+        sales: number;
+        revenue: number;
+        margin: number;
+        discounts: number[];
+        discountPcts: number[];
+      }
+    >();
+    contracts.forEach((c) => {
       const agentId = c.created_by || 'unknown';
-      const entry = agentMap.get(agentId) || { sales: 0, revenue: 0, margin: 0, discounts: [], discountPcts: [] };
+      const entry = agentMap.get(agentId) || {
+        sales: 0,
+        revenue: 0,
+        margin: 0,
+        discounts: [],
+        discountPcts: [],
+      };
       entry.sales++;
       entry.revenue += c.sale_price || 0;
       const cost = c.cost_at_signing ?? c.car?.total_cost ?? 0;
@@ -706,8 +796,14 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       totalMargin: fmt(d.margin),
       avgMargin: d.sales > 0 ? fmt(d.margin / d.sales) : 0,
       marginPct: d.revenue > 0 ? fmt((d.margin / d.revenue) * 100) : 0,
-      avgDiscount: d.discounts.length > 0 ? fmt(d.discounts.reduce((a, b) => a + b, 0) / d.discounts.length) : 0,
-      avgDiscountPct: d.discountPcts.length > 0 ? fmt(d.discountPcts.reduce((a, b) => a + b, 0) / d.discountPcts.length) : 0,
+      avgDiscount:
+        d.discounts.length > 0
+          ? fmt(d.discounts.reduce((a, b) => a + b, 0) / d.discounts.length)
+          : 0,
+      avgDiscountPct:
+        d.discountPcts.length > 0
+          ? fmt(d.discountPcts.reduce((a, b) => a + b, 0) / d.discountPcts.length)
+          : 0,
       discountImpact: fmt(d.discounts.reduce((a, b) => a + b, 0)),
     }));
 
@@ -741,29 +837,29 @@ export const useLeadReport = (filters: ReportFilters = EMPTY_FILTERS) => {
   const profiles = profilesQ.data || [];
 
   const data = useMemo(() => {
-    const profileMap = new Map(profiles.map(p => [p.id, p.full_name || 'Agent']));
+    const profileMap = new Map(profiles.map((p) => [p.id, p.full_name || 'Agent']));
 
     let customers = allCustomers;
     if (filters.from || filters.to) {
-      customers = customers.filter(c => inDateRange(c.created_at, filters.from, filters.to));
+      customers = customers.filter((c) => inDateRange(c.created_at, filters.from, filters.to));
     }
     if (filters.agentIds.length > 0) {
-      customers = customers.filter(c => c.added_by && filters.agentIds.includes(c.added_by));
+      customers = customers.filter((c) => c.added_by && filters.agentIds.includes(c.added_by));
     }
 
     const totalLeads = customers.length;
-    const converted = customers.filter(c => c.lead_status === 'client').length;
-    const lost = customers.filter(c => c.lead_status === 'refuzat').length;
+    const converted = customers.filter((c) => c.lead_status === 'client').length;
+    const lost = customers.filter((c) => c.lead_status === 'refuzat').length;
     const conversionRate = totalLeads > 0 ? fmt((converted / totalLeads) * 100) : 0;
 
     const conversionPie = [
       { name: 'Client', value: converted, fill: '#22c55e' },
       { name: 'Refuzat', value: lost, fill: '#ef4444' },
       { name: 'În curs', value: totalLeads - converted - lost, fill: '#3b82f6' },
-    ].filter(d => d.value > 0);
+    ].filter((d) => d.value > 0);
 
     const agentMapLead = new Map<string, { total: number; converted: number }>();
-    customers.forEach(c => {
+    customers.forEach((c) => {
       const agentId = c.added_by || 'unknown';
       const entry = agentMapLead.get(agentId) || { total: 0, converted: 0 };
       entry.total++;
@@ -782,7 +878,7 @@ export const useLeadReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       .sort((a, b) => b.rate - a.rate);
 
     const sourceMap = new Map<string, { total: number; converted: number }>();
-    customers.forEach(c => {
+    customers.forEach((c) => {
       const source = c.lead_source || 'Necunoscut';
       const entry = sourceMap.get(source) || { total: 0, converted: 0 };
       entry.total++;
@@ -836,7 +932,17 @@ export interface LeadFunnelData {
   avgFirstContactDays: number;
   cohorts: CohortRow[];
   funnelSteps: { name: string; value: number; fill: string }[];
-  sourceConversion: { source: string; total: number; contacted: number; testDrive: number; converted: number; rate: number; totalRevenue: number; totalMargin: number; avgRevenuePerLead: number }[];
+  sourceConversion: {
+    source: string;
+    total: number;
+    contacted: number;
+    testDrive: number;
+    converted: number;
+    rate: number;
+    totalRevenue: number;
+    totalMargin: number;
+    avgRevenuePerLead: number;
+  }[];
 }
 
 const useCustomerActivity = () => {
@@ -874,18 +980,18 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
     // Filter customers
     let customers = allCustomers;
     if (filters.from || filters.to) {
-      customers = customers.filter(c => inDateRange(c.created_at, filters.from, filters.to));
+      customers = customers.filter((c) => inDateRange(c.created_at, filters.from, filters.to));
     }
     if (filters.agentIds.length > 0) {
-      customers = customers.filter(c => c.added_by && filters.agentIds.includes(c.added_by));
+      customers = customers.filter((c) => c.added_by && filters.agentIds.includes(c.added_by));
     }
 
-    const customerIds = new Set(customers.map(c => c.id));
+    const customerIds = new Set(customers.map((c) => c.id));
     const totalLeads = customers.length;
 
     // Build first-activity map (first activity per customer = first contact proxy)
     const firstActivityMap = new Map<string, string>();
-    activityData.forEach(a => {
+    activityData.forEach((a) => {
       if (!a.customer_id || !a.created_at) return;
       if (!firstActivityMap.has(a.customer_id)) {
         firstActivityMap.set(a.customer_id, a.created_at);
@@ -893,29 +999,31 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
     });
 
     // Contacted: has last_contact_date or any activity
-    const contactedCustomers = customers.filter(c =>
-      c.last_contact_date || firstActivityMap.has(c.id)
+    const contactedCustomers = customers.filter(
+      (c) => c.last_contact_date || firstActivityMap.has(c.id)
     );
     const contactedCount = contactedCustomers.length;
     const contactedRate = totalLeads > 0 ? fmt((contactedCount / totalLeads) * 100) : 0;
 
     // First contact SLA: avg days from created_at to first activity
     const firstContactDays: number[] = [];
-    customers.forEach(c => {
+    customers.forEach((c) => {
       if (!c.created_at) return;
       const firstActivity = firstActivityMap.get(c.id);
       if (firstActivity) {
-        const days = (new Date(firstActivity).getTime() - new Date(c.created_at).getTime()) / 86_400_000;
+        const days =
+          (new Date(firstActivity).getTime() - new Date(c.created_at).getTime()) / 86_400_000;
         if (days >= 0) firstContactDays.push(days);
       }
     });
-    const avgFirstContactDays = firstContactDays.length > 0
-      ? fmt(firstContactDays.reduce((a, b) => a + b, 0) / firstContactDays.length)
-      : 0;
+    const avgFirstContactDays =
+      firstContactDays.length > 0
+        ? fmt(firstContactDays.reduce((a, b) => a + b, 0) / firstContactDays.length)
+        : 0;
 
     // Test drive: contracts with test_drive_date for customers in our set
     const customerTestDrives = new Set<string>();
-    allContracts.forEach(c => {
+    allContracts.forEach((c) => {
       if (c.test_drive_date && c.customer_id && customerIds.has(c.customer_id)) {
         customerTestDrives.add(c.customer_id);
       }
@@ -924,26 +1032,26 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
     const testDriveRate = totalLeads > 0 ? fmt((testDriveCount / totalLeads) * 100) : 0;
 
     // Converted: lead_status === 'client'
-    const convertedCustomers = customers.filter(c => c.lead_status === 'client');
+    const convertedCustomers = customers.filter((c) => c.lead_status === 'client');
     const convertedCount = convertedCustomers.length;
     const convertedRate = totalLeads > 0 ? fmt((convertedCount / totalLeads) * 100) : 0;
 
     // Lead-to-sale cycle time: created_at → contract.signed_date
-    const signedContracts = allContracts.filter(c =>
-      c.status === 'signed' && c.signed_date && c.customer_id && customerIds.has(c.customer_id)
+    const signedContracts = allContracts.filter(
+      (c) =>
+        c.status === 'signed' && c.signed_date && c.customer_id && customerIds.has(c.customer_id)
     );
-    const customerCreatedMap = new Map(customers.map(c => [c.id, c.created_at]));
+    const customerCreatedMap = new Map(customers.map((c) => [c.id, c.created_at]));
     const cycleTimes: number[] = [];
-    signedContracts.forEach(c => {
+    signedContracts.forEach((c) => {
       const createdAt = customerCreatedMap.get(c.customer_id);
       if (createdAt && c.signed_date) {
         const days = daysBetween(createdAt, c.signed_date);
         if (days >= 0) cycleTimes.push(days);
       }
     });
-    const avgCycleTimeDays = cycleTimes.length > 0
-      ? fmt(cycleTimes.reduce((a, b) => a + b, 0) / cycleTimes.length)
-      : 0;
+    const avgCycleTimeDays =
+      cycleTimes.length > 0 ? fmt(cycleTimes.reduce((a, b) => a + b, 0) / cycleTimes.length) : 0;
 
     // Funnel visualization
     const funnelSteps = [
@@ -954,8 +1062,11 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
     ];
 
     // Cohort analysis (by month)
-    const cohortMap = new Map<string, { total: number; contacted: number; testDrive: number; converted: number }>();
-    customers.forEach(c => {
+    const cohortMap = new Map<
+      string,
+      { total: number; contacted: number; testDrive: number; converted: number }
+    >();
+    customers.forEach((c) => {
       if (!c.created_at) return;
       const d = new Date(c.created_at);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -974,10 +1085,13 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
       md.setMonth(md.getMonth() - i);
       last12Months.push(`${md.getFullYear()}-${String(md.getMonth() + 1).padStart(2, '0')}`);
     }
-    const cohorts: CohortRow[] = last12Months.map(key => {
+    const cohorts: CohortRow[] = last12Months.map((key) => {
       const d = cohortMap.get(key) || { total: 0, contacted: 0, testDrive: 0, converted: 0 };
       return {
-        cohort: new Date(key + '-01').toLocaleDateString('ro-RO', { month: 'short', year: '2-digit' }),
+        cohort: new Date(`${key}-01`).toLocaleDateString('ro-RO', {
+          month: 'short',
+          year: '2-digit',
+        }),
         total: d.total,
         contacted: d.contacted,
         testDrive: d.testDrive,
@@ -987,13 +1101,30 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
     });
 
     // Source conversion with full funnel + revenue
-    const sourceMap = new Map<string, { total: number; contacted: number; testDrive: number; converted: number; revenue: number; margin: number }>();
+    const sourceMap = new Map<
+      string,
+      {
+        total: number;
+        contacted: number;
+        testDrive: number;
+        converted: number;
+        revenue: number;
+        margin: number;
+      }
+    >();
     // Build customer→source map for revenue attribution
     const customerSourceMap = new Map<string, string>();
-    customers.forEach(c => {
+    customers.forEach((c) => {
       const source = c.lead_source || 'Necunoscut';
       customerSourceMap.set(c.id, source);
-      const entry = sourceMap.get(source) || { total: 0, contacted: 0, testDrive: 0, converted: 0, revenue: 0, margin: 0 };
+      const entry = sourceMap.get(source) || {
+        total: 0,
+        contacted: 0,
+        testDrive: 0,
+        converted: 0,
+        revenue: 0,
+        margin: 0,
+      };
       entry.total++;
       if (c.last_contact_date || firstActivityMap.has(c.id)) entry.contacted++;
       if (customerTestDrives.has(c.id)) entry.testDrive++;
@@ -1001,7 +1132,7 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
       sourceMap.set(source, entry);
     });
     // Attribute contract revenue/margin to lead source
-    signedContracts.forEach(c => {
+    signedContracts.forEach((c) => {
       const source = c.customer_id ? customerSourceMap.get(c.customer_id) : undefined;
       if (!source) return;
       const entry = sourceMap.get(source);
@@ -1041,7 +1172,10 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
     };
   }, [allCustomers, allContracts, activityData, filters.from, filters.to, filters.agentIds]);
 
-  return { ...data, isLoading: customersQ.isLoading || contractsQ.isLoading || activityQ.isLoading };
+  return {
+    ...data,
+    isLoading: customersQ.isLoading || contractsQ.isLoading || activityQ.isLoading,
+  };
 };
 
 // ---------- FINANCIAL REPORT ----------
@@ -1076,17 +1210,20 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
   const data = useMemo((): FinancialSummary => {
     let contracts = allContracts;
     if (filters.from || filters.to) {
-      contracts = contracts.filter(c => inDateRange(c.signed_date, filters.from, filters.to));
+      contracts = contracts.filter((c) => inDateRange(c.signed_date, filters.from, filters.to));
     }
     if (filters.agentIds.length > 0) {
-      contracts = contracts.filter(c => c.created_by && filters.agentIds.includes(c.created_by));
+      contracts = contracts.filter((c) => c.created_by && filters.agentIds.includes(c.created_by));
     }
     if (filters.brands.length > 0) {
-      contracts = contracts.filter(c => c.car?.make && filters.brands.includes(c.car.make));
+      contracts = contracts.filter((c) => c.car?.make && filters.brands.includes(c.car.make));
     }
 
     const totalRevenue = contracts.reduce((s, c) => s + (c.sale_price || 0), 0);
-    const totalCosts = contracts.reduce((s, c) => s + (c.cost_at_signing ?? c.car?.total_cost ?? 0), 0);
+    const totalCosts = contracts.reduce(
+      (s, c) => s + (c.cost_at_signing ?? c.car?.total_cost ?? 0),
+      0
+    );
     const totalProfit = totalRevenue - totalCosts;
     const totalDeals = contracts.length;
     const profitMarginPct = totalRevenue > 0 ? fmt((totalProfit / totalRevenue) * 100) : 0;
@@ -1096,16 +1233,33 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     const now = new Date();
     const monthlyData: MonthlyFinancial[] = Array.from({ length: 12 }, (_, i) => {
       const month = new Date(now.getFullYear(), now.getMonth() - (11 - i), 1);
-      const monthEnd = new Date(now.getFullYear(), now.getMonth() - (11 - i) + 1, 0, 23, 59, 59, 999);
+      const monthEnd = new Date(
+        now.getFullYear(),
+        now.getMonth() - (11 - i) + 1,
+        0,
+        23,
+        59,
+        59,
+        999
+      );
       const monthLabel = month.toLocaleDateString('ro-RO', { month: 'short', year: '2-digit' });
-      const monthContracts = contracts.filter(c => {
+      const monthContracts = contracts.filter((c) => {
         if (!c.signed_date) return false;
         const d = new Date(c.signed_date);
         return d >= month && d <= monthEnd;
       });
       const revenue = monthContracts.reduce((s, c) => s + (c.sale_price || 0), 0);
-      const costs = monthContracts.reduce((s, c) => s + (c.cost_at_signing ?? c.car?.total_cost ?? 0), 0);
-      return { month: monthLabel, revenue, costs, profit: revenue - costs, count: monthContracts.length };
+      const costs = monthContracts.reduce(
+        (s, c) => s + (c.cost_at_signing ?? c.car?.total_cost ?? 0),
+        0
+      );
+      return {
+        month: monthLabel,
+        revenue,
+        costs,
+        profit: revenue - costs,
+        count: monthContracts.length,
+      };
     });
 
     // Period comparison: calculate previous period of same length
@@ -1119,47 +1273,70 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       const periodMs = filters.to.getTime() - filters.from.getTime();
       const prevFrom = new Date(filters.from.getTime() - periodMs);
       const prevTo = new Date(filters.from.getTime() - 1);
-      const prevContracts = allContracts.filter(c => {
-        if (filters.agentIds.length > 0 && (!c.created_by || !filters.agentIds.includes(c.created_by))) return false;
-        if (filters.brands.length > 0 && (!c.car?.make || !filters.brands.includes(c.car.make))) return false;
+      const prevContracts = allContracts.filter((c) => {
+        if (
+          filters.agentIds.length > 0 &&
+          (!c.created_by || !filters.agentIds.includes(c.created_by))
+        )
+          return false;
+        if (filters.brands.length > 0 && (!c.car?.make || !filters.brands.includes(c.car.make)))
+          return false;
         return inDateRange(c.signed_date, prevFrom, prevTo);
       });
       prevPeriodRevenue = prevContracts.reduce((s, c) => s + (c.sale_price || 0), 0);
-      const prevCosts = prevContracts.reduce((s, c) => s + (c.cost_at_signing ?? c.car?.total_cost ?? 0), 0);
+      const prevCosts = prevContracts.reduce(
+        (s, c) => s + (c.cost_at_signing ?? c.car?.total_cost ?? 0),
+        0
+      );
       prevPeriodProfit = prevPeriodRevenue - prevCosts;
     } else {
       // Default: compare current month vs previous month
       const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
       const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
       // Apply agent/brand filters first, then scope by date
-      const filteredAll = allContracts.filter(c => {
-        if (filters.agentIds.length > 0 && (!c.created_by || !filters.agentIds.includes(c.created_by))) return false;
-        if (filters.brands.length > 0 && (!c.car?.make || !filters.brands.includes(c.car.make))) return false;
+      const filteredAll = allContracts.filter((c) => {
+        if (
+          filters.agentIds.length > 0 &&
+          (!c.created_by || !filters.agentIds.includes(c.created_by))
+        )
+          return false;
+        if (filters.brands.length > 0 && (!c.car?.make || !filters.brands.includes(c.car.make)))
+          return false;
         return true;
       });
-      const thisMonthContracts = filteredAll.filter(c =>
-        c.signed_date && new Date(c.signed_date) >= thisMonth
+      const thisMonthContracts = filteredAll.filter(
+        (c) => c.signed_date && new Date(c.signed_date) >= thisMonth
       );
-      const prevMonthContracts = filteredAll.filter(c => {
+      const prevMonthContracts = filteredAll.filter((c) => {
         if (!c.signed_date) return false;
         const d = new Date(c.signed_date);
         return d >= prevMonth && d < thisMonth;
       });
       // Current period = this month (not all-time)
       currentPeriodRevenue = thisMonthContracts.reduce((s, c) => s + (c.sale_price || 0), 0);
-      const currentCosts = thisMonthContracts.reduce((s, c) => s + (c.cost_at_signing ?? c.car?.total_cost ?? 0), 0);
+      const currentCosts = thisMonthContracts.reduce(
+        (s, c) => s + (c.cost_at_signing ?? c.car?.total_cost ?? 0),
+        0
+      );
       currentPeriodProfit = currentPeriodRevenue - currentCosts;
       prevPeriodRevenue = prevMonthContracts.reduce((s, c) => s + (c.sale_price || 0), 0);
-      const prevCosts = prevMonthContracts.reduce((s, c) => s + (c.cost_at_signing ?? c.car?.total_cost ?? 0), 0);
+      const prevCosts = prevMonthContracts.reduce(
+        (s, c) => s + (c.cost_at_signing ?? c.car?.total_cost ?? 0),
+        0
+      );
       prevPeriodProfit = prevPeriodRevenue - prevCosts;
     }
 
-    const revenueChange = prevPeriodRevenue > 0
-      ? fmt(((currentPeriodRevenue - prevPeriodRevenue) / prevPeriodRevenue) * 100)
-      : 0;
-    const profitChange = Math.abs(prevPeriodProfit) > 0.01
-      ? fmt(((currentPeriodProfit - prevPeriodProfit) / Math.abs(prevPeriodProfit)) * 100)
-      : (currentPeriodProfit > 0 ? 100 : 0);
+    const revenueChange =
+      prevPeriodRevenue > 0
+        ? fmt(((currentPeriodRevenue - prevPeriodRevenue) / prevPeriodRevenue) * 100)
+        : 0;
+    const profitChange =
+      Math.abs(prevPeriodProfit) > 0.01
+        ? fmt(((currentPeriodProfit - prevPeriodProfit) / Math.abs(prevPeriodProfit)) * 100)
+        : currentPeriodProfit > 0
+          ? 100
+          : 0;
 
     return {
       totalRevenue,
@@ -1193,21 +1370,27 @@ export const useEntrepreneurDashboard = () => {
   const deals = pipelineQ.data || [];
 
   const data = useMemo(() => {
-    const available = cars.filter(c => c.status === 'available');
+    const available = cars.filter((c) => c.status === 'available');
     const totalStockValue = available.reduce((s, c) => s + (c.list_price || 0), 0);
     const totalStockCost = available.reduce((s, c) => s + (c.total_cost || 0), 0);
 
-    const carsOver90 = available.filter(c => (c.invoice_date || c.created_at) && daysAgo((c.invoice_date || c.created_at)!) > 90);
+    const carsOver90 = available.filter(
+      (c) => (c.invoice_date || c.created_at) && daysAgo((c.invoice_date || c.created_at)!) > 90
+    );
     const cashBlocked90 = carsOver90.reduce((s, c) => s + (c.total_cost || 0), 0);
 
-    const pricedCars = available.filter(c => (c.list_price || 0) > 0);
-    const avgMargin = pricedCars.length > 0
-      ? fmt(pricedCars.reduce((s, c) => s + ((c.list_price || 0) - (c.total_cost || 0)), 0) / pricedCars.length)
-      : 0;
+    const pricedCars = available.filter((c) => (c.list_price || 0) > 0);
+    const avgMargin =
+      pricedCars.length > 0
+        ? fmt(
+            pricedCars.reduce((s, c) => s + ((c.list_price || 0) - (c.total_cost || 0)), 0) /
+              pricedCars.length
+          )
+        : 0;
 
     // Conversion rate
     const totalLeads = customers.length;
-    const convertedLeads = customers.filter(c => c.lead_status === 'client').length;
+    const convertedLeads = customers.filter((c) => c.lead_status === 'client').length;
     const conversionRate = totalLeads > 0 ? fmt((convertedLeads / totalLeads) * 100) : 0;
 
     // Current month profit + comparison with previous month
@@ -1216,7 +1399,7 @@ export const useEntrepreneurDashboard = () => {
     const prevMonthStartDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
     const nextMonthStartDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-    const monthContracts = contracts.filter(c => {
+    const monthContracts = contracts.filter((c) => {
       if (!c.signed_date) return false;
       const d = new Date(c.signed_date);
       return d >= monthStartDate && d < nextMonthStartDate;
@@ -1229,7 +1412,7 @@ export const useEntrepreneurDashboard = () => {
     const monthSalesCount = monthContracts.length;
 
     // Previous month for comparison
-    const prevMonthContracts = contracts.filter(c => {
+    const prevMonthContracts = contracts.filter((c) => {
       if (!c.signed_date) return false;
       const d = new Date(c.signed_date);
       return d >= prevMonthStartDate && d < monthStartDate;
@@ -1242,16 +1425,16 @@ export const useEntrepreneurDashboard = () => {
     const prevMonthSalesCount = prevMonthContracts.length;
 
     // Active leads (not closed/inactive/refused)
-    const activeLeads = customers.filter(c =>
-      c.lead_status && !['client', 'inactiv', 'refuzat'].includes(c.lead_status)
+    const activeLeads = customers.filter(
+      (c) => c.lead_status && !['client', 'inactiv', 'refuzat'].includes(c.lead_status)
     ).length;
 
     // Active pipeline deals
-    const activeDeals = deals.filter(d =>
-      d.stage && d.stage !== 'castigat' && d.stage !== 'pierdut'
+    const activeDeals = deals.filter(
+      (d) => d.stage && d.stage !== 'castigat' && d.stage !== 'pierdut'
     ).length;
     const pipelineValue = deals
-      .filter(d => d.stage && d.stage !== 'castigat' && d.stage !== 'pierdut')
+      .filter((d) => d.stage && d.stage !== 'castigat' && d.stage !== 'pierdut')
       .reduce((s, d) => s + (d.expected_price || 0), 0);
 
     return {
@@ -1275,7 +1458,8 @@ export const useEntrepreneurDashboard = () => {
     };
   }, [cars, contracts, customers, deals]);
 
-  const isLoading = carsQ.isLoading || contractsQ.isLoading || customersQ.isLoading || pipelineQ.isLoading;
+  const isLoading =
+    carsQ.isLoading || contractsQ.isLoading || customersQ.isLoading || pipelineQ.isLoading;
 
   return { ...data, isLoading };
 };
@@ -1360,34 +1544,42 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
   const profiles = profilesQ.data || [];
 
   const data = useMemo(() => {
-    const profileMap = new Map(profiles.map(p => [p.id, p.full_name || 'Mecanic']));
+    const profileMap = new Map(profiles.map((p) => [p.id, p.full_name || 'Mecanic']));
 
     let orders = allOrders;
     if (filters.from || filters.to) {
-      orders = orders.filter(o => inDateRange(o.completed_at || o.reception_date || o.created_at, filters.from, filters.to));
+      orders = orders.filter((o) =>
+        inDateRange(o.completed_at || o.reception_date || o.created_at, filters.from, filters.to)
+      );
     }
     if (filters.agentIds.length > 0) {
-      orders = orders.filter(o => filters.agentIds.includes(o.mechanic_id) || (o.created_by && filters.agentIds.includes(o.created_by)));
+      orders = orders.filter(
+        (o) =>
+          filters.agentIds.includes(o.mechanic_id) ||
+          (o.created_by && filters.agentIds.includes(o.created_by))
+      );
     }
 
     const totalOrders = orders.length;
-    const completedOrders = orders.filter(o => o.status === 'completed').length;
-    const activeOrders = orders.filter(o => ['scheduled', 'in_service'].includes(o.status)).length;
-    const cancelledOrders = orders.filter(o => o.status === 'cancelled').length;
+    const completedOrders = orders.filter((o) => o.status === 'completed').length;
+    const activeOrders = orders.filter((o) =>
+      ['scheduled', 'in_service'].includes(o.status)
+    ).length;
+    const cancelledOrders = orders.filter((o) => o.status === 'cancelled').length;
     const totalRevenue = orders
-      .filter(o => o.status === 'completed')
+      .filter((o) => o.status === 'completed')
       .reduce((s, o) => s + (o.total_amount || 0), 0);
     const totalLaborCost = orders
-      .filter(o => o.status === 'completed')
+      .filter((o) => o.status === 'completed')
       .reduce((s, o) => s + (o.labor_total || 0), 0);
     const totalPartsCost = orders
-      .filter(o => o.status === 'completed')
+      .filter((o) => o.status === 'completed')
       .reduce((s, o) => s + (o.parts_total || 0), 0);
     const avgOrderValue = completedOrders > 0 ? fmt(totalRevenue / completedOrders) : 0;
 
     // Per mechanic
     const mechMap = new Map<string, { total: number; completed: number; revenue: number }>();
-    orders.forEach(o => {
+    orders.forEach((o) => {
       const mechId = o.mechanic_id || 'unassigned';
       const entry = mechMap.get(mechId) || { total: 0, completed: 0, revenue: 0 };
       entry.total++;
@@ -1401,7 +1593,8 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     const mechanicStats: ServiceMechanicStats[] = Array.from(mechMap.entries())
       .map(([mechanicId, d]) => ({
         mechanicId,
-        mechanicName: mechanicId === 'unassigned' ? 'Neasignat' : (profileMap.get(mechanicId) || 'Necunoscut'),
+        mechanicName:
+          mechanicId === 'unassigned' ? 'Neasignat' : profileMap.get(mechanicId) || 'Necunoscut',
         totalOrders: d.total,
         completedOrders: d.completed,
         totalRevenue: d.revenue,
@@ -1416,7 +1609,7 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       high: 'Ridicată',
     };
     const typeMap = new Map<string, { count: number; completed: number; revenue: number }>();
-    orders.forEach(o => {
+    orders.forEach((o) => {
       const key = o.priority || 'normal';
       const entry = typeMap.get(key) || { count: 0, completed: 0, revenue: 0 };
       entry.count++;
@@ -1438,18 +1631,34 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     // Status pie
     const statusPie = [
       { name: 'Finalizat', value: completedOrders, fill: '#22c55e' },
-      { name: 'Programat', value: orders.filter(o => o.status === 'scheduled').length, fill: '#3b82f6' },
-      { name: 'În Service', value: orders.filter(o => o.status === 'in_service').length, fill: '#f59e0b' },
+      {
+        name: 'Programat',
+        value: orders.filter((o) => o.status === 'scheduled').length,
+        fill: '#3b82f6',
+      },
+      {
+        name: 'În Service',
+        value: orders.filter((o) => o.status === 'in_service').length,
+        fill: '#f59e0b',
+      },
       { name: 'Anulat', value: cancelledOrders, fill: '#ef4444' },
-    ].filter(d => d.value > 0);
+    ].filter((d) => d.value > 0);
 
     // Monthly data (last 6 months)
     const now = new Date();
     const monthlyServiceData: MonthlyServiceData[] = Array.from({ length: 6 }, (_, i) => {
       const month = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
-      const monthEnd = new Date(now.getFullYear(), now.getMonth() - (5 - i) + 1, 0, 23, 59, 59, 999);
+      const monthEnd = new Date(
+        now.getFullYear(),
+        now.getMonth() - (5 - i) + 1,
+        0,
+        23,
+        59,
+        59,
+        999
+      );
       const monthLabel = month.toLocaleDateString('ro-RO', { month: 'short', year: '2-digit' });
-      const monthOrders = orders.filter(o => {
+      const monthOrders = orders.filter((o) => {
         const d = o.completed_at || o.reception_date || o.created_at;
         if (!d) return false;
         const date = new Date(d);
@@ -1458,7 +1667,9 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       return {
         month: monthLabel,
         orders: monthOrders.length,
-        revenue: monthOrders.filter(o => o.status === 'completed').reduce((s, o) => s + (o.total_amount || 0), 0),
+        revenue: monthOrders
+          .filter((o) => o.status === 'completed')
+          .reduce((s, o) => s + (o.total_amount || 0), 0),
       };
     });
 
@@ -1533,7 +1744,11 @@ const useStageTransitions = () => {
         .order('created_at', { ascending: true })
         .limit(10000);
       if (error) throw error;
-      return data as { entity_id: string | null; metadata: Record<string, string> | null; created_at: string | null }[];
+      return data as {
+        entity_id: string | null;
+        metadata: Record<string, string> | null;
+        created_at: string | null;
+      }[];
     },
     enabled: !!dealershipId,
     staleTime: 5 * 60_000,
@@ -1541,14 +1756,14 @@ const useStageTransitions = () => {
 };
 
 const stageLabel = (value: string) =>
-  PIPELINE_STAGES.find(s => s.value === value)?.label ?? value;
+  PIPELINE_STAGES.find((s) => s.value === value)?.label ?? value;
 
 const stageProbability = (value: string) =>
-  PIPELINE_STAGES.find(s => s.value === value)?.probability ?? 0;
+  PIPELINE_STAGES.find((s) => s.value === value)?.probability ?? 0;
 
-const ACTIVE_STAGES = PIPELINE_STAGES
-  .filter(s => s.value !== 'castigat' && s.value !== 'pierdut')
-  .map(s => s.value);
+const ACTIVE_STAGES = PIPELINE_STAGES.filter(
+  (s) => s.value !== 'castigat' && s.value !== 'pierdut'
+).map((s) => s.value);
 
 export const usePipelineForecast = () => {
   const dealsQ = usePipelineDeals();
@@ -1560,17 +1775,18 @@ export const usePipelineForecast = () => {
     const now = Date.now();
 
     // --- Stage metrics (active deals only) ---
-    const stageMetrics: StageMetric[] = ACTIVE_STAGES.map(stageVal => {
-      const stageDeals = allDeals.filter(d => d.stage === stageVal);
+    const stageMetrics: StageMetric[] = ACTIVE_STAGES.map((stageVal) => {
+      const stageDeals = allDeals.filter((d) => d.stage === stageVal);
       const totalValue = stageDeals.reduce((s, d) => s + (d.expected_price || 0), 0);
       const prob = stageProbability(stageVal);
       const weightedValue = totalValue * (prob / 100);
 
       // Avg days in current stage
       const daysArr = stageDeals
-        .filter(d => d.stage_changed_at)
-        .map(d => (now - new Date(d.stage_changed_at!).getTime()) / 86_400_000);
-      const avgDays = daysArr.length > 0 ? fmt(daysArr.reduce((a, b) => a + b, 0) / daysArr.length) : 0;
+        .filter((d) => d.stage_changed_at)
+        .map((d) => (now - new Date(d.stage_changed_at!).getTime()) / 86_400_000);
+      const avgDays =
+        daysArr.length > 0 ? fmt(daysArr.reduce((a, b) => a + b, 0) / daysArr.length) : 0;
 
       return {
         stage: stageVal,
@@ -1590,7 +1806,7 @@ export const usePipelineForecast = () => {
     const transitionCounts = new Map<string, number>();
     const stageEntryCounts = new Map<string, number>();
 
-    transitions.forEach(t => {
+    transitions.forEach((t) => {
       const meta = t.metadata;
       if (!meta?.old_stage || !meta?.new_stage) return;
       const key = `${meta.old_stage}→${meta.new_stage}`;
@@ -1617,7 +1833,7 @@ export const usePipelineForecast = () => {
     }
     // Add conversion to won from ANY active stage (not just the last one)
     // This captures deals that skip stages and go directly to 'castigat'
-    ACTIVE_STAGES.forEach(stage => {
+    ACTIVE_STAGES.forEach((stage) => {
       const wonKey = `${stage}→castigat`;
       const wonCount = transitionCounts.get(wonKey) || 0;
       if (wonCount > 0) {
@@ -1638,49 +1854,64 @@ export const usePipelineForecast = () => {
     const yearAgo = new Date();
     yearAgo.setFullYear(yearAgo.getFullYear() - 1);
 
-    const closedDeals = allDeals.filter(d =>
-      (d.stage === 'castigat' || d.stage === 'pierdut') && d.closed_date
+    const closedDeals = allDeals.filter(
+      (d) => (d.stage === 'castigat' || d.stage === 'pierdut') && d.closed_date
     );
-    const recentClosed = closedDeals.filter(d => new Date(d.closed_date!) >= yearAgo);
-    const wonDeals = recentClosed.filter(d => d.stage === 'castigat');
-    const lostDeals = recentClosed.filter(d => d.stage === 'pierdut');
-    const winRate = recentClosed.length > 0 ? fmt((wonDeals.length / recentClosed.length) * 100) : 0;
+    const recentClosed = closedDeals.filter((d) => new Date(d.closed_date!) >= yearAgo);
+    const wonDeals = recentClosed.filter((d) => d.stage === 'castigat');
+    const _lostDeals = recentClosed.filter((d) => d.stage === 'pierdut');
+    const winRate =
+      recentClosed.length > 0 ? fmt((wonDeals.length / recentClosed.length) * 100) : 0;
 
     // Last 90 days for KPI cards
     const d90 = new Date();
     d90.setDate(d90.getDate() - 90);
-    const dealsWonLast90 = closedDeals.filter(d => d.stage === 'castigat' && new Date(d.closed_date!) >= d90).length;
-    const dealsLostLast90 = closedDeals.filter(d => d.stage === 'pierdut' && new Date(d.closed_date!) >= d90).length;
+    const dealsWonLast90 = closedDeals.filter(
+      (d) => d.stage === 'castigat' && new Date(d.closed_date!) >= d90
+    ).length;
+    const dealsLostLast90 = closedDeals.filter(
+      (d) => d.stage === 'pierdut' && new Date(d.closed_date!) >= d90
+    ).length;
 
     // Avg cycle time (created_at → closed_date) for won deals
     const cycleTimes = wonDeals
-      .filter(d => d.created_at && d.closed_date)
-      .map(d => daysBetween(d.created_at!, d.closed_date!));
-    const avgCycleTimeDays = cycleTimes.length > 0 ? fmt(cycleTimes.reduce((a, b) => a + b, 0) / cycleTimes.length) : 0;
+      .filter((d) => d.created_at && d.closed_date)
+      .map((d) => daysBetween(d.created_at!, d.closed_date!));
+    const avgCycleTimeDays =
+      cycleTimes.length > 0 ? fmt(cycleTimes.reduce((a, b) => a + b, 0) / cycleTimes.length) : 0;
 
     // Avg deal size (won)
-    const avgDealSize = wonDeals.length > 0
-      ? fmt(wonDeals.reduce((s, d) => s + (d.expected_price || 0), 0) / wonDeals.length)
-      : 0;
+    const avgDealSize =
+      wonDeals.length > 0
+        ? fmt(wonDeals.reduce((s, d) => s + (d.expected_price || 0), 0) / wonDeals.length)
+        : 0;
 
     // --- Monthly velocity (last 6 months) ---
     const monthlyVelocity = Array.from({ length: 6 }, (_, i) => {
       const mNow = new Date();
       const month = new Date(mNow.getFullYear(), mNow.getMonth() - (5 - i), 1);
-      const monthEnd = new Date(mNow.getFullYear(), mNow.getMonth() - (5 - i) + 1, 0, 23, 59, 59, 999);
+      const monthEnd = new Date(
+        mNow.getFullYear(),
+        mNow.getMonth() - (5 - i) + 1,
+        0,
+        23,
+        59,
+        59,
+        999
+      );
       const monthLabel = month.toLocaleDateString('ro-RO', { month: 'short', year: '2-digit' });
 
-      const monthClosed = closedDeals.filter(d => {
+      const monthClosed = closedDeals.filter((d) => {
         const cd = new Date(d.closed_date!);
         return cd >= month && cd <= monthEnd;
       });
 
       return {
         month: monthLabel,
-        won: monthClosed.filter(d => d.stage === 'castigat').length,
-        lost: monthClosed.filter(d => d.stage === 'pierdut').length,
+        won: monthClosed.filter((d) => d.stage === 'castigat').length,
+        lost: monthClosed.filter((d) => d.stage === 'pierdut').length,
         revenue: monthClosed
-          .filter(d => d.stage === 'castigat')
+          .filter((d) => d.stage === 'castigat')
           .reduce((s, d) => s + (d.expected_price || 0), 0),
       };
     });

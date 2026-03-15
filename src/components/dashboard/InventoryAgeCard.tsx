@@ -1,9 +1,8 @@
-import { useMemo } from 'react';
 import { AlertTriangle, Clock, TrendingDown } from 'lucide-react';
+import { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
-import { useCars } from '@/hooks/useCars';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCars } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
 
 interface AgeRange {
@@ -25,14 +24,16 @@ const AGE_RANGES: AgeRange[] = [
 function calculateDaysInStock(createdAt: string | null): number {
   if (!createdAt) return 0;
   const created = new Date(createdAt);
-  if (isNaN(created.getTime())) return 0;
+  if (Number.isNaN(created.getTime())) return 0;
   const diff = Date.now() - created.getTime();
   if (diff < 0) return 0;
   return Math.floor(diff / (1000 * 60 * 60 * 24));
 }
 
 export function InventoryAgeCard() {
-  const { cars, isLoading } = useCars({ status: ['available', 'reserved', 'in_transit', 'in_compliance'] });
+  const { cars, isLoading } = useCars({
+    status: ['available', 'reserved', 'in_transit', 'in_compliance'],
+  });
 
   const stats = useMemo(() => {
     if (!cars.length) return null;
@@ -46,7 +47,7 @@ export function InventoryAgeCard() {
 
     cars.forEach((car) => {
       const days = calculateDaysInStock(car.invoice_date || car.created_at);
-      
+
       // Count cars older than 90 days
       if (days > 90) oldStockCount++;
 
@@ -107,9 +108,7 @@ export function InventoryAgeCard() {
           <TrendingDown className="h-5 w-5" />
           Distribuție Vechime Stoc
         </CardTitle>
-        <CardDescription>
-          Analiza duratei mașinilor în inventar
-        </CardDescription>
+        <CardDescription>Analiza duratei mașinilor în inventar</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 flex-1 overflow-y-auto">
         {stats.distribution.map((range) => {
@@ -122,7 +121,12 @@ export function InventoryAgeCard() {
                   {range.count} mașini ({percentage}%)
                 </span>
               </div>
-              <div className={cn('h-2 rounded-full overflow-hidden', range.bgClass)}>
+              <div
+                className={cn(
+                  'h-2 rounded-full overflow-hidden',
+                  percentage > 0 ? range.bgClass : 'bg-muted'
+                )}
+              >
                 <div
                   className={cn('h-full rounded-full', range.colorClass)}
                   style={{ width: `${percentage}%` }}
@@ -136,7 +140,8 @@ export function InventoryAgeCard() {
           <div className="mt-4 flex items-start gap-2 rounded-md bg-destructive/10 p-3 text-sm">
             <AlertTriangle className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
             <span>
-              <strong>{stats.oldStockCount} mașini</strong> peste 90 zile ({stats.oldStockPercentage}% din inventar)
+              <strong>{stats.oldStockCount} mașini</strong> peste 90 zile (
+              {stats.oldStockPercentage}% din inventar)
             </span>
           </div>
         )}

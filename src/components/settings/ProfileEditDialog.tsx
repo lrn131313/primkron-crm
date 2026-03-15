@@ -1,6 +1,7 @@
-import { z } from 'zod';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -9,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useUpdateProfile } from '@/hooks/useProfile';
@@ -79,20 +79,14 @@ export function ProfileEditDialog({ open, onOpenChange, profile }: ProfileEditDi
       <DialogContent className="max-w-md [&>*]:min-w-0">
         <DialogHeader>
           <DialogTitle>Editează Profilul</DialogTitle>
-          <DialogDescription>
-            Actualizează informațiile tale personale
-          </DialogDescription>
+          <DialogDescription>Actualizează informațiile tale personale</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="first_name">Prenume *</Label>
-              <Input
-                id="first_name"
-                {...register('first_name')}
-                placeholder="Ion"
-              />
+              <Input id="first_name" {...register('first_name')} placeholder="Ion" />
               {errors.first_name && (
                 <p className="text-sm text-destructive">{errors.first_name.message}</p>
               )}
@@ -100,11 +94,7 @@ export function ProfileEditDialog({ open, onOpenChange, profile }: ProfileEditDi
 
             <div className="space-y-2">
               <Label htmlFor="last_name">Nume *</Label>
-              <Input
-                id="last_name"
-                {...register('last_name')}
-                placeholder="Popescu"
-              />
+              <Input id="last_name" {...register('last_name')} placeholder="Popescu" />
               {errors.last_name && (
                 <p className="text-sm text-destructive">{errors.last_name.message}</p>
               )}
@@ -113,33 +103,18 @@ export function ProfileEditDialog({ open, onOpenChange, profile }: ProfileEditDi
 
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              value={profile.email}
-              disabled
-              className="bg-muted"
-            />
-            <p className="text-xs text-muted-foreground">
-              Emailul nu poate fi modificat
-            </p>
+            <Input id="email" value={profile.email} disabled className="bg-muted" />
+            <p className="text-xs text-muted-foreground">Emailul nu poate fi modificat</p>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="phone">Telefon</Label>
-            <Input
-              id="phone"
-              {...register('phone')}
-              placeholder="+40 721 234 567"
-            />
+            <Input id="phone" {...register('phone')} placeholder="+40 721 234 567" />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="position">Poziție</Label>
-            <Input
-              id="position"
-              {...register('position')}
-              placeholder="Manager Vânzări"
-            />
+            <Input id="position" {...register('position')} placeholder="Manager Vânzări" />
           </div>
 
           <DialogFooter>

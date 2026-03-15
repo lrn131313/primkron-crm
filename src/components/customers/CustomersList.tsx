@@ -1,7 +1,15 @@
-import { useState, useEffect, useRef } from 'react';
-import { Mail, Phone, Users, Plus, Eye, Pencil, Trash2 } from 'lucide-react';
+import { Eye, Mail, Pencil, Phone, Plus, Trash2, Users } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { cn } from '@/lib/utils';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Table,
   TableBody,
@@ -10,21 +18,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import type { Customer } from '@/hooks/useCustomers';
+import { cn } from '@/lib/utils';
+import { CustomerActionsDropdown } from './CustomerActionsDropdown';
 import { CustomerTypeBadge } from './CustomerTypeBadge';
 import { CustomerStatusBadge } from './LeadStatusBadge';
-import { CustomerActionsDropdown } from './CustomerActionsDropdown';
-import { Customer } from '@/hooks/useCustomers';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-
 
 const CUSTOMER_STATUS_OPTIONS = [
   { value: 'nou', label: 'Nou' },
@@ -37,13 +35,20 @@ const CUSTOMER_STATUS_OPTIONS = [
 
 const customerStatusTriggerClass = (status: string | null) => {
   switch (status) {
-    case 'nou': return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700';
-    case 'activ': return 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
-    case 'client': return 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
-    case 'inactiv': return 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700';
-    case 'de_recontactat': return 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800';
-    case 'refuzat': return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
-    default: return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700';
+    case 'nou':
+      return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700';
+    case 'activ':
+      return 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
+    case 'client':
+      return 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
+    case 'inactiv':
+      return 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700';
+    case 'de_recontactat':
+      return 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800';
+    case 'refuzat':
+      return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
+    default:
+      return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700';
   }
 };
 
@@ -97,7 +102,7 @@ export const CustomersList = ({
     if (currentPage > totalPages) {
       setCurrentPage(totalPages);
     }
-  }, [customers.length, totalPages, currentPage]);
+  }, [totalPages, currentPage]);
   const startIndex = (validPage - 1) * ITEMS_PER_PAGE;
   const paginatedCustomers = customers.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
@@ -113,7 +118,7 @@ export const CustomersList = ({
     if (allSelected) {
       onSelectionChange(new Set());
     } else {
-      onSelectionChange(new Set(customers.map(c => c.id)));
+      onSelectionChange(new Set(customers.map((c) => c.id)));
     }
   };
 
@@ -127,7 +132,6 @@ export const CustomersList = ({
   const getLocation = (customer: Customer) => {
     return customer.county || '—';
   };
-
 
   if (!isLoading && customers.length === 0) {
     return (
@@ -154,7 +158,7 @@ export const CustomersList = ({
         {paginatedCustomers.map((customer) => (
           <Card
             key={customer.id}
-            className={cn("p-4", selectedIds.has(customer.id) && "ring-2 ring-primary")}
+            className={cn('p-4', selectedIds.has(customer.id) && 'ring-2 ring-primary')}
           >
             <div className="flex items-start justify-between gap-3">
               <Checkbox
@@ -165,7 +169,15 @@ export const CustomersList = ({
               />
               <div className="flex-1 min-w-0 space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-medium truncate cursor-pointer hover:underline" onClick={(e) => { e.stopPropagation(); onView(customer); }}>{getDisplayName(customer)}</span>
+                  <span
+                    className="font-medium truncate cursor-pointer hover:underline"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onView(customer);
+                    }}
+                  >
+                    {getDisplayName(customer)}
+                  </span>
                   <CustomerTypeBadge type={customer.customer_type} />
                 </div>
                 <div className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -185,13 +197,23 @@ export const CustomersList = ({
                 <div className="flex items-center gap-2 flex-wrap">
                   {onStatusChange ? (
                     <div onClick={(e) => e.stopPropagation()}>
-                      <Select value={customer.lead_status || 'nou'} onValueChange={(val) => onStatusChange(customer, val)}>
-                        <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium", customerStatusTriggerClass(customer.lead_status))}>
+                      <Select
+                        value={customer.lead_status || 'nou'}
+                        onValueChange={(val) => onStatusChange(customer, val)}
+                      >
+                        <SelectTrigger
+                          className={cn(
+                            'h-7 w-[140px] text-xs font-medium',
+                            customerStatusTriggerClass(customer.lead_status)
+                          )}
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           {CUSTOMER_STATUS_OPTIONS.map((o) => (
-                            <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                            <SelectItem key={o.value} value={o.value}>
+                              {o.label}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -206,7 +228,10 @@ export const CustomersList = ({
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8"
-                  onClick={(e) => { e.stopPropagation(); onEdit(customer); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit(customer);
+                  }}
                   title="Editează"
                   aria-label="Editează clientul"
                 >
@@ -219,7 +244,9 @@ export const CustomersList = ({
                   onDelete={onDelete}
                   onCreateDocument={onCreateDocument}
                   onReserveCar={onReserveCar}
-                  onCancelReservation={reservedCarsByCustomer?.has(customer.id) ? onCancelReservation : undefined}
+                  onCancelReservation={
+                    reservedCarsByCustomer?.has(customer.id) ? onCancelReservation : undefined
+                  }
                   reservedCar={reservedCarsByCustomer?.get(customer.id) || null}
                   onCreateTask={onCreateTask}
                   onStatusChange={onStatusChange}
@@ -268,7 +295,10 @@ export const CustomersList = ({
             {paginatedCustomers.map((customer) => (
               <TableRow
                 key={customer.id}
-                className={cn("bg-white dark:bg-background hover:bg-muted/50", selectedIds.has(customer.id) && "bg-primary/5")}
+                className={cn(
+                  'bg-white dark:bg-background hover:bg-muted/50',
+                  selectedIds.has(customer.id) && 'bg-primary/5'
+                )}
               >
                 <TableCell className="pl-4">
                   <Checkbox
@@ -277,13 +307,15 @@ export const CustomersList = ({
                   />
                 </TableCell>
                 <TableCell className="font-medium truncate">
-                  <span className="cursor-pointer hover:underline" onClick={() => onView(customer)}>{getDisplayName(customer)}</span>
+                  <span className="cursor-pointer hover:underline" onClick={() => onView(customer)}>
+                    {getDisplayName(customer)}
+                  </span>
                 </TableCell>
                 <TableCell>
                   <CustomerTypeBadge type={customer.customer_type} />
                 </TableCell>
                 <TableCell className="text-muted-foreground text-sm truncate">
-                  {customer.customer_type === 'business' ? (customer.cnp_cui || '—') : 'vezi detalii'}
+                  {customer.customer_type === 'business' ? customer.cnp_cui || '—' : 'vezi detalii'}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-sm truncate">
                   {customer.phone || '—'}
@@ -296,13 +328,23 @@ export const CustomersList = ({
                 </TableCell>
                 <TableCell>
                   {onStatusChange ? (
-                    <Select value={customer.lead_status || 'nou'} onValueChange={(val) => onStatusChange(customer, val)}>
-                      <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium", customerStatusTriggerClass(customer.lead_status))}>
+                    <Select
+                      value={customer.lead_status || 'nou'}
+                      onValueChange={(val) => onStatusChange(customer, val)}
+                    >
+                      <SelectTrigger
+                        className={cn(
+                          'h-7 w-[140px] text-xs font-medium',
+                          customerStatusTriggerClass(customer.lead_status)
+                        )}
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         {CUSTOMER_STATUS_OPTIONS.map((o) => (
-                          <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                          <SelectItem key={o.value} value={o.value}>
+                            {o.label}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -349,8 +391,10 @@ export const CustomersList = ({
                       onDelete={onDelete}
                       onCreateDocument={onCreateDocument}
                       onReserveCar={onReserveCar}
-                      onCancelReservation={reservedCarsByCustomer?.has(customer.id) ? onCancelReservation : undefined}
-                  reservedCar={reservedCarsByCustomer?.get(customer.id) || null}
+                      onCancelReservation={
+                        reservedCarsByCustomer?.has(customer.id) ? onCancelReservation : undefined
+                      }
+                      reservedCar={reservedCarsByCustomer?.get(customer.id) || null}
                       onCreateTask={onCreateTask}
                       onStatusChange={onStatusChange}
                       onViewDocuments={onView}
@@ -407,7 +451,8 @@ export const CustomersList = ({
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, customers.length)} din {customers.length} clienți
+            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, customers.length)} din{' '}
+            {customers.length} clienți
           </p>
         </div>
       )}

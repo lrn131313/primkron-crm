@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { CarDetailsSheet } from '../CarDetailsSheet';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Car } from '@/hooks/useCars';
+import { CarDetailsSheet } from '../CarDetailsSheet';
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
 

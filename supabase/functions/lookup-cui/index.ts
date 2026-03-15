@@ -7,20 +7,49 @@ const corsHeaders = {
 
 // Map ANAF county names to standard Romanian county names
 const COUNTY_MAP: Record<string, string> = {
-  'alba': 'Alba', 'arad': 'Arad', 'arges': 'Argeș', 'bacau': 'Bacău',
-  'bihor': 'Bihor', 'bistrita-nasaud': 'Bistrița-Năsăud', 'botosani': 'Botoșani',
-  'brasov': 'Brașov', 'braila': 'Brăila', 'bucuresti': 'București',
-  'municipiul bucuresti': 'București', 'buzau': 'Buzău',
-  'caras-severin': 'Caraș-Severin', 'calarasi': 'Călărași', 'cluj': 'Cluj',
-  'constanta': 'Constanța', 'covasna': 'Covasna', 'dambovita': 'Dâmbovița',
-  'dolj': 'Dolj', 'galati': 'Galați', 'giurgiu': 'Giurgiu', 'gorj': 'Gorj',
-  'harghita': 'Harghita', 'hunedoara': 'Hunedoara', 'ialomita': 'Ialomița',
-  'iasi': 'Iași', 'ilfov': 'Ilfov', 'maramures': 'Maramureș',
-  'mehedinti': 'Mehedinți', 'mures': 'Mureș', 'neamt': 'Neamț', 'olt': 'Olt',
-  'prahova': 'Prahova', 'satu mare': 'Satu Mare', 'salaj': 'Sălaj',
-  'sibiu': 'Sibiu', 'suceava': 'Suceava', 'teleorman': 'Teleorman',
-  'timis': 'Timiș', 'tulcea': 'Tulcea', 'vaslui': 'Vaslui',
-  'valcea': 'Vâlcea', 'vrancea': 'Vrancea',
+  alba: 'Alba',
+  arad: 'Arad',
+  arges: 'Argeș',
+  bacau: 'Bacău',
+  bihor: 'Bihor',
+  'bistrita-nasaud': 'Bistrița-Năsăud',
+  botosani: 'Botoșani',
+  brasov: 'Brașov',
+  braila: 'Brăila',
+  bucuresti: 'București',
+  'municipiul bucuresti': 'București',
+  buzau: 'Buzău',
+  'caras-severin': 'Caraș-Severin',
+  calarasi: 'Călărași',
+  cluj: 'Cluj',
+  constanta: 'Constanța',
+  covasna: 'Covasna',
+  dambovita: 'Dâmbovița',
+  dolj: 'Dolj',
+  galati: 'Galați',
+  giurgiu: 'Giurgiu',
+  gorj: 'Gorj',
+  harghita: 'Harghita',
+  hunedoara: 'Hunedoara',
+  ialomita: 'Ialomița',
+  iasi: 'Iași',
+  ilfov: 'Ilfov',
+  maramures: 'Maramureș',
+  mehedinti: 'Mehedinți',
+  mures: 'Mureș',
+  neamt: 'Neamț',
+  olt: 'Olt',
+  prahova: 'Prahova',
+  'satu mare': 'Satu Mare',
+  salaj: 'Sălaj',
+  sibiu: 'Sibiu',
+  suceava: 'Suceava',
+  teleorman: 'Teleorman',
+  timis: 'Timiș',
+  tulcea: 'Tulcea',
+  vaslui: 'Vaslui',
+  valcea: 'Vâlcea',
+  vrancea: 'Vrancea',
 };
 
 function normalize(str: string): string {
@@ -51,7 +80,7 @@ function capitalize(str: string): string {
 // Each isolate has its own map — this is "best effort" rate limiting, not global.
 // For stricter limits, use a DB or KV store.
 const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
-const RATE_LIMIT_MAX_REQUESTS = 10;   // max 10 lookups per IP per minute
+const RATE_LIMIT_MAX_REQUESTS = 10; // max 10 lookups per IP per minute
 
 const rateLimitMap = new Map<string, { count: number; windowStart: number }>();
 
@@ -85,7 +114,8 @@ setInterval(() => {
 // Create Supabase client once at module level (reused across requests)
 const _supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const _serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
-const _supabase = _supabaseUrl && _serviceRoleKey ? createClient(_supabaseUrl, _serviceRoleKey) : null;
+const _supabase =
+  _supabaseUrl && _serviceRoleKey ? createClient(_supabaseUrl, _serviceRoleKey) : null;
 
 /** Query onrc_companies table with timeout */
 async function lookupOnrc(cui: string, timeoutMs = 2_000): Promise<Record<string, unknown> | null> {
@@ -99,8 +129,10 @@ async function lookupOnrc(cui: string, timeoutMs = 2_000): Promise<Record<string
     const result = await Promise.race([
       _supabase
         .from('onrc_companies')
-        .select('denumire,cod_inmatriculare,judet,localitate,strada,numar,bloc,cod_postal,completare')
-        .eq('cui', parseInt(cui))
+        .select(
+          'denumire,cod_inmatriculare,judet,localitate,strada,numar,bloc,cod_postal,completare'
+        )
+        .eq('cui', parseInt(cui, 10))
         .single(),
       new Promise<never>((_, reject) =>
         setTimeout(() => reject(new Error('ONRC timeout')), timeoutMs)
@@ -164,7 +196,10 @@ async function lookupCache(cui: string): Promise<Record<string, unknown> | null>
 }
 
 /** Fallback: lista-firme.info (free, no API key) — used only when ANAF+ONRC both fail */
-async function fetchListaFirme(cui: string, timeoutMs = 3_000): Promise<Record<string, unknown> | null> {
+async function fetchListaFirme(
+  cui: string,
+  timeoutMs = 3_000
+): Promise<Record<string, unknown> | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -224,30 +259,34 @@ Deno.serve(async (req) => {
 
     // Warm-up ping: respond instantly without any DB/API calls
     if (body.ping) {
-      return new Response(
-        JSON.stringify({ pong: true, ts: Date.now() }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ pong: true, ts: Date.now() }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     // Rate limiting: max 10 CUI lookups per IP per minute
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-      || req.headers.get('cf-connecting-ip')
-      || 'unknown';
+    const clientIp =
+      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      req.headers.get('cf-connecting-ip') ||
+      'unknown';
     if (isRateLimited(clientIp)) {
       return new Response(
         JSON.stringify({ error: 'Prea multe cereri. Te rugăm să aștepți un minut.' }),
-        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' } }
+        {
+          status: 429,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' },
+        }
       );
     }
 
     const { cui } = body;
 
     if (!cui) {
-      return new Response(
-        JSON.stringify({ error: 'CUI este obligatoriu' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ error: 'CUI este obligatoriu' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     // Clean CUI: remove "RO" prefix and whitespace
@@ -262,12 +301,12 @@ Deno.serve(async (req) => {
 
     // --- Check cache first (instant, <50ms) ---
     const cached = await lookupCache(cleanCui);
-    if (cached && cached.found) {
+    if (cached?.found) {
       console.log(`Cache HIT for CUI ${cleanCui}`);
-      return new Response(
-        JSON.stringify({ ...cached, source: `${cached.source}_cached` }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ ...cached, source: `${cached.source}_cached` }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     // --- Strategy: ONRC + ANAF in PARALLEL ---
@@ -314,15 +353,12 @@ Deno.serve(async (req) => {
       const timer = setTimeout(() => controller.abort(), deadlineMs);
       try {
         const today = new Date().toISOString().split('T')[0];
-        const res = await fetch(
-          'https://webservicesp.anaf.ro/api/PlatitorTvaRest/v9/tva',
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify([{ cui: parseInt(cleanCui), data: today }]),
-            signal: controller.signal,
-          }
-        );
+        const res = await fetch('https://webservicesp.anaf.ro/api/PlatitorTvaRest/v9/tva', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify([{ cui: parseInt(cleanCui, 10), data: today }]),
+          signal: controller.signal,
+        });
         clearTimeout(timer);
         if (!res.ok) return null;
         return await res.json();
@@ -341,27 +377,29 @@ Deno.serve(async (req) => {
     const onrcData = onrcResult.status === 'fulfilled' ? onrcResult.value : null;
     const anafRaw = anafResult.status === 'fulfilled' ? anafResult.value : null;
 
-    console.log(`Parallel lookup took ${Date.now() - totalStart}ms — ONRC: ${onrcResult.status}, ANAF: ${anafResult.status}`);
+    console.log(
+      `Parallel lookup took ${Date.now() - totalStart}ms — ONRC: ${onrcResult.status}, ANAF: ${anafResult.status}`
+    );
 
     // Prefer ANAF (richer data: VAT status, phone)
     if (anafRaw) {
       const parsed = parseAnafResponse(anafRaw);
       if (parsed) {
         saveCache(cleanCui, parsed); // fire-and-forget
-        return new Response(
-          JSON.stringify(parsed),
-          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+        return new Response(JSON.stringify(parsed), {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
       }
     }
 
     // Fallback to ONRC
     if (onrcData) {
       saveCache(cleanCui, onrcData); // fire-and-forget
-      return new Response(
-        JSON.stringify(onrcData),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify(onrcData), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     // ANAF + ONRC both failed → try lista-firme.info as last resort
@@ -370,30 +408,33 @@ Deno.serve(async (req) => {
       const listaFirmeData = await fetchListaFirme(cleanCui, 3_000);
       if (listaFirmeData) {
         saveCache(cleanCui, listaFirmeData);
-        return new Response(
-          JSON.stringify(listaFirmeData),
-          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+        return new Response(JSON.stringify(listaFirmeData), {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
       }
     }
 
     // ANAF responded but CUI not found in any source
     if (anafRaw) {
-      return new Response(
-        JSON.stringify({ found: false, error: 'CUI-ul nu a fost găsit.' }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ found: false, error: 'CUI-ul nu a fost găsit.' }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     // All sources failed
     return new Response(
-      JSON.stringify({ found: false, error: 'Serviciul nu este disponibil. Te rugăm să completezi manual.' }),
+      JSON.stringify({
+        found: false,
+        error: 'Serviciul nu este disponibil. Te rugăm să completezi manual.',
+      }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
-  } catch (error) {
-    return new Response(
-      JSON.stringify({ error: 'Eroare la verificarea CUI-ului.' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+  } catch (_error) {
+    return new Response(JSON.stringify({ error: 'Eroare la verificarea CUI-ului.' }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
   }
 });

@@ -1,28 +1,18 @@
+import { BookTemplate, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from '@/components/ui/tabs';
-import { Separator } from '@/components/ui/separator';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { BookTemplate, Trash2, Plus, Save } from 'lucide-react';
-import { TaskPriorityBadge } from './TaskPriorityBadge';
-import { TASK_TYPES } from '@/hooks/useTasks';
-import { useTaskTemplates, TaskTemplate } from '@/hooks/useTaskTemplates';
+import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuth';
+import { TASK_TYPES } from '@/hooks/useTasks';
+import { type TaskTemplate, useTaskTemplates } from '@/hooks/useTaskTemplates';
 import { cn } from '@/lib/utils';
+import { TaskPriorityBadge } from './TaskPriorityBadge';
 
 interface TaskTemplatesDialogProps {
   open: boolean;
@@ -135,18 +125,14 @@ export function TaskTemplatesDialog({
                     >
                       <div className="flex-1 min-w-0 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-medium text-sm truncate">
-                            {template.name}
-                          </span>
+                          <span className="font-medium text-sm truncate">{template.name}</span>
                           {template.is_shared && (
                             <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
                               Partajat
                             </Badge>
                           )}
                         </div>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {template.title}
-                        </p>
+                        <p className="text-xs text-muted-foreground truncate">{template.title}</p>
                         <div className="flex items-center gap-2 flex-wrap">
                           <TaskPriorityBadge
                             priority={template.priority}

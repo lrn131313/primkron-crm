@@ -1,11 +1,14 @@
-import { useState, useCallback, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Plus, Trash2, Download, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
-
-import { Button } from '@/components/ui/button';
+import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
+import { CustomersFilters } from '@/components/customers/CustomersFilters';
+import { CustomersKpiCards } from '@/components/customers/CustomersKpiCards';
+import { CustomersList } from '@/components/customers/CustomersList';
+// CustomerFormDialog now used as full page at /customers/new
+import { ReserveCarDialog } from '@/components/customers/ReserveCarDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,55 +19,64 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { CustomersList } from '@/components/customers/CustomersList';
-import { CustomersFilters } from '@/components/customers/CustomersFilters';
-import { CustomersKpiCards } from '@/components/customers/CustomersKpiCards';
-// CustomerFormDialog now used as full page at /customers/new
-import { ReserveCarDialog } from '@/components/customers/ReserveCarDialog';
-import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
-// TaskFormDialog removed — using full-page TaskFormPage instead
-import { useCustomers, Customer, CustomersFilters as FiltersType, CustomerInsert, CUSTOMER_STATUSES } from '@/hooks/useCustomers';
-import { useAuth } from '@/hooks/useAuth';
-import { logActivity } from '@/lib/activityLogger';
+import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/hooks/useAuth';
 // useTasks removed — task creation navigates to /tasks/new
-import { ContractType } from '@/hooks/useContracts';
+import type { ContractType } from '@/hooks/useContracts';
+// TaskFormDialog removed — using full-page TaskFormPage instead
+import {
+  CUSTOMER_STATUSES,
+  type Customer,
+  type CustomersFilters as FiltersType,
+  useCustomers,
+} from '@/hooks/useCustomers';
+import { supabase } from '@/integrations/supabase/client';
+import { logActivity } from '@/lib/activityLogger';
 
 type ReserveMode = 'reserve' | 'cancel';
 
 const CustomersIndex = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { profile, dealershipId } = useAuth();
-  const [filters, setFilters] = useState<FiltersType>({});
-  const mainRef = useRef<HTMLElement | null>(null);
+  const [filters, setFilters] = useState<FiltersType>(() => {
+    const leadStatusParam = searchParams.get('leadStatus');
+    return {
+      leadStatus: leadStatusParam ? leadStatusParam.split(',').filter(Boolean) : undefined,
+    };
+  });
+  const _mainRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const leadStatusParam = searchParams.get('leadStatus');
+    const nextLeadStatus = leadStatusParam ? leadStatusParam.split(',').filter(Boolean) : undefined;
+    setFilters((prev) => {
+      const prevLeadStatus = prev.leadStatus?.join(',') || '';
+      const nextLeadStatusKey = nextLeadStatus?.join(',') || '';
+      if (prevLeadStatus === nextLeadStatusKey) {
+        return prev;
+      }
+      return {
+        ...prev,
+        leadStatus: nextLeadStatus,
+      };
+    });
+  }, [searchParams]);
 
   const handleFiltersChange = useCallback((newFilters: FiltersType) => {
     setFilters(newFilters);
-    // Scroll main container to top on filter change for predictable behavior
-    if (!mainRef.current) {
-      mainRef.current = document.querySelector('main');
-    }
-    mainRef.current?.scrollTo({ top: 0 });
   }, []);
   const [selectedCustomerIds, setSelectedCustomerIds] = useState<Set<string>>(new Set());
   // Customer form is now a full page at /customers/new
   const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
-  
+
   // Contract dialog state
   const [isContractDialogOpen, setIsContractDialogOpen] = useState(false);
   const [contractDocumentType, setContractDocumentType] = useState<ContractType | undefined>();
   const [contractCustomerId, setContractCustomerId] = useState<string | undefined>();
-  
+
   // Task creation now navigates to /tasks/new
-  
 
   // Car reservation state
   const [reserveDialogOpen, setReserveDialogOpen] = useState(false);
@@ -75,14 +87,8 @@ const CustomersIndex = () => {
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
 
-  const {
-    customers,
-    isLoading,
-    updateCustomer,
-    deleteCustomer,
-    isDeleting,
-    error,
-  } = useCustomers(filters);
+  const { customers, isLoading, updateCustomer, deleteCustomer, isDeleting, error } =
+    useCustomers(filters);
 
   // Fetch reserved cars to know which customers have active reservations
   const { data: reservedCars = [] } = useQuery({
@@ -103,11 +109,11 @@ const CustomersIndex = () => {
   const reservedCarsByCustomer = useMemo(() => {
     const map = new Map<string, { id: string; make: string; model: string; year: number }>();
     for (const car of reservedCars) {
-      if (car.sold_to) map.set(car.sold_to, { id: car.id, make: car.make, model: car.model, year: car.year });
+      if (car.sold_to)
+        map.set(car.sold_to, { id: car.id, make: car.make, model: car.model, year: car.year });
     }
     return map;
   }, [reservedCars]);
-
 
   const handleDeleteCustomer = async () => {
     if (!customerToDelete) return;
@@ -122,19 +128,20 @@ const CustomersIndex = () => {
 
   const handleStatusChange = async (customerId: string, status: string) => {
     try {
-      const customer = customers.find(c => c.id === customerId);
+      const customer = customers.find((c) => c.id === customerId);
       const oldStatus = customer?.lead_status || 'nou';
-      const oldLabel = CUSTOMER_STATUSES.find(s => s.value === oldStatus)?.label || oldStatus;
-      const newLabel = CUSTOMER_STATUSES.find(s => s.value === status)?.label || status;
+      const oldLabel = CUSTOMER_STATUSES.find((s) => s.value === oldStatus)?.label || oldStatus;
+      const newLabel = CUSTOMER_STATUSES.find((s) => s.value === status)?.label || status;
 
       await updateCustomer({ id: customerId, lead_status: status });
       toast.success('Status actualizat!');
 
       // Log activity
       if (dealershipId && profile?.id) {
-        const customerName = customer?.customer_type === 'business'
-          ? (customer?.company_name || 'Companie')
-          : `${customer?.first_name || ''} ${customer?.last_name || ''}`.trim();
+        const customerName =
+          customer?.customer_type === 'business'
+            ? customer?.company_name || 'Companie'
+            : `${customer?.first_name || ''} ${customer?.last_name || ''}`.trim();
         void logActivity({
           dealershipId,
           userId: profile.id,
@@ -189,9 +196,10 @@ const CustomersIndex = () => {
 
   // === Export CSV ===
   const handleExport = useCallback(() => {
-    const dataToExport = selectedCustomerIds.size > 0
-      ? customers.filter(c => selectedCustomerIds.has(c.id))
-      : customers;
+    const dataToExport =
+      selectedCustomerIds.size > 0
+        ? customers.filter((c) => selectedCustomerIds.has(c.id))
+        : customers;
 
     if (dataToExport.length === 0) {
       toast.error('Nu sunt clienți de exportat');
@@ -199,18 +207,44 @@ const CustomersIndex = () => {
     }
 
     const statusLabel = (s: string | null) =>
-      CUSTOMER_STATUSES.find(st => st.value === s)?.label || s || '';
+      CUSTOMER_STATUSES.find((st) => st.value === s)?.label || s || '';
 
     const headers = [
-      'Tip', 'Nume', 'Prenume', 'Firma', 'CNP/CUI', 'Reg. Comerț',
-      'Email', 'Telefon', 'Județ', 'Oraș', 'Stradă', 'Nr.', 'Bloc', 'Scară', 'Etaj', 'Apt.',
-      'Cod Poștal', 'Țară',
-      'Serie CI', 'Nr. CI', 'Nr. Permis', 'Data Nașterii',
-      'Reprezentant', 'Funcție Reprezentant',
-      'Bancă', 'IBAN', 'Plătitor TVA',
-      'Status', 'Sursă Lead', 'Categorie',
-      'GDPR', 'Data GDPR',
-      'Adăugat la', 'Actualizat la', 'Ultimul Contact',
+      'Tip',
+      'Nume',
+      'Prenume',
+      'Firma',
+      'CNP/CUI',
+      'Reg. Comerț',
+      'Email',
+      'Telefon',
+      'Județ',
+      'Oraș',
+      'Stradă',
+      'Nr.',
+      'Bloc',
+      'Scară',
+      'Etaj',
+      'Apt.',
+      'Cod Poștal',
+      'Țară',
+      'Serie CI',
+      'Nr. CI',
+      'Nr. Permis',
+      'Data Nașterii',
+      'Reprezentant',
+      'Funcție Reprezentant',
+      'Bancă',
+      'IBAN',
+      'Plătitor TVA',
+      'Status',
+      'Sursă Lead',
+      'Categorie',
+      'GDPR',
+      'Data GDPR',
+      'Adăugat la',
+      'Actualizat la',
+      'Ultimul Contact',
     ];
 
     const escCsv = (v: string | null | undefined | boolean | number) => {
@@ -222,22 +256,50 @@ const CustomersIndex = () => {
       return s;
     };
 
-    const rows = dataToExport.map(c => [
-      c.customer_type === 'business' ? 'Juridic' : 'Fizic',
-      c.last_name, c.first_name, c.company_name, c.cnp_cui, c.reg_commerce,
-      c.email, c.phone, c.county, c.city, c.street, c.street_number,
-      c.building, c.staircase, c.floor, c.apartment,
-      c.postal_code, c.country,
-      c.id_series, c.id_number, c.driving_license_number, c.birth_date,
-      c.representative_name, c.representative_position,
-      c.bank, c.iban, c.vat_payer ? 'Da' : 'Nu',
-      statusLabel(c.lead_status), c.lead_source, c.customer_category,
-      c.gdpr_consent ? 'Da' : 'Nu', c.gdpr_consent_date,
-      c.created_at, c.updated_at, c.last_contact_date,
-    ].map(escCsv).join(','));
+    const rows = dataToExport.map((c) =>
+      [
+        c.customer_type === 'business' ? 'Juridic' : 'Fizic',
+        c.last_name,
+        c.first_name,
+        c.company_name,
+        c.cnp_cui,
+        c.reg_commerce,
+        c.email,
+        c.phone,
+        c.county,
+        c.city,
+        c.street,
+        c.street_number,
+        c.building,
+        c.staircase,
+        c.floor,
+        c.apartment,
+        c.postal_code,
+        c.country,
+        c.id_series,
+        c.id_number,
+        c.driving_license_number,
+        c.birth_date,
+        c.representative_name,
+        c.representative_position,
+        c.bank,
+        c.iban,
+        c.vat_payer ? 'Da' : 'Nu',
+        statusLabel(c.lead_status),
+        c.lead_source,
+        c.customer_category,
+        c.gdpr_consent ? 'Da' : 'Nu',
+        c.gdpr_consent_date,
+        c.created_at,
+        c.updated_at,
+        c.last_contact_date,
+      ]
+        .map(escCsv)
+        .join(',')
+    );
 
     const bom = '\uFEFF'; // UTF-8 BOM for Excel
-    const csv = bom + headers.map(escCsv).join(',') + '\n' + rows.join('\n');
+    const csv = `${bom + headers.map(escCsv).join(',')}\n${rows.join('\n')}`;
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -258,7 +320,9 @@ const CustomersIndex = () => {
       try {
         await deleteCustomer(id);
         deleted++;
-      } catch { /* continue */ }
+      } catch {
+        /* continue */
+      }
     }
     setIsBatchDeleting(false);
     setShowBatchDeleteConfirm(false);
@@ -274,13 +338,23 @@ const CustomersIndex = () => {
       try {
         await updateCustomer({ id, lead_status: status });
         updated++;
-      } catch { /* continue */ }
+      } catch {
+        /* continue */
+      }
     }
     setSelectedCustomerIds(new Set());
-    toast.success(`${updated} clienți actualizați la „${CUSTOMER_STATUSES.find(s => s.value === status)?.label || status}"`);
+    toast.success(
+      `${updated} clienți actualizați la „${CUSTOMER_STATUSES.find((s) => s.value === status)?.label || status}"`
+    );
   };
 
-if (error) return <ErrorCard message="Nu s-au putut încărca clienții." onRetry={() => window.location.reload()} />;
+  if (error)
+    return (
+      <ErrorCard
+        message="Nu s-au putut încărca clienții."
+        onRetry={() => window.location.reload()}
+      />
+    );
 
   return (
     <div className="space-y-4 md:space-y-6">
@@ -349,7 +423,10 @@ if (error) return <ErrorCard message="Nu s-au putut încărca clienții." onRetr
           <AlertDialogFooter>
             <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction
-              onClick={(e) => { e.preventDefault(); handleDeleteCustomer(); }}
+              onClick={(e) => {
+                e.preventDefault();
+                handleDeleteCustomer();
+              }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={isDeleting}
             >
@@ -365,13 +442,17 @@ if (error) return <ErrorCard message="Nu s-au putut încărca clienții." onRetr
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare ștergere în masă</AlertDialogTitle>
             <AlertDialogDescription>
-              Sigur doriți să ștergeți <strong>{selectedCustomerIds.size} clienți</strong>? Această acțiune nu poate fi anulată.
+              Sigur doriți să ștergeți <strong>{selectedCustomerIds.size} clienți</strong>? Această
+              acțiune nu poate fi anulată.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction
-              onClick={(e) => { e.preventDefault(); handleBatchDelete(); }}
+              onClick={(e) => {
+                e.preventDefault();
+                handleBatchDelete();
+              }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={isBatchDeleting}
             >
@@ -402,7 +483,6 @@ if (error) return <ErrorCard message="Nu s-au putut încărca clienții." onRetr
         customer={reserveCustomer}
         mode={reserveMode}
       />
-
     </div>
   );
 };

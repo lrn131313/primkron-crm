@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface TestDriveWithRelations {
   id: string;
@@ -35,19 +35,18 @@ export function useUpcomingTestDrives() {
       now.setHours(0, 0, 0, 0);
 
       const { data, error } = await supabase
-        .from('contracts')
+        .from('test_drives' as any)
         .select(`
-          id, 
-          test_drive_date, 
-          test_drive_route, 
+          id,
+          test_drive_date,
+          test_drive_route,
           status,
-          customer:customers!contracts_customer_id_fkey(first_name, last_name, company_name, customer_type, phone),
-          car:cars!contracts_car_id_fkey(make, model, year, stock_number)
+          customer:customers!test_drives_customer_id_fkey(first_name, last_name, company_name, customer_type, phone),
+          car:cars!test_drives_car_id_fkey(make, model, year, stock_number)
         `)
         .eq('dealership_id', dealershipId)
-        .eq('document_type', 'test_drive')
         .gte('test_drive_date', now.toISOString())
-        .neq('status', 'cancelled')
+        .not('status', 'in', '("cancelled","no_show")')
         .order('test_drive_date', { ascending: true })
         .limit(15);
 

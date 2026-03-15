@@ -1,9 +1,9 @@
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
-import { logActivity } from '@/lib/activityLogger';
-import { Database } from '@/integrations/supabase/types';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
+import { logActivity } from '@/lib/activityLogger';
 
 const CAR_STATUS_LABELS: Record<string, string> = {
   available: 'Disponibil',
@@ -15,7 +15,13 @@ const CAR_STATUS_LABELS: Record<string, string> = {
 
 export type CarRow = Database['public']['Tables']['cars']['Row'];
 export type Car = CarRow & {
-  reserved_customer?: { id: string; first_name: string | null; last_name: string | null; company_name: string | null; customer_type: string } | null;
+  reserved_customer?: {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    company_name: string | null;
+    customer_type: string;
+  } | null;
 };
 export type CarInsert = Database['public']['Tables']['cars']['Insert'];
 export type CarUpdate = Database['public']['Tables']['cars']['Update'];
@@ -53,7 +59,9 @@ export const useCars = (filters: CarsFilters = {}) => {
 
       let query = supabase
         .from('cars')
-        .select('*, reserved_customer:customers!cars_sold_to_fkey(id, first_name, last_name, company_name, customer_type)')
+        .select(
+          '*, reserved_customer:customers!cars_sold_to_fkey(id, first_name, last_name, company_name, customer_type)'
+        )
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
         .order('updated_at', { ascending: false, nullsFirst: false });
@@ -94,7 +102,7 @@ export const useCars = (filters: CarsFilters = {}) => {
       const { data, error } = await query;
 
       if (error) throw error;
-      
+
       let result = data as Car[];
 
       // Apply age range filter client-side (since it's calculated)
@@ -110,11 +118,17 @@ export const useCars = (filters: CarsFilters = {}) => {
       }
 
       // Apply search filter client-side (diacritic-insensitive)
-      if (filters.search && filters.search.trim()) {
-        const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      if (filters.search?.trim()) {
+        const normalize = (s: string) =>
+          s
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
         const term = normalize(filters.search.trim());
         result = result.filter((car) => {
-          const fields = [car.make, car.model, car.vin, car.stock_number, car.trim].filter(Boolean) as string[];
+          const fields = [car.make, car.model, car.vin, car.stock_number, car.trim].filter(
+            Boolean
+          ) as string[];
           return fields.some((f) => normalize(f).includes(term));
         });
       }
@@ -123,10 +137,10 @@ export const useCars = (filters: CarsFilters = {}) => {
       result = result.sort((a, b) => {
         const aIsSold = a.status === 'sold';
         const bIsSold = b.status === 'sold';
-        
+
         if (aIsSold && !bIsSold) return 1;
         if (!aIsSold && bIsSold) return -1;
-        
+
         return 0;
       });
 
@@ -157,7 +171,12 @@ export const useCars = (filters: CarsFilters = {}) => {
 
       if (error) {
         console.error('Supabase error:', error);
-        throw { code: error.code, message: error.message, details: error.details, hint: error.hint };
+        throw {
+          code: error.code,
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+        };
       }
       return data;
     },
@@ -191,7 +210,7 @@ export const useCars = (filters: CarsFilters = {}) => {
       }
     },
     onError: (error: Error) => {
-      toast.error('Eroare: ' + error.message);
+      toast.error(`Eroare: ${error.message}`);
     },
   });
 
@@ -292,7 +311,7 @@ export const useCars = (filters: CarsFilters = {}) => {
       queryClient.invalidateQueries({ queryKey: ['car-activity-log', car.id] });
     },
     onError: (error: Error) => {
-      toast.error('Eroare: ' + error.message);
+      toast.error(`Eroare: ${error.message}`);
     },
   });
 
@@ -316,7 +335,7 @@ export const useCars = (filters: CarsFilters = {}) => {
       queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
     },
     onError: (error: Error) => {
-      toast.error('Eroare: ' + error.message);
+      toast.error(`Eroare: ${error.message}`);
     },
   });
 

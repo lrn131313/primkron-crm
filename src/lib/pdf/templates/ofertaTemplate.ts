@@ -1,13 +1,13 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
-import type { PdfDealershipData, PdfCarData, PdfContractData } from '../types';
-import { PDF_STYLES, PAGE_MARGINS } from '../pdfConfig';
+import { PAGE_MARGINS, PDF_STYLES } from '../pdfConfig';
+import type { PdfCarData, PdfContractData, PdfDealershipData } from '../types';
 import {
-  formatRomanianDateShort,
   formatCurrency,
+  formatRomanianDateShort,
   or,
-  translateTransmission,
-  translateFuelType,
   translateDrivetrain,
+  translateFuelType,
+  translateTransmission,
 } from '../utils/formatters';
 
 function buildHeader(
@@ -56,7 +56,9 @@ function buildSpecsTable(car: PdfCarData): Content[] {
 
   // Body type with doors
   const bodyValue = car.body_type
-    ? (car.doors ? `${car.body_type} (${car.doors}-uși)` : car.body_type)
+    ? car.doors
+      ? `${car.body_type} (${car.doors}-uși)`
+      : car.body_type
     : '-';
 
   // Power with description
@@ -64,24 +66,52 @@ function buildSpecsTable(car: PdfCarData): Content[] {
 
   const rows = [
     ['MARCA', or(car.make), 'An Fabricație', yearValue],
-    ['MODEL', or(car.model), 'RULAJ (Certif.)', car.mileage != null ? `${formatCurrency(car.mileage)} km` : '-'],
-    ['CAP. CIL.', car.engine_capacity_cc ? `${formatCurrency(car.engine_capacity_cc)} cmc` : '-', 'TRANSMISIE', translateTransmission(car.transmission)],
+    [
+      'MODEL',
+      or(car.model),
+      'RULAJ (Certif.)',
+      car.mileage != null ? `${formatCurrency(car.mileage)} km` : '-',
+    ],
+    [
+      'CAP. CIL.',
+      car.engine_capacity_cc ? `${formatCurrency(car.engine_capacity_cc)} cmc` : '-',
+      'TRANSMISIE',
+      translateTransmission(car.transmission),
+    ],
     ['COMBUSTIBIL', translateFuelType(car.fuel_type), 'CAROSERIE', bodyValue],
     ['PUTERE', powerValue, 'TRACȚIUNE', translateDrivetrain(car.drivetrain)],
-    ['Norma Poluare', or(car.emission_standard, '-'), 'Emisii CO2', car.co2_emissions ? `${car.co2_emissions}g/km` : '-'],
+    [
+      'Norma Poluare',
+      or(car.emission_standard, '-'),
+      'Emisii CO2',
+      car.co2_emissions ? `${car.co2_emissions}g/km` : '-',
+    ],
     ['Serie Șasiu', or(car.vin), 'Serie Motor', or(car.engine_serial, '-')],
   ];
 
   return [
-    { text: 'Detalii Autoturism:', style: 'body', bold: true, margin: [0, 0, 0, 4] as [number, number, number, number] },
+    {
+      text: 'Detalii Autoturism:',
+      style: 'body',
+      bold: true,
+      margin: [0, 0, 0, 4] as [number, number, number, number],
+    },
     {
       table: {
         headerRows: 0,
         widths: ['22%', '28%', '22%', '28%'],
         body: rows.map((row) => [
-          { text: row[0], style: 'tableHeader', margin: [4, 3, 4, 3] as [number, number, number, number] },
+          {
+            text: row[0],
+            style: 'tableHeader',
+            margin: [4, 3, 4, 3] as [number, number, number, number],
+          },
           { text: row[1], fontSize: 10, margin: [4, 3, 4, 3] as [number, number, number, number] },
-          { text: row[2], style: 'tableHeader', margin: [4, 3, 4, 3] as [number, number, number, number] },
+          {
+            text: row[2],
+            style: 'tableHeader',
+            margin: [4, 3, 4, 3] as [number, number, number, number],
+          },
           { text: row[3], fontSize: 10, margin: [4, 3, 4, 3] as [number, number, number, number] },
         ]),
       },
@@ -134,7 +164,10 @@ function buildPriceSection(contract: PdfContractData, car: PdfCarData): Content[
 
   items.push({
     text: [
-      { text: `PREȚ FINAL${contract.discount && contract.discount > 0 ? ' BENEFICII INCLUSE' : ''}: `, bold: true },
+      {
+        text: `PREȚ FINAL${contract.discount && contract.discount > 0 ? ' BENEFICII INCLUSE' : ''}: `,
+        bold: true,
+      },
       { text: `${formatCurrency(contract.sale_price)} EUR ${vatText};`, bold: true },
     ],
     style: 'priceFinal',
@@ -178,13 +211,12 @@ function buildNotes(contract: PdfContractData): Content[] {
   ];
 }
 
-function buildFooter(
-  dealership: PdfDealershipData,
-  contract: PdfContractData
-): Content[] {
+function buildFooter(dealership: PdfDealershipData, contract: PdfContractData): Content[] {
   return [
     {
-      canvas: [{ type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 0.5, lineColor: '#d1d5db' }],
+      canvas: [
+        { type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 0.5, lineColor: '#d1d5db' },
+      ],
       margin: [0, 20, 0, 8] as [number, number, number, number],
     },
     {

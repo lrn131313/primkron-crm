@@ -1,15 +1,15 @@
 import {
-  ClipboardCheck,
   AlertTriangle,
-  Calendar,
-  FileText,
   Bell,
-  UserPlus,
-  Target,
-  Shield,
-  Wrench,
-  Clock,
+  Calendar,
   Car,
+  ClipboardCheck,
+  Clock,
+  FileText,
+  Shield,
+  Target,
+  UserPlus,
+  Wrench,
 } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
 
@@ -20,7 +20,7 @@ interface NotificationIconProps {
   className?: string;
 }
 
-export function NotificationIcon({ type, className = "h-4 w-4" }: NotificationIconProps) {
+export function NotificationIcon({ type, className = 'h-4 w-4' }: NotificationIconProps) {
   switch (type) {
     case 'task_assigned':
       return <ClipboardCheck className={`${className} text-blue-500`} />;
@@ -50,7 +50,6 @@ export function NotificationIcon({ type, className = "h-4 w-4" }: NotificationIc
       return <Clock className={`${className} text-orange-500`} />;
     case 'test_drive_scheduled':
       return <Car className={`${className} text-blue-500`} />;
-    case 'system':
     default:
       return <Bell className={`${className} text-muted-foreground`} />;
   }

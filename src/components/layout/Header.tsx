@@ -1,6 +1,28 @@
+import { useQuery } from '@tanstack/react-query';
+import {
+  Bell,
+  Building2,
+  CalendarPlus,
+  Car,
+  ClipboardList,
+  FileText,
+  LogOut,
+  Plus,
+  Puzzle,
+  Shield,
+  User,
+  UserPlus,
+  Users,
+} from 'lucide-react';
+import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
+import logoDark from '@/assets/logos/logo-primkron-dark.jpeg';
+import logoLight from '@/assets/logos/logo-primkron-light.jpeg';
+import { GlobalSearch } from '@/components/layout/GlobalSearch';
+import { NotificationsPopover } from '@/components/notifications/NotificationsPopover';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -11,25 +33,17 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Bell, LogOut, User, Building2, Shield, Users, Puzzle, Plus, Car, UserPlus, FileText, CalendarPlus, ClipboardList } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useTheme } from 'next-themes';
-import logoLight from '@/assets/logos/logo-primkron-light.jpeg';
-import logoDark from '@/assets/logos/logo-primkron-dark.jpeg';
-import { NotificationsPopover } from '@/components/notifications/NotificationsPopover';
-import { useNotifications } from '@/hooks/useNotifications';
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import { GlobalSearch } from '@/components/layout/GlobalSearch';
+import { useAuth } from '@/hooks/useAuth';
+import { useNotifications } from '@/hooks/useNotifications';
+import { supabase } from '@/integrations/supabase/client';
 
 export const Header = () => {
   const { profile, role, dealershipId, signOut } = useAuth();
   const { resolvedTheme } = useTheme();
   const navigate = useNavigate();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  
+
   const isSaasAdmin = role === 'saas_admin';
 
   // Fetch dealership info - using distinct key to avoid cache collision with full dealership settings
@@ -83,19 +97,21 @@ export const Header = () => {
       <div className="flex items-center gap-2 md:gap-4">
         {/* Mobile menu trigger */}
         <SidebarTrigger className="md:hidden" />
-        
+
         {/* Logo — switches between light/dark variants */}
         <img
           src={resolvedTheme === 'dark' ? logoDark : logoLight}
           alt="PrimKron"
           className="h-10 w-10 md:h-11 md:w-11 rounded-md object-cover"
         />
-        
+
         {/* Separator vizual + Dealership info - hidden on small mobile */}
         {dealership && (
           <div className="hidden sm:flex items-center gap-2 text-sm border-l border-border pl-3 md:pl-4">
             <Building2 className="h-4 w-4 text-muted-foreground" />
-            <span className="font-medium truncate max-w-[150px] md:max-w-none">{dealership.company_name}</span>
+            <span className="font-medium truncate max-w-[150px] md:max-w-none">
+              {dealership.company_name}
+            </span>
           </div>
         )}
       </div>
@@ -169,12 +185,8 @@ export const Header = () => {
                 </AvatarFallback>
               </Avatar>
               <div className="hidden flex-col items-start md:flex">
-                <span className="text-sm font-medium">
-                  {profile?.full_name || 'Utilizator'}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {profile?.email}
-                </span>
+                <span className="text-sm font-medium">{profile?.full_name || 'Utilizator'}</span>
+                <span className="text-xs text-muted-foreground">{profile?.email}</span>
               </div>
             </Button>
           </DropdownMenuTrigger>

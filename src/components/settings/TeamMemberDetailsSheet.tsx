@@ -1,17 +1,23 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Mail, Phone, Briefcase, Calendar, Clock, Shield, UserX, UserCheck, Pencil, Trash2 } from 'lucide-react';
+import {
+  Briefcase,
+  Calendar,
+  Clock,
+  Mail,
+  Pencil,
+  Phone,
+  Shield,
+  Trash2,
+  UserCheck,
+  UserX,
+} from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
-import { TeamMember } from '@/hooks/useTeamMembers';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import type { TeamMember } from '@/hooks/useTeamMembers';
 import { getInitials, RoleBadge } from './shared-utils';
 
 interface TeamMemberDetailsSheetProps {
@@ -71,11 +77,17 @@ export function TeamMemberDetailsSheet({
               <div className="flex items-center gap-2 mt-2 flex-wrap">
                 <RoleBadge role={member.role} />
                 {member.is_active ? (
-                  <Badge variant="outline" className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800">
+                  <Badge
+                    variant="outline"
+                    className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
+                  >
                     Activ
                   </Badge>
                 ) : (
-                  <Badge variant="outline" className="rounded-md bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-950 dark:text-gray-400 dark:border-gray-800">
+                  <Badge
+                    variant="outline"
+                    className="rounded-md bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-950 dark:text-gray-400 dark:border-gray-800"
+                  >
                     Inactiv
                   </Badge>
                 )}

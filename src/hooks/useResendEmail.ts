@@ -1,6 +1,6 @@
-import { useState, useCallback, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 export const useResendEmail = (email: string) => {
   const [isResending, setIsResending] = useState(false);
@@ -9,10 +9,10 @@ export const useResendEmail = (email: string) => {
   useEffect(() => {
     if (cooldown <= 0) return;
     const timerId = setInterval(() => {
-      setCooldown(prev => prev - 1);
+      setCooldown((prev) => prev - 1);
     }, 1000);
     return () => clearInterval(timerId);
-  }, [cooldown > 0]);
+  }, [cooldown]);
 
   const resend = useCallback(async () => {
     if (cooldown > 0 || isResending || !email) return;

@@ -1,5 +1,5 @@
-import { FileText, Receipt, FileCheck2, Shield, CheckSquare, Car, Wrench, ClipboardList, Settings } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { Car, ClipboardList, Wrench } from 'lucide-react';
 
 export interface DocumentTemplate {
   id: string;
@@ -19,38 +19,160 @@ export interface DocumentCategoryInfo {
 }
 
 export const DOCUMENT_CATEGORIES: DocumentCategoryInfo[] = [
-  { id: 'vanzare_auto', label: 'Vânzare Auto', icon: Car, color: 'text-blue-600 bg-blue-100 dark:bg-blue-950' },
-  { id: 'service', label: 'Service & Reparații', icon: Wrench, color: 'text-amber-600 bg-amber-100 dark:bg-amber-950' },
-  { id: 'test_drive', label: 'Test Drive', icon: Car, color: 'text-cyan-600 bg-cyan-100 dark:bg-cyan-950' },
-  { id: 'generale', label: 'Documente Generale', icon: ClipboardList, color: 'text-gray-600 bg-gray-100 dark:bg-gray-950' },
+  {
+    id: 'vanzare_auto',
+    label: 'Vânzare Auto',
+    icon: Car,
+    color: 'text-blue-600 bg-blue-100 dark:bg-blue-950',
+  },
+  {
+    id: 'service',
+    label: 'Service & Reparații',
+    icon: Wrench,
+    color: 'text-amber-600 bg-amber-100 dark:bg-amber-950',
+  },
+  {
+    id: 'test_drive',
+    label: 'Test Drive',
+    icon: Car,
+    color: 'text-cyan-600 bg-cyan-100 dark:bg-cyan-950',
+  },
+  {
+    id: 'generale',
+    label: 'Documente Generale',
+    icon: ClipboardList,
+    color: 'text-gray-600 bg-gray-100 dark:bg-gray-950',
+  },
 ];
 
 export const DOCUMENT_TEMPLATES: DocumentTemplate[] = [
   // Vânzare Auto (7)
-  { id: 'antecontract', name: 'Antecontract Vânzare-Cumpărare', description: 'Rezervare vehicul înainte de finalizarea vânzării', icon: '📋', category: 'vanzare_auto' },
-  { id: 'contract_vc', name: 'Contract Vânzare-Cumpărare', description: 'Contract final cu toate clauzele legale', icon: '📝', category: 'vanzare_auto' },
-  { id: 'factura', name: 'Factură Fiscală', description: 'Factură cu TVA 19% — seria VD', icon: '🧾', category: 'vanzare_auto' },
-  { id: 'chitanta', name: 'Chitanță de Plată', description: 'Dovadă plăți în numerar', icon: '💵', category: 'vanzare_auto' },
-  { id: 'pvr', name: 'Proces Verbal Predare-Primire', description: 'Predare chei + documentație vehicul', icon: '🤝', category: 'vanzare_auto' },
-  { id: 'garantie', name: 'Certificat de Garanție Comercială', description: 'Garanție comercială 12 luni / 20.000 km', icon: '🛡️', category: 'vanzare_auto' },
-  { id: 'conformitate', name: 'Declarație de Conformitate', description: 'Vehiculul corespunde specificațiilor tehnice', icon: '✅', category: 'vanzare_auto' },
+  {
+    id: 'antecontract',
+    name: 'Antecontract Vânzare-Cumpărare',
+    description: 'Rezervare vehicul înainte de finalizarea vânzării',
+    icon: '📋',
+    category: 'vanzare_auto',
+  },
+  {
+    id: 'contract_vc',
+    name: 'Contract Vânzare-Cumpărare',
+    description: 'Contract final cu toate clauzele legale',
+    icon: '📝',
+    category: 'vanzare_auto',
+  },
+  {
+    id: 'factura',
+    name: 'Factură Fiscală',
+    description: 'Factură cu TVA 19% — seria VD',
+    icon: '🧾',
+    category: 'vanzare_auto',
+  },
+  {
+    id: 'chitanta',
+    name: 'Chitanță de Plată',
+    description: 'Dovadă plăți în numerar',
+    icon: '💵',
+    category: 'vanzare_auto',
+  },
+  {
+    id: 'pvr',
+    name: 'Proces Verbal Predare-Primire',
+    description: 'Predare chei + documentație vehicul',
+    icon: '🤝',
+    category: 'vanzare_auto',
+  },
+  {
+    id: 'garantie',
+    name: 'Certificat de Garanție Comercială',
+    description: 'Garanție comercială 12 luni / 20.000 km',
+    icon: '🛡️',
+    category: 'vanzare_auto',
+  },
+  {
+    id: 'conformitate',
+    name: 'Declarație de Conformitate',
+    description: 'Vehiculul corespunde specificațiilor tehnice',
+    icon: '✅',
+    category: 'vanzare_auto',
+  },
   // Service & Reparații (5)
-  { id: 'deviz_antecalcul', name: 'Deviz Antecalcul Service', description: 'Estimare cost reparații/service', icon: '📊', category: 'service' },
-  { id: 'bon_lucru', name: 'Bon de Lucru / Fișă Service', description: 'Detalii lucrări efectuate', icon: '🔧', category: 'service' },
-  { id: 'deviz_final', name: 'Deviz Final & Factură Service', description: 'Factură finală service cu TVA', icon: '🧾', category: 'service' },
-  { id: 'pvr_service', name: 'PV Predare-Primire Service', description: 'Predare vehicul după service', icon: '🤝', category: 'service' },
-  { id: 'garantie_service', name: 'Garanție Lucrare Service', description: 'Garanție lucrări efectuate', icon: '🛡️', category: 'service' },
+  {
+    id: 'deviz_antecalcul',
+    name: 'Deviz Antecalcul Service',
+    description: 'Estimare cost reparații/service',
+    icon: '📊',
+    category: 'service',
+  },
+  {
+    id: 'bon_lucru',
+    name: 'Bon de Lucru / Fișă Service',
+    description: 'Detalii lucrări efectuate',
+    icon: '🔧',
+    category: 'service',
+  },
+  {
+    id: 'deviz_final',
+    name: 'Deviz Final & Factură Service',
+    description: 'Factură finală service cu TVA',
+    icon: '🧾',
+    category: 'service',
+  },
+  {
+    id: 'pvr_service',
+    name: 'PV Predare-Primire Service',
+    description: 'Predare vehicul după service',
+    icon: '🤝',
+    category: 'service',
+  },
+  {
+    id: 'garantie_service',
+    name: 'Garanție Lucrare Service',
+    description: 'Garanție lucrări efectuate',
+    icon: '🛡️',
+    category: 'service',
+  },
   // Test Drive (2)
-  { id: 'acord_test_drive', name: 'Acord Test Drive', description: 'Acord de test drive cu clauze', icon: '🚗', category: 'test_drive' },
-  { id: 'buletin_verificare', name: 'Buletin Verificare Pre/Post', description: 'Verificare stare vehicul pre și post test', icon: '📋', category: 'test_drive' },
+  {
+    id: 'acord_test_drive',
+    name: 'Acord Test Drive',
+    description: 'Acord de test drive cu clauze',
+    icon: '🚗',
+    category: 'test_drive',
+  },
+  {
+    id: 'buletin_verificare',
+    name: 'Buletin Verificare Pre/Post',
+    description: 'Verificare stare vehicul pre și post test',
+    icon: '📋',
+    category: 'test_drive',
+  },
   // Documente Generale (3)
-  { id: 'fisa_tehnica', name: 'Fișă Tehnică Vehicul', description: 'Specificații tehnice complete', icon: '📄', category: 'generale' },
-  { id: 'cerere_finantare', name: 'Cerere de Finanțare', description: 'Formular credit/leasing', icon: '🏦', category: 'generale' },
-  { id: 'procura', name: 'Procură pentru Înmatriculare', description: 'Împuternicire notarială', icon: '📜', category: 'generale' },
+  {
+    id: 'fisa_tehnica',
+    name: 'Fișă Tehnică Vehicul',
+    description: 'Specificații tehnice complete',
+    icon: '📄',
+    category: 'generale',
+  },
+  {
+    id: 'cerere_finantare',
+    name: 'Cerere de Finanțare',
+    description: 'Formular credit/leasing',
+    icon: '🏦',
+    category: 'generale',
+  },
+  {
+    id: 'procura',
+    name: 'Procură pentru Înmatriculare',
+    description: 'Împuternicire notarială',
+    icon: '📜',
+    category: 'generale',
+  },
 ];
 
 export const getTemplatesByCategory = (category: DocumentCategory) =>
-  DOCUMENT_TEMPLATES.filter(t => t.category === category);
+  DOCUMENT_TEMPLATES.filter((t) => t.category === category);
 
 export interface TemplateData {
   dealership: {
@@ -402,7 +524,7 @@ export function generateTemplateHtml(templateId: string, data: TemplateData): st
     default:
       return `
         ${headerHtml}
-        <h3 style="text-align:center;font-size:16px;margin:24px 0;">${DOCUMENT_TEMPLATES.find(t => t.id === templateId)?.name?.toUpperCase() || 'DOCUMENT'}</h3>
+        <h3 style="text-align:center;font-size:16px;margin:24px 0;">${DOCUMENT_TEMPLATES.find((t) => t.id === templateId)?.name?.toUpperCase() || 'DOCUMENT'}</h3>
         <p style="text-align:center;font-size:12px;color:#666;">Nr. ${ct.contract_number} din ${today}</p>
         ${sellerBuyerHtml}
         ${carInfoHtml}

@@ -1,8 +1,8 @@
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from './useAuth';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { useAuth } from './useAuth';
 
 // ============================================================================
 // TYPES
@@ -188,7 +188,11 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
   const dealershipId = profile?.dealership_id;
 
   // ---- FETCH ORDERS ----
-  const { data: orders = [], isLoading, error } = useQuery({
+  const {
+    data: orders = [],
+    isLoading,
+    error,
+  } = useQuery({
     placeholderData: keepPreviousData,
     queryKey: ['service_orders', dealershipId, filters],
     queryFn: async () => {
@@ -232,7 +236,10 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       // Client-side search (diacritic-insensitive)
       if (filters.search?.trim()) {
         const normalize = (s: string) =>
-          s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          s
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
         const term = normalize(filters.search);
 
         result = result.filter((o) => {
@@ -300,36 +307,32 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
 
       // Insert items (total_price is a generated column — don't send it)
       if (items && items.length > 0) {
-        const { error: itemsError } = await supabase
-          .from('service_items')
-          .insert(
-            items.map((item, idx) => ({
-              service_order_id: order.id,
-              description: item.description,
-              item_type: item.item_type || 'labor',
-              quantity: item.quantity || 1,
-              unit_price: item.unit_price || 0,
-              sort_order: item.sort_order ?? idx,
-            }))
-          );
+        const { error: itemsError } = await supabase.from('service_items').insert(
+          items.map((item, idx) => ({
+            service_order_id: order.id,
+            description: item.description,
+            item_type: item.item_type || 'labor',
+            quantity: item.quantity || 1,
+            unit_price: item.unit_price || 0,
+            sort_order: item.sort_order ?? idx,
+          }))
+        );
         if (itemsError) throw itemsError;
       }
 
       // Insert parts (total_price is a generated column — don't send it)
       if (parts && parts.length > 0) {
-        const { error: partsError } = await supabase
-          .from('service_parts')
-          .insert(
-            parts.map((part, idx) => ({
-              service_order_id: order.id,
-              part_name: part.part_name,
-              part_number: part.part_number || null,
-              quantity: part.quantity || 1,
-              unit_price: part.unit_price || 0,
-              supplier: part.supplier || null,
-              sort_order: part.sort_order ?? idx,
-            }))
-          );
+        const { error: partsError } = await supabase.from('service_parts').insert(
+          parts.map((part, idx) => ({
+            service_order_id: order.id,
+            part_name: part.part_name,
+            part_number: part.part_number || null,
+            quantity: part.quantity || 1,
+            unit_price: part.unit_price || 0,
+            supplier: part.supplier || null,
+            sort_order: part.sort_order ?? idx,
+          }))
+        );
         if (partsError) throw partsError;
       }
 
@@ -388,7 +391,11 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       items,
       parts,
       ...updates
-    }: Partial<ServiceOrderInsert> & { id: string; items?: ServiceItemInsert[]; parts?: ServicePartInsert[] }) => {
+    }: Partial<ServiceOrderInsert> & {
+      id: string;
+      items?: ServiceItemInsert[];
+      parts?: ServicePartInsert[];
+    }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
       const { error: updateError } = await supabase
@@ -403,18 +410,16 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       if (items !== undefined) {
         await supabase.from('service_items').delete().eq('service_order_id', id);
         if (items.length > 0) {
-          const { error: itemsError } = await supabase
-            .from('service_items')
-            .insert(
-              items.map((item, idx) => ({
-                service_order_id: id,
-                description: item.description,
-                item_type: item.item_type || 'labor',
-                quantity: item.quantity || 1,
-                unit_price: item.unit_price || 0,
-                sort_order: item.sort_order ?? idx,
-              }))
-            );
+          const { error: itemsError } = await supabase.from('service_items').insert(
+            items.map((item, idx) => ({
+              service_order_id: id,
+              description: item.description,
+              item_type: item.item_type || 'labor',
+              quantity: item.quantity || 1,
+              unit_price: item.unit_price || 0,
+              sort_order: item.sort_order ?? idx,
+            }))
+          );
           if (itemsError) throw itemsError;
         }
       }
@@ -423,19 +428,17 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       if (parts !== undefined) {
         await supabase.from('service_parts').delete().eq('service_order_id', id);
         if (parts.length > 0) {
-          const { error: partsError } = await supabase
-            .from('service_parts')
-            .insert(
-              parts.map((part, idx) => ({
-                service_order_id: id,
-                part_name: part.part_name,
-                part_number: part.part_number || null,
-                quantity: part.quantity || 1,
-                unit_price: part.unit_price || 0,
-                supplier: part.supplier || null,
-                sort_order: part.sort_order ?? idx,
-              }))
-            );
+          const { error: partsError } = await supabase.from('service_parts').insert(
+            parts.map((part, idx) => ({
+              service_order_id: id,
+              part_name: part.part_name,
+              part_number: part.part_number || null,
+              quantity: part.quantity || 1,
+              unit_price: part.unit_price || 0,
+              supplier: part.supplier || null,
+              sort_order: part.sort_order ?? idx,
+            }))
+          );
           if (partsError) throw partsError;
         }
       }
@@ -541,7 +544,12 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
         .eq('dealership_id', dealershipId);
 
       if (error) throw error;
-      return { id, orderNumber: orderData?.order_number, customerId: orderData?.customer_id, carId: orderData?.car_id };
+      return {
+        id,
+        orderNumber: orderData?.order_number,
+        customerId: orderData?.customer_id,
+        carId: orderData?.car_id,
+      };
     },
     onSuccess: async (result) => {
       queryClient.invalidateQueries({ queryKey: ['service_orders'] });

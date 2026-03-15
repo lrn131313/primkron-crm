@@ -1,6 +1,6 @@
+import { Building2, User } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Building2, User } from 'lucide-react';
 
 type CustomerType = 'individual' | 'business';
 
@@ -11,22 +11,32 @@ interface CustomerTypeBadgeProps {
   showFullText?: boolean;
 }
 
-const typeConfig: Record<CustomerType, { label: string; fullLabel: string; className: string; icon: typeof User }> = {
+const typeConfig: Record<
+  CustomerType,
+  { label: string; fullLabel: string; className: string; icon: typeof User }
+> = {
   individual: {
     label: 'PF',
     fullLabel: 'Persoană Fizică',
-    className: 'bg-blue-100 text-blue-700 hover:bg-blue-100 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
+    className:
+      'bg-blue-100 text-blue-700 hover:bg-blue-100 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
     icon: User,
   },
   business: {
     label: 'PJ',
     fullLabel: 'Persoană Juridică',
-    className: 'bg-amber-100 text-amber-700 hover:bg-amber-100 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
+    className:
+      'bg-amber-100 text-amber-700 hover:bg-amber-100 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
     icon: Building2,
   },
 };
 
-export const CustomerTypeBadge = ({ type, className, showIcon = true, showFullText = false }: CustomerTypeBadgeProps) => {
+export const CustomerTypeBadge = ({
+  type,
+  className,
+  showIcon = true,
+  showFullText = false,
+}: CustomerTypeBadgeProps) => {
   const normalizedType = (type || 'individual') as CustomerType;
   const config = typeConfig[normalizedType] || typeConfig.individual;
   const Icon = config.icon;

@@ -1,17 +1,16 @@
-import { StatsCards } from '@/components/dashboard/StatsCards';
-import { RecentActivity } from '@/components/dashboard/RecentActivity';
-import { RecentTasks } from '@/components/dashboard/RecentTasks';
-import { UpcomingTestDrives } from '@/components/dashboard/UpcomingTestDrives';
-import { InventoryAgeCard } from '@/components/dashboard/InventoryAgeCard';
-import { SalesTrendChart } from '@/components/dashboard/SalesTrendChart';
-import { TopBrandsChart } from '@/components/dashboard/TopBrandsChart';
-import { StockStatusChart } from '@/components/dashboard/StockStatusChart';
-import { AlertsItpRcaCard } from '@/components/dashboard/AlertsItpRcaCard';
-import { DashboardTasksWidget } from '@/components/tasks/DashboardTasksWidget';
-import { RecentSalesCard } from '@/components/dashboard/RecentSalesCard';
-import { useAuth } from '@/hooks/useAuth';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
+import { AlertsItpRcaCard } from '@/components/dashboard/AlertsItpRcaCard';
+import { InventoryAgeCard } from '@/components/dashboard/InventoryAgeCard';
+import { RecentActivity } from '@/components/dashboard/RecentActivity';
+import { RecentSalesCard } from '@/components/dashboard/RecentSalesCard';
+import { RecentTasks } from '@/components/dashboard/RecentTasks';
+import { SalesTrendChart } from '@/components/dashboard/SalesTrendChart';
+import { StatsCards } from '@/components/dashboard/StatsCards';
+import { StockStatusChart } from '@/components/dashboard/StockStatusChart';
+import { TopBrandsChart } from '@/components/dashboard/TopBrandsChart';
+import { UpcomingTestDrives } from '@/components/dashboard/UpcomingTestDrives';
+import { useAuth } from '@/hooks/useAuth';
 
 const Dashboard = () => {
   const { profile } = useAuth();
@@ -31,7 +30,7 @@ const Dashboard = () => {
       <StatsCards />
 
       {/* Test Drives + Tasks + Alerts ITP/RCA */}
-      <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 [&>*]:h-[350px] md:[&>*]:h-[400px]">
+      <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
         <UpcomingTestDrives />
         <RecentTasks />
         <AlertsItpRcaCard />
@@ -43,9 +42,6 @@ const Dashboard = () => {
         <StockStatusChart />
         <TopBrandsChart />
       </div>
-
-      {/* Tasks Widget */}
-      <DashboardTasksWidget />
 
       {/* Inventory Age + Recent Sales + Recent Activity */}
       <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 [&>*]:h-[350px] md:[&>*]:h-[400px]">

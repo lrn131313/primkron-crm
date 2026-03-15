@@ -1,13 +1,11 @@
-import { useEffect, useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { format, isValid } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { useAuth } from '@/hooks/useAuth';
-import { useAuditLog, type AuditLogEntry, type AuditLogFilters } from '@/hooks/useAdminData';
+import { ChevronLeft, ChevronRight, RotateCcw, ScrollText, Search } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
   Select,
   SelectContent,
@@ -15,38 +13,47 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Search, RotateCcw, ChevronLeft, ChevronRight, ScrollText } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { type AuditLogEntry, type AuditLogFilters, useAuditLog } from '@/hooks/useAdminData';
+import { useAuth } from '@/hooks/useAuth';
 
 const ITEMS_PER_PAGE = 20;
 
 const ACTION_CONFIG: Record<string, { label: string; colors: string }> = {
   grant_access: {
     label: 'Acces acordat',
-    colors: 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
+    colors:
+      'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
   },
   revoke_access: {
     label: 'Acces revocat',
-    colors: 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
+    colors:
+      'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
   },
   delete_dealership: {
     label: 'Dealer șters',
-    colors: 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
+    colors:
+      'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
   },
   toggle_feature: {
     label: 'Feature toggle',
-    colors: 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
+    colors:
+      'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
   },
   update_setting: {
     label: 'Setare modificată',
-    colors: 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
+    colors:
+      'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
   },
   create_feature: {
     label: 'Feature creat',
-    colors: 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
+    colors:
+      'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
   },
   delete_feature: {
     label: 'Feature șters',
-    colors: 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
+    colors:
+      'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
   },
 };
 
@@ -134,14 +141,17 @@ export default function AdminAuditLog() {
   // Reset page when filters change
   useEffect(() => {
     setPage(0);
-  }, [actionFilter, entityTypeFilter]);
+  }, []);
 
-  const filters: AuditLogFilters = useMemo(() => ({
-    ...(actionFilter ? { action: actionFilter } : {}),
-    ...(entityTypeFilter ? { entityType: entityTypeFilter } : {}),
-    ...(debouncedSearch ? { search: debouncedSearch } : {}),
-    page,
-  }), [actionFilter, entityTypeFilter, debouncedSearch, page]);
+  const filters: AuditLogFilters = useMemo(
+    () => ({
+      ...(actionFilter ? { action: actionFilter } : {}),
+      ...(entityTypeFilter ? { entityType: entityTypeFilter } : {}),
+      ...(debouncedSearch ? { search: debouncedSearch } : {}),
+      page,
+    }),
+    [actionFilter, entityTypeFilter, debouncedSearch, page]
+  );
 
   const { data, isLoading } = useAuditLog(filters);
 
@@ -284,9 +294,7 @@ export default function AdminAuditLog() {
                       </span>
                     )}
                   </td>
-                  <td className="p-4 align-middle text-sm truncate">
-                    {renderDetails(entry)}
-                  </td>
+                  <td className="p-4 align-middle text-sm truncate">{renderDetails(entry)}</td>
                 </tr>
               ))
             )}

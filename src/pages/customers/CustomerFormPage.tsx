@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CustomerFormDialog } from '@/components/customers/CustomerFormDialog';
-import { useCustomers, CustomerInsert } from '@/hooks/useCustomers';
 import { useAuth } from '@/hooks/useAuth';
+import { type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
 import { logActivity } from '@/lib/activityLogger';
 
 const CustomerFormPage = () => {
@@ -17,9 +17,10 @@ const CustomerFormPage = () => {
 
       // Log activity
       if (dealershipId && profile?.id) {
-        const customerName = data.customer_type === 'business'
-          ? (data.company_name || 'Companie')
-          : `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'Client necunoscut';
+        const customerName =
+          data.customer_type === 'business'
+            ? data.company_name || 'Companie'
+            : `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'Client necunoscut';
         void logActivity({
           dealershipId,
           userId: profile.id,
@@ -42,7 +43,9 @@ const CustomerFormPage = () => {
   return (
     <CustomerFormDialog
       open={true}
-      onOpenChange={(open) => { if (!open) navigate('/customers'); }}
+      onOpenChange={(open) => {
+        if (!open) navigate('/customers');
+      }}
       customer={null}
       onSubmit={handleSubmit}
       isSubmitting={isAdding}

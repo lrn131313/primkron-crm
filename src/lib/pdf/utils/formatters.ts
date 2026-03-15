@@ -1,12 +1,22 @@
 const MONTHS_RO = [
-  'ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie',
-  'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie',
+  'ianuarie',
+  'februarie',
+  'martie',
+  'aprilie',
+  'mai',
+  'iunie',
+  'iulie',
+  'august',
+  'septembrie',
+  'octombrie',
+  'noiembrie',
+  'decembrie',
 ];
 
 export function formatRomanianDate(dateStr: string | null | undefined): string {
   if (!dateStr) return '_______________';
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return dateStr;
+  if (Number.isNaN(d.getTime())) return dateStr;
   const day = d.getDate().toString().padStart(2, '0');
   const month = MONTHS_RO[d.getMonth()];
   const year = d.getFullYear();
@@ -16,7 +26,7 @@ export function formatRomanianDate(dateStr: string | null | undefined): string {
 export function formatRomanianDateShort(dateStr: string | null | undefined): string {
   if (!dateStr) return '__.__.____';
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return dateStr;
+  if (Number.isNaN(d.getTime())) return dateStr;
   const day = d.getDate().toString().padStart(2, '0');
   const month = (d.getMonth() + 1).toString().padStart(2, '0');
   const year = d.getFullYear();
@@ -61,7 +71,10 @@ export function formatAddress(data: {
   return parts.join(', ') || '_______________';
 }
 
-export function or(value: string | number | null | undefined, fallback = '_______________'): string {
+export function or(
+  value: string | number | null | undefined,
+  fallback = '_______________'
+): string {
   if (value == null || value === '') return fallback;
   return String(value);
 }

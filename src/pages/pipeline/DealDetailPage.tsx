@@ -1,38 +1,28 @@
-import { useState, Fragment } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { toast } from 'sonner';
 import {
   ArrowLeft,
-  Pencil,
-  Trash2,
-  Clock,
-  MessageSquare,
-  History,
-  User as UserIcon,
-  Car,
-  TrendingUp,
   Calendar,
   CalendarClock,
-  Phone,
-  Mail,
+  Car,
   Check,
-  X,
-  StickyNote,
-  Handshake,
-  Target,
+  Clock,
   ExternalLink,
+  Handshake,
+  History,
+  MessageSquare,
+  Pencil,
+  StickyNote,
+  Target,
+  Trash2,
+  TrendingUp,
+  User as UserIcon,
+  X,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
-import { cn } from '@/lib/utils';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
+import { Fragment, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { PipelineStageBadge } from '@/components/pipeline/PipelineStageBadge';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,17 +33,37 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { PipelineStageBadge } from '@/components/pipeline/PipelineStageBadge';
-import { usePipeline, PIPELINE_STAGES, LEAD_SOURCES, DEAL_PRIORITIES, PipelineDeal } from '@/hooks/usePipeline';
-import { useDealNotes } from '@/hooks/useDealNotes';
-import { useDealActivityLog } from '@/hooks/useDealActivityLog';
-import { useAuth } from '@/hooks/useAuth';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ErrorCard } from '@/components/ui/error-card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { useAuth } from '@/hooks/useAuth';
+import { useDealActivityLog } from '@/hooks/useDealActivityLog';
+import { useDealNotes } from '@/hooks/useDealNotes';
+import {
+  DEAL_PRIORITIES,
+  LEAD_SOURCES,
+  PIPELINE_STAGES,
+  type PipelineDeal,
+  usePipeline,
+} from '@/hooks/usePipeline';
+import { cn } from '@/lib/utils';
 
 const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
   if (!dateStr) return null;
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return null;
+  if (Number.isNaN(d.getTime())) return null;
   return format(d, fmt, { locale: ro });
 };
 
@@ -78,7 +88,13 @@ const DealDetailPage = () => {
   const { deals, isLoading, updateStage, deleteDeal } = usePipeline({ showClosed: true });
   const deal = deals.find((d) => d.id === id) || null;
 
-  const { notes: dealNotes, isLoading: notesLoading, addNote, updateNote, deleteNote } = useDealNotes(id || null);
+  const {
+    notes: dealNotes,
+    isLoading: notesLoading,
+    addNote,
+    updateNote,
+    deleteNote,
+  } = useDealNotes(id || null);
   const { data: activityLog = [] } = useDealActivityLog(id);
 
   const handleDelete = async () => {
@@ -122,7 +138,7 @@ const DealDetailPage = () => {
     return `${d.car.make} ${d.car.model} (${d.car.year})`;
   };
 
-  const getStageLabel = (stage: string | null) =>
+  const _getStageLabel = (stage: string | null) =>
     PIPELINE_STAGES.find((s) => s.value === stage)?.label || stage || '—';
 
   const getSourceLabel = (source: string | null) =>
@@ -133,10 +149,14 @@ const DealDetailPage = () => {
 
   const getPriorityColor = (priority: string | null) => {
     switch (priority) {
-      case 'high': return 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300';
-      case 'medium': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300';
-      case 'low': return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300';
-      default: return '';
+      case 'high':
+        return 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300';
+      case 'medium':
+        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300';
+      case 'low':
+        return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300';
+      default:
+        return '';
     }
   };
 
@@ -147,7 +167,12 @@ const DealDetailPage = () => {
       {/* Left: Main Content */}
       <div className="flex-1 min-w-0 flex flex-col gap-6 overflow-auto lg:overflow-hidden">
         {/* Back button */}
-        <Button variant="ghost" size="sm" onClick={() => navigate('/pipeline')} className="gap-2 shrink-0 self-start">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate('/pipeline')}
+          className="gap-2 shrink-0 self-start"
+        >
           <ArrowLeft className="h-4 w-4" />
           Înapoi la lead-uri
         </Button>
@@ -173,15 +198,28 @@ const DealDetailPage = () => {
                     </SelectTrigger>
                     <SelectContent>
                       {PIPELINE_STAGES.map((s) => (
-                        <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                        <SelectItem key={s.value} value={s.value}>
+                          {s.label}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button variant="outline" size="sm" className="h-8" onClick={() => navigate(`/pipeline/deals/${deal.id}/edit`)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8"
+                    onClick={() => navigate(`/pipeline/deals/${deal.id}/edit`)}
+                  >
                     <Pencil className="h-3.5 w-3.5 mr-1.5" />
                     Editează
                   </Button>
-                  <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => setShowDeleteDialog(true)} aria-label="Șterge lead">
+                  <Button
+                    variant="destructive"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => setShowDeleteDialog(true)}
+                    aria-label="Șterge lead"
+                  >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -225,23 +263,31 @@ const DealDetailPage = () => {
                   <span>Creat: {safeFormatDate(deal.created_at, 'dd MMM yyyy')}</span>
                 )}
                 {deal.stage_changed_at && (
-                  <span>Etapă schimbată: {safeFormatDate(deal.stage_changed_at, 'dd MMM yyyy')}</span>
+                  <span>
+                    Etapă schimbată: {safeFormatDate(deal.stage_changed_at, 'dd MMM yyyy')}
+                  </span>
                 )}
                 {deal.closed_date && (
                   <span>Închis: {safeFormatDate(deal.closed_date, 'dd MMM yyyy')}</span>
                 )}
-                {deal.follow_up_date && (() => {
-                  const isOpen = deal.stage !== 'castigat' && deal.stage !== 'pierdut';
-                  const fDate = new Date(deal.follow_up_date);
-                  const now = new Date(); now.setHours(0, 0, 0, 0);
-                  const overdue = isOpen && fDate < now;
-                  return (
-                    <span className={overdue ? 'text-orange-600 dark:text-orange-400 font-medium' : ''}>
-                      Follow-up: {safeFormatDate(deal.follow_up_date, 'dd MMM yyyy')}
-                      {overdue && ' (restant)'}
-                    </span>
-                  );
-                })()}
+                {deal.follow_up_date &&
+                  (() => {
+                    const isOpen = deal.stage !== 'castigat' && deal.stage !== 'pierdut';
+                    const fDate = new Date(deal.follow_up_date);
+                    const now = new Date();
+                    now.setHours(0, 0, 0, 0);
+                    const overdue = isOpen && fDate < now;
+                    return (
+                      <span
+                        className={
+                          overdue ? 'text-orange-600 dark:text-orange-400 font-medium' : ''
+                        }
+                      >
+                        Follow-up: {safeFormatDate(deal.follow_up_date, 'dd MMM yyyy')}
+                        {overdue && ' (restant)'}
+                      </span>
+                    );
+                  })()}
               </div>
             </div>
 
@@ -249,7 +295,9 @@ const DealDetailPage = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
                 <p className="text-lg font-bold">
-                  {deal.expected_price != null ? `${deal.expected_price.toLocaleString('ro-RO')} €` : '—'}
+                  {deal.expected_price != null
+                    ? `${deal.expected_price.toLocaleString('ro-RO')} €`
+                    : '—'}
                 </p>
                 <p className="text-xs text-muted-foreground">Valoare estimată</p>
               </div>
@@ -259,7 +307,9 @@ const DealDetailPage = () => {
               </div>
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
                 <p className="text-lg font-bold">
-                  {weightedValue > 0 ? `${Math.round(weightedValue).toLocaleString('ro-RO')} €` : '—'}
+                  {weightedValue > 0
+                    ? `${Math.round(weightedValue).toLocaleString('ro-RO')} €`
+                    : '—'}
                 </p>
                 <p className="text-xs text-muted-foreground">Valoare ponderată</p>
               </div>
@@ -272,7 +322,11 @@ const DealDetailPage = () => {
         </Card>
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 min-h-0 min-w-0 flex flex-col">
+        <Tabs
+          value={activeTab}
+          onValueChange={setActiveTab}
+          className="w-full flex-1 min-h-0 min-w-0 flex flex-col"
+        >
           {/* Mobile: dropdown */}
           <div className="sm:hidden shrink-0">
             <Select value={activeTab} onValueChange={setActiveTab}>
@@ -280,9 +334,24 @@ const DealDetailPage = () => {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="info"><span className="flex items-center gap-2"><StickyNote className="h-4 w-4" />Informații</span></SelectItem>
-                <SelectItem value="notes"><span className="flex items-center gap-2"><MessageSquare className="h-4 w-4" />Note</span></SelectItem>
-                <SelectItem value="activity" className="lg:hidden"><span className="flex items-center gap-2"><History className="h-4 w-4" />Activitate</span></SelectItem>
+                <SelectItem value="info">
+                  <span className="flex items-center gap-2">
+                    <StickyNote className="h-4 w-4" />
+                    Informații
+                  </span>
+                </SelectItem>
+                <SelectItem value="notes">
+                  <span className="flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4" />
+                    Note
+                  </span>
+                </SelectItem>
+                <SelectItem value="activity" className="lg:hidden">
+                  <span className="flex items-center gap-2">
+                    <History className="h-4 w-4" />
+                    Activitate
+                  </span>
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -303,7 +372,10 @@ const DealDetailPage = () => {
           </TabsList>
 
           {/* Info Tab */}
-          <TabsContent value="info" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+          <TabsContent
+            value="info"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Detalii Lead</CardTitle>
@@ -335,7 +407,9 @@ const DealDetailPage = () => {
                   <div className="space-y-1">
                     <p className="text-xs text-muted-foreground font-medium">Valoare estimată</p>
                     <p className="text-sm">
-                      {deal.expected_price != null ? `${deal.expected_price.toLocaleString('ro-RO')} €` : '—'}
+                      {deal.expected_price != null
+                        ? `${deal.expected_price.toLocaleString('ro-RO')} €`
+                        : '—'}
                     </p>
                   </div>
                   {/* Probability */}
@@ -363,13 +437,17 @@ const DealDetailPage = () => {
                             variant="ghost"
                             size="sm"
                             className="h-7"
-                            onClick={() => navigate(`/customers/${deal.customer!.id}`)}
+                            onClick={() => navigate(`/customers/${deal.customer?.id}`)}
                           >
                             <ExternalLink className="h-3 w-3 mr-1" />
                             Vezi
                           </Button>
                         </div>
-                        <p className="text-xs text-muted-foreground capitalize">{deal.customer.customer_type === 'business' ? 'Persoană juridică' : 'Persoană fizică'}</p>
+                        <p className="text-xs text-muted-foreground capitalize">
+                          {deal.customer.customer_type === 'business'
+                            ? 'Persoană juridică'
+                            : 'Persoană fizică'}
+                        </p>
                       </div>
                     </div>
                   </>
@@ -388,14 +466,17 @@ const DealDetailPage = () => {
                             variant="ghost"
                             size="sm"
                             className="h-7"
-                            onClick={() => navigate(`/cars/${deal.car!.id}`)}
+                            onClick={() => navigate(`/cars/${deal.car?.id}`)}
                           >
                             <ExternalLink className="h-3 w-3 mr-1" />
                             Vezi
                           </Button>
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          Preț: {deal.car.list_price ? `${deal.car.list_price.toLocaleString('ro-RO')} €` : '—'}
+                          Preț:{' '}
+                          {deal.car.list_price
+                            ? `${deal.car.list_price.toLocaleString('ro-RO')} €`
+                            : '—'}
                         </p>
                       </div>
                     </div>
@@ -441,7 +522,9 @@ const DealDetailPage = () => {
                   </div>
                   {deal.stage_changed_at && (
                     <div className="space-y-1">
-                      <p className="text-xs text-muted-foreground font-medium">Etapă schimbată la</p>
+                      <p className="text-xs text-muted-foreground font-medium">
+                        Etapă schimbată la
+                      </p>
                       <p className="text-sm flex items-center gap-1.5">
                         <TrendingUp className="h-3.5 w-3.5" />
                         {safeFormatDate(deal.stage_changed_at, 'dd MMM yyyy, HH:mm') || '—'}
@@ -457,26 +540,31 @@ const DealDetailPage = () => {
                       </p>
                     </div>
                   )}
-                  {deal.follow_up_date && (() => {
-                    const isOpen = deal.stage !== 'castigat' && deal.stage !== 'pierdut';
-                    const followUpDate = new Date(deal.follow_up_date);
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    const isOverdue = isOpen && followUpDate < today;
-                    return (
-                      <div className="space-y-1">
-                        <p className="text-xs text-muted-foreground font-medium">Data Follow-up</p>
-                        <p className={cn(
-                          'text-sm flex items-center gap-1.5',
-                          isOverdue && 'text-orange-600 dark:text-orange-400'
-                        )}>
-                          <CalendarClock className="h-3.5 w-3.5" />
-                          {safeFormatDate(deal.follow_up_date, 'dd MMM yyyy') || '—'}
-                          {isOverdue && <span className="text-xs font-medium">(restant)</span>}
-                        </p>
-                      </div>
-                    );
-                  })()}
+                  {deal.follow_up_date &&
+                    (() => {
+                      const isOpen = deal.stage !== 'castigat' && deal.stage !== 'pierdut';
+                      const followUpDate = new Date(deal.follow_up_date);
+                      const today = new Date();
+                      today.setHours(0, 0, 0, 0);
+                      const isOverdue = isOpen && followUpDate < today;
+                      return (
+                        <div className="space-y-1">
+                          <p className="text-xs text-muted-foreground font-medium">
+                            Data Follow-up
+                          </p>
+                          <p
+                            className={cn(
+                              'text-sm flex items-center gap-1.5',
+                              isOverdue && 'text-orange-600 dark:text-orange-400'
+                            )}
+                          >
+                            <CalendarClock className="h-3.5 w-3.5" />
+                            {safeFormatDate(deal.follow_up_date, 'dd MMM yyyy') || '—'}
+                            {isOverdue && <span className="text-xs font-medium">(restant)</span>}
+                          </p>
+                        </div>
+                      );
+                    })()}
                 </div>
 
                 {/* Stage Journey */}
@@ -484,8 +572,8 @@ const DealDetailPage = () => {
                 <div className="space-y-2">
                   <p className="text-xs text-muted-foreground font-medium">Parcurs Etape</p>
                   <div className="flex items-center gap-1">
-                    {PIPELINE_STAGES.filter(s => s.value !== 'pierdut').map((stage, idx, arr) => {
-                      const currentIdx = arr.findIndex(s => s.value === deal.stage);
+                    {PIPELINE_STAGES.filter((s) => s.value !== 'pierdut').map((stage, idx, arr) => {
+                      const currentIdx = arr.findIndex((s) => s.value === deal.stage);
                       const isActive = idx <= currentIdx;
                       const isCurrent = stage.value === deal.stage;
                       const isWon = deal.stage === 'castigat';
@@ -493,16 +581,36 @@ const DealDetailPage = () => {
                       return (
                         <Fragment key={stage.value}>
                           <div className="flex flex-col items-center gap-1">
-                            <div className={cn(
-                              'h-3 w-3 rounded-full border-2',
-                              isCurrent ? (isWon ? 'bg-green-500 border-green-500' : isLost ? 'bg-red-500 border-red-500' : 'bg-primary border-primary') :
-                              isActive ? 'bg-primary/60 border-primary/60' :
-                              'bg-muted border-border'
-                            )} />
-                            <span className={cn('text-[10px]', isCurrent ? 'font-medium text-foreground' : 'text-muted-foreground')}>{stage.label}</span>
+                            <div
+                              className={cn(
+                                'h-3 w-3 rounded-full border-2',
+                                isCurrent
+                                  ? isWon
+                                    ? 'bg-green-500 border-green-500'
+                                    : isLost
+                                      ? 'bg-red-500 border-red-500'
+                                      : 'bg-primary border-primary'
+                                  : isActive
+                                    ? 'bg-primary/60 border-primary/60'
+                                    : 'bg-muted border-border'
+                              )}
+                            />
+                            <span
+                              className={cn(
+                                'text-[10px]',
+                                isCurrent ? 'font-medium text-foreground' : 'text-muted-foreground'
+                              )}
+                            >
+                              {stage.label}
+                            </span>
                           </div>
                           {idx < arr.length - 1 && (
-                            <div className={cn('flex-1 h-0.5 -mt-4', isActive && idx < currentIdx ? 'bg-primary/60' : 'bg-border')} />
+                            <div
+                              className={cn(
+                                'flex-1 h-0.5 -mt-4',
+                                isActive && idx < currentIdx ? 'bg-primary/60' : 'bg-border'
+                              )}
+                            />
                           )}
                         </Fragment>
                       );
@@ -511,7 +619,9 @@ const DealDetailPage = () => {
                   {deal.stage === 'pierdut' && (
                     <div className="flex items-center gap-1.5 mt-1">
                       <div className="h-3 w-3 rounded-full bg-red-500 border-2 border-red-500" />
-                      <span className="text-[10px] font-medium text-red-600 dark:text-red-400">Pierdut</span>
+                      <span className="text-[10px] font-medium text-red-600 dark:text-red-400">
+                        Pierdut
+                      </span>
                     </div>
                   )}
                 </div>
@@ -520,7 +630,10 @@ const DealDetailPage = () => {
           </TabsContent>
 
           {/* Notes Tab */}
-          <TabsContent value="notes" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+          <TabsContent
+            value="notes"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Note</CardTitle>
@@ -640,7 +753,10 @@ const DealDetailPage = () => {
           </TabsContent>
 
           {/* Activity Tab (mobile/tablet only) */}
-          <TabsContent value="activity" className="flex-1 min-h-0 flex flex-col data-[state=inactive]:hidden lg:hidden">
+          <TabsContent
+            value="activity"
+            className="flex-1 min-h-0 flex flex-col data-[state=inactive]:hidden lg:hidden"
+          >
             <Card className="flex flex-col min-h-[350px] max-h-[60vh]">
               <CardHeader className="pb-3 shrink-0">
                 <CardTitle className="text-base flex items-center gap-2">
@@ -650,7 +766,9 @@ const DealDetailPage = () => {
               </CardHeader>
               <CardContent className="flex-1 overflow-auto">
                 {activityLog.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-8">Nicio activitate înregistrată.</p>
+                  <p className="text-sm text-muted-foreground text-center py-8">
+                    Nicio activitate înregistrată.
+                  </p>
                 ) : (
                   <ActivityTimeline entries={activityLog} />
                 )}
@@ -668,18 +786,33 @@ const DealDetailPage = () => {
             <CardTitle className="text-base">Acțiuni Rapide</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => navigate(`/pipeline/deals/${deal.id}/edit`)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => navigate(`/pipeline/deals/${deal.id}/edit`)}
+            >
               <Pencil className="h-4 w-4 mr-2" />
               Editează lead
             </Button>
             {deal.customer && (
-              <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => navigate(`/customers/${deal.customer!.id}`)}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start"
+                onClick={() => navigate(`/customers/${deal.customer?.id}`)}
+              >
                 <UserIcon className="h-4 w-4 mr-2" />
                 Vezi client
               </Button>
             )}
             {deal.car && (
-              <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => navigate(`/cars/${deal.car!.id}`)}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start"
+                onClick={() => navigate(`/cars/${deal.car?.id}`)}
+              >
                 <Car className="h-4 w-4 mr-2" />
                 Vezi mașină
               </Button>
@@ -697,7 +830,9 @@ const DealDetailPage = () => {
           </CardHeader>
           <CardContent className="flex-1 overflow-auto pb-4">
             {activityLog.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-8">Nicio activitate înregistrată.</p>
+              <p className="text-sm text-muted-foreground text-center py-8">
+                Nicio activitate înregistrată.
+              </p>
             ) : (
               <ActivityTimeline entries={activityLog} />
             )}
@@ -711,9 +846,8 @@ const DealDetailPage = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
             <AlertDialogDescription>
-              Sigur doriți să ștergeți lead-ul{' '}
-              <strong>{deal.deal_name}</strong>?
-              Această acțiune nu poate fi anulată.
+              Sigur doriți să ștergeți lead-ul <strong>{deal.deal_name}</strong>? Această acțiune nu
+              poate fi anulată.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -732,20 +866,36 @@ const DealDetailPage = () => {
 };
 
 /* Activity Timeline — shared between mobile tab and desktop sidebar */
-function ActivityTimeline({ entries }: { entries: Array<{ id: string; action_type: string; entity_type: string | null; description: string | null; user_name: string | null; created_at: string | null }> }) {
+function ActivityTimeline({
+  entries,
+}: {
+  entries: Array<{
+    id: string;
+    action_type: string;
+    entity_type: string | null;
+    description: string | null;
+    user_name: string | null;
+    created_at: string | null;
+  }>;
+}) {
   return (
     <div className="relative pl-6 space-y-4">
       <div className="absolute left-2 top-2 bottom-2 w-px bg-border" />
       {entries.map((entry) => {
-        const dotColor =
-          entry.action_type.includes('stage') ? 'bg-blue-500' :
-          entry.action_type.includes('note') ? 'bg-purple-500' :
-          entry.action_type.includes('created') ? 'bg-green-500' :
-          entry.action_type.includes('deleted') ? 'bg-red-500' :
-          'bg-muted-foreground';
+        const dotColor = entry.action_type.includes('stage')
+          ? 'bg-blue-500'
+          : entry.action_type.includes('note')
+            ? 'bg-purple-500'
+            : entry.action_type.includes('created')
+              ? 'bg-green-500'
+              : entry.action_type.includes('deleted')
+                ? 'bg-red-500'
+                : 'bg-muted-foreground';
         return (
           <div key={entry.id} className="relative flex items-start gap-3">
-            <div className={`absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background ${dotColor}`} />
+            <div
+              className={`absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background ${dotColor}`}
+            />
             <div className="flex-1 min-w-0">
               <p className="text-sm">{entry.description}</p>
               <p className="text-xs text-muted-foreground">

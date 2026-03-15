@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 
 export interface TestDriveWithRelations {
@@ -171,47 +171,55 @@ export function useAllTestDrives(filters?: TestDriveFilters) {
       if (error) throw error;
 
       // Reshape flat RPC rows into nested TestDriveWithRelations
-      return ((data || []) as Record<string, unknown>[]).map((row): TestDriveWithRelations => ({
-        id: row.id,
-        created_at: row.created_at,
-        updated_at: row.updated_at,
-        test_drive_date: row.test_drive_date,
-        test_drive_route: row.test_drive_route,
-        test_drive_duration: row.test_drive_duration,
-        test_drive_km_start: row.test_drive_km_start,
-        test_drive_km_end: row.test_drive_km_end,
-        test_drive_interested: row.test_drive_interested,
-        assigned_agent_id: row.assigned_agent_id,
-        status: row.status,
-        notes: row.notes,
-        customer_feedback: null,
-        test_drive_checklist: null,
-        contract_id: row.contract_id as string | null ?? null,
-        customer_id: row.customer_id,
-        car_id: row.car_id,
-        customer: row.customer_id ? {
-          id: row.customer_id,
-          first_name: row.customer_first_name,
-          last_name: row.customer_last_name,
-          company_name: row.customer_company_name,
-          customer_type: row.customer_type,
-          phone: row.customer_phone,
-          email: row.customer_email,
-        } : null,
-        car: row.car_id ? {
-          id: row.car_id,
-          make: row.car_make,
-          model: row.car_model,
-          year: row.car_year,
-          stock_number: row.car_stock_number,
-        } : null,
-        agent: row.assigned_agent_id ? {
-          id: row.assigned_agent_id,
-          first_name: row.agent_first_name,
-          last_name: row.agent_last_name,
-          full_name: row.agent_full_name,
-        } : null,
-      }));
+      return ((data || []) as Record<string, unknown>[]).map(
+        (row): TestDriveWithRelations => ({
+          id: row.id,
+          created_at: row.created_at,
+          updated_at: row.updated_at,
+          test_drive_date: row.test_drive_date,
+          test_drive_route: row.test_drive_route,
+          test_drive_duration: row.test_drive_duration,
+          test_drive_km_start: row.test_drive_km_start,
+          test_drive_km_end: row.test_drive_km_end,
+          test_drive_interested: row.test_drive_interested,
+          assigned_agent_id: row.assigned_agent_id,
+          status: row.status,
+          notes: row.notes,
+          customer_feedback: null,
+          test_drive_checklist: null,
+          contract_id: (row.contract_id as string | null) ?? null,
+          customer_id: row.customer_id,
+          car_id: row.car_id,
+          customer: row.customer_id
+            ? {
+                id: row.customer_id,
+                first_name: row.customer_first_name,
+                last_name: row.customer_last_name,
+                company_name: row.customer_company_name,
+                customer_type: row.customer_type,
+                phone: row.customer_phone,
+                email: row.customer_email,
+              }
+            : null,
+          car: row.car_id
+            ? {
+                id: row.car_id,
+                make: row.car_make,
+                model: row.car_model,
+                year: row.car_year,
+                stock_number: row.car_stock_number,
+              }
+            : null,
+          agent: row.assigned_agent_id
+            ? {
+                id: row.assigned_agent_id,
+                first_name: row.agent_first_name,
+                last_name: row.agent_last_name,
+                full_name: row.agent_full_name,
+              }
+            : null,
+        })
+      );
     },
     enabled: !!dealershipId,
   });
@@ -328,7 +336,7 @@ export function useCreateTestDrive() {
       }
     },
     onError: (error: Error) => {
-      toast.error('Eroare: ' + error.message);
+      toast.error(`Eroare: ${error.message}`);
     },
   });
 }
@@ -369,7 +377,10 @@ export function useUpdateTestDrive() {
     onError: (_err, _vars, context) => {
       // Rollback on error
       if (context?.previous) {
-        queryClient.setQueryData(['test-drive', context.id, profile?.dealership_id], context.previous);
+        queryClient.setQueryData(
+          ['test-drive', context.id, profile?.dealership_id],
+          context.previous
+        );
       }
       toast.error('Eroare la actualizarea test drive-ului');
     },
@@ -411,7 +422,13 @@ export function useUpdateTestDriveStatus() {
       queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
       toast.success('Status actualizat cu succes');
       if (profile?.dealership_id && profile?.id) {
-        const statusLabels: Record<string, string> = { scheduled: 'Programat', in_progress: 'În desfășurare', completed: 'Finalizat', cancelled: 'Anulat', no_show: 'Neprezentat' };
+        const statusLabels: Record<string, string> = {
+          scheduled: 'Programat',
+          in_progress: 'În desfășurare',
+          completed: 'Finalizat',
+          cancelled: 'Anulat',
+          no_show: 'Neprezentat',
+        };
         const label = statusLabels[variables.status] || variables.status;
         await logActivity({
           dealershipId: profile.dealership_id,
@@ -441,7 +458,10 @@ export function useUpdateTestDriveKmEnd() {
       if (!profile?.dealership_id) throw new Error('Dealership ID is required');
       const { data, error } = await supabase
         .from('test_drives' as any)
-        .update({ test_drive_km_end: km_end, updated_at: new Date().toISOString() } as Record<string, unknown>)
+        .update({ test_drive_km_end: km_end, updated_at: new Date().toISOString() } as Record<
+          string,
+          unknown
+        >)
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id)
         .select('id')
@@ -485,7 +505,10 @@ export function useUpdateTestDriveInterested() {
       if (!profile?.dealership_id) throw new Error('Dealership ID is required');
       const { data, error } = await supabase
         .from('test_drives' as any)
-        .update({ test_drive_interested: interested, updated_at: new Date().toISOString() } as Record<string, unknown>)
+        .update({
+          test_drive_interested: interested,
+          updated_at: new Date().toISOString(),
+        } as Record<string, unknown>)
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id)
         .select('id')
@@ -513,7 +536,10 @@ export function useUpdateTestDriveInterested() {
     onError: (_err, _vars, context) => {
       // Rollback on error
       if (context?.previous) {
-        queryClient.setQueryData(['test-drive', context.id, profile?.dealership_id], context.previous);
+        queryClient.setQueryData(
+          ['test-drive', context.id, profile?.dealership_id],
+          context.previous
+        );
       }
       toast.error('Eroare la actualizare');
     },

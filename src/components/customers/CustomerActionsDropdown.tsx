@@ -1,28 +1,28 @@
 import {
+  CheckSquare,
+  Eye,
+  FilePlus,
+  Lock,
+  MoreVertical,
+  Pencil,
+  RefreshCw,
+  Trash2,
+  Unlock,
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
   DropdownMenuPortal,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
-import {
-  MoreVertical,
-  FilePlus,
-  Lock,
-  Unlock,
-  CheckSquare,
-  Pencil,
-  Eye,
-  Trash2,
-  RefreshCw,
-} from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { Customer, CUSTOMER_STATUSES } from '@/hooks/useCustomers';
+import { CUSTOMER_STATUSES, type Customer } from '@/hooks/useCustomers';
 
 interface CustomerActionsDropdownProps {
   customer: Customer;
@@ -61,36 +61,52 @@ export function CustomerActionsDropdown({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         {/* Document actions */}
-        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate('/documente'); }}>
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            navigate('/documente');
+          }}
+        >
           <FilePlus className="h-4 w-4 mr-2" />
           Generare Document
         </DropdownMenuItem>
 
-        {(onReserveCar || onCancelReservation) && (
-          <DropdownMenuSeparator />
-        )}
+        {(onReserveCar || onCancelReservation) && <DropdownMenuSeparator />}
 
         {/* Car reservation actions */}
         {onReserveCar && (
-          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onReserveCar(customer); }}>
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              onReserveCar(customer);
+            }}
+          >
             <Lock className="h-4 w-4 mr-2" />
             Rezervă Mașină
           </DropdownMenuItem>
         )}
         {onCancelReservation && reservedCar && (
-          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onCancelReservation(customer); }}>
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              onCancelReservation(customer);
+            }}
+          >
             <Unlock className="h-4 w-4 mr-2" />
             Anulează Rezervare
           </DropdownMenuItem>
         )}
 
-        {(onReserveCar || onCancelReservation) && onCreateTask && (
-          <DropdownMenuSeparator />
-        )}
+        {(onReserveCar || onCancelReservation) && onCreateTask && <DropdownMenuSeparator />}
 
         {/* Task action */}
         {onCreateTask && (
-          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onCreateTask(customer); }}>
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              onCreateTask(customer);
+            }}
+          >
             <CheckSquare className="h-4 w-4 mr-2" />
             Adaugă Task
           </DropdownMenuItem>
@@ -105,7 +121,7 @@ export function CustomerActionsDropdown({
             </DropdownMenuSubTrigger>
             <DropdownMenuPortal>
               <DropdownMenuSubContent>
-                {CUSTOMER_STATUSES.filter(s => s.value !== customer.lead_status).map((status) => (
+                {CUSTOMER_STATUSES.filter((s) => s.value !== customer.lead_status).map((status) => (
                   <DropdownMenuItem
                     key={status.value}
                     onClick={(e) => {
@@ -127,17 +143,30 @@ export function CustomerActionsDropdown({
 
         {/* Standard actions */}
         {showViewAction && onView && (
-          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onView(customer); }}>
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              onView(customer);
+            }}
+          >
             <Eye className="h-4 w-4 mr-2" />
             Detalii
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onEdit(customer); }}>
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit(customer);
+          }}
+        >
           <Pencil className="h-4 w-4 mr-2" />
           Editează
         </DropdownMenuItem>
         <DropdownMenuItem
-          onClick={(e) => { e.stopPropagation(); onDelete(customer); }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(customer);
+          }}
           className="text-destructive focus:text-destructive"
         >
           <Trash2 className="h-4 w-4 mr-2" />

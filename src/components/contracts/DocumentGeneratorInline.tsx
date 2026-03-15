@@ -1,23 +1,15 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import DOMPurify from 'dompurify';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+  Check,
+  ChevronsUpDown,
+  FileOutput,
+  FileText,
+  Loader2,
+  Printer,
+  RotateCcw,
+} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import {
   Command,
   CommandEmpty,
@@ -26,22 +18,33 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
-import { FileOutput, Loader2, Printer, RotateCcw, FileText, ChevronsUpDown, Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useAuth } from '@/hooks/useAuth';
 import { useCars } from '@/hooks/useCars';
 import { useCustomers } from '@/hooks/useCustomers';
-import { DocumentsSidebar } from './DocumentsSidebar';
-import { toast } from 'sonner';
-import DOMPurify from 'dompurify';
 import {
-  DocumentTemplate,
+  type DocumentTemplate,
   generateTemplateHtml,
-  TemplateData,
+  type TemplateData,
 } from '@/lib/documentTemplates';
+import { cn } from '@/lib/utils';
+import { DocumentsSidebar } from './DocumentsSidebar';
 
 interface DocumentGeneratorInlineProps {
   initialCustomerId?: string;
@@ -74,7 +77,7 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
     setHasChanges(false);
   }, [generatedHtml]);
 
-  const getCustomerName = (c: typeof customers[0]) => {
+  const getCustomerName = (c: (typeof customers)[0]) => {
     if (c.customer_type === 'business') return c.company_name || '-';
     return `${c.first_name || ''} ${c.last_name || ''}`.trim() || '-';
   };
@@ -99,11 +102,13 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
     setIsDialogOpen(false);
 
     try {
-      const customer = customers.find(c => c.id === dialogCustomerId);
-      const car = cars.find(c => c.id === dialogCarId);
+      const customer = customers.find((c) => c.id === dialogCustomerId);
+      const car = cars.find((c) => c.id === dialogCarId);
 
       const customerName = customer
-        ? (customer.customer_type === 'business' ? customer.company_name || '-' : `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || '-')
+        ? customer.customer_type === 'business'
+          ? customer.company_name || '-'
+          : `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || '-'
         : '-';
 
       const data: TemplateData = {
@@ -191,11 +196,17 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
   const today = new Date().toLocaleDateString('ro-RO');
 
   // Check if the selected template is a sale-type that needs price info
-  const needsPrice = selectedTemplate?.id && ['antecontract', 'contract_vc', 'factura', 'chitanta'].includes(selectedTemplate.id);
+  const needsPrice =
+    selectedTemplate?.id &&
+    ['antecontract', 'contract_vc', 'factura', 'chitanta'].includes(selectedTemplate.id);
 
   return (
     <>
-      <div ref={containerRef} className="rounded-md border bg-background overflow-hidden" style={{ height: 'calc(100vh - 280px)', minHeight: '600px' }}>
+      <div
+        ref={containerRef}
+        className="rounded-md border bg-background overflow-hidden"
+        style={{ height: 'calc(100vh - 280px)', minHeight: '600px' }}
+      >
         <div className="flex h-full">
           {/* Left sidebar */}
           <div className="w-[300px] border-r shrink-0 flex flex-col">
@@ -232,11 +243,7 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
                   Generează
                 </Button>
 
-                <Button
-                  variant="outline"
-                  disabled={!generatedHtml}
-                  onClick={handlePrint}
-                >
+                <Button variant="outline" disabled={!generatedHtml} onClick={handlePrint}>
                   <Printer className="mr-2 h-4 w-4" />
                   Print / PDF
                 </Button>
@@ -264,7 +271,9 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
                 <div className="flex items-center gap-2 px-4 py-2 border-b bg-muted/30 shrink-0">
                   <div className="flex-1" />
                   {hasChanges && (
-                    <span className="text-xs text-amber-600 font-medium mr-2">Modificări nesalvate</span>
+                    <span className="text-xs text-amber-600 font-medium mr-2">
+                      Modificări nesalvate
+                    </span>
                   )}
                   <Button variant="outline" size="sm" onClick={handleReset} disabled={!hasChanges}>
                     <RotateCcw className="mr-2 h-3.5 w-3.5" />
@@ -325,7 +334,7 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
                     className="w-full justify-between font-normal"
                   >
                     {dialogCustomerId
-                      ? getCustomerName(customers.find(c => c.id === dialogCustomerId)!)
+                      ? getCustomerName(customers.find((c) => c.id === dialogCustomerId)!)
                       : 'Selectează clientul...'}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
@@ -345,7 +354,12 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
                               setCustomerOpen(false);
                             }}
                           >
-                            <Check className={cn('mr-2 h-4 w-4', dialogCustomerId === c.id ? 'opacity-100' : 'opacity-0')} />
+                            <Check
+                              className={cn(
+                                'mr-2 h-4 w-4',
+                                dialogCustomerId === c.id ? 'opacity-100' : 'opacity-0'
+                              )}
+                            />
                             {getCustomerName(c)}
                           </CommandItem>
                         ))}
@@ -368,7 +382,12 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
                     className="w-full justify-between font-normal"
                   >
                     {dialogCarId
-                      ? (() => { const car = cars.find(c => c.id === dialogCarId); return car ? `${car.make} ${car.model} ${car.year ? `(${car.year})` : ''}` : 'Selectează mașina...'; })()
+                      ? (() => {
+                          const car = cars.find((c) => c.id === dialogCarId);
+                          return car
+                            ? `${car.make} ${car.model} ${car.year ? `(${car.year})` : ''}`
+                            : 'Selectează mașina...';
+                        })()
                       : 'Selectează mașina...'}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
@@ -380,7 +399,8 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
                       <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
                       <CommandGroup>
                         {cars.map((c) => {
-                          const label = `${c.make} ${c.model} ${c.year ? `(${c.year})` : ''} ${c.stock_number ? `#${c.stock_number}` : ''}`.trim();
+                          const label =
+                            `${c.make} ${c.model} ${c.year ? `(${c.year})` : ''} ${c.stock_number ? `#${c.stock_number}` : ''}`.trim();
                           return (
                             <CommandItem
                               key={c.id}
@@ -390,7 +410,12 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
                                 setCarOpen(false);
                               }}
                             >
-                              <Check className={cn('mr-2 h-4 w-4', dialogCarId === c.id ? 'opacity-100' : 'opacity-0')} />
+                              <Check
+                                className={cn(
+                                  'mr-2 h-4 w-4',
+                                  dialogCarId === c.id ? 'opacity-100' : 'opacity-0'
+                                )}
+                              />
                               {label}
                             </CommandItem>
                           );
@@ -433,7 +458,9 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Anulează</Button>
+            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+              Anulează
+            </Button>
             <Button
               onClick={handleDialogGenerate}
               disabled={!dialogCustomerId}

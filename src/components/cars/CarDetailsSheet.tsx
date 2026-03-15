@@ -1,7 +1,6 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { useQuery } from '@tanstack/react-query';
 import {
   Calendar,
   Car as CarIcon,
@@ -18,16 +17,15 @@ import {
   TrendingUp,
   Truck,
 } from 'lucide-react';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
-import { Button } from '@/components/ui/button';
+import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+import { Button } from '@/components/ui/button';
+import {
+  Carousel,
+  type CarouselApi,
+  CarouselContent,
+  CarouselItem,
+} from '@/components/ui/carousel';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Select,
@@ -36,17 +34,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
 import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  type CarouselApi,
-} from '@/components/ui/carousel';
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import { EQUIPMENT_CATEGORIES } from '@/constants/carEquipment';
+import type { Car } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';
-import { Car } from '@/hooks/useCars';
 import { CarStatusBadge } from './CarStatusBadge';
 import { ItpRcaAlerts } from './ItpRcaBadge';
-import { EQUIPMENT_CATEGORIES } from '@/constants/carEquipment';
 
 interface CarDetailsSheetProps {
   car: Car | null;
@@ -223,9 +223,7 @@ export function CarDetailsSheet({
                           <button
                             key={idx}
                             className={`h-2 rounded-full transition-all ${
-                              idx === currentSlide
-                                ? 'w-4 bg-white'
-                                : 'w-2 bg-white/50'
+                              idx === currentSlide ? 'w-4 bg-white' : 'w-2 bg-white/50'
                             }`}
                             onClick={() => carouselApi?.scrollTo(idx)}
                           />
@@ -343,11 +341,7 @@ export function CarDetailsSheet({
                     ))}
                   </SelectContent>
                 </Select>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => onEdit(car)}
-                >
+                <Button variant="outline" size="icon" onClick={() => onEdit(car)}>
                   <Edit className="h-4 w-4" />
                 </Button>
                 <Button
@@ -394,14 +388,8 @@ export function CarDetailsSheet({
                 label="Kilometraj"
                 value={car.mileage ? `${formatNumber(car.mileage)} km` : null}
               />
-              <DetailRow
-                label="Portiere"
-                value={car.doors}
-              />
-              <DetailRow
-                label="Generație"
-                value={car.generation}
-              />
+              <DetailRow label="Portiere" value={car.doors} />
+              <DetailRow label="Generație" value={car.generation} />
               <DetailRow
                 label="Prima Înmatriculare"
                 value={
@@ -410,13 +398,14 @@ export function CarDetailsSheet({
                     : null
                 }
               />
-              <DetailRow
-                label="Volan dreapta"
-                value={car.right_hand_drive ? 'Da' : null}
-              />
+              <DetailRow label="Volan dreapta" value={car.right_hand_drive ? 'Da' : null} />
               <DetailRow
                 label="Tip culoare"
-                value={car.color_type ? car.color_type.charAt(0).toUpperCase() + car.color_type.slice(1) : null}
+                value={
+                  car.color_type
+                    ? car.color_type.charAt(0).toUpperCase() + car.color_type.slice(1)
+                    : null
+                }
               />
             </div>
 
@@ -425,7 +414,10 @@ export function CarDetailsSheet({
             {/* Costs Breakdown */}
             <div className="space-y-1">
               <p className="text-sm font-medium mb-3">Detalii Costuri</p>
-              <DetailRow label="Preț EUR" value={car.price_eur ? `€${formatNumber(car.price_eur)}` : null} />
+              <DetailRow
+                label="Preț EUR"
+                value={car.price_eur ? `€${formatNumber(car.price_eur)}` : null}
+              />
               <DetailRow label="Curs Valutar" value={car.exchange_rate} />
               <DetailRow label="Preț RON" value={formatCurrency(car.price_ron)} />
               <DetailRow label="Transport" value={formatCurrency(car.cost_transport)} />
@@ -434,22 +426,26 @@ export function CarDetailsSheet({
               <DetailRow label="Anvelope" value={formatCurrency(car.cost_tires)} />
               <DetailRow label="Mentenanță" value={formatCurrency(car.cost_maintenance)} />
               <DetailRow label="Alte costuri" value={formatCurrency(car.cost_other)} />
-              <DetailRow label="Comision Achizitor" value={formatCurrency(car.cost_buyer_commission)} />
+              <DetailRow
+                label="Comision Achizitor"
+                value={formatCurrency(car.cost_buyer_commission)}
+              />
               <DetailRow label="Publicare Platformă" value={formatCurrency(car.cost_ad_platform)} />
               <DetailRow label="Cost T/V" value={formatCurrency(car.cost_tv)} />
               <DetailRow label="Activități RAR" value={formatCurrency(car.cost_rar)} />
               <DetailRow label="Numere Provizorii" value={formatCurrency(car.cost_temp_plates)} />
               <DetailRow label="Asigurare RCA" value={formatCurrency(car.cost_rca)} />
               <DetailRow label="Garanție Auto" value={formatCurrency(car.cost_warranty)} />
-              <DetailRow label="Comision Vânzare" value={formatCurrency(car.cost_sale_commission)} />
+              <DetailRow
+                label="Comision Vânzare"
+                value={formatCurrency(car.cost_sale_commission)}
+              />
               <DetailRow label="Alte Costuri 2" value={formatCurrency(car.cost_other_2)} />
               <DetailRow label="Alte Costuri 3" value={formatCurrency(car.cost_other_3)} />
               <div className="pt-2 border-t">
                 <DetailRow
                   label="COST TOTAL"
-                  value={
-                    <span className="font-bold">{formatCurrency(car.total_cost)}</span>
-                  }
+                  value={<span className="font-bold">{formatCurrency(car.total_cost)}</span>}
                 />
               </div>
             </div>
@@ -474,25 +470,13 @@ export function CarDetailsSheet({
               />
               <DetailRow icon={MapPin} label="Locație" value={car.location_spot} />
               <DetailRow label="Nr. Locuri" value={car.seats} />
-              <DetailRow
-                label="Înmatriculat RO"
-                value={car.registered_in_romania ? 'Da' : 'Nu'}
-              />
-              <DetailRow
-                label="TVA Deductibil"
-                value={car.vat_deductible ? 'Da' : 'Nu'}
-              />
+              <DetailRow label="Înmatriculat RO" value={car.registered_in_romania ? 'Da' : 'Nu'} />
+              <DetailRow label="TVA Deductibil" value={car.vat_deductible ? 'Da' : 'Nu'} />
               {car.negotiable && (
-                <DetailRow
-                  label="Negociabil"
-                  value={<Badge variant="outline">Da</Badge>}
-                />
+                <DetailRow label="Negociabil" value={<Badge variant="outline">Da</Badge>} />
               )}
               {car.leasing_takeover && (
-                <DetailRow
-                  label="Predare leasing"
-                  value={<Badge variant="outline">Da</Badge>}
-                />
+                <DetailRow label="Predare leasing" value={<Badge variant="outline">Da</Badge>} />
               )}
             </div>
 
@@ -535,7 +519,11 @@ export function CarDetailsSheet({
             )}
 
             {/* Vehicle State */}
-            {(car.first_owner || car.no_accident || car.service_book || car.vintage_car || car.tuning) && (
+            {(car.first_owner ||
+              car.no_accident ||
+              car.service_book ||
+              car.vintage_car ||
+              car.tuning) && (
               <>
                 <Separator className="my-6" />
                 <div className="space-y-1">
@@ -572,67 +560,68 @@ export function CarDetailsSheet({
             )}
 
             {/* Features grouped by category */}
-            {car.features && car.features.length > 0 && (() => {
-              const featuresSet = new Set(car.features);
-              const matched = new Set<string>();
-              const groups: { label: string; items: string[] }[] = [];
+            {car.features &&
+              car.features.length > 0 &&
+              (() => {
+                const featuresSet = new Set(car.features);
+                const matched = new Set<string>();
+                const groups: { label: string; items: string[] }[] = [];
 
-              EQUIPMENT_CATEGORIES.forEach((cat) => {
-                const items: string[] = [];
-                cat.checkboxes.forEach((cb) => {
-                  if (featuresSet.has(cb)) {
-                    items.push(cb);
-                    matched.add(cb);
-                  }
-                });
-                cat.selects.forEach((sel) => {
-                  sel.options.forEach((opt) => {
-                    const key = `${sel.label}: ${opt}`;
-                    if (featuresSet.has(key)) {
-                      items.push(key);
-                      matched.add(key);
+                EQUIPMENT_CATEGORIES.forEach((cat) => {
+                  const items: string[] = [];
+                  cat.checkboxes.forEach((cb) => {
+                    if (featuresSet.has(cb)) {
+                      items.push(cb);
+                      matched.add(cb);
                     }
                   });
+                  cat.selects.forEach((sel) => {
+                    sel.options.forEach((opt) => {
+                      const key = `${sel.label}: ${opt}`;
+                      if (featuresSet.has(key)) {
+                        items.push(key);
+                        matched.add(key);
+                      }
+                    });
+                  });
+                  if (items.length > 0) {
+                    groups.push({ label: cat.label, items });
+                  }
                 });
-                if (items.length > 0) {
-                  groups.push({ label: cat.label, items });
+
+                const custom = car.features.filter((f) => !matched.has(f));
+                if (custom.length > 0) {
+                  groups.push({ label: 'Alte dotări', items: custom });
                 }
-              });
 
-              const custom = car.features.filter((f) => !matched.has(f));
-              if (custom.length > 0) {
-                groups.push({ label: 'Alte dotări', items: custom });
-              }
-
-              return (
-                <>
-                  <Separator className="my-6" />
-                  <div className="space-y-4">
-                    <p className="text-sm font-medium">Dotări</p>
-                    {groups.map((group) => (
-                      <div key={group.label}>
-                        <p className="text-xs text-muted-foreground mb-2">{group.label}</p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {group.items.map((feature, idx) => (
-                            <Badge key={idx} variant="outline" className="text-xs">
-                              {feature}
-                            </Badge>
-                          ))}
+                return (
+                  <>
+                    <Separator className="my-6" />
+                    <div className="space-y-4">
+                      <p className="text-sm font-medium">Dotări</p>
+                      {groups.map((group) => (
+                        <div key={group.label}>
+                          <p className="text-xs text-muted-foreground mb-2">{group.label}</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {group.items.map((feature, idx) => (
+                              <Badge key={idx} variant="outline" className="text-xs">
+                                {feature}
+                              </Badge>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              );
-            })()}
+                      ))}
+                    </div>
+                  </>
+                );
+              })()}
 
             {/* Timestamps */}
             <Separator className="my-6" />
             <div className="text-xs text-muted-foreground space-y-1">
               {car.created_at && (
                 <p>
-                  Adăugat:{' '}
-                  {format(new Date(car.created_at), 'dd MMM yyyy, HH:mm', { locale: ro })}
+                  Adăugat: {format(new Date(car.created_at), 'dd MMM yyyy, HH:mm', { locale: ro })}
                 </p>
               )}
               {car.updated_at && (

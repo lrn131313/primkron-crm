@@ -1,11 +1,10 @@
-import { useState, useEffect } from 'react';
-import { Search, X, Download, Trash2, ChevronsUpDown, SlidersHorizontal } from 'lucide-react';
+import { ChevronsUpDown, Download, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Select,
   SelectContent,
@@ -13,7 +12,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { CustomersFilters as FiltersType, CUSTOMER_STATUSES, LEAD_SOURCES } from '@/hooks/useCustomers';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import {
+  CUSTOMER_STATUSES,
+  type CustomersFilters as FiltersType,
+  LEAD_SOURCES,
+} from '@/hooks/useCustomers';
 import { cn } from '@/lib/utils';
 
 interface CustomersFiltersProps {
@@ -33,8 +37,14 @@ const customerTypeOptions = [
 ];
 
 export const CustomersFilters = ({
-  filters, onFiltersChange, onExport,
-  selectedCount = 0, onBatchExport, onBatchStatusChange, onBatchDelete, onClearSelection,
+  filters,
+  onFiltersChange,
+  onExport,
+  selectedCount = 0,
+  onBatchExport,
+  onBatchStatusChange,
+  onBatchDelete,
+  onClearSelection,
 }: CustomersFiltersProps) => {
   const [searchValue, setSearchValue] = useState(filters.search || '');
   const [statusOpen, setStatusOpen] = useState(false);
@@ -46,12 +56,13 @@ export const CustomersFilters = ({
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
-      if (searchValue !== filters.search) {
+      if (searchValue !== (filters.search ?? '')) {
         onFiltersChange({ ...filters, search: searchValue || undefined });
       }
     }, 300);
     return () => clearTimeout(timeoutId);
-  }, [searchValue, filters]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchValue, filters, onFiltersChange]);
 
   const handleTypeChange = (value: string) => {
     onFiltersChange({
@@ -62,17 +73,13 @@ export const CustomersFilters = ({
 
   const toggleStatus = (value: string) => {
     const current = filters.leadStatus || [];
-    const next = current.includes(value)
-      ? current.filter((s) => s !== value)
-      : [...current, value];
+    const next = current.includes(value) ? current.filter((s) => s !== value) : [...current, value];
     onFiltersChange({ ...filters, leadStatus: next.length > 0 ? next : undefined });
   };
 
   const toggleSource = (value: string) => {
     const current = filters.leadSource || [];
-    const next = current.includes(value)
-      ? current.filter((s) => s !== value)
-      : [...current, value];
+    const next = current.includes(value) ? current.filter((s) => s !== value) : [...current, value];
     onFiltersChange({ ...filters, leadSource: next.length > 0 ? next : undefined });
   };
 
@@ -98,7 +105,8 @@ export const CustomersFilters = ({
 
   const getStatusLabel = () => {
     if (selectedStatuses.length === 0) return 'Status';
-    if (selectedStatuses.length === 1) return CUSTOMER_STATUSES.find(s => s.value === selectedStatuses[0])?.label || 'Status';
+    if (selectedStatuses.length === 1)
+      return CUSTOMER_STATUSES.find((s) => s.value === selectedStatuses[0])?.label || 'Status';
     return `${selectedStatuses.length} statusuri`;
   };
 
@@ -135,7 +143,10 @@ export const CustomersFilters = ({
                 className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
                 onClick={() => toggleStatus(status.value)}
               >
-                <Checkbox checked={selectedStatuses.includes(status.value)} className="pointer-events-none" />
+                <Checkbox
+                  checked={selectedStatuses.includes(status.value)}
+                  className="pointer-events-none"
+                />
                 {status.label}
               </button>
             ))}
@@ -145,7 +156,10 @@ export const CustomersFilters = ({
                 <button
                   type="button"
                   className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                  onClick={() => { onFiltersChange({ ...filters, leadStatus: undefined }); setStatusOpen(false); }}
+                  onClick={() => {
+                    onFiltersChange({ ...filters, leadStatus: undefined });
+                    setStatusOpen(false);
+                  }}
                 >
                   <X className="h-3.5 w-3.5" /> Resetează
                 </button>
@@ -157,13 +171,15 @@ export const CustomersFilters = ({
 
       {/* Customer Type */}
       <Select value={filters.customerType || 'all'} onValueChange={handleTypeChange}>
-        <SelectTrigger className="sm:w-[140px]">
-          {filters.customerType ? <SelectValue /> : <span>Tip Client</span>}
+        <SelectTrigger className="sm:w-[160px]">
+          <SelectValue placeholder="Tip Client" />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">Toate</SelectItem>
           {customerTypeOptions.map((option) => (
-            <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
           ))}
         </SelectContent>
       </Select>
@@ -192,7 +208,10 @@ export const CustomersFilters = ({
                 className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
                 onClick={() => toggleSource(source)}
               >
-                <Checkbox checked={selectedSources.includes(source)} className="pointer-events-none" />
+                <Checkbox
+                  checked={selectedSources.includes(source)}
+                  className="pointer-events-none"
+                />
                 {source}
               </button>
             ))}
@@ -203,7 +222,10 @@ export const CustomersFilters = ({
               <button
                 type="button"
                 className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-                onClick={() => { onFiltersChange({ ...filters, leadSource: undefined }); setSourceOpen(false); }}
+                onClick={() => {
+                  onFiltersChange({ ...filters, leadSource: undefined });
+                  setSourceOpen(false);
+                }}
               >
                 <X className="h-3.5 w-3.5" /> Resetează
               </button>
@@ -222,7 +244,14 @@ export const CustomersFilters = ({
         <label className="text-xs font-medium text-muted-foreground">Status</label>
         <Popover open={mobileStatusOpen} onOpenChange={setMobileStatusOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', selectedStatuses.length > 0 && 'border-primary/50')}>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(
+                'w-full justify-between font-normal',
+                selectedStatuses.length > 0 && 'border-primary/50'
+              )}
+            >
               {getStatusLabel()}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
@@ -230,18 +259,30 @@ export const CustomersFilters = ({
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <div className="flex flex-col">
               {CUSTOMER_STATUSES.map((status) => (
-                <button key={status.value} type="button"
+                <button
+                  key={status.value}
+                  type="button"
                   className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleStatus(status.value)}>
-                  <Checkbox checked={selectedStatuses.includes(status.value)} className="pointer-events-none" />
+                  onClick={() => toggleStatus(status.value)}
+                >
+                  <Checkbox
+                    checked={selectedStatuses.includes(status.value)}
+                    className="pointer-events-none"
+                  />
                   {status.label}
                 </button>
               ))}
               {selectedStatuses.length > 0 && (
                 <>
                   <div className="border-t" />
-                  <button type="button" className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                    onClick={() => { onFiltersChange({ ...filters, leadStatus: undefined }); setMobileStatusOpen(false); }}>
+                  <button
+                    type="button"
+                    className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                    onClick={() => {
+                      onFiltersChange({ ...filters, leadStatus: undefined });
+                      setMobileStatusOpen(false);
+                    }}
+                  >
                     <X className="h-3.5 w-3.5" /> Resetează
                   </button>
                 </>
@@ -255,10 +296,16 @@ export const CustomersFilters = ({
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-muted-foreground">Tip client</label>
         <Select value={filters.customerType || 'all'} onValueChange={handleTypeChange}>
-          <SelectTrigger className="w-full">{filters.customerType ? <SelectValue /> : <span>Tip Client</span>}</SelectTrigger>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="Tip Client" />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Toate</SelectItem>
-            {customerTypeOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+            {customerTypeOptions.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
@@ -268,7 +315,14 @@ export const CustomersFilters = ({
         <label className="text-xs font-medium text-muted-foreground">Sursă</label>
         <Popover open={mobileSourceOpen} onOpenChange={setMobileSourceOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', selectedSources.length > 0 && 'border-primary/50')}>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(
+                'w-full justify-between font-normal',
+                selectedSources.length > 0 && 'border-primary/50'
+              )}
+            >
               {getSourceLabel()}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
@@ -276,10 +330,16 @@ export const CustomersFilters = ({
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <div className="flex flex-col max-h-[280px] overflow-auto">
               {LEAD_SOURCES.map((source) => (
-                <button key={source} type="button"
+                <button
+                  key={source}
+                  type="button"
                   className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleSource(source)}>
-                  <Checkbox checked={selectedSources.includes(source)} className="pointer-events-none" />
+                  onClick={() => toggleSource(source)}
+                >
+                  <Checkbox
+                    checked={selectedSources.includes(source)}
+                    className="pointer-events-none"
+                  />
                   {source}
                 </button>
               ))}
@@ -287,8 +347,14 @@ export const CustomersFilters = ({
             {selectedSources.length > 0 && (
               <>
                 <div className="border-t" />
-                <button type="button" className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-                  onClick={() => { onFiltersChange({ ...filters, leadSource: undefined }); setMobileSourceOpen(false); }}>
+                <button
+                  type="button"
+                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
+                  onClick={() => {
+                    onFiltersChange({ ...filters, leadSource: undefined });
+                    setMobileSourceOpen(false);
+                  }}
+                >
                   <X className="h-3.5 w-3.5" /> Resetează
                 </button>
               </>
@@ -319,7 +385,10 @@ export const CustomersFilters = ({
                 <SlidersHorizontal className="h-4 w-4 mr-2" />
                 Filtre
                 {activeFilterCount > 0 && (
-                  <Badge variant="secondary" className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full">
+                  <Badge
+                    variant="secondary"
+                    className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full"
+                  >
                     {activeFilterCount}
                   </Badge>
                 )}
@@ -351,16 +420,27 @@ export const CustomersFilters = ({
 
         {/* Mobile batch actions — FAB bottom-right */}
         {selectedCount > 0 && (
-          <div className="fixed right-4 z-30 flex flex-col items-end gap-2" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}>
+          <div
+            className="fixed right-4 z-30 flex flex-col items-end gap-2"
+            style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}
+          >
             {mobileBatchOpen && (
               <div className="bg-background border rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 min-w-[170px] max-h-[60vh] overflow-auto overscroll-contain animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2">
                 {onBatchStatusChange && (
                   <>
-                    <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">Schimbă status</p>
+                    <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                      Schimbă status
+                    </p>
                     {CUSTOMER_STATUSES.map((s) => (
-                      <button key={s.value} type="button"
+                      <button
+                        key={s.value}
+                        type="button"
                         className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
-                        onClick={() => { onBatchStatusChange(s.value); setMobileBatchOpen(false); }}>
+                        onClick={() => {
+                          onBatchStatusChange(s.value);
+                          setMobileBatchOpen(false);
+                        }}
+                      >
                         {s.label}
                       </button>
                     ))}
@@ -368,24 +448,39 @@ export const CustomersFilters = ({
                   </>
                 )}
                 {onBatchExport && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
-                    onClick={() => { onBatchExport(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onBatchExport();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <Download className="h-3.5 w-3.5" /> Export
                   </button>
                 )}
                 {onBatchDelete && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-destructive"
-                    onClick={() => { onBatchDelete(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onBatchDelete();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <Trash2 className="h-3.5 w-3.5" /> Șterge
                   </button>
                 )}
                 <div className="border-t my-1" />
                 {onClearSelection && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-muted-foreground"
-                    onClick={() => { onClearSelection(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onClearSelection();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <X className="h-3.5 w-3.5" /> Deselectează
                   </button>
                 )}
@@ -436,7 +531,9 @@ export const CustomersFilters = ({
                 </SelectTrigger>
                 <SelectContent>
                   {CUSTOMER_STATUSES.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                    <SelectItem key={s.value} value={s.value}>
+                      {s.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>

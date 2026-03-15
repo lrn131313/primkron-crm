@@ -1,10 +1,10 @@
-import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import { X } from 'lucide-react';
-import { NotificationIcon } from './NotificationIcon';
-import { cn } from '@/lib/utils';
+import { useNavigate } from 'react-router-dom';
 import type { Database } from '@/integrations/supabase/types';
+import { cn } from '@/lib/utils';
+import { NotificationIcon } from './NotificationIcon';
 
 type Notification = Database['public']['Tables']['notifications']['Row'];
 
@@ -15,7 +15,12 @@ interface NotificationItemProps {
   onClose: () => void;
 }
 
-export function NotificationItem({ notification, onMarkAsRead, onDismiss, onClose }: NotificationItemProps) {
+export function NotificationItem({
+  notification,
+  onMarkAsRead,
+  onDismiss,
+  onClose,
+}: NotificationItemProps) {
   const navigate = useNavigate();
 
   const handleClick = () => {
@@ -52,8 +57,8 @@ export function NotificationItem({ notification, onMarkAsRead, onDismiss, onClos
     <button
       onClick={handleClick}
       className={cn(
-        "w-full flex items-start gap-3 p-3 text-left transition-colors hover:bg-muted/50 group",
-        !notification.is_read && "bg-muted/30"
+        'w-full flex items-start gap-3 p-3 text-left transition-colors hover:bg-muted/50 group',
+        !notification.is_read && 'bg-muted/30'
       )}
     >
       <div className="flex-shrink-0 mt-0.5">
@@ -61,22 +66,15 @@ export function NotificationItem({ notification, onMarkAsRead, onDismiss, onClos
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <p className={cn(
-            "text-sm truncate",
-            !notification.is_read && "font-medium"
-          )}>
+          <p className={cn('text-sm truncate', !notification.is_read && 'font-medium')}>
             {notification.title}
           </p>
           {!notification.is_read && (
             <span className="flex-shrink-0 w-2 h-2 rounded-full bg-primary" />
           )}
         </div>
-        <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
-          {notification.message}
-        </p>
-        <p className="text-xs text-muted-foreground mt-1">
-          {timeAgo}
-        </p>
+        <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{notification.message}</p>
+        <p className="text-xs text-muted-foreground mt-1">{timeAgo}</p>
       </div>
       <button
         onClick={handleDismiss}

@@ -1,5 +1,13 @@
-import { Outlet, NavLink } from 'react-router-dom';
-import { LayoutDashboard, Building2, Settings, LogOut, ScrollText, BarChart3, Cog } from 'lucide-react';
+import {
+  BarChart3,
+  Building2,
+  Cog,
+  LayoutDashboard,
+  LogOut,
+  ScrollText,
+  Settings,
+} from 'lucide-react';
+import { NavLink, Outlet } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';

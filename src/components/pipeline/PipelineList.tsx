@@ -1,16 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
+import { Eye, MoreVertical, Pencil, Plus, Target, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, Pencil, Trash2, MoreVertical, Plus, Target } from 'lucide-react';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -19,9 +11,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { PipelineStageBadge } from './PipelineStageBadge';
-import { PipelineDeal, PIPELINE_STAGES, DEAL_PRIORITIES } from '@/hooks/usePipeline';
-import { cn } from '@/lib/utils';
 import {
   Select,
   SelectContent,
@@ -29,17 +18,36 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { DEAL_PRIORITIES, PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
+import { cn } from '@/lib/utils';
+import { PipelineStageBadge } from './PipelineStageBadge';
 
 const stageTriggerClass = (stage: string | null) => {
   switch (stage) {
-    case 'nou': return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800';
-    case 'contactat': return 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
-    case 'interesat': return 'bg-cyan-100 text-cyan-700 border-cyan-200 dark:bg-cyan-950 dark:text-cyan-300 dark:border-cyan-800';
-    case 'oferta_trimisa': return 'bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-300 dark:border-yellow-800';
-    case 'negociere': return 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800';
-    case 'castigat': return 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
-    case 'pierdut': return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
-    default: return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800';
+    case 'nou':
+      return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800';
+    case 'contactat':
+      return 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
+    case 'interesat':
+      return 'bg-cyan-100 text-cyan-700 border-cyan-200 dark:bg-cyan-950 dark:text-cyan-300 dark:border-cyan-800';
+    case 'oferta_trimisa':
+      return 'bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-300 dark:border-yellow-800';
+    case 'negociere':
+      return 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800';
+    case 'castigat':
+      return 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
+    case 'pierdut':
+      return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
+    default:
+      return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800';
   }
 };
 
@@ -68,7 +76,16 @@ const PRIORITY_TEXT_COLORS: Record<string, string> = {
   low: 'text-gray-500',
 };
 
-export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, onAdd, selectedIds, onSelectionChange }: PipelineListProps) => {
+export const PipelineList = ({
+  deals,
+  onView,
+  onEdit,
+  onDelete,
+  onStageChange,
+  onAdd,
+  selectedIds,
+  onSelectionChange,
+}: PipelineListProps) => {
   const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
@@ -84,7 +101,7 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
     if (currentPage > Math.max(1, totalPages)) {
       setCurrentPage(1);
     }
-  }, [deals.length, totalPages, currentPage]);
+  }, [totalPages, currentPage]);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const paginatedDeals = deals.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
@@ -100,7 +117,7 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
     if (allSelected) {
       onSelectionChange(new Set());
     } else {
-      onSelectionChange(new Set(deals.map(d => d.id)));
+      onSelectionChange(new Set(deals.map((d) => d.id)));
     }
   };
 
@@ -135,7 +152,7 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
     if (!stageChangedAt) return null;
     try {
       const changed = new Date(stageChangedAt);
-      if (isNaN(changed.getTime())) return null;
+      if (Number.isNaN(changed.getTime())) return null;
       const now = new Date();
       return Math.max(0, Math.floor((now.getTime() - changed.getTime()) / (1000 * 60 * 60 * 24)));
     } catch {
@@ -172,7 +189,7 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
           return (
             <Card
               key={deal.id}
-              className={cn("p-4", selectedIds.has(deal.id) && "ring-2 ring-primary")}
+              className={cn('p-4', selectedIds.has(deal.id) && 'ring-2 ring-primary')}
             >
               <div className="flex items-start justify-between gap-3">
                 <Checkbox
@@ -182,43 +199,68 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
                   className="mt-1 shrink-0"
                 />
                 <div className="flex-1 min-w-0 space-y-2">
-                  <div className="font-medium truncate cursor-pointer hover:underline text-primary" onClick={() => navigate(`/pipeline/deals/${deal.id}`)}>{deal.deal_name}</div>
+                  <div
+                    className="font-medium truncate cursor-pointer hover:underline text-primary"
+                    onClick={() => navigate(`/pipeline/deals/${deal.id}`)}
+                  >
+                    {deal.deal_name}
+                  </div>
                   <div className="text-sm text-muted-foreground truncate">
                     {getCustomerName(deal)}
                   </div>
                   {deal.car && (
-                    <div className="text-sm text-muted-foreground truncate">
-                      {getCarInfo(deal)}
-                    </div>
+                    <div className="text-sm text-muted-foreground truncate">{getCarInfo(deal)}</div>
                   )}
                   <div className="flex items-center gap-2 flex-wrap">
                     {onStageChange ? (
-                      <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5">
-                        <Select value={deal.stage || 'nou'} onValueChange={(val) => onStageChange(deal.id, val)}>
-                          <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium", stageTriggerClass(deal.stage))}>
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex items-center gap-1.5"
+                      >
+                        <Select
+                          value={deal.stage || 'nou'}
+                          onValueChange={(val) => onStageChange(deal.id, val)}
+                        >
+                          <SelectTrigger
+                            className={cn(
+                              'h-7 w-[140px] text-xs font-medium',
+                              stageTriggerClass(deal.stage)
+                            )}
+                          >
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             {PIPELINE_STAGES.map((s) => (
-                              <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                              <SelectItem key={s.value} value={s.value}>
+                                {s.label}
+                              </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                         {daysInStage !== null && (
-                          <span className="text-xs text-muted-foreground">({daysInStage} zile)</span>
+                          <span className="text-xs text-muted-foreground">
+                            ({daysInStage} zile)
+                          </span>
                         )}
                       </div>
                     ) : (
                       <div className="flex items-center gap-1.5">
                         <PipelineStageBadge stage={deal.stage} />
                         {daysInStage !== null && (
-                          <span className="text-xs text-muted-foreground">({daysInStage} zile)</span>
+                          <span className="text-xs text-muted-foreground">
+                            ({daysInStage} zile)
+                          </span>
                         )}
                       </div>
                     )}
                     {priorityInfo && (
                       <div className="flex items-center gap-1">
-                        <div className={cn('w-2 h-2 rounded-full', PRIORITY_DOT_COLORS[priorityInfo.value])} />
+                        <div
+                          className={cn(
+                            'w-2 h-2 rounded-full',
+                            PRIORITY_DOT_COLORS[priorityInfo.value]
+                          )}
+                        />
                       </div>
                     )}
                     <span className="font-medium text-sm">
@@ -235,7 +277,13 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
                       <Avatar className="h-5 w-5">
                         <AvatarImage src={deal.assigned?.avatar_url || undefined} />
                         <AvatarFallback className="text-[8px]">
-                          {deal.assigned?.full_name?.split(' ').filter(Boolean).map(n => n.charAt(0)).join('').toUpperCase().slice(0, 2) || '?'}
+                          {deal.assigned?.full_name
+                            ?.split(' ')
+                            .filter(Boolean)
+                            .map((n) => n.charAt(0))
+                            .join('')
+                            .toUpperCase()
+                            .slice(0, 2) || '?'}
                         </AvatarFallback>
                       </Avatar>
                       <span className="text-xs text-muted-foreground">
@@ -249,7 +297,10 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8"
-                    onClick={(e) => { e.stopPropagation(); onEdit(deal); }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEdit(deal);
+                    }}
                     title="Editează"
                     aria-label="Editează deal-ul"
                   >
@@ -262,17 +313,30 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-52">
-                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onView(deal); }}>
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onView(deal);
+                        }}
+                      >
                         <Eye className="h-4 w-4 mr-2" />
                         Vizualizează
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onEdit(deal); }}>
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEdit(deal);
+                        }}
+                      >
                         <Pencil className="h-4 w-4 mr-2" />
                         Editează
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         className="text-destructive focus:text-destructive"
-                        onClick={(e) => { e.stopPropagation(); onDelete(deal); }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDelete(deal);
+                        }}
                       >
                         <Trash2 className="h-4 w-4 mr-2" />
                         Șterge
@@ -290,7 +354,16 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
       <div className="hidden lg:block rounded-md border overflow-auto flex-1 min-h-[50vh] bg-white dark:bg-background">
         <Table className="table-fixed w-full">
           <colgroup>
-            <col style={{ width: '3%' }} /><col style={{ width: '15%' }} /><col style={{ width: '12%' }} /><col style={{ width: '12%' }} /><col style={{ width: '10%' }} /><col style={{ width: '10%' }} /><col style={{ width: '7%' }} /><col style={{ width: '11%' }} /><col style={{ width: '12%' }} /><col style={{ width: '8%' }} />
+            <col style={{ width: '3%' }} />
+            <col style={{ width: '15%' }} />
+            <col style={{ width: '12%' }} />
+            <col style={{ width: '12%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '7%' }} />
+            <col style={{ width: '11%' }} />
+            <col style={{ width: '12%' }} />
+            <col style={{ width: '8%' }} />
           </colgroup>
           <TableHeader className="sticky top-0 z-10 bg-muted/40 dark:bg-muted/40">
             <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
@@ -314,11 +387,14 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
           <TableBody>
             {paginatedDeals.map((deal) => {
               const priorityInfo = getPriorityInfo(deal.priority);
-              const daysInStage = getDaysInStage(deal.stage_changed_at);
+              const _daysInStage = getDaysInStage(deal.stage_changed_at);
               return (
                 <TableRow
                   key={deal.id}
-                  className={cn("bg-white dark:bg-background hover:bg-muted/50", selectedIds.has(deal.id) && "bg-primary/5")}
+                  className={cn(
+                    'bg-white dark:bg-background hover:bg-muted/50',
+                    selectedIds.has(deal.id) && 'bg-primary/5'
+                  )}
                 >
                   <TableCell className="pl-4" onClick={(e) => e.stopPropagation()}>
                     <Checkbox
@@ -327,18 +403,37 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
                     />
                   </TableCell>
                   <TableCell className="font-medium truncate">
-                    <span className="cursor-pointer hover:underline text-primary" onClick={(e) => { e.stopPropagation(); navigate(`/pipeline/deals/${deal.id}`); }}>{deal.deal_name}</span>
+                    <span
+                      className="cursor-pointer hover:underline text-primary"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/pipeline/deals/${deal.id}`);
+                      }}
+                    >
+                      {deal.deal_name}
+                    </span>
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-sm truncate" title={getCustomerName(deal)}>
+                  <TableCell
+                    className="text-muted-foreground text-sm truncate"
+                    title={getCustomerName(deal)}
+                  >
                     {getCustomerName(deal)}
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-sm truncate" title={getCarInfo(deal)}>
+                  <TableCell
+                    className="text-muted-foreground text-sm truncate"
+                    title={getCarInfo(deal)}
+                  >
                     {getCarInfo(deal)}
                   </TableCell>
                   <TableCell>
                     {priorityInfo ? (
                       <div className="flex items-center gap-1.5">
-                        <div className={cn('w-2 h-2 rounded-full', PRIORITY_DOT_COLORS[priorityInfo.value])} />
+                        <div
+                          className={cn(
+                            'w-2 h-2 rounded-full',
+                            PRIORITY_DOT_COLORS[priorityInfo.value]
+                          )}
+                        />
                         <span className={cn('text-sm', PRIORITY_TEXT_COLORS[priorityInfo.value])}>
                           {priorityInfo.label}
                         </span>
@@ -353,19 +448,32 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
                   <TableCell>
                     {deal.probability_percentage != null ? `${deal.probability_percentage}%` : '—'}
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-sm truncate" title={deal.assigned?.full_name || '—'}>
+                  <TableCell
+                    className="text-muted-foreground text-sm truncate"
+                    title={deal.assigned?.full_name || '—'}
+                  >
                     {deal.assigned?.full_name || '—'}
                   </TableCell>
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <div className="space-y-0.5">
                       {onStageChange ? (
-                        <Select value={deal.stage || 'nou'} onValueChange={(val) => onStageChange(deal.id, val)}>
-                          <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium", stageTriggerClass(deal.stage))}>
+                        <Select
+                          value={deal.stage || 'nou'}
+                          onValueChange={(val) => onStageChange(deal.id, val)}
+                        >
+                          <SelectTrigger
+                            className={cn(
+                              'h-7 w-[140px] text-xs font-medium',
+                              stageTriggerClass(deal.stage)
+                            )}
+                          >
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             {PIPELINE_STAGES.map((s) => (
-                              <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                              <SelectItem key={s.value} value={s.value}>
+                                {s.label}
+                              </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
@@ -380,7 +488,10 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8"
-                        onClick={(e) => { e.stopPropagation(); onView(deal); }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onView(deal);
+                        }}
                         title="Detalii"
                         aria-label="Vizualizează"
                       >
@@ -390,7 +501,10 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8"
-                        onClick={(e) => { e.stopPropagation(); onEdit(deal); }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEdit(deal);
+                        }}
                         title="Editează"
                         aria-label="Editează"
                       >
@@ -400,7 +514,10 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 text-destructive hover:text-destructive"
-                        onClick={(e) => { e.stopPropagation(); onDelete(deal); }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDelete(deal);
+                        }}
                         title="Șterge"
                         aria-label="Șterge"
                       >
@@ -413,17 +530,30 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-52">
-                          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onView(deal); }}>
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onView(deal);
+                            }}
+                          >
                             <Eye className="h-4 w-4 mr-2" />
                             Vizualizează
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onEdit(deal); }}>
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onEdit(deal);
+                            }}
+                          >
                             <Pencil className="h-4 w-4 mr-2" />
                             Editează
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             className="text-destructive focus:text-destructive"
-                            onClick={(e) => { e.stopPropagation(); onDelete(deal); }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDelete(deal);
+                            }}
                           >
                             <Trash2 className="h-4 w-4 mr-2" />
                             Șterge
@@ -483,7 +613,8 @@ export const PipelineList = ({ deals, onView, onEdit, onDelete, onStageChange, o
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, deals.length)} din {deals.length} deal-uri
+            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, deals.length)} din{' '}
+            {deals.length} deal-uri
           </p>
         </div>
       )}

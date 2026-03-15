@@ -1,11 +1,11 @@
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { PipelineDealCard } from './PipelineDealCard';
-import { PipelineDeal, PIPELINE_STAGES } from '@/hooks/usePipeline';
+import type { PIPELINE_STAGES, PipelineDeal } from '@/hooks/usePipeline';
 import { cn } from '@/lib/utils';
+import { PipelineDealCard } from './PipelineDealCard';
 
 interface PipelineColumnProps {
-  stage: typeof PIPELINE_STAGES[number];
+  stage: (typeof PIPELINE_STAGES)[number];
   deals: PipelineDeal[];
   onDealClick: (deal: PipelineDeal) => void;
   onDragStart: (e: React.DragEvent, dealId: string) => void;
@@ -80,9 +80,7 @@ export const PipelineColumn = ({
           />
         ))}
         {deals.length === 0 && (
-          <div className="text-center py-8 text-muted-foreground text-sm">
-            Niciun lead
-          </div>
+          <div className="text-center py-8 text-muted-foreground text-sm">Niciun lead</div>
         )}
         {isDragOver && (
           <div className="text-center py-2 text-xs font-medium text-blue-500 animate-pulse">

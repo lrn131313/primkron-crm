@@ -1,13 +1,13 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
-import { useSystemSettings, useUpdateSetting, type SystemSetting } from '@/hooks/useAdminData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Loader2 } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { type SystemSetting, useSystemSettings, useUpdateSetting } from '@/hooks/useAdminData';
+import { useAuth } from '@/hooks/useAuth';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -56,7 +56,9 @@ function TextSettingRow({ setting, onSave, isSaving, savingKey }: TextSettingPro
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0 flex-1">
-        <Label htmlFor={setting.key} className="text-sm font-medium">{setting.label ?? setting.key}</Label>
+        <Label htmlFor={setting.key} className="text-sm font-medium">
+          {setting.label ?? setting.key}
+        </Label>
         {setting.description && (
           <p className="text-xs text-muted-foreground">{setting.description}</p>
         )}
@@ -91,10 +93,10 @@ function NumberSettingRow({ setting, onSave, isSaving, savingKey }: TextSettingP
 
   const handleBlur = useCallback(() => {
     const num = Number(localValue);
-    if (localValue !== initialRef.current && !isNaN(num)) {
+    if (localValue !== initialRef.current && !Number.isNaN(num)) {
       onSave(setting.key, num);
       initialRef.current = localValue;
-    } else if (isNaN(num)) {
+    } else if (Number.isNaN(num)) {
       // Reset to last valid value
       setLocalValue(initialRef.current);
     }
@@ -105,7 +107,9 @@ function NumberSettingRow({ setting, onSave, isSaving, savingKey }: TextSettingP
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0 flex-1">
-        <Label htmlFor={setting.key} className="text-sm font-medium">{setting.label ?? setting.key}</Label>
+        <Label htmlFor={setting.key} className="text-sm font-medium">
+          {setting.label ?? setting.key}
+        </Label>
         {setting.description && (
           <p className="text-xs text-muted-foreground">{setting.description}</p>
         )}
@@ -141,20 +145,27 @@ function SwitchSettingRow({ setting, onSave, isSaving, savingKey }: SwitchSettin
     (val: boolean) => {
       onSave(setting.key, val);
     },
-    [onSave, setting.key],
+    [onSave, setting.key]
   );
 
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0 flex-1">
-        <Label htmlFor={setting.key} className="text-sm font-medium">{setting.label ?? setting.key}</Label>
+        <Label htmlFor={setting.key} className="text-sm font-medium">
+          {setting.label ?? setting.key}
+        </Label>
         {setting.description && (
           <p className="text-xs text-muted-foreground">{setting.description}</p>
         )}
       </div>
       <div className="flex items-center gap-2">
         {busy && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-        <Switch id={setting.key} checked={checked} onCheckedChange={handleChange} aria-label={setting.label ?? setting.key} />
+        <Switch
+          id={setting.key}
+          checked={checked}
+          onCheckedChange={handleChange}
+          aria-label={setting.label ?? setting.key}
+        />
       </div>
     </div>
   );
@@ -232,10 +243,10 @@ export default function AdminSettings() {
       setSavingKey(key);
       updateSetting.mutate(
         { key, value },
-        { onSettled: () => setSavingKey((prev) => (prev === key ? null : prev)) },
+        { onSettled: () => setSavingKey((prev) => (prev === key ? null : prev)) }
       );
     },
-    [updateSetting],
+    [updateSetting]
   );
 
   if (authLoading) return null;
@@ -284,9 +295,7 @@ export default function AdminSettings() {
             <CardHeader>
               <CardTitle className="text-base">General</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              {GENERAL_SETTINGS.map(renderSetting)}
-            </CardContent>
+            <CardContent className="space-y-4">{GENERAL_SETTINGS.map(renderSetting)}</CardContent>
           </Card>
 
           {/* Limits Card */}
@@ -294,9 +303,7 @@ export default function AdminSettings() {
             <CardHeader>
               <CardTitle className="text-base">Limite</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              {LIMITS_SETTINGS.map(renderSetting)}
-            </CardContent>
+            <CardContent className="space-y-4">{LIMITS_SETTINGS.map(renderSetting)}</CardContent>
           </Card>
         </div>
       )}

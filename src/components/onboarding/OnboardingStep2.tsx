@@ -1,7 +1,7 @@
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { AlertCircle, ArrowLeft, CheckCircle, Loader2 } from 'lucide-react';
+import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Loader2, ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,10 +10,13 @@ const step2Schema = z.object({
   first_name: z.string().min(2, 'Prenumele este obligatoriu'),
   last_name: z.string().min(2, 'Numele de familie este obligatoriu'),
   position: z.string().min(2, 'Funcția este obligatorie'),
-  phone: z.string().optional().refine(
-    (val) => !val || /^(\+40|0)[1-9]\d{8}$/.test(val),
-    'Format valid: 0721234567 sau +40721234567'
-  ),
+  phone: z
+    .string()
+    .optional()
+    .refine(
+      (val) => !val || /^(\+40|0)[1-9]\d{8}$/.test(val),
+      'Format valid: 0721234567 sau +40721234567'
+    ),
 });
 
 export type Step2Data = z.infer<typeof step2Schema>;
@@ -25,7 +28,12 @@ interface OnboardingStep2Props {
   isLoading?: boolean;
 }
 
-export const OnboardingStep2 = ({ defaultValues, onComplete, onBack, isLoading }: OnboardingStep2Props) => {
+export const OnboardingStep2 = ({
+  defaultValues,
+  onComplete,
+  onBack,
+  isLoading,
+}: OnboardingStep2Props) => {
   const {
     register,
     handleSubmit,
@@ -105,9 +113,7 @@ export const OnboardingStep2 = ({ defaultValues, onComplete, onBack, isLoading }
               {...register('phone')}
               disabled={isLoading}
             />
-            {errors.phone && (
-              <p className="text-sm text-destructive">{errors.phone.message}</p>
-            )}
+            {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
           </div>
         </div>
       </div>

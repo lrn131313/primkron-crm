@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from 'sonner';
 
 export interface ServiceNote {
   id: string;
@@ -28,7 +28,9 @@ export function useServiceNotes(serviceOrderId: string | null) {
       if (!serviceOrderId) return [];
       const { data, error } = await supabase
         .from('service_notes')
-        .select('*, author:profiles!service_notes_created_by_profiles_fkey(id, full_name, avatar_url)')
+        .select(
+          '*, author:profiles!service_notes_created_by_profiles_fkey(id, full_name, avatar_url)'
+        )
         .eq('service_order_id', serviceOrderId)
         .order('created_at', { ascending: false });
       if (error) throw error;
@@ -39,7 +41,8 @@ export function useServiceNotes(serviceOrderId: string | null) {
 
   const addNote = useMutation({
     mutationFn: async (content: string) => {
-      if (!profile?.dealership_id || !profile?.id || !serviceOrderId) throw new Error('Date invalide');
+      if (!profile?.dealership_id || !profile?.id || !serviceOrderId)
+        throw new Error('Date invalide');
       const { data, error } = await supabase
         .from('service_notes')
         .insert({
@@ -48,7 +51,9 @@ export function useServiceNotes(serviceOrderId: string | null) {
           created_by: profile.id,
           content,
         })
-        .select('*, author:profiles!service_notes_created_by_profiles_fkey(id, full_name, avatar_url)')
+        .select(
+          '*, author:profiles!service_notes_created_by_profiles_fkey(id, full_name, avatar_url)'
+        )
         .single();
       if (error) throw error;
       return data as ServiceNote;
@@ -58,14 +63,18 @@ export function useServiceNotes(serviceOrderId: string | null) {
       const previous = queryClient.getQueryData<ServiceNote[]>(['service-notes', serviceOrderId]);
       queryClient.setQueryData<ServiceNote[]>(['service-notes', serviceOrderId], (old = []) => [
         {
-          id: 'optimistic-' + Date.now(),
+          id: `optimistic-${Date.now()}`,
           service_order_id: serviceOrderId!,
           content,
           created_by: profile?.id || '',
           dealership_id: profile?.dealership_id || '',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-          author: { id: profile?.id || '', full_name: profile?.full_name || 'Eu', avatar_url: null },
+          author: {
+            id: profile?.id || '',
+            full_name: profile?.full_name || 'Eu',
+            avatar_url: null,
+          },
         },
         ...old,
       ]);
@@ -100,7 +109,9 @@ export function useServiceNotes(serviceOrderId: string | null) {
       await queryClient.cancelQueries({ queryKey: ['service-notes', serviceOrderId] });
       const previous = queryClient.getQueryData<ServiceNote[]>(['service-notes', serviceOrderId]);
       queryClient.setQueryData<ServiceNote[]>(['service-notes', serviceOrderId], (old = []) =>
-        old.map((n) => n.id === noteId ? { ...n, content, updated_at: new Date().toISOString() } : n)
+        old.map((n) =>
+          n.id === noteId ? { ...n, content, updated_at: new Date().toISOString() } : n
+        )
       );
       return { previous };
     },

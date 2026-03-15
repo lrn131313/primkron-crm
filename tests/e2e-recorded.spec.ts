@@ -1,10 +1,10 @@
-import { test, expect } from '@playwright/test';
+import { test } from '@playwright/test';
 
 test.use({
   viewport: {
     height: 1080,
-    width: 1920
-  }
+    width: 1920,
+  },
 });
 
 test('test', async ({ page }) => {
@@ -68,7 +68,10 @@ test('test', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Telefon *' }).fill('0745144859');
   await page.getByRole('textbox', { name: 'Telefon *' }).press('Tab');
   await page.getByRole('textbox', { name: 'CNP' }).fill('5030417010082');
-  await page.locator('div').filter({ hasText: /^Serie CI$/ }).click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^Serie CI$/ })
+    .click();
   await page.getByRole('textbox', { name: 'Serie CI' }).fill('z');
   await page.getByRole('textbox', { name: 'Serie CI' }).click();
   await page.getByRole('textbox', { name: 'Serie CI' }).fill('zv');
@@ -145,7 +148,9 @@ test('test', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Scrie o notă' }).fill('test');
   await page.getByRole('button', { name: 'Adaugă notă' }).click();
   await page.getByRole('button', { name: 'Editează' }).first().click();
-  await page.getByText('Persoană FizicăPersoană JuridicăDate PrincipaleAdresăLead InfoPrenume *Nume *').click();
+  await page
+    .getByText('Persoană FizicăPersoană JuridicăDate PrincipaleAdresăLead InfoPrenume *Nume *')
+    .click();
   await page.getByRole('tab', { name: 'Lead Info' }).click();
   await page.getByRole('textbox', { name: 'Scrie o notă nouă pentru' }).click();
   await page.getByText('Înapoi la clientEditează').click();
@@ -206,29 +211,42 @@ test('test', async ({ page }) => {
   await page.getByText('Fără client asociat').click();
   await page.getByRole('button', { name: 'Salvează' }).click();
   await page.getByRole('button', { name: 'Salvează' }).click();
-  await page.getByText('Rezervare generalăFără client asociatRezervare mașinăSelectează o mașină').click();
+  await page
+    .getByText('Rezervare generalăFără client asociatRezervare mașinăSelectează o mașină')
+    .click();
   await page.getByText('Rezervare mașină').click();
   await page.getByRole('combobox').click();
   await page.getByText('BMW Seria 3 320d (2023) — STK-2025-').click();
   await page.getByRole('button', { name: 'Salvează' }).click();
-  page.once('dialog', dialog => {
+  page.once('dialog', (dialog) => {
     console.log(`Dialog message: ${dialog.message()}`);
     dialog.dismiss().catch(() => {});
   });
   await page.getByRole('button', { name: 'Anulează rezervarea' }).click();
   await page.getByRole('button', { name: 'Rezervă mașină' }).nth(1).click();
-  await page.getByText('Ford Mustang Mach-E (2024)Stoc: STK-2025-0083FMTK3SS5NMA1234549.500 EUR').click();
+  await page
+    .getByText('Ford Mustang Mach-E (2024)Stoc: STK-2025-0083FMTK3SS5NMA1234549.500 EUR')
+    .click();
   await page.getByRole('button', { name: 'Rezervă' }).click();
   await page.getByRole('button', { name: 'Editează rezervarea' }).click();
   await page.getByRole('combobox').click();
   await page.getByRole('option', { name: 'Volkswagen Tiguan R-Line (' }).click();
   await page.getByRole('button', { name: 'Salvează' }).click();
   await page.getByRole('button', { name: 'Rezervă mașină' }).nth(1).click();
-  await page.getByText('Ford Mustang Mach-E (2024)Stoc: STK-2025-0083FMTK3SS5NMA1234549.500 EUR').click();
+  await page
+    .getByText('Ford Mustang Mach-E (2024)Stoc: STK-2025-0083FMTK3SS5NMA1234549.500 EUR')
+    .click();
   await page.getByRole('button', { name: 'Rezervă' }).click();
-  await page.locator('div').filter({ hasText: /^Acțiuni Rapide$/ }).click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^Acțiuni Rapide$/ })
+    .click();
   await page.getByRole('button', { name: 'Rezervă mașină' }).nth(1).click();
-  await page.getByLabel('Rezervă mașini pentru client').locator('div').filter({ hasText: /^BMW Seria 3 320d \(2023\)$/ }).click();
+  await page
+    .getByLabel('Rezervă mașini pentru client')
+    .locator('div')
+    .filter({ hasText: /^BMW Seria 3 320d \(2023\)$/ })
+    .click();
   await page.getByRole('button', { name: 'Rezervă' }).click();
   await page.getByRole('button', { name: 'Rezervă mașină' }).nth(1).click();
   await page.locator('.fixed.inset-0.z-50').click();
@@ -256,7 +274,10 @@ test('test', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Observații' }).click();
   await page.getByRole('textbox', { name: 'Observații' }).fill('nimic de adaugat');
   await page.getByRole('button', { name: 'Programează' }).click();
-  await page.locator('div').filter({ hasText: /^Niciun test drive efectuat$/ }).click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^Niciun test drive efectuat$/ })
+    .click();
   await page.getByRole('tab', { name: 'Rezervări mașini' }).click();
   await page.getByRole('tab', { name: 'Rezervări mașini' }).click();
   await page.getByRole('tab', { name: 'Test Drive' }).click();
@@ -281,8 +302,14 @@ test('test', async ({ page }) => {
   await page.getByRole('textbox', { name: 'CUI *' }).fill('ro34254632');
   await page.getByRole('textbox', { name: 'Nr. Reg. Comerțului' }).click();
   await page.getByRole('textbox', { name: 'Nr. Reg. Comerțului' }).fill('j40/1234/23');
-  await page.locator('div').filter({ hasText: /^Plătitor TVA$/ }).click();
-  await page.locator('div').filter({ hasText: /^Plătitor TVA$/ }).click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^Plătitor TVA$/ })
+    .click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^Plătitor TVA$/ })
+    .click();
   await page.getByText('Înapoi la cliențiAdaugă').click();
   await page.getByRole('checkbox', { name: 'Plătitor TVA' }).click();
   await page.getByRole('textbox', { name: 'Bancă' }).click();
@@ -454,16 +481,28 @@ test('test', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Asigurător' }).fill('alianz');
   await page.getByRole('textbox', { name: 'Nr. Poliță RCA' }).click();
   await page.getByRole('textbox', { name: 'Nr. Poliță RCA' }).fill('ro/12/34253');
-  await page.locator('div').filter({ hasText: /^Primul proprietar \(de nou\)$/ }).click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^Primul proprietar \(de nou\)$/ })
+    .click();
   await page.getByRole('tabpanel', { name: 'Detalii' }).click();
   await page.getByText('Daune șasiu / cadru').click();
   await page.getByText('Fără accident în istoric').click();
-  await page.locator('div').filter({ hasText: /^Daune inundație$/ }).click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^Daune inundație$/ })
+    .click();
   await page.getByText('Daune inundație').click();
   await page.getByText('Carte de service').click();
   await page.getByText('Mașină de epocă').click();
-  await page.locator('div').filter({ hasText: /^Tuning$/ }).click();
-  await page.locator('div').filter({ hasText: /^Inspecție trecută$/ }).click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^Tuning$/ })
+    .click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^Inspecție trecută$/ })
+    .click();
   await page.getByRole('checkbox', { name: 'Tuning' }).click();
   await page.getByRole('textbox', { name: 'Detalii Accidente / Daune' }).click();
   await page.getByRole('textbox', { name: 'Detalii Accidente / Daune' }).click();
@@ -568,9 +607,18 @@ test('test', async ({ page }) => {
   await page.getByText('TVA Deductibil').click();
   await page.getByRole('checkbox', { name: 'Negociabil' }).click();
   await page.getByText('TVA la marjă').click();
-  await page.locator('div').filter({ hasText: /^Mașină promovată$/ }).click();
-  await page.locator('div').filter({ hasText: /^Finanțare disponibilă$/ }).click();
-  await page.locator('div').filter({ hasText: /^Predare leasing$/ }).click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^Mașină promovată$/ })
+    .click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^Finanțare disponibilă$/ })
+    .click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^Predare leasing$/ })
+    .click();
   await page.getByRole('checkbox', { name: 'Predare leasing' }).click();
   await page.getByRole('checkbox', { name: 'Finanțare disponibilă' }).click();
   await page.getByRole('checkbox', { name: 'Mașină promovată' }).click();
@@ -730,10 +778,22 @@ test('test', async ({ page }) => {
   await page.getByRole('checkbox', { name: 'Sistem monitorizare stare ș' }).dblclick();
   await page.getByRole('checkbox', { name: 'Sistem monitorizare stare ș' }).click();
   await page.getByRole('textbox', { name: 'Dotări suplimentare care nu' }).click();
-  await page.getByRole('textbox', { name: 'Dotări suplimentare care nu' }).fill('dotare, verde alb, caine, oua');
+  await page
+    .getByRole('textbox', { name: 'Dotări suplimentare care nu' })
+    .fill('dotare, verde alb, caine, oua');
   await page.getByRole('button', { name: 'Continuă' }).click();
   await page.getByText('JPG, PNG, WebP • Max 5MB per').click();
-  await page.getByRole('tabpanel', { name: 'Imagini' }).setInputFiles(['equipment-search-filter.png', 'pricing-accent-border.png', 'pricing-accent-bottom.png', 'pricing-accent-final.png', 'pricing-clean-labels.png', 'pricing-currency-suffix.png', 'pricing-eur-mode.png']);
+  await page
+    .getByRole('tabpanel', { name: 'Imagini' })
+    .setInputFiles([
+      'equipment-search-filter.png',
+      'pricing-accent-border.png',
+      'pricing-accent-bottom.png',
+      'pricing-accent-final.png',
+      'pricing-clean-labels.png',
+      'pricing-currency-suffix.png',
+      'pricing-eur-mode.png',
+    ]);
   await page.getByRole('textbox', { name: 'Note interne' }).click();
   await page.getByRole('textbox', { name: 'Note interne' }).fill('nicio nota interna');
   await page.getByRole('button', { name: 'Adaugă Mașină' }).click();
@@ -754,10 +814,18 @@ test('test', async ({ page }) => {
   await page.getByRole('tab', { name: 'Electronice și asistență ș' }).click();
   await page.getByRole('textbox', { name: 'Adauga dotare...' }).click();
   await page.getByRole('textbox', { name: 'Adauga dotare...' }).fill('test');
-  await page.getByLabel('Dotări', { exact: true }).getByRole('button').filter({ hasText: /^$/ }).click();
+  await page
+    .getByLabel('Dotări', { exact: true })
+    .getByRole('button')
+    .filter({ hasText: /^$/ })
+    .click();
   await page.getByRole('textbox', { name: 'Adauga dotare...' }).click();
   await page.getByRole('textbox', { name: 'Adauga dotare...' }).fill('verdare');
-  await page.getByLabel('Dotări', { exact: true }).getByRole('button').filter({ hasText: /^$/ }).click();
+  await page
+    .getByLabel('Dotări', { exact: true })
+    .getByRole('button')
+    .filter({ hasText: /^$/ })
+    .click();
   await page.getByRole('button', { name: 'Editeaza' }).click();
   await page.getByRole('tab', { name: 'Dotări' }).click();
   await page.getByRole('button', { name: 'Anulează' }).click();
@@ -806,7 +874,7 @@ test('test', async ({ page }) => {
   await page.getByRole('button', { name: 'Anulează' }).click();
   const page1Promise = page.waitForEvent('popup');
   await page.locator('.fixed.inset-0.z-50').click();
-  const page1 = await page1Promise;
+  const _page1 = await page1Promise;
   await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('tab', { name: 'Task-uri' }).click();
   await page.getByRole('button', { name: 'Adaugă task', exact: true }).click();
@@ -863,7 +931,9 @@ test('test', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Note vizibile doar pentru echipă' }).press('CapsLock');
   await page.getByRole('textbox', { name: 'Note vizibile doar pentru echipă' }).fill('N');
   await page.getByRole('textbox', { name: 'Note vizibile doar pentru echipă' }).press('CapsLock');
-  await page.getByRole('textbox', { name: 'Note vizibile doar pentru echipă' }).fill('Nicio nota fraaa');
+  await page
+    .getByRole('textbox', { name: 'Note vizibile doar pentru echipă' })
+    .fill('Nicio nota fraaa');
   await page.getByRole('tab', { name: 'Lucrări' }).click();
   await page.getByRole('textbox', { name: 'Descriere lucrare' }).click();
   await page.getByRole('textbox', { name: 'Descriere lucrare' }).press('CapsLock');
@@ -895,9 +965,15 @@ test('test', async ({ page }) => {
   await page.getByPlaceholder('Cant.').fill('13');
   await page.getByRole('tab', { name: 'Fotografii' }).click();
   await page.getByRole('button', { name: 'Adaugă foto (click, drag &' }).first().click();
-  await page.getByRole('button', { name: 'Adaugă foto (click, drag &' }).first().setInputFiles('pricing-accent-border.png');
+  await page
+    .getByRole('button', { name: 'Adaugă foto (click, drag &' })
+    .first()
+    .setInputFiles('pricing-accent-border.png');
   await page.getByRole('button', { name: 'Adaugă foto (click, drag &' }).nth(1).click();
-  await page.getByRole('button', { name: 'Adaugă foto (click, drag &' }).nth(1).setInputFiles('pricing-tab-bottom2.png');
+  await page
+    .getByRole('button', { name: 'Adaugă foto (click, drag &' })
+    .nth(1)
+    .setInputFiles('pricing-tab-bottom2.png');
   await page.getByRole('button', { name: 'Adaugă Comandă' }).click();
   await page.getByRole('button', { name: 'Adaugă Comandă' }).click();
   await page.locator('body').press('CapsLock');
@@ -905,7 +981,11 @@ test('test', async ({ page }) => {
   await page.locator('body').press('ControlOrMeta+Shift+I');
   await page.getByRole('tab', { name: 'Service' }).click();
   await page.getByRole('tab', { name: 'Service' }).click();
-  await page.locator('div').filter({ hasText: /^Service ActiveAdaugă service$/ }).first().click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^Service ActiveAdaugă service$/ })
+    .first()
+    .click();
   await page.getByRole('button', { name: 'Adaugă service' }).click();
   await page.getByText('Mașină *Alfa Romeo SDADASDA (').click();
   await page.getByRole('combobox').filter({ hasText: 'Programat' }).click();
@@ -947,9 +1027,15 @@ test('test', async ({ page }) => {
   await page.getByPlaceholder('Cant.').fill('11');
   await page.getByRole('tab', { name: 'Fotografii' }).click();
   await page.getByRole('button', { name: 'Adaugă foto (click, drag &' }).first().click();
-  await page.getByRole('button', { name: 'Adaugă foto (click, drag &' }).first().setInputFiles('pricing-accent-border.png');
+  await page
+    .getByRole('button', { name: 'Adaugă foto (click, drag &' })
+    .first()
+    .setInputFiles('pricing-accent-border.png');
   await page.getByRole('button', { name: 'Adaugă foto (click, drag &' }).nth(1).click();
-  await page.getByRole('button', { name: 'Adaugă foto (click, drag &' }).nth(1).setInputFiles('pricing-accent-border.png');
+  await page
+    .getByRole('button', { name: 'Adaugă foto (click, drag &' })
+    .nth(1)
+    .setInputFiles('pricing-accent-border.png');
   await page.getByRole('button', { name: 'Adaugă Comandă' }).click();
   await page.getByRole('dialog', { name: 'Comandă Nouă de Service' }).click();
   await page.getByText('ÎnapoiAnuleazăAdaugă Comandă').click();
@@ -995,13 +1081,19 @@ test('test', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Scrie o notă nouă pentru' }).click();
   await page.getByRole('textbox', { name: 'Scrie o notă nouă pentru' }).fill('dasdad');
   await page.getByRole('button', { name: 'Adaugă notă' }).click();
-  await page.locator('div').filter({ hasText: /^AnuleazăSalvează$/ }).first().click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^AnuleazăSalvează$/ })
+    .first()
+    .click();
   await page.getByRole('button', { name: 'Salvează' }).click();
   await page.locator('body').press('CapsLock');
   await page.getByRole('button', { name: 'Selectează data' }).click();
   await page.getByRole('gridcell', { name: '10' }).click();
   await page.getByRole('button', { name: 'Salvează' }).click();
-  await page.getByText('Client *Mihai RaduMașină (opțional)Ford Mustang Mach-E 2024 - STK-2025-008Agent').click();
+  await page
+    .getByText('Client *Mihai RaduMașină (opțional)Ford Mustang Mach-E 2024 - STK-2025-008Agent')
+    .click();
   await page.getByText('Înapoi la lead-uriEditează').click();
   await page.getByRole('button', { name: 'Înapoi la lead-uri' }).click();
   await page.getByRole('button', { name: 'Lead Nou' }).click();
@@ -1067,7 +1159,11 @@ test('test', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Observații adiționale...' }).fill('dsadasdsa');
   await page.getByRole('textbox', { name: 'Ce a spus clientul despre maș' }).click();
   await page.getByRole('textbox', { name: 'Observații adiționale...' }).fill('dsadasdsadsadasd');
-  await page.locator('div').filter({ hasText: /^AnuleazăAdaugă Test Drive$/ }).first().click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^AnuleazăAdaugă Test Drive$/ })
+    .first()
+    .click();
   await page.getByRole('textbox', { name: 'Ce a spus clientul despre maș' }).click();
   await page.getByRole('textbox', { name: 'Ce a spus clientul despre maș' }).fill('sadaas32121');
   await page.getByRole('button', { name: 'Adaugă Test Drive' }).click();
@@ -1100,7 +1196,9 @@ test('test', async ({ page }) => {
   await page.getByText('Neprezentat').click();
   await page.getByRole('tab', { name: 'Documente' }).click();
   await page.getByText('Documente Sumar Verificări').click();
-  await page.getByText('Adaugă documente (PDF, JPG, PNG)ex: acord semnat, copie buletin, asigurare').click();
+  await page
+    .getByText('Adaugă documente (PDF, JPG, PNG)ex: acord semnat, copie buletin, asigurare')
+    .click();
   await page.getByRole('tabpanel', { name: 'Documente' }).setInputFiles('equipment-search.png');
   await page.getByRole('tabpanel', { name: 'Documente' }).click();
   await page.getByRole('link', { name: 'Documente' }).click();
@@ -1204,21 +1302,33 @@ test('test', async ({ page }) => {
   await page.getByText('GeneralLucrăriPieseFotografii').click();
   await page.getByRole('tab', { name: 'Fotografii' }).click();
   await page.getByRole('button', { name: 'Adaugă foto (click, drag &' }).first().click();
-  await page.getByRole('button', { name: 'Adaugă foto (click, drag &' }).first().setInputFiles('equipment-search.png');
+  await page
+    .getByRole('button', { name: 'Adaugă foto (click, drag &' })
+    .first()
+    .setInputFiles('equipment-search.png');
   await page.getByRole('button', { name: 'Adaugă foto (click, drag &' }).nth(1).click();
-  await page.getByRole('button', { name: 'Adaugă foto (click, drag &' }).nth(1).setInputFiles('pricing-final-bottom.png');
+  await page
+    .getByRole('button', { name: 'Adaugă foto (click, drag &' })
+    .nth(1)
+    .setInputFiles('pricing-final-bottom.png');
   await page.getByRole('button', { name: 'Adaugă Comandă' }).click();
   await page.getByRole('tab', { name: 'Fotografii' }).click();
   await page.getByRole('button', { name: 'Adaugă foto' }).nth(1).click();
-  await page.getByRole('button', { name: 'Adaugă foto' }).nth(1).setInputFiles('equipment-search-filter.png');
+  await page
+    .getByRole('button', { name: 'Adaugă foto' })
+    .nth(1)
+    .setInputFiles('equipment-search-filter.png');
   await page.getByRole('button', { name: 'Adaugă foto' }).nth(1).click();
-  await page.getByRole('button', { name: 'Adaugă foto' }).nth(1).setInputFiles(['pricing-eur-mode.png', 'pricing-final-bottom.png']);
-  page.once('dialog', dialog => {
+  await page
+    .getByRole('button', { name: 'Adaugă foto' })
+    .nth(1)
+    .setInputFiles(['pricing-eur-mode.png', 'pricing-final-bottom.png']);
+  page.once('dialog', (dialog) => {
     console.log(`Dialog message: ${dialog.message()}`);
     dialog.dismiss().catch(() => {});
   });
   await page.getByRole('button', { name: 'Șterge fotografia' }).nth(3).click();
-  page.once('dialog', dialog => {
+  page.once('dialog', (dialog) => {
     console.log(`Dialog message: ${dialog.message()}`);
     dialog.dismiss().catch(() => {});
   });
@@ -1255,14 +1365,21 @@ test('test', async ({ page }) => {
   await page.getByPlaceholder('Pret unit.').click();
   await page.getByPlaceholder('Pret unit.').fill('32');
   await page.getByRole('tab', { name: 'Piese' }).click();
-  await page.getByText('GeneralLucrăriPieseFotografiiManoperă32,00 RONAdaugă LucrareSubtotal Manoperă:').click();
+  await page
+    .getByText('GeneralLucrăriPieseFotografiiManoperă32,00 RONAdaugă LucrareSubtotal Manoperă:')
+    .click();
   await page.getByPlaceholder('Preț unit.').fill('231');
   await page.getByRole('textbox', { name: 'Denumire piesă' }).fill('a');
   await page.locator('.max-w-3xl').click();
-  await page.getByRole('button', { name: 'Adaugă foto (click, drag &' }).first().setInputFiles('pricing-clean-labels.png');
+  await page
+    .getByRole('button', { name: 'Adaugă foto (click, drag &' })
+    .first()
+    .setInputFiles('pricing-clean-labels.png');
   await page.getByRole('tab', { name: 'General' }).click();
   await page.getByRole('textbox', { name: 'Note vizibile doar pentru echipă' }).click();
-  await page.getByRole('textbox', { name: 'Note vizibile doar pentru echipă' }).fill('dsagdhfyjgtftds');
+  await page
+    .getByRole('textbox', { name: 'Note vizibile doar pentru echipă' })
+    .fill('dsagdhfyjgtftds');
   await page.getByRole('button', { name: 'Continuă' }).click();
   await page.getByRole('button', { name: 'Continuă' }).click();
   await page.getByRole('button', { name: 'Continuă' }).click();
@@ -1286,7 +1403,11 @@ test('test', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Scrie o notă' }).click();
   await page.getByRole('textbox', { name: 'Scrie o notă' }).fill('sdafsa');
   await page.getByRole('button', { name: 'Adaugă notă' }).click();
-  await page.getByLabel('Note').locator('div').filter({ hasText: /^Note$/ }).click();
+  await page
+    .getByLabel('Note')
+    .locator('div')
+    .filter({ hasText: /^Note$/ })
+    .click();
   await page.getByRole('textbox', { name: 'Scrie o notă' }).click();
   await page.getByRole('textbox', { name: 'Scrie o notă' }).fill('as');
   await page.getByRole('textbox', { name: 'Scrie o notă' }).click();
@@ -1313,16 +1434,18 @@ test('test', async ({ page }) => {
   await page.getByRole('button', { name: 'dsadadas Test Owner · Altele' }).click();
   await page.getByRole('tab', { name: 'Atașamente' }).click();
   await page.getByRole('button', { name: 'Trage fișiere, lipește sau' }).click();
-  await page.getByRole('button', { name: 'Trage fișiere, lipește sau' }).setInputFiles('hero-new-b64.txt');
+  await page
+    .getByRole('button', { name: 'Trage fișiere, lipește sau' })
+    .setInputFiles('hero-new-b64.txt');
   const page2Promise = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Vizualizează' }).click();
-  const page2 = await page2Promise;
+  const _page2 = await page2Promise;
   await page.getByTitle('Șterge').click();
   await page.getByRole('button', { name: 'Încarcă' }).click();
   await page.getByRole('button', { name: 'Încarcă' }).setInputFiles('pricing-accent-final.png');
   const page3Promise = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Vizualizează' }).click();
-  const page3 = await page3Promise;
+  const _page3 = await page3Promise;
   await page.getByRole('tab', { name: 'Descriere' }).click();
   await page.getByRole('button', { name: 'Nicio descriere — apasă' }).click();
   await page.getByRole('textbox', { name: 'Adaugă o descriere...' }).fill('sda');
@@ -1361,15 +1484,22 @@ test('test', async ({ page }) => {
   await page.getByRole('button', { name: 'Mod Întunecat' }).click();
   await page.getByRole('textbox', { name: 'Prenume *' }).fill('test');
   await page.getByRole('textbox', { name: 'Nume *', exact: true }).fill('sdada');
-  await page.getByText('Stradă, NumărStr. Test Nr. 1OrașBucureștiJudețBucureștiȚarăRomania').click();
-  await page.getByRole('button', { name: 'Adaugă Poză' }).setInputFiles('pricing-line-dividers.png');
+  await page
+    .getByText('Stradă, NumărStr. Test Nr. 1OrașBucureștiJudețBucureștiȚarăRomania')
+    .click();
+  await page
+    .getByRole('button', { name: 'Adaugă Poză' })
+    .setInputFiles('pricing-line-dividers.png');
   await page.getByRole('textbox', { name: 'Email *' }).fill('st.loren13@gmail.com');
   await page.getByRole('textbox', { name: 'Email *' }).press('Tab');
   await page.getByRole('textbox', { name: 'Email *' }).fill('st.loren13@gmail.com0');
   await page.getByRole('textbox', { name: 'Telefon' }).fill('');
   await page.getByRole('textbox', { name: 'Email *' }).click();
   await page.getByRole('textbox', { name: 'Email *' }).fill('st.loren13@gmail.com');
-  await page.locator('div').filter({ hasText: /^Telefon$/ }).click();
+  await page
+    .locator('div')
+    .filter({ hasText: /^Telefon$/ })
+    .click();
   await page.getByRole('textbox', { name: 'Telefon' }).fill('0745144859');
   await page.getByRole('combobox').click();
   await page.getByRole('option', { name: 'Mecanic' }).click();
@@ -1381,9 +1511,18 @@ test('test', async ({ page }) => {
   await page.getByLabel('Echipă').getByRole('button').filter({ hasText: /^$/ }).click();
   await page.getByLabel('Echipă').getByRole('button').filter({ hasText: /^$/ }).click();
   await page.getByRole('tab', { name: 'Serii' }).click();
-  await page.getByRole('row', { name: /Antecontract AC/ }).getByRole('textbox').click();
-  await page.getByRole('row', { name: /Antecontract AC/ }).getByRole('textbox').press('CapsLock');
-  await page.getByRole('row', { name: /Antecontract AC/ }).getByRole('textbox').fill('ACSADD');
+  await page
+    .getByRole('row', { name: /Antecontract AC/ })
+    .getByRole('textbox')
+    .click();
+  await page
+    .getByRole('row', { name: /Antecontract AC/ })
+    .getByRole('textbox')
+    .press('CapsLock');
+  await page
+    .getByRole('row', { name: /Antecontract AC/ })
+    .getByRole('textbox')
+    .fill('ACSADD');
   await page.getByRole('row', { name: 'Factură F 1 F000001' }).getByRole('textbox').click();
   await page.getByRole('row', { name: 'Factură F 1 F000001' }).getByRole('textbox').fill('FDSA');
   await page.getByRole('cell', { name: 'F', exact: true }).click();

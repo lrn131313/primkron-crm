@@ -1,23 +1,17 @@
+import { Eye, Gauge, MoreVertical, RefreshCw, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuPortal,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-  DropdownMenuPortal,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
-import {
-  MoreVertical,
-  Eye,
-  Gauge,
-  Trash2,
-  RefreshCw,
-} from 'lucide-react';
-import { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
+import type { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
 
 const statusOptions = [
   { value: 'scheduled', label: 'Programat' },
@@ -55,13 +49,23 @@ export const TestDriveActionsDropdown = ({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
-        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onView(testDrive); }}>
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onView(testDrive);
+          }}
+        >
           <Eye className="h-4 w-4 mr-2" />
           Vezi Detalii
         </DropdownMenuItem>
 
         {canCompleteKm && onCompleteKm && (
-          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onCompleteKm(testDrive); }}>
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              onCompleteKm(testDrive);
+            }}
+          >
             <Gauge className="h-4 w-4 mr-2" />
             Completează KM Final
           </DropdownMenuItem>
@@ -80,7 +84,10 @@ export const TestDriveActionsDropdown = ({
                   .map((o) => (
                     <DropdownMenuItem
                       key={o.value}
-                      onClick={(e) => { e.stopPropagation(); onStatusChange(testDrive.id, o.value); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onStatusChange(testDrive.id, o.value);
+                      }}
                     >
                       {o.label}
                     </DropdownMenuItem>
@@ -94,7 +101,10 @@ export const TestDriveActionsDropdown = ({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              onClick={(e) => { e.stopPropagation(); onDelete(testDrive); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(testDrive);
+              }}
               className="text-destructive focus:text-destructive"
             >
               <Trash2 className="h-4 w-4 mr-2" />

@@ -1,30 +1,27 @@
-import { useState } from 'react';
 import { ChevronDown, ChevronRight, FileText } from 'lucide-react';
+import { useState } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { cn } from '@/lib/utils';
 import {
   DOCUMENT_CATEGORIES,
-  DocumentCategory,
-  DocumentTemplate,
+  type DocumentCategory,
+  type DocumentTemplate,
   getTemplatesByCategory,
 } from '@/lib/documentTemplates';
+import { cn } from '@/lib/utils';
 
 interface DocumentsSidebarProps {
   selectedTemplate: string | null;
   onSelectTemplate: (template: DocumentTemplate) => void;
 }
 
-export const DocumentsSidebar = ({
-  selectedTemplate,
-  onSelectTemplate,
-}: DocumentsSidebarProps) => {
-  const [expandedCategories, setExpandedCategories] = useState<DocumentCategory[]>(['vanzare_auto']);
+export const DocumentsSidebar = ({ selectedTemplate, onSelectTemplate }: DocumentsSidebarProps) => {
+  const [expandedCategories, setExpandedCategories] = useState<DocumentCategory[]>([
+    'vanzare_auto',
+  ]);
 
   const toggleCategory = (categoryId: DocumentCategory) => {
     setExpandedCategories((prev) =>
-      prev.includes(categoryId)
-        ? prev.filter((c) => c !== categoryId)
-        : [...prev, categoryId]
+      prev.includes(categoryId) ? prev.filter((c) => c !== categoryId) : [...prev, categoryId]
     );
   };
 

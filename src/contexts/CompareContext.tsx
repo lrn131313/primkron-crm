@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import type React from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
 
 interface CompareContextType {
   selectedCarIds: string[];
@@ -16,13 +17,16 @@ const MAX_COMPARE_CARS = 4;
 export function CompareProvider({ children }: { children: React.ReactNode }) {
   const [selectedCarIds, setSelectedCarIds] = useState<string[]>([]);
 
-  const addCar = useCallback((carId: string): boolean => {
-    if (selectedCarIds.length >= MAX_COMPARE_CARS) return false;
-    if (selectedCarIds.includes(carId)) return false;
-    
-    setSelectedCarIds((prev) => [...prev, carId]);
-    return true;
-  }, [selectedCarIds]);
+  const addCar = useCallback(
+    (carId: string): boolean => {
+      if (selectedCarIds.length >= MAX_COMPARE_CARS) return false;
+      if (selectedCarIds.includes(carId)) return false;
+
+      setSelectedCarIds((prev) => [...prev, carId]);
+      return true;
+    },
+    [selectedCarIds]
+  );
 
   const removeCar = useCallback((carId: string) => {
     setSelectedCarIds((prev) => prev.filter((id) => id !== carId));

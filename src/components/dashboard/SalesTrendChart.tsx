@@ -1,11 +1,11 @@
-import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { BarChart3, TrendingUp } from 'lucide-react';
+import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { Skeleton } from '@/components/ui/skeleton';
-import { TrendingUp, BarChart3 } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 interface MonthlySales {
   month_label: string;
@@ -52,7 +52,7 @@ export function SalesTrendChart() {
     );
   }
 
-  const hasData = salesData && salesData.some((d) => d.total_sales > 0);
+  const hasData = salesData?.some((d) => d.total_sales > 0);
 
   if (!hasData) {
     return (
@@ -72,7 +72,7 @@ export function SalesTrendChart() {
   }
 
   // Shorten month labels for the X axis (e.g., "Mar 2026" → "Mar")
-  const chartData = salesData!.map((d) => ({
+  const chartData = salesData?.map((d) => ({
     ...d,
     short_label: d.month_label.split(' ')[0],
   }));
@@ -89,18 +89,8 @@ export function SalesTrendChart() {
         <ChartContainer config={chartConfig} className="h-full w-full">
           <LineChart data={chartData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-            <XAxis
-              dataKey="short_label"
-              tickLine={false}
-              axisLine={false}
-              className="text-xs"
-            />
-            <YAxis
-              tickLine={false}
-              axisLine={false}
-              allowDecimals={false}
-              className="text-xs"
-            />
+            <XAxis dataKey="short_label" tickLine={false} axisLine={false} className="text-xs" />
+            <YAxis tickLine={false} axisLine={false} allowDecimals={false} className="text-xs" />
             <ChartTooltip
               content={
                 <ChartTooltipContent
@@ -110,16 +100,14 @@ export function SalesTrendChart() {
                     }
                     return '';
                   }}
-                  formatter={(value, name, item) => {
+                  formatter={(value, _name, item) => {
                     const revenue = item?.payload?.total_revenue;
                     return (
                       <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-2">
                           <div className="h-2.5 w-2.5 shrink-0 rounded-[2px] bg-[#FF4500]" />
                           <span className="text-muted-foreground">Contracte:</span>
-                          <span className="font-mono font-medium tabular-nums">
-                            {value}
-                          </span>
+                          <span className="font-mono font-medium tabular-nums">{value}</span>
                         </div>
                         {revenue != null && revenue > 0 && (
                           <div className="flex items-center gap-2">

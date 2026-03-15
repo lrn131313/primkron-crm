@@ -1,7 +1,11 @@
-import { CheckCircle2, Circle, ShieldCheck, FileSignature, Car } from 'lucide-react';
+import { Car, CheckCircle2, Circle, FileSignature, ShieldCheck } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  type TestDriveChecklist as ChecklistType,
+  parseChecklist,
+  useUpdateChecklist,
+} from '@/hooks/useTestDriveExtras';
 import { cn } from '@/lib/utils';
-import { parseChecklist, useUpdateChecklist, type TestDriveChecklist as ChecklistType } from '@/hooks/useTestDriveExtras';
 
 interface Props {
   testDriveId: string;
@@ -17,7 +21,7 @@ const items = [
 export function TestDriveChecklistCard({ testDriveId, rawChecklist }: Props) {
   const checklist = parseChecklist(rawChecklist);
   const updateChecklist = useUpdateChecklist();
-  const completedCount = items.filter(i => checklist[i.key]).length;
+  const completedCount = items.filter((i) => checklist[i.key]).length;
 
   const toggle = (key: keyof ChecklistType) => {
     updateChecklist.mutate({

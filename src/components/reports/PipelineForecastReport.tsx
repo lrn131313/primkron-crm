@@ -1,26 +1,44 @@
+import { ArrowRight, Clock, Download, Target, TrendingUp } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Bar, BarChart, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts';
 import { Badge } from '@/components/ui/badge';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ComposedChart, Line } from 'recharts';
-import { usePipelineForecast } from '@/hooks/useReportData';
-import { Skeleton } from '@/components/ui/skeleton';
-import { TrendingUp, Target, Clock, Download, ArrowRight } from 'lucide-react';
-import { Currency, formatCurrency } from '@/pages/reports/ReportsIndex';
-import { exportToPDF, currencyVal, fmtNum } from '@/lib/reportExport';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { usePipelineForecast } from '@/hooks/useReportData';
+import { currencyVal, exportToPDF, fmtNum } from '@/lib/reportExport';
+import { type Currency, formatCurrency } from '@/pages/reports/ReportsIndex';
 
 interface PipelineForecastReportProps {
   currency: Currency;
   exportSlotRef?: HTMLDivElement | null;
 }
 
-export const PipelineForecastReport = ({ currency, exportSlotRef }: PipelineForecastReportProps) => {
+export const PipelineForecastReport = ({
+  currency,
+  exportSlotRef,
+}: PipelineForecastReportProps) => {
   const {
-    stageMetrics, conversions, totalPipelineValue, totalWeightedValue,
-    avgCycleTimeDays, winRate, dealsWonLast90, dealsLostLast90,
-    avgDealSize, monthlyVelocity, isLoading,
+    stageMetrics,
+    conversions,
+    totalPipelineValue,
+    totalWeightedValue,
+    avgCycleTimeDays,
+    winRate,
+    dealsWonLast90,
+    dealsLostLast90,
+    avgDealSize,
+    monthlyVelocity,
+    isLoading,
   } = usePipelineForecast();
 
   const fmt = (v: number | null | undefined) => formatCurrency(v, currency);
@@ -28,7 +46,9 @@ export const PipelineForecastReport = ({ currency, exportSlotRef }: PipelineFore
   if (isLoading) {
     return (
       <div className="space-y-4">
-        {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-64 w-full" />)}
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-64 w-full" />
+        ))}
       </div>
     );
   }
@@ -49,17 +69,25 @@ export const PipelineForecastReport = ({ currency, exportSlotRef }: PipelineFore
         {
           title: 'Pipeline per Stagiu',
           headers: ['Stagiu', 'Deal-uri', 'Valoare', 'Ponderată', 'Zile Medii', 'Prob.'],
-          rows: stageMetrics.map(m => [
-            m.label, m.dealCount,
+          rows: stageMetrics.map((m) => [
+            m.label,
+            m.dealCount,
             fmtNum(currencyVal(m.totalValue, currency)),
             fmtNum(currencyVal(m.weightedValue, currency)),
-            m.avgDaysInStage, `${m.probability}%`,
+            m.avgDaysInStage,
+            `${m.probability}%`,
           ]),
         },
         {
           title: 'Rata Conversie per Stagiu',
           headers: ['Din', 'Către', 'Conversii', 'Total', 'Rată'],
-          rows: conversions.map(c => [c.fromLabel, c.toLabel, c.count, c.totalFromStage, `${c.rate}%`]),
+          rows: conversions.map((c) => [
+            c.fromLabel,
+            c.toLabel,
+            c.count,
+            c.totalFromStage,
+            `${c.rate}%`,
+          ]),
         },
       ],
     });
@@ -81,12 +109,12 @@ export const PipelineForecastReport = ({ currency, exportSlotRef }: PipelineFore
 
   // Currency-converted datasets for charts
   const cv = (v: number) => currencyVal(v, currency);
-  const stageChartData = stageMetrics.map(m => ({
+  const stageChartData = stageMetrics.map((m) => ({
     ...m,
     totalValue: cv(m.totalValue),
     weightedValue: cv(m.weightedValue),
   }));
-  const velocityChartData = monthlyVelocity.map(m => ({
+  const velocityChartData = monthlyVelocity.map((m) => ({
     ...m,
     revenue: cv(m.revenue),
   }));
@@ -99,7 +127,9 @@ export const PipelineForecastReport = ({ currency, exportSlotRef }: PipelineFore
 
   return (
     <div className="space-y-6">
-      {exportSlotRef ? createPortal(exportButtons, exportSlotRef) : (
+      {exportSlotRef ? (
+        createPortal(exportButtons, exportSlotRef)
+      ) : (
         <div className="flex justify-end gap-2">{exportButtons}</div>
       )}
 
@@ -112,15 +142,21 @@ export const PipelineForecastReport = ({ currency, exportSlotRef }: PipelineFore
         </div>
         <div className="rounded-md border bg-muted/30 px-3 py-2">
           <p className="text-xs text-muted-foreground">Valoare Ponderată</p>
-          <p className="text-lg font-bold text-blue-600 dark:text-blue-400">{fmt(totalWeightedValue)}</p>
+          <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
+            {fmt(totalWeightedValue)}
+          </p>
           <p className="text-xs text-muted-foreground">Ponderat cu probabilitate</p>
         </div>
         <div className="rounded-md border bg-muted/30 px-3 py-2">
           <p className="text-xs text-muted-foreground">Rată Câștig (12 luni)</p>
-          <p className={`text-lg font-bold ${winRate >= 30 ? 'text-green-600 dark:text-green-400' : winRate >= 15 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'}`}>
+          <p
+            className={`text-lg font-bold ${winRate >= 30 ? 'text-green-600 dark:text-green-400' : winRate >= 15 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'}`}
+          >
             {winRate}%
           </p>
-          <p className="text-xs text-muted-foreground">Ultimele 90 zile: {dealsWonLast90} câștigate / {dealsLostLast90} pierdute</p>
+          <p className="text-xs text-muted-foreground">
+            Ultimele 90 zile: {dealsWonLast90} câștigate / {dealsLostLast90} pierdute
+          </p>
         </div>
         <div className="rounded-md border bg-muted/30 px-3 py-2">
           <p className="text-xs text-muted-foreground">Ciclu Mediu Vânzare</p>
@@ -141,7 +177,9 @@ export const PipelineForecastReport = ({ currency, exportSlotRef }: PipelineFore
                 <TrendingUp className="h-12 w-12 text-muted-foreground" />
               </div>
               <p className="mt-4 text-lg font-semibold">Nu există deal-uri în pipeline</p>
-              <p className="mt-1 text-sm text-muted-foreground">Adaugă deal-uri în pipeline pentru a vedea previziunile.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Adaugă deal-uri în pipeline pentru a vedea previziunile.
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -162,8 +200,18 @@ export const PipelineForecastReport = ({ currency, exportSlotRef }: PipelineFore
                   <XAxis dataKey="label" />
                   <YAxis />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="totalValue" fill="var(--color-totalValue)" radius={[4, 4, 0, 0]} name="Valoare Totală" />
-                  <Bar dataKey="weightedValue" fill="var(--color-weightedValue)" radius={[4, 4, 0, 0]} name="Valoare Ponderată" />
+                  <Bar
+                    dataKey="totalValue"
+                    fill="var(--color-totalValue)"
+                    radius={[4, 4, 0, 0]}
+                    name="Valoare Totală"
+                  />
+                  <Bar
+                    dataKey="weightedValue"
+                    fill="var(--color-weightedValue)"
+                    radius={[4, 4, 0, 0]}
+                    name="Valoare Ponderată"
+                  />
                 </BarChart>
               </ChartContainer>
             </CardContent>
@@ -187,15 +235,19 @@ export const PipelineForecastReport = ({ currency, exportSlotRef }: PipelineFore
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {stageMetrics.map(m => (
+                  {stageMetrics.map((m) => (
                     <TableRow key={m.stage} className="hover:bg-muted/50">
                       <TableCell className="font-medium">{m.label}</TableCell>
                       <TableCell className="text-right">{m.dealCount}</TableCell>
                       <TableCell className="text-right">{fmt(m.totalValue)}</TableCell>
-                      <TableCell className="text-right text-blue-600 dark:text-blue-400">{fmt(m.weightedValue)}</TableCell>
+                      <TableCell className="text-right text-blue-600 dark:text-blue-400">
+                        {fmt(m.weightedValue)}
+                      </TableCell>
                       <TableCell className="text-right">{m.avgDaysInStage}</TableCell>
                       <TableCell className="text-right">
-                        <Badge variant="outline" className="rounded-md">{m.probability}%</Badge>
+                        <Badge variant="outline" className="rounded-md">
+                          {m.probability}%
+                        </Badge>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -204,7 +256,9 @@ export const PipelineForecastReport = ({ currency, exportSlotRef }: PipelineFore
                       <TableCell>Total</TableCell>
                       <TableCell className="text-right">{totalActiveDeals}</TableCell>
                       <TableCell className="text-right">{fmt(totalPipelineValue)}</TableCell>
-                      <TableCell className="text-right text-blue-600 dark:text-blue-400">{fmt(totalWeightedValue)}</TableCell>
+                      <TableCell className="text-right text-blue-600 dark:text-blue-400">
+                        {fmt(totalWeightedValue)}
+                      </TableCell>
                       <TableCell />
                       <TableCell />
                     </TableRow>
@@ -224,7 +278,7 @@ export const PipelineForecastReport = ({ currency, exportSlotRef }: PipelineFore
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {conversions.map(c => (
+                {conversions.map((c) => (
                   <div key={`${c.fromStage}-${c.toStage}`} className="flex items-center gap-3">
                     <div className="flex items-center gap-2 min-w-[200px] sm:min-w-[260px]">
                       <span className="text-sm font-medium">{c.fromLabel}</span>
@@ -264,9 +318,29 @@ export const PipelineForecastReport = ({ currency, exportSlotRef }: PipelineFore
                   <YAxis yAxisId="left" />
                   <YAxis yAxisId="right" orientation="right" />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar yAxisId="left" dataKey="won" fill="var(--color-won)" radius={[4, 4, 0, 0]} name="Câștigate" />
-                  <Bar yAxisId="left" dataKey="lost" fill="var(--color-lost)" radius={[4, 4, 0, 0]} name="Pierdute" />
-                  <Line yAxisId="right" type="monotone" dataKey="revenue" stroke="var(--color-revenue)" strokeWidth={2} dot={{ r: 3 }} name="Venit" />
+                  <Bar
+                    yAxisId="left"
+                    dataKey="won"
+                    fill="var(--color-won)"
+                    radius={[4, 4, 0, 0]}
+                    name="Câștigate"
+                  />
+                  <Bar
+                    yAxisId="left"
+                    dataKey="lost"
+                    fill="var(--color-lost)"
+                    radius={[4, 4, 0, 0]}
+                    name="Pierdute"
+                  />
+                  <Line
+                    yAxisId="right"
+                    type="monotone"
+                    dataKey="revenue"
+                    stroke="var(--color-revenue)"
+                    strokeWidth={2}
+                    dot={{ r: 3 }}
+                    name="Venit"
+                  />
                 </ComposedChart>
               </ChartContainer>
             </CardContent>

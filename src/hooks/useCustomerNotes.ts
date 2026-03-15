@@ -1,8 +1,8 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from './useAuth';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { useAuth } from './useAuth';
 
 export interface CustomerNote {
   id: string;
@@ -29,7 +29,9 @@ export function useCustomerNotes(customerId: string | null) {
       if (!customerId) return [];
       const { data, error } = await supabase
         .from('customer_notes')
-        .select('*, author:profiles!customer_notes_created_by_profiles_fkey(id, full_name, avatar_url)')
+        .select(
+          '*, author:profiles!customer_notes_created_by_profiles_fkey(id, full_name, avatar_url)'
+        )
         .eq('customer_id', customerId)
         .order('created_at', { ascending: false });
       if (error) throw error;
@@ -49,7 +51,9 @@ export function useCustomerNotes(customerId: string | null) {
           created_by: profile.id,
           content,
         })
-        .select('*, author:profiles!customer_notes_created_by_profiles_fkey(id, full_name, avatar_url)')
+        .select(
+          '*, author:profiles!customer_notes_created_by_profiles_fkey(id, full_name, avatar_url)'
+        )
         .single();
       if (error) throw error;
       return data as CustomerNote;
@@ -59,14 +63,18 @@ export function useCustomerNotes(customerId: string | null) {
       const previous = queryClient.getQueryData<CustomerNote[]>(['customer-notes', customerId]);
       queryClient.setQueryData<CustomerNote[]>(['customer-notes', customerId], (old = []) => [
         {
-          id: 'optimistic-' + Date.now(),
+          id: `optimistic-${Date.now()}`,
           customer_id: customerId!,
           content,
           created_by: profile?.id || '',
           dealership_id: profile?.dealership_id || '',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-          author: { id: profile?.id || '', full_name: profile?.full_name || 'Eu', avatar_url: null },
+          author: {
+            id: profile?.id || '',
+            full_name: profile?.full_name || 'Eu',
+            avatar_url: null,
+          },
         },
         ...old,
       ]);
@@ -84,7 +92,8 @@ export function useCustomerNotes(customerId: string | null) {
     onSuccess: async (newNote) => {
       toast.success('Notă adăugată');
       if (profile?.dealership_id && profile?.id && customerId) {
-        const preview = newNote.content.length > 40 ? newNote.content.slice(0, 40) + '...' : newNote.content;
+        const preview =
+          newNote.content.length > 40 ? `${newNote.content.slice(0, 40)}...` : newNote.content;
         await logActivity({
           dealershipId: profile.dealership_id,
           userId: profile.id,
@@ -114,7 +123,9 @@ export function useCustomerNotes(customerId: string | null) {
       await queryClient.cancelQueries({ queryKey: ['customer-notes', customerId] });
       const previous = queryClient.getQueryData<CustomerNote[]>(['customer-notes', customerId]);
       queryClient.setQueryData<CustomerNote[]>(['customer-notes', customerId], (old = []) =>
-        old.map((n) => n.id === noteId ? { ...n, content, updated_at: new Date().toISOString() } : n)
+        old.map((n) =>
+          n.id === noteId ? { ...n, content, updated_at: new Date().toISOString() } : n
+        )
       );
       return { previous };
     },

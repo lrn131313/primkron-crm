@@ -1,14 +1,9 @@
-import { useState, useRef } from 'react';
-import { useTheme } from 'next-themes';
-import { User, Camera, Trash2, Calendar, Clock, Key, Moon, Sun, Pencil } from 'lucide-react';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
+import { Calendar, Camera, Clock, Key, Moon, Pencil, Sun, Trash2, User } from 'lucide-react';
+import { useTheme } from 'next-themes';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,8 +14,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/hooks/useAuth';
-import { useUploadAvatar, useDeleteAvatar, useResetPassword } from '@/hooks/useProfile';
+import { useDeleteAvatar, useResetPassword, useUploadAvatar } from '@/hooks/useProfile';
 import { ProfileEditDialog } from './ProfileEditDialog';
 import { getInitials, RoleBadge } from './shared-utils';
 
@@ -182,19 +182,27 @@ export function ProfileTab() {
               <div className="flex-1 space-y-0 w-full">
                 <div className="flex items-center justify-between py-1.5">
                   <span className="text-sm text-muted-foreground">Nume complet</span>
-                  <span className="text-sm font-medium text-right max-w-[60%]">{profile.full_name}</span>
+                  <span className="text-sm font-medium text-right max-w-[60%]">
+                    {profile.full_name}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between py-1.5">
                   <span className="text-sm text-muted-foreground">Email</span>
-                  <span className="text-sm font-medium text-right max-w-[60%]">{profile.email}</span>
+                  <span className="text-sm font-medium text-right max-w-[60%]">
+                    {profile.email}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between py-1.5">
                   <span className="text-sm text-muted-foreground">Telefon</span>
-                  <span className="text-sm font-medium text-right max-w-[60%]">{profile.phone || '—'}</span>
+                  <span className="text-sm font-medium text-right max-w-[60%]">
+                    {profile.phone || '—'}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between py-1.5">
                   <span className="text-sm text-muted-foreground">Poziție</span>
-                  <span className="text-sm font-medium text-right max-w-[60%]">{profile.position || '—'}</span>
+                  <span className="text-sm font-medium text-right max-w-[60%]">
+                    {profile.position || '—'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -220,7 +228,7 @@ export function ProfileTab() {
                 {(() => {
                   if (!profile.created_at) return '—';
                   const d = new Date(profile.created_at);
-                  return isNaN(d.getTime()) ? '—' : format(d, 'dd MMM yyyy', { locale: ro });
+                  return Number.isNaN(d.getTime()) ? '—' : format(d, 'dd MMM yyyy', { locale: ro });
                 })()}
               </span>
             </div>
@@ -233,7 +241,9 @@ export function ProfileTab() {
                 {(() => {
                   if (!profile.last_login) return '—';
                   const d = new Date(profile.last_login);
-                  return isNaN(d.getTime()) ? '—' : format(d, 'dd MMM yyyy, HH:mm', { locale: ro });
+                  return Number.isNaN(d.getTime())
+                    ? '—'
+                    : format(d, 'dd MMM yyyy, HH:mm', { locale: ro });
                 })()}
               </span>
             </div>
@@ -251,7 +261,9 @@ export function ProfileTab() {
                 {theme === 'dark' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
                 <div>
                   <p className="text-sm font-medium">Mod Întunecat</p>
-                  <p className="text-xs text-muted-foreground">Activează tema dark pentru interfață</p>
+                  <p className="text-xs text-muted-foreground">
+                    Activează tema dark pentru interfață
+                  </p>
                 </div>
               </div>
               <Switch
@@ -263,19 +275,13 @@ export function ProfileTab() {
         </Card>
       </div>
 
-      <ProfileEditDialog
-        open={isEditOpen}
-        onOpenChange={setIsEditOpen}
-        profile={profile}
-      />
+      <ProfileEditDialog open={isEditOpen} onOpenChange={setIsEditOpen} profile={profile} />
 
       <AlertDialog open={isDeleteAvatarOpen} onOpenChange={setIsDeleteAvatarOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Șterge avatarul?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Avatarul tău va fi șters definitiv.
-            </AlertDialogDescription>
+            <AlertDialogDescription>Avatarul tău va fi șters definitiv.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Anulează</AlertDialogCancel>

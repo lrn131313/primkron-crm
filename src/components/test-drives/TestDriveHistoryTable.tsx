@@ -1,11 +1,23 @@
-import { useState, useEffect, useRef } from 'react';
-import { format, parseISO, addMinutes } from 'date-fns';
+import { addMinutes, format, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Card } from '@/components/ui/card';
+import {
+  Calendar,
+  Car,
+  Clock,
+  Eye,
+  MapPin,
+  Pencil,
+  Phone,
+  Plus,
+  Timer,
+  Trash2,
+  User,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
   Select,
   SelectContent,
@@ -13,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
   TableBody,
@@ -21,21 +34,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  Calendar,
-  Car,
-  Phone,
-  MapPin,
-  Clock,
-  User,
-  Timer,
-  Plus,
-  Eye,
-  Pencil,
-  Trash2,
-} from 'lucide-react';
+import type { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
 import { cn } from '@/lib/utils';
-import { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
 import { TestDriveActionsDropdown } from './TestDriveActionsDropdown';
 
 interface TestDriveHistoryTableProps {
@@ -72,15 +72,50 @@ const getCustomerName = (customer: TestDriveWithRelations['customer']) => {
 const getStatusBadge = (status: string | null) => {
   switch (status) {
     case 'cancelled':
-      return <Badge variant="outline" className="rounded-md bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800">Anulat</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="rounded-md bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
+        >
+          Anulat
+        </Badge>
+      );
     case 'in_progress':
-      return <Badge variant="outline" className="rounded-md bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">În desfășurare</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="rounded-md bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
+        >
+          În desfășurare
+        </Badge>
+      );
     case 'completed':
-      return <Badge variant="outline" className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800">Finalizat</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
+        >
+          Finalizat
+        </Badge>
+      );
     case 'no_show':
-      return <Badge variant="outline" className="rounded-md bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700">Neprezentat</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="rounded-md bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
+        >
+          Neprezentat
+        </Badge>
+      );
     default:
-      return <Badge variant="outline" className="rounded-md bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">Programat</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="rounded-md bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800"
+        >
+          Programat
+        </Badge>
+      );
   }
 };
 
@@ -103,7 +138,7 @@ const formatDate = (dateStr: string | null) => {
   if (!dateStr) return '—';
   try {
     const d = parseISO(dateStr);
-    return isNaN(d.getTime()) ? '—' : format(d, 'd MMM yyyy', { locale: ro });
+    return Number.isNaN(d.getTime()) ? '—' : format(d, 'd MMM yyyy', { locale: ro });
   } catch {
     return '—';
   }
@@ -113,7 +148,7 @@ const formatTime = (dateStr: string | null) => {
   if (!dateStr) return '—';
   try {
     const d = parseISO(dateStr);
-    return isNaN(d.getTime()) ? '—' : format(d, 'HH:mm', { locale: ro });
+    return Number.isNaN(d.getTime()) ? '—' : format(d, 'HH:mm', { locale: ro });
   } catch {
     return '—';
   }
@@ -149,7 +184,7 @@ export const TestDriveHistoryTable = ({
     if (currentPage > Math.max(1, totalPages)) {
       setCurrentPage(1); // reset silențios, fără scroll
     }
-  }, [currentPage, testDrives.length, totalPages]);
+  }, [currentPage, totalPages]);
 
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const paginatedTestDrives = testDrives.slice(startIndex, startIndex + ITEMS_PER_PAGE);
@@ -160,15 +195,15 @@ export const TestDriveHistoryTable = ({
     onSelectionChange(next);
   };
 
-  const allSelected = testDrives.length > 0 && testDrives.every(td => selectedIds.has(td.id));
-  const someSelected = testDrives.some(td => selectedIds.has(td.id)) && !allSelected;
+  const allSelected = testDrives.length > 0 && testDrives.every((td) => selectedIds.has(td.id));
+  const someSelected = testDrives.some((td) => selectedIds.has(td.id)) && !allSelected;
 
   const toggleAll = () => {
     const next = new Set(selectedIds);
     if (allSelected) {
-      testDrives.forEach(td => next.delete(td.id));
+      testDrives.forEach((td) => next.delete(td.id));
     } else {
-      testDrives.forEach(td => next.add(td.id));
+      testDrives.forEach((td) => next.add(td.id));
     }
     onSelectionChange(next);
   };
@@ -204,14 +239,15 @@ export const TestDriveHistoryTable = ({
   }
 
   return (
-    <div className="flex flex-col gap-4 flex-1 min-h-0" ref={listRef} style={{ overflowAnchor: 'none' }}>
+    <div
+      className="flex flex-col gap-4 flex-1 min-h-0"
+      ref={listRef}
+      style={{ overflowAnchor: 'none' }}
+    >
       {/* Mobile Card View */}
       <div className="grid gap-3 lg:hidden">
         {paginatedTestDrives.map((td) => (
-          <Card
-            key={td.id}
-            className={cn("p-4", selectedIds.has(td.id) && "ring-2 ring-primary")}
-          >
+          <Card key={td.id} className={cn('p-4', selectedIds.has(td.id) && 'ring-2 ring-primary')}>
             <div className="flex items-start gap-3">
               <Checkbox
                 checked={selectedIds.has(td.id)}
@@ -274,12 +310,19 @@ export const TestDriveHistoryTable = ({
                     value={td.status || 'scheduled'}
                     onValueChange={(val) => onStatusChange(td.id, val)}
                   >
-                    <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium", statusTriggerClass(td.status))}>
+                    <SelectTrigger
+                      className={cn(
+                        'h-7 w-[140px] text-xs font-medium',
+                        statusTriggerClass(td.status)
+                      )}
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {statusOptions.map((o) => (
-                        <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                        <SelectItem key={o.value} value={o.value}>
+                          {o.label}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -312,7 +355,17 @@ export const TestDriveHistoryTable = ({
       {/* Desktop Table */}
       <div className="hidden lg:block rounded-md border overflow-auto flex-1 min-h-[50vh] bg-white dark:bg-background">
         <Table className="table-fixed w-full">
-          <colgroup><col style={{ width: '3%' }} /><col style={{ width: '18%' }} /><col style={{ width: '16%' }} /><col style={{ width: '12%' }} /><col style={{ width: '8%' }} /><col style={{ width: '11%' }} /><col style={{ width: '11%' }} /><col style={{ width: '13%' }} /><col style={{ width: '8%' }} /></colgroup>
+          <colgroup>
+            <col style={{ width: '3%' }} />
+            <col style={{ width: '18%' }} />
+            <col style={{ width: '16%' }} />
+            <col style={{ width: '12%' }} />
+            <col style={{ width: '8%' }} />
+            <col style={{ width: '11%' }} />
+            <col style={{ width: '11%' }} />
+            <col style={{ width: '13%' }} />
+            <col style={{ width: '8%' }} />
+          </colgroup>
           <TableHeader className="sticky top-0 z-10 bg-muted/40 dark:bg-muted/40">
             <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
               <TableHead>
@@ -337,8 +390,8 @@ export const TestDriveHistoryTable = ({
               <TableRow
                 key={td.id}
                 className={cn(
-                  "bg-white dark:bg-background hover:bg-muted/50",
-                  selectedIds.has(td.id) && "bg-primary/5"
+                  'bg-white dark:bg-background hover:bg-muted/50',
+                  selectedIds.has(td.id) && 'bg-primary/5'
                 )}
               >
                 <TableCell className="pl-4" onClick={(e) => e.stopPropagation()}>
@@ -350,10 +403,7 @@ export const TestDriveHistoryTable = ({
                 </TableCell>
                 <TableCell>
                   <div className="font-medium text-sm truncate">
-                    <span
-                      className="cursor-pointer hover:underline"
-                      onClick={() => onView(td)}
-                    >
+                    <span className="cursor-pointer hover:underline" onClick={() => onView(td)}>
                       {getCustomerName(td.customer)}
                     </span>
                   </div>
@@ -379,40 +429,57 @@ export const TestDriveHistoryTable = ({
                     <>
                       {formatDate(td.test_drive_date)}
                       {formatTime(td.test_drive_date) !== '—' && (
-                        <span className="text-muted-foreground">, {formatTime(td.test_drive_date)}</span>
+                        <span className="text-muted-foreground">
+                          , {formatTime(td.test_drive_date)}
+                        </span>
                       )}
                     </>
-                  ) : '—'}
+                  ) : (
+                    '—'
+                  )}
                 </TableCell>
                 <TableCell className="text-sm">
                   {td.test_drive_duration ? (
                     <span>
                       {td.test_drive_duration} min
-                      {td.test_drive_date && (() => {
-                        const end = addMinutes(parseISO(td.test_drive_date), td.test_drive_duration!);
-                        if (isNaN(end.getTime())) return null;
-                        return <span className="text-muted-foreground ml-1">(→{format(end, 'HH:mm')})</span>;
-                      })()}
+                      {td.test_drive_date &&
+                        (() => {
+                          const end = addMinutes(
+                            parseISO(td.test_drive_date),
+                            td.test_drive_duration!
+                          );
+                          if (Number.isNaN(end.getTime())) return null;
+                          return (
+                            <span className="text-muted-foreground ml-1">
+                              (→{format(end, 'HH:mm')})
+                            </span>
+                          );
+                        })()}
                     </span>
-                  ) : '—'}
+                  ) : (
+                    '—'
+                  )}
                 </TableCell>
-                <TableCell className="text-sm truncate">
-                  {td.test_drive_route || '—'}
-                </TableCell>
-                <TableCell className="text-sm truncate">
-                  {getAgentName(td.agent)}
-                </TableCell>
+                <TableCell className="text-sm truncate">{td.test_drive_route || '—'}</TableCell>
+                <TableCell className="text-sm truncate">{getAgentName(td.agent)}</TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <Select
                     value={td.status || 'scheduled'}
                     onValueChange={(val) => onStatusChange(td.id, val)}
                   >
-                    <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium", statusTriggerClass(td.status))}>
+                    <SelectTrigger
+                      className={cn(
+                        'h-7 w-[140px] text-xs font-medium',
+                        statusTriggerClass(td.status)
+                      )}
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {statusOptions.map((o) => (
-                        <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                        <SelectItem key={o.value} value={o.value}>
+                          {o.label}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -423,7 +490,10 @@ export const TestDriveHistoryTable = ({
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8"
-                      onClick={(e) => { e.stopPropagation(); onView(td); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onView(td);
+                      }}
                       title="Detalii"
                     >
                       <Eye className="h-4 w-4 text-muted-foreground" />
@@ -432,7 +502,10 @@ export const TestDriveHistoryTable = ({
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8"
-                      onClick={(e) => { e.stopPropagation(); onEdit(td); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onEdit(td);
+                      }}
                       title="Editează"
                     >
                       <Pencil className="h-4 w-4 text-muted-foreground" />
@@ -442,7 +515,10 @@ export const TestDriveHistoryTable = ({
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 text-destructive hover:text-destructive"
-                        onClick={(e) => { e.stopPropagation(); onDelete(td); }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDelete(td);
+                        }}
                         title="Șterge"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -502,7 +578,8 @@ export const TestDriveHistoryTable = ({
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, testDrives.length)} din {testDrives.length} test drive-uri
+            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, testDrives.length)} din{' '}
+            {testDrives.length} test drive-uri
           </p>
         </div>
       )}

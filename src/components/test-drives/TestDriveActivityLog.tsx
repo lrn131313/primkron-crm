@@ -81,17 +81,22 @@ export function TestDriveActivityLog({ testDriveId }: Props) {
 
             {activities.map((entry) => (
               <div key={entry.id} className="relative">
-                <div className={`absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background ${actionColors[entry.action_type] || 'bg-muted-foreground'}`} />
+                <div
+                  className={`absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background ${actionColors[entry.action_type] || 'bg-muted-foreground'}`}
+                />
                 <div className="min-w-0">
                   <p className="text-sm">
-                    <span className="font-medium">{actionLabels[entry.action_type] || entry.action_type}</span>
+                    <span className="font-medium">
+                      {actionLabels[entry.action_type] || entry.action_type}
+                    </span>
                     {entry.description && (
                       <span className="text-muted-foreground"> — {entry.description}</span>
                     )}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {entry.user_name || 'Sistem'}
-                    {entry.created_at && ` · ${format(new Date(entry.created_at), 'dd MMM yyyy, HH:mm', { locale: ro })}`}
+                    {entry.created_at &&
+                      ` · ${format(new Date(entry.created_at), 'dd MMM yyyy, HH:mm', { locale: ro })}`}
                   </p>
                 </div>
               </div>

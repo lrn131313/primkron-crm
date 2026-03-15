@@ -1,34 +1,36 @@
-import { useAuth } from '@/hooks/useAuth';
-import { Card, CardContent } from '@/components/ui/card';
-
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useNavigate } from 'react-router-dom';
-import {
-  Car,
-  Banknote,
-  Target,
-  Users,
-  CalendarCheck,
-  TrendingUp,
-  AlertTriangle,
-} from 'lucide-react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { endOfDay, endOfMonth, startOfDay, startOfMonth, subDays } from 'date-fns';
 import type { LucideIcon } from 'lucide-react';
+import {
+  AlertTriangle,
+  Banknote,
+  CalendarCheck,
+  Car,
+  CheckSquare,
+  Target,
+  TrendingUp,
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Card, CardContent } from '@/components/ui/card';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+
+const ACTIVE_LEAD_STATUSES = ['nou', 'activ', 'de_recontactat'];
+const CLOSED_TASK_STATUSES = '("completed","cancelled")';
+const CLOSED_DEAL_STAGES = '("castigat","pierdut")';
 
 interface StatsData {
-  total_cars: number;
-  available_cars: number;
-  reserved_cars: number;
-  sold_this_month: number;
-  total_customers: number;
-  active_leads: number;
-  pending_tasks: number;
-  overdue_tasks: number;
-  active_deals: number;
-  pipeline_value: number;
-  revenue_this_month: number;
-  test_drives_today: number;
-  test_drives_month: number;
+  totalCars: number;
+  availableCars: number;
+  activeLeads: number;
+  openTasks: number;
+  overdueTasks: number;
+  activeDeals: number;
+  pipelineValue: number;
+  soldThisMonth: number;
+  revenueThisMonth: number;
+  testDrivesToday: number;
+  testDrivesMonth: number;
 }
 
 interface StatCard {
@@ -42,18 +44,136 @@ interface StatCard {
 }
 
 export const StatsCards = () => {
-  const { dealershipId } = useAuth();
+  const { dealershipId, profile, role } = useAuth();
   const navigate = useNavigate();
 
-  const { data: stats, isLoading, isError } = useQuery({
-    queryKey: ['dealership-stats', dealershipId],
-    queryFn: async () => {
+  const {
+    data: stats,
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ['dashboard-kpis', dealershipId, profile?.id, role],
+    queryFn: async (): Promise<StatsData | null> => {
       if (!dealershipId) return null;
-      const { data, error } = await supabase.rpc('get_dealership_stats', {
-        p_dealership_id: dealershipId,
-      });
-      if (error) throw error;
-      return data?.[0] as StatsData | undefined;
+
+      const monthStart = startOfMonth(new Date()).toISOString();
+      const monthEnd = endOfMonth(new Date()).toISOString();
+      const todayStart = startOfDay(new Date()).toISOString();
+      const todayEnd = endOfDay(new Date()).toISOString();
+      const overdueUntil = subDays(startOfDay(new Date()), 1).toISOString().slice(0, 10);
+
+      let openTasksQuery = supabase
+        .from('tasks')
+        .select('id', { count: 'exact', head: true })
+        .eq('dealership_id', dealershipId)
+        .not('status', 'in', CLOSED_TASK_STATUSES);
+
+      let overdueTasksQuery = supabase
+        .from('tasks')
+        .select('id', { count: 'exact', head: true })
+        .eq('dealership_id', dealershipId)
+        .not('status', 'in', CLOSED_TASK_STATUSES)
+        .lte('due_date', overdueUntil);
+
+      if (role === 'agent' && profile?.id) {
+        openTasksQuery = openTasksQuery.eq('assigned_to', profile.id);
+        overdueTasksQuery = overdueTasksQuery.eq('assigned_to', profile.id);
+      }
+
+      const [
+        totalCarsResult,
+        availableCarsResult,
+        activeLeadsResult,
+        openTasksResult,
+        overdueTasksResult,
+        monthlySalesResult,
+        testDrivesTodayResult,
+        testDrivesMonthResult,
+        activeDealsResult,
+      ] = await Promise.all([
+        supabase
+          .from('cars')
+          .select('id', { count: 'exact', head: true })
+          .eq('dealership_id', dealershipId)
+          .is('deleted_at', null),
+        supabase
+          .from('cars')
+          .select('id', { count: 'exact', head: true })
+          .eq('dealership_id', dealershipId)
+          .is('deleted_at', null)
+          .eq('status', 'available'),
+        supabase
+          .from('customers')
+          .select('id', { count: 'exact', head: true })
+          .eq('dealership_id', dealershipId)
+          .is('deleted_at', null)
+          .in('lead_status', ACTIVE_LEAD_STATUSES),
+        openTasksQuery,
+        overdueTasksQuery,
+        supabase
+          .from('contracts')
+          .select('sale_price')
+          .eq('dealership_id', dealershipId)
+          .eq('status', 'signed')
+          .in('document_type', ['cvcs', 'cvc_cadru'])
+          .gte('signed_date', monthStart)
+          .lte('signed_date', monthEnd),
+        supabase
+          .from('test_drives')
+          .select('id', { count: 'exact', head: true })
+          .eq('dealership_id', dealershipId)
+          .not('status', 'in', '("cancelled","no_show")')
+          .gte('test_drive_date', todayStart)
+          .lte('test_drive_date', todayEnd),
+        supabase
+          .from('test_drives')
+          .select('id', { count: 'exact', head: true })
+          .eq('dealership_id', dealershipId)
+          .not('status', 'in', '("cancelled","no_show")')
+          .gte('test_drive_date', monthStart)
+          .lte('test_drive_date', monthEnd),
+        supabase
+          .from('sales_pipeline')
+          .select('expected_price')
+          .eq('dealership_id', dealershipId)
+          .not('stage', 'in', CLOSED_DEAL_STAGES),
+      ]);
+
+      const errors = [
+        totalCarsResult.error,
+        availableCarsResult.error,
+        activeLeadsResult.error,
+        openTasksResult.error,
+        overdueTasksResult.error,
+        monthlySalesResult.error,
+        testDrivesTodayResult.error,
+        testDrivesMonthResult.error,
+        activeDealsResult.error,
+      ].filter(Boolean);
+
+      if (errors.length > 0) {
+        throw errors[0];
+      }
+
+      const monthlySales = monthlySalesResult.data ?? [];
+      const activeDeals = activeDealsResult.data ?? [];
+
+      return {
+        totalCars: totalCarsResult.count ?? 0,
+        availableCars: availableCarsResult.count ?? 0,
+        activeLeads: activeLeadsResult.count ?? 0,
+        openTasks: openTasksResult.count ?? 0,
+        overdueTasks: overdueTasksResult.count ?? 0,
+        activeDeals: activeDeals.length,
+        pipelineValue: activeDeals.reduce((sum, deal) => sum + (deal.expected_price || 0), 0),
+        soldThisMonth: monthlySales.length,
+        revenueThisMonth: monthlySales.reduce(
+          (sum, contract) => sum + (contract.sale_price || 0),
+          0
+        ),
+        testDrivesToday: testDrivesTodayResult.count ?? 0,
+        testDrivesMonth: testDrivesMonthResult.count ?? 0,
+      };
     },
     enabled: !!dealershipId,
     retry: 2,
@@ -67,56 +187,57 @@ export const StatsCards = () => {
     return `${value} RON`;
   };
 
+  // Order is deliberate: inventory, leads, urgent work, then activity and revenue.
   const cards: StatCard[] = [
     {
-      value: stats?.available_cars ?? 0,
+      value: stats?.availableCars ?? 0,
       label: 'Mașini Disponibile',
-      description: `din ${stats?.total_cars ?? 0} în stoc`,
+      description: `din ${stats?.totalCars ?? 0} în stoc`,
       icon: Car,
       color: 'text-blue-600',
       bgColor: 'bg-blue-100 dark:bg-blue-950',
       href: '/cars',
     },
     {
-      value: formatRevenue(stats?.revenue_this_month ?? 0),
+      value: stats?.activeLeads ?? 0,
+      label: 'Lead-uri Active',
+      description: 'de urmărit acum',
+      icon: Target,
+      color: 'text-orange-600',
+      bgColor: 'bg-orange-100 dark:bg-orange-950',
+      href: '/customers?leadStatus=nou,activ,de_recontactat',
+    },
+    {
+      value: stats?.overdueTasks ?? 0,
+      label: 'Task-uri Restante',
+      description: `${stats?.openTasks ?? 0} task-uri active`,
+      icon: CheckSquare,
+      color: 'text-rose-600',
+      bgColor: 'bg-rose-100 dark:bg-rose-950',
+      href: '/tasks?scope=overdue',
+    },
+    {
+      value: stats?.testDrivesToday ?? 0,
+      label: 'Test Drive Azi',
+      description: `${stats?.testDrivesMonth ?? 0} luna aceasta`,
+      icon: CalendarCheck,
+      color: 'text-cyan-600',
+      bgColor: 'bg-cyan-100 dark:bg-cyan-950',
+      href: '/test-drives?date=today',
+    },
+    {
+      value: formatRevenue(stats?.revenueThisMonth ?? 0),
       label: 'Vânzări Luna',
-      description: `${stats?.sold_this_month ?? 0} tranzacții`,
+      description: `${stats?.soldThisMonth ?? 0} contracte semnate`,
       icon: Banknote,
       color: 'text-emerald-600',
       bgColor: 'bg-emerald-100 dark:bg-emerald-950',
       href: '/documente',
     },
     {
-      value: stats?.active_leads ?? 0,
-      label: 'Lead-uri Active',
-      description: 'în pipeline',
-      icon: Target,
-      color: 'text-orange-600',
-      bgColor: 'bg-orange-100 dark:bg-orange-950',
-      href: '/pipeline',
-    },
-    {
-      value: stats?.total_customers ?? 0,
-      label: 'Clienți Totali',
-      description: 'înregistrați',
-      icon: Users,
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-100 dark:bg-purple-950',
-      href: '/customers',
-    },
-    {
-      value: stats?.test_drives_today ?? 0,
-      label: 'Test Drive Azi',
-      description: `${stats?.test_drives_month ?? 0} luna aceasta`,
-      icon: CalendarCheck,
-      color: 'text-cyan-600',
-      bgColor: 'bg-cyan-100 dark:bg-cyan-950',
-      href: '/test-drives',
-    },
-    {
-      value: formatRevenue(stats?.pipeline_value ?? 0),
+      value: formatRevenue(stats?.pipelineValue ?? 0),
       label: 'Valoare Pipeline',
-      description: `${stats?.active_deals ?? 0} deal-uri active`,
+      description: `${stats?.activeDeals ?? 0} deal-uri deschise`,
       icon: TrendingUp,
       color: 'text-teal-600',
       bgColor: 'bg-teal-100 dark:bg-teal-950',
@@ -148,15 +269,17 @@ export const StatsCards = () => {
           key={card.label}
           role="button"
           tabIndex={0}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(card.href); }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') navigate(card.href);
+          }}
           className="cursor-pointer transition-colors hover:border-[#FF4500]/40"
           onClick={() => navigate(card.href)}
         >
           <CardContent className="p-4">
-            <div className={`rounded-md p-2 w-fit ${card.bgColor} mb-3`}>
+            <div className={`mb-3 w-fit rounded-md p-2 ${card.bgColor}`}>
               <card.icon className={`h-4 w-4 ${card.color}`} />
             </div>
-            <div className="text-lg font-bold leading-none mb-1">
+            <div className="mb-1 text-lg font-bold leading-none">
               {typeof card.value === 'number' ? card.value.toLocaleString('ro-RO') : card.value}
             </div>
             <p className="text-xs text-muted-foreground">{card.label}</p>

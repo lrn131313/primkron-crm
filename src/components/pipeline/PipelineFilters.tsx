@@ -1,13 +1,11 @@
-import { useState, useEffect, useRef } from 'react';
-import { Search, X, Download, Trash2, SlidersHorizontal, ChevronsUpDown } from 'lucide-react';
+import { ChevronsUpDown, Download, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Switch } from '@/components/ui/switch';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Select,
   SelectContent,
@@ -15,13 +13,28 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { PipelineFilters as PipelineFiltersType, PIPELINE_STAGES, LEAD_SOURCES, DEAL_PRIORITIES } from '@/hooks/usePipeline';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Switch } from '@/components/ui/switch';
+import {
+  DEAL_PRIORITIES,
+  LEAD_SOURCES,
+  PIPELINE_STAGES,
+  type PipelineFilters as PipelineFiltersType,
+} from '@/hooks/usePipeline';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
 // Extracted OUTSIDE to prevent unmount/remount on parent re-render
 const MultiSelectPopover = ({
-  open, onOpenChange, label, items, selected, onToggle, onReset, width = 'sm:w-[150px]', mobileWidth,
+  open,
+  onOpenChange,
+  label,
+  items,
+  selected,
+  onToggle,
+  onReset,
+  width = 'sm:w-[150px]',
+  mobileWidth,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -39,7 +52,8 @@ const MultiSelectPopover = ({
         variant="outline"
         role="combobox"
         className={cn(
-          mobileWidth || width, 'justify-between font-normal',
+          mobileWidth || width,
+          'justify-between font-normal',
           selected.length > 0 && 'border-primary/50'
         )}
       >
@@ -67,7 +81,10 @@ const MultiSelectPopover = ({
           <button
             type="button"
             className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-            onClick={() => { onReset(); onOpenChange(false); }}
+            onClick={() => {
+              onReset();
+              onOpenChange(false);
+            }}
           >
             <X className="h-3.5 w-3.5" /> Resetează
           </button>
@@ -88,8 +105,13 @@ interface PipelineFiltersProps {
 }
 
 export const PipelineFilters = ({
-  filters, onFiltersChange, onExport,
-  selectedCount = 0, onBatchStatusChange, onBatchDelete, onClearSelection,
+  filters,
+  onFiltersChange,
+  onExport,
+  selectedCount = 0,
+  onBatchStatusChange,
+  onBatchDelete,
+  onClearSelection,
 }: PipelineFiltersProps) => {
   const { members: teamMembers } = useTeamMembers();
   const [searchValue, setSearchValue] = useState(filters.search || '');
@@ -148,39 +170,40 @@ export const PipelineFilters = ({
   // Toggle helpers
   const toggleStage = (value: string) => {
     const current = selectedStages;
-    const next = current.includes(value) ? current.filter(v => v !== value) : [...current, value];
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     onFiltersChange({ ...filters, stage: next.length > 0 ? next : undefined });
   };
 
   const toggleAgent = (id: string) => {
     const current = selectedAgents;
-    const next = current.includes(id) ? current.filter(v => v !== id) : [...current, id];
+    const next = current.includes(id) ? current.filter((v) => v !== id) : [...current, id];
     onFiltersChange({ ...filters, assignedTo: next.length > 0 ? next : undefined });
   };
 
   const toggleSource = (value: string) => {
     const current = selectedSources;
-    const next = current.includes(value) ? current.filter(v => v !== value) : [...current, value];
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     onFiltersChange({ ...filters, source: next.length > 0 ? next : undefined });
   };
 
   const togglePriority = (value: string) => {
     const current = selectedPriorities;
-    const next = current.includes(value) ? current.filter(v => v !== value) : [...current, value];
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     onFiltersChange({ ...filters, priority: next.length > 0 ? next : undefined });
   };
 
   // Labels
   const getStageLabel = () => {
     if (selectedStages.length === 0) return 'Etapă';
-    if (selectedStages.length === 1) return PIPELINE_STAGES.find(s => s.value === selectedStages[0])?.label || 'Etapă';
+    if (selectedStages.length === 1)
+      return PIPELINE_STAGES.find((s) => s.value === selectedStages[0])?.label || 'Etapă';
     return `${selectedStages.length} etape`;
   };
 
   const getAgentLabel = () => {
     if (selectedAgents.length === 0) return 'Agent';
     if (selectedAgents.length === 1) {
-      const member = (teamMembers || []).find(m => m.id === selectedAgents[0]);
+      const member = (teamMembers || []).find((m) => m.id === selectedAgents[0]);
       return member?.full_name || 'Agent';
     }
     return `${selectedAgents.length} agenți`;
@@ -188,17 +211,21 @@ export const PipelineFilters = ({
 
   const getSourceLabel = () => {
     if (selectedSources.length === 0) return 'Sursă';
-    if (selectedSources.length === 1) return LEAD_SOURCES.find(s => s.value === selectedSources[0])?.label || 'Sursă';
+    if (selectedSources.length === 1)
+      return LEAD_SOURCES.find((s) => s.value === selectedSources[0])?.label || 'Sursă';
     return `${selectedSources.length} surse`;
   };
 
   const getPriorityLabel = () => {
     if (selectedPriorities.length === 0) return 'Prioritate';
-    if (selectedPriorities.length === 1) return DEAL_PRIORITIES.find(p => p.value === selectedPriorities[0])?.label || 'Prioritate';
+    if (selectedPriorities.length === 1)
+      return DEAL_PRIORITIES.find((p) => p.value === selectedPriorities[0])?.label || 'Prioritate';
     return `${selectedPriorities.length} priorități`;
   };
 
-  const validMembers = (teamMembers || []).filter(member => member.id && typeof member.id === 'string' && member.id.trim() !== '');
+  const validMembers = (teamMembers || []).filter(
+    (member) => member.id && typeof member.id === 'string' && member.id.trim() !== ''
+  );
 
   // Desktop filter controls
   const desktopFilterControls = () => (
@@ -207,7 +234,7 @@ export const PipelineFilters = ({
         open={stageOpen}
         onOpenChange={setStageOpen}
         label={getStageLabel()}
-        items={PIPELINE_STAGES.map(s => ({ value: s.value, label: s.label }))}
+        items={PIPELINE_STAGES.map((s) => ({ value: s.value, label: s.label }))}
         selected={selectedStages}
         onToggle={toggleStage}
         onReset={() => onFiltersChange({ ...filters, stage: undefined })}
@@ -218,7 +245,7 @@ export const PipelineFilters = ({
         open={priorityOpen}
         onOpenChange={setPriorityOpen}
         label={getPriorityLabel()}
-        items={DEAL_PRIORITIES.map(p => ({ value: p.value, label: p.label }))}
+        items={DEAL_PRIORITIES.map((p) => ({ value: p.value, label: p.label }))}
         selected={selectedPriorities}
         onToggle={togglePriority}
         onReset={() => onFiltersChange({ ...filters, priority: undefined })}
@@ -229,7 +256,7 @@ export const PipelineFilters = ({
         open={agentOpen}
         onOpenChange={setAgentOpen}
         label={getAgentLabel()}
-        items={validMembers.map(m => ({ value: m.id, label: m.full_name }))}
+        items={validMembers.map((m) => ({ value: m.id, label: m.full_name }))}
         selected={selectedAgents}
         onToggle={toggleAgent}
         onReset={() => onFiltersChange({ ...filters, assignedTo: undefined })}
@@ -239,7 +266,7 @@ export const PipelineFilters = ({
         open={sourceOpen}
         onOpenChange={setSourceOpen}
         label={getSourceLabel()}
-        items={LEAD_SOURCES.map(s => ({ value: s.value, label: s.label }))}
+        items={LEAD_SOURCES.map((s) => ({ value: s.value, label: s.label }))}
         selected={selectedSources}
         onToggle={toggleSource}
         onReset={() => onFiltersChange({ ...filters, source: undefined })}
@@ -268,7 +295,7 @@ export const PipelineFilters = ({
           open={mobileStageOpen}
           onOpenChange={setMobileStageOpen}
           label={getStageLabel()}
-          items={PIPELINE_STAGES.map(s => ({ value: s.value, label: s.label }))}
+          items={PIPELINE_STAGES.map((s) => ({ value: s.value, label: s.label }))}
           selected={selectedStages}
           onToggle={toggleStage}
           onReset={() => onFiltersChange({ ...filters, stage: undefined })}
@@ -282,7 +309,7 @@ export const PipelineFilters = ({
           open={mobilePriorityOpen}
           onOpenChange={setMobilePriorityOpen}
           label={getPriorityLabel()}
-          items={DEAL_PRIORITIES.map(p => ({ value: p.value, label: p.label }))}
+          items={DEAL_PRIORITIES.map((p) => ({ value: p.value, label: p.label }))}
           selected={selectedPriorities}
           onToggle={togglePriority}
           onReset={() => onFiltersChange({ ...filters, priority: undefined })}
@@ -296,7 +323,7 @@ export const PipelineFilters = ({
           open={mobileAgentOpen}
           onOpenChange={setMobileAgentOpen}
           label={getAgentLabel()}
-          items={validMembers.map(m => ({ value: m.id, label: m.full_name }))}
+          items={validMembers.map((m) => ({ value: m.id, label: m.full_name }))}
           selected={selectedAgents}
           onToggle={toggleAgent}
           onReset={() => onFiltersChange({ ...filters, assignedTo: undefined })}
@@ -310,7 +337,7 @@ export const PipelineFilters = ({
           open={mobileSourceOpen}
           onOpenChange={setMobileSourceOpen}
           label={getSourceLabel()}
-          items={LEAD_SOURCES.map(s => ({ value: s.value, label: s.label }))}
+          items={LEAD_SOURCES.map((s) => ({ value: s.value, label: s.label }))}
           selected={selectedSources}
           onToggle={toggleSource}
           onReset={() => onFiltersChange({ ...filters, source: undefined })}
@@ -370,7 +397,10 @@ export const PipelineFilters = ({
                 <SlidersHorizontal className="h-4 w-4 mr-2" />
                 Filtre
                 {activeFilterCount > 0 && (
-                  <Badge variant="secondary" className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full">
+                  <Badge
+                    variant="secondary"
+                    className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full"
+                  >
                     {activeFilterCount}
                   </Badge>
                 )}
@@ -402,15 +432,23 @@ export const PipelineFilters = ({
 
         {/* Mobile batch actions — FAB bottom-right */}
         {selectedCount > 0 && (
-          <div className="fixed right-4 z-30 flex flex-col items-end gap-2" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}>
+          <div
+            className="fixed right-4 z-30 flex flex-col items-end gap-2"
+            style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}
+          >
             <div className="bg-background border rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 min-w-[170px] max-h-[60vh] overflow-auto overscroll-contain animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2">
               {onBatchStatusChange && (
                 <>
-                  <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">Schimbă etapă</p>
+                  <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                    Schimbă etapă
+                  </p>
                   {PIPELINE_STAGES.map((s) => (
-                    <button key={s.value} type="button"
+                    <button
+                      key={s.value}
+                      type="button"
                       className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
-                      onClick={() => onBatchStatusChange(s.value)}>
+                      onClick={() => onBatchStatusChange(s.value)}
+                    >
                       {s.label}
                     </button>
                   ))}
@@ -418,17 +456,21 @@ export const PipelineFilters = ({
                 </>
               )}
               {onBatchDelete && (
-                <button type="button"
+                <button
+                  type="button"
                   className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-destructive"
-                  onClick={onBatchDelete}>
+                  onClick={onBatchDelete}
+                >
                   <Trash2 className="h-3.5 w-3.5" /> Șterge
                 </button>
               )}
               <div className="border-t my-1" />
               {onClearSelection && (
-                <button type="button"
+                <button
+                  type="button"
                   className="flex items-center gap-2 px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted rounded-md transition-colors text-left"
-                  onClick={onClearSelection}>
+                  onClick={onClearSelection}
+                >
                   <X className="h-3.5 w-3.5" /> Deselectează
                 </button>
               )}
@@ -478,7 +520,9 @@ export const PipelineFilters = ({
                 </SelectTrigger>
                 <SelectContent>
                   {PIPELINE_STAGES.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                    <SelectItem key={s.value} value={s.value}>
+                      {s.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>

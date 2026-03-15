@@ -1,20 +1,12 @@
-import { useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
 import { format, isValid } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { useAuth } from '@/hooks/useAuth';
-import { useAdminStats, useRecentDealers } from '@/hooks/useAdminData';
+import { Building2, ChevronRight, Clock, Puzzle, Settings, Shield, TrendingUp } from 'lucide-react';
+import { useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Building2,
-  Puzzle,
-  Settings,
-  Shield,
-  TrendingUp,
-  Clock,
-  ChevronRight,
-} from 'lucide-react';
+import { useAdminStats, useRecentDealers } from '@/hooks/useAdminData';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function AdminDashboard() {
   const { role, isLoading: authLoading } = useAuth();

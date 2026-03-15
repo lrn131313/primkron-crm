@@ -1,14 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Turnstile } from '@marsidev/react-turnstile';
-import { useAuth } from '@/hooks/useAuth';
-import { useResendEmail } from '@/hooks/useResendEmail';
+import { AlertCircle, Eye, EyeOff, Loader2, Mail } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { z } from 'zod';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, AlertCircle, Mail, Eye, EyeOff } from 'lucide-react';
-import { z } from 'zod';
+import { useAuth } from '@/hooks/useAuth';
+import { useResendEmail } from '@/hooks/useResendEmail';
 
 const loginSchema = z.object({
   email: z.string().email('Adresa de email invalidă'),
@@ -21,13 +21,15 @@ interface LoginFormProps {
 
 export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
   const turnstileSiteKey = '0x4AAAAAACqwwht14n4U_53l';
+  const isLocalhost =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showResendOption, setShowResendOption] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState<string>('');
+  const [captchaToken, setCaptchaToken] = useState<string>(isLocalhost ? 'localhost-bypass' : '');
   const captchaRef = useRef<any>(null);
   const { signIn } = useAuth();
   const navigate = useNavigate();
@@ -48,7 +50,7 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
       setError(null);
       setShowResendOption(false);
     }
-  }, [email, password]);
+  }, [error]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,9 +66,15 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
     setIsSubmitting(true);
 
     try {
-      const { error: signInError } = await signIn(email, password, captchaToken);
-      captchaRef.current?.reset();
-      setCaptchaToken('');
+      const { error: signInError } = await signIn(
+        email,
+        password,
+        isLocalhost ? undefined : captchaToken
+      );
+      if (!isLocalhost) {
+        captchaRef.current?.reset();
+        setCaptchaToken('');
+      }
 
       if (signInError) {
         // Handle specific error messages
@@ -74,7 +82,9 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
           setError('Email sau parolă incorecte');
           setShowResendOption(false);
         } else if (signInError?.message?.includes('Email not confirmed')) {
-          setError('Contul tău nu a fost confirmat. Verifică inbox-ul și folderul spam pentru email-ul de confirmare.');
+          setError(
+            'Contul tău nu a fost confirmat. Verifică inbox-ul și folderul spam pentru email-ul de confirmare.'
+          );
           setShowResendOption(true);
         } else {
           setError('A apărut o eroare. Încearcă din nou.');
@@ -88,7 +98,7 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
       // caught by AuthProvider's fetchUserData which signs out the user).
       setIsSubmitting(false);
       navigate('/', { replace: true });
-    } catch (err) {
+    } catch (_err) {
       setError('A apărut o eroare neașteptată.');
       setIsSubmitting(false);
     }
@@ -175,11 +185,13 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
         </div>
       </div>
 
-      <Turnstile
-        ref={captchaRef}
-        siteKey={turnstileSiteKey}
-        onSuccess={(token) => setCaptchaToken(token)}
-      />
+      {!isLocalhost && (
+        <Turnstile
+          ref={captchaRef}
+          siteKey={turnstileSiteKey}
+          onSuccess={(token) => setCaptchaToken(token)}
+        />
+      )}
 
       <Button type="submit" className="w-full" disabled={isSubmitting || !captchaToken}>
         {isSubmitting ? (

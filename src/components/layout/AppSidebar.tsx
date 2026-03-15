@@ -1,37 +1,38 @@
-import { useLocation } from 'react-router-dom';
-import { useTheme } from 'next-themes';
 import {
-  LayoutDashboard,
+  BarChart3,
   Calendar,
   Car,
-  GitCompareArrows,
-  Users,
+  CarFront,
   CheckSquare,
   FileText,
-  Settings,
-  CarFront,
-  BarChart3,
-  Wrench,
-  Target,
+  GitCompareArrows,
+  LayoutDashboard,
   Moon,
+  Settings,
+  ShieldAlert,
   Sun,
+  Target,
+  Users,
+  Wrench,
 } from 'lucide-react';
+import { useTheme } from 'next-themes';
+import { useLocation } from 'react-router-dom';
 import { NavLink } from '@/components/NavLink';
-import { useAuth } from '@/hooks/useAuth';
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
+  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarHeader,
-  SidebarFooter,
   SidebarTrigger,
   useSidebar,
 } from '@/components/ui/sidebar';
+import { useAuth } from '@/hooks/useAuth';
 
 // PRINCIPAL
 const principalItems = [
@@ -40,6 +41,7 @@ const principalItems = [
   { title: 'Clienți', url: '/customers', icon: Users },
   { title: 'Inventar', url: '/cars', icon: Car },
   { title: 'Comparare', url: '/compare', icon: GitCompareArrows },
+  { title: 'Alerte ITP/RCA', url: '/alerte', icon: ShieldAlert },
 ];
 
 // VÂNZĂRI
@@ -50,9 +52,7 @@ const salesItems = [
 ];
 
 // SERVICE
-const serviceItems = [
-  { title: 'Service', url: '/service', icon: Wrench },
-];
+const serviceItems = [{ title: 'Service', url: '/service', icon: Wrench }];
 
 // ADMIN
 const adminItems = [
@@ -83,7 +83,12 @@ export const AppSidebar = () => {
       const disabled = 'disabled' in item && item.disabled;
       return (
         <SidebarMenuItem key={item.title}>
-          <SidebarMenuButton asChild isActive={isActive(item.url)} disabled={disabled}>
+          <SidebarMenuButton
+            asChild
+            isActive={isActive(item.url)}
+            disabled={disabled}
+            tooltip={item.title}
+          >
             {disabled ? (
               <span className="flex items-center gap-3 opacity-40 cursor-not-allowed">
                 <item.icon className="h-[22px] w-[22px]" />
@@ -111,9 +116,7 @@ export const AppSidebar = () => {
         <div className="flex items-center gap-2">
           <SidebarTrigger />
           {!collapsed && (
-            <span className="text-[10px] text-muted-foreground/70 lg:hidden">
-              Închide meniul
-            </span>
+            <span className="text-[10px] text-muted-foreground/70 lg:hidden">Închide meniul</span>
           )}
         </div>
       </SidebarHeader>
@@ -152,11 +155,20 @@ export const AppSidebar = () => {
                 {renderNavItems(adminItems)}
                 <SidebarMenuItem>
                   <SidebarMenuButton
-                    onClick={(e) => { e.stopPropagation(); setTheme(theme === 'dark' ? 'light' : 'dark'); }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setTheme(theme === 'dark' ? 'light' : 'dark');
+                    }}
                     tooltip={theme === 'dark' ? 'Mod Luminos' : 'Mod Întunecat'}
                   >
-                    {theme === 'dark' ? <Sun className="h-[22px] w-[22px]" /> : <Moon className="h-[22px] w-[22px]" />}
-                    <span className="font-medium">{theme === 'dark' ? 'Mod Luminos' : 'Mod Întunecat'}</span>
+                    {theme === 'dark' ? (
+                      <Sun className="h-[22px] w-[22px]" />
+                    ) : (
+                      <Moon className="h-[22px] w-[22px]" />
+                    )}
+                    <span className="font-medium">
+                      {theme === 'dark' ? 'Mod Luminos' : 'Mod Întunecat'}
+                    </span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>

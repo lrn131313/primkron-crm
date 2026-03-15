@@ -1,24 +1,24 @@
-import { useState, useEffect } from 'react';
-import { toast } from 'sonner';
 import { Car, Loader2, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-  DialogDescription,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { useCars, Car as CarType } from '@/hooks/useCars';
-import { useCarReservations } from '@/hooks/useCarReservations';
+import { Label } from '@/components/ui/label';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAuth } from '@/hooks/useAuth';
-import { Customer } from '@/hooks/useCustomers';
+import { useCarReservations } from '@/hooks/useCarReservations';
+import { useCars } from '@/hooks/useCars';
+import type { Customer } from '@/hooks/useCustomers';
 
 interface ReserveCarDialogProps {
   open: boolean;
@@ -36,7 +36,10 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
 
   // Reset selection when dialog opens
   useEffect(() => {
-    if (open) { setSelectedCarIds(new Set()); setSearch(''); }
+    if (open) {
+      setSelectedCarIds(new Set());
+      setSearch('');
+    }
   }, [open]);
 
   const toggleCar = (id: string) => {
@@ -47,17 +50,24 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
     });
   };
 
-  const currentlyReserved = cars.filter((car) => car.status === 'reserved' && car.sold_to === customer?.id);
+  const currentlyReserved = cars.filter(
+    (car) => car.status === 'reserved' && car.sold_to === customer?.id
+  );
 
-  const baseCars = mode === 'reserve'
-    ? cars.filter((car) => car.status === 'available')
-    : currentlyReserved;
+  const baseCars =
+    mode === 'reserve' ? cars.filter((car) => car.status === 'available') : currentlyReserved;
 
   const availableCars = search.trim()
     ? baseCars.filter((car) => {
-        const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const normalize = (s: string) =>
+          s
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
         const q = normalize(search);
-        return normalize(`${car.make} ${car.model} ${car.year} ${car.stock_number} ${car.vin || ''}`).includes(q);
+        return normalize(
+          `${car.make} ${car.model} ${car.year} ${car.stock_number} ${car.vin || ''}`
+        ).includes(q);
       })
     : baseCars;
 
@@ -73,25 +83,37 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
             status: 'reserved',
             sold_to: customer.id,
           });
-          await createReservation.mutateAsync({ car_id: carId, customer_id: customer.id, reserved_by: profile?.id });
+          await createReservation.mutateAsync({
+            car_id: carId,
+            customer_id: customer.id,
+            reserved_by: profile?.id,
+          });
         } else {
           await updateCar({
             id: carId,
             status: 'available',
             sold_to: null,
           });
-          await releaseReservation.mutateAsync({ car_id: carId, customer_id: customer.id, reason: 'cancelled' });
+          await releaseReservation.mutateAsync({
+            car_id: carId,
+            customer_id: customer.id,
+            reason: 'cancelled',
+          });
         }
       }
 
       if (mode === 'reserve') {
-        toast.success(ids.length === 1
-          ? 'Mașina a fost rezervată cu succes!'
-          : `${ids.length} mașini au fost rezervate cu succes!`);
+        toast.success(
+          ids.length === 1
+            ? 'Mașina a fost rezervată cu succes!'
+            : `${ids.length} mașini au fost rezervate cu succes!`
+        );
       } else {
-        toast.success(ids.length === 1
-          ? 'Rezervarea a fost anulată!'
-          : `${ids.length} rezervări au fost anulate!`);
+        toast.success(
+          ids.length === 1
+            ? 'Rezervarea a fost anulată!'
+            : `${ids.length} rezervări au fost anulate!`
+        );
       }
 
       setSelectedCarIds(new Set());
@@ -134,10 +156,18 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
 
         {mode === 'reserve' && currentlyReserved.length > 0 && (
           <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">
-            <p className="font-medium text-amber-800">Acest client are deja {currentlyReserved.length === 1 ? 'o mașină rezervată' : `${currentlyReserved.length} mașini rezervate`}:</p>
+            <p className="font-medium text-amber-800">
+              Acest client are deja{' '}
+              {currentlyReserved.length === 1
+                ? 'o mașină rezervată'
+                : `${currentlyReserved.length} mașini rezervate`}
+              :
+            </p>
             <ul className="mt-1 space-y-0.5 text-amber-700">
               {currentlyReserved.map((car) => (
-                <li key={car.id}>• {car.make} {car.model} ({car.year}) — #{car.stock_number}</li>
+                <li key={car.id}>
+                  • {car.make} {car.model} ({car.year}) — #{car.stock_number}
+                </li>
               ))}
             </ul>
           </div>
@@ -160,8 +190,8 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
             {search.trim()
               ? 'Nicio mașină găsită pentru căutarea ta.'
               : mode === 'reserve'
-              ? 'Nu există mașini disponibile pentru rezervare.'
-              : 'Acest client nu are mașini rezervate.'}
+                ? 'Nu există mașini disponibile pentru rezervare.'
+                : 'Acest client nu are mașini rezervate.'}
           </div>
         ) : (
           <ScrollArea className="flex-1 pr-4">
@@ -219,8 +249,12 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
           >
             {isUpdating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {mode === 'reserve'
-              ? (selectedCarIds.size > 1 ? `Rezervă ${selectedCarIds.size} mașini` : 'Rezervă')
-              : (selectedCarIds.size > 1 ? `Anulează ${selectedCarIds.size} rezervări` : 'Anulează Rezervare')}
+              ? selectedCarIds.size > 1
+                ? `Rezervă ${selectedCarIds.size} mașini`
+                : 'Rezervă'
+              : selectedCarIds.size > 1
+                ? `Anulează ${selectedCarIds.size} rezervări`
+                : 'Anulează Rezervare'}
           </Button>
         </DialogFooter>
       </DialogContent>

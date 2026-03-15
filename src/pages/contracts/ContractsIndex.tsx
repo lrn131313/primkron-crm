@@ -1,5 +1,12 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { ContractDetailsSheet } from '@/components/contracts/ContractDetailsSheet';
+import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
+import { ContractKPICards } from '@/components/contracts/ContractKPICards';
+import { ContractsFilters } from '@/components/contracts/ContractsFilters';
+import { ContractsList } from '@/components/contracts/ContractsList';
+import { DocumentGeneratorInline } from '@/components/contracts/DocumentGeneratorInline';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,25 +17,18 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { ContractsList } from '@/components/contracts/ContractsList';
-import { ContractsFilters } from '@/components/contracts/ContractsFilters';
-import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
-import { ContractDetailsSheet } from '@/components/contracts/ContractDetailsSheet';
-import { ContractKPICards } from '@/components/contracts/ContractKPICards';
-import { DocumentGeneratorInline } from '@/components/contracts/DocumentGeneratorInline';
-import { toast } from 'sonner';
+import { ErrorCard } from '@/components/ui/error-card';
 import {
+  CONTRACT_STATUSES,
+  type Contract,
+  type ContractFilters,
+  type ContractStatus,
+  getContractTypeInfo,
   useContracts,
   useDeleteContract,
   useUpdateContract,
-  Contract,
-  ContractStatus,
-  ContractFilters,
-  CONTRACT_STATUSES,
-  getContractTypeInfo,
 } from '@/hooks/useContracts';
 import { exportToCSV } from '@/lib/reportExport';
-import { ErrorCard } from '@/components/ui/error-card';
 
 const ContractsIndex = () => {
   const [searchParams] = useSearchParams();
@@ -51,15 +51,20 @@ const ContractsIndex = () => {
   // Diacritic-insensitive: "skoda" finds "Škoda", "stefan" finds "Ștefan"
   const filteredContracts = useMemo(() => {
     if (!filters.search) return contracts;
-    const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const normalize = (s: string) =>
+      s
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
     const term = normalize(filters.search);
     return contracts.filter((c) => {
       if (c.contract_number && normalize(c.contract_number).includes(term)) return true;
       if (c.document_number && normalize(c.document_number).includes(term)) return true;
       if (c.customer) {
-        const name = c.customer.customer_type === 'business'
-          ? (c.customer.company_name || '')
-          : `${c.customer.first_name || ''} ${c.customer.last_name || ''}`;
+        const name =
+          c.customer.customer_type === 'business'
+            ? c.customer.company_name || ''
+            : `${c.customer.first_name || ''} ${c.customer.last_name || ''}`;
         if (normalize(name).includes(term)) return true;
       }
       if (c.car) {
@@ -108,9 +113,10 @@ const ContractsIndex = () => {
 
   // === Export CSV ===
   const handleExport = useCallback(() => {
-    const dataToExport = selectedContractIds.size > 0
-      ? filteredContracts.filter(c => selectedContractIds.has(c.id))
-      : filteredContracts;
+    const dataToExport =
+      selectedContractIds.size > 0
+        ? filteredContracts.filter((c) => selectedContractIds.has(c.id))
+        : filteredContracts;
 
     if (dataToExport.length === 0) {
       toast.error('Nu sunt documente de exportat');
@@ -118,7 +124,7 @@ const ContractsIndex = () => {
     }
 
     const statusLabel = (s: ContractStatus) =>
-      CONTRACT_STATUSES.find(st => st.value === s)?.label || s || '';
+      CONTRACT_STATUSES.find((st) => st.value === s)?.label || s || '';
 
     const getCustomerName = (c: Contract): string => {
       if (!c.customer) return '';
@@ -140,9 +146,12 @@ const ContractsIndex = () => {
         { header: 'Status', accessor: (c) => statusLabel(c.status) },
         { header: 'Tip', accessor: (c) => getContractTypeInfo(c.document_type).label },
         { header: 'Valoare', accessor: (c) => c.sale_price || 0 },
-        { header: 'Data', accessor: (c) => c.created_at ? new Date(c.created_at).toLocaleDateString('ro-RO') : '' },
+        {
+          header: 'Data',
+          accessor: (c) => (c.created_at ? new Date(c.created_at).toLocaleDateString('ro-RO') : ''),
+        },
       ],
-      `documente_${new Date().toISOString().slice(0, 10)}`,
+      `documente_${new Date().toISOString().slice(0, 10)}`
     );
 
     toast.success(`${dataToExport.length} documente exportate`);
@@ -154,7 +163,12 @@ const ContractsIndex = () => {
     setIsBatchDeleting(true);
     let deleted = 0;
     for (const id of ids) {
-      try { await deleteContract.mutateAsync(id); deleted++; } catch { /* continue */ }
+      try {
+        await deleteContract.mutateAsync(id);
+        deleted++;
+      } catch {
+        /* continue */
+      }
     }
     setIsBatchDeleting(false);
     setShowBatchDeleteConfirm(false);
@@ -170,13 +184,21 @@ const ContractsIndex = () => {
       try {
         await updateContract.mutateAsync({ id, status: status as ContractStatus });
         updated++;
-      } catch { /* continue */ }
+      } catch {
+        /* continue */
+      }
     }
-    const label = CONTRACT_STATUSES.find(s => s.value === status)?.label || status;
+    const label = CONTRACT_STATUSES.find((s) => s.value === status)?.label || status;
     toast.success(`${updated} documente actualizate la „${label}"`);
   };
 
-  if (isError) return <ErrorCard message="Nu s-au putut încărca documentele." onRetry={() => window.location.reload()} />;
+  if (isError)
+    return (
+      <ErrorCard
+        message="Nu s-au putut încărca documentele."
+        onRetry={() => window.location.reload()}
+      />
+    );
 
   return (
     <div className="space-y-4 md:space-y-6">
@@ -245,14 +267,17 @@ const ContractsIndex = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Șterge documentul?</AlertDialogTitle>
             <AlertDialogDescription>
-              Ești sigur că vrei să ștergi documentul {contractToDelete?.contract_number}?
-              Această acțiune nu poate fi anulată.
+              Ești sigur că vrei să ștergi documentul {contractToDelete?.contract_number}? Această
+              acțiune nu poate fi anulată.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction
-              onClick={(e) => { e.preventDefault(); confirmDelete(); }}
+              onClick={(e) => {
+                e.preventDefault();
+                confirmDelete();
+              }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={deleteContract.isPending}
             >
@@ -268,13 +293,17 @@ const ContractsIndex = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare ștergere în masă</AlertDialogTitle>
             <AlertDialogDescription>
-              Sigur doriți să ștergeți <strong>{selectedContractIds.size} documente</strong>? Această acțiune nu poate fi anulată.
+              Sigur doriți să ștergeți <strong>{selectedContractIds.size} documente</strong>?
+              Această acțiune nu poate fi anulată.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction
-              onClick={(e) => { e.preventDefault(); handleBatchDelete(); }}
+              onClick={(e) => {
+                e.preventDefault();
+                handleBatchDelete();
+              }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={isBatchDeleting}
             >

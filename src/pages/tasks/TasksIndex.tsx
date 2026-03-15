@@ -1,30 +1,15 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Kanban, LayoutGrid, List, Plus } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Plus, List, Kanban, LayoutGrid, BookTemplate } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { useTasks, type TasksFilters, type TaskWithRelations, TASK_STATUSES, TASK_PRIORITIES, TASK_TYPES } from '@/hooks/useTasks';
-import { useTeamMembers } from '@/hooks/useTeamMembers';
-import { ErrorCard } from '@/components/ui/error-card';
-import { TasksList } from '@/components/tasks/TasksList';
-import { TasksKanban } from '@/components/tasks/TasksKanban';
-import { TasksTypeBoard } from '@/components/tasks/TasksTypeBoard';
 import { TasksFilters as TasksFiltersComponent } from '@/components/tasks/TasksFilters';
+import { TasksKanban } from '@/components/tasks/TasksKanban';
 import { TasksKpiCards } from '@/components/tasks/TasksKpiCards';
+import { TasksList } from '@/components/tasks/TasksList';
+import { TasksTypeBoard } from '@/components/tasks/TasksTypeBoard';
 // TaskFormDialog removed — using full-page TaskFormPage instead
 // TaskDetailsSheet removed — using full-page TaskDetailPage instead
 import { TaskTemplatesDialog } from '@/components/tasks/TaskTemplatesDialog';
-import type { TaskTemplate } from '@/hooks/useTaskTemplates';
-import { exportToCSV } from '@/lib/reportExport';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,13 +20,37 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { ErrorCard } from '@/components/ui/error-card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+  TASK_TYPES,
+  type TasksFilters,
+  type TaskWithRelations,
+  useTasks,
+} from '@/hooks/useTasks';
+import type { TaskTemplate } from '@/hooks/useTaskTemplates';
+import { useTeamMembers } from '@/hooks/useTeamMembers';
+import { exportToCSV } from '@/lib/reportExport';
+import { cn } from '@/lib/utils';
 
 type ViewMode = 'list' | 'kanban' | 'typeboard';
 
 const TasksIndex = () => {
   const navigate = useNavigate();
   const [filters, setFilters] = useState<TasksFilters>({});
-  const [viewMode, setViewMode] = useState<ViewMode>(() => (localStorage.getItem('tasks-view-mode') as ViewMode) || 'list');
+  const [viewMode, setViewMode] = useState<ViewMode>(
+    () => (localStorage.getItem('tasks-view-mode') as ViewMode) || 'list'
+  );
   const [deleteTaskId, setDeleteTaskId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkReassignOpen, setBulkReassignOpen] = useState(false);
@@ -52,20 +61,58 @@ const TasksIndex = () => {
 
   const kanbanFilters = useMemo(() => {
     if (viewMode !== 'kanban') return filters;
-    return { ...filters, status: ['pending', 'completed', 'cancelled'] as any, hideCompleted: false };
+    return {
+      ...filters,
+      status: ['pending', 'completed', 'cancelled'] as TasksFilters['status'],
+      hideCompleted: false,
+    };
   }, [viewMode, filters]);
 
-  const { tasks, isLoading, error, updateTask, deleteTask, completeTask, bulkComplete, bulkDelete, bulkReassign } = useTasks(kanbanFilters);
+  const {
+    tasks,
+    isLoading,
+    error,
+    updateTask,
+    deleteTask,
+    completeTask,
+    bulkComplete,
+    bulkDelete,
+    bulkReassign,
+  } = useTasks(kanbanFilters);
 
-  useEffect(() => { localStorage.setItem('tasks-view-mode', viewMode); }, [viewMode]);
+  useEffect(() => {
+    localStorage.setItem('tasks-view-mode', viewMode);
+  }, [viewMode]);
 
   // Redirect ?taskId= deep links to dedicated detail page
   useEffect(() => {
     const taskIdParam = searchParams.get('taskId');
     if (taskIdParam) {
-      setSearchParams(prev => { prev.delete('taskId'); return prev; }, { replace: true });
+      setSearchParams(
+        (prev) => {
+          prev.delete('taskId');
+          return prev;
+        },
+        { replace: true }
+      );
       navigate(`/tasks/${taskIdParam}`, { replace: true });
     }
+  }, [navigate, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    const scope = searchParams.get('scope');
+    if (scope !== 'overdue') return;
+
+    const yesterday = new Date();
+    yesterday.setHours(0, 0, 0, 0);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    setFilters((prev) => ({
+      ...prev,
+      status: undefined,
+      hideCompleted: true,
+      dueDateTo: yesterday.toISOString().slice(0, 10),
+    }));
   }, [searchParams]);
   const { members } = useTeamMembers();
 
@@ -97,11 +144,12 @@ const TasksIndex = () => {
   };
 
   const handleKanbanStatusChange = async (taskId: string, newStatus: string) => {
-    const updates: any = { status: newStatus };
+    const updates: { status: string; completed_at: string | null } = {
+      status: newStatus,
+      completed_at: null,
+    };
     if (newStatus === 'completed') {
       updates.completed_at = new Date().toISOString();
-    } else {
-      updates.completed_at = null;
     }
     await updateTask.mutateAsync({ id: taskId, ...updates });
   };
@@ -136,15 +184,14 @@ const TasksIndex = () => {
     if (template.task_type) params.set('tpl_type', template.task_type);
     if (template.priority) params.set('tpl_priority', template.priority);
     if (template.recurrence_type) params.set('tpl_rec', template.recurrence_type);
-    if (template.recurrence_interval) params.set('tpl_interval', String(template.recurrence_interval));
+    if (template.recurrence_interval)
+      params.set('tpl_interval', String(template.recurrence_interval));
     navigate(`/tasks/new?${params.toString()}`);
   };
 
   // === Export CSV ===
   const handleExportCSV = useCallback(() => {
-    const dataToExport = selectedIds.size > 0
-      ? tasks.filter(t => selectedIds.has(t.id))
-      : tasks;
+    const dataToExport = selectedIds.size > 0 ? tasks.filter((t) => selectedIds.has(t.id)) : tasks;
 
     if (dataToExport.length === 0) {
       toast.error('Nu sunt task-uri de exportat');
@@ -166,198 +213,223 @@ const TasksIndex = () => {
         { header: 'Prioritate', accessor: (t) => priorityLabel(t.priority) },
         { header: 'Status', accessor: (t) => statusLabel(t.status) },
         { header: 'Assignee', accessor: (t) => t.assigned_profile?.full_name || '' },
-        { header: 'Deadline', accessor: (t) => t.due_date ? new Date(t.due_date).toLocaleDateString('ro-RO') : '' },
+        {
+          header: 'Deadline',
+          accessor: (t) => (t.due_date ? new Date(t.due_date).toLocaleDateString('ro-RO') : ''),
+        },
         { header: 'Descriere', accessor: (t) => t.description || '' },
       ],
-      `taskuri_${new Date().toISOString().slice(0, 10)}`,
+      `taskuri_${new Date().toISOString().slice(0, 10)}`
     );
 
     toast.success(`${dataToExport.length} task-uri exportate`);
   }, [tasks, selectedIds]);
 
-  if (error) return <ErrorCard message="Nu s-au putut incarca task-urile." onRetry={() => window.location.reload()} />;
+  if (error)
+    return (
+      <ErrorCard
+        message="Nu s-au putut incarca task-urile."
+        onRetry={() => window.location.reload()}
+      />
+    );
 
   return (
     <div className="space-y-4 md:space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold">Task-uri</h1>
-            <p className="text-sm text-muted-foreground">
-              Gestioneaza sarcinile tale si ale echipei.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {/* View Toggle */}
-            <div className="flex items-center border rounded-md">
-              <Button
-                variant={viewMode === 'list' ? 'default' : 'ghost'}
-                size="icon"
-                className={cn('h-9 w-9 rounded-r-none', viewMode !== 'list' && 'text-muted-foreground')}
-                onClick={() => setViewMode('list')}
-                title="Lista"
-              >
-                <List className="h-4 w-4" />
-              </Button>
-              <Button
-                variant={viewMode === 'kanban' ? 'default' : 'ghost'}
-                size="icon"
-                className={cn('h-9 w-9 rounded-none border-x', viewMode !== 'kanban' && 'text-muted-foreground')}
-                onClick={() => setViewMode('kanban')}
-                title="Kanban (status)"
-              >
-                <Kanban className="h-4 w-4" />
-              </Button>
-              <Button
-                variant={viewMode === 'typeboard' ? 'default' : 'ghost'}
-                size="icon"
-                className={cn('h-9 w-9 rounded-l-none', viewMode !== 'typeboard' && 'text-muted-foreground')}
-                onClick={() => setViewMode('typeboard')}
-                title="Board (tip task)"
-              >
-                <LayoutGrid className="h-4 w-4" />
-              </Button>
-            </div>
-<Button className="w-full sm:w-auto" onClick={() => handleOpenForm()}>
-              <Plus className="mr-2 h-4 w-4" />
-              Adauga Task
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold">Task-uri</h1>
+          <p className="text-sm text-muted-foreground">
+            Gestioneaza sarcinile tale si ale echipei.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {/* View Toggle */}
+          <div className="flex items-center border rounded-md">
+            <Button
+              variant={viewMode === 'list' ? 'default' : 'ghost'}
+              size="icon"
+              className={cn(
+                'h-9 w-9 rounded-r-none',
+                viewMode !== 'list' && 'text-muted-foreground'
+              )}
+              onClick={() => setViewMode('list')}
+              title="Lista"
+            >
+              <List className="h-4 w-4" />
+            </Button>
+            <Button
+              variant={viewMode === 'kanban' ? 'default' : 'ghost'}
+              size="icon"
+              className={cn(
+                'h-9 w-9 rounded-none border-x',
+                viewMode !== 'kanban' && 'text-muted-foreground'
+              )}
+              onClick={() => setViewMode('kanban')}
+              title="Kanban (status)"
+            >
+              <Kanban className="h-4 w-4" />
+            </Button>
+            <Button
+              variant={viewMode === 'typeboard' ? 'default' : 'ghost'}
+              size="icon"
+              className={cn(
+                'h-9 w-9 rounded-l-none',
+                viewMode !== 'typeboard' && 'text-muted-foreground'
+              )}
+              onClick={() => setViewMode('typeboard')}
+              title="Board (tip task)"
+            >
+              <LayoutGrid className="h-4 w-4" />
             </Button>
           </div>
+          <Button className="w-full sm:w-auto" onClick={() => handleOpenForm()}>
+            <Plus className="mr-2 h-4 w-4" />
+            Adauga Task
+          </Button>
         </div>
+      </div>
 
-        {/* KPI Cards */}
-        <TasksKpiCards tasks={tasks} />
+      {/* KPI Cards */}
+      <TasksKpiCards tasks={tasks} />
 
-        {/* Filters (includes Export CSV + Batch Actions) */}
-        <TasksFiltersComponent
-          filters={filters}
-          onFiltersChange={setFilters}
-          onExport={handleExportCSV}
-          selectedCount={selectedIds.size}
-          onBatchComplete={handleBulkComplete}
-          onBatchReassign={() => setBulkReassignOpen(true)}
-          onBatchDelete={() => setBulkDeleteOpen(true)}
-          onClearSelection={() => setSelectedIds(new Set())}
+      {/* Filters (includes Export CSV + Batch Actions) */}
+      <TasksFiltersComponent
+        filters={filters}
+        onFiltersChange={setFilters}
+        onExport={handleExportCSV}
+        selectedCount={selectedIds.size}
+        onBatchComplete={handleBulkComplete}
+        onBatchReassign={() => setBulkReassignOpen(true)}
+        onBatchDelete={() => setBulkDeleteOpen(true)}
+        onClearSelection={() => setSelectedIds(new Set())}
+      />
+
+      {/* View: List, Kanban, or Type Board */}
+      {viewMode === 'list' ? (
+        <TasksList
+          tasks={tasks}
+          isLoading={isLoading}
+          selectedIds={selectedIds}
+          onSelectionChange={setSelectedIds}
+          onViewDetails={handleViewDetails}
+          onEdit={handleOpenForm}
+          onComplete={handleCompleteTask}
+          onDelete={handleDeleteTask}
+          onStatusChange={handleKanbanStatusChange}
+          onAdd={() => handleOpenForm()}
         />
-
-        {/* View: List, Kanban, or Type Board */}
-        {viewMode === 'list' ? (
-          <TasksList
-            tasks={tasks}
-            isLoading={isLoading}
-            selectedIds={selectedIds}
-            onSelectionChange={setSelectedIds}
-            onViewDetails={handleViewDetails}
-            onEdit={handleOpenForm}
-            onComplete={handleCompleteTask}
-            onDelete={handleDeleteTask}
-            onStatusChange={handleKanbanStatusChange}
-            onAdd={() => handleOpenForm()}
-          />
-        ) : viewMode === 'kanban' ? (
-          <TasksKanban
-            tasks={tasks}
-            isLoading={isLoading}
-            onViewDetails={handleViewDetails}
-            onEdit={handleOpenForm}
-            onStatusChange={handleKanbanStatusChange}
-          />
-        ) : (
-          <TasksTypeBoard
-            tasks={tasks}
-            isLoading={isLoading}
-            onViewDetails={handleViewDetails}
-            onEdit={handleOpenForm}
-          />
-        )}
-
-        {/* Delete Confirmation (single) */}
-        <AlertDialog open={!!deleteTaskId} onOpenChange={() => setDeleteTaskId(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Esti sigur?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Aceasta actiune nu poate fi anulata. Task-ul va fi sters permanent.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Anuleaza</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={(e) => { e.preventDefault(); confirmDelete(); }}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                disabled={deleteTask.isPending}
-              >
-                {deleteTask.isPending ? 'Se sterge...' : 'Sterge'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-
-        {/* Bulk Delete Confirmation */}
-        <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Sterge {selectedIds.size} task-uri?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Aceasta actiune nu poate fi anulata. Toate task-urile selectate vor fi sterse permanent.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Anuleaza</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={(e) => { e.preventDefault(); handleBulkDelete(); }}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                disabled={bulkDelete.isPending}
-              >
-                {bulkDelete.isPending ? 'Se sterg...' : 'Sterge toate'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-
-        {/* Templates Dialog */}
-        <TaskTemplatesDialog
-          open={templatesOpen}
-          onOpenChange={setTemplatesOpen}
-          onSelectTemplate={handleSelectTemplate}
+      ) : viewMode === 'kanban' ? (
+        <TasksKanban
+          tasks={tasks}
+          isLoading={isLoading}
+          onViewDetails={handleViewDetails}
+          onEdit={handleOpenForm}
+          onStatusChange={handleKanbanStatusChange}
         />
+      ) : (
+        <TasksTypeBoard
+          tasks={tasks}
+          isLoading={isLoading}
+          onViewDetails={handleViewDetails}
+          onEdit={handleOpenForm}
+        />
+      )}
 
-        {/* Bulk Reassign Dialog */}
-        <AlertDialog open={bulkReassignOpen} onOpenChange={setBulkReassignOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Reasigneaza {selectedIds.size} task-uri</AlertDialogTitle>
-              <AlertDialogDescription>
-                Selecteaza agentul caruia vrei sa-i asignezi task-urile selectate.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <div className="py-4">
-              <Select onValueChange={(value) => handleBulkReassign(value)}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecteaza agent" />
-                </SelectTrigger>
-                <SelectContent>
-                  {members.map((member) => (
-                    <SelectItem key={member.id} value={member.id}>
-                      <div className="flex items-center gap-2">
-                        <Avatar className="h-5 w-5">
-                          <AvatarImage src={member.avatar_url || undefined} />
-                          <AvatarFallback className="text-xs">
-                            {member.full_name.charAt(0)}
-                          </AvatarFallback>
-                        </Avatar>
-                        {member.full_name}
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Anuleaza</AlertDialogCancel>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+      {/* Delete Confirmation (single) */}
+      <AlertDialog open={!!deleteTaskId} onOpenChange={() => setDeleteTaskId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Esti sigur?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Aceasta actiune nu poate fi anulata. Task-ul va fi sters permanent.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anuleaza</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                confirmDelete();
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleteTask.isPending}
+            >
+              {deleteTask.isPending ? 'Se sterge...' : 'Sterge'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Bulk Delete Confirmation */}
+      <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sterge {selectedIds.size} task-uri?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Aceasta actiune nu poate fi anulata. Toate task-urile selectate vor fi sterse
+              permanent.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anuleaza</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleBulkDelete();
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={bulkDelete.isPending}
+            >
+              {bulkDelete.isPending ? 'Se sterg...' : 'Sterge toate'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Templates Dialog */}
+      <TaskTemplatesDialog
+        open={templatesOpen}
+        onOpenChange={setTemplatesOpen}
+        onSelectTemplate={handleSelectTemplate}
+      />
+
+      {/* Bulk Reassign Dialog */}
+      <AlertDialog open={bulkReassignOpen} onOpenChange={setBulkReassignOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reasigneaza {selectedIds.size} task-uri</AlertDialogTitle>
+            <AlertDialogDescription>
+              Selecteaza agentul caruia vrei sa-i asignezi task-urile selectate.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="py-4">
+            <Select onValueChange={(value) => handleBulkReassign(value)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecteaza agent" />
+              </SelectTrigger>
+              <SelectContent>
+                {members.map((member) => (
+                  <SelectItem key={member.id} value={member.id}>
+                    <div className="flex items-center gap-2">
+                      <Avatar className="h-5 w-5">
+                        <AvatarImage src={member.avatar_url || undefined} />
+                        <AvatarFallback className="text-xs">
+                          {member.full_name.charAt(0)}
+                        </AvatarFallback>
+                      </Avatar>
+                      {member.full_name}
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anuleaza</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

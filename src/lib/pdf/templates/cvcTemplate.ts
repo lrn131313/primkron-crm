@@ -1,13 +1,11 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
-import type { PdfDealershipData, PdfCustomerData, PdfCarData, PdfContractData } from '../types';
-import { PDF_STYLES, PAGE_MARGINS } from '../pdfConfig';
+import { PAGE_MARGINS, PDF_STYLES } from '../pdfConfig';
+import type { PdfCarData, PdfContractData, PdfCustomerData, PdfDealershipData } from '../types';
 import {
-  formatRomanianDateShort,
-  formatCurrency,
   formatAddress,
+  formatCurrency,
+  formatRomanianDateShort,
   or,
-  translateFuelType,
-  translateTransmission,
   translatePaymentMethod,
 } from '../utils/formatters';
 
@@ -34,7 +32,9 @@ function buildPreamble(
     dealership.address ? `${dealership.address}` : null,
     dealership.postal_code ? `cod postal: ${dealership.postal_code}` : null,
     dealership.county ? `Jud. ${dealership.county}` : null,
-  ].filter(Boolean).join(', ');
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   const sellerParagraph: Content = {
     text: [
@@ -72,7 +72,8 @@ function buildPreamble(
       margin: [0, 0, 0, 8] as [number, number, number, number],
     };
   } else {
-    const fullName = `${or(customer.last_name, '')} ${or(customer.first_name, '')}`.trim() || '_______________';
+    const fullName =
+      `${or(customer.last_name, '')} ${or(customer.first_name, '')}`.trim() || '_______________';
     buyerParagraph = {
       text: [
         { text: 'Persoană Fizică: ', bold: true },
@@ -99,7 +100,9 @@ function buildPreamble(
 
 function buildChapter1(car: PdfCarData, dealership: PdfDealershipData): Content[] {
   const colorDesc = car.color_exterior
-    ? (car.color_type ? `${car.color_exterior} (${car.color_type})` : car.color_exterior)
+    ? car.color_type
+      ? `${car.color_exterior} (${car.color_type})`
+      : car.color_exterior
     : '_______________';
 
   const yearDesc = car.fabrication_date
@@ -152,9 +155,7 @@ function buildChapter2(): Content[] {
 }
 
 function buildChapter3(car: PdfCarData): Content[] {
-  const docList: string[] = [
-    `Cartea Identitate Vehicul seria: ${or(car.civ_series)} (original);`,
-  ];
+  const docList: string[] = [`Cartea Identitate Vehicul seria: ${or(car.civ_series)} (original);`];
   if (car.certificat_autenticitate_seria || car.certificat_autenticitate_numar) {
     docList.push(
       `Certificat de Autenticitate: seria ${or(car.certificat_autenticitate_seria)}, număr ${or(car.certificat_autenticitate_numar)} (original);`
@@ -218,8 +219,10 @@ function buildChapter4(contract: PdfContractData, car: PdfCarData): Content[] {
         { text: '4.1. ', bold: true },
         'Prețul total de vânzare al Vehiculului este convenit de Părți la suma de ',
         { text: `${formatCurrency(contract.sale_price)} euro ${vatText}`, bold: true },
-        `. Plata va fi efectuată în lei la cursul de schimb BNR din ziua efectuării plății.`,
-        contract.payment_method ? ` Modalitate de plată: ${translatePaymentMethod(contract.payment_method)}.` : '',
+        '. Plata va fi efectuată în lei la cursul de schimb BNR din ziua efectuării plății.',
+        contract.payment_method
+          ? ` Modalitate de plată: ${translatePaymentMethod(contract.payment_method)}.`
+          : '',
         contract.down_payment ? ` Avans: ${formatCurrency(contract.down_payment)} EUR.` : '',
       ],
       style: 'body',
@@ -241,10 +244,13 @@ function buildChapter4(contract: PdfContractData, car: PdfCarData): Content[] {
   ];
 }
 
-function buildChapter5(contract: PdfContractData, dealership: PdfDealershipData): Content[] {
+function buildChapter5(contract: PdfContractData, _dealership: PdfDealershipData): Content[] {
   const termDays = contract.delivery_term_days || 1;
   return [
-    { text: 'Cap. V.\nTransferul proprietății, predarea Vehiculului și alte prevederi:', style: 'chapterTitle' },
+    {
+      text: 'Cap. V.\nTransferul proprietății, predarea Vehiculului și alte prevederi:',
+      style: 'chapterTitle',
+    },
     {
       text: [
         { text: '5.1. ', bold: true },
@@ -292,7 +298,10 @@ function buildChapter5(contract: PdfContractData, dealership: PdfDealershipData)
 
 function buildChapter6(): Content[] {
   return [
-    { text: 'Cap. VI.\nSituația juridică a Vehiculului și garanții exprese:', style: 'chapterTitle' },
+    {
+      text: 'Cap. VI.\nSituația juridică a Vehiculului și garanții exprese:',
+      style: 'chapterTitle',
+    },
     {
       text: [
         { text: '6.1. ', bold: true },
@@ -310,7 +319,7 @@ function buildChapter6(): Content[] {
     {
       text: [
         { text: '6.3. ', bold: true },
-        `Vânzătorul l-a informat pe Cumpărător iar acesta înțelege și este de acord că autovehiculul cumpărat este unul deja folosit și în orice moment în viitor piesele sale pot ceda datorită uzurii normale a bunului. Acest fapt nu constituie un viciu ascuns ci reprezintă uzura mașinii și a pieselor sale în condiții de folosință normală, pentru care vânzătorul nu poate fi ținut răspunzător. Cumpărătorul înțelege că Vânzătorul nu poate fi ținut responsabil pentru uzarea, ulterioară transferului dreptului de proprietate a automobilului. Riscul deteriorării automobilului precum și riscul pierderilor accidentale sau înrăutățirea condițiilor tehnice ale automobilului sau ale pieselor se transferă asupra Cumpărătorului o dată cu transferul dreptului de proprietate asupra autovehiculului. Informând Cumpărătorul despre faptul că autoturismul pe care îl vinde este unul uzat, Vânzătorul recomandă acestuia insistent efectuarea unui control tehnic, a reparațiilor părților esențiale cum ar fi, dar nelimitându-se, la motor, ambreiaj, frâne, radiator, sistem de direcție etc. precum și schimbarea tuturor consumabilelor (fluide, ulei, lichid de frână, părți detașabile, etc). Semnând prezentul contract Cumpărătorul înțelege și declară că a fost informat în mod explicit asupra condițiilor tehnice prezente sau posibil a se întâlni în viitor, că a fost de acord cu acestea și realizează că automobilul pe care îl cumpără poate avea în viitor defecte, datorate în special folosirii necorespunzătoare sau neefectuării la timp a reviziilor tehnice. Totodată vânzătorul recomandă explicit cumpărătorului să folosească autovehiculul numai în concordanță cu instrucțiunile producătorului și cu recomandările sale.`,
+        'Vânzătorul l-a informat pe Cumpărător iar acesta înțelege și este de acord că autovehiculul cumpărat este unul deja folosit și în orice moment în viitor piesele sale pot ceda datorită uzurii normale a bunului. Acest fapt nu constituie un viciu ascuns ci reprezintă uzura mașinii și a pieselor sale în condiții de folosință normală, pentru care vânzătorul nu poate fi ținut răspunzător. Cumpărătorul înțelege că Vânzătorul nu poate fi ținut responsabil pentru uzarea, ulterioară transferului dreptului de proprietate a automobilului. Riscul deteriorării automobilului precum și riscul pierderilor accidentale sau înrăutățirea condițiilor tehnice ale automobilului sau ale pieselor se transferă asupra Cumpărătorului o dată cu transferul dreptului de proprietate asupra autovehiculului. Informând Cumpărătorul despre faptul că autoturismul pe care îl vinde este unul uzat, Vânzătorul recomandă acestuia insistent efectuarea unui control tehnic, a reparațiilor părților esențiale cum ar fi, dar nelimitându-se, la motor, ambreiaj, frâne, radiator, sistem de direcție etc. precum și schimbarea tuturor consumabilelor (fluide, ulei, lichid de frână, părți detașabile, etc). Semnând prezentul contract Cumpărătorul înțelege și declară că a fost informat în mod explicit asupra condițiilor tehnice prezente sau posibil a se întâlni în viitor, că a fost de acord cu acestea și realizează că automobilul pe care îl cumpără poate avea în viitor defecte, datorate în special folosirii necorespunzătoare sau neefectuării la timp a reviziilor tehnice. Totodată vânzătorul recomandă explicit cumpărătorului să folosească autovehiculul numai în concordanță cu instrucțiunile producătorului și cu recomandările sale.',
       ],
       style: 'body',
     },
@@ -319,7 +328,10 @@ function buildChapter6(): Content[] {
 
 function buildChapter7(): Content[] {
   return [
-    { text: 'Cap. VII.\nStarea actuală a Vehiculului transferat și garanții expres:', style: 'chapterTitle' },
+    {
+      text: 'Cap. VII.\nStarea actuală a Vehiculului transferat și garanții expres:',
+      style: 'chapterTitle',
+    },
     {
       text: [
         { text: '7.1. ', bold: true },
@@ -343,10 +355,15 @@ function buildChapter8(dealership: PdfDealershipData): Content[] {
     dealership.address,
     dealership.postal_code ? `cod postal: ${dealership.postal_code}` : null,
     dealership.county ? `Jud. ${dealership.county}` : null,
-  ].filter(Boolean).join(', ');
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   return [
-    { text: 'Cap. VIII.\nRăspunderea Vânzătorului pentru defectele Vehiculului:', style: 'chapterTitle' },
+    {
+      text: 'Cap. VIII.\nRăspunderea Vânzătorului pentru defectele Vehiculului:',
+      style: 'chapterTitle',
+    },
     {
       text: [
         { text: '8.1. ', bold: true },
@@ -455,7 +472,9 @@ function buildChapter11(contract: PdfContractData, dealership: PdfDealershipData
     dealership.address,
     dealership.postal_code ? `cod postal: ${dealership.postal_code}` : null,
     dealership.county ? `Jud. ${dealership.county}` : null,
-  ].filter(Boolean).join(', ');
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   return [
     { text: 'Cap. XI.\nDispoziții Finale:', style: 'chapterTitle' },
@@ -524,11 +543,17 @@ function buildSignatureBlock(
   const customerName =
     customer.customer_type === 'business'
       ? or(customer.company_name)
-      : `${or(customer.last_name, '')} ${or(customer.first_name, '')}`.trim().toUpperCase() || '_______________';
+      : `${or(customer.last_name, '')} ${or(customer.first_name, '')}`.trim().toUpperCase() ||
+        '_______________';
 
   const sellerCol: Content[] = [
     { text: 'VÂNZĂTOR:', bold: true, fontSize: 10, alignment: 'center' as const },
-    { text: dealership.company_name.toUpperCase(), fontSize: 9, alignment: 'center' as const, margin: [0, 4, 0, 8] as [number, number, number, number] },
+    {
+      text: dealership.company_name.toUpperCase(),
+      fontSize: 9,
+      alignment: 'center' as const,
+      margin: [0, 4, 0, 8] as [number, number, number, number],
+    },
   ];
 
   if (signatureBase64) {
@@ -547,7 +572,12 @@ function buildSignatureBlock(
 
   const buyerCol: Content[] = [
     { text: 'CUMPĂRĂTOR:', bold: true, fontSize: 10, alignment: 'center' as const },
-    { text: customerName, fontSize: 9, alignment: 'center' as const, margin: [0, 4, 0, 8] as [number, number, number, number] },
+    {
+      text: customerName,
+      fontSize: 9,
+      alignment: 'center' as const,
+      margin: [0, 4, 0, 8] as [number, number, number, number],
+    },
     { text: '\n\n________________________', fontSize: 9, alignment: 'center' as const },
   ];
 

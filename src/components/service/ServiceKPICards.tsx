@@ -1,5 +1,5 @@
+import { Banknote, CalendarClock, CheckCircle, Wrench } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Wrench, CalendarClock, CheckCircle, Banknote } from 'lucide-react';
 
 interface ServiceKPICardsProps {
   inProgress: number;
@@ -9,7 +9,11 @@ interface ServiceKPICardsProps {
 }
 
 const formatRON = (value: number) =>
-  new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON', minimumFractionDigits: 0 }).format(value);
+  new Intl.NumberFormat('ro-RO', {
+    style: 'currency',
+    currency: 'RON',
+    minimumFractionDigits: 0,
+  }).format(value);
 
 export function ServiceKPICards({
   inProgress,

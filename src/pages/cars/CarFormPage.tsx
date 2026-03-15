@@ -1,8 +1,8 @@
-import { useParams, useNavigate } from 'react-router-dom';
-import { CarFormDialog } from '@/components/cars/CarFormDialog';
-import { useCars } from '@/hooks/useCars';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { CarFormDialog } from '@/components/cars/CarFormDialog';
 import type { Car } from '@/hooks/useCars';
+import { useCars } from '@/hooks/useCars';
 
 const CarFormPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -10,15 +10,18 @@ const CarFormPage = () => {
   const isEditMode = !!id;
 
   const { cars, addCar, updateCar, isAdding, isUpdating } = useCars({});
-  const existingCar: Car | null = isEditMode ? (cars.find(c => c.id === id) || null) : null;
+  const existingCar: Car | null = isEditMode ? cars.find((c) => c.id === id) || null : null;
 
   const handleFormSubmit = async (data: any): Promise<string | null> => {
     try {
       const featuresArray = Array.isArray(data.features)
         ? data.features
-        : (data.features
-            ? data.features.split(',').map((f: string) => f.trim()).filter(Boolean)
-            : null);
+        : data.features
+          ? data.features
+              .split(',')
+              .map((f: string) => f.trim())
+              .filter(Boolean)
+          : null;
 
       const carData = {
         ...data,
@@ -83,7 +86,10 @@ const CarFormPage = () => {
       if (error?.code === '23505' || error?.message?.includes('duplicate key')) {
         if (error?.message?.includes('idx_cars_unique_vin') || error?.message?.includes('vin')) {
           errorMessage = 'Acest VIN există deja în inventar. Te rugăm să verifici.';
-        } else if (error?.message?.includes('idx_cars_unique_stock') || error?.message?.includes('stock_number')) {
+        } else if (
+          error?.message?.includes('idx_cars_unique_stock') ||
+          error?.message?.includes('stock_number')
+        ) {
           errorMessage = 'Acest număr de stoc există deja. Te rugăm să folosești un alt număr.';
         } else {
           errorMessage = 'Această mașină există deja în inventar.';

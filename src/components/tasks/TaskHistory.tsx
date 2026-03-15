@@ -1,28 +1,25 @@
-import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
-  History,
-  Plus,
   ArrowRight,
-  UserCheck,
   CheckCircle2,
-  Pencil,
-  Paperclip,
-  MessageSquare,
   ChevronDown,
+  History,
+  MessageSquare,
+  Paperclip,
+  Pencil,
+  Plus,
   Trash2,
+  UserCheck,
 } from 'lucide-react';
+import { useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { type TaskHistoryEntry, useTaskHistory } from '@/hooks/useTaskHistory';
 import { cn } from '@/lib/utils';
-import { useTaskHistory, type TaskHistoryEntry } from '@/hooks/useTaskHistory';
 
-const ACTION_CONFIG: Record<
-  string,
-  { icon: React.ElementType; color: string; bgColor: string }
-> = {
+const ACTION_CONFIG: Record<string, { icon: React.ElementType; color: string; bgColor: string }> = {
   created: {
     icon: Plus,
     color: 'text-green-600 dark:text-green-400',
@@ -98,25 +95,16 @@ function HistoryEntry({ entry }: { entry: TaskHistoryEntry }) {
 
       {/* Content */}
       <div className="flex-1 min-w-0 pt-0.5">
-        <p className="text-sm text-foreground leading-snug">
-          {entry.description ?? entry.action}
-        </p>
+        <p className="text-sm text-foreground leading-snug">{entry.description ?? entry.action}</p>
 
         <div className="flex items-center gap-2 mt-1">
           <Avatar className="h-5 w-5">
             {entry.changer?.avatar_url && (
-              <AvatarImage
-                src={entry.changer.avatar_url}
-                alt={changerName}
-              />
+              <AvatarImage src={entry.changer.avatar_url} alt={changerName} />
             )}
-            <AvatarFallback className="text-[10px]">
-              {getInitials(changerName)}
-            </AvatarFallback>
+            <AvatarFallback className="text-[10px]">{getInitials(changerName)}</AvatarFallback>
           </Avatar>
-          <span className="text-xs text-muted-foreground truncate">
-            {changerName}
-          </span>
+          <span className="text-xs text-muted-foreground truncate">{changerName}</span>
           <span className="text-xs text-muted-foreground">
             {formatDistanceToNow(new Date(entry.created_at), {
               addSuffix: true,
@@ -153,9 +141,7 @@ export default function TaskHistory({ taskId }: TaskHistoryProps) {
   const { history, isLoading } = useTaskHistory(taskId);
   const [expanded, setExpanded] = useState(false);
 
-  const visibleEntries = expanded
-    ? history
-    : history.slice(0, DEFAULT_VISIBLE);
+  const visibleEntries = expanded ? history : history.slice(0, DEFAULT_VISIBLE);
   const hasMore = history.length > DEFAULT_VISIBLE;
 
   return (
@@ -192,14 +178,9 @@ export default function TaskHistory({ taskId }: TaskHistoryProps) {
                 onClick={() => setExpanded(!expanded)}
               >
                 <ChevronDown
-                  className={cn(
-                    'h-4 w-4 mr-1 transition-transform',
-                    expanded && 'rotate-180'
-                  )}
+                  className={cn('h-4 w-4 mr-1 transition-transform', expanded && 'rotate-180')}
                 />
-                {expanded
-                  ? 'Afișează mai puțin'
-                  : `Afișează tot (${history.length})`}
+                {expanded ? 'Afișează mai puțin' : `Afișează tot (${history.length})`}
               </Button>
             )}
           </>

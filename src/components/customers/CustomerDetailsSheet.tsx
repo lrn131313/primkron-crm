@@ -4,18 +4,26 @@ import { ro } from 'date-fns/locale';
 const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
   if (!dateStr) return null;
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return null;
+  if (Number.isNaN(d.getTime())) return null;
   return format(d, fmt, { locale: ro });
 };
 
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
+  Calendar,
+  CheckSquare,
+  Clock,
+  FilePlus,
+  FileText,
+  Lock,
+  Mail,
+  MapPin,
+  Pencil,
+  Phone,
+  Tag,
+  Trash2,
+  Unlock,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import {
   Select,
   SelectContent,
@@ -23,33 +31,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Mail,
-  Phone,
-  MapPin,
-  Calendar,
-  Pencil,
-  Trash2,
-  Clock,
-  Tag,
-  FileText,
-  FilePlus,
-  Lock,
-  Unlock,
-  CheckSquare,
-} from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { Separator } from '@/components/ui/separator';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import type { Contract } from '@/hooks/useContracts';
+import { CUSTOMER_STATUSES, type Customer } from '@/hooks/useCustomers';
+import { CustomerContractsSection } from './CustomerContractsSection';
 import { CustomerTypeBadge } from './CustomerTypeBadge';
 import { LeadStatusBadge } from './LeadStatusBadge';
-import { CustomerContractsSection } from './CustomerContractsSection';
-import { Customer, CUSTOMER_STATUSES } from '@/hooks/useCustomers';
-import { Contract } from '@/hooks/useContracts';
 
 interface CustomerDetailsSheetProps {
   customer: Customer | null;
@@ -89,13 +77,13 @@ export const CustomerDetailsSheet = ({
 
   const getFormattedAddress = () => {
     const parts = [];
-    
+
     if (customer.street) {
       let streetPart = customer.street;
       if (customer.street_number) streetPart += ` nr. ${customer.street_number}`;
       parts.push(streetPart);
     }
-    
+
     if (customer.building) {
       let blockPart = `Bl. ${customer.building}`;
       if (customer.staircase) blockPart += `, Sc. ${customer.staircase}`;
@@ -103,21 +91,21 @@ export const CustomerDetailsSheet = ({
       if (customer.apartment) blockPart += `, Ap. ${customer.apartment}`;
       parts.push(blockPart);
     }
-    
+
     if (customer.city) {
       let cityPart = customer.city;
       if (customer.county) cityPart += `, ${customer.county}`;
       parts.push(cityPart);
     }
-    
+
     if (customer.postal_code) {
       parts.push(`Cod poștal: ${customer.postal_code}`);
     }
-    
+
     if (customer.country && customer.country !== 'Romania') {
       parts.push(customer.country);
     }
-    
+
     return parts.length > 0 ? parts.join('\n') : '—';
   };
 
@@ -200,7 +188,8 @@ export const CustomerDetailsSheet = ({
                     <div className="col-span-2">
                       <p className="text-xs text-muted-foreground">Bancă / IBAN</p>
                       <p className="text-sm font-medium">
-                        {customer.bank}{customer.iban ? ` - ${customer.iban}` : ''}
+                        {customer.bank}
+                        {customer.iban ? ` - ${customer.iban}` : ''}
                       </p>
                     </div>
                   )}
@@ -271,16 +260,12 @@ export const CustomerDetailsSheet = ({
           <div className="text-xs text-muted-foreground space-y-1">
             <div className="flex items-center gap-2">
               <Calendar className="h-3 w-3" />
-              <span>
-                Adăugat la: {safeFormatDate(customer.created_at, 'dd MMM yyyy, HH:mm')}
-              </span>
+              <span>Adăugat la: {safeFormatDate(customer.created_at, 'dd MMM yyyy, HH:mm')}</span>
             </div>
             {customer.updated_at && customer.updated_at !== customer.created_at && (
               <div className="flex items-center gap-2">
                 <Clock className="h-3 w-3" />
-                <span>
-                  Actualizat: {safeFormatDate(customer.updated_at, 'dd MMM yyyy, HH:mm')}
-                </span>
+                <span>Actualizat: {safeFormatDate(customer.updated_at, 'dd MMM yyyy, HH:mm')}</span>
               </div>
             )}
           </div>
@@ -293,10 +278,7 @@ export const CustomerDetailsSheet = ({
               <FileText className="h-4 w-4" />
               Documente ({customer.id ? '' : '0'})
             </h4>
-            <CustomerContractsSection
-              customerId={customer.id}
-              onViewContract={onViewContract}
-            />
+            <CustomerContractsSection customerId={customer.id} onViewContract={onViewContract} />
           </div>
 
           <Separator />
@@ -359,18 +341,11 @@ export const CustomerDetailsSheet = ({
 
           {/* Actions */}
           <div className="flex gap-2">
-            <Button
-              variant="outline"
-              className="flex-1"
-              onClick={() => onEdit(customer)}
-            >
+            <Button variant="outline" className="flex-1" onClick={() => onEdit(customer)}>
               <Pencil className="h-4 w-4 mr-2" />
               Editează
             </Button>
-            <Button
-              variant="destructive"
-              onClick={() => onDelete(customer)}
-            >
+            <Button variant="destructive" onClick={() => onDelete(customer)}>
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>

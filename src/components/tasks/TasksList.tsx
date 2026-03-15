@@ -1,6 +1,41 @@
-import { useState, useEffect, useRef } from 'react';
 import { format, isPast, isToday, isTomorrow } from 'date-fns';
 import { ro } from 'date-fns/locale';
+import {
+  AlertCircle,
+  Building2,
+  Car,
+  CheckCircle2,
+  Eye,
+  MoreVertical,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Trash2,
+  User,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Table,
   TableBody,
@@ -9,51 +44,23 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
-  DropdownMenuPortal,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-  MoreVertical,
-  Eye,
-  Pencil,
-  Trash2,
-  User,
-  Car,
-  Building2,
-  AlertCircle,
-  Plus,
-  RefreshCw,
-  CheckCircle2,
-} from 'lucide-react';
-import { TaskStatusBadge } from './TaskStatusBadge';
-import { TASK_STATUSES, TASK_TYPES, type TaskWithRelations } from '@/hooks/useTasks';
+  normalizeTaskStatus,
+  TASK_STATUSES,
+  TASK_TYPES,
+  type TaskWithRelations,
+} from '@/hooks/useTasks';
 import { cn } from '@/lib/utils';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { TaskStatusBadge } from './TaskStatusBadge';
 
 const taskStatusTriggerClass = (status: string | null) => {
-  switch (status) {
-    case 'completed': return 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
-    case 'cancelled': return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
-    default: return 'bg-muted text-muted-foreground border-muted';
+  switch (normalizeTaskStatus(status)) {
+    case 'completed':
+      return 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
+    case 'cancelled':
+      return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
+    default:
+      return 'bg-muted text-muted-foreground border-muted';
   }
 };
 
@@ -113,14 +120,14 @@ export function TasksList({
     onSelectionChange(next);
   };
 
-  const allSelected = tasks.length > 0 && tasks.every(t => selectedIds.has(t.id));
+  const allSelected = tasks.length > 0 && tasks.every((t) => selectedIds.has(t.id));
   const someSelected = selectedIds.size > 0 && !allSelected;
 
   const toggleAll = () => {
     if (allSelected) {
       onSelectionChange(new Set());
     } else {
-      onSelectionChange(new Set(tasks.map(t => t.id)));
+      onSelectionChange(new Set(tasks.map((t) => t.id)));
     }
   };
 
@@ -137,7 +144,9 @@ export function TasksList({
     } else if (isTomorrow(date)) {
       text = hasTime ? `Mâine, ${format(date, 'HH:mm')}` : 'Mâine';
     } else {
-      text = hasTime ? format(date, 'd MMM, HH:mm', { locale: ro }) : format(date, 'd MMM', { locale: ro });
+      text = hasTime
+        ? format(date, 'd MMM, HH:mm', { locale: ro })
+        : format(date, 'd MMM', { locale: ro });
     }
 
     return {
@@ -155,7 +164,6 @@ export function TasksList({
     return `${customer.first_name || ''} ${customer.last_name || ''}`.trim();
   };
 
-
   if (!isLoading && tasks.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -163,9 +171,7 @@ export function TasksList({
           <CheckCircle2 className="h-12 w-12 text-muted-foreground" />
         </div>
         <h3 className="mt-4 text-lg font-semibold">Nu există task-uri</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Creează un task nou pentru a începe.
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">Creează un task nou pentru a începe.</p>
         {onAdd && (
           <Button className="mt-4" onClick={onAdd}>
             <Plus className="mr-2 h-4 w-4" />
@@ -189,9 +195,9 @@ export function TasksList({
             <Card
               key={task.id}
               className={cn(
-                "p-4",
-                selectedIds.has(task.id) && "ring-2 ring-primary",
-                dueInfo.isOverdue && !isCompleted && "border-destructive/50 bg-destructive/5"
+                'p-4',
+                selectedIds.has(task.id) && 'ring-2 ring-primary',
+                dueInfo.isOverdue && !isCompleted && 'border-destructive/50 bg-destructive/5'
               )}
             >
               <div className="flex items-start gap-3">
@@ -205,7 +211,9 @@ export function TasksList({
                 <div className="flex-1 min-w-0 space-y-2">
                   <div className="flex items-start gap-2">
                     {dueInfo.isOverdue && !isCompleted && (
-                      <span title="Task depășit"><AlertCircle className="h-4 w-4 text-destructive shrink-0 mt-0.5" /></span>
+                      <span title="Task depășit">
+                        <AlertCircle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+                      </span>
                     )}
                     <span
                       className="font-medium line-clamp-2 cursor-pointer hover:underline"
@@ -218,13 +226,23 @@ export function TasksList({
                   <div className="flex items-center gap-2 flex-wrap">
                     {onStatusChange ? (
                       <div onClick={(e) => e.stopPropagation()}>
-                        <Select value={task.status || 'pending'} onValueChange={(val) => onStatusChange(task.id, val)}>
-                          <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium", taskStatusTriggerClass(task.status))}>
+                        <Select
+                          value={normalizeTaskStatus(task.status)}
+                          onValueChange={(val) => onStatusChange(task.id, val)}
+                        >
+                          <SelectTrigger
+                            className={cn(
+                              'h-7 w-[140px] text-xs font-medium',
+                              taskStatusTriggerClass(task.status)
+                            )}
+                          >
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             {TASK_STATUSES.map((s) => (
-                              <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                              <SelectItem key={s.value} value={s.value}>
+                                {s.label}
+                              </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
@@ -238,7 +256,8 @@ export function TasksList({
                   <div className="flex items-center gap-2 flex-wrap">
                     {task.task_type && (
                       <span className="text-xs text-muted-foreground">
-                        {TASK_TYPES.find(t => t.value === task.task_type)?.label || task.task_type}
+                        {TASK_TYPES.find((t) => t.value === task.task_type)?.label ||
+                          task.task_type}
                       </span>
                     )}
                     {task.assigned_profile && (
@@ -248,14 +267,20 @@ export function TasksList({
                     )}
                     {customerName && (
                       <Badge variant="outline" className="gap-1 text-xs">
-                        {task.customer?.customer_type === 'business' ? <Building2 className="h-3 w-3" /> : <User className="h-3 w-3" />}
+                        {task.customer?.customer_type === 'business' ? (
+                          <Building2 className="h-3 w-3" />
+                        ) : (
+                          <User className="h-3 w-3" />
+                        )}
                         <span className="truncate max-w-[100px]">{customerName}</span>
                       </Badge>
                     )}
                     {task.car && (
                       <Badge variant="outline" className="gap-1 text-xs">
                         <Car className="h-3 w-3" />
-                        <span className="truncate max-w-[100px]">{task.car.make} {task.car.model}</span>
+                        <span className="truncate max-w-[100px]">
+                          {task.car.make} {task.car.model}
+                        </span>
                       </Badge>
                     )}
                   </div>
@@ -302,7 +327,17 @@ export function TasksList({
       {/* Desktop: Table view */}
       <div className="hidden lg:block rounded-md border overflow-auto flex-1 min-h-[50vh] bg-white dark:bg-background">
         <Table className="table-fixed w-full">
-          <colgroup><col style={{ width: '3%' }} /><col style={{ width: '22%' }} /><col style={{ width: '10%' }} /><col style={{ width: '12%' }} /><col style={{ width: '9%' }} /><col style={{ width: '13%' }} /><col style={{ width: '13%' }} /><col style={{ width: '10%' }} /><col style={{ width: '8%' }} /></colgroup>
+          <colgroup>
+            <col style={{ width: '3%' }} />
+            <col style={{ width: '22%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '12%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '13%' }} />
+            <col style={{ width: '13%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '8%' }} />
+          </colgroup>
           <TableHeader className="sticky top-0 z-10 bg-muted/40 dark:bg-muted/40">
             <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
               <TableHead>
@@ -347,7 +382,9 @@ export function TasksList({
                     <div className="space-y-1">
                       <div className="font-medium flex items-center gap-2">
                         {dueInfo.isOverdue && !isCompleted && (
-                          <span title="Task depășit"><AlertCircle className="h-4 w-4 text-destructive shrink-0" /></span>
+                          <span title="Task depășit">
+                            <AlertCircle className="h-4 w-4 text-destructive shrink-0" />
+                          </span>
                         )}
                         <span
                           className="cursor-pointer hover:underline truncate"
@@ -360,8 +397,17 @@ export function TasksList({
                     </div>
                   </TableCell>
                   <TableCell>
-                    <span className="text-sm text-muted-foreground truncate" title={TASK_TYPES.find(t => t.value === task.task_type)?.label || task.task_type || undefined}>
-                      {TASK_TYPES.find(t => t.value === task.task_type)?.label || task.task_type || '—'}
+                    <span
+                      className="text-sm text-muted-foreground truncate"
+                      title={
+                        TASK_TYPES.find((t) => t.value === task.task_type)?.label ||
+                        task.task_type ||
+                        undefined
+                      }
+                    >
+                      {TASK_TYPES.find((t) => t.value === task.task_type)?.label ||
+                        task.task_type ||
+                        '—'}
                     </span>
                   </TableCell>
                   <TableCell>
@@ -387,7 +433,10 @@ export function TasksList({
                   </TableCell>
                   <TableCell>
                     {task.car ? (
-                      <span className="text-sm text-muted-foreground truncate" title={`${task.car.make} ${task.car.model}`}>
+                      <span
+                        className="text-sm text-muted-foreground truncate"
+                        title={`${task.car.make} ${task.car.model}`}
+                      >
                         {task.car.make} {task.car.model}
                       </span>
                     ) : (
@@ -396,13 +445,23 @@ export function TasksList({
                   </TableCell>
                   <TableCell>
                     {onStatusChange ? (
-                      <Select value={task.status || 'pending'} onValueChange={(val) => onStatusChange(task.id, val)}>
-                        <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium", taskStatusTriggerClass(task.status))}>
+                      <Select
+                        value={normalizeTaskStatus(task.status)}
+                        onValueChange={(val) => onStatusChange(task.id, val)}
+                      >
+                        <SelectTrigger
+                          className={cn(
+                            'h-7 w-[140px] text-xs font-medium',
+                            taskStatusTriggerClass(task.status)
+                          )}
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           {TASK_STATUSES.map((s) => (
-                            <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                            <SelectItem key={s.value} value={s.value}>
+                              {s.label}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -412,52 +471,74 @@ export function TasksList({
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-0.5">
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onViewDetails(task)} title="Detalii" aria-label="Detalii task">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => onViewDetails(task)}
+                        title="Detalii"
+                        aria-label="Detalii task"
+                      >
                         <Eye className="h-4 w-4 text-muted-foreground" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onEdit(task)} title="Editează" aria-label="Editează task">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => onEdit(task)}
+                        title="Editează"
+                        aria-label="Editează task"
+                      >
                         <Pencil className="h-4 w-4 text-muted-foreground" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => onDelete(task.id)} aria-label="Șterge task">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-destructive hover:text-destructive"
+                        onClick={() => onDelete(task.id)}
+                        aria-label="Șterge task"
+                      >
                         <Trash2 className="h-4 w-4" />
                       </Button>
                       {(onStatusChange || !isCompleted) && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-52">
-                          {onStatusChange && (
-                            <DropdownMenuSub>
-                              <DropdownMenuSubTrigger>
-                                <RefreshCw className="h-4 w-4 mr-2" />
-                                Schimbă status
-                              </DropdownMenuSubTrigger>
-                              <DropdownMenuPortal>
-                                <DropdownMenuSubContent>
-                                  {TASK_STATUSES.filter(s => s.value !== task.status).map((s) => (
-                                    <DropdownMenuItem
-                                      key={s.value}
-                                      onSelect={() => onStatusChange(task.id, s.value)}
-                                    >
-                                      {s.label}
-                                    </DropdownMenuItem>
-                                  ))}
-                                </DropdownMenuSubContent>
-                              </DropdownMenuPortal>
-                            </DropdownMenuSub>
-                          )}
-                          {onStatusChange && !isCompleted && <DropdownMenuSeparator />}
-                          {!isCompleted && (
-                            <DropdownMenuItem onSelect={() => onComplete(task.id)}>
-                              <CheckCircle2 className="h-4 w-4 mr-2" />
-                              Finalizează
-                            </DropdownMenuItem>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-52">
+                            {onStatusChange && (
+                              <DropdownMenuSub>
+                                <DropdownMenuSubTrigger>
+                                  <RefreshCw className="h-4 w-4 mr-2" />
+                                  Schimbă status
+                                </DropdownMenuSubTrigger>
+                                <DropdownMenuPortal>
+                                  <DropdownMenuSubContent>
+                                    {TASK_STATUSES.filter((s) => s.value !== task.status).map(
+                                      (s) => (
+                                        <DropdownMenuItem
+                                          key={s.value}
+                                          onSelect={() => onStatusChange(task.id, s.value)}
+                                        >
+                                          {s.label}
+                                        </DropdownMenuItem>
+                                      )
+                                    )}
+                                  </DropdownMenuSubContent>
+                                </DropdownMenuPortal>
+                              </DropdownMenuSub>
+                            )}
+                            {onStatusChange && !isCompleted && <DropdownMenuSeparator />}
+                            {!isCompleted && (
+                              <DropdownMenuItem onSelect={() => onComplete(task.id)}>
+                                <CheckCircle2 className="h-4 w-4 mr-2" />
+                                Finalizează
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       )}
                     </div>
                   </TableCell>
@@ -512,7 +593,8 @@ export function TasksList({
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, tasks.length)} din {tasks.length} task-uri
+            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, tasks.length)} din{' '}
+            {tasks.length} task-uri
           </p>
         </div>
       )}

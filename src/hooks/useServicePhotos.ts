@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from 'sonner';
 
 export interface ServicePhoto {
   id: string;
@@ -56,8 +56,17 @@ export function useServicePhotos(serviceOrderId: string | null) {
   });
 
   const uploadPhoto = useMutation({
-    mutationFn: async ({ file, photoType, description }: { file: File; photoType: 'before' | 'after'; description?: string }) => {
-      if (!profile?.dealership_id || !profile?.id || !serviceOrderId) throw new Error('Date invalide');
+    mutationFn: async ({
+      file,
+      photoType,
+      description,
+    }: {
+      file: File;
+      photoType: 'before' | 'after';
+      description?: string;
+    }) => {
+      if (!profile?.dealership_id || !profile?.id || !serviceOrderId)
+        throw new Error('Date invalide');
 
       const extension = file.name.split('.').pop() || 'jpg';
       const uuid = crypto.randomUUID();
@@ -108,7 +117,7 @@ export function useServicePhotos(serviceOrderId: string | null) {
       queryClient.setQueryData<ServicePhoto[]>(['service-photos', serviceOrderId], (old = []) => [
         ...old,
         {
-          id: 'optimistic-' + Date.now(),
+          id: `optimistic-${Date.now()}`,
           service_order_id: serviceOrderId!,
           dealership_id: profile?.dealership_id || '',
           uploaded_by: profile?.id || '',
@@ -139,15 +148,20 @@ export function useServicePhotos(serviceOrderId: string | null) {
   });
 
   const updatePhoto = useMutation({
-    mutationFn: async ({ photoId, description, sort_order }: { photoId: string; description?: string; sort_order?: number }) => {
+    mutationFn: async ({
+      photoId,
+      description,
+      sort_order,
+    }: {
+      photoId: string;
+      description?: string;
+      sort_order?: number;
+    }) => {
       const updates: { description?: string; sort_order?: number } = {};
       if (description !== undefined) updates.description = description;
       if (sort_order !== undefined) updates.sort_order = sort_order;
 
-      const { error } = await supabase
-        .from('service_photos')
-        .update(updates)
-        .eq('id', photoId);
+      const { error } = await supabase.from('service_photos').update(updates).eq('id', photoId);
       if (error) throw error;
     },
     onMutate: async ({ photoId, description, sort_order }) => {
@@ -194,15 +208,10 @@ export function useServicePhotos(serviceOrderId: string | null) {
       if (fetchError || !photo) throw new Error('Fotografie negăsită');
 
       // Delete from storage first (best-effort)
-      await supabase.storage
-        .from('service-photos')
-        .remove([photo.storage_path]);
+      await supabase.storage.from('service-photos').remove([photo.storage_path]);
 
       // Delete DB row (authoritative)
-      const { error } = await supabase
-        .from('service_photos')
-        .delete()
-        .eq('id', photoId);
+      const { error } = await supabase.from('service_photos').delete().eq('id', photoId);
       if (error) throw error;
     },
     onMutate: async (photoId) => {

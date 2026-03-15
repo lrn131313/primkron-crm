@@ -1,29 +1,32 @@
-import { useState, useEffect, useRef } from 'react';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, Search } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 import { z } from 'zod';
-import { Loader2, AlertCircle, Search, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { romanianCounties } from '@/lib/romanianCounties';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
+import { romanianCounties } from '@/lib/romanianCounties';
 
 const step1Schema = z.object({
   company_name: z.string().min(2, 'Denumirea companiei este obligatorie'),
-  cui: z.string().min(2, 'CUI-ul este obligatoriu').regex(
-    /^(RO)?[0-9]{6,10}$/i,
-    'CUI trebuie să aibă formatul RO123456 sau 123456 (6-10 cifre)'
-  ),
+  cui: z
+    .string()
+    .min(2, 'CUI-ul este obligatoriu')
+    .regex(/^(RO)?[0-9]{6,10}$/i, 'CUI trebuie să aibă formatul RO123456 sau 123456 (6-10 cifre)'),
   reg_commerce: z.string().optional(),
   vat_payer: z.boolean().optional(),
-  phone: z.string().regex(
-    /^(\+40|0)[1-9]\d{8}$/,
-    'Format valid: 0721234567 sau +40721234567'
-  ),
+  phone: z.string().regex(/^(\+40|0)[1-9]\d{8}$/, 'Format valid: 0721234567 sau +40721234567'),
   email: z.string().email('Adresa de email nu este validă'),
   address: z.string().min(5, 'Adresa este obligatorie'),
   city: z.string().min(2, 'Orașul este obligatoriu'),
@@ -32,10 +35,10 @@ const step1Schema = z.object({
 });
 
 const cuiSchema = z.object({
-  cui: z.string().min(2, 'CUI-ul este obligatoriu').regex(
-    /^(RO)?[0-9]{6,10}$/i,
-    'CUI trebuie să aibă formatul RO123456 sau 123456 (6-10 cifre)'
-  ),
+  cui: z
+    .string()
+    .min(2, 'CUI-ul este obligatoriu')
+    .regex(/^(RO)?[0-9]{6,10}$/i, 'CUI trebuie să aibă formatul RO123456 sau 123456 (6-10 cifre)'),
 });
 
 export type Step1Data = z.infer<typeof step1Schema>;
@@ -213,11 +216,12 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
             }}
             disabled={isLookingUp}
             className="text-center text-lg h-12"
-            autoFocus={typeof window === "undefined" || !("ontouchstart" in window || navigator.maxTouchPoints > 0)}
+            autoFocus={
+              typeof window === 'undefined' ||
+              !('ontouchstart' in window || navigator.maxTouchPoints > 0)
+            }
           />
-          {cuiError && (
-            <p className="text-sm text-destructive">{cuiError}</p>
-          )}
+          {cuiError && <p className="text-sm text-destructive">{cuiError}</p>}
         </div>
 
         <Button
@@ -316,9 +320,7 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
               {...register('cui')}
               disabled={isLoading}
             />
-            {errors.cui && (
-              <p className="text-sm text-destructive">{errors.cui.message}</p>
-            )}
+            {errors.cui && <p className="text-sm text-destructive">{errors.cui.message}</p>}
           </div>
 
           <div className="space-y-2">
@@ -336,7 +338,9 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
           <Checkbox
             id="vat_payer"
             checked={vatPayer}
-            onCheckedChange={(checked) => setValue('vat_payer', !!checked, { shouldValidate: true })}
+            onCheckedChange={(checked) =>
+              setValue('vat_payer', !!checked, { shouldValidate: true })
+            }
             disabled={isLoading}
           />
           <Label htmlFor="vat_payer" className="cursor-pointer">
@@ -364,9 +368,7 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
               {...register('phone')}
               disabled={isLoading}
             />
-            {errors.phone && (
-              <p className="text-sm text-destructive">{errors.phone.message}</p>
-            )}
+            {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
           </div>
 
           <div className="space-y-2">
@@ -378,9 +380,7 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
               {...register('email')}
               disabled={isLoading}
             />
-            {errors.email && (
-              <p className="text-sm text-destructive">{errors.email.message}</p>
-            )}
+            {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
           </div>
         </div>
 
@@ -403,23 +403,14 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
             {...register('address')}
             disabled={isLoading}
           />
-          {errors.address && (
-            <p className="text-sm text-destructive">{errors.address.message}</p>
-          )}
+          {errors.address && <p className="text-sm text-destructive">{errors.address.message}</p>}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-2">
             <Label htmlFor="city">Oraș *</Label>
-            <Input
-              id="city"
-              placeholder="București"
-              {...register('city')}
-              disabled={isLoading}
-            />
-            {errors.city && (
-              <p className="text-sm text-destructive">{errors.city.message}</p>
-            )}
+            <Input id="city" placeholder="București" {...register('city')} disabled={isLoading} />
+            {errors.city && <p className="text-sm text-destructive">{errors.city.message}</p>}
           </div>
 
           <div className="space-y-2">
@@ -440,9 +431,7 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
                 ))}
               </SelectContent>
             </Select>
-            {errors.county && (
-              <p className="text-sm text-destructive">{errors.county.message}</p>
-            )}
+            {errors.county && <p className="text-sm text-destructive">{errors.county.message}</p>}
           </div>
 
           <div className="space-y-2">

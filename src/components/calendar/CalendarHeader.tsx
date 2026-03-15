@@ -1,9 +1,9 @@
+import { endOfWeek, format, startOfWeek } from 'date-fns';
+import { ro } from 'date-fns/locale';
+import { ChevronLeft, ChevronRight, User, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { CalendarEventType, EVENT_COLORS, EVENT_LABELS } from '@/hooks/useCalendarEvents';
-import { ChevronLeft, ChevronRight, Users, User } from 'lucide-react';
-import { format, startOfWeek, endOfWeek } from 'date-fns';
-import { ro } from 'date-fns/locale';
+import { type CalendarEventType, EVENT_COLORS, EVENT_LABELS } from '@/hooks/useCalendarEvents';
 import { cn } from '@/lib/utils';
 
 export type CalendarViewType = 'month' | 'week' | 'day';
@@ -76,9 +76,7 @@ export function CalendarHeader({
         <>
           {/* Mobile row 1: period label centered */}
           <div className="text-center select-none">
-            <h2 className="text-base font-bold capitalize">
-              {getPeriodLabel(view, currentDate)}
-            </h2>
+            <h2 className="text-base font-bold capitalize">{getPeriodLabel(view, currentDate)}</h2>
             <p className="text-[11px] text-muted-foreground mt-0.5">
               Azi: {format(new Date(), 'EEEE, d MMMM', { locale: ro })}
             </p>
@@ -114,13 +112,28 @@ export function CalendarHeader({
                 {showOnlyMine ? <User className="h-3 w-3" /> : <Users className="h-3 w-3" />}
                 {showOnlyMine ? 'Eu' : 'Toți'}
               </button>
-              <Button variant="outline" size="icon" className="h-10 w-10" onClick={() => onNavigate('prev')}>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-10 w-10"
+                onClick={() => onNavigate('prev')}
+              >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <Button variant="outline" size="sm" className="text-xs px-3 h-10" onClick={() => onNavigate('today')}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-xs px-3 h-10"
+                onClick={() => onNavigate('today')}
+              >
                 Azi
               </Button>
-              <Button variant="outline" size="icon" className="h-10 w-10" onClick={() => onNavigate('next')}>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-10 w-10"
+                onClick={() => onNavigate('next')}
+              >
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
@@ -156,13 +169,28 @@ export function CalendarHeader({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => onNavigate('prev')}>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-9 w-9"
+              onClick={() => onNavigate('prev')}
+            >
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="sm" className="text-sm px-4" onClick={() => onNavigate('today')}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-sm px-4"
+              onClick={() => onNavigate('today')}
+            >
               Azi
             </Button>
-            <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => onNavigate('next')}>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-9 w-9"
+              onClick={() => onNavigate('next')}
+            >
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
@@ -170,10 +198,12 @@ export function CalendarHeader({
       )}
 
       {/* Filter badges — scrollable on mobile */}
-      <div className={cn(
-        'flex items-center gap-2',
-        isMobile ? 'overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none' : 'flex-wrap'
-      )}>
+      <div
+        className={cn(
+          'flex items-center gap-2',
+          isMobile ? 'overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none' : 'flex-wrap'
+        )}
+      >
         {FILTER_OPTIONS.map((filter) => {
           const colors = EVENT_COLORS[filter];
           const isActive = activeFilters.includes(filter);

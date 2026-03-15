@@ -1,14 +1,14 @@
-import { useRef } from 'react';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Upload, FileText, Trash2, Download, Loader2 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Download, FileText, Loader2, Trash2, Upload } from 'lucide-react';
+import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  useContractAttachments,
-  useUploadAttachment,
-  useDeleteAttachment,
   getAttachmentSignedUrl,
+  useContractAttachments,
+  useDeleteAttachment,
+  useUploadAttachment,
 } from '@/hooks/useTestDriveExtras';
 
 interface Props {
@@ -53,7 +53,8 @@ export function TestDriveDocumentsCard({ testDriveId }: Props) {
             Documente
           </span>
           <Button
-            variant="outline" size="sm"
+            variant="outline"
+            size="sm"
             onClick={() => inputRef.current?.click()}
             disabled={upload.isPending}
           >
@@ -85,9 +86,7 @@ export function TestDriveDocumentsCard({ testDriveId }: Props) {
             onClick={() => inputRef.current?.click()}
           >
             <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-            <p className="text-sm text-muted-foreground">
-              Adaugă documente (PDF, JPG, PNG)
-            </p>
+            <p className="text-sm text-muted-foreground">Adaugă documente (PDF, JPG, PNG)</p>
             <p className="text-xs text-muted-foreground mt-1">
               ex: acord semnat, copie buletin, asigurare
             </p>
@@ -104,17 +103,22 @@ export function TestDriveDocumentsCard({ testDriveId }: Props) {
                   <p className="text-sm font-medium truncate">{att.file_name}</p>
                   <p className="text-xs text-muted-foreground">
                     {formatFileSize(att.file_size)}
-                    {att.created_at && ` · ${format(new Date(att.created_at), 'dd MMM yyyy', { locale: ro })}`}
+                    {att.created_at &&
+                      ` · ${format(new Date(att.created_at), 'dd MMM yyyy', { locale: ro })}`}
                   </p>
                 </div>
                 <Button
-                  variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100"
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 opacity-0 group-hover:opacity-100"
                   onClick={() => handleDownload(att.storage_path, att.file_name)}
                 >
                   <Download className="h-3.5 w-3.5" />
                 </Button>
                 <Button
-                  variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 text-destructive"
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 opacity-0 group-hover:opacity-100 text-destructive"
                   onClick={() => deleteAtt.mutate({ id: att.id, storagePath: att.storage_path })}
                 >
                   <Trash2 className="h-3.5 w-3.5" />

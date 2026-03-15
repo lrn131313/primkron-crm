@@ -1,6 +1,6 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { Car } from '@/hooks/useCars';
 import { CarFormDialog } from '../CarFormDialog';
-import { Car } from '@/hooks/useCars';
 
 // ── Polyfills for jsdom (required by Radix primitives) ─────────────
 
@@ -71,15 +71,11 @@ vi.mock('@tanstack/react-query', async () => {
 });
 
 vi.mock('../ImageGalleryUploader', () => ({
-  ImageGalleryUploader: () => (
-    <div data-testid="image-gallery-uploader">ImageGalleryUploader</div>
-  ),
+  ImageGalleryUploader: () => <div data-testid="image-gallery-uploader">ImageGalleryUploader</div>,
 }));
 
 vi.mock('../CarEquipmentTab', () => ({
-  CarEquipmentTab: () => (
-    <div data-testid="car-equipment-tab">CarEquipmentTab</div>
-  ),
+  CarEquipmentTab: () => <div data-testid="car-equipment-tab">CarEquipmentTab</div>,
 }));
 
 vi.mock('@/hooks/useCarNotes', () => ({
@@ -312,10 +308,7 @@ describe('CarFormDialog', () => {
 
       // Tehnice tab
       switchToTab('Tehnice');
-      expect(screen.getByLabelText('Volan pe dreapta')).toHaveAttribute(
-        'data-state',
-        'unchecked',
-      );
+      expect(screen.getByLabelText('Volan pe dreapta')).toHaveAttribute('data-state', 'unchecked');
 
       // Detalii tab
       switchToTab('Detalii');
@@ -377,10 +370,7 @@ describe('CarFormDialog', () => {
 
       expect(screen.getByLabelText('Generație')).toHaveValue('Mk8');
       expect(screen.getByLabelText('Prima Înmatriculare')).toHaveValue('2023-06-15');
-      expect(screen.getByLabelText('Volan pe dreapta')).toHaveAttribute(
-        'data-state',
-        'checked',
-      );
+      expect(screen.getByLabelText('Volan pe dreapta')).toHaveAttribute('data-state', 'checked');
     });
 
     it('populates Detalii tab boolean fields from car object', () => {
@@ -389,20 +379,14 @@ describe('CarFormDialog', () => {
 
       expect(screen.getByLabelText('Primul proprietar (de nou)')).toHaveAttribute(
         'data-state',
-        'checked',
+        'checked'
       );
       expect(screen.getByLabelText('Fără accident în istoric')).toHaveAttribute(
         'data-state',
-        'checked',
+        'checked'
       );
-      expect(screen.getByLabelText('Carte de service')).toHaveAttribute(
-        'data-state',
-        'checked',
-      );
-      expect(screen.getByLabelText('Mașină de epocă')).toHaveAttribute(
-        'data-state',
-        'unchecked',
-      );
+      expect(screen.getByLabelText('Carte de service')).toHaveAttribute('data-state', 'checked');
+      expect(screen.getByLabelText('Mașină de epocă')).toHaveAttribute('data-state', 'unchecked');
       expect(screen.getByLabelText('Tuning')).toHaveAttribute('data-state', 'unchecked');
     });
 
@@ -419,10 +403,7 @@ describe('CarFormDialog', () => {
       switchToTab('Prețuri');
 
       expect(screen.getByLabelText('Negociabil')).toHaveAttribute('data-state', 'checked');
-      expect(screen.getByLabelText('Predare leasing')).toHaveAttribute(
-        'data-state',
-        'checked',
-      );
+      expect(screen.getByLabelText('Predare leasing')).toHaveAttribute('data-state', 'checked');
     });
 
     it('shows edit mode title', () => {
@@ -495,11 +476,11 @@ describe('CarFormDialog', () => {
 
       // Verify all 14 new fields are present in submission data
       // Tehnice tab fields
-      expect(submittedData).toHaveProperty('doors');       // select - not set, remains default
+      expect(submittedData).toHaveProperty('doors'); // select - not set, remains default
       expect(submittedData.generation).toBe('G05');
       expect(submittedData.first_registration_date).toBe('2024-01-15');
       expect(submittedData.right_hand_drive).toBe(true);
-      expect(submittedData).toHaveProperty('color_type');  // select - not set, remains default
+      expect(submittedData).toHaveProperty('color_type'); // select - not set, remains default
 
       // Detalii tab fields
       expect(submittedData.first_owner).toBe(true);
@@ -575,9 +556,7 @@ describe('CarFormDialog', () => {
       renderDialog();
 
       // Not on last tab, no submit button
-      expect(
-        screen.queryByRole('button', { name: /adaugă mașina/i }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /adaugă mașina/i })).not.toBeInTheDocument();
 
       // Navigate to Imagini (last tab)
       switchToTab('Imagini');

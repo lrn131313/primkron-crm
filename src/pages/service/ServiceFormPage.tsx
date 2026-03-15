@@ -1,10 +1,10 @@
-import { useParams, useNavigate } from 'react-router-dom';
-import { ServiceFormDialog } from '@/components/service/ServiceFormDialog';
-import { useServiceOrders, type ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
-import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { ServiceFormDialog } from '@/components/service/ServiceFormDialog';
 import type { PendingPhoto } from '@/components/service/ServicePhotoUpload';
+import { useAuth } from '@/hooks/useAuth';
+import { type ServiceOrderWithRelations, useServiceOrders } from '@/hooks/useServiceOrders';
+import { supabase } from '@/integrations/supabase/client';
 
 const ALLOWED_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp']);
 
@@ -33,17 +33,15 @@ async function uploadPendingPhotos(
           .upload(storagePath, photo.file);
         if (uploadError) throw uploadError;
 
-        const { error: dbError } = await supabase
-          .from('service_photos')
-          .insert({
-            service_order_id: orderId,
-            dealership_id: dealershipId,
-            uploaded_by: userId,
-            photo_type: photo.photoType,
-            storage_path: storagePath,
-            description: photo.description.trim() || null,
-            sort_order: uploaded,
-          });
+        const { error: dbError } = await supabase.from('service_photos').insert({
+          service_order_id: orderId,
+          dealership_id: dealershipId,
+          uploaded_by: userId,
+          photo_type: photo.photoType,
+          storage_path: storagePath,
+          description: photo.description.trim() || null,
+          sort_order: uploaded,
+        });
         if (dbError) {
           // Cleanup orphaned storage file
           await supabase.storage.from('service-photos').remove([storagePath]);
@@ -71,7 +69,7 @@ const ServiceFormPage = () => {
 
   const { orders, addOrder, updateOrder } = useServiceOrders({});
   const existingOrder: ServiceOrderWithRelations | null = isEditMode
-    ? (orders.find(o => o.id === id) || null)
+    ? orders.find((o) => o.id === id) || null
     : null;
 
   const backUrl = isEditMode && id ? `/service/${id}` : '/service';
@@ -97,12 +95,21 @@ const ServiceFormPage = () => {
 
       // Upload pending photos after order is saved
       if (pendingPhotos.length > 0 && orderId && profile?.dealership_id && profile?.id) {
-        const { uploaded, failed } = await uploadPendingPhotos(orderId, profile.dealership_id, profile.id, pendingPhotos);
+        const { uploaded, failed } = await uploadPendingPhotos(
+          orderId,
+          profile.dealership_id,
+          profile.id,
+          pendingPhotos
+        );
         if (uploaded > 0) {
-          toast.success(`${uploaded} ${uploaded === 1 ? 'fotografie încărcată' : 'fotografii încărcate'}.`);
+          toast.success(
+            `${uploaded} ${uploaded === 1 ? 'fotografie încărcată' : 'fotografii încărcate'}.`
+          );
         }
         if (failed > 0) {
-          toast.error(`${failed} ${failed === 1 ? 'fotografie nu a putut fi încărcată' : 'fotografii nu au putut fi încărcate'}.`);
+          toast.error(
+            `${failed} ${failed === 1 ? 'fotografie nu a putut fi încărcată' : 'fotografii nu au putut fi încărcate'}.`
+          );
         }
       }
 

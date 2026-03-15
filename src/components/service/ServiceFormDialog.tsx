@@ -1,48 +1,9 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Plus, Trash2, ChevronsUpDown, Check, ArrowLeft, Pencil } from 'lucide-react';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { DateTimePicker } from '@/components/ui/date-time-picker';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
-import { useServiceNotes } from '@/hooks/useServiceNotes';
-import { ServicePhotoUpload, PendingPhoto } from './ServicePhotoUpload';
-import {
-  ServiceOrderWithRelations,
-  ServiceOrderInsert,
-  ServiceItemInsert,
-  ServicePartInsert,
-  SERVICE_STATUSES,
-  SERVICE_PRIORITIES,
-  SERVICE_ITEM_TYPES,
-} from '@/hooks/useServiceOrders';
-
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { ArrowLeft, Check, ChevronsUpDown, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import {
   Command,
   CommandEmpty,
@@ -51,7 +12,41 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useAuth } from '@/hooks/useAuth';
+import { useServiceNotes } from '@/hooks/useServiceNotes';
+import {
+  SERVICE_ITEM_TYPES,
+  SERVICE_PRIORITIES,
+  SERVICE_STATUSES,
+  type ServiceItemInsert,
+  type ServiceOrderInsert,
+  type ServiceOrderWithRelations,
+  type ServicePartInsert,
+} from '@/hooks/useServiceOrders';
+import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
+import { type PendingPhoto, ServicePhotoUpload } from './ServicePhotoUpload';
 
 // ============================================================================
 // TYPES
@@ -102,7 +97,7 @@ const toLocalDatetime = (iso?: string | null) => {
   return local.toISOString().slice(0, 16);
 };
 
-const nowLocalDatetime = () => {
+const _nowLocalDatetime = () => {
   const d = new Date();
   const offset = d.getTimezoneOffset();
   const local = new Date(d.getTime() - offset * 60000);
@@ -140,7 +135,12 @@ export function ServiceFormDialog({
   const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
 
   // ---- Notes (edit mode only) ----
-  const { notes: serviceNotes, addNote, updateNote, deleteNote } = useServiceNotes(order?.id || null);
+  const {
+    notes: serviceNotes,
+    addNote,
+    updateNote,
+    deleteNote,
+  } = useServiceNotes(order?.id || null);
   const [newNote, setNewNote] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
@@ -220,7 +220,13 @@ export function ServiceFormDialog({
         setParts([{ ...emptyPart(), _key: getKey() }]);
       }
     }
-  }, [open, order, getKey]);
+  }, [
+    open,
+    order,
+    getKey,
+    fixedCarId, // Cleanup preview URLs and reset pending photos
+    pendingPhotos.forEach,
+  ]);
 
   // ---- Data fetching ----
   const { data: cars = [] } = useQuery({
@@ -229,7 +235,7 @@ export function ServiceFormDialog({
       const { data } = await supabase
         .from('cars')
         .select('id, make, model, year, registration_number')
-        .eq('dealership_id', profile!.dealership_id!)
+        .eq('dealership_id', profile?.dealership_id!)
         .order('make');
       return data || [];
     },
@@ -247,7 +253,7 @@ export function ServiceFormDialog({
     [parts]
   );
 
-  const grandTotal = laborSubtotal + partsSubtotal;
+  const _grandTotal = laborSubtotal + partsSubtotal;
 
   // ---- Item handlers ----
   const updateItem = (index: number, field: keyof ServiceItemInsert, value: any) => {
@@ -267,7 +273,9 @@ export function ServiceFormDialog({
   const addItem = () => setItems((prev) => [...prev, { ...emptyItem(), _key: getKey() }]);
 
   const removeItem = (index: number) => {
-    setItems((prev) => (prev.length <= 1 ? [{ ...emptyItem(), _key: getKey() }] : prev.filter((_, i) => i !== index)));
+    setItems((prev) =>
+      prev.length <= 1 ? [{ ...emptyItem(), _key: getKey() }] : prev.filter((_, i) => i !== index)
+    );
   };
 
   // ---- Part handlers ----
@@ -288,7 +296,9 @@ export function ServiceFormDialog({
   const addPart = () => setParts((prev) => [...prev, { ...emptyPart(), _key: getKey() }]);
 
   const removePart = (index: number) => {
-    setParts((prev) => (prev.length <= 1 ? [{ ...emptyPart(), _key: getKey() }] : prev.filter((_, i) => i !== index)));
+    setParts((prev) =>
+      prev.length <= 1 ? [{ ...emptyPart(), _key: getKey() }] : prev.filter((_, i) => i !== index)
+    );
   };
 
   // ---- Submit ----
@@ -304,12 +314,8 @@ export function ServiceFormDialog({
       internal_notes: internalNotes || null,
       currency,
       exchange_rate: exchangeRate ? Number(exchangeRate) : null,
-      items: items
-        .filter((i) => i.description.trim())
-        .map(({ _key, ...rest }) => rest),
-      parts: parts
-        .filter((p) => p.part_name.trim())
-        .map(({ _key, ...rest }) => rest),
+      items: items.filter((i) => i.description.trim()).map(({ _key, ...rest }) => rest),
+      parts: parts.filter((p) => p.part_name.trim()).map(({ _key, ...rest }) => rest),
       pendingPhotos,
     });
   };
@@ -319,10 +325,18 @@ export function ServiceFormDialog({
     <>
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="general" className="shrink-0">General</TabsTrigger>
-          <TabsTrigger value="items" className="shrink-0">Lucrări</TabsTrigger>
-          <TabsTrigger value="parts" className="shrink-0">Piese</TabsTrigger>
-          <TabsTrigger value="photos" className="shrink-0">Fotografii</TabsTrigger>
+          <TabsTrigger value="general" className="shrink-0">
+            General
+          </TabsTrigger>
+          <TabsTrigger value="items" className="shrink-0">
+            Lucrări
+          </TabsTrigger>
+          <TabsTrigger value="parts" className="shrink-0">
+            Piese
+          </TabsTrigger>
+          <TabsTrigger value="photos" className="shrink-0">
+            Fotografii
+          </TabsTrigger>
         </TabsList>
 
         {/* ================================================================ */}
@@ -371,8 +385,14 @@ export function ServiceFormDialog({
                                 setCarSearchOpen(false);
                               }}
                             >
-                              <Check className={cn("mr-2 h-4 w-4", carId === c.id ? "opacity-100" : "opacity-0")} />
-                              {label}{regNum}
+                              <Check
+                                className={cn(
+                                  'mr-2 h-4 w-4',
+                                  carId === c.id ? 'opacity-100' : 'opacity-0'
+                                )}
+                              />
+                              {label}
+                              {regNum}
                             </CommandItem>
                           );
                         })}
@@ -449,7 +469,9 @@ export function ServiceFormDialog({
                 type="date"
                 className="rounded-md"
                 value={estimatedCompletion ? estimatedCompletion.slice(0, 10) : ''}
-                onChange={(e) => setEstimatedCompletion(e.target.value ? `${e.target.value}T00:00:00` : '')}
+                onChange={(e) =>
+                  setEstimatedCompletion(e.target.value ? `${e.target.value}T00:00:00` : '')
+                }
               />
             </div>
 
@@ -470,11 +492,23 @@ export function ServiceFormDialog({
               <ToggleGroup
                 type="single"
                 value={currency}
-                onValueChange={(v) => { if (v) setCurrency(v as 'RON' | 'EUR'); }}
+                onValueChange={(v) => {
+                  if (v) setCurrency(v as 'RON' | 'EUR');
+                }}
                 className="justify-start"
               >
-                <ToggleGroupItem value="RON" className="rounded-md px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-sm">RON</ToggleGroupItem>
-                <ToggleGroupItem value="EUR" className="rounded-md px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-sm">EUR</ToggleGroupItem>
+                <ToggleGroupItem
+                  value="RON"
+                  className="rounded-md px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-sm"
+                >
+                  RON
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="EUR"
+                  className="rounded-md px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-sm"
+                >
+                  EUR
+                </ToggleGroupItem>
               </ToggleGroup>
             </div>
 
@@ -496,7 +530,9 @@ export function ServiceFormDialog({
           {order ? (
             /* Edit mode: full notes CRUD */
             <div className="space-y-3">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Notițe</Label>
+              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Notițe
+              </Label>
               <Textarea
                 className="rounded-md"
                 placeholder="Scrie o notă nouă..."
@@ -522,7 +558,10 @@ export function ServiceFormDialog({
               {serviceNotes.length > 0 && (
                 <div className="space-y-2">
                   {serviceNotes.map((note) => (
-                    <div key={note.id} className="rounded-md border bg-white dark:bg-background p-3 space-y-2 overflow-hidden">
+                    <div
+                      key={note.id}
+                      className="rounded-md border bg-white dark:bg-background p-3 space-y-2 overflow-hidden"
+                    >
                       {editingNoteId === note.id ? (
                         <div className="space-y-2">
                           <Textarea
@@ -531,7 +570,13 @@ export function ServiceFormDialog({
                             rows={3}
                           />
                           <div className="flex gap-2 justify-end">
-                            <Button type="button" variant="ghost" size="sm" className="h-7" onClick={() => setEditingNoteId(null)}>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-7"
+                              onClick={() => setEditingNoteId(null)}
+                            >
                               Anulează
                             </Button>
                             <Button
@@ -556,7 +601,11 @@ export function ServiceFormDialog({
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
                         <span>
                           {note.author?.full_name || 'Necunoscut'} &middot;{' '}
-                          {note.created_at ? format(new Date(note.created_at), 'dd MMM yyyy, HH:mm', { locale: ro }) : ''}
+                          {note.created_at
+                            ? format(new Date(note.created_at), 'dd MMM yyyy, HH:mm', {
+                                locale: ro,
+                              })
+                            : ''}
                           {note.updated_at && note.updated_at !== note.created_at && ' (editat)'}
                         </span>
                         {note.created_by === profile?.id && editingNoteId !== note.id && (
@@ -654,12 +703,7 @@ export function ServiceFormDialog({
               <span className="w-[90px] text-right text-sm font-medium pt-2">
                 {formatCurrency(item.total_price || 0)} {currency}
               </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => removeItem(index)}
-              >
+              <Button type="button" variant="ghost" size="sm" onClick={() => removeItem(index)}>
                 <Trash2 className="h-4 w-4 text-destructive" />
               </Button>
             </div>
@@ -710,12 +754,7 @@ export function ServiceFormDialog({
               <span className="w-[90px] text-right text-sm font-medium pt-2">
                 {formatCurrency(part.total_price || 0)} {currency}
               </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => removePart(index)}
-              >
+              <Button type="button" variant="ghost" size="sm" onClick={() => removePart(index)}>
                 <Trash2 className="h-4 w-4 text-destructive" />
               </Button>
             </div>
@@ -823,9 +862,7 @@ export function ServiceFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>
-            {order ? 'Editează Comanda' : 'Comandă Nouă de Service'}
-          </DialogTitle>
+          <DialogTitle>{order ? 'Editează Comanda' : 'Comandă Nouă de Service'}</DialogTitle>
           <DialogDescription className="sr-only">Formular comandă service</DialogDescription>
         </DialogHeader>
         {formContent}

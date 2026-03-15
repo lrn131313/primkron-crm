@@ -1,10 +1,8 @@
+import { Car, Plus } from 'lucide-react';
 import { useMemo } from 'react';
-import { Plus, Car, Calendar } from 'lucide-react';
-import { format, isToday, isPast, parseISO } from 'date-fns';
-import { ro } from 'date-fns/locale';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import {
   Select,
   SelectContent,
@@ -12,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { PipelineDeal, PIPELINE_STAGES } from '@/hooks/usePipeline';
+import type { PipelineDeal } from '@/hooks/usePipeline';
 import { cn } from '@/lib/utils';
 
 type PipelineStage = {
@@ -68,28 +66,22 @@ const MobileDealCard = ({ deal, onClick }: MobileDealCardProps) => {
       : `${deal.customer.first_name || ''} ${deal.customer.last_name || ''}`.trim()
     : 'Client necunoscut';
 
-  const carInfo = deal.car
-    ? `${deal.car.make} ${deal.car.model} ${deal.car.year}`
-    : null;
+  const carInfo = deal.car ? `${deal.car.make} ${deal.car.model} ${deal.car.year}` : null;
 
-  const initials = deal.assigned?.full_name
-    ?.split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2) || '?';
+  const initials =
+    deal.assigned?.full_name
+      ?.split(' ')
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2) || '?';
 
-  const formattedPrice = deal.expected_price
-    ? formatCurrency(deal.expected_price)
-    : null;
+  const formattedPrice = deal.expected_price ? formatCurrency(deal.expected_price) : null;
 
   const priorityDotColor = deal.priority ? PRIORITY_DOT_COLORS[deal.priority] : null;
 
   return (
-    <Card
-      className="cursor-pointer hover:bg-muted/50 transition-colors"
-      onClick={onClick}
-    >
+    <Card className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={onClick}>
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
@@ -99,9 +91,7 @@ const MobileDealCard = ({ deal, onClick }: MobileDealCardProps) => {
               )}
               <p className="font-medium truncate">{deal.deal_name}</p>
             </div>
-            <p className="text-sm text-muted-foreground truncate">
-              {customerName}
-            </p>
+            <p className="text-sm text-muted-foreground truncate">{customerName}</p>
             {carInfo && (
               <div className="flex items-center gap-1.5 text-sm text-muted-foreground mt-1">
                 <Car className="h-3.5 w-3.5 shrink-0" />
@@ -149,17 +139,12 @@ export const MobilePipelineView = ({
   return (
     <div className="space-y-4">
       {/* Header cu Dropdown */}
-      <Card
-        className="border-t-4 rounded-md"
-        style={{ borderTopColor: stageColor }}
-      >
+      <Card className="border-t-4 rounded-md" style={{ borderTopColor: stageColor }}>
         <CardContent className="p-4">
           <div className="flex items-center justify-between gap-3">
             <Select value={selectedStage} onValueChange={onStageChange}>
               <SelectTrigger className="w-auto min-w-[140px] gap-2 font-medium">
-                <SelectValue>
-                  {currentStage?.label || 'Selectează'}
-                </SelectValue>
+                <SelectValue>{currentStage?.label || 'Selectează'}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {stages.map((stage) => (
@@ -176,18 +161,13 @@ export const MobilePipelineView = ({
               </SelectContent>
             </Select>
 
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => onAddDeal(selectedStage)}
-            >
+            <Button variant="ghost" size="icon" onClick={() => onAddDeal(selectedStage)}>
               <Plus className="h-4 w-4" />
             </Button>
           </div>
 
           <div className="text-sm text-muted-foreground mt-2">
-            {deals.length} {deals.length === 1 ? 'deal' : 'deal-uri'} •{' '}
-            {formatCurrency(totalValue)}
+            {deals.length} {deals.length === 1 ? 'deal' : 'deal-uri'} • {formatCurrency(totalValue)}
           </div>
         </CardContent>
       </Card>
@@ -195,11 +175,7 @@ export const MobilePipelineView = ({
       {/* Lista de deal-uri */}
       <div className="space-y-3">
         {deals.map((deal) => (
-          <MobileDealCard
-            key={deal.id}
-            deal={deal}
-            onClick={() => onDealClick(deal)}
-          />
+          <MobileDealCard key={deal.id} deal={deal} onClick={() => onDealClick(deal)} />
         ))}
 
         {deals.length === 0 && (

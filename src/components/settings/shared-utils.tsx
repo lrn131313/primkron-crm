@@ -14,11 +14,32 @@ export function getInitials(name?: string | null): string {
 export function RoleBadge({ role }: { role: string | null }) {
   switch (role) {
     case 'saas_admin':
-      return <Badge variant="outline" className="rounded-md bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800">SaaS Admin</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="rounded-md bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800"
+        >
+          SaaS Admin
+        </Badge>
+      );
     case 'owner':
-      return <Badge variant="outline" className="rounded-md bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">Proprietar</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="rounded-md bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800"
+        >
+          Proprietar
+        </Badge>
+      );
     case 'agent':
-      return <Badge variant="outline" className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800">Agent</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
+        >
+          Agent
+        </Badge>
+      );
     default:
       return <Badge variant="secondary">-</Badge>;
   }

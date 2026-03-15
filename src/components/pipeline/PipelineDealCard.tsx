@@ -1,10 +1,10 @@
-import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Car, User, Building2, Euro, Clock, CalendarClock } from 'lucide-react';
+import { Building2, CalendarClock, Car, Clock, Euro, User } from 'lucide-react';
+import { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
-import { PipelineDeal } from '@/hooks/usePipeline';
+import type { PipelineDeal } from '@/hooks/usePipeline';
 import { cn } from '@/lib/utils';
 
 interface PipelineDealCardProps {
@@ -31,10 +31,10 @@ export const PipelineDealCard = ({ deal, onDragStart, isDragging }: PipelineDeal
 
   const formattedPrice = useMemo(() => {
     if (deal.expected_price === null || deal.expected_price === undefined) return null;
-    return new Intl.NumberFormat('ro-RO', {
+    return `${new Intl.NumberFormat('ro-RO', {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
-    }).format(deal.expected_price) + ' €';
+    }).format(deal.expected_price)} €`;
   }, [deal.expected_price]);
 
   const stageDate = useMemo(() => {
@@ -87,10 +87,11 @@ export const PipelineDealCard = ({ deal, onDragStart, isDragging }: PipelineDeal
       <CardContent className="p-4 space-y-2.5">
         {/* Row 1: Customer name */}
         <div className="flex items-center gap-1.5 min-w-0">
-          {deal.customer?.customer_type === 'business'
-            ? <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-            : <User className="h-4 w-4 shrink-0 text-muted-foreground" />
-          }
+          {deal.customer?.customer_type === 'business' ? (
+            <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+          ) : (
+            <User className="h-4 w-4 shrink-0 text-muted-foreground" />
+          )}
           <p className="font-medium text-sm leading-tight truncate">{customerName}</p>
         </div>
 
@@ -110,10 +111,14 @@ export const PipelineDealCard = ({ deal, onDragStart, isDragging }: PipelineDeal
 
         {/* Follow-up indicator */}
         {followUpInfo && (
-          <div className={cn(
-            'flex items-center gap-1.5 text-xs',
-            followUpInfo.isOverdue ? 'text-orange-600 dark:text-orange-400' : 'text-muted-foreground'
-          )}>
+          <div
+            className={cn(
+              'flex items-center gap-1.5 text-xs',
+              followUpInfo.isOverdue
+                ? 'text-orange-600 dark:text-orange-400'
+                : 'text-muted-foreground'
+            )}
+          >
             <CalendarClock className="h-3.5 w-3.5 shrink-0" />
             <span>Follow-up: {followUpInfo.label}</span>
           </div>
@@ -125,9 +130,7 @@ export const PipelineDealCard = ({ deal, onDragStart, isDragging }: PipelineDeal
         {/* Row 4: Agent + Date + Days in stage */}
         <div className="flex items-center justify-between text-xs">
           {deal.assigned?.full_name ? (
-            <span className="truncate text-muted-foreground">
-              {deal.assigned.full_name}
-            </span>
+            <span className="truncate text-muted-foreground">{deal.assigned.full_name}</span>
           ) : (
             <span />
           )}

@@ -1,13 +1,13 @@
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Receipt, ShoppingCart } from 'lucide-react';
-import { formatDistanceToNow, parseISO, isValid } from 'date-fns';
+import { formatDistanceToNow, isValid, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
+import { Receipt, ShoppingCart } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 interface RecentSale {
   id: string;
@@ -28,7 +28,10 @@ interface RecentSale {
   } | null;
 }
 
-const paymentLabels: Record<string, { label: string; variant: 'default' | 'secondary' | 'outline' }> = {
+const paymentLabels: Record<
+  string,
+  { label: string; variant: 'default' | 'secondary' | 'outline' }
+> = {
   cash: { label: 'Cash', variant: 'default' },
   bank_transfer: { label: 'Transfer', variant: 'secondary' },
   financing: { label: 'Finanțare', variant: 'outline' },
@@ -100,9 +103,9 @@ export function RecentSalesCard() {
             Vânzări Recente
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-          <ShoppingCart className="h-10 w-10 mb-2" />
-          <p className="text-sm">Nicio vânzare încă</p>
+        <CardContent className="flex-1 flex flex-col items-center justify-center text-muted-foreground">
+          <ShoppingCart className="h-10 w-10 mb-3" />
+          <p className="text-sm">Nicio vânzare înregistrată</p>
         </CardContent>
       </Card>
     );
@@ -127,7 +130,10 @@ export function RecentSalesCard() {
         <div className="space-y-3 h-full overflow-y-auto pr-1">
           {sales.map((sale) => {
             const payment = sale.payment_method
-              ? paymentLabels[sale.payment_method] || { label: sale.payment_method, variant: 'outline' as const }
+              ? paymentLabels[sale.payment_method] || {
+                  label: sale.payment_method,
+                  variant: 'outline' as const,
+                }
               : null;
 
             return (
@@ -136,9 +142,7 @@ export function RecentSalesCard() {
                 className="flex items-center justify-between rounded-md border p-3"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium truncate">
-                    {getCustomerName(sale.customer)}
-                  </p>
+                  <p className="text-sm font-medium truncate">{getCustomerName(sale.customer)}</p>
                   <p className="text-xs text-muted-foreground truncate">
                     {sale.car
                       ? `${sale.car.make} ${sale.car.model} — #${sale.car.stock_number}`
@@ -146,7 +150,10 @@ export function RecentSalesCard() {
                   </p>
                   {sale.signed_date && isValid(parseISO(sale.signed_date)) && (
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      {formatDistanceToNow(parseISO(sale.signed_date), { addSuffix: true, locale: ro })}
+                      {formatDistanceToNow(parseISO(sale.signed_date), {
+                        addSuffix: true,
+                        locale: ro,
+                      })}
                     </p>
                   )}
                 </div>
@@ -165,10 +172,16 @@ export function RecentSalesCard() {
           })}
         </div>
         <div className="shrink-0 flex items-center justify-between border-t pt-3 mt-2 px-1">
-          <button onClick={() => navigate('/documente')} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+          <button
+            onClick={() => navigate('/documente')}
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+          >
             Toate vanzarile →
           </button>
-          <button onClick={() => navigate('/reports')} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+          <button
+            onClick={() => navigate('/reports')}
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+          >
             Rapoarte →
           </button>
         </div>

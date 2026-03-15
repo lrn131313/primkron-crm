@@ -1,8 +1,8 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Save, RotateCcw, FileText } from 'lucide-react';
+import { FileText, RotateCcw, Save } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { DocumentTemplate } from '@/lib/documentTemplates';
+import { Button } from '@/components/ui/button';
+import type { DocumentTemplate } from '@/lib/documentTemplates';
 
 /** Strip script tags, inline event handlers, and javascript: URIs */
 function sanitizeHTML(html: string): string {
@@ -87,9 +87,7 @@ export const DocumentPreviewEditor = ({
         <div className="rounded-md bg-muted p-4 mb-4">
           <FileText className="h-12 w-12 text-muted-foreground" />
         </div>
-        <h3 className="text-lg font-semibold">
-          {template?.name || 'Selectează un document'}
-        </h3>
+        <h3 className="text-lg font-semibold">{template?.name || 'Selectează un document'}</h3>
         <p className="text-sm text-muted-foreground mt-1">
           {template
             ? '↑ Selectează vânzarea de sus și apasă Generează'

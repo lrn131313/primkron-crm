@@ -1,7 +1,34 @@
-import { useState, useEffect, useRef } from 'react';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { MoreVertical, Eye, Pencil, Trash2, Download, FileText, FileOutput, Loader2, Plus } from 'lucide-react';
+import {
+  Download,
+  Eye,
+  FileOutput,
+  FileText,
+  Loader2,
+  MoreVertical,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Table,
   TableBody,
@@ -10,27 +37,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
-
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Card } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { cn } from '@/lib/utils';
-import { Contract, ContractStatus, CONTRACT_STATUSES } from '@/hooks/useContracts';
+import { CONTRACT_STATUSES, type Contract, type ContractStatus } from '@/hooks/useContracts';
 import { usePdfGenerator } from '@/hooks/usePdfGenerator';
+import { cn } from '@/lib/utils';
 import { ContractStatusBadge } from './ContractStatusBadge';
 import { ContractTypeBadge } from './ContractTypeBadge';
 
@@ -51,7 +60,7 @@ const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string
   if (!dateStr) return null;
   try {
     const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return null;
+    if (Number.isNaN(d.getTime())) return null;
     return format(d, fmt, { locale: ro });
   } catch {
     return null;
@@ -74,13 +83,20 @@ const formatCurrency = (value: number) => {
 
 const contractStatusTriggerClass = (status: ContractStatus) => {
   switch (status) {
-    case 'draft': return 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700';
-    case 'generated': return 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
-    case 'in_progress': return 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800';
-    case 'signed': return 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
-    case 'no_show': return 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800';
-    case 'cancelled': return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
-    default: return 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700';
+    case 'draft':
+      return 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700';
+    case 'generated':
+      return 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
+    case 'in_progress':
+      return 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800';
+    case 'signed':
+      return 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
+    case 'no_show':
+      return 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800';
+    case 'cancelled':
+      return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
+    default:
+      return 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700';
   }
 };
 
@@ -138,7 +154,7 @@ export const ContractsList = ({
       // Reset silently without scrolling (filter change, not user navigation)
       setCurrentPage(1);
     }
-  }, [contracts.length, totalPages, currentPage]);
+  }, [totalPages, currentPage]);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const paginatedContracts = contracts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
@@ -151,7 +167,7 @@ export const ContractsList = ({
     if (selectedIds.size === contracts.length) {
       onSelectionChange(new Set());
     } else {
-      onSelectionChange(new Set(contracts.map(c => c.id)));
+      onSelectionChange(new Set(contracts.map((c) => c.id)));
     }
   };
 
@@ -167,7 +183,8 @@ export const ContractsList = ({
     );
   };
 
-  const isGenerating = (contractId: string) => pdfGenerator.isPending && generatingId === contractId;
+  const isGenerating = (contractId: string) =>
+    pdfGenerator.isPending && generatingId === contractId;
 
   if (!isLoading && contracts.length === 0) {
     return (
@@ -196,7 +213,7 @@ export const ContractsList = ({
         {paginatedContracts.map((contract) => (
           <Card
             key={contract.id}
-            className={cn("p-4", selectedIds.has(contract.id) && "ring-2 ring-primary")}
+            className={cn('p-4', selectedIds.has(contract.id) && 'ring-2 ring-primary')}
           >
             <div className="flex items-start justify-between gap-3">
               <Checkbox
@@ -207,7 +224,15 @@ export const ContractsList = ({
               />
               <div className="flex-1 min-w-0 space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-medium cursor-pointer hover:underline" onClick={(e) => { e.stopPropagation(); onView(contract); }}>{contract.contract_number}</span>
+                  <span
+                    className="font-medium cursor-pointer hover:underline"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onView(contract);
+                    }}
+                  >
+                    {contract.contract_number}
+                  </span>
                   <ContractTypeBadge type={contract.document_type} />
                 </div>
                 <div className="text-sm text-muted-foreground truncate">
@@ -221,22 +246,36 @@ export const ContractsList = ({
                     <span className="font-medium">{formatCurrency(contract.sale_price)}</span>
                   )}
                   {contract.payment_method && (
-                    <span className="text-muted-foreground">• {PAYMENT_LABELS[contract.payment_method] || contract.payment_method}</span>
+                    <span className="text-muted-foreground">
+                      • {PAYMENT_LABELS[contract.payment_method] || contract.payment_method}
+                    </span>
                   )}
                 </div>
                 {contract.creator?.full_name && (
-                  <span className="text-xs text-muted-foreground">Agent: {contract.creator.full_name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    Agent: {contract.creator.full_name}
+                  </span>
                 )}
                 <div className="flex items-center gap-2">
                   {onStatusChange ? (
                     <div onClick={(e) => e.stopPropagation()}>
-                      <Select value={contract.status} onValueChange={(val) => onStatusChange(contract, val as ContractStatus)}>
-                        <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium rounded-md", contractStatusTriggerClass(contract.status))}>
+                      <Select
+                        value={contract.status}
+                        onValueChange={(val) => onStatusChange(contract, val as ContractStatus)}
+                      >
+                        <SelectTrigger
+                          className={cn(
+                            'h-7 w-[140px] text-xs font-medium rounded-md',
+                            contractStatusTriggerClass(contract.status)
+                          )}
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           {CONTRACT_STATUSES.map((o) => (
-                            <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                            <SelectItem key={o.value} value={o.value}>
+                              {o.label}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -251,24 +290,44 @@ export const ContractsList = ({
               </div>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label="Mai multe acțiuni">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 shrink-0"
+                    aria-label="Mai multe acțiuni"
+                  >
                     <MoreVertical className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-52">
                   {contract.pdf_url && (
                     <DropdownMenuItem asChild>
-                      <a href={contract.pdf_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+                      <a
+                        href={contract.pdf_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <Eye className="mr-2 h-4 w-4" />
                         Vezi Document
                       </a>
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onDetails?.(contract); }}>
+                  <DropdownMenuItem
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDetails?.(contract);
+                    }}
+                  >
                     <FileText className="mr-2 h-4 w-4" />
                     Detalii
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onEdit(contract); }}>
+                  <DropdownMenuItem
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEdit(contract);
+                    }}
+                  >
                     <Pencil className="mr-2 h-4 w-4" />
                     Editare
                   </DropdownMenuItem>
@@ -287,7 +346,13 @@ export const ContractsList = ({
                   )}
                   {contract.pdf_url && (
                     <DropdownMenuItem asChild>
-                      <a href={contract.pdf_url} target="_blank" rel="noopener noreferrer" download onClick={(e) => e.stopPropagation()}>
+                      <a
+                        href={contract.pdf_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <Download className="mr-2 h-4 w-4" />
                         Descarcă PDF
                       </a>
@@ -296,7 +361,10 @@ export const ContractsList = ({
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     className="text-destructive focus:text-destructive"
-                    onClick={(e) => { e.stopPropagation(); onDelete(contract); }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDelete(contract);
+                    }}
                   >
                     <Trash2 className="mr-2 h-4 w-4" />
                     Șterge
@@ -310,148 +378,214 @@ export const ContractsList = ({
 
       {/* Desktop: Table view */}
       <div className="hidden lg:block rounded-md border overflow-auto flex-1 min-h-[50vh] bg-white dark:bg-background">
-      <Table className="table-fixed w-full">
-        <colgroup><col style={{ width: '3%' }} /><col style={{ width: '12%' }} /><col style={{ width: '10%' }} /><col style={{ width: '24%' }} /><col style={{ width: '9%' }} /><col style={{ width: '12%' }} /><col style={{ width: '10%' }} /><col style={{ width: '12%' }} /><col style={{ width: '8%' }} /></colgroup>
-        <TableHeader className="sticky top-0 z-10 bg-muted/40 dark:bg-muted/40">
-          <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
-            <TableHead className="pl-4">
-              <Checkbox
-                checked={contracts.length > 0 && selectedIds.size === contracts.length}
-                onCheckedChange={toggleAll}
-              />
-            </TableHead>
-            <TableHead>Număr</TableHead>
-            <TableHead>Tip</TableHead>
-            <TableHead>Client / Mașină</TableHead>
-            <TableHead>Data</TableHead>
-            <TableHead>Agent</TableHead>
-            <TableHead>Valoare</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Acțiuni</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {paginatedContracts.map((contract) => (
-            <TableRow key={contract.id} className={cn("bg-white dark:bg-background hover:bg-muted/50", selectedIds.has(contract.id) && "bg-primary/5")}>
-              <TableCell className="pl-4" onClick={(e) => e.stopPropagation()}>
+        <Table className="table-fixed w-full">
+          <colgroup>
+            <col style={{ width: '3%' }} />
+            <col style={{ width: '12%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '24%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '12%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '12%' }} />
+            <col style={{ width: '8%' }} />
+          </colgroup>
+          <TableHeader className="sticky top-0 z-10 bg-muted/40 dark:bg-muted/40">
+            <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
+              <TableHead className="pl-4">
                 <Checkbox
-                  checked={selectedIds.has(contract.id)}
-                  onCheckedChange={() => toggleSelect(contract.id)}
+                  checked={contracts.length > 0 && selectedIds.size === contracts.length}
+                  onCheckedChange={toggleAll}
                 />
-              </TableCell>
-              <TableCell className="font-medium truncate">
-                <span className="cursor-pointer hover:underline" onClick={(e) => { e.stopPropagation(); onView(contract); }}>{contract.contract_number}</span>
-              </TableCell>
-              <TableCell>
-                <ContractTypeBadge type={contract.document_type} />
-              </TableCell>
-              <TableCell className="text-sm">
-                <div className="font-medium truncate" title={getCustomerName(contract)}>{getCustomerName(contract)}</div>
-                {contract.car && (
-                  <div className="text-muted-foreground truncate text-xs" title={getCarLabel(contract)}>{getCarLabel(contract)}</div>
-                )}
-              </TableCell>
-              <TableCell className="text-muted-foreground text-sm truncate">
-                {safeFormatDate(contract.created_at, 'dd MMM yyyy') || '—'}
-              </TableCell>
-              <TableCell className="text-sm text-muted-foreground truncate">
-                {contract.creator?.full_name || '—'}
-              </TableCell>
-              <TableCell className="font-medium">
-                {contract.sale_price ? formatCurrency(contract.sale_price) : '—'}
-              </TableCell>
-              <TableCell onClick={(e) => e.stopPropagation()}>
-                {onStatusChange ? (
-                  <Select value={contract.status} onValueChange={(val) => onStatusChange(contract, val as ContractStatus)}>
-                    <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium rounded-md", contractStatusTriggerClass(contract.status))}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CONTRACT_STATUSES.map((o) => (
-                        <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <ContractStatusBadge status={contract.status} />
-                )}
-              </TableCell>
-              <TableCell>
-                <div className="flex items-center gap-0.5">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={(e) => { e.stopPropagation(); onDetails?.(contract); }}
-                    title="Detalii"
-                    aria-label="Detalii document"
-                  >
-                    <Eye className="h-4 w-4 text-muted-foreground" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={(e) => { e.stopPropagation(); onEdit(contract); }}
-                    title="Editează"
-                    aria-label="Editează documentul"
-                  >
-                    <Pencil className="h-4 w-4 text-muted-foreground" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-destructive hover:text-destructive"
-                    onClick={(e) => { e.stopPropagation(); onDelete(contract); }}
-                    title="Șterge"
-                    aria-label="Șterge documentul"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Mai multe acțiuni">
-                        <MoreVertical className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-52">
-                      {contract.pdf_url && isSafeUrl(contract.pdf_url) && (
-                        <DropdownMenuItem asChild>
-                          <a href={contract.pdf_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
-                            <Eye className="mr-2 h-4 w-4" />
-                            Vezi Document
-                          </a>
-                        </DropdownMenuItem>
-                      )}
-                      {PDF_SUPPORTED_TYPES.includes(contract.document_type) && (
-                        <DropdownMenuItem
-                          disabled={isGenerating(contract.id)}
-                          onClick={(e) => handleGeneratePdf(e, contract)}
-                        >
-                          {isGenerating(contract.id) ? (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          ) : (
-                            <FileOutput className="mr-2 h-4 w-4" />
-                          )}
-                          {contract.pdf_url ? 'Regenerează PDF' : 'Generează PDF'}
-                        </DropdownMenuItem>
-                      )}
-                      {contract.pdf_url && isSafeUrl(contract.pdf_url) && (
-                        <DropdownMenuItem asChild>
-                          <a href={contract.pdf_url} target="_blank" rel="noopener noreferrer" download onClick={(e) => e.stopPropagation()}>
-                            <Download className="mr-2 h-4 w-4" />
-                            Descarcă PDF
-                          </a>
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </TableCell>
+              </TableHead>
+              <TableHead>Număr</TableHead>
+              <TableHead>Tip</TableHead>
+              <TableHead>Client / Mașină</TableHead>
+              <TableHead>Data</TableHead>
+              <TableHead>Agent</TableHead>
+              <TableHead>Valoare</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Acțiuni</TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {paginatedContracts.map((contract) => (
+              <TableRow
+                key={contract.id}
+                className={cn(
+                  'bg-white dark:bg-background hover:bg-muted/50',
+                  selectedIds.has(contract.id) && 'bg-primary/5'
+                )}
+              >
+                <TableCell className="pl-4" onClick={(e) => e.stopPropagation()}>
+                  <Checkbox
+                    checked={selectedIds.has(contract.id)}
+                    onCheckedChange={() => toggleSelect(contract.id)}
+                  />
+                </TableCell>
+                <TableCell className="font-medium truncate">
+                  <span
+                    className="cursor-pointer hover:underline"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onView(contract);
+                    }}
+                  >
+                    {contract.contract_number}
+                  </span>
+                </TableCell>
+                <TableCell>
+                  <ContractTypeBadge type={contract.document_type} />
+                </TableCell>
+                <TableCell className="text-sm">
+                  <div className="font-medium truncate" title={getCustomerName(contract)}>
+                    {getCustomerName(contract)}
+                  </div>
+                  {contract.car && (
+                    <div
+                      className="text-muted-foreground truncate text-xs"
+                      title={getCarLabel(contract)}
+                    >
+                      {getCarLabel(contract)}
+                    </div>
+                  )}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-sm truncate">
+                  {safeFormatDate(contract.created_at, 'dd MMM yyyy') || '—'}
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground truncate">
+                  {contract.creator?.full_name || '—'}
+                </TableCell>
+                <TableCell className="font-medium">
+                  {contract.sale_price ? formatCurrency(contract.sale_price) : '—'}
+                </TableCell>
+                <TableCell onClick={(e) => e.stopPropagation()}>
+                  {onStatusChange ? (
+                    <Select
+                      value={contract.status}
+                      onValueChange={(val) => onStatusChange(contract, val as ContractStatus)}
+                    >
+                      <SelectTrigger
+                        className={cn(
+                          'h-7 w-[140px] text-xs font-medium rounded-md',
+                          contractStatusTriggerClass(contract.status)
+                        )}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CONTRACT_STATUSES.map((o) => (
+                          <SelectItem key={o.value} value={o.value}>
+                            {o.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <ContractStatusBadge status={contract.status} />
+                  )}
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-0.5">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDetails?.(contract);
+                      }}
+                      title="Detalii"
+                      aria-label="Detalii document"
+                    >
+                      <Eye className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onEdit(contract);
+                      }}
+                      title="Editează"
+                      aria-label="Editează documentul"
+                    >
+                      <Pencil className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-destructive hover:text-destructive"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDelete(contract);
+                      }}
+                      title="Șterge"
+                      aria-label="Șterge documentul"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          aria-label="Mai multe acțiuni"
+                        >
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-52">
+                        {contract.pdf_url && isSafeUrl(contract.pdf_url) && (
+                          <DropdownMenuItem asChild>
+                            <a
+                              href={contract.pdf_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <Eye className="mr-2 h-4 w-4" />
+                              Vezi Document
+                            </a>
+                          </DropdownMenuItem>
+                        )}
+                        {PDF_SUPPORTED_TYPES.includes(contract.document_type) && (
+                          <DropdownMenuItem
+                            disabled={isGenerating(contract.id)}
+                            onClick={(e) => handleGeneratePdf(e, contract)}
+                          >
+                            {isGenerating(contract.id) ? (
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            ) : (
+                              <FileOutput className="mr-2 h-4 w-4" />
+                            )}
+                            {contract.pdf_url ? 'Regenerează PDF' : 'Generează PDF'}
+                          </DropdownMenuItem>
+                        )}
+                        {contract.pdf_url && isSafeUrl(contract.pdf_url) && (
+                          <DropdownMenuItem asChild>
+                            <a
+                              href={contract.pdf_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              download
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <Download className="mr-2 h-4 w-4" />
+                              Descarcă PDF
+                            </a>
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </div>
 
       {/* Pagination */}
@@ -498,7 +632,8 @@ export const ContractsList = ({
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, contracts.length)} din {contracts.length} documente
+            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, contracts.length)} din{' '}
+            {contracts.length} documente
           </p>
         </div>
       )}

@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from 'sonner';
-import { useState } from 'react';
 
 interface ProfileUpdate {
   first_name?: string;
@@ -65,7 +65,7 @@ export function useUploadAvatar() {
         try {
           // Extract path from URL: everything after 'dealership_assets/'
           const match = profile.avatar_url.match(/dealership_assets\/(.+)$/);
-          if (match && match[1]) {
+          if (match?.[1]) {
             await supabase.storage.from('dealership_assets').remove([match[1]]);
           }
         } catch (e) {
@@ -82,9 +82,7 @@ export function useUploadAvatar() {
       if (uploadError) throw uploadError;
 
       // Get public URL
-      const { data: urlData } = supabase.storage
-        .from('dealership_assets')
-        .getPublicUrl(fileName);
+      const { data: urlData } = supabase.storage.from('dealership_assets').getPublicUrl(fileName);
 
       // Update profile with new avatar URL
       const { error: updateError } = await supabase
@@ -120,7 +118,7 @@ export function useDeleteAvatar() {
 
       // Extract path from URL: everything after 'dealership_assets/'
       const match = profile.avatar_url.match(/dealership_assets\/(.+)$/);
-      if (match && match[1]) {
+      if (match?.[1]) {
         await supabase.storage.from('dealership_assets').remove([match[1]]);
       }
 
@@ -150,13 +148,15 @@ export function useResetPassword() {
   const resetPassword = async () => {
     setIsLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user?.email) throw new Error('Email necunoscut');
 
       const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
-      
+
       if (error) throw error;
 
       toast.success('Verifică inbox-ul pentru linkul de resetare a parolei.');

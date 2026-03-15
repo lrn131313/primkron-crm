@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
 import type { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
 
 // ---------------------------------------------------------------
@@ -35,11 +35,11 @@ const BOOLEAN_FIELDS = [
   'leasing_takeover',
 ] as const;
 
-const NUMBER_FIELDS = ['doors', 'warranty_km'] as const;
+const _NUMBER_FIELDS = ['doors', 'warranty_km'] as const;
 
-const STRING_FIELDS = ['generation', 'color_type'] as const;
+const _STRING_FIELDS = ['generation', 'color_type'] as const;
 
-const DATE_FIELDS = ['first_registration_date', 'warranty_date'] as const;
+const _DATE_FIELDS = ['first_registration_date', 'warranty_date'] as const;
 
 // ---------------------------------------------------------------
 // 1. TypeScript type-level alignment tests
@@ -311,22 +311,61 @@ describe('TAB_FIELDS covers all 14 new fields', () => {
   const TAB_FIELDS: Record<string, string[]> = {
     basic: ['vin', 'stock_number', 'make', 'model', 'year', 'vehicle_condition', 'status', 'trim'],
     technical: [
-      'body_type', 'engine', 'horsepower', 'transmission', 'drivetrain',
-      'fuel_type', 'fuel_economy', 'mileage', 'engine_serial', 'engine_capacity_cc',
-      'emission_standard', 'co2_emissions', 'doors', 'generation',
-      'first_registration_date', 'right_hand_drive', 'color_type',
+      'body_type',
+      'engine',
+      'horsepower',
+      'transmission',
+      'drivetrain',
+      'fuel_type',
+      'fuel_economy',
+      'mileage',
+      'engine_serial',
+      'engine_capacity_cc',
+      'emission_standard',
+      'co2_emissions',
+      'doors',
+      'generation',
+      'first_registration_date',
+      'right_hand_drive',
+      'color_type',
     ],
     pricing: [
-      'price_eur', 'exchange_rate', 'price_ron', 'cost_transport',
-      'cost_reconditioning', 'cost_detailing', 'cost_tires', 'cost_maintenance',
-      'cost_other', 'list_price', 'msrp', 'vat_deductible', 'negotiable', 'leasing_takeover',
+      'price_eur',
+      'exchange_rate',
+      'price_ron',
+      'cost_transport',
+      'cost_reconditioning',
+      'cost_detailing',
+      'cost_tires',
+      'cost_maintenance',
+      'cost_other',
+      'list_price',
+      'msrp',
+      'vat_deductible',
+      'negotiable',
+      'leasing_takeover',
     ],
     details: [
-      'color_exterior', 'color_interior', 'country_of_origin', 'supplier',
-      'invoice_number', 'invoice_date', 'location_spot', 'registered_in_romania',
-      'civ_series', 'registration_number', 'num_keys', 'seats', 'fabrication_date',
-      'first_owner', 'no_accident', 'service_book', 'vintage_car', 'tuning',
-      'warranty_date', 'warranty_km',
+      'color_exterior',
+      'color_interior',
+      'country_of_origin',
+      'supplier',
+      'invoice_number',
+      'invoice_date',
+      'location_spot',
+      'registered_in_romania',
+      'civ_series',
+      'registration_number',
+      'num_keys',
+      'seats',
+      'fabrication_date',
+      'first_owner',
+      'no_accident',
+      'service_book',
+      'vintage_car',
+      'tuning',
+      'warranty_date',
+      'warranty_km',
     ],
     equipment: ['features'],
     images: [],
@@ -483,7 +522,7 @@ describe('RLS policies for cars table use dealership_id (not role check)', () =>
     );
     expect(insertPolicyMatch).not.toBeNull();
 
-    const policyBody = insertPolicyMatch![1];
+    const policyBody = insertPolicyMatch?.[1];
 
     // Should use dealership_id check
     expect(policyBody).toMatch(/dealership_id\s*=\s*public\.get_user_dealership_id/i);
@@ -500,7 +539,7 @@ describe('RLS policies for cars table use dealership_id (not role check)', () =>
     );
     expect(updatePolicyMatch).not.toBeNull();
 
-    const policyBody = updatePolicyMatch![1];
+    const policyBody = updatePolicyMatch?.[1];
 
     // Should use dealership_id check
     expect(policyBody).toMatch(/dealership_id\s*=\s*public\.get_user_dealership_id/i);
@@ -516,7 +555,7 @@ describe('RLS policies for cars table use dealership_id (not role check)', () =>
     );
     expect(deletePolicyMatch).not.toBeNull();
 
-    const policyBody = deletePolicyMatch![1];
+    const policyBody = deletePolicyMatch?.[1];
 
     // DELETE should require both dealership_id AND owner role
     expect(policyBody).toMatch(/dealership_id\s*=\s*public\.get_user_dealership_id/i);

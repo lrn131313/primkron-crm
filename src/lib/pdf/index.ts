@@ -1,11 +1,11 @@
-import type { PdfDealershipData, PdfCustomerData, PdfCarData, PdfContractData } from './types';
 import { pdfMake } from './pdfConfig';
-import { urlToBase64 } from './utils/imageLoader';
 import { buildCvcDocument } from './templates/cvcTemplate';
 import { buildOfertaDocument } from './templates/ofertaTemplate';
 import { buildPvrDocument } from './templates/pvrTemplate';
+import type { PdfCarData, PdfContractData, PdfCustomerData, PdfDealershipData } from './types';
+import { urlToBase64 } from './utils/imageLoader';
 
-export type { PdfDealershipData, PdfCustomerData, PdfCarData, PdfContractData };
+export type { PdfCarData, PdfContractData, PdfCustomerData, PdfDealershipData };
 
 export async function generatePdf(
   documentType: string,
@@ -28,8 +28,13 @@ export async function generatePdf(
     case 'cvc_cadru':
       if (!customer) throw new Error('Clientul este necesar pentru contract');
       docDefinition = buildCvcDocument(
-        dealership, customer, car, contract, agentName,
-        logoBase64, signatureBase64
+        dealership,
+        customer,
+        car,
+        contract,
+        agentName,
+        logoBase64,
+        signatureBase64
       );
       break;
 
@@ -40,13 +45,20 @@ export async function generatePdf(
     case 'pvr':
       if (!customer) throw new Error('Clientul este necesar pentru PVR');
       docDefinition = buildPvrDocument(
-        dealership, customer, car, contract, agentName,
-        logoBase64, signatureBase64
+        dealership,
+        customer,
+        car,
+        contract,
+        agentName,
+        logoBase64,
+        signatureBase64
       );
       break;
 
     default:
-      throw new Error(`Tipul de document "${documentType}" nu este suportat încă pentru generare PDF.`);
+      throw new Error(
+        `Tipul de document "${documentType}" nu este suportat încă pentru generare PDF.`
+      );
   }
 
   // pdfmake v0.3.x: getBlob() returns Promise<Blob> directly (not callback)

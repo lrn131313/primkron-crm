@@ -1,24 +1,30 @@
-import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
 import { format, isValid } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import {
-  ArrowLeft, Building2, Users, Car, FileText, Settings2,
-  Info, Mail, Phone, MapPin, Hash,
-} from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
-import { useAdminDealerDetail } from '@/hooks/useAdminData';
+import { ArrowLeft, Car, Info, Mail, Phone, Settings2, Users } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAdminDealerDetail } from '@/hooks/useAdminData';
+import { useAuth } from '@/hooks/useAuth';
 
 const EMPTY = '—';
 
@@ -41,15 +47,18 @@ const carStatusBadge = (status: string) => {
   const map: Record<string, { label: string; colors: string }> = {
     available: {
       label: 'Disponibil',
-      colors: 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
+      colors:
+        'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
     },
     reserved: {
       label: 'Rezervat',
-      colors: 'bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-300 dark:border-yellow-800',
+      colors:
+        'bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-300 dark:border-yellow-800',
     },
     sold: {
       label: 'Vândut',
-      colors: 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
+      colors:
+        'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
     },
   };
   const info = map[status] || { label: status, colors: '' };
@@ -124,7 +133,7 @@ export default function AdminDealerDetail() {
   const { dealer, profiles, cars, onboarding, features, totals } = data;
   const hasAccess = !!onboarding?.step_payment_method;
   const isComplete = !!onboarding?.is_complete;
-  const soldCount = cars.filter(c => c.status === 'sold').length;
+  const soldCount = cars.filter((c) => c.status === 'sold').length;
 
   return (
     <div className="flex flex-col gap-6 lg:h-[calc(100vh-100px)]">
@@ -149,25 +158,40 @@ export default function AdminDealerDetail() {
                   {dealer.company_name}
                 </h1>
                 {hasAccess ? (
-                  <Badge variant="outline" className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800">
+                  <Badge
+                    variant="outline"
+                    className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
+                  >
                     Activ
                   </Badge>
                 ) : (
-                  <Badge variant="outline" className="rounded-md bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
+                  <Badge
+                    variant="outline"
+                    className="rounded-md bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
+                  >
                     În așteptare
                   </Badge>
                 )}
                 {isComplete ? (
-                  <Badge variant="outline" className="rounded-md bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
+                  <Badge
+                    variant="outline"
+                    className="rounded-md bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800"
+                  >
                     Onboarding complet
                   </Badge>
                 ) : (
-                  <Badge variant="outline" className="rounded-md bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:border-gray-800">
-                    Onboarding: {[
+                  <Badge
+                    variant="outline"
+                    className="rounded-md bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:border-gray-800"
+                  >
+                    Onboarding:{' '}
+                    {[
                       onboarding?.step_company_info && 'Companie',
                       onboarding?.step_team && 'Echipă',
                       onboarding?.step_payment_method && 'Plată',
-                    ].filter(Boolean).join(', ') || 'neînceput'}
+                    ]
+                      .filter(Boolean)
+                      .join(', ') || 'neînceput'}
                   </Badge>
                 )}
               </div>
@@ -207,7 +231,9 @@ export default function AdminDealerDetail() {
               <div className="text-xs text-muted-foreground mt-1">Contracte</div>
             </div>
             <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-              <div className="text-lg font-bold leading-none">{formatCurrency(totals.revenue ?? 0)}</div>
+              <div className="text-lg font-bold leading-none">
+                {formatCurrency(totals.revenue ?? 0)}
+              </div>
               <div className="text-xs text-muted-foreground mt-1">Venit</div>
             </div>
           </div>
@@ -234,14 +260,19 @@ export default function AdminDealerDetail() {
             </SelectTrigger>
             <SelectContent>
               {TABS.map(({ value, label }) => (
-                <SelectItem key={value} value={value}>{label}</SelectItem>
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
 
         {/* Info Tab */}
-        <TabsContent value="info" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+        <TabsContent
+          value="info"
+          className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+        >
           <Card className="shadow-sm transition-colors">
             <CardContent className="p-4 sm:p-6 pt-4 sm:pt-6">
               <InfoRow label="Nume companie" value={dealer.company_name} />
@@ -255,13 +286,19 @@ export default function AdminDealerDetail() {
                   [dealer.address, dealer.city, dealer.county].filter(Boolean).join(', ') || EMPTY
                 }
               />
-              <InfoRow label="Data înregistrării" value={safeFormat(dealer.created_at, 'dd MMM yyyy')} />
+              <InfoRow
+                label="Data înregistrării"
+                value={safeFormat(dealer.created_at, 'dd MMM yyyy')}
+              />
             </CardContent>
           </Card>
         </TabsContent>
 
         {/* Utilizatori Tab */}
-        <TabsContent value="users" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+        <TabsContent
+          value="users"
+          className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+        >
           <Card className="shadow-sm transition-colors">
             <CardContent className="p-0">
               <Table className="table-fixed w-full">
@@ -276,14 +313,19 @@ export default function AdminDealerDetail() {
                 <TableBody>
                   {profiles.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={4} className="text-center text-sm text-muted-foreground py-8">
+                      <TableCell
+                        colSpan={4}
+                        className="text-center text-sm text-muted-foreground py-8"
+                      >
                         Niciun utilizator
                       </TableCell>
                     </TableRow>
                   ) : (
                     profiles.map((p) => (
                       <TableRow key={p.id} className="hover:bg-muted/50">
-                        <TableCell className="text-sm font-medium">{p.full_name || EMPTY}</TableCell>
+                        <TableCell className="text-sm font-medium">
+                          {p.full_name || EMPTY}
+                        </TableCell>
                         <TableCell className="text-sm text-muted-foreground">{p.email}</TableCell>
                         <TableCell>
                           <Badge variant="outline" className="rounded-md">
@@ -303,7 +345,10 @@ export default function AdminDealerDetail() {
         </TabsContent>
 
         {/* Mașini Tab */}
-        <TabsContent value="cars" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+        <TabsContent
+          value="cars"
+          className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+        >
           <Card className="shadow-sm transition-colors">
             <CardContent className="p-0">
               <Table className="table-fixed w-full">
@@ -319,7 +364,10 @@ export default function AdminDealerDetail() {
                 <TableBody>
                   {cars.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">
+                      <TableCell
+                        colSpan={5}
+                        className="text-center text-sm text-muted-foreground py-8"
+                      >
                         Nicio mașină
                       </TableCell>
                     </TableRow>
@@ -349,7 +397,10 @@ export default function AdminDealerDetail() {
         </TabsContent>
 
         {/* Features Tab */}
-        <TabsContent value="features" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+        <TabsContent
+          value="features"
+          className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+        >
           <Card className="shadow-sm transition-colors">
             <CardContent className="p-4 sm:p-6 pt-4 sm:pt-6">
               {features.length === 0 ? (

@@ -1,31 +1,24 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { format, isBefore, startOfDay } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { BarChart3, CarFront, CheckSquare, DollarSign, Plus, Wrench } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
 } from '@/components/ui/sheet';
 import {
-  CalendarEvent,
-  CalendarEventType,
+  type CalendarEvent,
+  type CalendarEventType,
   EVENT_COLORS,
   EVENT_LABELS,
 } from '@/hooks/useCalendarEvents';
 import { cn } from '@/lib/utils';
-import {
-  CarFront,
-  Wrench,
-  DollarSign,
-  CheckSquare,
-  Plus,
-  BarChart3,
-} from 'lucide-react';
 
 interface CalendarSidebarProps {
   events: CalendarEvent[];
@@ -98,14 +91,16 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
                 )}
               >
                 <div className="flex items-center gap-3">
-                  <div className={cn('h-8 w-8 rounded-full flex items-center justify-center bg-white dark:bg-background shadow-sm')}>
+                  <div
+                    className={cn(
+                      'h-8 w-8 rounded-full flex items-center justify-center bg-white dark:bg-background shadow-sm'
+                    )}
+                  >
                     <Icon className={cn('h-4 w-4', ICON_COLOR[type])} />
                   </div>
                   <span className="text-sm font-medium">{EVENT_LABELS[type]}</span>
                 </div>
-                <span className={cn('text-lg font-bold tabular-nums', colors.text)}>
-                  {count}
-                </span>
+                <span className={cn('text-lg font-bold tabular-nums', colors.text)}>{count}</span>
               </div>
             );
           })}
@@ -134,14 +129,18 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
                       'flex items-center gap-2.5 px-2.5 py-2 rounded-md border-l-2 hover:bg-muted/50 transition-colors cursor-pointer',
                       colors.border
                     )}
-                    onClick={() => { onAction?.(); navigate(event.actionUrl); }}
+                    onClick={() => {
+                      onAction?.();
+                      navigate(event.actionUrl);
+                    }}
                   >
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium truncate">
                         {event.customerName || event.title}
                       </p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">
-                        {format(event.date, 'd MMM', { locale: ro })} &bull; {format(event.date, 'HH:mm')} &bull; {EVENT_LABELS[event.type]}
+                        {format(event.date, 'd MMM', { locale: ro })} &bull;{' '}
+                        {format(event.date, 'HH:mm')} &bull; {EVENT_LABELS[event.type]}
                       </p>
                     </div>
                     <Icon className={cn('h-3.5 w-3.5 shrink-0', ICON_COLOR[event.type])} />
@@ -160,7 +159,10 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
             variant="outline"
             size="sm"
             className="flex-1 gap-1.5 text-xs"
-            onClick={() => { onAction?.(); navigate('/test-drives/new'); }}
+            onClick={() => {
+              onAction?.();
+              navigate('/test-drives/new');
+            }}
           >
             <Plus className="h-3.5 w-3.5" />
             Test Drive
@@ -169,7 +171,10 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
             variant="outline"
             size="sm"
             className="flex-1 gap-1.5 text-xs"
-            onClick={() => { onAction?.(); navigate('/service/new'); }}
+            onClick={() => {
+              onAction?.();
+              navigate('/service/new');
+            }}
           >
             <Plus className="h-3.5 w-3.5" />
             Service
@@ -179,7 +184,10 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
           variant="outline"
           size="sm"
           className="w-full gap-1.5 text-xs"
-          onClick={() => { onAction?.(); navigate('/tasks/new'); }}
+          onClick={() => {
+            onAction?.();
+            navigate('/tasks/new');
+          }}
         >
           <Plus className="h-3.5 w-3.5" />
           Task
@@ -210,7 +218,9 @@ export function CalendarSidebar({ events, isMobile }: CalendarSidebarProps) {
           <SheetContent side="right" className="w-[320px] sm:w-[380px] overflow-y-auto p-4 pt-6">
             <SheetHeader className="mb-4">
               <SheetTitle className="text-base">Sumar Calendar</SheetTitle>
-              <SheetDescription className="sr-only">Sumar perioadă și evenimente viitoare</SheetDescription>
+              <SheetDescription className="sr-only">
+                Sumar perioadă și evenimente viitoare
+              </SheetDescription>
             </SheetHeader>
             <div className="space-y-4">
               <SidebarContent events={events} onAction={() => setSheetOpen(false)} />

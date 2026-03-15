@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from 'sonner';
 
 export interface TaskTemplate {
   id: string;
@@ -43,7 +43,16 @@ export function useTaskTemplates() {
   });
 
   const saveTemplate = useMutation({
-    mutationFn: async (template: { name: string; title: string; description?: string; task_type?: string; priority?: string; recurrence_type?: string; recurrence_interval?: number; is_shared?: boolean }) => {
+    mutationFn: async (template: {
+      name: string;
+      title: string;
+      description?: string;
+      task_type?: string;
+      priority?: string;
+      recurrence_type?: string;
+      recurrence_interval?: number;
+      is_shared?: boolean;
+    }) => {
       if (!profile?.dealership_id || !profile?.id) throw new Error('Nu sunteți autentificat');
       const { data, error } = await supabase
         .from('task_templates')

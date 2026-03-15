@@ -1,15 +1,23 @@
+import { Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
-import { useOnboarding } from '@/hooks/useOnboarding';
 import { AuthPage } from '@/components/auth/AuthPage';
 import { EmailConfirmationPending } from '@/components/auth/EmailConfirmationPending';
 import { PaymentRequiredPage } from '@/components/auth/PaymentRequiredPage';
 import { Button } from '@/components/ui/button';
-import { Loader2 } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { useOnboarding } from '@/hooks/useOnboarding';
 
 const Index = () => {
-  const { user, role, isLoading: authLoading, isEmailConfirmed, ensureDealershipExists, refreshProfile, signOut } = useAuth();
+  const {
+    user,
+    role,
+    isLoading: authLoading,
+    isEmailConfirmed,
+    ensureDealershipExists,
+    refreshProfile,
+    signOut,
+  } = useAuth();
   const { onboardingStatus, isLoading: onboardingLoading } = useOnboarding();
   const navigate = useNavigate();
   const isCreatingRef = useRef(false);
@@ -20,9 +28,15 @@ const Index = () => {
   const ensureDealershipExistsRef = useRef(ensureDealershipExists);
   const refreshProfileRef = useRef(refreshProfile);
   const signOutRef = useRef(signOut);
-  useEffect(() => { ensureDealershipExistsRef.current = ensureDealershipExists; }, [ensureDealershipExists]);
-  useEffect(() => { refreshProfileRef.current = refreshProfile; }, [refreshProfile]);
-  useEffect(() => { signOutRef.current = signOut; }, [signOut]);
+  useEffect(() => {
+    ensureDealershipExistsRef.current = ensureDealershipExists;
+  }, [ensureDealershipExists]);
+  useEffect(() => {
+    refreshProfileRef.current = refreshProfile;
+  }, [refreshProfile]);
+  useEffect(() => {
+    signOutRef.current = signOut;
+  }, [signOut]);
 
   // Extract stable primitive values to avoid re-triggering on object reference changes
   const onboardingDealershipId = onboardingStatus?.dealershipId ?? null;
@@ -105,8 +119,20 @@ const Index = () => {
     };
 
     handleSetup();
-    return () => { isMounted = false; };
-  }, [user, role, authLoading, isEmailConfirmed, onboardingDealershipId, onboardingIsComplete, onboardingHasPayment, onboardingLoading, navigate]);
+    return () => {
+      isMounted = false;
+    };
+  }, [
+    user,
+    role,
+    authLoading,
+    isEmailConfirmed,
+    onboardingDealershipId,
+    onboardingIsComplete,
+    onboardingHasPayment,
+    onboardingLoading,
+    navigate,
+  ]);
 
   // Show loading while checking auth state
   if (authLoading || (user && !createError && (onboardingLoading || isCreatingRef.current))) {
@@ -126,7 +152,9 @@ const Index = () => {
   if (createError) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4">
-        <p className="text-destructive">Eroare la configurarea contului. Te rugăm să încerci din nou.</p>
+        <p className="text-destructive">
+          Eroare la configurarea contului. Te rugăm să încerci din nou.
+        </p>
         <Button onClick={() => window.location.reload()}>Reîncearcă</Button>
       </div>
     );
@@ -148,7 +176,11 @@ const Index = () => {
 
   // Has dealership but no payment access - show payment required
   // BUT saas_admin bypasses this check
-  if (role !== 'saas_admin' && onboardingStatus?.dealershipId && !onboardingStatus.hasPaymentAccess) {
+  if (
+    role !== 'saas_admin' &&
+    onboardingStatus?.dealershipId &&
+    !onboardingStatus.hasPaymentAccess
+  ) {
     return <PaymentRequiredPage />;
   }
 

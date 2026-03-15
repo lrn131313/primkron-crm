@@ -1,22 +1,18 @@
 import { format, formatDistanceToNow, isPast, isToday } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
-import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+  AlertCircle,
+  Building2,
+  Calendar,
+  Car,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Pencil,
+  Trash2,
+  User,
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,26 +24,30 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
-  Pencil,
-  Trash2,
-  CheckCircle2,
-  User,
-  Car,
-  Building2,
-  Calendar,
-  Clock,
-  AlertCircle,
-  ExternalLink,
-} from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { TaskStatusBadge } from './TaskStatusBadge';
-import { TaskPriorityBadge } from './TaskPriorityBadge';
-import { TaskComments } from './TaskComments';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import {
+  normalizeTaskStatus,
+  TASK_STATUSES,
+  TASK_TYPES,
+  type TaskWithRelations,
+} from '@/hooks/useTasks';
 import { TaskAttachments } from './TaskAttachments';
-import TaskHistory from './TaskHistory';
+import { TaskComments } from './TaskComments';
 import { TaskDependencies } from './TaskDependencies';
-import { TASK_STATUSES, TASK_TYPES, type TaskWithRelations } from '@/hooks/useTasks';
+import TaskHistory from './TaskHistory';
+import { TaskPriorityBadge } from './TaskPriorityBadge';
+import { TaskStatusBadge } from './TaskStatusBadge';
 
 const RECURRENCE_LABELS: Record<string, string> = {
   daily: 'Zilnic',
@@ -122,9 +122,7 @@ export function TaskDetailsSheet({
               <div className="flex items-center gap-3">
                 <Avatar className="h-10 w-10">
                   <AvatarImage src={task.assigned_profile.avatar_url || undefined} />
-                  <AvatarFallback>
-                    {task.assigned_profile.full_name.charAt(0)}
-                  </AvatarFallback>
+                  <AvatarFallback>{task.assigned_profile.full_name.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div>
                   <p className="font-medium">{task.assigned_profile.full_name}</p>
@@ -167,9 +165,7 @@ export function TaskDetailsSheet({
                     {dueInfo.formattedDate}
                   </span>
                   <span className="text-muted-foreground">({dueInfo.relative})</span>
-                  {dueInfo.isOverdue && (
-                    <AlertCircle className="h-4 w-4 text-destructive" />
-                  )}
+                  {dueInfo.isOverdue && <AlertCircle className="h-4 w-4 text-destructive" />}
                 </div>
               )}
             </div>
@@ -241,13 +237,17 @@ export function TaskDetailsSheet({
                     <span className="text-muted-foreground">Frecvență:</span>
                     <span>{RECURRENCE_LABELS[task.recurrence_type] || task.recurrence_type}</span>
                     {(task.recurrence_interval ?? 0) > 1 && (
-                      <span className="text-muted-foreground">(la fiecare {task.recurrence_interval})</span>
+                      <span className="text-muted-foreground">
+                        (la fiecare {task.recurrence_interval})
+                      </span>
                     )}
                   </div>
                   {task.recurrence_end_date && (
                     <div className="flex items-center gap-2">
                       <span className="text-muted-foreground">Până la:</span>
-                      <span>{format(new Date(task.recurrence_end_date), 'PPP', { locale: ro })}</span>
+                      <span>
+                        {format(new Date(task.recurrence_end_date), 'PPP', { locale: ro })}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -291,10 +291,7 @@ export function TaskDetailsSheet({
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <span className="text-sm">Status:</span>
-                <Select
-                  value={task.status || 'pending'}
-                  onValueChange={onStatusChange}
-                >
+                <Select value={normalizeTaskStatus(task.status)} onValueChange={onStatusChange}>
                   <SelectTrigger className="w-[160px]">
                     <SelectValue />
                   </SelectTrigger>
@@ -309,11 +306,7 @@ export function TaskDetailsSheet({
               </div>
 
               {!isCompleted && (
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={onComplete}
-                >
+                <Button variant="outline" className="w-full" onClick={onComplete}>
                   <CheckCircle2 className="mr-2 h-4 w-4" />
                   Finalizează Task
                 </Button>
@@ -347,7 +340,10 @@ export function TaskDetailsSheet({
                 <AlertDialogFooter>
                   <AlertDialogCancel>Anulează</AlertDialogCancel>
                   <AlertDialogAction
-                    onClick={(e) => { e.preventDefault(); onDelete(); }}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onDelete();
+                    }}
                     className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   >
                     Șterge

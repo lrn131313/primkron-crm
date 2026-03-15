@@ -1,14 +1,21 @@
-import { createPortal } from 'react-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
-import { useLeadReport, ReportFilters } from '@/hooks/useReportData';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Download } from 'lucide-react';
-import { exportToCSV, exportToPDF } from '@/lib/reportExport';
+import { createPortal } from 'react-dom';
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { type ReportFilters, useLeadReport } from '@/hooks/useReportData';
+import { exportToCSV, exportToPDF } from '@/lib/reportExport';
 import { LeadFunnelSection } from './LeadFunnelSection';
 
 interface LeadReportsProps {
@@ -22,30 +29,50 @@ const conversionChartConfig = {
 
 export const LeadReports = ({ filters, exportSlotRef }: LeadReportsProps) => {
   const {
-    totalLeads, converted, lost, conversionRate,
-    conversionPie, agentConversion, leadSourcePerf, isLoading,
+    totalLeads,
+    converted,
+    lost,
+    conversionRate,
+    conversionPie,
+    agentConversion,
+    leadSourcePerf,
+    isLoading,
   } = useLeadReport(filters);
 
   if (isLoading) {
-    return <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-64 w-full" />)}</div>;
+    return (
+      <div className="space-y-4">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-64 w-full" />
+        ))}
+      </div>
+    );
   }
 
   const handleExportAgentCSV = () => {
-    exportToCSV(agentConversion, [
-      { header: 'Agent', accessor: r => r.agentName },
-      { header: 'Total Lead-uri', accessor: r => r.total },
-      { header: 'Convertite', accessor: r => r.converted },
-      { header: 'Rată Conversie %', accessor: r => r.rate },
-    ], 'raport_leaduri_agenti');
+    exportToCSV(
+      agentConversion,
+      [
+        { header: 'Agent', accessor: (r) => r.agentName },
+        { header: 'Total Lead-uri', accessor: (r) => r.total },
+        { header: 'Convertite', accessor: (r) => r.converted },
+        { header: 'Rată Conversie %', accessor: (r) => r.rate },
+      ],
+      'raport_leaduri_agenti'
+    );
   };
 
   const handleExportSourceCSV = () => {
-    exportToCSV(leadSourcePerf, [
-      { header: 'Sursă', accessor: r => r.source },
-      { header: 'Total Lead-uri', accessor: r => r.total },
-      { header: 'Convertite', accessor: r => r.converted },
-      { header: 'Rată Conversie %', accessor: r => r.rate },
-    ], 'raport_leaduri_surse');
+    exportToCSV(
+      leadSourcePerf,
+      [
+        { header: 'Sursă', accessor: (r) => r.source },
+        { header: 'Total Lead-uri', accessor: (r) => r.total },
+        { header: 'Convertite', accessor: (r) => r.converted },
+        { header: 'Rată Conversie %', accessor: (r) => r.rate },
+      ],
+      'raport_leaduri_surse'
+    );
   };
 
   const handleExportPDF = () => {
@@ -63,12 +90,12 @@ export const LeadReports = ({ filters, exportSlotRef }: LeadReportsProps) => {
         {
           title: 'Conversie per Agent',
           headers: ['Agent', 'Total', 'Convertite', 'Rată %'],
-          rows: agentConversion.map(r => [r.agentName, r.total, r.converted, `${r.rate}%`]),
+          rows: agentConversion.map((r) => [r.agentName, r.total, r.converted, `${r.rate}%`]),
         },
         {
           title: 'Performanță per Sursă',
           headers: ['Sursă', 'Total', 'Convertite', 'Rată %'],
-          rows: leadSourcePerf.map(r => [r.source, r.total, r.converted, `${r.rate}%`]),
+          rows: leadSourcePerf.map((r) => [r.source, r.total, r.converted, `${r.rate}%`]),
         },
       ],
     });
@@ -90,7 +117,9 @@ export const LeadReports = ({ filters, exportSlotRef }: LeadReportsProps) => {
 
   return (
     <div className="space-y-6">
-      {exportSlotRef ? createPortal(exportButtons, exportSlotRef) : (
+      {exportSlotRef ? (
+        createPortal(exportButtons, exportSlotRef)
+      ) : (
         <div className="flex justify-end gap-2">{exportButtons}</div>
       )}
       {/* KPI Summary */}
@@ -121,42 +150,55 @@ export const LeadReports = ({ filters, exportSlotRef }: LeadReportsProps) => {
         <CardContent>
           {conversionPie.length > 0 ? (
             <>
-            <ChartContainer config={{ value: { label: 'Lead-uri' } }} className="h-[300px] w-full mx-auto max-w-md">
-              <PieChart>
-                <Pie
-                  data={conversionPie}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={100}
-                  label={({ name, percent }) => percent >= 0.05 ? `${name} ${(percent * 100).toFixed(0)}%` : ''}
-                  labelLine={({ percent }) => percent >= 0.05}
-                >
-                  {conversionPie.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
-                </Pie>
-                <ChartTooltip
-                  content={({ active, payload }) => {
-                    if (!active || !payload?.length) return null;
-                    const entry = payload[0];
-                    return (
-                      <div className="rounded-md border bg-background px-3 py-2 shadow-sm">
-                        <p className="text-sm font-medium">{entry.name}</p>
-                        <p className="text-sm text-muted-foreground">{entry.value} lead-uri</p>
-                      </div>
-                    );
-                  }}
-                />
-              </PieChart>
-            </ChartContainer>
-            <div className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 mt-2">
-              {conversionPie.map(item => (
-                <div key={item.name} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: item.fill }} />
-                  {item.name}: {item.value}
-                </div>
-              ))}
-            </div>
+              <ChartContainer
+                config={{ value: { label: 'Lead-uri' } }}
+                className="h-[300px] w-full mx-auto max-w-md"
+              >
+                <PieChart>
+                  <Pie
+                    data={conversionPie}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={100}
+                    label={({ name, percent }) =>
+                      percent >= 0.05 ? `${name} ${(percent * 100).toFixed(0)}%` : ''
+                    }
+                    labelLine={({ percent }) => percent >= 0.05}
+                  >
+                    {conversionPie.map((entry, i) => (
+                      <Cell key={i} fill={entry.fill} />
+                    ))}
+                  </Pie>
+                  <ChartTooltip
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+                      const entry = payload[0];
+                      return (
+                        <div className="rounded-md border bg-background px-3 py-2 shadow-sm">
+                          <p className="text-sm font-medium">{entry.name}</p>
+                          <p className="text-sm text-muted-foreground">{entry.value} lead-uri</p>
+                        </div>
+                      );
+                    }}
+                  />
+                </PieChart>
+              </ChartContainer>
+              <div className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 mt-2">
+                {conversionPie.map((item) => (
+                  <div
+                    key={item.name}
+                    className="flex items-center gap-1.5 text-xs text-muted-foreground"
+                  >
+                    <span
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: item.fill }}
+                    />
+                    {item.name}: {item.value}
+                  </div>
+                ))}
+              </div>
             </>
           ) : (
             <p className="text-muted-foreground text-center py-8">Nu există lead-uri.</p>
@@ -193,23 +235,30 @@ export const LeadReports = ({ filters, exportSlotRef }: LeadReportsProps) => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {agentConversion.map(row => {
+              {agentConversion.map((row) => {
                 const rate = row.rate ?? 0;
                 return (
-                <TableRow key={row.agentId} className="hover:bg-muted/50">
-                  <TableCell className="font-medium">{row.agentName}</TableCell>
-                  <TableCell className="text-right">{row.total}</TableCell>
-                  <TableCell className="text-right">{row.converted}</TableCell>
-                  <TableCell className="text-right">
-                    <Badge variant="outline" className={`rounded-md ${rate >= 20 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : rate >= 10 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}>
-                      {rate}%
-                    </Badge>
-                  </TableCell>
-                </TableRow>
+                  <TableRow key={row.agentId} className="hover:bg-muted/50">
+                    <TableCell className="font-medium">{row.agentName}</TableCell>
+                    <TableCell className="text-right">{row.total}</TableCell>
+                    <TableCell className="text-right">{row.converted}</TableCell>
+                    <TableCell className="text-right">
+                      <Badge
+                        variant="outline"
+                        className={`rounded-md ${rate >= 20 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : rate >= 10 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}
+                      >
+                        {rate}%
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
               {agentConversion.length === 0 && (
-                <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground">Nu există date.</TableCell></TableRow>
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                    Nu există date.
+                  </TableCell>
+                </TableRow>
               )}
             </TableBody>
           </Table>
@@ -232,23 +281,30 @@ export const LeadReports = ({ filters, exportSlotRef }: LeadReportsProps) => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {leadSourcePerf.map(row => {
+              {leadSourcePerf.map((row) => {
                 const rate = row.rate ?? 0;
                 return (
-                <TableRow key={row.source} className="hover:bg-muted/50">
-                  <TableCell className="font-medium">{row.source}</TableCell>
-                  <TableCell className="text-right">{row.total}</TableCell>
-                  <TableCell className="text-right">{row.converted}</TableCell>
-                  <TableCell className="text-right">
-                    <Badge variant="outline" className={`rounded-md ${rate >= 20 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : rate >= 10 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}>
-                      {rate}%
-                    </Badge>
-                  </TableCell>
-                </TableRow>
+                  <TableRow key={row.source} className="hover:bg-muted/50">
+                    <TableCell className="font-medium">{row.source}</TableCell>
+                    <TableCell className="text-right">{row.total}</TableCell>
+                    <TableCell className="text-right">{row.converted}</TableCell>
+                    <TableCell className="text-right">
+                      <Badge
+                        variant="outline"
+                        className={`rounded-md ${rate >= 20 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : rate >= 10 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}
+                      >
+                        {rate}%
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
               {leadSourcePerf.length === 0 && (
-                <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground">Nu există date.</TableCell></TableRow>
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                    Nu există date.
+                  </TableCell>
+                </TableRow>
               )}
             </TableBody>
           </Table>

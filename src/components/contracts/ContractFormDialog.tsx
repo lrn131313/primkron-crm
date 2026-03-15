@@ -1,51 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
-import { DateTimePicker } from '@/components/ui/date-time-picker';
-import { Textarea } from '@/components/ui/textarea';
-import { Button } from '@/components/ui/button';
-import { DocumentTypeSelector } from './DocumentTypeSelector';
-import { 
-  Contract,
-  ContractType, 
-  CreateContractInput, 
-  getContractTypeInfo,
-  useCreateContract,
-  useUpdateContract 
-} from '@/hooks/useContracts';
-import { useCustomers } from '@/hooks/useCustomers';
-import { useCars } from '@/hooks/useCars';
-import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Loader2, Eye, Clock } from 'lucide-react';
 import { addMinutes, format } from 'date-fns';
-import { cn } from '@/lib/utils';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+import { Check, ChevronsUpDown, Clock, Loader2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Button } from '@/components/ui/button';
 import {
   Command,
   CommandEmpty,
@@ -54,8 +13,40 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { useCars } from '@/hooks/useCars';
+import {
+  type Contract,
+  type ContractType,
+  type CreateContractInput,
+  getContractTypeInfo,
+  useCreateContract,
+  useUpdateContract,
+} from '@/hooks/useContracts';
+import { useCustomers } from '@/hooks/useCustomers';
 import { usePdfPreview } from '@/hooks/usePdfGenerator';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
+import { cn } from '@/lib/utils';
+import { DocumentTypeSelector } from './DocumentTypeSelector';
 
 interface ContractFormDialogProps {
   open: boolean;
@@ -87,10 +78,10 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-export const ContractFormDialog = ({ 
-  open, 
-  onOpenChange, 
-  contract, 
+export const ContractFormDialog = ({
+  open,
+  onOpenChange,
+  contract,
   mode = 'create',
   defaultDocumentType,
   defaultCustomerId,
@@ -114,7 +105,11 @@ export const ContractFormDialog = ({
   const [agentSearch, setAgentSearch] = useState('');
   const [agentOpen, setAgentOpen] = useState(false);
 
-  const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const normalize = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
 
   const PDF_SUPPORTED_TYPES = ['cvcs', 'cvc_cadru', 'oferta', 'pvr'];
 
@@ -177,7 +172,15 @@ export const ContractFormDialog = ({
         form.setValue('sale_price', defaultSalePrice);
       }
     }
-  }, [open, isEditMode, defaultDocumentType, defaultCustomerId, defaultCarId, defaultSalePrice, form]);
+  }, [
+    open,
+    isEditMode,
+    defaultDocumentType,
+    defaultCustomerId,
+    defaultCarId,
+    defaultSalePrice,
+    form,
+  ]);
 
   // Pre-populate form with contract data in edit mode
   useEffect(() => {
@@ -192,16 +195,19 @@ export const ContractFormDialog = ({
           : '',
         sale_price: contract.sale_price || 0,
         down_payment: contract.down_payment || 0,
-        discount: (contract.contract_data as Record<string, unknown>)?.discount as number || 0,
+        discount: ((contract.contract_data as Record<string, unknown>)?.discount as number) || 0,
         payment_method: contract.payment_method || '',
         notes: contract.notes || '',
         test_drive_date: contract.test_drive_date
           ? new Date(contract.test_drive_date).toISOString().slice(0, 16)
           : '',
         test_drive_route: contract.test_drive_route || '',
-        test_drive_duration: (contract as Record<string, unknown>).test_drive_duration as number || 0,
-        test_drive_km_start: (contract as Record<string, unknown>).test_drive_km_start as number || 0,
-        assigned_agent_id: (contract as Record<string, unknown>).assigned_agent_id as string || '',
+        test_drive_duration:
+          ((contract as Record<string, unknown>).test_drive_duration as number) || 0,
+        test_drive_km_start:
+          ((contract as Record<string, unknown>).test_drive_km_start as number) || 0,
+        assigned_agent_id:
+          ((contract as Record<string, unknown>).assigned_agent_id as string) || '',
       });
     }
   }, [open, isEditMode, contract, form]);
@@ -215,7 +221,7 @@ export const ContractFormDialog = ({
       form.setError('document_type', { message: 'Selectează tipul documentului' });
       return;
     }
-    
+
     // Validare la Step 2
     if (step === 2 && typeInfo) {
       const values = form.getValues();
@@ -228,7 +234,7 @@ export const ContractFormDialog = ({
         return;
       }
     }
-    
+
     setStep(step + 1);
   };
 
@@ -269,7 +275,10 @@ export const ContractFormDialog = ({
           test_drive_duration: values.test_drive_duration || undefined,
           test_drive_km_start: values.test_drive_km_start || undefined,
           assigned_agent_id: values.assigned_agent_id || undefined,
-          contract_data: { ...(contract?.contract_data as Record<string, unknown> || {}), discount: values.discount || 0 },
+          contract_data: {
+            ...((contract?.contract_data as Record<string, unknown>) || {}),
+            discount: values.discount || 0,
+          },
         });
         if (shouldPreview && PDF_SUPPORTED_TYPES.includes(values.document_type)) {
           pdfPreview.mutate({ contractId: contract.id, documentType: values.document_type });
@@ -309,7 +318,7 @@ export const ContractFormDialog = ({
     }
   };
 
-  const getCustomerLabel = (customer: typeof customers[0]) => {
+  const getCustomerLabel = (customer: (typeof customers)[0]) => {
     if (customer.customer_type === 'business') {
       return customer.company_name || customer.email;
     }
@@ -352,7 +361,11 @@ export const ContractFormDialog = ({
         </div>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} onKeyDown={handleFormKeyDown} className="space-y-6">
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            onKeyDown={handleFormKeyDown}
+            className="space-y-6"
+          >
             {/* Step 1: Document Type (only in create mode) */}
             {step === 1 && !isEditMode && (
               <FormField
@@ -380,7 +393,9 @@ export const ContractFormDialog = ({
                     render={({ field }) => {
                       const selectedCustomer = customers.find((c) => c.id === field.value);
                       const filteredCustomers = customerSearch
-                        ? customers.filter((c) => normalize(getCustomerLabel(c) || '').includes(normalize(customerSearch)))
+                        ? customers.filter((c) =>
+                            normalize(getCustomerLabel(c) || '').includes(normalize(customerSearch))
+                          )
                         : customers;
                       return (
                         <FormItem className="flex flex-col">
@@ -391,16 +406,28 @@ export const ContractFormDialog = ({
                                 <Button
                                   variant="outline"
                                   role="combobox"
-                                  className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}
+                                  className={cn(
+                                    'w-full justify-between font-normal',
+                                    !field.value && 'text-muted-foreground'
+                                  )}
                                 >
-                                  {selectedCustomer ? getCustomerLabel(selectedCustomer) : 'Selectează clientul'}
+                                  {selectedCustomer
+                                    ? getCustomerLabel(selectedCustomer)
+                                    : 'Selectează clientul'}
                                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                 </Button>
                               </FormControl>
                             </PopoverTrigger>
-                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                            <PopoverContent
+                              className="w-[--radix-popover-trigger-width] p-0"
+                              align="start"
+                            >
                               <Command shouldFilter={false}>
-                                <CommandInput placeholder="Caută client..." value={customerSearch} onValueChange={setCustomerSearch} />
+                                <CommandInput
+                                  placeholder="Caută client..."
+                                  value={customerSearch}
+                                  onValueChange={setCustomerSearch}
+                                />
                                 <CommandList>
                                   <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
                                   <CommandGroup>
@@ -414,7 +441,14 @@ export const ContractFormDialog = ({
                                           setCustomerSearch('');
                                         }}
                                       >
-                                        <Check className={cn('mr-2 h-4 w-4', field.value === customer.id ? 'opacity-100' : 'opacity-0')} />
+                                        <Check
+                                          className={cn(
+                                            'mr-2 h-4 w-4',
+                                            field.value === customer.id
+                                              ? 'opacity-100'
+                                              : 'opacity-0'
+                                          )}
+                                        />
                                         {getCustomerLabel(customer)}
                                       </CommandItem>
                                     ))}
@@ -435,15 +469,19 @@ export const ContractFormDialog = ({
                     control={form.control}
                     name="car_id"
                     render={({ field }) => {
-                      const availableCars = cars.filter(c =>
-                        c.status === 'available' ||
-                        c.status === 'reserved' ||
-                        (isEditMode && c.id === contract?.car_id)
+                      const availableCars = cars.filter(
+                        (c) =>
+                          c.status === 'available' ||
+                          c.status === 'reserved' ||
+                          (isEditMode && c.id === contract?.car_id)
                       );
                       const selectedCar = availableCars.find((c) => c.id === field.value);
-                      const getCarLabel = (car: typeof cars[0]) => `${car.make} ${car.model} (${car.year}) - ${car.stock_number}`;
+                      const getCarLabel = (car: (typeof cars)[0]) =>
+                        `${car.make} ${car.model} (${car.year}) - ${car.stock_number}`;
                       const filteredCars = carSearch
-                        ? availableCars.filter((c) => normalize(getCarLabel(c)).includes(normalize(carSearch)))
+                        ? availableCars.filter((c) =>
+                            normalize(getCarLabel(c)).includes(normalize(carSearch))
+                          )
                         : availableCars;
                       return (
                         <FormItem className="flex flex-col">
@@ -454,16 +492,26 @@ export const ContractFormDialog = ({
                                 <Button
                                   variant="outline"
                                   role="combobox"
-                                  className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}
+                                  className={cn(
+                                    'w-full justify-between font-normal',
+                                    !field.value && 'text-muted-foreground'
+                                  )}
                                 >
                                   {selectedCar ? getCarLabel(selectedCar) : 'Selectează mașina'}
                                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                 </Button>
                               </FormControl>
                             </PopoverTrigger>
-                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                            <PopoverContent
+                              className="w-[--radix-popover-trigger-width] p-0"
+                              align="start"
+                            >
                               <Command shouldFilter={false}>
-                                <CommandInput placeholder="Caută mașină..." value={carSearch} onValueChange={setCarSearch} />
+                                <CommandInput
+                                  placeholder="Caută mașină..."
+                                  value={carSearch}
+                                  onValueChange={setCarSearch}
+                                />
                                 <CommandList>
                                   <CommandEmpty>Nu s-a găsit nicio mașină.</CommandEmpty>
                                   <CommandGroup>
@@ -477,7 +525,12 @@ export const ContractFormDialog = ({
                                           setCarSearch('');
                                         }}
                                       >
-                                        <Check className={cn('mr-2 h-4 w-4', field.value === car.id ? 'opacity-100' : 'opacity-0')} />
+                                        <Check
+                                          className={cn(
+                                            'mr-2 h-4 w-4',
+                                            field.value === car.id ? 'opacity-100' : 'opacity-0'
+                                          )}
+                                        />
                                         {getCarLabel(car)}
                                       </CommandItem>
                                     ))}
@@ -520,7 +573,9 @@ export const ContractFormDialog = ({
                 />
 
                 {/* Sale contract / offer specific fields */}
-                {(selectedType === 'cvcs' || selectedType === 'cvc_cadru' || selectedType === 'oferta') && (
+                {(selectedType === 'cvcs' ||
+                  selectedType === 'cvc_cadru' ||
+                  selectedType === 'oferta') && (
                   <>
                     <FormField
                       control={form.control}
@@ -580,30 +635,61 @@ export const ContractFormDialog = ({
                           <div className="space-y-2 text-sm">
                             <div className="flex justify-between">
                               <span className="text-muted-foreground">Preț Vânzare:</span>
-                              <span>{new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'EUR' }).format(salePrice)}</span>
+                              <span>
+                                {new Intl.NumberFormat('ro-RO', {
+                                  style: 'currency',
+                                  currency: 'EUR',
+                                }).format(salePrice)}
+                              </span>
                             </div>
                             {discount > 0 && (
                               <div className="flex justify-between text-red-500">
                                 <span>Discount:</span>
-                                <span>-{new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'EUR' }).format(discount)}</span>
+                                <span>
+                                  -
+                                  {new Intl.NumberFormat('ro-RO', {
+                                    style: 'currency',
+                                    currency: 'EUR',
+                                  }).format(discount)}
+                                </span>
                               </div>
                             )}
                             <div className="flex justify-between font-medium">
                               <span>Preț Final:</span>
-                              <span>{new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'EUR' }).format(finalPrice)}</span>
+                              <span>
+                                {new Intl.NumberFormat('ro-RO', {
+                                  style: 'currency',
+                                  currency: 'EUR',
+                                }).format(finalPrice)}
+                              </span>
                             </div>
                             <div className="border-t pt-2 space-y-1">
                               <div className="flex justify-between text-muted-foreground">
                                 <span>Preț fără TVA:</span>
-                                <span>{new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'EUR' }).format(priceWithoutVAT)}</span>
+                                <span>
+                                  {new Intl.NumberFormat('ro-RO', {
+                                    style: 'currency',
+                                    currency: 'EUR',
+                                  }).format(priceWithoutVAT)}
+                                </span>
                               </div>
                               <div className="flex justify-between text-muted-foreground">
                                 <span>TVA 19%:</span>
-                                <span>{new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'EUR' }).format(vatAmount)}</span>
+                                <span>
+                                  {new Intl.NumberFormat('ro-RO', {
+                                    style: 'currency',
+                                    currency: 'EUR',
+                                  }).format(vatAmount)}
+                                </span>
                               </div>
                               <div className="flex justify-between font-semibold text-base border-t pt-1">
                                 <span>TOTAL cu TVA:</span>
-                                <span>{new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'EUR' }).format(finalPrice)}</span>
+                                <span>
+                                  {new Intl.NumberFormat('ro-RO', {
+                                    style: 'currency',
+                                    currency: 'EUR',
+                                  }).format(finalPrice)}
+                                </span>
                               </div>
                             </div>
                           </div>
@@ -708,12 +794,17 @@ export const ContractFormDialog = ({
                       if (!tdDate || !tdDuration) return null;
                       try {
                         const startDate = new Date(tdDate);
-                        if (isNaN(startDate.getTime())) return null;
+                        if (Number.isNaN(startDate.getTime())) return null;
                         const endDate = addMinutes(startDate, tdDuration);
                         return (
                           <div className="flex items-center gap-2 text-sm text-muted-foreground rounded-md border bg-muted/30 p-3">
                             <Clock className="h-4 w-4" />
-                            <span>Ora estimată de sfârșit: <span className="font-medium text-foreground">{format(endDate, 'HH:mm')}</span></span>
+                            <span>
+                              Ora estimată de sfârșit:{' '}
+                              <span className="font-medium text-foreground">
+                                {format(endDate, 'HH:mm')}
+                              </span>
+                            </span>
                           </div>
                         );
                       } catch {
@@ -733,7 +824,9 @@ export const ContractFormDialog = ({
                               type="number"
                               placeholder="ex: 45230"
                               {...field}
-                              onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : 0)}
+                              onChange={(e) =>
+                                field.onChange(e.target.value ? Number(e.target.value) : 0)
+                              }
                             />
                           </FormControl>
                           <FormMessage />
@@ -747,10 +840,14 @@ export const ContractFormDialog = ({
                       name="assigned_agent_id"
                       render={({ field }) => {
                         const selectedAgent = teamMembers.find((m) => m.id === field.value);
-                        const getAgentLabel = (m: typeof teamMembers[0]) =>
-                          m.full_name || `${m.first_name || ''} ${m.last_name || ''}`.trim() || m.email;
+                        const getAgentLabel = (m: (typeof teamMembers)[0]) =>
+                          m.full_name ||
+                          `${m.first_name || ''} ${m.last_name || ''}`.trim() ||
+                          m.email;
                         const filteredAgents = agentSearch
-                          ? teamMembers.filter((m) => normalize(getAgentLabel(m)).includes(normalize(agentSearch)))
+                          ? teamMembers.filter((m) =>
+                              normalize(getAgentLabel(m)).includes(normalize(agentSearch))
+                            )
                           : teamMembers;
                         return (
                           <FormItem className="flex flex-col">
@@ -761,16 +858,28 @@ export const ContractFormDialog = ({
                                   <Button
                                     variant="outline"
                                     role="combobox"
-                                    className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}
+                                    className={cn(
+                                      'w-full justify-between font-normal',
+                                      !field.value && 'text-muted-foreground'
+                                    )}
                                   >
-                                    {selectedAgent ? getAgentLabel(selectedAgent) : 'Selectează agentul'}
+                                    {selectedAgent
+                                      ? getAgentLabel(selectedAgent)
+                                      : 'Selectează agentul'}
                                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                   </Button>
                                 </FormControl>
                               </PopoverTrigger>
-                              <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                              <PopoverContent
+                                className="w-[--radix-popover-trigger-width] p-0"
+                                align="start"
+                              >
                                 <Command shouldFilter={false}>
-                                  <CommandInput placeholder="Caută agent..." value={agentSearch} onValueChange={setAgentSearch} />
+                                  <CommandInput
+                                    placeholder="Caută agent..."
+                                    value={agentSearch}
+                                    onValueChange={setAgentSearch}
+                                  />
                                   <CommandList>
                                     <CommandEmpty>Nu s-a găsit niciun agent.</CommandEmpty>
                                     <CommandGroup>
@@ -784,7 +893,12 @@ export const ContractFormDialog = ({
                                             setAgentSearch('');
                                           }}
                                         >
-                                          <Check className={cn('mr-2 h-4 w-4', field.value === agent.id ? 'opacity-100' : 'opacity-0')} />
+                                          <Check
+                                            className={cn(
+                                              'mr-2 h-4 w-4',
+                                              field.value === agent.id ? 'opacity-100' : 'opacity-0'
+                                            )}
+                                          />
                                           {getAgentLabel(agent)}
                                         </CommandItem>
                                       ))}
@@ -809,7 +923,7 @@ export const ContractFormDialog = ({
                     <FormItem>
                       <FormLabel>Observații</FormLabel>
                       <FormControl>
-                        <Textarea 
+                        <Textarea
                           placeholder="Observații adiționale..."
                           className="resize-none"
                           {...field}
@@ -857,14 +971,20 @@ export const ContractFormDialog = ({
                       type="submit"
                       variant="outline"
                       disabled={isPending}
-                      onClick={() => { previewAfterCreate.current = true; }}
+                      onClick={() => {
+                        previewAfterCreate.current = true;
+                      }}
                     >
-                      {isPending && previewAfterCreate.current && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      {isPending && previewAfterCreate.current && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
                       {isEditMode ? 'Salvează și Previzualizează' : 'Previzualizează'}
                     </Button>
                   )}
                   <Button type="submit" disabled={isPending}>
-                    {isPending && !previewAfterCreate.current && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {isPending && !previewAfterCreate.current && (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    )}
                     {isEditMode ? 'Salvează' : 'Adaugă Document'}
                   </Button>
                 </div>

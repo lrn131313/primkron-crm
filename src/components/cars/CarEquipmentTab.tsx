@@ -1,11 +1,10 @@
+import { ChevronDown, Search, X } from 'lucide-react';
 import { useState } from 'react';
-import { ChevronDown, X, Search } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -13,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { EQUIPMENT_CATEGORIES, type EquipmentCategory } from '@/constants/carEquipment';
 
 interface CarEquipmentTabProps {
@@ -23,7 +23,10 @@ interface CarEquipmentTabProps {
 }
 
 const stripDiacritics = (str: string) =>
-  str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 
 export function CarEquipmentTab({
   selectedFeatures,
@@ -130,7 +133,9 @@ export function CarEquipmentTab({
                         placeholder={`Caută în ${category.label.toLowerCase()}...`}
                         className="h-8 text-xs pl-8"
                         value={searchTerms[category.key] || ''}
-                        onChange={(e) => setSearchTerms(prev => ({ ...prev, [category.key]: e.target.value }))}
+                        onChange={(e) =>
+                          setSearchTerms((prev) => ({ ...prev, [category.key]: e.target.value }))
+                        }
                       />
                     </div>
                   )}
@@ -164,30 +169,33 @@ export function CarEquipmentTab({
                   )}
 
                   {/* Checkboxes grid */}
-                  {category.checkboxes.length > 0 && (() => {
-                    const search = stripDiacritics(searchTerms[category.key] || '');
-                    const filtered = search
-                      ? category.checkboxes.filter(cb => stripDiacritics(cb).includes(search))
-                      : category.checkboxes;
-                    return filtered.length > 0 ? (
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-                        {filtered.map((checkbox) => (
-                          <label
-                            key={checkbox}
-                            className="flex items-center gap-2 cursor-pointer text-sm py-0.5"
-                          >
-                            <Checkbox
-                              checked={isCheckboxChecked(checkbox)}
-                              onCheckedChange={() => toggleCheckbox(checkbox)}
-                            />
-                            <span className="leading-tight">{checkbox}</span>
-                          </label>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-muted-foreground py-2">Niciun rezultat pentru „{searchTerms[category.key]}"</p>
-                    );
-                  })()}
+                  {category.checkboxes.length > 0 &&
+                    (() => {
+                      const search = stripDiacritics(searchTerms[category.key] || '');
+                      const filtered = search
+                        ? category.checkboxes.filter((cb) => stripDiacritics(cb).includes(search))
+                        : category.checkboxes;
+                      return filtered.length > 0 ? (
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                          {filtered.map((checkbox) => (
+                            <label
+                              key={checkbox}
+                              className="flex items-center gap-2 cursor-pointer text-sm py-0.5"
+                            >
+                              <Checkbox
+                                checked={isCheckboxChecked(checkbox)}
+                                onCheckedChange={() => toggleCheckbox(checkbox)}
+                              />
+                              <span className="leading-tight">{checkbox}</span>
+                            </label>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-muted-foreground py-2">
+                          Niciun rezultat pentru „{searchTerms[category.key]}"
+                        </p>
+                      );
+                    })()}
 
                   {/* Clear button */}
                   {count > 0 && (

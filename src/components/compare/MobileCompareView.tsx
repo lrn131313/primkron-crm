@@ -1,16 +1,16 @@
+import { Car as CarIcon, Check, X as XIcon } from 'lucide-react';
 import { Fragment, useMemo } from 'react';
-import { Check, X as XIcon, Car as CarIcon } from 'lucide-react';
-import { Car } from '@/hooks/useCars';
 import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
+import type { Car } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
 import {
   COMPARISON_SECTIONS,
+  type ComparisonRow,
   formatValue,
-  getTranslatedValue,
-  isWinner,
   getCarValue,
+  getTranslatedValue,
   getVisibleSections,
-  ComparisonRow,
+  isWinner,
 } from './compare-utils';
 
 interface MobileCompareViewProps {
@@ -21,19 +21,30 @@ interface MobileCompareViewProps {
 
 const BooleanCell = ({ value }: { value: boolean | string | number | null }) => {
   if (value === true || value === 'true' || value === 1) {
-    return <><Check className="h-4 w-4 text-green-600 dark:text-green-400 mx-auto" /><span className="sr-only">Da</span></>;
+    return (
+      <>
+        <Check className="h-4 w-4 text-green-600 dark:text-green-400 mx-auto" />
+        <span className="sr-only">Da</span>
+      </>
+    );
   }
   if (value === false || value === 'false' || value === 0) {
-    return <><XIcon className="h-4 w-4 text-red-500 dark:text-red-400 mx-auto" /><span className="sr-only">Nu</span></>;
+    return (
+      <>
+        <XIcon className="h-4 w-4 text-red-500 dark:text-red-400 mx-auto" />
+        <span className="sr-only">Nu</span>
+      </>
+    );
   }
   return <span className="text-muted-foreground text-center block">—</span>;
 };
 
-export const MobileCompareView = ({ cars, clientMode, showOnlyDifferences }: MobileCompareViewProps) => {
-  const sections = useMemo(
-    () => getVisibleSections(COMPARISON_SECTIONS, clientMode),
-    [clientMode]
-  );
+export const MobileCompareView = ({
+  cars,
+  clientMode,
+  showOnlyDifferences,
+}: MobileCompareViewProps) => {
+  const sections = useMemo(() => getVisibleSections(COMPARISON_SECTIONS, clientMode), [clientMode]);
 
   const allFeatures = useMemo(() => {
     const featureSet = new Set<string>();
@@ -86,8 +97,12 @@ export const MobileCompareView = ({ cars, clientMode, showOnlyDifferences }: Mob
                         <CarIcon className="h-5 w-5 text-muted-foreground/40" />
                       </div>
                     )}
-                    <div className="font-semibold text-xs leading-tight">{car.make} {car.model}</div>
-                    <div className="text-[10px] text-muted-foreground">{car.year} • {car.trim || 'Std.'}</div>
+                    <div className="font-semibold text-xs leading-tight">
+                      {car.make} {car.model}
+                    </div>
+                    <div className="text-[10px] text-muted-foreground">
+                      {car.year} • {car.trim || 'Std.'}
+                    </div>
                     <CarStatusBadge status={car.status || 'available'} />
                   </div>
                 </th>
@@ -118,13 +133,16 @@ export const MobileCompareView = ({ cars, clientMode, showOnlyDifferences }: Mob
                     const numericValues = values.map((v) => {
                       if (v === null || v === undefined || v === '') return null;
                       const n = Number(v);
-                      return isNaN(n) ? null : n;
+                      return Number.isNaN(n) ? null : n;
                     });
 
                     return (
                       <tr key={row.key} className="border-b last:border-0">
                         {/* Sticky label */}
-                        <th scope="row" className="px-3 py-2 text-xs text-left font-normal text-muted-foreground sticky left-0 bg-card z-[5] border-r min-w-[110px] max-w-[130px]">
+                        <th
+                          scope="row"
+                          className="px-3 py-2 text-xs text-left font-normal text-muted-foreground sticky left-0 bg-card z-[5] border-r min-w-[110px] max-w-[130px]"
+                        >
                           {row.label}
                         </th>
                         {/* Values */}
@@ -189,7 +207,10 @@ export const MobileCompareView = ({ cars, clientMode, showOnlyDifferences }: Mob
 
                   return (
                     <tr key={feature} className="border-b last:border-0">
-                      <th scope="row" className="px-3 py-2 text-xs text-left font-normal text-muted-foreground sticky left-0 bg-card z-[5] border-r min-w-[110px] max-w-[130px]">
+                      <th
+                        scope="row"
+                        className="px-3 py-2 text-xs text-left font-normal text-muted-foreground sticky left-0 bg-card z-[5] border-r min-w-[110px] max-w-[130px]"
+                      >
                         {feature}
                       </th>
                       {cars.map((car, i) => (
@@ -201,9 +222,15 @@ export const MobileCompareView = ({ cars, clientMode, showOnlyDifferences }: Mob
                           )}
                         >
                           {presences[i] ? (
-                            <><Check className="h-4 w-4 text-green-600 dark:text-green-400 mx-auto" /><span className="sr-only">Da</span></>
+                            <>
+                              <Check className="h-4 w-4 text-green-600 dark:text-green-400 mx-auto" />
+                              <span className="sr-only">Da</span>
+                            </>
                           ) : (
-                            <><XIcon className="h-4 w-4 text-red-400 dark:text-red-500 opacity-40 mx-auto" /><span className="sr-only">Nu</span></>
+                            <>
+                              <XIcon className="h-4 w-4 text-red-400 dark:text-red-500 opacity-40 mx-auto" />
+                              <span className="sr-only">Nu</span>
+                            </>
                           )}
                         </td>
                       ))}

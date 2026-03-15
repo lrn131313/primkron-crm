@@ -1,49 +1,92 @@
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { format, addMinutes } from 'date-fns';
+import { addMinutes, format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
-  ArrowLeft, Pencil, Trash2, Printer, Calendar, Car, User as UserIcon,
-  MapPin, Clock, Gauge, ThumbsUp, ThumbsDown, StickyNote, FileText,
-  Phone, Mail, Hash, Loader2, RefreshCw, Briefcase, MessageSquare,
-  ExternalLink, Building2, CreditCard, Activity,
-  ClipboardCheck, ShieldCheck, History, Check, X, Copy,
+  Activity,
+  ArrowLeft,
+  Briefcase,
+  Building2,
+  Calendar,
+  Car,
+  Check,
+  ClipboardCheck,
+  Clock,
+  Copy,
+  CreditCard,
+  ExternalLink,
+  FileText,
+  Gauge,
+  Hash,
+  Loader2,
+  Mail,
+  MapPin,
+  MessageSquare,
+  Pencil,
+  Phone,
+  Printer,
+  RefreshCw,
+  ShieldCheck,
+  StickyNote,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
+  User as UserIcon,
+  X,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
+import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
+import { CustomerStatusBadge } from '@/components/customers/LeadStatusBadge';
+import { TestDriveActivityLog } from '@/components/test-drives/TestDriveActivityLog';
+import { TestDriveChecklistCard } from '@/components/test-drives/TestDriveChecklist';
+import { TestDriveDocumentsCard } from '@/components/test-drives/TestDriveDocuments';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
-import { Input } from '@/components/ui/input';
-import { DateTimePicker } from '@/components/ui/date-time-picker';
-import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog';
-import {
-  useTestDriveById, useUpdateTestDriveStatus, useDeleteTestDrive, useUpdateTestDrive, useUpdateTestDriveInterested,
+  useCreateTestDrive,
+  useDeleteTestDrive,
+  useTestDriveById,
+  useUpdateTestDrive,
+  useUpdateTestDriveInterested,
+  useUpdateTestDriveStatus,
 } from '@/hooks/useAllTestDrives';
-import { useCreateTestDrive } from '@/hooks/useAllTestDrives';
-import { useLogTestDriveActivity } from '@/hooks/useTestDriveExtras';
-import { useTestDriveNotes, type TestDriveNote } from '@/hooks/useTestDriveNotes';
 import { useAuth } from '@/hooks/useAuth';
-import { toast } from 'sonner';
-import { TestDriveChecklistCard } from '@/components/test-drives/TestDriveChecklist';
-import { parseChecklist } from '@/hooks/useTestDriveExtras';
-import { TestDriveDocumentsCard } from '@/components/test-drives/TestDriveDocuments';
-import { TestDriveActivityLog } from '@/components/test-drives/TestDriveActivityLog';
-import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
-import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
-import { CustomerStatusBadge } from '@/components/customers/LeadStatusBadge';
+import { parseChecklist, useLogTestDriveActivity } from '@/hooks/useTestDriveExtras';
+import { type TestDriveNote, useTestDriveNotes } from '@/hooks/useTestDriveNotes';
 
 const EMPTY = '—';
 
@@ -60,27 +103,66 @@ const TAB_LABELS: Record<string, string> = {
 const safeFormat = (dateStr: string | null | undefined, fmt: string): string => {
   if (!dateStr) return EMPTY;
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return EMPTY;
+  if (Number.isNaN(d.getTime())) return EMPTY;
   return format(d, fmt, { locale: ro });
 };
 
 const getStatusBadge = (status: string | null) => {
   switch (status) {
     case 'in_progress':
-      return <Badge variant="outline" className="rounded-md bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">În desfășurare</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="rounded-md bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
+        >
+          În desfășurare
+        </Badge>
+      );
     case 'completed':
-      return <Badge variant="outline" className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800">Finalizat</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
+        >
+          Finalizat
+        </Badge>
+      );
     case 'cancelled':
-      return <Badge variant="outline" className="rounded-md bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800">Anulat</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="rounded-md bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
+        >
+          Anulat
+        </Badge>
+      );
     case 'no_show':
-      return <Badge variant="outline" className="rounded-md bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700">Neprezentat</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="rounded-md bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
+        >
+          Neprezentat
+        </Badge>
+      );
     default:
-      return <Badge variant="outline" className="rounded-md bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">Programat</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="rounded-md bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800"
+        >
+          Programat
+        </Badge>
+      );
   }
 };
 
 const statusLabels: Record<string, string> = {
-  scheduled: 'Programat', in_progress: 'În desfășurare', completed: 'Finalizat', cancelled: 'Anulat', no_show: 'Neprezentat',
+  scheduled: 'Programat',
+  in_progress: 'În desfășurare',
+  completed: 'Finalizat',
+  cancelled: 'Anulat',
+  no_show: 'Neprezentat',
 };
 
 const statusOptions = [
@@ -101,8 +183,14 @@ const transmissionLabel = (t: string | null) => {
 const fuelLabel = (f: string | null) => {
   if (!f) return null;
   const map: Record<string, string> = {
-    diesel: 'Diesel', petrol: 'Benzină', gasoline: 'Benzină', electric: 'Electric',
-    hybrid: 'Hibrid', 'plug-in hybrid': 'Plug-in Hibrid', lpg: 'GPL', cng: 'CNG',
+    diesel: 'Diesel',
+    petrol: 'Benzină',
+    gasoline: 'Benzină',
+    electric: 'Electric',
+    hybrid: 'Hibrid',
+    'plug-in hybrid': 'Plug-in Hibrid',
+    lpg: 'GPL',
+    cng: 'CNG',
   };
   return map[f.toLowerCase()] || f;
 };
@@ -121,8 +209,20 @@ export default function TestDriveDetailPage() {
   const { profile } = useAuth();
 
   // Notes & Feedback hooks
-  const { notes: internalNotes, isLoading: notesLoading, addNote, updateNote, deleteNote } = useTestDriveNotes(id || null, 'note');
-  const { notes: feedbackNotes, isLoading: feedbackLoading, addNote: addFeedback, updateNote: updateFeedback, deleteNote: deleteFeedback } = useTestDriveNotes(id || null, 'feedback');
+  const {
+    notes: internalNotes,
+    isLoading: notesLoading,
+    addNote,
+    updateNote,
+    deleteNote,
+  } = useTestDriveNotes(id || null, 'note');
+  const {
+    notes: feedbackNotes,
+    isLoading: feedbackLoading,
+    addNote: addFeedback,
+    updateNote: updateFeedback,
+    deleteNote: deleteFeedback,
+  } = useTestDriveNotes(id || null, 'feedback');
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
@@ -190,11 +290,15 @@ export default function TestDriveDetailPage() {
       setRescheduleDuration('');
       toast.success('Test drive reprogramat cu succes');
       logActivity.mutate({
-        testDriveId: td.id, actionType: 'rescheduled',
+        testDriveId: td.id,
+        actionType: 'rescheduled',
         description: `Reprogramat pentru ${safeFormat(rescheduleDate, 'dd MMM yyyy, HH:mm')}`,
-        customerId: td.customer_id, carId: td.car_id,
+        customerId: td.customer_id,
+        carId: td.car_id,
       });
-    } catch { /* Error handled by mutation */ }
+    } catch {
+      /* Error handled by mutation */
+    }
   };
 
   if (isLoading) {
@@ -213,7 +317,12 @@ export default function TestDriveDetailPage() {
     return (
       <div className="flex gap-6">
         <div className="flex-1 min-w-0 flex flex-col gap-6">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/test-drives')} className="gap-2 shrink-0 self-start">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate('/test-drives')}
+            className="gap-2 shrink-0 self-start"
+          >
             <ArrowLeft className="h-4 w-4" />
             Înapoi la test drive-uri
           </Button>
@@ -237,22 +346,34 @@ export default function TestDriveDetailPage() {
       : `${td.customer.first_name || ''} ${td.customer.last_name || ''}`.trim() || EMPTY
     : EMPTY;
   const agentLabel = td.agent
-    ? (td.agent.full_name || `${td.agent.first_name || ''} ${td.agent.last_name || ''}`.trim() || EMPTY)
+    ? td.agent.full_name ||
+      `${td.agent.first_name || ''} ${td.agent.last_name || ''}`.trim() ||
+      EMPTY
     : EMPTY;
   const kmStart = td.test_drive_km_start;
   const kmEnd = td.test_drive_km_end;
   const kmDriven = kmStart != null && kmEnd != null && kmEnd >= kmStart ? kmEnd - kmStart : null;
   const kmError = kmStart != null && kmEnd != null && kmEnd < kmStart;
 
-  const endTime = td.test_drive_date && td.test_drive_duration
-    ? (() => {
-        const start = new Date(td.test_drive_date);
-        return isNaN(start.getTime()) ? null : format(addMinutes(start, td.test_drive_duration), 'HH:mm');
-      })()
-    : null;
+  const endTime =
+    td.test_drive_date && td.test_drive_duration
+      ? (() => {
+          const start = new Date(td.test_drive_date);
+          return Number.isNaN(start.getTime())
+            ? null
+            : format(addMinutes(start, td.test_drive_duration), 'HH:mm');
+        })()
+      : null;
 
   const carSpecs = td.car
-    ? [td.car.engine, td.car.horsepower ? `${td.car.horsepower} CP` : null, transmissionLabel(td.car.transmission), fuelLabel(td.car.fuel_type)].filter(Boolean).join(' · ')
+    ? [
+        td.car.engine,
+        td.car.horsepower ? `${td.car.horsepower} CP` : null,
+        transmissionLabel(td.car.transmission),
+        fuelLabel(td.car.fuel_type),
+      ]
+        .filter(Boolean)
+        .join(' · ')
     : null;
 
   return (
@@ -260,7 +381,12 @@ export default function TestDriveDetailPage() {
       {/* Left: Main Content */}
       <div className="flex-1 min-w-0 flex flex-col gap-6 overflow-auto lg:overflow-hidden">
         {/* Back button */}
-        <Button variant="ghost" size="sm" onClick={() => navigate('/test-drives')} className="gap-2 shrink-0 self-start">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate('/test-drives')}
+          className="gap-2 shrink-0 self-start"
+        >
           <ArrowLeft className="h-4 w-4" />
           Înapoi la test drive-uri
         </Button>
@@ -276,25 +402,47 @@ export default function TestDriveDetailPage() {
                   <h1 className="text-lg font-bold">{carLabel}</h1>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Select value={td.status || 'scheduled'} onValueChange={handleStatusChange} disabled={updateStatus.isPending}>
+                  <Select
+                    value={td.status || 'scheduled'}
+                    onValueChange={handleStatusChange}
+                    disabled={updateStatus.isPending}
+                  >
                     <SelectTrigger className="w-[140px] h-8 text-sm" aria-label="Status test drive">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {statusOptions.map((o) => (
-                        <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                        <SelectItem key={o.value} value={o.value}>
+                          {o.label}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button variant="outline" size="sm" className="h-8" onClick={() => window.print()}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8"
+                    onClick={() => window.print()}
+                  >
                     <Printer className="h-3.5 w-3.5 mr-1.5" />
                     Printează
                   </Button>
-                  <Button variant="outline" size="sm" className="h-8" onClick={() => navigate(`/test-drives/${td.id}/edit`)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8"
+                    onClick={() => navigate(`/test-drives/${td.id}/edit`)}
+                  >
                     <Pencil className="h-3.5 w-3.5 mr-1.5" />
                     Editează
                   </Button>
-                  <Button variant="destructive" size="icon" className="h-8 w-8" aria-label="Șterge test drive" onClick={() => setDeleteOpen(true)}>
+                  <Button
+                    variant="destructive"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label="Șterge test drive"
+                    onClick={() => setDeleteOpen(true)}
+                  >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -335,23 +483,36 @@ export default function TestDriveDetailPage() {
                 <p className="text-xs text-muted-foreground">Data</p>
               </div>
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">{td.test_drive_duration ? `${td.test_drive_duration} min` : EMPTY}</p>
+                <p className="text-lg font-bold">
+                  {td.test_drive_duration ? `${td.test_drive_duration} min` : EMPTY}
+                </p>
                 <p className="text-xs text-muted-foreground">Durată</p>
               </div>
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
                 <p className="text-lg font-bold">
-                  {kmError ? <span className="text-amber-600">Eroare</span>
-                    : kmDriven != null ? `${kmDriven.toLocaleString('ro-RO')} km` : EMPTY}
+                  {kmError ? (
+                    <span className="text-amber-600">Eroare</span>
+                  ) : kmDriven != null ? (
+                    `${kmDriven.toLocaleString('ro-RO')} km`
+                  ) : (
+                    EMPTY
+                  )}
                 </p>
                 <p className="text-xs text-muted-foreground">Distanță</p>
               </div>
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
                 <p className="text-lg font-bold">
                   {td.test_drive_interested === true ? (
-                    <span className="text-emerald-700 flex items-center justify-center gap-1"><ThumbsUp className="h-4 w-4" /> Da</span>
+                    <span className="text-emerald-700 flex items-center justify-center gap-1">
+                      <ThumbsUp className="h-4 w-4" /> Da
+                    </span>
                   ) : td.test_drive_interested === false ? (
-                    <span className="text-red-600 flex items-center justify-center gap-1"><ThumbsDown className="h-4 w-4" /> Nu</span>
-                  ) : EMPTY}
+                    <span className="text-red-600 flex items-center justify-center gap-1">
+                      <ThumbsDown className="h-4 w-4" /> Nu
+                    </span>
+                  ) : (
+                    EMPTY
+                  )}
                 </p>
                 <p className="text-xs text-muted-foreground">Interesat</p>
               </div>
@@ -368,7 +529,8 @@ export default function TestDriveDetailPage() {
             insurance_active: 'Asigurare activă',
           };
           const missing = Object.entries(labels).filter(([key]) => !cl[key as keyof typeof cl]);
-          if (missing.length === 0 || td.status === 'cancelled' || td.status === 'no_show') return null;
+          if (missing.length === 0 || td.status === 'cancelled' || td.status === 'no_show')
+            return null;
           return (
             <div className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-700 px-4 py-3 shrink-0">
               <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
@@ -378,7 +540,10 @@ export default function TestDriveDetailPage() {
               </p>
               <ul className="mt-1 space-y-0.5">
                 {missing.map(([key, label]) => (
-                  <li key={key} className="text-xs text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                  <li
+                    key={key}
+                    className="text-xs text-amber-700 dark:text-amber-400 flex items-center gap-1.5"
+                  >
                     <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
                     {label}
                   </li>
@@ -396,7 +561,11 @@ export default function TestDriveDetailPage() {
         })()}
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={changeTab} className="w-full flex-1 min-h-0 min-w-0 flex flex-col">
+        <Tabs
+          value={activeTab}
+          onValueChange={changeTab}
+          className="w-full flex-1 min-h-0 min-w-0 flex flex-col"
+        >
           {/* Mobile: dropdown */}
           <div className="sm:hidden shrink-0">
             <Select value={activeTab} onValueChange={changeTab}>
@@ -405,7 +574,9 @@ export default function TestDriveDetailPage() {
               </SelectTrigger>
               <SelectContent>
                 {VALID_TABS.map((t) => (
-                  <SelectItem key={t} value={t}>{TAB_LABELS[t]}</SelectItem>
+                  <SelectItem key={t} value={t}>
+                    {TAB_LABELS[t]}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -431,7 +602,10 @@ export default function TestDriveDetailPage() {
           </TabsList>
 
           {/* ─── TAB: Sumar ─── */}
-          <TabsContent value="overview" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+          <TabsContent
+            value="overview"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
             <div className="space-y-4">
               {/* Client + Car enriched cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -440,11 +614,21 @@ export default function TestDriveDetailPage() {
                   <CardHeader className="pb-2 pt-4 px-4">
                     <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
                       <span className="flex items-center gap-1.5">
-                        {td.customer?.customer_type === 'business' ? <Building2 className="h-4 w-4" /> : <UserIcon className="h-4 w-4" />}
+                        {td.customer?.customer_type === 'business' ? (
+                          <Building2 className="h-4 w-4" />
+                        ) : (
+                          <UserIcon className="h-4 w-4" />
+                        )}
                         Client
                       </span>
                       {td.customer && (
-                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => window.open(`/customers/${td.customer!.id}`, '_blank')} aria-label="Deschide profil client">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={() => window.open(`/customers/${td.customer?.id}`, '_blank')}
+                          aria-label="Deschide profil client"
+                        >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </Button>
                       )}
@@ -452,35 +636,61 @@ export default function TestDriveDetailPage() {
                   </CardHeader>
                   <CardContent className="px-4 pb-4 space-y-2">
                     <div className="flex items-center gap-2">
-                      <a href={`/customers/${td.customer?.id}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-sm hover:underline">{customerName}</a>
+                      <a
+                        href={`/customers/${td.customer?.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-sm hover:underline"
+                      >
+                        {customerName}
+                      </a>
                       {td.customer && <CustomerTypeBadge type={td.customer.customer_type} />}
                     </div>
-                    {td.customer?.customer_type === 'business' && td.customer.representative_name && (
-                      <p className="text-xs text-muted-foreground">Repr: {td.customer.representative_name}</p>
-                    )}
+                    {td.customer?.customer_type === 'business' &&
+                      td.customer.representative_name && (
+                        <p className="text-xs text-muted-foreground">
+                          Repr: {td.customer.representative_name}
+                        </p>
+                      )}
                     {td.customer?.cnp_cui && (
-                      <p className="text-xs text-muted-foreground font-mono">{td.customer.customer_type === 'business' ? 'CUI' : 'CNP'}: {td.customer.cnp_cui}</p>
+                      <p className="text-xs text-muted-foreground font-mono">
+                        {td.customer.customer_type === 'business' ? 'CUI' : 'CNP'}:{' '}
+                        {td.customer.cnp_cui}
+                      </p>
                     )}
                     {td.customer?.phone && (
                       <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                         <Phone className="h-3 w-3 shrink-0" />
-                        <a href={`tel:${td.customer.phone}`} className="hover:underline">{td.customer.phone}</a>
+                        <a href={`tel:${td.customer.phone}`} className="hover:underline">
+                          {td.customer.phone}
+                        </a>
                       </p>
                     )}
                     {td.customer?.email && (
                       <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                         <Mail className="h-3 w-3 shrink-0" />
-                        <a href={`mailto:${td.customer.email}`} className="hover:underline truncate">{td.customer.email}</a>
+                        <a
+                          href={`mailto:${td.customer.email}`}
+                          className="hover:underline truncate"
+                        >
+                          {td.customer.email}
+                        </a>
                       </p>
                     )}
                     {td.customer?.city && (
                       <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                         <MapPin className="h-3 w-3 shrink-0" />
-                        {td.customer.city}{td.customer.county ? `, ${td.customer.county}` : ''}
+                        {td.customer.city}
+                        {td.customer.county ? `, ${td.customer.county}` : ''}
                       </p>
                     )}
                     {td.customer?.lead_status && (
-                      <div className="pt-1"><CustomerStatusBadge status={td.customer.lead_status} className="text-[10px]" /></div>
+                      <div className="pt-1">
+                        <CustomerStatusBadge
+                          status={td.customer.lead_status}
+                          className="text-[10px]"
+                        />
+                      </div>
                     )}
                   </CardContent>
                 </Card>
@@ -489,9 +699,17 @@ export default function TestDriveDetailPage() {
                 <Card className="relative">
                   <CardHeader className="pb-2 pt-4 px-4">
                     <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
-                      <span className="flex items-center gap-1.5"><Car className="h-4 w-4" /> Mașină</span>
+                      <span className="flex items-center gap-1.5">
+                        <Car className="h-4 w-4" /> Mașină
+                      </span>
                       {td.car && (
-                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => window.open(`/cars/${td.car!.id}`, '_blank')} aria-label="Deschide detalii mașină">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={() => window.open(`/cars/${td.car?.id}`, '_blank')}
+                          aria-label="Deschide detalii mașină"
+                        >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </Button>
                       )}
@@ -500,18 +718,35 @@ export default function TestDriveDetailPage() {
                   <CardContent className="px-4 pb-4 space-y-2">
                     <div className="flex items-start gap-3">
                       {td.car?.primary_image_url ? (
-                        <img src={td.car.primary_image_url} alt={carLabel} className="w-16 h-12 rounded-md object-cover shrink-0 border" />
+                        <img
+                          src={td.car.primary_image_url}
+                          alt={carLabel}
+                          className="w-16 h-12 rounded-md object-cover shrink-0 border"
+                        />
                       ) : (
-                        <div className="w-16 h-12 rounded-md bg-muted flex items-center justify-center shrink-0 border"><Car className="h-5 w-5 text-muted-foreground" /></div>
+                        <div className="w-16 h-12 rounded-md bg-muted flex items-center justify-center shrink-0 border">
+                          <Car className="h-5 w-5 text-muted-foreground" />
+                        </div>
                       )}
                       <div className="min-w-0">
-                        <a href={`/cars/${td.car?.id}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-sm hover:underline">{carLabel}</a>
-                        {carSpecs && <p className="text-xs text-muted-foreground mt-0.5">{carSpecs}</p>}
+                        <a
+                          href={`/cars/${td.car?.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-sm hover:underline"
+                        >
+                          {carLabel}
+                        </a>
+                        {carSpecs && (
+                          <p className="text-xs text-muted-foreground mt-0.5">{carSpecs}</p>
+                        )}
                       </div>
                     </div>
                     <div className="space-y-1.5 pt-1">
                       {td.car?.stock_number && (
-                        <p className="text-xs text-muted-foreground flex items-center gap-1.5"><Hash className="h-3 w-3 shrink-0" /> Stoc: {td.car.stock_number}</p>
+                        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                          <Hash className="h-3 w-3 shrink-0" /> Stoc: {td.car.stock_number}
+                        </p>
                       )}
                       {td.car?.vin && (
                         <p className="text-xs text-muted-foreground flex items-center gap-1.5 font-mono">
@@ -519,7 +754,14 @@ export default function TestDriveDetailPage() {
                           <button
                             type="button"
                             className="ml-1 hover:text-foreground transition-colors"
-                            onClick={async () => { try { await navigator.clipboard.writeText(td.car!.vin); toast.success('VIN copiat'); } catch { toast.error('Nu s-a putut copia VIN-ul'); } }}
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(td.car?.vin);
+                                toast.success('VIN copiat');
+                              } catch {
+                                toast.error('Nu s-a putut copia VIN-ul');
+                              }
+                            }}
                             aria-label="Copiază VIN"
                           >
                             <Copy className="h-3 w-3" />
@@ -527,19 +769,29 @@ export default function TestDriveDetailPage() {
                         </p>
                       )}
                       {td.car?.registration_number && (
-                        <p className="text-xs text-muted-foreground flex items-center gap-1.5"><FileText className="h-3 w-3 shrink-0" /> {td.car.registration_number}</p>
+                        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                          <FileText className="h-3 w-3 shrink-0" /> {td.car.registration_number}
+                        </p>
                       )}
                       {td.car?.mileage != null && (
-                        <p className="text-xs text-muted-foreground flex items-center gap-1.5"><Gauge className="h-3 w-3 shrink-0" /> {td.car.mileage.toLocaleString('ro-RO')} km</p>
+                        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                          <Gauge className="h-3 w-3 shrink-0" />{' '}
+                          {td.car.mileage.toLocaleString('ro-RO')} km
+                        </p>
                       )}
                       {td.car?.list_price != null && (
-                        <p className="text-xs text-muted-foreground flex items-center gap-1.5"><CreditCard className="h-3 w-3 shrink-0" /> {td.car.list_price.toLocaleString('ro-RO')} €</p>
+                        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                          <CreditCard className="h-3 w-3 shrink-0" />{' '}
+                          {td.car.list_price.toLocaleString('ro-RO')} €
+                        </p>
                       )}
                     </div>
                     {td.car && (
                       <div className="flex items-center gap-2 pt-1">
                         <CarStatusBadge status={td.car.status} className="text-[10px]" />
-                        <Badge variant="outline" className="text-[10px]">{td.car.vehicle_condition === 'new' ? 'Nou' : 'Second-hand'}</Badge>
+                        <Badge variant="outline" className="text-[10px]">
+                          {td.car.vehicle_condition === 'new' ? 'Nou' : 'Second-hand'}
+                        </Badge>
                       </div>
                     )}
                   </CardContent>
@@ -553,21 +805,53 @@ export default function TestDriveDetailPage() {
                     <CardTitle className="text-base">Detalii Test Drive</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-0">
-                    <DetailRow icon={Calendar} label="Data și ora">{safeFormat(td.test_drive_date, 'dd MMMM yyyy, HH:mm')}</DetailRow>
-                    <DetailRow icon={MapPin} label="Rută">{td.test_drive_route || EMPTY}</DetailRow>
+                    <DetailRow icon={Calendar} label="Data și ora">
+                      {safeFormat(td.test_drive_date, 'dd MMMM yyyy, HH:mm')}
+                    </DetailRow>
+                    <DetailRow icon={MapPin} label="Rută">
+                      {td.test_drive_route || EMPTY}
+                    </DetailRow>
                     <DetailRow icon={Clock} label="Durată">
                       {td.test_drive_duration ? `${td.test_drive_duration} minute` : EMPTY}
-                      {endTime && <span className="text-muted-foreground ml-1">(sfârșit ~{endTime})</span>}
+                      {endTime && (
+                        <span className="text-muted-foreground ml-1">(sfârșit ~{endTime})</span>
+                      )}
                     </DetailRow>
                     <Separator className="my-2" />
-                    <DetailRow icon={Gauge} label="KM start">{kmStart != null ? kmStart.toLocaleString('ro-RO') : EMPTY}</DetailRow>
-                    <DetailRow icon={Gauge} label="KM final">{kmEnd != null ? kmEnd.toLocaleString('ro-RO') : EMPTY}</DetailRow>
-                    {kmDriven != null && <DetailRow icon={Gauge} label="Distanță"><span className="font-medium">{kmDriven.toLocaleString('ro-RO')} km</span></DetailRow>}
-                    {kmError && <p className="text-xs text-amber-600 pl-7 pb-1">KM final este mai mic decât KM start</p>}
+                    <DetailRow icon={Gauge} label="KM start">
+                      {kmStart != null ? kmStart.toLocaleString('ro-RO') : EMPTY}
+                    </DetailRow>
+                    <DetailRow icon={Gauge} label="KM final">
+                      {kmEnd != null ? kmEnd.toLocaleString('ro-RO') : EMPTY}
+                    </DetailRow>
+                    {kmDriven != null && (
+                      <DetailRow icon={Gauge} label="Distanță">
+                        <span className="font-medium">{kmDriven.toLocaleString('ro-RO')} km</span>
+                      </DetailRow>
+                    )}
+                    {kmError && (
+                      <p className="text-xs text-amber-600 pl-7 pb-1">
+                        KM final este mai mic decât KM start
+                      </p>
+                    )}
                     <Separator className="my-2" />
-                    <DetailRow icon={td.test_drive_interested === true ? ThumbsUp : td.test_drive_interested === false ? ThumbsDown : ThumbsUp} label="Interesat">
-                      {td.test_drive_interested === true ? <span className="text-emerald-700 font-medium">Da</span>
-                        : td.test_drive_interested === false ? <span className="text-red-600 font-medium">Nu</span> : EMPTY}
+                    <DetailRow
+                      icon={
+                        td.test_drive_interested === true
+                          ? ThumbsUp
+                          : td.test_drive_interested === false
+                            ? ThumbsDown
+                            : ThumbsUp
+                      }
+                      label="Interesat"
+                    >
+                      {td.test_drive_interested === true ? (
+                        <span className="text-emerald-700 font-medium">Da</span>
+                      ) : td.test_drive_interested === false ? (
+                        <span className="text-red-600 font-medium">Nu</span>
+                      ) : (
+                        EMPTY
+                      )}
                     </DetailRow>
                     {(td.notes || td.customer_feedback) && (
                       <>
@@ -588,11 +872,19 @@ export default function TestDriveDetailPage() {
                 </Card>
                 <Card>
                   <CardHeader className="pb-2 pt-4 px-4">
-                    <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5"><FileText className="h-4 w-4" /> Informații</CardTitle>
+                    <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
+                      <FileText className="h-4 w-4" /> Informații
+                    </CardTitle>
                   </CardHeader>
                   <CardContent className="px-4 pb-4 space-y-1.5">
-                    <div className="flex justify-between text-sm"><span className="text-muted-foreground">Creat</span><span>{safeFormat(td.created_at, 'dd.MM.yyyy, HH:mm')}</span></div>
-                    <div className="flex justify-between text-sm"><span className="text-muted-foreground">Actualizat</span><span>{safeFormat(td.updated_at, 'dd.MM.yyyy, HH:mm')}</span></div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Creat</span>
+                      <span>{safeFormat(td.created_at, 'dd.MM.yyyy, HH:mm')}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Actualizat</span>
+                      <span>{safeFormat(td.updated_at, 'dd.MM.yyyy, HH:mm')}</span>
+                    </div>
                   </CardContent>
                 </Card>
               </div>
@@ -600,7 +892,9 @@ export default function TestDriveDetailPage() {
               {/* Agent responsabil — mobile/tablet only (on desktop it's in the sidebar) */}
               <Card className="lg:hidden">
                 <CardHeader className="pb-2 pt-4 px-4">
-                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5"><UserIcon className="h-4 w-4" /> Agent responsabil</CardTitle>
+                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
+                    <UserIcon className="h-4 w-4" /> Agent responsabil
+                  </CardTitle>
                 </CardHeader>
                 <CardContent className="px-4 pb-4">
                   <p className="font-semibold text-sm">{agentLabel}</p>
@@ -610,14 +904,20 @@ export default function TestDriveDetailPage() {
           </TabsContent>
 
           {/* ─── TAB: Verificări ─── */}
-          <TabsContent value="checklist" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+          <TabsContent
+            value="checklist"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
             <div className="max-w-2xl">
               <TestDriveChecklistCard testDriveId={td.id} rawChecklist={td.test_drive_checklist} />
             </div>
           </TabsContent>
 
           {/* ─── TAB: Note & Feedback ─── */}
-          <TabsContent value="notes" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+          <TabsContent
+            value="notes"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Observații interne */}
               <Card>
@@ -662,7 +962,9 @@ export default function TestDriveDetailPage() {
                       <div className="rounded-full bg-muted p-3">
                         <StickyNote className="h-8 w-8 text-muted-foreground" />
                       </div>
-                      <p className="mt-3 text-sm text-muted-foreground">Nicio observație adăugată.</p>
+                      <p className="mt-3 text-sm text-muted-foreground">
+                        Nicio observație adăugată.
+                      </p>
                     </div>
                   ) : (
                     <div className="space-y-3">
@@ -673,7 +975,10 @@ export default function TestDriveDetailPage() {
                           isEditing={editingNoteId === note.id}
                           editContent={editingNoteContent}
                           onEditContentChange={setEditingNoteContent}
-                          onStartEdit={() => { setEditingNoteId(note.id); setEditingNoteContent(note.content); }}
+                          onStartEdit={() => {
+                            setEditingNoteId(note.id);
+                            setEditingNoteContent(note.content);
+                          }}
                           onCancelEdit={() => setEditingNoteId(null)}
                           onSave={() => {
                             updateNote.mutate(
@@ -735,7 +1040,9 @@ export default function TestDriveDetailPage() {
                       <div className="rounded-full bg-muted p-3">
                         <MessageSquare className="h-8 w-8 text-muted-foreground" />
                       </div>
-                      <p className="mt-3 text-sm text-muted-foreground">Niciun feedback înregistrat.</p>
+                      <p className="mt-3 text-sm text-muted-foreground">
+                        Niciun feedback înregistrat.
+                      </p>
                     </div>
                   ) : (
                     <div className="space-y-3">
@@ -746,7 +1053,10 @@ export default function TestDriveDetailPage() {
                           isEditing={editingFeedbackId === note.id}
                           editContent={editingFeedbackContent}
                           onEditContentChange={setEditingFeedbackContent}
-                          onStartEdit={() => { setEditingFeedbackId(note.id); setEditingFeedbackContent(note.content); }}
+                          onStartEdit={() => {
+                            setEditingFeedbackId(note.id);
+                            setEditingFeedbackContent(note.content);
+                          }}
                           onCancelEdit={() => setEditingFeedbackId(null)}
                           onSave={() => {
                             updateFeedback.mutate(
@@ -768,14 +1078,20 @@ export default function TestDriveDetailPage() {
           </TabsContent>
 
           {/* ─── TAB: Documente ─── */}
-          <TabsContent value="documents" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+          <TabsContent
+            value="documents"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
             <div className="max-w-2xl">
               <TestDriveDocumentsCard testDriveId={td.id} />
             </div>
           </TabsContent>
 
           {/* ─── TAB: Activitate ─── */}
-          <TabsContent value="activity" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+          <TabsContent
+            value="activity"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
             <div className="max-w-2xl">
               <TestDriveActivityLog testDriveId={td.id} />
             </div>
@@ -791,12 +1107,20 @@ export default function TestDriveDetailPage() {
             <CardTitle className="text-base">Acțiuni Rapide</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => setRescheduleOpen(true)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => setRescheduleOpen(true)}
+            >
               <RefreshCw className="h-4 w-4 mr-2" /> Reprogramează
             </Button>
 
             {td.status === 'completed' && td.test_drive_interested && (
-              <Button variant="default" size="sm" className="w-full justify-start"
+              <Button
+                variant="default"
+                size="sm"
+                className="w-full justify-start"
                 onClick={() => {
                   const params = new URLSearchParams();
                   params.set('customerId', td.customer_id);
@@ -810,17 +1134,32 @@ export default function TestDriveDetailPage() {
             )}
 
             {td.customer && (
-              <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => window.open(`/customers/${td.customer!.id}`, '_blank')}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start"
+                onClick={() => window.open(`/customers/${td.customer?.id}`, '_blank')}
+              >
                 <UserIcon className="h-4 w-4 mr-2" /> Vezi clientul
               </Button>
             )}
             {td.car && (
-              <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => window.open(`/cars/${td.car!.id}`, '_blank')}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start"
+                onClick={() => window.open(`/cars/${td.car?.id}`, '_blank')}
+              >
                 <Car className="h-4 w-4 mr-2" /> Vezi mașina
               </Button>
             )}
             <Separator />
-            <Button variant="destructive" size="sm" className="w-full justify-start" onClick={() => setDeleteOpen(true)}>
+            <Button
+              variant="destructive"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => setDeleteOpen(true)}
+            >
               <Trash2 className="h-4 w-4 mr-2" /> Șterge test drive
             </Button>
           </CardContent>
@@ -858,7 +1197,9 @@ export default function TestDriveDetailPage() {
         {/* Agent responsabil */}
         <Card>
           <CardHeader className="pb-2 pt-4 px-4">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5"><UserIcon className="h-4 w-4" /> Agent responsabil</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
+              <UserIcon className="h-4 w-4" /> Agent responsabil
+            </CardTitle>
           </CardHeader>
           <CardContent className="px-4 pb-4">
             <p className="font-semibold text-sm">{agentLabel}</p>
@@ -879,11 +1220,20 @@ export default function TestDriveDetailPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Șterge test drive</AlertDialogTitle>
-            <AlertDialogDescription>Ești sigur că vrei să ștergi acest test drive? Acțiunea nu poate fi anulată.</AlertDialogDescription>
+            <AlertDialogDescription>
+              Ești sigur că vrei să ștergi acest test drive? Acțiunea nu poate fi anulată.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction onClick={(e) => { e.preventDefault(); handleDelete(); }} disabled={deleteTd.isPending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleDelete();
+              }}
+              disabled={deleteTd.isPending}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
               {deleteTd.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Șterge
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -891,11 +1241,23 @@ export default function TestDriveDetailPage() {
       </AlertDialog>
 
       {/* Reschedule Dialog */}
-      <Dialog open={rescheduleOpen} onOpenChange={(open) => { setRescheduleOpen(open); if (!open) { setRescheduleDate(''); setRescheduleRoute(''); setRescheduleDuration(''); } }}>
+      <Dialog
+        open={rescheduleOpen}
+        onOpenChange={(open) => {
+          setRescheduleOpen(open);
+          if (!open) {
+            setRescheduleDate('');
+            setRescheduleRoute('');
+            setRescheduleDuration('');
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Reprogramează Test Drive</DialogTitle>
-            <DialogDescription>Se va anula acest test drive și se va crea unul nou cu același client și mașină.</DialogDescription>
+            <DialogDescription>
+              Se va anula acest test drive și se va crea unul nou cu același client și mașină.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
@@ -911,7 +1273,12 @@ export default function TestDriveDetailPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="reschedule-route">Rută</Label>
-              <Input id="reschedule-route" placeholder={td.test_drive_route || 'ex: Centru → Periferie'} value={rescheduleRoute} onChange={(e) => setRescheduleRoute(e.target.value)} />
+              <Input
+                id="reschedule-route"
+                placeholder={td.test_drive_route || 'ex: Centru → Periferie'}
+                value={rescheduleRoute}
+                onChange={(e) => setRescheduleRoute(e.target.value)}
+              />
             </div>
             <div className="space-y-2">
               <Label>Durată</Label>
@@ -921,11 +1288,13 @@ export default function TestDriveDetailPage() {
                 if (rescheduleDate) {
                   try {
                     const start = new Date(rescheduleDate);
-                    if (!isNaN(start.getTime())) {
+                    if (!Number.isNaN(start.getTime())) {
                       const startMin = start.getHours() * 60 + start.getMinutes();
                       maxDur = Math.min(maxDur, Math.max(CLOSING_MINUTES - startMin, 0));
                     }
-                  } catch { /* ignore */ }
+                  } catch {
+                    /* ignore */
+                  }
                 }
                 const opts = Array.from({ length: Math.floor(maxDur / 5) }, (_, i) => (i + 1) * 5);
                 return (
@@ -934,13 +1303,19 @@ export default function TestDriveDetailPage() {
                       <SelectValue placeholder="Selectează durata" />
                     </SelectTrigger>
                     <SelectContent>
-                      {opts.length > 0 ? opts.map((min) => (
-                        <SelectItem key={min} value={String(min)}>
-                          {min >= 60 ? `${Math.floor(min / 60)}h ${min % 60 ? `${min % 60}min` : ''}` : `${min} min`}
-                        </SelectItem>
-                      )) : (
+                      {opts.length > 0 ? (
+                        opts.map((min) => (
+                          <SelectItem key={min} value={String(min)}>
+                            {min >= 60
+                              ? `${Math.floor(min / 60)}h ${min % 60 ? `${min % 60}min` : ''}`
+                              : `${min} min`}
+                          </SelectItem>
+                        ))
+                      ) : (
                         <SelectItem value="0" disabled>
-                          {rescheduleDate && maxDur <= 0 ? 'Ora depășește programul (22:00)' : 'Selectează mai întâi data'}
+                          {rescheduleDate && maxDur <= 0
+                            ? 'Ora depășește programul (22:00)'
+                            : 'Selectează mai întâi data'}
                         </SelectItem>
                       )}
                     </SelectContent>
@@ -950,9 +1325,16 @@ export default function TestDriveDetailPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRescheduleOpen(false)}>Anulează</Button>
-            <Button onClick={handleReschedule} disabled={!rescheduleDate || createTestDriveMutation.isPending}>
-              {createTestDriveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            <Button variant="outline" onClick={() => setRescheduleOpen(false)}>
+              Anulează
+            </Button>
+            <Button
+              onClick={handleReschedule}
+              disabled={!rescheduleDate || createTestDriveMutation.isPending}
+            >
+              {createTestDriveMutation.isPending && (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              )}
               Reprogramează
             </Button>
           </DialogFooter>
@@ -962,7 +1344,15 @@ export default function TestDriveDetailPage() {
   );
 }
 
-function DetailRow({ icon: Icon, label, children }: { icon: React.ElementType; label: string; children: React.ReactNode }) {
+function DetailRow({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: React.ElementType;
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex items-start gap-3 py-2">
       <Icon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
@@ -975,8 +1365,17 @@ function DetailRow({ icon: Icon, label, children }: { icon: React.ElementType; l
 }
 
 function NoteCard({
-  note, isEditing, editContent, onEditContentChange,
-  onStartEdit, onCancelEdit, onSave, onDelete, isSaving, isDeleting, currentUserId,
+  note,
+  isEditing,
+  editContent,
+  onEditContentChange,
+  onStartEdit,
+  onCancelEdit,
+  onSave,
+  onDelete,
+  isSaving,
+  isDeleting,
+  currentUserId,
 }: {
   note: TestDriveNote;
   isEditing: boolean;
@@ -1000,12 +1399,21 @@ function NoteCard({
     <div className="rounded-md border p-3 space-y-2 overflow-hidden">
       {isEditing ? (
         <div className="space-y-2">
-          <Textarea value={editContent} onChange={(e) => onEditContentChange(e.target.value)} rows={3} />
+          <Textarea
+            value={editContent}
+            onChange={(e) => onEditContentChange(e.target.value)}
+            rows={3}
+          />
           <div className="flex gap-2 justify-end">
             <Button variant="ghost" size="sm" className="h-7" onClick={onCancelEdit}>
               <X className="h-3 w-3 mr-1" /> Anulează
             </Button>
-            <Button size="sm" className="h-7" disabled={!editContent.trim() || isSaving} onClick={onSave}>
+            <Button
+              size="sm"
+              className="h-7"
+              disabled={!editContent.trim() || isSaving}
+              onClick={onSave}
+            >
               <Check className="h-3 w-3 mr-1" /> {isSaving ? 'Se salvează...' : 'Salvează'}
             </Button>
           </div>
@@ -1015,7 +1423,8 @@ function NoteCard({
       )}
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>
-          {note.author?.full_name || 'Necunoscut'} &middot; {safeFormat(note.created_at, 'dd MMM yyyy, HH:mm')}
+          {note.author?.full_name || 'Necunoscut'} &middot;{' '}
+          {safeFormat(note.created_at, 'dd MMM yyyy, HH:mm')}
           {wasEdited && ' (editat)'}
         </span>
         {note.created_by === currentUserId && !isEditing && (
@@ -1026,15 +1435,31 @@ function NoteCard({
             {confirmDelete ? (
               <div className="flex items-center gap-1">
                 <span className="text-destructive text-xs">Sigur?</span>
-                <Button variant="ghost" size="sm" className="h-6 px-1.5 text-destructive hover:text-destructive" onClick={onDelete} disabled={isDeleting}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-1.5 text-destructive hover:text-destructive"
+                  onClick={onDelete}
+                  disabled={isDeleting}
+                >
                   <Check className="h-3 w-3" />
                 </Button>
-                <Button variant="ghost" size="sm" className="h-6 px-1.5" onClick={() => setConfirmDelete(false)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-1.5"
+                  onClick={() => setConfirmDelete(false)}
+                >
                   <X className="h-3 w-3" />
                 </Button>
               </div>
             ) : (
-              <Button variant="ghost" size="sm" className="h-6 px-2 text-destructive hover:text-destructive" onClick={() => setConfirmDelete(true)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 px-2 text-destructive hover:text-destructive"
+                onClick={() => setConfirmDelete(true)}
+              >
                 <Trash2 className="h-3 w-3 mr-1" /> Șterge
               </Button>
             )}

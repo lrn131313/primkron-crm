@@ -1,16 +1,16 @@
+import { Eye, MoreVertical, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuPortal,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-  DropdownMenuPortal,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreVertical, Eye, Pencil, Trash2, RefreshCw } from 'lucide-react';
 import { SERVICE_STATUSES } from '@/hooks/useServiceOrders';
 
 interface ServiceActionsDropdownProps {
@@ -34,11 +34,21 @@ export function ServiceActionsDropdown({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
-        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onView(); }}>
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onView();
+          }}
+        >
           <Eye className="h-4 w-4 mr-2" />
           Detalii
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onEdit(); }}>
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit();
+          }}
+        >
           <Pencil className="h-4 w-4 mr-2" />
           Editează
         </DropdownMenuItem>
@@ -53,7 +63,10 @@ export function ServiceActionsDropdown({
               {SERVICE_STATUSES.map((status) => (
                 <DropdownMenuItem
                   key={status.value}
-                  onClick={(e) => { e.stopPropagation(); onStatusChange(status.value); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onStatusChange(status.value);
+                  }}
                 >
                   {status.label}
                 </DropdownMenuItem>
@@ -65,7 +78,10 @@ export function ServiceActionsDropdown({
         <DropdownMenuSeparator />
 
         <DropdownMenuItem
-          onClick={(e) => { e.stopPropagation(); onDelete(); }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete();
+          }}
           className="text-destructive focus:text-destructive"
         >
           <Trash2 className="h-4 w-4 mr-2" />

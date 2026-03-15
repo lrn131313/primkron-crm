@@ -1,24 +1,28 @@
-import { useState, useMemo } from 'react';
-import { useTaskDependencies, TaskDependency } from '@/hooks/useTaskDependencies';
-import { useTasks } from '@/hooks/useTasks';
-import { TaskStatusBadge } from './TaskStatusBadge';
-import { TaskPriorityBadge } from './TaskPriorityBadge';
+import { AlertTriangle, CheckCircle2, Clock, Link, Plus, Search, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Link, X, AlertTriangle, CheckCircle2, Clock, Plus, Search } from 'lucide-react';
+import { type TaskDependency, useTaskDependencies } from '@/hooks/useTaskDependencies';
+import { useTasks } from '@/hooks/useTasks';
 import { cn } from '@/lib/utils';
+import { TaskPriorityBadge } from './TaskPriorityBadge';
+import { TaskStatusBadge } from './TaskStatusBadge';
 
 interface TaskDependenciesProps {
   taskId: string;
 }
 
-const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const norm = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 
 export function TaskDependencies({ taskId }: TaskDependenciesProps) {
-  const { blockedBy, blocks, isBlocked, isLoading, addDependency, removeDependency } = useTaskDependencies(taskId);
+  const { blockedBy, blocks, isBlocked, isLoading, addDependency, removeDependency } =
+    useTaskDependencies(taskId);
   const { tasks } = useTasks();
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
@@ -223,7 +227,7 @@ function AddDependencyButton({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-8 h-9 text-sm"
-              autoFocus={!("ontouchstart" in window || navigator.maxTouchPoints > 0)}
+              autoFocus={!('ontouchstart' in window || navigator.maxTouchPoints > 0)}
             />
           </div>
         </div>

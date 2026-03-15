@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import type { Database } from '@/integrations/supabase/types';
 
@@ -13,11 +13,17 @@ type DealershipUpdate = Database['public']['Tables']['dealerships']['Update'];
 // ─── Replicate the Zod schemas from the form components ─────────────────────
 // Car form schema (matches CarFormDialog.tsx)
 const carFormSchema = z.object({
-  vin: z.string().length(17).regex(/^[A-HJ-NPR-Z0-9]+$/i),
+  vin: z
+    .string()
+    .length(17)
+    .regex(/^[A-HJ-NPR-Z0-9]+$/i),
   stock_number: z.string().min(1),
   make: z.string().min(1),
   model: z.string().min(1),
-  year: z.coerce.number().min(1900).max(new Date().getFullYear() + 2),
+  year: z.coerce
+    .number()
+    .min(1900)
+    .max(new Date().getFullYear() + 2),
   vehicle_condition: z.enum(['new', 'used']),
   status: z.string().default('available'),
   // New technical fields
@@ -69,7 +75,16 @@ describe('Car new fields - type compatibility', () => {
       const _registration_number: string | null = row.registration_number;
       const _num_keys: number | null = row.num_keys;
       const _fabrication_date: string | null = row.fabrication_date;
-      return [_engine_serial, _engine_capacity_cc, _emission_standard, _co2_emissions, _civ_series, _registration_number, _num_keys, _fabrication_date];
+      return [
+        _engine_serial,
+        _engine_capacity_cc,
+        _emission_standard,
+        _co2_emissions,
+        _civ_series,
+        _registration_number,
+        _num_keys,
+        _fabrication_date,
+      ];
     };
     expect(checkRow).toBeDefined();
   });

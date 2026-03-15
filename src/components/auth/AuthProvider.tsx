@@ -1,7 +1,7 @@
-import { createContext, useCallback, useEffect, useRef, useState, ReactNode } from 'react';
-import { User, Session } from '@supabase/supabase-js';
+import type { Session, User } from '@supabase/supabase-js';
+import { createContext, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Database } from '@/integrations/supabase/types';
+import type { Database } from '@/integrations/supabase/types';
 
 type AppRole = Database['public']['Enums']['app_role'];
 
@@ -28,8 +28,16 @@ interface AuthContextType {
   dealershipId: string | null;
   isLoading: boolean;
   isEmailConfirmed: boolean;
-  signIn: (email: string, password: string, captchaToken?: string) => Promise<{ error: Error | null }>;
-  signUp: (email: string, password: string, captchaToken?: string) => Promise<{ data: unknown; error: Error | null }>;
+  signIn: (
+    email: string,
+    password: string,
+    captchaToken?: string
+  ) => Promise<{ error: Error | null }>;
+  signUp: (
+    email: string,
+    password: string,
+    captchaToken?: string
+  ) => Promise<{ data: unknown; error: Error | null }>;
   signOut: () => Promise<void>;
   resendConfirmation: (email: string) => Promise<{ error: Error | null }>;
   refreshProfile: () => Promise<void>;
@@ -61,7 +69,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     }
   };
 
-  const fetchUserData = async (userId: string, shouldUpdateLastLogin = false, userCreatedAt?: string): Promise<boolean> => {
+  const fetchUserData = async (
+    userId: string,
+    shouldUpdateLastLogin = false,
+    userCreatedAt?: string
+  ): Promise<boolean> => {
     try {
       // Fetch profile
       let { data: profileData, error: profileError } = await supabase
@@ -90,7 +102,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         }
         console.error('Error fetching profile:', profileError);
         // Retry once after 1 second for transient errors
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await new Promise((resolve) => setTimeout(resolve, 1000));
         const { data: retryData, error: retryError } = await supabase
           .from('profiles')
           .select('*')
@@ -135,9 +147,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       }
 
       // Deterministic role priority: saas_admin > owner > agent
-      const roles = rolesData?.map(r => r.role) || [];
+      const roles = rolesData?.map((r) => r.role) || [];
       const rolePriority = ['saas_admin', 'owner', 'agent'] as const;
-      const userRole = rolePriority.find(r => roles.includes(r)) || null;
+      const userRole = rolePriority.find((r) => roles.includes(r)) || null;
       setRole(userRole);
       return true;
     } catch (error) {
@@ -150,61 +162,61 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     let latestUserId: string | null = null;
 
     // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        // TOKEN_REFRESHED fires on tab visibility change (Supabase auto-refresh).
-        // The Supabase client already has the new token internally for API calls.
-        // Do NOT update any React state here — new object refs for session/user
-        // cascade re-renders through the entire tree (AuthProvider → OnboardingProvider
-        // → OnboardingPage), which unmounts active forms and loses user input.
-        if (event === 'TOKEN_REFRESHED') {
-          return;
-        }
-
-        if (session?.user) {
-          const userId = session.user.id;
-          const isSignIn = event === 'SIGNED_IN';
-
-          setSession(session);
-          setUser(session?.user ?? null);
-          latestUserId = userId;
-
-          if (!initialLoadComplete.current) {
-            // First load: show spinner, fetch data, then mark complete
-            setIsLoading(true);
-            setTimeout(() => {
-              if (latestUserId === userId) {
-                fetchUserData(userId, isSignIn, session.user.created_at).finally(() => {
-                  setIsLoading(false);
-                  initialLoadComplete.current = true;
-                });
-              }
-            }, 0);
-          } else {
-            // Subsequent events (e.g. SIGNED_IN on tab switch / session recovery):
-            // fetch data silently WITHOUT setting isLoading=true.
-            // This prevents ProtectedRoute from showing spinner and unmounting children.
-            setTimeout(() => {
-              if (latestUserId === userId) {
-                fetchUserData(userId, false, session.user.created_at);
-              }
-            }, 0);
-          }
-        } else {
-          // Sign out
-          setSession(null);
-          setUser(null);
-          latestUserId = null;
-          setProfile(null);
-          setRole(null);
-          setIsLoading(false);
-          initialLoadComplete.current = true;
-        }
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      // TOKEN_REFRESHED fires on tab visibility change (Supabase auto-refresh).
+      // The Supabase client already has the new token internally for API calls.
+      // Do NOT update any React state here — new object refs for session/user
+      // cascade re-renders through the entire tree (AuthProvider → OnboardingProvider
+      // → OnboardingPage), which unmounts active forms and loses user input.
+      if (event === 'TOKEN_REFRESHED') {
+        return;
       }
-    );
+
+      if (session?.user) {
+        const userId = session.user.id;
+        const isSignIn = event === 'SIGNED_IN';
+
+        setSession(session);
+        setUser(session?.user ?? null);
+        latestUserId = userId;
+
+        if (!initialLoadComplete.current) {
+          // First load: show spinner, fetch data, then mark complete
+          setIsLoading(true);
+          setTimeout(() => {
+            if (latestUserId === userId) {
+              fetchUserData(userId, isSignIn, session.user.created_at).finally(() => {
+                setIsLoading(false);
+                initialLoadComplete.current = true;
+              });
+            }
+          }, 0);
+        } else {
+          // Subsequent events (e.g. SIGNED_IN on tab switch / session recovery):
+          // fetch data silently WITHOUT setting isLoading=true.
+          // This prevents ProtectedRoute from showing spinner and unmounting children.
+          setTimeout(() => {
+            if (latestUserId === userId) {
+              fetchUserData(userId, false, session.user.created_at);
+            }
+          }, 0);
+        }
+      } else {
+        // Sign out
+        setSession(null);
+        setUser(null);
+        latestUserId = null;
+        setProfile(null);
+        setRole(null);
+        setIsLoading(false);
+        initialLoadComplete.current = true;
+      }
+    });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [fetchUserData]);
 
   const signIn = async (email: string, password: string, captchaToken?: string) => {
     const { error } = await supabase.auth.signInWithPassword({
@@ -222,7 +234,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       options: {
         emailRedirectTo: `${window.location.origin}/`,
         captchaToken,
-      }
+      },
     });
     return { data, error: error as Error | null };
   };
@@ -251,7 +263,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const ensureDealershipExists = async (): Promise<string | null> => {
     if (!user) return null;
-    
+
     // If already has dealership, return it
     if (profile?.dealership_id) {
       return profile.dealership_id;
@@ -261,7 +273,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       // Call the RPC function to create dealership
       const { data, error } = await supabase.rpc('create_owner_dealership', {
         p_user_id: user.id,
-        p_email: user.email || ''
+        p_email: user.email || '',
       });
 
       if (error) {

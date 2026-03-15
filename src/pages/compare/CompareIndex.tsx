@@ -1,28 +1,26 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
 import {
-  GitCompareArrows,
-  Printer,
+  CarFront,
   Car as CarIcon,
-  ChevronsUpDown,
   Check,
-  Loader2,
+  ChevronsUpDown,
   Eye,
   EyeOff,
-  Filter,
-  CarFront,
   FileText,
+  Filter,
+  GitCompareArrows,
   Link as LinkIcon,
+  Loader2,
   Plus,
+  Printer,
   X,
 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
+import { CompareTable } from '@/components/compare/CompareTable';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import {
   Command,
   CommandEmpty,
@@ -31,11 +29,9 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
-import { CompareTable } from '@/components/compare/CompareTable';
-import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
-import { useCars, Car } from '@/hooks/useCars';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { type Car, useCars } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
 
 const MAX_CARS = 3;
 
@@ -74,7 +70,13 @@ const CompareIndex = () => {
       const newSlots = unique.map((id) => createSlot(id));
       while (newSlots.length < 2) newSlots.push(createSlot());
       setSlots(newSlots);
-      setSearchParams((prev) => { prev.delete('cars'); return prev; }, { replace: true });
+      setSearchParams(
+        (prev) => {
+          prev.delete('cars');
+          return prev;
+        },
+        { replace: true }
+      );
     } else if (carId) {
       setSlots((prev) => {
         if (prev[0]?.carId === carId) return prev;
@@ -82,7 +84,13 @@ const CompareIndex = () => {
         updated[0] = { ...updated[0], carId };
         return updated;
       });
-      setSearchParams((prev) => { prev.delete('carId'); return prev; }, { replace: true });
+      setSearchParams(
+        (prev) => {
+          prev.delete('carId');
+          return prev;
+        },
+        { replace: true }
+      );
     }
   }, [searchParams, setSearchParams]);
 
@@ -93,7 +101,10 @@ const CompareIndex = () => {
   }, [slots, cars]);
 
   const getOptionsForSlot = (slotIndex: number) => {
-    const otherIds = slots.filter((_, i) => i !== slotIndex).map((s) => s.carId).filter(Boolean);
+    const otherIds = slots
+      .filter((_, i) => i !== slotIndex)
+      .map((s) => s.carId)
+      .filter(Boolean);
     return cars.filter((c) => !otherIds.includes(c.id));
   };
 
@@ -144,7 +155,9 @@ const CompareIndex = () => {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold">Comparare Vehicule</h1>
-          <p className="text-sm text-muted-foreground">Compară specificațiile a {MAX_CARS} mașini din inventar</p>
+          <p className="text-sm text-muted-foreground">
+            Compară specificațiile a {MAX_CARS} mașini din inventar
+          </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Button
@@ -152,12 +165,22 @@ const CompareIndex = () => {
             size="sm"
             onClick={() => setClientMode(!clientMode)}
             aria-pressed={clientMode}
-            title={clientMode ? 'Mod Client activ — datele sensibile sunt ascunse' : 'Comută pe Mod Client'}
+            title={
+              clientMode
+                ? 'Mod Client activ — datele sensibile sunt ascunse'
+                : 'Comută pe Mod Client'
+            }
           >
             {clientMode ? (
-              <><EyeOff className="mr-2 h-4 w-4" />Mod Client</>
+              <>
+                <EyeOff className="mr-2 h-4 w-4" />
+                Mod Client
+              </>
             ) : (
-              <><Eye className="mr-2 h-4 w-4" />Mod Agent</>
+              <>
+                <Eye className="mr-2 h-4 w-4" />
+                Mod Agent
+              </>
             )}
           </Button>
 
@@ -169,7 +192,9 @@ const CompareIndex = () => {
             disabled={selectedCars.length < 2}
           >
             <Filter className="mr-2 h-4 w-4" />
-            <span className="hidden sm:inline">{showOnlyDifferences ? 'Doar Diferențe' : 'Toate Spec.'}</span>
+            <span className="hidden sm:inline">
+              {showOnlyDifferences ? 'Doar Diferențe' : 'Toate Spec.'}
+            </span>
             <span className="sm:hidden">{showOnlyDifferences ? 'Diferențe' : 'Toate'}</span>
           </Button>
 
@@ -220,7 +245,12 @@ const CompareIndex = () => {
             role="button"
             tabIndex={0}
             onClick={handleAddSlot}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleAddSlot(); } }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleAddSlot();
+              }
+            }}
           >
             <CardContent className="flex flex-col items-center justify-center py-12 text-muted-foreground">
               <Plus className="h-8 w-8 opacity-40" />
@@ -234,8 +264,13 @@ const CompareIndex = () => {
       {selectedCars.length >= 2 && !clientMode && (
         <div className="flex flex-wrap gap-3 print:hidden">
           {selectedCars.map((car) => (
-            <div key={car.id} className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
-              <span className="font-medium">{car.make} {car.model}</span>
+            <div
+              key={car.id}
+              className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm"
+            >
+              <span className="font-medium">
+                {car.make} {car.model}
+              </span>
               <span className="text-muted-foreground">—</span>
               <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-xs">
                 <Link to={`/test-drives?carId=${car.id}`}>
@@ -262,7 +297,12 @@ const CompareIndex = () => {
             {selectedCars.map((c) => `${c.make} ${c.model} (${c.year})`).join(' vs. ')}
           </p>
           <p className="text-xs text-gray-400 mt-1">
-            Generat la {new Date().toLocaleDateString('ro-RO', { day: '2-digit', month: 'long', year: 'numeric' })}
+            Generat la{' '}
+            {new Date().toLocaleDateString('ro-RO', {
+              day: '2-digit',
+              month: 'long',
+              year: 'numeric',
+            })}
           </p>
         </div>
       </div>
@@ -325,66 +365,71 @@ const CarSelectorCard = ({
               className="w-full justify-between h-11"
               disabled={isLoading}
             >
-            {isLoading ? (
-              <span className="flex items-center gap-2 text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-                Se încarcă...
-              </span>
-            ) : selectedCar ? (
-              <span className="flex items-center gap-2 truncate">
-                <CarIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-                <span className="font-medium truncate">{getCarLabel(selectedCar)}</span>
-              </span>
-            ) : (
-              <span className="text-muted-foreground">Selectează mașina...</span>
-            )}
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-          <Command>
-            <CommandInput placeholder="Caută după marcă, model, VIN..." />
-            <CommandList>
-              <CommandEmpty>Nu s-au găsit mașini.</CommandEmpty>
-              <CommandGroup>
-                {selectedCar && (
-                  <CommandItem
-                    value="goleste selectia"
-                    onSelect={() => {
-                      onSelect(null);
-                      setOpen(false);
-                    }}
-                  >
-                    <span className="text-muted-foreground">Golește selecția</span>
-                  </CommandItem>
-                )}
-                {options.map((car) => (
-                  <CommandItem
-                    key={car.id}
-                    value={`${car.make} ${car.model} ${car.year} ${car.vin || ''} ${car.stock_number || ''} ${car.id}`}
-                    onSelect={() => {
-                      onSelect(car.id);
-                      setOpen(false);
-                    }}
-                  >
-                    <Check
-                      className={cn(
-                        'mr-2 h-4 w-4',
-                        selectedCar?.id === car.id ? 'opacity-100' : 'opacity-0'
-                      )}
-                    />
-                    <div className="flex flex-col min-w-0">
-                      <span className="font-medium truncate">{getCarLabel(car)}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {car.stock_number} • {car.status === 'available' ? 'Disponibil' : car.status === 'reserved' ? 'Rezervat' : car.status}
-                      </span>
-                    </div>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-          </Command>
-        </PopoverContent>
+              {isLoading ? (
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                  Se încarcă...
+                </span>
+              ) : selectedCar ? (
+                <span className="flex items-center gap-2 truncate">
+                  <CarIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+                  <span className="font-medium truncate">{getCarLabel(selectedCar)}</span>
+                </span>
+              ) : (
+                <span className="text-muted-foreground">Selectează mașina...</span>
+              )}
+              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+            <Command>
+              <CommandInput placeholder="Caută după marcă, model, VIN..." />
+              <CommandList>
+                <CommandEmpty>Nu s-au găsit mașini.</CommandEmpty>
+                <CommandGroup>
+                  {selectedCar && (
+                    <CommandItem
+                      value="goleste selectia"
+                      onSelect={() => {
+                        onSelect(null);
+                        setOpen(false);
+                      }}
+                    >
+                      <span className="text-muted-foreground">Golește selecția</span>
+                    </CommandItem>
+                  )}
+                  {options.map((car) => (
+                    <CommandItem
+                      key={car.id}
+                      value={`${car.make} ${car.model} ${car.year} ${car.vin || ''} ${car.stock_number || ''} ${car.id}`}
+                      onSelect={() => {
+                        onSelect(car.id);
+                        setOpen(false);
+                      }}
+                    >
+                      <Check
+                        className={cn(
+                          'mr-2 h-4 w-4',
+                          selectedCar?.id === car.id ? 'opacity-100' : 'opacity-0'
+                        )}
+                      />
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-medium truncate">{getCarLabel(car)}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {car.stock_number} •{' '}
+                          {car.status === 'available'
+                            ? 'Disponibil'
+                            : car.status === 'reserved'
+                              ? 'Rezervat'
+                              : car.status}
+                        </span>
+                      </div>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
         </Popover>
         {onRemove && (
           <Button
@@ -416,7 +461,9 @@ const CarSelectorCard = ({
             </div>
           )}
           <div className="text-center space-y-1">
-            <div className="font-semibold text-lg">{selectedCar.make} {selectedCar.model}</div>
+            <div className="font-semibold text-lg">
+              {selectedCar.make} {selectedCar.model}
+            </div>
             <div className="text-sm text-muted-foreground">
               {selectedCar.year} • {selectedCar.trim || 'Standard'}
             </div>

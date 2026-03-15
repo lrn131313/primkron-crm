@@ -1,6 +1,6 @@
-import { pdfMake, PDF_STYLES, PAGE_MARGINS } from '@/lib/pdf/pdfConfig';
 import type { TDocumentDefinitions } from 'pdfmake/interfaces';
-import { Currency, DEFAULT_EXCHANGE_RATE } from '@/pages/reports/ReportsIndex';
+import { PAGE_MARGINS, PDF_STYLES, pdfMake } from '@/lib/pdf/pdfConfig';
+import { type Currency, DEFAULT_EXCHANGE_RATE } from '@/pages/reports/ReportsIndex';
 
 // ---------- CSV EXPORT ----------
 
@@ -9,20 +9,18 @@ interface CsvColumn<T> {
   accessor: (row: T) => string | number;
 }
 
-export function exportToCSV<T>(
-  rows: T[],
-  columns: CsvColumn<T>[],
-  filename: string,
-) {
+export function exportToCSV<T>(rows: T[], columns: CsvColumn<T>[], filename: string) {
   const BOM = '\uFEFF';
   const sep = ';';
-  const header = columns.map(c => `"${c.header}"`).join(sep);
-  const body = rows.map(row =>
-    columns.map(c => {
-      const val = c.accessor(row);
-      if (typeof val === 'number') return String(val);
-      return `"${String(val).replace(/"/g, '""')}"`;
-    }).join(sep),
+  const header = columns.map((c) => `"${c.header}"`).join(sep);
+  const body = rows.map((row) =>
+    columns
+      .map((c) => {
+        const val = c.accessor(row);
+        if (typeof val === 'number') return String(val);
+        return `"${String(val).replace(/"/g, '""')}"`;
+      })
+      .join(sep)
   );
   const csv = BOM + [header, ...body].join('\r\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -75,7 +73,7 @@ export function exportToPDF(config: PdfReportConfig) {
 
   // KPIs as a simple table
   if (config.kpis && config.kpis.length > 0) {
-    const kpiRows = config.kpis.map(k => [
+    const kpiRows = config.kpis.map((k) => [
       { text: k.label, style: 'body' },
       { text: k.value, style: 'bodyBold', alignment: 'right' as const },
     ]);
@@ -90,20 +88,24 @@ export function exportToPDF(config: PdfReportConfig) {
   }
 
   // Tables
-  config.tables.forEach(section => {
+  config.tables.forEach((section) => {
     content.push({
       text: section.title,
       style: 'chapterTitle',
     });
 
     if (section.rows.length === 0) {
-      content.push({ text: 'Nu există date.', style: 'small', margin: [0, 4, 0, 12] as [number, number, number, number] });
+      content.push({
+        text: 'Nu există date.',
+        style: 'small',
+        margin: [0, 4, 0, 12] as [number, number, number, number],
+      });
       return;
     }
 
-    const headerRow = section.headers.map(h => ({ text: h, style: 'tableHeader' }));
-    const bodyRows = section.rows.map(row =>
-      row.map(cell => ({ text: String(cell), style: 'body' })),
+    const headerRow = section.headers.map((h) => ({ text: h, style: 'tableHeader' }));
+    const bodyRows = section.rows.map((row) =>
+      row.map((cell) => ({ text: String(cell), style: 'body' }))
     );
 
     content.push({

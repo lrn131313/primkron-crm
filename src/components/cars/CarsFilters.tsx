@@ -1,16 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
-import { Search, X, Download, Trash2, Calendar, ChevronsUpDown, SlidersHorizontal, RefreshCw } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { Input } from '@/components/ui/input';
+import { ChevronsUpDown, Download, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { CAR_MAKES } from '@/components/ui/car-make-combobox';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Command,
   CommandEmpty,
@@ -19,11 +12,27 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
-import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
-import { CarsFilters as FiltersType } from '@/hooks/useCars';
-import { CAR_MAKES } from '@/components/ui/car-make-combobox';
+import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import type { CarsFilters as FiltersType } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
+
+export type AlertFilterType = 'itp_expired' | 'itp_30' | 'rca_expired' | 'rca_30';
+
+export const ALERT_FILTER_OPTIONS: { value: AlertFilterType; label: string }[] = [
+  { value: 'itp_expired', label: 'ITP expirat' },
+  { value: 'itp_30', label: 'ITP expiră în 30 zile' },
+  { value: 'rca_expired', label: 'RCA expirată' },
+  { value: 'rca_30', label: 'RCA expiră în 30 zile' },
+];
 
 interface CarsFiltersProps {
   filters: FiltersType;
@@ -34,6 +43,8 @@ interface CarsFiltersProps {
   onBatchStatusChange?: (status: string) => void;
   onBatchDelete?: () => void;
   onClearSelection?: () => void;
+  alertFilters?: AlertFilterType[];
+  onAlertFiltersChange?: (alerts: AlertFilterType[]) => void;
 }
 
 const statusOptions = [
@@ -60,8 +71,16 @@ const conditionOptions = [
 const currentYear = new Date().getFullYear();
 
 export const CarsFilters = ({
-  filters, onFiltersChange, onExport,
-  selectedCount = 0, onBatchExport, onBatchStatusChange, onBatchDelete, onClearSelection,
+  filters,
+  onFiltersChange,
+  onExport,
+  selectedCount = 0,
+  onBatchExport,
+  onBatchStatusChange,
+  onBatchDelete,
+  onClearSelection,
+  alertFilters = [],
+  onAlertFiltersChange,
 }: CarsFiltersProps) => {
   const [searchValue, setSearchValue] = useState(filters.search || '');
   const [priceMinValue, setPriceMinValue] = useState(filters.priceMin?.toString() || '');
@@ -69,6 +88,7 @@ export const CarsFilters = ({
   const [statusOpen, setStatusOpen] = useState(false);
   const [makeOpen, setMakeOpen] = useState(false);
   const [ageOpen, setAgeOpen] = useState(false);
+  const [alertOpen, setAlertOpen] = useState(false);
   const [makeSearch, setMakeSearch] = useState('');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileBatchOpen, setMobileBatchOpen] = useState(false);
@@ -95,21 +115,17 @@ export const CarsFilters = ({
       }
     }, 300);
     return () => clearTimeout(timeoutId);
-  }, [searchValue]);
+  }, [searchValue, filters, onFiltersChange]);
 
   const toggleStatus = (value: string) => {
     const current = filters.status || [];
-    const next = current.includes(value)
-      ? current.filter((s) => s !== value)
-      : [...current, value];
+    const next = current.includes(value) ? current.filter((s) => s !== value) : [...current, value];
     onFiltersChange({ ...filters, status: next.length > 0 ? next : undefined });
   };
 
   const toggleMake = (value: string) => {
     const current = filters.make || [];
-    const next = current.includes(value)
-      ? current.filter((m) => m !== value)
-      : [...current, value];
+    const next = current.includes(value) ? current.filter((m) => m !== value) : [...current, value];
     onFiltersChange({ ...filters, make: next.length > 0 ? next : undefined });
   };
 
@@ -118,27 +134,40 @@ export const CarsFilters = ({
   };
 
   const handleYearFromChange = (value: string) => {
-    onFiltersChange({ ...filters, yearFrom: value === 'all' ? undefined : parseInt(value) });
+    onFiltersChange({ ...filters, yearFrom: value === 'all' ? undefined : parseInt(value, 10) });
   };
 
   const handleYearToChange = (value: string) => {
-    onFiltersChange({ ...filters, yearTo: value === 'all' ? undefined : parseInt(value) });
+    onFiltersChange({ ...filters, yearTo: value === 'all' ? undefined : parseInt(value, 10) });
   };
 
   const toggleAgeRange = (value: string) => {
     const current = filters.ageRange || [];
-    const next = current.includes(value)
-      ? current.filter((a) => a !== value)
-      : [...current, value];
+    const next = current.includes(value) ? current.filter((a) => a !== value) : [...current, value];
     onFiltersChange({ ...filters, ageRange: next.length > 0 ? next : undefined });
+  };
+
+  const toggleAlert = (value: AlertFilterType) => {
+    if (!onAlertFiltersChange) return;
+    const next = alertFilters.includes(value)
+      ? alertFilters.filter((a) => a !== value)
+      : [...alertFilters, value];
+    onAlertFiltersChange(next);
+  };
+
+  const getAlertLabel = () => {
+    if (alertFilters.length === 0) return 'ITP/RCA';
+    if (alertFilters.length === 1)
+      return ALERT_FILTER_OPTIONS.find((a) => a.value === alertFilters[0])?.label || 'ITP/RCA';
+    return `${alertFilters.length} selectate`;
   };
 
   const handlePriceMinChange = (value: string) => {
     setPriceMinValue(value);
     clearTimeout(priceMinTimeoutRef.current);
     priceMinTimeoutRef.current = setTimeout(() => {
-      const num = parseInt(value);
-      onFiltersChange({ ...filtersRef.current, priceMin: isNaN(num) ? undefined : num });
+      const num = parseInt(value, 10);
+      onFiltersChange({ ...filtersRef.current, priceMin: Number.isNaN(num) ? undefined : num });
     }, 500);
   };
 
@@ -146,8 +175,8 @@ export const CarsFilters = ({
     setPriceMaxValue(value);
     clearTimeout(priceMaxTimeoutRef.current);
     priceMaxTimeoutRef.current = setTimeout(() => {
-      const num = parseInt(value);
-      onFiltersChange({ ...filtersRef.current, priceMax: isNaN(num) ? undefined : num });
+      const num = parseInt(value, 10);
+      onFiltersChange({ ...filtersRef.current, priceMax: Number.isNaN(num) ? undefined : num });
     }, 500);
   };
 
@@ -158,6 +187,7 @@ export const CarsFilters = ({
     setPriceMinValue('');
     setPriceMaxValue('');
     onFiltersChange({});
+    onAlertFiltersChange?.([]);
   };
 
   const hasActiveFilters =
@@ -168,7 +198,8 @@ export const CarsFilters = ({
     filters.yearTo ||
     filters.priceMin ||
     filters.priceMax ||
-    (filters.ageRange && filters.ageRange.length > 0);
+    (filters.ageRange && filters.ageRange.length > 0) ||
+    alertFilters.length > 0;
 
   const activeFilterCount = [
     filters.status && filters.status.length > 0,
@@ -177,19 +208,25 @@ export const CarsFilters = ({
     filters.yearFrom || filters.yearTo,
     filters.priceMin || filters.priceMax,
     filters.ageRange && filters.ageRange.length > 0,
+    alertFilters.length > 0,
   ].filter(Boolean).length;
 
   const selectedStatuses = filters.status || [];
   const selectedMakes = filters.make || [];
 
-  const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const normalize = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
   const filteredMakes = makeSearch
     ? CAR_MAKES.filter((make) => normalize(make).includes(normalize(makeSearch)))
     : CAR_MAKES;
 
   const getStatusLabel = () => {
     if (selectedStatuses.length === 0) return 'Status';
-    if (selectedStatuses.length === 1) return statusOptions.find(s => s.value === selectedStatuses[0])?.label || 'Status';
+    if (selectedStatuses.length === 1)
+      return statusOptions.find((s) => s.value === selectedStatuses[0])?.label || 'Status';
     return `${selectedStatuses.length} statusuri`;
   };
 
@@ -202,7 +239,8 @@ export const CarsFilters = ({
   const selectedAgeRanges = filters.ageRange || [];
   const getAgeLabel = () => {
     if (selectedAgeRanges.length === 0) return 'În stoc de';
-    if (selectedAgeRanges.length === 1) return ageRangeOptions.find(a => a.value === selectedAgeRanges[0])?.label || 'În stoc de';
+    if (selectedAgeRanges.length === 1)
+      return ageRangeOptions.find((a) => a.value === selectedAgeRanges[0])?.label || 'În stoc de';
     return `${selectedAgeRanges.length} perioade`;
   };
 
@@ -233,7 +271,10 @@ export const CarsFilters = ({
                 className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
                 onClick={() => toggleStatus(option.value)}
               >
-                <Checkbox checked={selectedStatuses.includes(option.value)} className="pointer-events-none" />
+                <Checkbox
+                  checked={selectedStatuses.includes(option.value)}
+                  className="pointer-events-none"
+                />
                 {option.label}
               </button>
             ))}
@@ -243,7 +284,10 @@ export const CarsFilters = ({
                 <button
                   type="button"
                   className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                  onClick={() => { onFiltersChange({ ...filters, status: undefined }); setStatusOpen(false); }}
+                  onClick={() => {
+                    onFiltersChange({ ...filters, status: undefined });
+                    setStatusOpen(false);
+                  }}
                 >
                   <X className="h-3.5 w-3.5" /> Resetează
                 </button>
@@ -254,7 +298,13 @@ export const CarsFilters = ({
       </Popover>
 
       {/* Make */}
-      <Popover open={makeOpen} onOpenChange={(open) => { setMakeOpen(open); if (!open) setMakeSearch(''); }}>
+      <Popover
+        open={makeOpen}
+        onOpenChange={(open) => {
+          setMakeOpen(open);
+          if (!open) setMakeSearch('');
+        }}
+      >
         <PopoverTrigger asChild>
           <Button
             variant="outline"
@@ -270,13 +320,20 @@ export const CarsFilters = ({
         </PopoverTrigger>
         <PopoverContent className="w-[220px] p-0" align="start">
           <Command shouldFilter={false}>
-            <CommandInput placeholder="Caută marca..." value={makeSearch} onValueChange={setMakeSearch} />
+            <CommandInput
+              placeholder="Caută marca..."
+              value={makeSearch}
+              onValueChange={setMakeSearch}
+            />
             <CommandList>
               <CommandEmpty>Nu s-a găsit nicio marcă.</CommandEmpty>
               <CommandGroup>
                 {filteredMakes.map((make) => (
                   <CommandItem key={make} value={make} onSelect={() => toggleMake(make)}>
-                    <Checkbox checked={selectedMakes.includes(make)} className="mr-2 pointer-events-none" />
+                    <Checkbox
+                      checked={selectedMakes.includes(make)}
+                      className="mr-2 pointer-events-none"
+                    />
                     {make}
                   </CommandItem>
                 ))}
@@ -289,7 +346,11 @@ export const CarsFilters = ({
               <button
                 type="button"
                 className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-                onClick={() => { onFiltersChange({ ...filters, make: undefined }); setMakeOpen(false); setMakeSearch(''); }}
+                onClick={() => {
+                  onFiltersChange({ ...filters, make: undefined });
+                  setMakeOpen(false);
+                  setMakeSearch('');
+                }}
               >
                 <X className="h-3.5 w-3.5" /> Resetează
               </button>
@@ -306,7 +367,9 @@ export const CarsFilters = ({
         <SelectContent>
           <SelectItem value="all">Toate</SelectItem>
           {conditionOptions.map((option) => (
-            <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
           ))}
         </SelectContent>
       </Select>
@@ -324,20 +387,36 @@ export const CarsFilters = ({
           <div className="p-3 space-y-2">
             <p className="text-xs font-medium text-muted-foreground">An fabricație</p>
             <div className="flex gap-2">
-              <Input type="number" placeholder="De la" value={filters.yearFrom || ''}
+              <Input
+                type="number"
+                placeholder="De la"
+                value={filters.yearFrom || ''}
                 onChange={(e) => handleYearFromChange(e.target.value || 'all')}
-                min={1990} max={currentYear} className="h-8 text-sm" />
-              <Input type="number" placeholder="Până la" value={filters.yearTo || ''}
+                min={1990}
+                max={currentYear}
+                className="h-8 text-sm"
+              />
+              <Input
+                type="number"
+                placeholder="Până la"
+                value={filters.yearTo || ''}
                 onChange={(e) => handleYearToChange(e.target.value || 'all')}
-                min={1990} max={currentYear} className="h-8 text-sm" />
+                min={1990}
+                max={currentYear}
+                className="h-8 text-sm"
+              />
             </div>
           </div>
           {(filters.yearFrom || filters.yearTo) && (
             <>
               <div className="border-t" />
-              <button type="button"
+              <button
+                type="button"
                 className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-                onClick={() => onFiltersChange({ ...filters, yearFrom: undefined, yearTo: undefined })}>
+                onClick={() =>
+                  onFiltersChange({ ...filters, yearFrom: undefined, yearTo: undefined })
+                }
+              >
                 <X className="h-3.5 w-3.5" /> Resetează
               </button>
             </>
@@ -358,18 +437,36 @@ export const CarsFilters = ({
           <div className="p-3 space-y-2">
             <p className="text-xs font-medium text-muted-foreground">Preț (EUR)</p>
             <div className="flex gap-2">
-              <Input type="number" placeholder="Min" value={priceMinValue}
-                onChange={(e) => handlePriceMinChange(e.target.value)} min={0} className="h-8 text-sm" />
-              <Input type="number" placeholder="Max" value={priceMaxValue}
-                onChange={(e) => handlePriceMaxChange(e.target.value)} min={0} className="h-8 text-sm" />
+              <Input
+                type="number"
+                placeholder="Min"
+                value={priceMinValue}
+                onChange={(e) => handlePriceMinChange(e.target.value)}
+                min={0}
+                className="h-8 text-sm"
+              />
+              <Input
+                type="number"
+                placeholder="Max"
+                value={priceMaxValue}
+                onChange={(e) => handlePriceMaxChange(e.target.value)}
+                min={0}
+                className="h-8 text-sm"
+              />
             </div>
           </div>
           {(filters.priceMin || filters.priceMax) && (
             <>
               <div className="border-t" />
-              <button type="button"
+              <button
+                type="button"
                 className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-                onClick={() => { setPriceMinValue(''); setPriceMaxValue(''); onFiltersChange({ ...filters, priceMin: undefined, priceMax: undefined }); }}>
+                onClick={() => {
+                  setPriceMinValue('');
+                  setPriceMaxValue('');
+                  onFiltersChange({ ...filters, priceMin: undefined, priceMax: undefined });
+                }}
+              >
                 <X className="h-3.5 w-3.5" /> Resetează
               </button>
             </>
@@ -401,7 +498,10 @@ export const CarsFilters = ({
                 className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
                 onClick={() => toggleAgeRange(option.value)}
               >
-                <Checkbox checked={selectedAgeRanges.includes(option.value)} className="pointer-events-none" />
+                <Checkbox
+                  checked={selectedAgeRanges.includes(option.value)}
+                  className="pointer-events-none"
+                />
                 {option.label}
               </button>
             ))}
@@ -411,7 +511,10 @@ export const CarsFilters = ({
                 <button
                   type="button"
                   className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                  onClick={() => { onFiltersChange({ ...filters, ageRange: undefined }); setAgeOpen(false); }}
+                  onClick={() => {
+                    onFiltersChange({ ...filters, ageRange: undefined });
+                    setAgeOpen(false);
+                  }}
                 >
                   <X className="h-3.5 w-3.5" /> Resetează
                 </button>
@@ -420,6 +523,58 @@ export const CarsFilters = ({
           </div>
         </PopoverContent>
       </Popover>
+
+      {/* Alerte ITP/RCA */}
+      {onAlertFiltersChange && (
+        <Popover open={alertOpen} onOpenChange={setAlertOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(
+                'sm:w-[140px] justify-between font-normal',
+                alertFilters.length > 0 && 'border-primary/50'
+              )}
+            >
+              {getAlertLabel()}
+              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[220px] p-0" align="start">
+            <div className="flex flex-col">
+              {ALERT_FILTER_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                  onClick={() => toggleAlert(option.value)}
+                >
+                  <Checkbox
+                    checked={alertFilters.includes(option.value)}
+                    className="pointer-events-none"
+                  />
+                  {option.label}
+                </button>
+              ))}
+              {alertFilters.length > 0 && (
+                <>
+                  <div className="border-t" />
+                  <button
+                    type="button"
+                    className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                    onClick={() => {
+                      onAlertFiltersChange([]);
+                      setAlertOpen(false);
+                    }}
+                  >
+                    <X className="h-3.5 w-3.5" /> Resetează
+                  </button>
+                </>
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
+      )}
     </>
   );
 
@@ -428,6 +583,7 @@ export const CarsFilters = ({
   const [mobileStatusOpen, setMobileStatusOpen] = useState(false);
   const [mobileMakeOpen, setMobileMakeOpen] = useState(false);
   const [mobileAgeOpen, setMobileAgeOpen] = useState(false);
+  const [mobileAlertOpen, setMobileAlertOpen] = useState(false);
   const [mobileMakeSearch, setMobileMakeSearch] = useState('');
 
   const mobileMakes = mobileMakeSearch
@@ -441,7 +597,14 @@ export const CarsFilters = ({
         <label className="text-xs font-medium text-muted-foreground">Status</label>
         <Popover open={mobileStatusOpen} onOpenChange={setMobileStatusOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', selectedStatuses.length > 0 && 'border-primary/50')}>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(
+                'w-full justify-between font-normal',
+                selectedStatuses.length > 0 && 'border-primary/50'
+              )}
+            >
               {getStatusLabel()}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
@@ -449,18 +612,30 @@ export const CarsFilters = ({
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <div className="flex flex-col">
               {statusOptions.map((option) => (
-                <button key={option.value} type="button"
+                <button
+                  key={option.value}
+                  type="button"
                   className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleStatus(option.value)}>
-                  <Checkbox checked={selectedStatuses.includes(option.value)} className="pointer-events-none" />
+                  onClick={() => toggleStatus(option.value)}
+                >
+                  <Checkbox
+                    checked={selectedStatuses.includes(option.value)}
+                    className="pointer-events-none"
+                  />
                   {option.label}
                 </button>
               ))}
               {selectedStatuses.length > 0 && (
                 <>
                   <div className="border-t" />
-                  <button type="button" className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                    onClick={() => { onFiltersChange({ ...filters, status: undefined }); setMobileStatusOpen(false); }}>
+                  <button
+                    type="button"
+                    className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                    onClick={() => {
+                      onFiltersChange({ ...filters, status: undefined });
+                      setMobileStatusOpen(false);
+                    }}
+                  >
                     <X className="h-3.5 w-3.5" /> Resetează
                   </button>
                 </>
@@ -473,22 +648,42 @@ export const CarsFilters = ({
       {/* Make */}
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-muted-foreground">Marca</label>
-        <Popover open={mobileMakeOpen} onOpenChange={(open) => { setMobileMakeOpen(open); if (!open) setMobileMakeSearch(''); }}>
+        <Popover
+          open={mobileMakeOpen}
+          onOpenChange={(open) => {
+            setMobileMakeOpen(open);
+            if (!open) setMobileMakeSearch('');
+          }}
+        >
           <PopoverTrigger asChild>
-            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', selectedMakes.length > 0 && 'border-primary/50')}>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(
+                'w-full justify-between font-normal',
+                selectedMakes.length > 0 && 'border-primary/50'
+              )}
+            >
               {getMakeLabel()}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <Command shouldFilter={false}>
-              <CommandInput placeholder="Caută marca..." value={mobileMakeSearch} onValueChange={setMobileMakeSearch} />
+              <CommandInput
+                placeholder="Caută marca..."
+                value={mobileMakeSearch}
+                onValueChange={setMobileMakeSearch}
+              />
               <CommandList>
                 <CommandEmpty>Nu s-a găsit nicio marcă.</CommandEmpty>
                 <CommandGroup>
                   {mobileMakes.map((make) => (
                     <CommandItem key={make} value={make} onSelect={() => toggleMake(make)}>
-                      <Checkbox checked={selectedMakes.includes(make)} className="mr-2 pointer-events-none" />
+                      <Checkbox
+                        checked={selectedMakes.includes(make)}
+                        className="mr-2 pointer-events-none"
+                      />
                       {make}
                     </CommandItem>
                   ))}
@@ -498,8 +693,15 @@ export const CarsFilters = ({
             {selectedMakes.length > 0 && (
               <>
                 <div className="border-t" />
-                <button type="button" className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-                  onClick={() => { onFiltersChange({ ...filters, make: undefined }); setMobileMakeOpen(false); setMobileMakeSearch(''); }}>
+                <button
+                  type="button"
+                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
+                  onClick={() => {
+                    onFiltersChange({ ...filters, make: undefined });
+                    setMobileMakeOpen(false);
+                    setMobileMakeSearch('');
+                  }}
+                >
                   <X className="h-3.5 w-3.5" /> Resetează
                 </button>
               </>
@@ -512,10 +714,16 @@ export const CarsFilters = ({
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-muted-foreground">Nou / SH</label>
         <Select value={filters.condition || 'all'} onValueChange={handleConditionChange}>
-          <SelectTrigger className="w-full">{filters.condition ? <SelectValue /> : <span>Nou / SH</span>}</SelectTrigger>
+          <SelectTrigger className="w-full">
+            {filters.condition ? <SelectValue /> : <span>Nou / SH</span>}
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Toate</SelectItem>
-            {conditionOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+            {conditionOptions.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
@@ -524,10 +732,24 @@ export const CarsFilters = ({
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-muted-foreground">An fabricație</label>
         <div className="flex gap-2">
-          <Input type="number" placeholder="De la" value={filters.yearFrom || ''}
-            onChange={(e) => handleYearFromChange(e.target.value || 'all')} min={1990} max={currentYear} className="h-9 text-sm" />
-          <Input type="number" placeholder="Până la" value={filters.yearTo || ''}
-            onChange={(e) => handleYearToChange(e.target.value || 'all')} min={1990} max={currentYear} className="h-9 text-sm" />
+          <Input
+            type="number"
+            placeholder="De la"
+            value={filters.yearFrom || ''}
+            onChange={(e) => handleYearFromChange(e.target.value || 'all')}
+            min={1990}
+            max={currentYear}
+            className="h-9 text-sm"
+          />
+          <Input
+            type="number"
+            placeholder="Până la"
+            value={filters.yearTo || ''}
+            onChange={(e) => handleYearToChange(e.target.value || 'all')}
+            min={1990}
+            max={currentYear}
+            className="h-9 text-sm"
+          />
         </div>
       </div>
 
@@ -535,10 +757,22 @@ export const CarsFilters = ({
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-muted-foreground">Preț (EUR)</label>
         <div className="flex gap-2">
-          <Input type="number" placeholder="Min" value={priceMinValue}
-            onChange={(e) => handlePriceMinChange(e.target.value)} min={0} className="h-9 text-sm" />
-          <Input type="number" placeholder="Max" value={priceMaxValue}
-            onChange={(e) => handlePriceMaxChange(e.target.value)} min={0} className="h-9 text-sm" />
+          <Input
+            type="number"
+            placeholder="Min"
+            value={priceMinValue}
+            onChange={(e) => handlePriceMinChange(e.target.value)}
+            min={0}
+            className="h-9 text-sm"
+          />
+          <Input
+            type="number"
+            placeholder="Max"
+            value={priceMaxValue}
+            onChange={(e) => handlePriceMaxChange(e.target.value)}
+            min={0}
+            className="h-9 text-sm"
+          />
         </div>
       </div>
 
@@ -547,7 +781,14 @@ export const CarsFilters = ({
         <label className="text-xs font-medium text-muted-foreground">Vechime</label>
         <Popover open={mobileAgeOpen} onOpenChange={setMobileAgeOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', selectedAgeRanges.length > 0 && 'border-primary/50')}>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(
+                'w-full justify-between font-normal',
+                selectedAgeRanges.length > 0 && 'border-primary/50'
+              )}
+            >
               {getAgeLabel()}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
@@ -555,18 +796,30 @@ export const CarsFilters = ({
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <div className="flex flex-col">
               {ageRangeOptions.map((option) => (
-                <button key={option.value} type="button"
+                <button
+                  key={option.value}
+                  type="button"
                   className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleAgeRange(option.value)}>
-                  <Checkbox checked={selectedAgeRanges.includes(option.value)} className="pointer-events-none" />
+                  onClick={() => toggleAgeRange(option.value)}
+                >
+                  <Checkbox
+                    checked={selectedAgeRanges.includes(option.value)}
+                    className="pointer-events-none"
+                  />
                   {option.label}
                 </button>
               ))}
               {selectedAgeRanges.length > 0 && (
                 <>
                   <div className="border-t" />
-                  <button type="button" className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                    onClick={() => { onFiltersChange({ ...filters, ageRange: undefined }); setMobileAgeOpen(false); }}>
+                  <button
+                    type="button"
+                    className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                    onClick={() => {
+                      onFiltersChange({ ...filters, ageRange: undefined });
+                      setMobileAgeOpen(false);
+                    }}
+                  >
                     <X className="h-3.5 w-3.5" /> Resetează
                   </button>
                 </>
@@ -575,6 +828,61 @@ export const CarsFilters = ({
           </PopoverContent>
         </Popover>
       </div>
+
+      {/* Alerte ITP/RCA */}
+      {onAlertFiltersChange && (
+        <div className="space-y-1.5">
+          <label className="text-xs font-medium text-muted-foreground">Alerte ITP/RCA</label>
+          <Popover open={mobileAlertOpen} onOpenChange={setMobileAlertOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                role="combobox"
+                className={cn(
+                  'w-full justify-between font-normal',
+                  alertFilters.length > 0 && 'border-primary/50'
+                )}
+              >
+                {getAlertLabel()}
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+              <div className="flex flex-col">
+                {ALERT_FILTER_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                    onClick={() => toggleAlert(option.value)}
+                  >
+                    <Checkbox
+                      checked={alertFilters.includes(option.value)}
+                      className="pointer-events-none"
+                    />
+                    {option.label}
+                  </button>
+                ))}
+                {alertFilters.length > 0 && (
+                  <>
+                    <div className="border-t" />
+                    <button
+                      type="button"
+                      className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                      onClick={() => {
+                        onAlertFiltersChange([]);
+                        setMobileAlertOpen(false);
+                      }}
+                    >
+                      <X className="h-3.5 w-3.5" /> Resetează
+                    </button>
+                  </>
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+      )}
     </>
   );
 
@@ -598,7 +906,10 @@ export const CarsFilters = ({
                 <SlidersHorizontal className="h-4 w-4 mr-2" />
                 Filtre
                 {activeFilterCount > 0 && (
-                  <Badge variant="secondary" className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full">
+                  <Badge
+                    variant="secondary"
+                    className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full"
+                  >
                     {activeFilterCount}
                   </Badge>
                 )}
@@ -630,16 +941,27 @@ export const CarsFilters = ({
 
         {/* Mobile batch actions — FAB bottom-right */}
         {selectedCount > 0 && (
-          <div className="fixed right-4 z-30 flex flex-col items-end gap-2" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}>
+          <div
+            className="fixed right-4 z-30 flex flex-col items-end gap-2"
+            style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}
+          >
             {mobileBatchOpen && (
               <div className="bg-background border rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 min-w-[170px] max-h-[60vh] overflow-auto overscroll-contain animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2">
                 {onBatchStatusChange && (
                   <>
-                    <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">Schimbă status</p>
+                    <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                      Schimbă status
+                    </p>
                     {statusOptions.map((s) => (
-                      <button key={s.value} type="button"
+                      <button
+                        key={s.value}
+                        type="button"
                         className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
-                        onClick={() => { onBatchStatusChange(s.value); setMobileBatchOpen(false); }}>
+                        onClick={() => {
+                          onBatchStatusChange(s.value);
+                          setMobileBatchOpen(false);
+                        }}
+                      >
                         {s.label}
                       </button>
                     ))}
@@ -647,24 +969,39 @@ export const CarsFilters = ({
                   </>
                 )}
                 {onBatchExport && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
-                    onClick={() => { onBatchExport(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onBatchExport();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <Download className="h-3.5 w-3.5" /> Export
                   </button>
                 )}
                 {onBatchDelete && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-destructive"
-                    onClick={() => { onBatchDelete(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onBatchDelete();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <Trash2 className="h-3.5 w-3.5" /> Șterge
                   </button>
                 )}
                 <div className="border-t my-1" />
                 {onClearSelection && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-muted-foreground"
-                    onClick={() => { onClearSelection(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onClearSelection();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <X className="h-3.5 w-3.5" /> Deselectează
                   </button>
                 )}
@@ -715,7 +1052,9 @@ export const CarsFilters = ({
                 </SelectTrigger>
                 <SelectContent>
                   {statusOptions.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                    <SelectItem key={s.value} value={s.value}>
+                      {s.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>

@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from 'sonner';
 
 export interface TaskDependency {
   id: string;
@@ -34,7 +34,9 @@ export function useTaskDependencies(taskId: string | null) {
       if (!taskId) return [];
       const { data, error } = await supabase
         .from('task_dependencies')
-        .select('*, depends_on:tasks!task_dependencies_depends_on_id_fkey(id, title, status, priority)')
+        .select(
+          '*, depends_on:tasks!task_dependencies_depends_on_id_fkey(id, title, status, priority)'
+        )
         .eq('task_id', taskId);
       if (error) throw error;
       return data as TaskDependency[];
@@ -49,7 +51,9 @@ export function useTaskDependencies(taskId: string | null) {
       if (!taskId) return [];
       const { data, error } = await supabase
         .from('task_dependencies')
-        .select('*, dependent_task:tasks!task_dependencies_task_id_fkey(id, title, status, priority)')
+        .select(
+          '*, dependent_task:tasks!task_dependencies_task_id_fkey(id, title, status, priority)'
+        )
         .eq('depends_on_id', taskId);
       if (error) throw error;
       return data as TaskDependency[];
@@ -62,11 +66,16 @@ export function useTaskDependencies(taskId: string | null) {
       if (!profile?.dealership_id || !taskId) throw new Error('Date invalide');
       const { data, error } = await supabase
         .from('task_dependencies')
-        .insert({ task_id: taskId, depends_on_id: dependsOnId, dealership_id: profile.dealership_id })
+        .insert({
+          task_id: taskId,
+          depends_on_id: dependsOnId,
+          dealership_id: profile.dealership_id,
+        })
         .select()
         .single();
       if (error) {
-        if (error.message?.includes('circulară')) throw new Error('Dependență circulară detectată!');
+        if (error.message?.includes('circulară'))
+          throw new Error('Dependență circulară detectată!');
         throw error;
       }
       return data;
@@ -94,7 +103,16 @@ export function useTaskDependencies(taskId: string | null) {
     },
   });
 
-  const isBlocked = blockedBy.some(dep => dep.depends_on && dep.depends_on.status !== 'completed');
+  const isBlocked = blockedBy.some(
+    (dep) => dep.depends_on && dep.depends_on.status !== 'completed'
+  );
 
-  return { blockedBy, blocks, isBlocked, isLoading: loadingBlockedBy || loadingBlocks, addDependency, removeDependency };
+  return {
+    blockedBy,
+    blocks,
+    isBlocked,
+    isLoading: loadingBlockedBy || loadingBlocks,
+    addDependency,
+    removeDependency,
+  };
 }

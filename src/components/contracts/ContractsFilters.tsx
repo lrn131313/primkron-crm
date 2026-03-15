@@ -1,10 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
-import { Search, X, Download, Trash2, SlidersHorizontal, ChevronsUpDown } from 'lucide-react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { Input } from '@/components/ui/input';
+import { ChevronsUpDown, Download, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Select,
   SelectContent,
@@ -12,8 +12,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { CONTRACT_TYPES, CONTRACT_STATUSES, ContractFilters, ContractType, ContractStatus } from '@/hooks/useContracts';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import {
+  CONTRACT_STATUSES,
+  CONTRACT_TYPES,
+  type ContractFilters,
+  type ContractStatus,
+  type ContractType,
+} from '@/hooks/useContracts';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
@@ -28,7 +34,7 @@ interface ContractsFiltersProps {
   onClearSelection?: () => void;
 }
 
-const STATUS_OPTIONS = CONTRACT_STATUSES.map(s => ({ value: s.value, label: s.label }));
+const STATUS_OPTIONS = CONTRACT_STATUSES.map((s) => ({ value: s.value, label: s.label }));
 
 export const ContractsFilters = ({
   filters,
@@ -51,11 +57,15 @@ export const ContractsFilters = ({
   const [mobileAgentOpen, setMobileAgentOpen] = useState(false);
 
   const { members: teamMembers } = useTeamMembers();
-  const validMembers = (teamMembers || []).filter(m => m.id && typeof m.id === 'string' && m.id.trim() !== '');
+  const validMembers = (teamMembers || []).filter(
+    (m) => m.id && typeof m.id === 'string' && m.id.trim() !== ''
+  );
 
   // Keep ref to latest filters to avoid stale closure in debounce
   const filtersRef = useRef(filters);
-  useEffect(() => { filtersRef.current = filters; }, [filters]);
+  useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
 
   // Reset mobile batch menu when selection clears
   useEffect(() => {
@@ -67,7 +77,7 @@ export const ContractsFilters = ({
     if (filters.search !== searchValue) {
       setSearchValue(filters.search || '');
     }
-  }, [filters.search]);
+  }, [filters.search, searchValue]);
 
   // Debounce search
   useEffect(() => {
@@ -77,7 +87,7 @@ export const ContractsFilters = ({
       }
     }, 300);
     return () => clearTimeout(timeoutId);
-  }, [searchValue]);
+  }, [searchValue, onFiltersChange]);
 
   const toggleType = (value: string) => {
     const current = filters.documentTypes || [];
@@ -97,9 +107,7 @@ export const ContractsFilters = ({
 
   const toggleAgent = (id: string) => {
     const current = filters.agentIds || [];
-    const next = current.includes(id)
-      ? current.filter((a) => a !== id)
-      : [...current, id];
+    const next = current.includes(id) ? current.filter((a) => a !== id) : [...current, id];
     onFiltersChange({ ...filters, agentIds: next.length > 0 ? next : undefined });
   };
 
@@ -113,9 +121,7 @@ export const ContractsFilters = ({
   const selectedAgents = filters.agentIds || [];
 
   const hasActiveFilters =
-    (selectedTypes.length > 0) ||
-    (selectedStatuses.length > 0) ||
-    (selectedAgents.length > 0);
+    selectedTypes.length > 0 || selectedStatuses.length > 0 || selectedAgents.length > 0;
 
   const activeFilterCount = [
     selectedTypes.length > 0,
@@ -125,19 +131,22 @@ export const ContractsFilters = ({
 
   const getTypeLabel = () => {
     if (selectedTypes.length === 0) return 'Tip Document';
-    if (selectedTypes.length === 1) return CONTRACT_TYPES.find(t => t.value === selectedTypes[0])?.label || 'Toate documentele';
+    if (selectedTypes.length === 1)
+      return CONTRACT_TYPES.find((t) => t.value === selectedTypes[0])?.label || 'Toate documentele';
     return `${selectedTypes.length} tipuri`;
   };
 
   const getStatusLabel = () => {
     if (selectedStatuses.length === 0) return 'Status';
-    if (selectedStatuses.length === 1) return CONTRACT_STATUSES.find(s => s.value === selectedStatuses[0])?.label || 'Status';
+    if (selectedStatuses.length === 1)
+      return CONTRACT_STATUSES.find((s) => s.value === selectedStatuses[0])?.label || 'Status';
     return `${selectedStatuses.length} statusuri`;
   };
 
   const getAgentLabel = () => {
     if (selectedAgents.length === 0) return 'Agent';
-    if (selectedAgents.length === 1) return validMembers.find(m => m.id === selectedAgents[0])?.full_name || 'Agent';
+    if (selectedAgents.length === 1)
+      return validMembers.find((m) => m.id === selectedAgents[0])?.full_name || 'Agent';
     return `${selectedAgents.length} agenți`;
   };
 
@@ -166,7 +175,10 @@ export const ContractsFilters = ({
                 key={status.value}
                 className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left cursor-pointer"
               >
-                <Checkbox checked={selectedStatuses.includes(status.value)} onCheckedChange={() => toggleStatus(status.value)} />
+                <Checkbox
+                  checked={selectedStatuses.includes(status.value)}
+                  onCheckedChange={() => toggleStatus(status.value)}
+                />
                 <span className="flex-1">{status.label}</span>
               </label>
             ))}
@@ -176,7 +188,10 @@ export const ContractsFilters = ({
                 <button
                   type="button"
                   className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                  onClick={() => { onFiltersChange({ ...filters, statuses: undefined }); setStatusOpen(false); }}
+                  onClick={() => {
+                    onFiltersChange({ ...filters, statuses: undefined });
+                    setStatusOpen(false);
+                  }}
                 >
                   <X className="h-3.5 w-3.5" /> Resetează
                 </button>
@@ -208,7 +223,10 @@ export const ContractsFilters = ({
                 key={type.value}
                 className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left cursor-pointer"
               >
-                <Checkbox checked={selectedTypes.includes(type.value)} onCheckedChange={() => toggleType(type.value)} />
+                <Checkbox
+                  checked={selectedTypes.includes(type.value)}
+                  onCheckedChange={() => toggleType(type.value)}
+                />
                 <span className="flex-1">{type.label}</span>
               </label>
             ))}
@@ -218,7 +236,10 @@ export const ContractsFilters = ({
                 <button
                   type="button"
                   className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                  onClick={() => { onFiltersChange({ ...filters, documentTypes: undefined }); setTypeOpen(false); }}
+                  onClick={() => {
+                    onFiltersChange({ ...filters, documentTypes: undefined });
+                    setTypeOpen(false);
+                  }}
                 >
                   <X className="h-3.5 w-3.5" /> Resetează
                 </button>
@@ -250,7 +271,10 @@ export const ContractsFilters = ({
                 key={member.id}
                 className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left cursor-pointer"
               >
-                <Checkbox checked={selectedAgents.includes(member.id)} onCheckedChange={() => toggleAgent(member.id)} />
+                <Checkbox
+                  checked={selectedAgents.includes(member.id)}
+                  onCheckedChange={() => toggleAgent(member.id)}
+                />
                 <span className="flex-1">{member.full_name || 'Fără nume'}</span>
               </label>
             ))}
@@ -260,7 +284,10 @@ export const ContractsFilters = ({
                 <button
                   type="button"
                   className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                  onClick={() => { onFiltersChange({ ...filters, agentIds: undefined }); setAgentOpen(false); }}
+                  onClick={() => {
+                    onFiltersChange({ ...filters, agentIds: undefined });
+                    setAgentOpen(false);
+                  }}
                 >
                   <X className="h-3.5 w-3.5" /> Resetează
                 </button>
@@ -280,7 +307,14 @@ export const ContractsFilters = ({
         <label className="text-xs font-medium text-muted-foreground">Status</label>
         <Popover open={mobileStatusOpen} onOpenChange={setMobileStatusOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', selectedStatuses.length > 0 && 'border-primary/50')}>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(
+                'w-full justify-between font-normal',
+                selectedStatuses.length > 0 && 'border-primary/50'
+              )}
+            >
               {getStatusLabel()}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
@@ -288,18 +322,30 @@ export const ContractsFilters = ({
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <div className="flex flex-col">
               {CONTRACT_STATUSES.map((status) => (
-                <button key={status.value} type="button"
+                <button
+                  key={status.value}
+                  type="button"
                   className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleStatus(status.value)}>
-                  <Checkbox checked={selectedStatuses.includes(status.value)} className="pointer-events-none" />
+                  onClick={() => toggleStatus(status.value)}
+                >
+                  <Checkbox
+                    checked={selectedStatuses.includes(status.value)}
+                    className="pointer-events-none"
+                  />
                   {status.label}
                 </button>
               ))}
               {selectedStatuses.length > 0 && (
                 <>
                   <div className="border-t" />
-                  <button type="button" className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                    onClick={() => { onFiltersChange({ ...filters, statuses: undefined }); setMobileStatusOpen(false); }}>
+                  <button
+                    type="button"
+                    className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                    onClick={() => {
+                      onFiltersChange({ ...filters, statuses: undefined });
+                      setMobileStatusOpen(false);
+                    }}
+                  >
                     <X className="h-3.5 w-3.5" /> Resetează
                   </button>
                 </>
@@ -314,7 +360,14 @@ export const ContractsFilters = ({
         <label className="text-xs font-medium text-muted-foreground">Tip document</label>
         <Popover open={mobileTypeOpen} onOpenChange={setMobileTypeOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', selectedTypes.length > 0 && 'border-primary/50')}>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(
+                'w-full justify-between font-normal',
+                selectedTypes.length > 0 && 'border-primary/50'
+              )}
+            >
               {getTypeLabel()}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
@@ -322,18 +375,30 @@ export const ContractsFilters = ({
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <div className="flex flex-col max-h-[320px] overflow-auto">
               {CONTRACT_TYPES.map((type) => (
-                <button key={type.value} type="button"
+                <button
+                  key={type.value}
+                  type="button"
                   className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleType(type.value)}>
-                  <Checkbox checked={selectedTypes.includes(type.value)} className="pointer-events-none" />
+                  onClick={() => toggleType(type.value)}
+                >
+                  <Checkbox
+                    checked={selectedTypes.includes(type.value)}
+                    className="pointer-events-none"
+                  />
                   {type.label}
                 </button>
               ))}
               {selectedTypes.length > 0 && (
                 <>
                   <div className="border-t" />
-                  <button type="button" className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                    onClick={() => { onFiltersChange({ ...filters, documentTypes: undefined }); setMobileTypeOpen(false); }}>
+                  <button
+                    type="button"
+                    className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                    onClick={() => {
+                      onFiltersChange({ ...filters, documentTypes: undefined });
+                      setMobileTypeOpen(false);
+                    }}
+                  >
                     <X className="h-3.5 w-3.5" /> Resetează
                   </button>
                 </>
@@ -348,7 +413,14 @@ export const ContractsFilters = ({
         <label className="text-xs font-medium text-muted-foreground">Agent</label>
         <Popover open={mobileAgentOpen} onOpenChange={setMobileAgentOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', selectedAgents.length > 0 && 'border-primary/50')}>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(
+                'w-full justify-between font-normal',
+                selectedAgents.length > 0 && 'border-primary/50'
+              )}
+            >
               {getAgentLabel()}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
@@ -356,17 +428,28 @@ export const ContractsFilters = ({
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <div className="flex flex-col max-h-[280px] overflow-auto">
               {validMembers.map((member) => (
-                <label key={member.id}
-                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left cursor-pointer">
-                  <Checkbox checked={selectedAgents.includes(member.id)} onCheckedChange={() => toggleAgent(member.id)} />
+                <label
+                  key={member.id}
+                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left cursor-pointer"
+                >
+                  <Checkbox
+                    checked={selectedAgents.includes(member.id)}
+                    onCheckedChange={() => toggleAgent(member.id)}
+                  />
                   <span className="flex-1">{member.full_name || 'Fără nume'}</span>
                 </label>
               ))}
               {selectedAgents.length > 0 && (
                 <>
                   <div className="border-t" />
-                  <button type="button" className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                    onClick={() => { onFiltersChange({ ...filters, agentIds: undefined }); setMobileAgentOpen(false); }}>
+                  <button
+                    type="button"
+                    className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                    onClick={() => {
+                      onFiltersChange({ ...filters, agentIds: undefined });
+                      setMobileAgentOpen(false);
+                    }}
+                  >
                     <X className="h-3.5 w-3.5" /> Resetează
                   </button>
                 </>
@@ -398,7 +481,10 @@ export const ContractsFilters = ({
                 <SlidersHorizontal className="h-4 w-4 mr-2" />
                 Filtre
                 {activeFilterCount > 0 && (
-                  <Badge variant="secondary" className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full">
+                  <Badge
+                    variant="secondary"
+                    className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full"
+                  >
                     {activeFilterCount}
                   </Badge>
                 )}
@@ -430,16 +516,27 @@ export const ContractsFilters = ({
 
         {/* Mobile batch actions — FAB bottom-right */}
         {selectedCount > 0 && (
-          <div className="fixed right-4 z-30 flex flex-col items-end gap-2" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}>
+          <div
+            className="fixed right-4 z-30 flex flex-col items-end gap-2"
+            style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}
+          >
             {mobileBatchOpen && (
               <div className="bg-background border rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 min-w-[170px] max-h-[60vh] overflow-auto overscroll-contain animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2">
                 {onBatchStatusChange && (
                   <>
-                    <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">Schimbă status</p>
+                    <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                      Schimbă status
+                    </p>
                     {STATUS_OPTIONS.map((s) => (
-                      <button key={s.value} type="button"
+                      <button
+                        key={s.value}
+                        type="button"
                         className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
-                        onClick={() => { onBatchStatusChange(s.value); setMobileBatchOpen(false); }}>
+                        onClick={() => {
+                          onBatchStatusChange(s.value);
+                          setMobileBatchOpen(false);
+                        }}
+                      >
                         {s.label}
                       </button>
                     ))}
@@ -447,24 +544,39 @@ export const ContractsFilters = ({
                   </>
                 )}
                 {onBatchExport && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
-                    onClick={() => { onBatchExport(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onBatchExport();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <Download className="h-3.5 w-3.5" /> Export
                   </button>
                 )}
                 {onBatchDelete && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-destructive"
-                    onClick={() => { onBatchDelete(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onBatchDelete();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <Trash2 className="h-3.5 w-3.5" /> Șterge
                   </button>
                 )}
                 <div className="border-t my-1" />
                 {onClearSelection && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-muted-foreground"
-                    onClick={() => { onClearSelection(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onClearSelection();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <X className="h-3.5 w-3.5" /> Deselectează
                   </button>
                 )}
@@ -515,7 +627,9 @@ export const ContractsFilters = ({
                 </SelectTrigger>
                 <SelectContent>
                   {STATUS_OPTIONS.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                    <SelectItem key={s.value} value={s.value}>
+                      {s.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>

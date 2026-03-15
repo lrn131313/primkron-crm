@@ -46,10 +46,10 @@ Deno.serve(async (req) => {
       const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
       if (authHeader !== `Bearer ${supabaseServiceKey}`) {
         console.error('Unauthorized webhook call');
-        return new Response(
-          JSON.stringify({ error: 'Unauthorized' }),
-          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
       }
     }
 
@@ -69,33 +69,33 @@ Deno.serve(async (req) => {
     // Validate payload
     if (payload.type !== 'DELETE' || payload.table !== 'dealerships') {
       console.log('Ignoring non-delete or non-dealership event');
-      return new Response(
-        JSON.stringify({ success: true, message: 'Event ignored' }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ success: true, message: 'Event ignored' }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const dealershipId = payload.old_record?.id;
     if (!dealershipId) {
       console.error('No dealership ID in payload');
-      return new Response(
-        JSON.stringify({ error: 'Missing dealership ID' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ error: 'Missing dealership ID' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     console.log(`Cleaning up storage for dealership: ${dealershipId}`);
 
     // List all files in the dealership folder
-    const folderPath = `${dealershipId}/`;
+    const _folderPath = `${dealershipId}/`;
 
     // First, list files in the main dealership folder and subfolders
     const foldersToClean = [
-      `${dealershipId}/`,           // Root dealership folder
-      `${dealershipId}/avatars/`,   // User avatars
-      `${dealershipId}/cars/`,      // Car images
+      `${dealershipId}/`, // Root dealership folder
+      `${dealershipId}/avatars/`, // User avatars
+      `${dealershipId}/cars/`, // Car images
       `${dealershipId}/documents/`, // Documents
-      `${dealershipId}/logos/`,     // Dealership logos
+      `${dealershipId}/logos/`, // Dealership logos
     ];
 
     let totalDeleted = 0;
@@ -121,8 +121,8 @@ Deno.serve(async (req) => {
 
         // Filter out empty folder placeholders and build file paths
         const filePaths = files
-          .filter(file => file.name !== '.emptyFolderPlaceholder')
-          .map(file => `${folder}${file.name}`);
+          .filter((file) => file.name !== '.emptyFolderPlaceholder')
+          .map((file) => `${folder}${file.name}`);
 
         if (filePaths.length === 0) {
           continue;
@@ -150,7 +150,9 @@ Deno.serve(async (req) => {
       }
     }
 
-    console.log(`Storage cleanup complete. Deleted ${totalDeleted} files. Errors: ${errors.length}`);
+    console.log(
+      `Storage cleanup complete. Deleted ${totalDeleted} files. Errors: ${errors.length}`
+    );
 
     // ========== DELETE USERS FROM AUTH ==========
     let deletedUsers = 0;
@@ -172,7 +174,9 @@ Deno.serve(async (req) => {
         for (const pending of pendingDeletions) {
           try {
             // Delete user from auth.users
-            const { error: deleteUserError } = await adminClient.auth.admin.deleteUser(pending.user_id);
+            const { error: deleteUserError } = await adminClient.auth.admin.deleteUser(
+              pending.user_id
+            );
 
             if (deleteUserError) {
               console.error(`Error deleting user ${pending.user_id}:`, deleteUserError);
@@ -183,10 +187,7 @@ Deno.serve(async (req) => {
             }
 
             // Remove from pending_user_deletions table
-            await adminClient
-              .from('pending_user_deletions')
-              .delete()
-              .eq('id', pending.id);
+            await adminClient.from('pending_user_deletions').delete().eq('id', pending.id);
           } catch (userErr) {
             console.error(`Unexpected error deleting user ${pending.user_id}:`, userErr);
             userErrors.push(`Unexpected error for user ${pending.user_id}: ${userErr}`);

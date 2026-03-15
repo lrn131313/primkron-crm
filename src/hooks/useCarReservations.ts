@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface CarReservation {
   id: string;
@@ -49,7 +49,9 @@ export function useCarReservationsByCar(carId?: string) {
       if (!carId) return [];
       const { data, error } = await supabase
         .from('car_reservations')
-        .select('*, customer:customers(id, first_name, last_name, company_name, customer_type, phone, email)')
+        .select(
+          '*, customer:customers(id, first_name, last_name, company_name, customer_type, phone, email)'
+        )
         .eq('car_id', carId)
         .order('reserved_at', { ascending: false });
       if (error) throw error;
@@ -91,7 +93,11 @@ export function useCarReservations(customerId?: string) {
   });
 
   const createReservation = useMutation({
-    mutationFn: async (input: { car_id: string; customer_id?: string | null; reserved_by?: string }) => {
+    mutationFn: async (input: {
+      car_id: string;
+      customer_id?: string | null;
+      reserved_by?: string;
+    }) => {
       const { data, error } = await supabase
         .from('car_reservations')
         .insert({
@@ -110,12 +116,16 @@ export function useCarReservations(customerId?: string) {
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
     },
     onError: (error: Error) => {
-      toast.error('Eroare: ' + error.message);
+      toast.error(`Eroare: ${error.message}`);
     },
   });
 
   const releaseReservation = useMutation({
-    mutationFn: async (input: { car_id: string; customer_id?: string | null; reason: 'sold' | 'cancelled' | 'replaced' }) => {
+    mutationFn: async (input: {
+      car_id: string;
+      customer_id?: string | null;
+      reason: 'sold' | 'cancelled' | 'replaced';
+    }) => {
       let query = supabase
         .from('car_reservations')
         .update({
@@ -138,7 +148,7 @@ export function useCarReservations(customerId?: string) {
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
     },
     onError: (error: Error) => {
-      toast.error('Eroare: ' + error.message);
+      toast.error(`Eroare: ${error.message}`);
     },
   });
 
@@ -156,7 +166,7 @@ export function useCarReservations(customerId?: string) {
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
     },
     onError: (error: Error) => {
-      toast.error('Eroare: ' + error.message);
+      toast.error(`Eroare: ${error.message}`);
     },
   });
 

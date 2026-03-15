@@ -1,16 +1,7 @@
-import { useState, useMemo } from 'react';
 import { Check, ChevronsUpDown, Loader2, User, Users } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
   Command,
   CommandEmpty,
@@ -20,14 +11,19 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import type { Car } from '@/hooks/useCars';
+import { type Customer, useCustomers } from '@/hooks/useCustomers';
 import { cn } from '@/lib/utils';
-import { Car } from '@/hooks/useCars';
-import { useCustomers, Customer } from '@/hooks/useCustomers';
-import { toast } from 'sonner';
 
 interface CarReserveDialogProps {
   open: boolean;
@@ -56,12 +52,17 @@ export function CarReserveDialog({
   // Filter customers based on search (diacritic-insensitive)
   const filteredCustomers = useMemo(() => {
     if (!search) return customers;
-    const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const normalize = (s: string) =>
+      s
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
     const term = normalize(search);
     return customers.filter((customer) => {
-      const name = customer.customer_type === 'business'
-        ? customer.company_name || ''
-        : `${customer.first_name || ''} ${customer.last_name || ''}`;
+      const name =
+        customer.customer_type === 'business'
+          ? customer.company_name || ''
+          : `${customer.first_name || ''} ${customer.last_name || ''}`;
       return (
         normalize(name).includes(term) ||
         normalize(customer.email || '').includes(term) ||
@@ -97,7 +98,7 @@ export function CarReserveDialog({
       setSelectedCustomerId('');
       setSearch('');
       onOpenChange(false);
-    } catch (error) {
+    } catch (_error) {
       toast.error('Eroare la rezervarea mașinii');
     }
   };
@@ -112,7 +113,8 @@ export function CarReserveDialog({
     onOpenChange(open);
   };
 
-  const canConfirm = reserveType === 'general' || (reserveType === 'customer' && selectedCustomerId);
+  const canConfirm =
+    reserveType === 'general' || (reserveType === 'customer' && selectedCustomerId);
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from './useAuth';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { logActivity } from '@/lib/activityLogger';
+import { supabase } from '@/integrations/supabase/client';
 import type { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
+import { logActivity } from '@/lib/activityLogger';
+import { useAuth } from './useAuth';
 
 export type Task = Tables<'tasks'>;
 export type TaskInsert = TablesInsert<'tasks'>;
@@ -67,6 +67,25 @@ export const TASK_TYPES = [
   { value: 'other', label: 'Altele' },
 ] as const;
 
+export function normalizeTaskStatus(
+  status: string | null | undefined
+): 'pending' | 'completed' | 'cancelled' {
+  if (status === 'completed' || status === 'cancelled') {
+    return status;
+  }
+
+  // Some legacy records still store `overdue`; treat them as active/pending in the UI.
+  return 'pending';
+}
+
+export function expandTaskStatusesForQuery(statuses: string[]): string[] {
+  if (!statuses.includes('pending')) {
+    return statuses;
+  }
+
+  return Array.from(new Set([...statuses, 'overdue']));
+}
+
 export function useTasks(filters: TasksFilters = {}) {
   const { profile, role } = useAuth();
   const queryClient = useQueryClient();
@@ -84,9 +103,17 @@ export function useTasks(filters: TasksFilters = {}) {
   // Exclude search from queryKey — search is applied client-side via `select`
   const { search: _search, ...serverFilters } = filters;
 
-  const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const normalize = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
 
-  const { data: tasks = [], isLoading, error } = useQuery({
+  const {
+    data: tasks = [],
+    isLoading,
+    error,
+  } = useQuery({
     placeholderData: keepPreviousData,
     queryKey: ['tasks', profile?.dealership_id, profile?.id, role, serverFilters],
     queryFn: async () => {
@@ -109,7 +136,7 @@ export function useTasks(filters: TasksFilters = {}) {
       }
 
       if (filters.status && filters.status.length > 0) {
-        query = query.in('status', filters.status);
+        query = query.in('status', expandTaskStatusesForQuery(filters.status));
       } else if (filters.hideCompleted) {
         query = query.neq('status', 'completed').neq('status', 'cancelled');
       }
@@ -130,11 +157,11 @@ export function useTasks(filters: TasksFilters = {}) {
         query = query.eq('related_customer_id', filters.customerId);
       }
 
-      if (filters.dueDateFrom && !isNaN(Date.parse(filters.dueDateFrom))) {
+      if (filters.dueDateFrom && !Number.isNaN(Date.parse(filters.dueDateFrom))) {
         query = query.gte('due_date', new Date(filters.dueDateFrom).toISOString());
       }
 
-      if (filters.dueDateTo && !isNaN(Date.parse(filters.dueDateTo))) {
+      if (filters.dueDateTo && !Number.isNaN(Date.parse(filters.dueDateTo))) {
         const endOfDay = new Date(filters.dueDateTo);
         endOfDay.setHours(23, 59, 59, 999);
         query = query.lte('due_date', endOfDay.toISOString());
@@ -196,7 +223,9 @@ export function useTasks(filters: TasksFilters = {}) {
         });
       }
       if (data.related_customer_id) {
-        queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.related_customer_id] });
+        queryClient.invalidateQueries({
+          queryKey: ['customer-activity-log', data.related_customer_id],
+        });
       }
       if (data.related_car_id) {
         queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.related_car_id] });
@@ -225,15 +254,17 @@ export function useTasks(filters: TasksFilters = {}) {
     onMutate: async ({ id, ...updates }) => {
       await queryClient.cancelQueries({ queryKey: ['tasks'] });
 
-      const previousQueries = queryClient.getQueriesData<TaskWithRelations[]>({ queryKey: ['tasks'] });
+      const previousQueries = queryClient.getQueriesData<TaskWithRelations[]>({
+        queryKey: ['tasks'],
+      });
 
       // Optimistically apply the updates to the task in cache
       queryClient.setQueriesData<TaskWithRelations[]>({ queryKey: ['tasks'] }, (old) => {
         if (!old) return old;
         const now = new Date().toISOString();
-        return old.map((t) =>
-          t.id === id ? { ...t, ...updates, updated_at: now } : t
-        ).sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
+        return old
+          .map((t) => (t.id === id ? { ...t, ...updates, updated_at: now } : t))
+          .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
       });
 
       return { previousQueries };
@@ -250,7 +281,10 @@ export function useTasks(filters: TasksFilters = {}) {
       toast.success('Task-ul a fost actualizat.');
       if (profile?.dealership_id && profile?.id && data) {
         const actionType = variables.status === 'completed' ? 'task_completed' : 'task_updated';
-        const desc = variables.status === 'completed' ? `Task finalizat: ${data.title}` : `Task editat: ${data.title}`;
+        const desc =
+          variables.status === 'completed'
+            ? `Task finalizat: ${data.title}`
+            : `Task editat: ${data.title}`;
         // Fire-and-forget — don't block UI with activity logging
         logActivity({
           dealershipId: profile.dealership_id,
@@ -264,7 +298,9 @@ export function useTasks(filters: TasksFilters = {}) {
           description: desc,
         }).then(() => {
           if (data.related_customer_id) {
-            queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.related_customer_id] });
+            queryClient.invalidateQueries({
+              queryKey: ['customer-activity-log', data.related_customer_id],
+            });
           }
           if (data.related_car_id) {
             queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.related_car_id] });
@@ -291,7 +327,12 @@ export function useTasks(filters: TasksFilters = {}) {
         .single();
 
       if (error) throw error;
-      return { id: data.id, title: data.title, customerId: data.related_customer_id, carId: data.related_car_id };
+      return {
+        id: data.id,
+        title: data.title,
+        customerId: data.related_customer_id,
+        carId: data.related_car_id,
+      };
     },
     onSuccess: async (result) => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
@@ -345,15 +386,15 @@ export function useTasks(filters: TasksFilters = {}) {
       await queryClient.cancelQueries({ queryKey: ['tasks'] });
 
       // Snapshot previous task lists for rollback
-      const previousQueries = queryClient.getQueriesData<TaskWithRelations[]>({ queryKey: ['tasks'] });
+      const previousQueries = queryClient.getQueriesData<TaskWithRelations[]>({
+        queryKey: ['tasks'],
+      });
 
       // Optimistically update all matching task query caches
       queryClient.setQueriesData<TaskWithRelations[]>({ queryKey: ['tasks'] }, (old) => {
         if (!old) return old;
         const now = new Date().toISOString();
-        return old.map((t) =>
-          t.id === id ? { ...t, status: 'completed', completed_at: now } : t
-        );
+        return old.map((t) => (t.id === id ? { ...t, status: 'completed', completed_at: now } : t));
       });
 
       return { previousQueries };
@@ -382,7 +423,9 @@ export function useTasks(filters: TasksFilters = {}) {
           description: `Task finalizat: ${data.title}`,
         });
         if (data.related_customer_id) {
-          queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.related_customer_id] });
+          queryClient.invalidateQueries({
+            queryKey: ['customer-activity-log', data.related_customer_id],
+          });
         }
         if (data.related_car_id) {
           queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.related_car_id] });

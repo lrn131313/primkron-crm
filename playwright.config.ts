@@ -11,10 +11,7 @@ export default defineConfig({
     video: 'on',
     viewport: { width: 1920, height: 1080 },
   },
-  reporter: [
-    ['html', { open: 'never' }],
-    ['list'],
-  ],
+  reporter: [['html', { open: 'never' }], ['list']],
   projects: [
     {
       name: 'chromium',

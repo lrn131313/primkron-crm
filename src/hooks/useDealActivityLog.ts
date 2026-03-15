@@ -22,7 +22,9 @@ export function useDealActivityLog(dealId: string | null | undefined) {
 
       const { data, error } = await supabase
         .from('activity_log')
-        .select('id, action_type, entity_type, entity_id, description, user_name, created_at, metadata')
+        .select(
+          'id, action_type, entity_type, entity_id, description, user_name, created_at, metadata'
+        )
         .eq('entity_id', dealId)
         .eq('entity_type', 'sales_pipeline')
         .order('created_at', { ascending: false })

@@ -1,7 +1,18 @@
-import { useState, useRef, useEffect } from 'react';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Wrench, Plus, Eye, Pencil, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Plus, Trash2, Wrench } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
   TableBody,
@@ -10,20 +21,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Skeleton } from '@/components/ui/skeleton';
+import type { ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
 import { cn } from '@/lib/utils';
 import { ServiceActionsDropdown } from './ServiceActionsDropdown';
-import { ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 
 const SERVICE_STATUS_OPTIONS = [
   { value: 'scheduled', label: 'Programat' },
@@ -34,11 +34,16 @@ const SERVICE_STATUS_OPTIONS = [
 
 const serviceStatusTriggerClass = (status: string | null) => {
   switch (status) {
-    case 'scheduled': return 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
-    case 'in_service': return 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800';
-    case 'completed': return 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
-    case 'cancelled': return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
-    default: return 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:border-gray-800';
+    case 'scheduled':
+      return 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
+    case 'in_service':
+      return 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800';
+    case 'completed':
+      return 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
+    case 'cancelled':
+      return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
+    default:
+      return 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:border-gray-800';
   }
 };
 
@@ -59,15 +64,18 @@ const ITEMS_PER_PAGE = 20;
 const formatters = new Map<string, Intl.NumberFormat>();
 const formatTotal = (amount: number, currency: string = 'RON') => {
   if (!formatters.has(currency)) {
-    formatters.set(currency, new Intl.NumberFormat('ro-RO', { style: 'currency', currency, maximumFractionDigits: 0 }));
+    formatters.set(
+      currency,
+      new Intl.NumberFormat('ro-RO', { style: 'currency', currency, maximumFractionDigits: 0 })
+    );
   }
-  return formatters.get(currency)!.format(amount);
+  return formatters.get(currency)?.format(amount);
 };
 
 const safeFormatDate = (date?: string | null, fmt: string = 'dd MMM yyyy') => {
   if (!date) return '—';
   const d = new Date(date);
-  if (isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) return '—';
   return format(d, fmt, { locale: ro });
 };
 
@@ -82,7 +90,7 @@ const getWorkDescription = (items: ServiceOrderWithRelations['service_items']) =
     .slice(0, 2)
     .map((i) => i.description)
     .join(' + ');
-  return items.length > 2 ? text + ' + altele' : text;
+  return items.length > 2 ? `${text} + altele` : text;
 };
 
 export function ServiceList({
@@ -110,7 +118,7 @@ export function ServiceList({
     onSelectionChange(next);
   };
 
-  const allSelected = orders.length > 0 && orders.every(o => selectedIds.has(o.id));
+  const allSelected = orders.length > 0 && orders.every((o) => selectedIds.has(o.id));
   const someSelected = selectedIds.size > 0 && !allSelected;
   const toggleAll = () => {
     if (allSelected) {
@@ -128,7 +136,7 @@ export function ServiceList({
     if (currentPage > Math.max(1, totalPages)) {
       setCurrentPage(1);
     }
-  }, [orders.length, totalPages, currentPage]);
+  }, [totalPages, currentPage]);
 
   const startIndex = (safePage - 1) * ITEMS_PER_PAGE;
   const paginatedOrders = orders.slice(startIndex, startIndex + ITEMS_PER_PAGE);
@@ -177,16 +185,16 @@ export function ServiceList({
         {paginatedOrders.map((order) => {
           const carName = getCarName(order.car);
           const workDescription = getWorkDescription(order.service_items);
-          const formattedTotal = formatTotal(Number(order.total_amount || 0), order.currency || 'RON');
+          const formattedTotal = formatTotal(
+            Number(order.total_amount || 0),
+            order.currency || 'RON'
+          );
           const formattedDate = safeFormatDate(order.reception_date);
 
           return (
             <Card
               key={order.id}
-              className={cn(
-                "p-4",
-                selectedIds.has(order.id) && "ring-2 ring-primary"
-              )}
+              className={cn('p-4', selectedIds.has(order.id) && 'ring-2 ring-primary')}
             >
               <div className="flex items-start justify-between gap-3">
                 <Checkbox
@@ -197,35 +205,58 @@ export function ServiceList({
                 />
                 <div className="flex-1 min-w-0 space-y-2">
                   <div className="flex items-center gap-2">
-                    <button type="button" className="font-mono text-sm font-medium cursor-pointer hover:underline text-left" onClick={(e) => { e.stopPropagation(); onViewDetails(order); }}>
+                    <button
+                      type="button"
+                      className="font-mono text-sm font-medium cursor-pointer hover:underline text-left"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onViewDetails(order);
+                      }}
+                    >
                       {order.order_number}
                     </button>
                     <div onClick={(e) => e.stopPropagation()}>
-                      <Select value={order.status || 'scheduled'} onValueChange={(val) => onStatusChange(order.id, val)}>
-                        <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium", serviceStatusTriggerClass(order.status || 'scheduled'))}>
+                      <Select
+                        value={order.status || 'scheduled'}
+                        onValueChange={(val) => onStatusChange(order.id, val)}
+                      >
+                        <SelectTrigger
+                          className={cn(
+                            'h-7 w-[140px] text-xs font-medium',
+                            serviceStatusTriggerClass(order.status || 'scheduled')
+                          )}
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           {SERVICE_STATUS_OPTIONS.map((o) => (
-                            <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                            <SelectItem key={o.value} value={o.value}>
+                              {o.label}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </div>
                   </div>
                   <p className="font-medium truncate">{carName}</p>
-                  <p className="text-sm text-muted-foreground line-clamp-1">
-                    {workDescription}
-                  </p>
+                  <p className="text-sm text-muted-foreground line-clamp-1">{workDescription}</p>
                   <div className="flex items-center justify-between pt-1">
                     <span className="text-sm font-medium">{formattedTotal}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {formattedDate}
-                    </span>
+                    <span className="text-xs text-muted-foreground">{formattedDate}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); onEdit(order); }} title="Editează" aria-label="Editează">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEdit(order);
+                    }}
+                    title="Editează"
+                    aria-label="Editează"
+                  >
                     <Pencil className="h-4 w-4" />
                   </Button>
                   <ServiceActionsDropdown
@@ -244,7 +275,17 @@ export function ServiceList({
       {/* ====== Desktop table ====== */}
       <div className="hidden lg:block rounded-md border overflow-auto flex-1 min-h-[50vh] bg-white dark:bg-background">
         <Table className="table-fixed w-full">
-          <colgroup><col style={{ width: '3%' }} /><col style={{ width: '11%' }} /><col style={{ width: '19%' }} /><col style={{ width: '9%' }} /><col style={{ width: '14%' }} /><col style={{ width: '14%' }} /><col style={{ width: '9%' }} /><col style={{ width: '13%' }} /><col style={{ width: '8%' }} /></colgroup>
+          <colgroup>
+            <col style={{ width: '3%' }} />
+            <col style={{ width: '11%' }} />
+            <col style={{ width: '19%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '14%' }} />
+            <col style={{ width: '14%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '13%' }} />
+            <col style={{ width: '8%' }} />
+          </colgroup>
           <TableHeader className="sticky top-0 z-10 bg-muted/40 dark:bg-muted/40">
             <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
               <TableHead className="w-[40px]">
@@ -272,8 +313,8 @@ export function ServiceList({
                 <TableRow
                   key={order.id}
                   className={cn(
-                    "bg-white dark:bg-background hover:bg-muted/50",
-                    selectedIds.has(order.id) && "bg-primary/5"
+                    'bg-white dark:bg-background hover:bg-muted/50',
+                    selectedIds.has(order.id) && 'bg-primary/5'
                   )}
                 >
                   <TableCell className="pl-4" onClick={(e) => e.stopPropagation()}>
@@ -283,7 +324,14 @@ export function ServiceList({
                     />
                   </TableCell>
                   <TableCell className="font-mono text-sm">
-                    <button type="button" className="cursor-pointer hover:underline text-left" onClick={(e) => { e.stopPropagation(); onViewDetails(order); }}>
+                    <button
+                      type="button"
+                      className="cursor-pointer hover:underline text-left"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onViewDetails(order);
+                      }}
+                    >
                       {order.order_number}
                     </button>
                   </TableCell>
@@ -305,36 +353,82 @@ export function ServiceList({
                   <TableCell className="text-muted-foreground text-sm">
                     {safeFormatDate(order.reception_date)}
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-sm truncate" title={order.mechanic_text || '—'}>
+                  <TableCell
+                    className="text-muted-foreground text-sm truncate"
+                    title={order.mechanic_text || '—'}
+                  >
                     {order.mechanic_text || '—'}
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-sm truncate" title={workDescription}>
+                  <TableCell
+                    className="text-muted-foreground text-sm truncate"
+                    title={workDescription}
+                  >
                     {workDescription}
                   </TableCell>
                   <TableCell className="font-medium">
                     {formatTotal(Number(order.total_amount || 0), order.currency || 'RON')}
                   </TableCell>
                   <TableCell onClick={(e) => e.stopPropagation()}>
-                    <Select value={order.status || 'scheduled'} onValueChange={(val) => onStatusChange(order.id, val)}>
-                      <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium", serviceStatusTriggerClass(order.status || 'scheduled'))}>
+                    <Select
+                      value={order.status || 'scheduled'}
+                      onValueChange={(val) => onStatusChange(order.id, val)}
+                    >
+                      <SelectTrigger
+                        className={cn(
+                          'h-7 w-[140px] text-xs font-medium',
+                          serviceStatusTriggerClass(order.status || 'scheduled')
+                        )}
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         {SERVICE_STATUS_OPTIONS.map((o) => (
-                          <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                          <SelectItem key={o.value} value={o.value}>
+                            {o.label}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-0.5">
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); onViewDetails(order); }} title="Detalii" aria-label="Detalii">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onViewDetails(order);
+                        }}
+                        title="Detalii"
+                        aria-label="Detalii"
+                      >
                         <Eye className="h-4 w-4 text-muted-foreground" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); onEdit(order); }} title="Editează" aria-label="Editează">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEdit(order);
+                        }}
+                        title="Editează"
+                        aria-label="Editează"
+                      >
                         <Pencil className="h-4 w-4 text-muted-foreground" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); onDelete(order.id); }} title="Șterge" aria-label="Șterge">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-destructive hover:text-destructive"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDelete(order.id);
+                        }}
+                        title="Șterge"
+                        aria-label="Șterge"
+                      >
                         <Trash2 className="h-4 w-4" />
                       </Button>
                       <ServiceActionsDropdown
@@ -356,7 +450,12 @@ export function ServiceList({
       {totalPages > 1 && (
         <div className="flex flex-col items-center gap-2 px-2">
           <div className="flex gap-1">
-            <Button variant="outline" size="sm" onClick={() => goToPage(Math.max(1, safePage - 1))} disabled={safePage === 1}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => goToPage(Math.max(1, safePage - 1))}
+              disabled={safePage === 1}
+            >
               Anterior
             </Button>
             {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -366,17 +465,28 @@ export function ServiceList({
               else if (safePage >= totalPages - 2) pageNum = totalPages - 4 + i;
               else pageNum = safePage - 2 + i;
               return (
-                <Button key={pageNum} variant={safePage === pageNum ? 'default' : 'outline'} size="sm" onClick={() => goToPage(pageNum)}>
+                <Button
+                  key={pageNum}
+                  variant={safePage === pageNum ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => goToPage(pageNum)}
+                >
                   {pageNum}
                 </Button>
               );
             })}
-            <Button variant="outline" size="sm" onClick={() => goToPage(Math.min(totalPages, safePage + 1))} disabled={safePage === totalPages}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => goToPage(Math.min(totalPages, safePage + 1))}
+              disabled={safePage === totalPages}
+            >
               Următor
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, orders.length)} din {orders.length} comenzi
+            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, orders.length)} din{' '}
+            {orders.length} comenzi
           </p>
         </div>
       )}

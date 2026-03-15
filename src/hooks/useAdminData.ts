@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -60,8 +60,14 @@ export const useAdminStats = () =>
     queryKey: ['admin', 'stats'],
     queryFn: async (): Promise<AdminStats> => {
       const [dealershipsRes, onboardingRes, usersRes, carsRes, featuresRes] = await Promise.all([
-        supabase.from('dealerships').select('*', { count: 'exact', head: true }).is('deleted_at', null),
-        supabase.from('onboarding_progress').select('*', { count: 'exact', head: true }).eq('step_payment_method', true),
+        supabase
+          .from('dealerships')
+          .select('*', { count: 'exact', head: true })
+          .is('deleted_at', null),
+        supabase
+          .from('onboarding_progress')
+          .select('*', { count: 'exact', head: true })
+          .eq('step_payment_method', true),
         supabase.from('profiles').select('*', { count: 'exact', head: true }),
         supabase.from('cars').select('*', { count: 'exact', head: true }),
         supabase.from('feature_definitions').select('*', { count: 'exact', head: true }),
@@ -113,7 +119,7 @@ export const useAdminDealers = () =>
       if (error) throw error;
 
       // Bulk fetch profiles and cars to avoid N+1 queries
-      const dealerIds = (dealershipsData || []).map(d => d.id);
+      const dealerIds = (dealershipsData || []).map((d) => d.id);
       const [profilesRes, carsRes] = await Promise.all([
         supabase
           .from('profiles')
@@ -146,8 +152,8 @@ export const useAdminDealers = () =>
       return (dealershipsData || []).map((dealer) => {
         const dealerProfiles = profilesByDealer.get(dealer.id) || [];
         // Owner = earliest created profile
-        const sorted = [...dealerProfiles].sort((a, b) =>
-          new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        const sorted = [...dealerProfiles].sort(
+          (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
         );
 
         return {
@@ -168,10 +174,7 @@ export const useFeatureDefinitions = () =>
   useQuery({
     queryKey: ['admin', 'features'],
     queryFn: async (): Promise<FeatureDefinition[]> => {
-      const { data } = await supabase
-        .from('feature_definitions')
-        .select('*')
-        .order('name');
+      const { data } = await supabase.from('feature_definitions').select('*').order('name');
       return data || [];
     },
     staleTime: 30_000,
@@ -195,9 +198,7 @@ export const useDealershipFeatures = () =>
   useQuery({
     queryKey: ['admin', 'dealership-features'],
     queryFn: async (): Promise<DealershipFeature[]> => {
-      const { data } = await supabase
-        .from('dealership_features')
-        .select('*');
+      const { data } = await supabase.from('dealership_features').select('*');
       return (data as DealershipFeature[]) || [];
     },
     staleTime: 30_000,
@@ -209,7 +210,13 @@ export const useToggleAccess = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ dealershipId, currentAccess }: { dealershipId: string; currentAccess: boolean }) => {
+    mutationFn: async ({
+      dealershipId,
+      currentAccess,
+    }: {
+      dealershipId: string;
+      currentAccess: boolean;
+    }) => {
       const { error } = await supabase
         .from('onboarding_progress')
         .update({ step_payment_method: !currentAccess })
@@ -230,7 +237,13 @@ export const useDeleteDealership = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ dealershipId, companyName }: { dealershipId: string; companyName: string }) => {
+    mutationFn: async ({
+      dealershipId,
+      companyName,
+    }: {
+      dealershipId: string;
+      companyName: string;
+    }) => {
       // 1. Call cleanup edge function
       const { error: fnError } = await supabase.functions.invoke('cleanup-dealership-storage', {
         body: {
@@ -245,10 +258,7 @@ export const useDeleteDealership = () => {
       }
 
       // 2. Delete dealership (cascade handles related tables)
-      const { error } = await supabase
-        .from('dealerships')
-        .delete()
-        .eq('id', dealershipId);
+      const { error } = await supabase.from('dealerships').delete().eq('id', dealershipId);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -267,15 +277,18 @@ export const useCreateFeature = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (feature: { code: string; name: string; description: string | null; is_premium: boolean }) => {
-      const { error } = await supabase
-        .from('feature_definitions')
-        .insert({
-          code: feature.code.toLowerCase().replace(/\s+/g, '_'),
-          name: feature.name,
-          description: feature.description,
-          is_premium: feature.is_premium,
-        });
+    mutationFn: async (feature: {
+      code: string;
+      name: string;
+      description: string | null;
+      is_premium: boolean;
+    }) => {
+      const { error } = await supabase.from('feature_definitions').insert({
+        code: feature.code.toLowerCase().replace(/\s+/g, '_'),
+        name: feature.name,
+        description: feature.description,
+        is_premium: feature.is_premium,
+      });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -297,7 +310,15 @@ export const useToggleFeature = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ dealershipId, featureCode, enabled }: { dealershipId: string; featureCode: string; enabled: boolean }) => {
+    mutationFn: async ({
+      dealershipId,
+      featureCode,
+      enabled,
+    }: {
+      dealershipId: string;
+      featureCode: string;
+      enabled: boolean;
+    }) => {
       if (enabled) {
         const { error } = await supabase
           .from('dealership_features')
@@ -306,15 +327,16 @@ export const useToggleFeature = () => {
           .eq('feature_code', featureCode);
         if (error) throw error;
       } else {
-        const { error } = await supabase
-          .from('dealership_features')
-          .upsert({
+        const { error } = await supabase.from('dealership_features').upsert(
+          {
             dealership_id: dealershipId,
             feature_code: featureCode,
             enabled: true,
             enabled_at: new Date().toISOString(),
             enabled_by: user?.id,
-          }, { onConflict: 'dealership_id,feature_code' });
+          },
+          { onConflict: 'dealership_id,feature_code' }
+        );
         if (error) throw error;
       }
     },
@@ -333,9 +355,17 @@ export const useToggleFeatureForAll = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ featureCode, enable, dealershipIds }: { featureCode: string; enable: boolean; dealershipIds: string[] }) => {
+    mutationFn: async ({
+      featureCode,
+      enable,
+      dealershipIds,
+    }: {
+      featureCode: string;
+      enable: boolean;
+      dealershipIds: string[];
+    }) => {
       if (enable) {
-        const inserts = dealershipIds.map(id => ({
+        const inserts = dealershipIds.map((id) => ({
           dealership_id: id,
           feature_code: featureCode,
           enabled: true,
@@ -356,7 +386,9 @@ export const useToggleFeatureForAll = () => {
       }
     },
     onSuccess: (_, { enable }) => {
-      toast.success(enable ? 'Feature activat pentru toți dealerii' : 'Feature dezactivat pentru toți dealerii');
+      toast.success(
+        enable ? 'Feature activat pentru toți dealerii' : 'Feature dezactivat pentru toți dealerii'
+      );
       queryClient.invalidateQueries({ queryKey: ['admin', 'dealership-features'] });
     },
     onError: () => {
@@ -378,10 +410,7 @@ export const useDeleteFeature = () => {
       if (assignError) throw assignError;
 
       // Delete definition
-      const { error } = await supabase
-        .from('feature_definitions')
-        .delete()
-        .eq('id', featureId);
+      const { error } = await supabase.from('feature_definitions').delete().eq('id', featureId);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -494,10 +523,7 @@ export const useSystemSettings = () =>
   useQuery({
     queryKey: ['admin', 'system-settings'],
     queryFn: async (): Promise<SystemSetting[]> => {
-      const { data, error } = await supabase
-        .from('system_settings')
-        .select('*')
-        .order('key');
+      const { data, error } = await supabase.from('system_settings').select('*').order('key');
       if (error) throw error;
       return data || [];
     },
@@ -557,11 +583,20 @@ export const useAdminReportData = () =>
         .order('created_at', { ascending: false });
 
       // Bulk fetch profiles and cars counts
-      const dealerIds = (dealerships || []).map(d => d.id);
+      const dealerIds = (dealerships || []).map((d) => d.id);
       const [profilesRes, carsRes, contractsRes] = await Promise.all([
-        supabase.from('profiles').select('dealership_id').in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
-        supabase.from('cars').select('dealership_id, status').in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
-        supabase.from('contracts').select('dealership_id, sale_price, created_at').in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
+        supabase
+          .from('profiles')
+          .select('dealership_id')
+          .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
+        supabase
+          .from('cars')
+          .select('dealership_id, status')
+          .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
+        supabase
+          .from('contracts')
+          .select('dealership_id, sale_price, created_at')
+          .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
       ]);
 
       const profiles = profilesRes.data || [];
@@ -589,8 +624,14 @@ export const useAdminReportData = () =>
       const contractCountByDealer = new Map<string, number>();
       for (const c of contracts) {
         if (!c.dealership_id) continue;
-        revenueByDealer.set(c.dealership_id, (revenueByDealer.get(c.dealership_id) || 0) + (c.sale_price || 0));
-        contractCountByDealer.set(c.dealership_id, (contractCountByDealer.get(c.dealership_id) || 0) + 1);
+        revenueByDealer.set(
+          c.dealership_id,
+          (revenueByDealer.get(c.dealership_id) || 0) + (c.sale_price || 0)
+        );
+        contractCountByDealer.set(
+          c.dealership_id,
+          (contractCountByDealer.get(c.dealership_id) || 0) + 1
+        );
       }
 
       // Monthly growth (dealerships created per month, last 12 months)
@@ -599,15 +640,21 @@ export const useAdminReportData = () =>
       for (let i = 11; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
         const monthStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        const count = (dealerships || []).filter(dl => {
+        const count = (dealerships || []).filter((dl) => {
           const created = new Date(dl.created_at);
           return created.getFullYear() === d.getFullYear() && created.getMonth() === d.getMonth();
         }).length;
         monthlyGrowth.push({ month: monthStr, count });
       }
 
-      const dealerRows: (DealerReportRow & { sold_count: number; revenue: number; contract_count: number })[] = (dealerships || []).map(d => {
-        const onb = Array.isArray(d.onboarding_progress) ? d.onboarding_progress[0] : d.onboarding_progress;
+      const dealerRows: (DealerReportRow & {
+        sold_count: number;
+        revenue: number;
+        contract_count: number;
+      })[] = (dealerships || []).map((d) => {
+        const onb = Array.isArray(d.onboarding_progress)
+          ? d.onboarding_progress[0]
+          : d.onboarding_progress;
         return {
           id: d.id,
           company_name: d.company_name,
@@ -627,10 +674,10 @@ export const useAdminReportData = () =>
         monthlyGrowth,
         totals: {
           dealerships: dealerRows.length,
-          active: dealerRows.filter(d => d.has_access).length,
+          active: dealerRows.filter((d) => d.has_access).length,
           users: profiles.length,
           cars: cars.length,
-          sold: cars.filter(c => c.status === 'sold').length,
+          sold: cars.filter((c) => c.status === 'sold').length,
           revenue: contracts.reduce((s, c) => s + (c.sale_price || 0), 0),
           contracts: contracts.length,
         },
@@ -648,34 +695,57 @@ export const useAdminDealerDetail = (dealershipId: string | null) =>
     queryFn: async () => {
       if (!dealershipId) throw new Error('No dealership ID');
 
-      const [dealerRes, profilesRes, carsRes, contractsRes, onbRes, featuresRes] = await Promise.all([
-        supabase.from('dealerships').select('*').eq('id', dealershipId).single(),
-        supabase.from('profiles').select('id, full_name, email, created_at').eq('dealership_id', dealershipId).order('created_at'),
-        supabase.from('cars').select('id, make, model, year, status, list_price, created_at').eq('dealership_id', dealershipId).order('created_at', { ascending: false }).limit(50),
-        supabase.from('contracts').select('id, contract_number, sale_price, status, created_at').eq('dealership_id', dealershipId).order('created_at', { ascending: false }).limit(50),
-        supabase.from('onboarding_progress').select('*').eq('dealership_id', dealershipId).maybeSingle(),
-        supabase.from('dealership_features').select('feature_code, enabled').eq('dealership_id', dealershipId),
-      ]);
+      const [dealerRes, profilesRes, carsRes, contractsRes, onbRes, featuresRes] =
+        await Promise.all([
+          supabase.from('dealerships').select('*').eq('id', dealershipId).single(),
+          supabase
+            .from('profiles')
+            .select('id, full_name, email, created_at')
+            .eq('dealership_id', dealershipId)
+            .order('created_at'),
+          supabase
+            .from('cars')
+            .select('id, make, model, year, status, list_price, created_at')
+            .eq('dealership_id', dealershipId)
+            .order('created_at', { ascending: false })
+            .limit(50),
+          supabase
+            .from('contracts')
+            .select('id, contract_number, sale_price, status, created_at')
+            .eq('dealership_id', dealershipId)
+            .order('created_at', { ascending: false })
+            .limit(50),
+          supabase
+            .from('onboarding_progress')
+            .select('*')
+            .eq('dealership_id', dealershipId)
+            .maybeSingle(),
+          supabase
+            .from('dealership_features')
+            .select('feature_code, enabled')
+            .eq('dealership_id', dealershipId),
+        ]);
 
       // Fetch roles separately from user_roles table
-      const profileIds = (profilesRes.data || []).map(p => p.id);
-      const rolesRes = profileIds.length > 0
-        ? await supabase.from('user_roles').select('user_id, role').in('user_id', profileIds)
-        : { data: [] };
+      const profileIds = (profilesRes.data || []).map((p) => p.id);
+      const rolesRes =
+        profileIds.length > 0
+          ? await supabase.from('user_roles').select('user_id, role').in('user_id', profileIds)
+          : { data: [] };
       const rolesByUserId = new Map<string, string>();
-      for (const r of (rolesRes.data || [])) {
+      for (const r of rolesRes.data || []) {
         rolesByUserId.set(r.user_id, r.role);
       }
 
       if (dealerRes.error) throw dealerRes.error;
 
       const carStatusCounts: Record<string, number> = {};
-      for (const c of (carsRes.data || [])) {
+      for (const c of carsRes.data || []) {
         carStatusCounts[c.status || 'unknown'] = (carStatusCounts[c.status || 'unknown'] || 0) + 1;
       }
 
       // Merge role into each profile
-      const profilesWithRoles = (profilesRes.data || []).map(p => ({
+      const profilesWithRoles = (profilesRes.data || []).map((p) => ({
         ...p,
         role: rolesByUserId.get(p.id) || 'agent',
       }));
@@ -686,7 +756,7 @@ export const useAdminDealerDetail = (dealershipId: string | null) =>
         cars: carsRes.data || [],
         contracts: contractsRes.data || [],
         onboarding: onbRes.data,
-        features: (featuresRes.data || []).filter(f => f.enabled),
+        features: (featuresRes.data || []).filter((f) => f.enabled),
         carStatusCounts,
         totals: {
           users: (profilesRes.data || []).length,

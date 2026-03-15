@@ -1,11 +1,11 @@
 import { useState } from 'react';
+import logo from '@/assets/logos/logo-primkron.png';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { LoginForm } from './LoginForm';
-import { RegisterForm } from './RegisterForm';
 import { EmailConfirmationPending } from './EmailConfirmationPending';
 import { ForgotPasswordForm } from './ForgotPasswordForm';
-import logo from '@/assets/logos/logo-primkron.png';
+import { LoginForm } from './LoginForm';
+import { RegisterForm } from './RegisterForm';
 
 export const AuthPage = () => {
   const [pendingConfirmationEmail, setPendingConfirmationEmail] = useState<string | null>(null);

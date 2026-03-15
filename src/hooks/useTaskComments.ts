@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from 'sonner';
 
 export interface TaskComment {
   id: string;
@@ -42,7 +42,12 @@ export function useTaskComments(taskId: string | null) {
       if (!profile?.dealership_id || !profile?.id || !taskId) throw new Error('Date invalide');
       const { data, error } = await supabase
         .from('task_comments')
-        .insert({ task_id: taskId, dealership_id: profile.dealership_id, author_id: profile.id, content })
+        .insert({
+          task_id: taskId,
+          dealership_id: profile.dealership_id,
+          author_id: profile.id,
+          content,
+        })
         .select('*, author:profiles!task_comments_author_id_fkey(id, full_name, avatar_url)')
         .single();
       if (error) throw error;
@@ -58,10 +63,7 @@ export function useTaskComments(taskId: string | null) {
 
   const deleteComment = useMutation({
     mutationFn: async (commentId: string) => {
-      const { error } = await supabase
-        .from('task_comments')
-        .delete()
-        .eq('id', commentId);
+      const { error } = await supabase.from('task_comments').delete().eq('id', commentId);
       if (error) throw error;
     },
     onSuccess: () => {

@@ -1,12 +1,27 @@
+import { Image, Loader2, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Image, Upload, Loader2, Trash2 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { useDealershipSettings, useUploadBrandingImage, useUpdateDealershipSettings, useDeleteBrandingImage, useSignatureUrl } from '@/hooks/useDealershipSettings';
-import { useAuth } from '@/hooks/useAuth';
-import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  useDealershipSettings,
+  useDeleteBrandingImage,
+  useSignatureUrl,
+  useUpdateDealershipSettings,
+  useUploadBrandingImage,
+} from '@/hooks/useDealershipSettings';
 import { cn } from '@/lib/utils';
 
 export function BrandingTab() {
@@ -15,13 +30,13 @@ export function BrandingTab() {
   const uploadImage = useUploadBrandingImage();
   const updateSettings = useUpdateDealershipSettings();
   const deleteImage = useDeleteBrandingImage();
-  
+
   // Hook pentru a obține signed URL pentru semnătură
   const { data: signatureSignedUrl } = useSignatureUrl(settings?.signature_url || null);
-  
+
   const logoInputRef = useRef<HTMLInputElement>(null);
   const signatureInputRef = useRef<HTMLInputElement>(null);
-  
+
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [signaturePreview, setSignaturePreview] = useState<string | null>(null);
   const [logoDragging, setLogoDragging] = useState(false);
@@ -49,7 +64,7 @@ export function BrandingTab() {
     e.preventDefault();
     e.stopPropagation();
     setDragging(false);
-    
+
     const file = e.dataTransfer.files?.[0];
     if (file) handleFileSelect(file, type, setPreview);
   };
@@ -60,14 +75,14 @@ export function BrandingTab() {
     setPreview: (url: string | null) => void
   ) => {
     if (!profile?.dealership_id) return;
-    
+
     // Validate file
     const maxSize = type === 'logo' ? 2 * 1024 * 1024 : 1 * 1024 * 1024; // 2MB for logo, 1MB for signature
     if (file.size > maxSize) {
       toast.error(`Fișierul este prea mare. Maxim ${type === 'logo' ? '2MB' : '1MB'}.`);
       return;
     }
-    
+
     const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
     if (!validTypes.includes(file.type)) {
       toast.error('Format invalid. Folosește PNG, JPG sau WebP.');
@@ -76,7 +91,7 @@ export function BrandingTab() {
 
     // Revoke old blob URL to prevent memory leak
     const oldPreview = type === 'logo' ? logoPreview : signaturePreview;
-    if (oldPreview && oldPreview.startsWith('blob:')) {
+    if (oldPreview?.startsWith('blob:')) {
       URL.revokeObjectURL(oldPreview);
     }
 
@@ -104,24 +119,24 @@ export function BrandingTab() {
 
   const handleRemoveImage = async (type: 'logo' | 'signature') => {
     if (!profile?.dealership_id) return;
-    
+
     const imageUrl = type === 'logo' ? settings?.logo_url : settings?.signature_url;
-    
+
     // Delete from storage if URL exists
     if (imageUrl) {
-      await deleteImage.mutateAsync({ 
-        imageUrl, 
+      await deleteImage.mutateAsync({
+        imageUrl,
         dealershipId: profile.dealership_id,
-        type
+        type,
       });
     }
-    
+
     // Update settings to remove URL
     updateSettings.mutate({
       dealership_id: profile.dealership_id,
       [type === 'logo' ? 'logo_url' : 'signature_url']: null,
     });
-    
+
     if (type === 'logo') {
       setLogoPreview('');
     } else {
@@ -160,17 +175,15 @@ export function BrandingTab() {
             <Image className="h-5 w-5" />
             Logo
           </CardTitle>
-          <CardDescription>
-            Logo-ul firmei pentru documente și contracte
-          </CardDescription>
+          <CardDescription>Logo-ul firmei pentru documente și contracte</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div
             className={cn(
-              "flex h-40 cursor-pointer items-center justify-center rounded-md border-2 border-dashed transition-colors",
+              'flex h-40 cursor-pointer items-center justify-center rounded-md border-2 border-dashed transition-colors',
               logoDragging
-                ? "border-primary bg-primary/5"
-                : "border-muted-foreground/25 bg-muted/50 hover:border-muted-foreground/40"
+                ? 'border-primary bg-primary/5'
+                : 'border-muted-foreground/25 bg-muted/50 hover:border-muted-foreground/40'
             )}
             onDragOver={(e) => handleDragOver(e, setLogoDragging)}
             onDragLeave={(e) => handleDragLeave(e, setLogoDragging)}
@@ -183,11 +196,7 @@ export function BrandingTab() {
                 <span className="text-sm">Se încarcă...</span>
               </div>
             ) : logoUrl ? (
-              <img
-                src={logoUrl}
-                alt="Logo"
-                className="max-h-full max-w-full object-contain p-4"
-              />
+              <img src={logoUrl} alt="Logo" className="max-h-full max-w-full object-contain p-4" />
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground">
                 <Image className="h-10 w-10" />
@@ -197,7 +206,7 @@ export function BrandingTab() {
               </div>
             )}
           </div>
-          
+
           <input
             ref={logoInputRef}
             type="file"
@@ -209,7 +218,7 @@ export function BrandingTab() {
               e.target.value = '';
             }}
           />
-          
+
           <div className="flex gap-2">
             <Button
               variant="outline"
@@ -249,17 +258,15 @@ export function BrandingTab() {
             <Image className="h-5 w-5" />
             Semnătură
           </CardTitle>
-          <CardDescription>
-            Semnătura pentru contracte și documente oficiale
-          </CardDescription>
+          <CardDescription>Semnătura pentru contracte și documente oficiale</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div
             className={cn(
-              "flex h-40 cursor-pointer items-center justify-center rounded-md border-2 border-dashed transition-colors",
+              'flex h-40 cursor-pointer items-center justify-center rounded-md border-2 border-dashed transition-colors',
               signatureDragging
-                ? "border-primary bg-primary/5"
-                : "border-muted-foreground/25 bg-muted/50 hover:border-muted-foreground/40"
+                ? 'border-primary bg-primary/5'
+                : 'border-muted-foreground/25 bg-muted/50 hover:border-muted-foreground/40'
             )}
             onDragOver={(e) => handleDragOver(e, setSignatureDragging)}
             onDragLeave={(e) => handleDragLeave(e, setSignatureDragging)}
@@ -286,7 +293,7 @@ export function BrandingTab() {
               </div>
             )}
           </div>
-          
+
           <input
             ref={signatureInputRef}
             type="file"
@@ -298,7 +305,7 @@ export function BrandingTab() {
               e.target.value = '';
             }}
           />
-          
+
           <div className="flex gap-2">
             <Button
               variant="outline"
@@ -324,10 +331,8 @@ export function BrandingTab() {
               </Button>
             )}
           </div>
-          
-          <p className="text-xs text-muted-foreground">
-            Recomandat: PNG transparent, max 1MB
-          </p>
+
+          <p className="text-xs text-muted-foreground">Recomandat: PNG transparent, max 1MB</p>
         </CardContent>
       </Card>
 

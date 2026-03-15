@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from 'sonner';
 
 interface CreateAgentData {
   email: string;
@@ -65,7 +65,7 @@ export function useCreateAgent() {
 
         const { error: uploadError } = await supabase.storage
           .from('dealership_assets')
-          .upload(fileName, data.avatarFile, { 
+          .upload(fileName, data.avatarFile, {
             upsert: true,
             contentType: data.avatarFile.type,
           });
@@ -213,10 +213,7 @@ export function useUpdateAgentRole() {
         throw new Error('Nu ești asociat cu un dealership');
       }
 
-      const { error } = await supabase
-        .from('user_roles')
-        .update({ role })
-        .eq('user_id', userId);
+      const { error } = await supabase.from('user_roles').update({ role }).eq('user_id', userId);
 
       if (error) throw error;
     },

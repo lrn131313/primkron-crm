@@ -1,6 +1,6 @@
 import { format, formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Pencil, Trash2, Car, User, Calendar, Euro, Percent, Clock } from 'lucide-react';
+import { Calendar, Car, Clock, Euro, Pencil, Percent, Trash2, User } from 'lucide-react';
 
 const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
   if (!dateStr) return null;
@@ -10,16 +10,9 @@ const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string
     return null;
   }
 };
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetFooter,
-} from '@/components/ui/sheet';
-import { Button } from '@/components/ui/button';
+
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Separator } from '@/components/ui/separator';
+import { Button } from '@/components/ui/button';
 import {
   Select,
   SelectContent,
@@ -27,8 +20,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import {
+  DEAL_PRIORITIES,
+  LEAD_SOURCES,
+  PIPELINE_STAGES,
+  type PipelineDeal,
+} from '@/hooks/usePipeline';
 import { PipelineStageBadge } from './PipelineStageBadge';
-import { PipelineDeal, PIPELINE_STAGES, LEAD_SOURCES, DEAL_PRIORITIES } from '@/hooks/usePipeline';
 
 const STAGE_COLORS: Record<string, string> = {
   nou: '#64748b',
@@ -87,19 +87,20 @@ export const DealDetailsSheet = ({
     return `${deal.car.make} ${deal.car.model} ${deal.car.year}`;
   };
 
-  const initials = deal.assigned?.full_name
-    ?.split(' ')
-    .map(n => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2) || '?';
+  const initials =
+    deal.assigned?.full_name
+      ?.split(' ')
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2) || '?';
 
   const sourceLabel = deal.source
-    ? LEAD_SOURCES.find(s => s.value === deal.source)?.label || deal.source
+    ? LEAD_SOURCES.find((s) => s.value === deal.source)?.label || deal.source
     : '—';
 
   const priorityInfo = deal.priority
-    ? DEAL_PRIORITIES.find(p => p.value === deal.priority)
+    ? DEAL_PRIORITIES.find((p) => p.value === deal.priority)
     : null;
 
   const timeInStage = deal.stage_changed_at
@@ -110,9 +111,7 @@ export const DealDetailsSheet = ({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full sm:w-[450px] sm:max-w-[450px] overflow-y-auto">
         <SheetHeader>
-          <SheetTitle className="text-left">
-            {getCarInfo() || getCustomerName()}
-          </SheetTitle>
+          <SheetTitle className="text-left">{getCarInfo() || getCustomerName()}</SheetTitle>
           {getCarInfo() && (
             <p className="text-sm text-muted-foreground text-left">{getCustomerName()}</p>
           )}
@@ -157,7 +156,9 @@ export const DealDetailsSheet = ({
               <h4 className="text-sm font-medium text-muted-foreground">Prioritate</h4>
               {priorityInfo ? (
                 <div className="flex items-center gap-2">
-                  <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${PRIORITY_DOT_COLORS[priorityInfo.value] || 'bg-gray-400'}`} />
+                  <div
+                    className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${PRIORITY_DOT_COLORS[priorityInfo.value] || 'bg-gray-400'}`}
+                  />
                   <span className="text-sm">{priorityInfo.label}</span>
                 </div>
               ) : (
@@ -222,9 +223,7 @@ export const DealDetailsSheet = ({
                 <h4 className="text-sm font-medium text-muted-foreground">Data închiderii</h4>
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-muted-foreground" />
-                  <span>
-                    {safeFormatDate(deal.closed_date, 'dd MMM yyyy')}
-                  </span>
+                  <span>{safeFormatDate(deal.closed_date, 'dd MMM yyyy')}</span>
                 </div>
               </div>
             )}

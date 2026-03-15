@@ -1,27 +1,12 @@
-import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Check, ChevronsUpDown, Clock, Loader2 } from 'lucide-react';
-import { Checkbox } from '@/components/ui/checkbox';
 import { addMinutes, format } from 'date-fns';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Check, ChevronsUpDown, Clock, Loader2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { DateTimePicker } from '@/components/ui/date-time-picker';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Command,
   CommandEmpty,
@@ -30,6 +15,15 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   Form,
   FormControl,
@@ -38,14 +32,31 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { cn } from '@/lib/utils';
-import { useUpdateTestDrive, useAllTestDrives, type TestDriveWithRelations } from '@/hooks/useAllTestDrives';
+import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  type TestDriveWithRelations,
+  useAllTestDrives,
+  useUpdateTestDrive,
+} from '@/hooks/useAllTestDrives';
+import { useAuth } from '@/hooks/useAuth';
 import { useCars } from '@/hooks/useCars';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
-import { useAuth } from '@/hooks/useAuth';
-import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
 
-const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const normalize = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 
 const formSchema = z.object({
   car_id: z.string().min(1, 'Selectează o mașină'),
@@ -102,10 +113,10 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
     }
   }, [testDrive, open, form, profile?.id]);
 
-  const getCarLabel = (car: typeof cars[0]) =>
+  const getCarLabel = (car: (typeof cars)[0]) =>
     `${car.make} ${car.model} (${car.year}) - ${car.stock_number}`;
 
-  const getAgentLabel = (m: typeof teamMembers[0]) =>
+  const getAgentLabel = (m: (typeof teamMembers)[0]) =>
     m.full_name || `${m.first_name || ''} ${m.last_name || ''}`.trim() || m.email;
 
   const checkOverlap = (carId: string, dateStr: string, duration: number): boolean => {
@@ -156,10 +167,8 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
 
   if (!testDrive) return null;
 
-  const availableCars = cars.filter(c =>
-    c.status === 'available' ||
-    c.status === 'reserved' ||
-    c.id === testDrive.car_id
+  const availableCars = cars.filter(
+    (c) => c.status === 'available' || c.status === 'reserved' || c.id === testDrive.car_id
   );
 
   return (
@@ -181,7 +190,9 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
                 render={({ field }) => {
                   const selectedCar = availableCars.find((c) => c.id === field.value);
                   const filteredCars = carSearch
-                    ? availableCars.filter((c) => normalize(getCarLabel(c)).includes(normalize(carSearch)))
+                    ? availableCars.filter((c) =>
+                        normalize(getCarLabel(c)).includes(normalize(carSearch))
+                      )
                     : availableCars;
                   return (
                     <FormItem className="flex flex-col">
@@ -192,16 +203,28 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
                             <Button
                               variant="outline"
                               role="combobox"
-                              className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}
+                              className={cn(
+                                'w-full justify-between font-normal',
+                                !field.value && 'text-muted-foreground'
+                              )}
                             >
-                              <span className="truncate">{selectedCar ? getCarLabel(selectedCar) : 'Selectează mașina'}</span>
+                              <span className="truncate">
+                                {selectedCar ? getCarLabel(selectedCar) : 'Selectează mașina'}
+                              </span>
                               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                        <PopoverContent
+                          className="w-[--radix-popover-trigger-width] p-0"
+                          align="start"
+                        >
                           <Command shouldFilter={false}>
-                            <CommandInput placeholder="Caută mașină..." value={carSearch} onValueChange={setCarSearch} />
+                            <CommandInput
+                              placeholder="Caută mașină..."
+                              value={carSearch}
+                              onValueChange={setCarSearch}
+                            />
                             <CommandList>
                               <CommandEmpty>Nu s-a găsit nicio mașină.</CommandEmpty>
                               <CommandGroup>
@@ -215,7 +238,12 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
                                       setCarSearch('');
                                     }}
                                   >
-                                    <Check className={cn('mr-2 h-4 w-4', field.value === car.id ? 'opacity-100' : 'opacity-0')} />
+                                    <Check
+                                      className={cn(
+                                        'mr-2 h-4 w-4',
+                                        field.value === car.id ? 'opacity-100' : 'opacity-0'
+                                      )}
+                                    />
                                     {getCarLabel(car)}
                                   </CommandItem>
                                 ))}
@@ -266,7 +294,9 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
                 render={({ field }) => {
                   const selectedAgent = teamMembers.find((m) => m.id === field.value);
                   const filteredAgents = agentSearch
-                    ? teamMembers.filter((m) => normalize(getAgentLabel(m)).includes(normalize(agentSearch)))
+                    ? teamMembers.filter((m) =>
+                        normalize(getAgentLabel(m)).includes(normalize(agentSearch))
+                      )
                     : teamMembers;
                   return (
                     <FormItem className="flex flex-col">
@@ -277,16 +307,26 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
                             <Button
                               variant="outline"
                               role="combobox"
-                              className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}
+                              className={cn(
+                                'w-full justify-between font-normal',
+                                !field.value && 'text-muted-foreground'
+                              )}
                             >
                               {selectedAgent ? getAgentLabel(selectedAgent) : 'Selectează agentul'}
                               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                        <PopoverContent
+                          className="w-[--radix-popover-trigger-width] p-0"
+                          align="start"
+                        >
                           <Command shouldFilter={false}>
-                            <CommandInput placeholder="Caută agent..." value={agentSearch} onValueChange={setAgentSearch} />
+                            <CommandInput
+                              placeholder="Caută agent..."
+                              value={agentSearch}
+                              onValueChange={setAgentSearch}
+                            />
                             <CommandList>
                               <CommandEmpty>Nu s-a găsit niciun agent.</CommandEmpty>
                               <CommandGroup>
@@ -300,7 +340,12 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
                                       setAgentSearch('');
                                     }}
                                   >
-                                    <Check className={cn('mr-2 h-4 w-4', field.value === agent.id ? 'opacity-100' : 'opacity-0')} />
+                                    <Check
+                                      className={cn(
+                                        'mr-2 h-4 w-4',
+                                        field.value === agent.id ? 'opacity-100' : 'opacity-0'
+                                      )}
+                                    />
                                     {getAgentLabel(agent)}
                                   </CommandItem>
                                 ))}
@@ -367,12 +412,14 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
                   if (tdDate) {
                     try {
                       const start = new Date(tdDate);
-                      if (!isNaN(start.getTime())) {
+                      if (!Number.isNaN(start.getTime())) {
                         const startMinutes = start.getHours() * 60 + start.getMinutes();
                         const remaining = CLOSING_MINUTES - startMinutes;
                         maxDuration = Math.min(maxDuration, Math.max(remaining, 0));
                       }
-                    } catch { /* ignore */ }
+                    } catch {
+                      /* ignore */
+                    }
                   }
 
                   const durationOptions = Array.from(
@@ -400,7 +447,9 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
                           {durationOptions.length > 0 ? (
                             durationOptions.map((min) => (
                               <SelectItem key={min} value={String(min)}>
-                                {min >= 60 ? `${Math.floor(min / 60)}h ${min % 60 ? `${min % 60}min` : ''}` : `${min} min`}
+                                {min >= 60
+                                  ? `${Math.floor(min / 60)}h ${min % 60 ? `${min % 60}min` : ''}`
+                                  : `${min} min`}
                               </SelectItem>
                             ))
                           ) : (
@@ -429,12 +478,17 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
               if (!tdDate || !tdDuration) return null;
               try {
                 const startDate = new Date(tdDate);
-                if (isNaN(startDate.getTime())) return null;
+                if (Number.isNaN(startDate.getTime())) return null;
                 const endDate = addMinutes(startDate, tdDuration);
                 return (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground rounded-md border bg-muted/30 p-3">
                     <Clock className="h-4 w-4" />
-                    <span>Ora estimată de sfârșit: <span className="font-medium text-foreground">{format(endDate, 'HH:mm')}</span></span>
+                    <span>
+                      Ora estimată de sfârșit:{' '}
+                      <span className="font-medium text-foreground">
+                        {format(endDate, 'HH:mm')}
+                      </span>
+                    </span>
                   </div>
                 );
               } catch {
@@ -456,7 +510,9 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
                         placeholder="ex: 45230"
                         {...field}
                         value={field.value ?? ''}
-                        onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
+                        onChange={(e) =>
+                          field.onChange(e.target.value ? Number(e.target.value) : undefined)
+                        }
                       />
                     </FormControl>
                     <FormMessage />
@@ -478,20 +534,24 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
                           placeholder="ex: 45280"
                           {...field}
                           value={field.value ?? ''}
-                          onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
+                          onChange={(e) =>
+                            field.onChange(e.target.value ? Number(e.target.value) : undefined)
+                          }
                         />
                       </FormControl>
-                      {(field.value ?? 0) > 0 && (kmStart ?? 0) > 0 && (
-                        field.value! < kmStart! ? (
+                      {(field.value ?? 0) > 0 &&
+                        (kmStart ?? 0) > 0 &&
+                        (field.value! < kmStart! ? (
                           <p className="text-xs text-destructive">
-                            KM final trebuie să fie mai mare sau egal cu KM start ({kmStart!.toLocaleString('ro-RO')})
+                            KM final trebuie să fie mai mare sau egal cu KM start (
+                            {kmStart?.toLocaleString('ro-RO')})
                           </p>
                         ) : (
                           <p className="text-xs text-muted-foreground">
-                            Distanță parcursă: {(field.value! - kmStart!).toLocaleString('ro-RO')} km
+                            Distanță parcursă: {(field.value! - kmStart!).toLocaleString('ro-RO')}{' '}
+                            km
                           </p>
-                        )
-                      )}
+                        ))}
                       <FormMessage />
                     </FormItem>
                   );
@@ -506,10 +566,7 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
               render={({ field }) => (
                 <FormItem className="flex items-center gap-2">
                   <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
+                    <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
                   <FormLabel className="!mt-0 cursor-pointer font-normal">
                     Clientul este interesat
@@ -527,7 +584,12 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
                 <FormItem className="flex flex-col">
                   <FormLabel>Observații</FormLabel>
                   <FormControl>
-                    <Textarea rows={3} placeholder="Observații adiționale..." className="resize-none" {...field} />
+                    <Textarea
+                      rows={3}
+                      placeholder="Observații adiționale..."
+                      className="resize-none"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

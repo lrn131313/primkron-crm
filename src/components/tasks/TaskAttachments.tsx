@@ -1,25 +1,24 @@
-import { useRef, useState, useCallback, useEffect } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
-  Paperclip,
+  ClipboardPaste,
   Download,
-  Trash2,
-  Upload,
+  Eye,
+  File,
+  FileSpreadsheet,
   FileText,
   Image,
-  FileSpreadsheet,
-  File,
   Loader2,
-  ClipboardPaste,
-  Eye,
+  Paperclip,
+  Trash2,
+  Upload,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
-import { useTaskAttachments, TaskAttachment } from '@/hooks/useTaskAttachments';
+import { useTaskAttachments } from '@/hooks/useTaskAttachments';
 import { supabase } from '@/integrations/supabase/client';
 
 interface TaskAttachmentsProps {
@@ -58,7 +57,9 @@ function ImageThumbnail({ storagePath }: { storagePath: string }) {
       .then(({ data }) => {
         if (!cancelled && data?.signedUrl) setUrl(data.signedUrl);
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [storagePath]);
 
   if (!url) {
@@ -69,19 +70,19 @@ function ImageThumbnail({ storagePath }: { storagePath: string }) {
     );
   }
 
-  return (
-    <img
-      src={url}
-      alt=""
-      className="h-10 w-10 shrink-0 rounded-md object-cover bg-muted"
-    />
-  );
+  return <img src={url} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover bg-muted" />;
 }
 
 export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
   const { profile } = useAuth();
-  const { attachments, isLoading, uploadAttachment, deleteAttachment, downloadAttachment, viewAttachment } =
-    useTaskAttachments(taskId);
+  const {
+    attachments,
+    isLoading,
+    uploadAttachment,
+    deleteAttachment,
+    downloadAttachment,
+    viewAttachment,
+  } = useTaskAttachments(taskId);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -203,11 +204,7 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
       </div>
 
       {/* Content area with drag support */}
-      <div
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-      >
+      <div onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave}>
         {/* Drag overlay */}
         {isDragging && (
           <div className="flex flex-col items-center justify-center py-8 text-primary rounded-md border border-dashed border-primary bg-primary/5 dark:bg-primary/10">

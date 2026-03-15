@@ -1,25 +1,36 @@
-import { format } from 'date-fns';
+import { addMinutes, format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
+  Calendar,
+  Car,
+  Clock,
+  CreditCard,
+  Download,
+  Eye,
+  FileOutput,
+  FileText,
+  Gauge,
+  Loader2,
+  Pencil,
+  RefreshCw,
+  Timer,
+  Trash2,
+  User,
+  UserCheck,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Contract, getContractTypeInfo } from '@/hooks/useContracts';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { type Contract, getContractTypeInfo } from '@/hooks/useContracts';
+import { usePdfGenerator, usePdfPreview } from '@/hooks/usePdfGenerator';
 import { ContractStatusBadge } from './ContractStatusBadge';
 import { ContractTypeBadge } from './ContractTypeBadge';
-import { Download, Pencil, Trash2, Car, User, Calendar, FileText, CreditCard, FileOutput, Loader2, Eye, RefreshCw, Timer, Gauge, UserCheck, Clock } from 'lucide-react';
-import { addMinutes } from 'date-fns';
-import { usePdfGenerator, usePdfPreview } from '@/hooks/usePdfGenerator';
 
 const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
   if (!dateStr) return null;
   try {
     const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return null;
+    if (Number.isNaN(d.getTime())) return null;
     return format(d, fmt, { locale: ro });
   } catch {
     return null;
@@ -34,7 +45,15 @@ interface ContractDetailsSheetProps {
   onDelete: (contract: Contract) => void;
 }
 
-const DetailRow = ({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: React.ReactNode }) => (
+const DetailRow = ({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: React.ReactNode;
+}) => (
   <div className="flex items-start gap-3 py-2">
     <Icon className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
     <div className="flex-1 min-w-0">
@@ -164,20 +183,30 @@ export const ContractDetailsSheet = ({
               <div>
                 <h3 className="text-sm font-semibold mb-3">Informații Financiare</h3>
                 <div className="space-y-1">
-                  <DetailRow icon={CreditCard} label="Preț Vânzare" value={formatCurrency(contract.sale_price)} />
+                  <DetailRow
+                    icon={CreditCard}
+                    label="Preț Vânzare"
+                    value={formatCurrency(contract.sale_price)}
+                  />
                   {contract.down_payment && (
-                    <DetailRow icon={CreditCard} label="Avans" value={formatCurrency(contract.down_payment)} />
+                    <DetailRow
+                      icon={CreditCard}
+                      label="Avans"
+                      value={formatCurrency(contract.down_payment)}
+                    />
                   )}
                   {contract.payment_method && (
-                    <DetailRow 
-                      icon={CreditCard} 
-                      label="Metodă Plată" 
-                      value={{
-                        cash: 'Numerar',
-                        bank_transfer: 'Transfer Bancar',
-                        financing: 'Finanțare',
-                        leasing: 'Leasing',
-                      }[contract.payment_method] || contract.payment_method}
+                    <DetailRow
+                      icon={CreditCard}
+                      label="Metodă Plată"
+                      value={
+                        {
+                          cash: 'Numerar',
+                          bank_transfer: 'Transfer Bancar',
+                          financing: 'Finanțare',
+                          leasing: 'Leasing',
+                        }[contract.payment_method] || contract.payment_method
+                      }
                     />
                   )}
                 </div>
@@ -199,25 +228,29 @@ export const ContractDetailsSheet = ({
                       value={safeFormatDate(contract.test_drive_date, 'dd MMMM yyyy, HH:mm') || '—'}
                     />
                   )}
-                  {contract.test_drive_date && (contract as Record<string, unknown>).test_drive_duration && (
-                    <DetailRow
-                      icon={Clock}
-                      label="Ora Sfârșit (estimat)"
-                      value={(() => {
-                        try {
-                          const d = new Date(contract.test_drive_date!);
-                          if (isNaN(d.getTime())) return '—';
-                          return format(
-                            addMinutes(d, (contract as Record<string, unknown>).test_drive_duration as number),
-                            'HH:mm',
-                            { locale: ro }
-                          );
-                        } catch {
-                          return '—';
-                        }
-                      })()}
-                    />
-                  )}
+                  {contract.test_drive_date &&
+                    (contract as Record<string, unknown>).test_drive_duration && (
+                      <DetailRow
+                        icon={Clock}
+                        label="Ora Sfârșit (estimat)"
+                        value={(() => {
+                          try {
+                            const d = new Date(contract.test_drive_date!);
+                            if (Number.isNaN(d.getTime())) return '—';
+                            return format(
+                              addMinutes(
+                                d,
+                                (contract as Record<string, unknown>).test_drive_duration as number
+                              ),
+                              'HH:mm',
+                              { locale: ro }
+                            );
+                          } catch {
+                            return '—';
+                          }
+                        })()}
+                      />
+                    )}
                   {(contract as Record<string, unknown>).test_drive_duration && (
                     <DetailRow
                       icon={Timer}
@@ -240,7 +273,13 @@ export const ContractDetailsSheet = ({
                       icon={UserCheck}
                       label="Agent"
                       value={
-                        ((contract as Record<string, unknown>)._agent as { full_name?: string; first_name?: string; last_name?: string })?.full_name ||
+                        (
+                          (contract as Record<string, unknown>)._agent as {
+                            full_name?: string;
+                            first_name?: string;
+                            last_name?: string;
+                          }
+                        )?.full_name ||
                         `${((contract as Record<string, unknown>)._agent as { first_name?: string })?.first_name || ''} ${((contract as Record<string, unknown>)._agent as { last_name?: string })?.last_name || ''}`.trim() ||
                         '—'
                       }
@@ -257,7 +296,9 @@ export const ContractDetailsSheet = ({
             <>
               <div>
                 <h3 className="text-sm font-semibold mb-2">Observații</h3>
-                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{contract.notes}</p>
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                  {contract.notes}
+                </p>
               </div>
               <Separator />
             </>
@@ -288,7 +329,12 @@ export const ContractDetailsSheet = ({
                     variant="outline"
                     className="w-full"
                     disabled={pdfGenerator.isPending}
-                    onClick={() => pdfGenerator.mutate({ contractId: contract.id, documentType: contract.document_type })}
+                    onClick={() =>
+                      pdfGenerator.mutate({
+                        contractId: contract.id,
+                        documentType: contract.document_type,
+                      })
+                    }
                   >
                     {pdfGenerator.isPending ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -305,7 +351,12 @@ export const ContractDetailsSheet = ({
                     variant="default"
                     className="w-full"
                     disabled={pdfGenerator.isPending}
-                    onClick={() => pdfGenerator.mutate({ contractId: contract.id, documentType: contract.document_type })}
+                    onClick={() =>
+                      pdfGenerator.mutate({
+                        contractId: contract.id,
+                        documentType: contract.document_type,
+                      })
+                    }
                   >
                     {pdfGenerator.isPending ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -318,7 +369,12 @@ export const ContractDetailsSheet = ({
                     variant="outline"
                     className="w-full"
                     disabled={pdfPreview.isPending}
-                    onClick={() => pdfPreview.mutate({ contractId: contract.id, documentType: contract.document_type })}
+                    onClick={() =>
+                      pdfPreview.mutate({
+                        contractId: contract.id,
+                        documentType: contract.document_type,
+                      })
+                    }
                   >
                     {pdfPreview.isPending ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />

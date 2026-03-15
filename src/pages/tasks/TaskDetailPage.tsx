@@ -1,54 +1,88 @@
-import { useState, useMemo } from 'react';
-import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
-  ArrowLeft, Pencil, Trash2, Calendar, User, Building2, Car, Wrench,
-  FileText, StickyNote, AlertCircle, CheckCircle2, Loader2, Paperclip,
-  AlignLeft, History, ExternalLink, Phone, Mail, MapPin, Hash, Gauge, MessageSquare,
+  AlertCircle,
+  AlignLeft,
+  ArrowLeft,
+  Building2,
+  Calendar,
+  Car,
+  CheckCircle2,
+  ExternalLink,
+  FileText,
+  Gauge,
+  Hash,
+  History,
+  Loader2,
+  Mail,
+  MapPin,
+  MessageSquare,
+  Paperclip,
+  Pencil,
+  Phone,
+  StickyNote,
+  Trash2,
+  User,
+  Wrench,
 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
+import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
+import { TaskAttachments } from '@/components/tasks/TaskAttachments';
+import { TaskComments } from '@/components/tasks/TaskComments';
+import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge';
+import { TaskStatusBadge } from '@/components/tasks/TaskStatusBadge';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
+import { ErrorCard } from '@/components/ui/error-card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { TaskStatusBadge } from '@/components/tasks/TaskStatusBadge';
-import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge';
-import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
-import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
-import { TaskAttachments } from '@/components/tasks/TaskAttachments';
-import { TaskComments } from '@/components/tasks/TaskComments';
-import { ErrorCard } from '@/components/ui/error-card';
+import { Textarea } from '@/components/ui/textarea';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { toast } from 'sonner';
-import { TASK_STATUSES, TASK_TYPES } from '@/hooks/useTasks';
-import { useTaskHistory } from '@/hooks/useTaskHistory';
 import { useAuth } from '@/hooks/useAuth';
-import { logActivity } from '@/lib/activityLogger';
+import { useTaskHistory } from '@/hooks/useTaskHistory';
+import { normalizeTaskStatus, TASK_STATUSES, TASK_TYPES } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
+import { logActivity } from '@/lib/activityLogger';
 
 const EMPTY = '—';
 
 const safeFormat = (dateStr: string | null | undefined, fmt: string): string => {
   if (!dateStr) return EMPTY;
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return EMPTY;
+  if (Number.isNaN(d.getTime())) return EMPTY;
   return format(d, fmt, { locale: ro });
 };
 
 const recurrenceLabel = (type: string | null | undefined, interval: number | null | undefined) => {
   if (!type || type === 'none') return null;
-  const labels: Record<string, string> = { daily: 'Zilnic', weekly: 'Săptămânal', monthly: 'Lunar' };
+  const labels: Record<string, string> = {
+    daily: 'Zilnic',
+    weekly: 'Săptămânal',
+    monthly: 'Lunar',
+  };
   let text = labels[type] || type;
   if (interval && interval > 1) text += ` (la fiecare ${interval})`;
   return text;
@@ -63,7 +97,14 @@ const TAB_LABELS: Record<string, string> = {
   activity: 'Activitate',
 };
 
-const customerDisplayName = (customer: { first_name: string | null; last_name: string | null; company_name: string | null; customer_type: string } | null) => {
+const customerDisplayName = (
+  customer: {
+    first_name: string | null;
+    last_name: string | null;
+    company_name: string | null;
+    customer_type: string;
+  } | null
+) => {
   if (!customer) return EMPTY;
   if (customer.customer_type === 'business' && customer.company_name) return customer.company_name;
   return [customer.first_name, customer.last_name].filter(Boolean).join(' ') || EMPTY;
@@ -84,7 +125,11 @@ export default function TaskDetailPage() {
   const [isSavingDesc, setIsSavingDesc] = useState(false);
 
   // Fetch single task with relations
-  const { data: task, isLoading, error } = useQuery({
+  const {
+    data: task,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ['task', id],
     queryFn: async () => {
       if (!id) return null;
@@ -112,7 +157,7 @@ export default function TaskDetailPage() {
   // Tab state from URL hash
   const isMobile = useIsMobile();
   const hashTab = location.hash.replace('#', '');
-  const resolvedHash = (hashTab === 'activity' && !isMobile) ? 'overview' : hashTab;
+  const resolvedHash = hashTab === 'activity' && !isMobile ? 'overview' : hashTab;
   const activeTab = VALID_TABS.includes(resolvedHash) ? resolvedHash : 'overview';
   const changeTab = (val: string) => navigate(`#${val}`, { replace: true });
 
@@ -129,7 +174,9 @@ export default function TaskDetailPage() {
     else updates.completed_at = null;
 
     // Optimistic: update cache immediately so UI reflects instantly
-    queryClient.setQueryData(['task', id], (old: any) => old ? { ...old, ...updates } : old);
+    queryClient.setQueryData(['task', id], (old: Record<string, unknown> | null | undefined) =>
+      old ? { ...old, ...updates } : old
+    );
 
     try {
       const { error } = await supabase.from('tasks').update(updates).eq('id', task.id);
@@ -207,7 +254,9 @@ export default function TaskDetailPage() {
       if (error) throw error;
 
       // Optimistically update cache so description is visible immediately
-      queryClient.setQueryData(['task', id], (old: any) => old ? { ...old, description: newDesc } : old);
+      queryClient.setQueryData(['task', id], (old: Record<string, unknown> | null | undefined) =>
+        old ? { ...old, description: newDesc } : old
+      );
       // Close editor before background refetch to prevent stale UI
       setIsEditingDesc(false);
       setIsSavingDesc(false);
@@ -249,7 +298,12 @@ export default function TaskDetailPage() {
     return (
       <div className="flex gap-6">
         <div className="flex-1 min-w-0 flex flex-col gap-6">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/tasks')} className="gap-2 shrink-0 self-start">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate('/tasks')}
+            className="gap-2 shrink-0 self-start"
+          >
             <ArrowLeft className="h-4 w-4" />
             Înapoi la task-uri
           </Button>
@@ -268,7 +322,12 @@ export default function TaskDetailPage() {
       {/* Left: Main Content */}
       <div className="flex-1 min-w-0 flex flex-col gap-6 overflow-auto lg:overflow-hidden">
         {/* Back button */}
-        <Button variant="ghost" size="sm" onClick={() => navigate('/tasks')} className="gap-2 shrink-0 self-start">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate('/tasks')}
+          className="gap-2 shrink-0 self-start"
+        >
           <ArrowLeft className="h-4 w-4" />
           Înapoi la task-uri
         </Button>
@@ -280,25 +339,45 @@ export default function TaskDetailPage() {
               {/* Top row: priority+title left, actions right */}
               <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div className="flex flex-col gap-1">
-                  <TaskPriorityBadge priority={task.priority} />
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <TaskPriorityBadge priority={task.priority} />
+                    <TaskStatusBadge status={task.status} />
+                  </div>
                   <h1 className="text-lg font-bold">{task.title}</h1>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Select value={task.status || 'pending'} onValueChange={handleStatusChange} disabled={isStatusChanging}>
+                  <Select
+                    value={normalizeTaskStatus(task.status)}
+                    onValueChange={handleStatusChange}
+                    disabled={isStatusChanging}
+                  >
                     <SelectTrigger className="w-[140px] h-8 text-sm" aria-label="Status task">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {TASK_STATUSES.map((s) => (
-                        <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                        <SelectItem key={s.value} value={s.value}>
+                          {s.label}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button variant="outline" size="sm" className="h-8" onClick={() => navigate(`/tasks/${task.id}/edit`)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8"
+                    onClick={() => navigate(`/tasks/${task.id}/edit`)}
+                  >
                     <Pencil className="h-3.5 w-3.5 mr-1.5" />
                     Editează
                   </Button>
-                  <Button variant="destructive" size="icon" className="h-8 w-8" aria-label="Șterge task-ul" onClick={() => setDeleteOpen(true)}>
+                  <Button
+                    variant="destructive"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label="Șterge task-ul"
+                    onClick={() => setDeleteOpen(true)}
+                  >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -340,7 +419,11 @@ export default function TaskDetailPage() {
         </Card>
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={changeTab} className="w-full flex-1 min-h-0 min-w-0 flex flex-col">
+        <Tabs
+          value={activeTab}
+          onValueChange={changeTab}
+          className="w-full flex-1 min-h-0 min-w-0 flex flex-col"
+        >
           {/* Mobile: dropdown */}
           <div className="sm:hidden shrink-0">
             <Select value={activeTab} onValueChange={changeTab}>
@@ -349,7 +432,9 @@ export default function TaskDetailPage() {
               </SelectTrigger>
               <SelectContent>
                 {VALID_TABS.map((t) => (
-                  <SelectItem key={t} value={t}>{TAB_LABELS[t]}</SelectItem>
+                  <SelectItem key={t} value={t}>
+                    {TAB_LABELS[t]}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -375,7 +460,10 @@ export default function TaskDetailPage() {
           </TabsList>
 
           {/* ─── TAB: Sumar ─── */}
-          <TabsContent value="overview" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+          <TabsContent
+            value="overview"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
             <div className="space-y-4">
               {/* Row 1: Task Details */}
               <div className="grid gap-4 md:grid-cols-2">
@@ -397,7 +485,9 @@ export default function TaskDetailPage() {
 
                     <DetailRow label="Tip task">
                       {taskTypeInfo ? (
-                        <Badge variant="outline" className="rounded-md text-xs">{taskTypeInfo.label}</Badge>
+                        <Badge variant="outline" className="rounded-md text-xs">
+                          {taskTypeInfo.label}
+                        </Badge>
                       ) : (
                         task.task_type || EMPTY
                       )}
@@ -409,15 +499,9 @@ export default function TaskDetailPage() {
                       </span>
                     </DetailRow>
 
-                    {recurrence && (
-                      <DetailRow label="Recurență">
-                        {recurrence}
-                      </DetailRow>
-                    )}
+                    {recurrence && <DetailRow label="Recurență">{recurrence}</DetailRow>}
 
-                    <DetailRow label="Creat de">
-                      {task.creator?.full_name || EMPTY}
-                    </DetailRow>
+                    <DetailRow label="Creat de">{task.creator?.full_name || EMPTY}</DetailRow>
 
                     {task.completed_at && (
                       <DetailRow label="Finalizat la">
@@ -430,117 +514,185 @@ export default function TaskDetailPage() {
 
               {/* Row: Client + Car enriched cards */}
               {(task.customer || task.car) && (
-                <div className={`grid grid-cols-1 ${task.customer && task.car ? 'md:grid-cols-2' : ''} gap-4`}>
-                    {/* Client Card */}
-                    {task.customer && (
-                      <Card className="relative">
-                        <CardHeader className="pb-2 pt-4 px-4">
-                          <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
-                            <span className="flex items-center gap-1.5">
-                              {task.customer.customer_type === 'business' ? <Building2 className="h-4 w-4" /> : <User className="h-4 w-4" />}
-                              Client
-                            </span>
-                            <Link to={`/customers/${task.customer!.id}`} target="_blank" rel="noopener noreferrer" aria-label="Deschide profil client">
-                              <Button variant="ghost" size="icon" className="h-6 w-6" tabIndex={-1}>
-                                <ExternalLink className="h-3.5 w-3.5" />
-                              </Button>
-                            </Link>
-                          </CardTitle>
-                        </CardHeader>
-                        <CardContent className="px-4 pb-4 space-y-2">
-                          <div className="flex items-center gap-2">
-                            <Link to={`/customers/${task.customer.id}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-sm hover:underline">
-                              {customerDisplayName(task.customer)}
-                            </Link>
-                            <CustomerTypeBadge type={task.customer.customer_type} />
-                          </div>
-                          {task.customer.cnp_cui && (
-                            <p className="text-xs text-muted-foreground font-mono">
-                              {task.customer.customer_type === 'business' ? 'CUI' : 'CNP'}: {task.customer.cnp_cui}
-                            </p>
-                          )}
-                          {task.customer.phone && (
-                            <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                              <Phone className="h-3 w-3 shrink-0" />
-                              <a href={`tel:${task.customer.phone}`} className="hover:underline">{task.customer.phone}</a>
-                            </p>
-                          )}
-                          {task.customer.email && (
-                            <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                              <Mail className="h-3 w-3 shrink-0" />
-                              <a href={`mailto:${task.customer.email}`} className="hover:underline truncate">{task.customer.email}</a>
-                            </p>
-                          )}
-                          {task.customer.city && (
-                            <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                              <MapPin className="h-3 w-3 shrink-0" />
-                              {task.customer.city}{task.customer.county ? `, ${task.customer.county}` : ''}
-                            </p>
-                          )}
-                          {task.customer.lead_status && (
-                            <div className="pt-1">
-                              <Badge variant="outline" className="rounded-md text-[10px]">{task.customer.lead_status}</Badge>
-                            </div>
-                          )}
-                        </CardContent>
-                      </Card>
-                    )}
-
-                    {/* Car Card */}
-                    {task.car && (
-                      <Card className="relative">
-                        <CardHeader className="pb-2 pt-4 px-4">
-                          <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
-                            <span className="flex items-center gap-1.5"><Car className="h-4 w-4" /> Mașină</span>
-                            <Link to={`/cars/${task.car!.id}`} target="_blank" rel="noopener noreferrer" aria-label="Deschide detalii mașină">
-                              <Button variant="ghost" size="icon" className="h-6 w-6" tabIndex={-1}>
-                                <ExternalLink className="h-3.5 w-3.5" />
-                              </Button>
-                            </Link>
-                          </CardTitle>
-                        </CardHeader>
-                        <CardContent className="px-4 pb-4 space-y-2">
-                          <div className="flex items-start gap-3">
-                            {task.car.primary_image_url ? (
-                              <img src={task.car.primary_image_url} alt={`${task.car.make} ${task.car.model}`} className="w-16 h-12 rounded-md object-cover shrink-0 border" />
+                <div
+                  className={`grid grid-cols-1 ${task.customer && task.car ? 'md:grid-cols-2' : ''} gap-4`}
+                >
+                  {/* Client Card */}
+                  {task.customer && (
+                    <Card className="relative">
+                      <CardHeader className="pb-2 pt-4 px-4">
+                        <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
+                          <span className="flex items-center gap-1.5">
+                            {task.customer.customer_type === 'business' ? (
+                              <Building2 className="h-4 w-4" />
                             ) : (
-                              <div className="w-16 h-12 rounded-md bg-muted flex items-center justify-center shrink-0 border"><Car className="h-5 w-5 text-muted-foreground" /></div>
+                              <User className="h-4 w-4" />
                             )}
-                            <div className="min-w-0">
-                              <Link to={`/cars/${task.car.id}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-sm hover:underline">
-                                {task.car.make} {task.car.model} {task.car.year ? `(${task.car.year})` : ''}
-                              </Link>
-                              {(task.car.horsepower || task.car.transmission || task.car.fuel_type) && (
-                                <p className="text-xs text-muted-foreground mt-0.5">
-                                  {[task.car.horsepower ? `${task.car.horsepower} CP` : null, task.car.transmission, task.car.fuel_type].filter(Boolean).join(' · ')}
-                                </p>
-                              )}
-                            </div>
+                            Client
+                          </span>
+                          <Link
+                            to={`/customers/${task.customer?.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="Deschide profil client"
+                          >
+                            <Button variant="ghost" size="icon" className="h-6 w-6" tabIndex={-1}>
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </Button>
+                          </Link>
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="px-4 pb-4 space-y-2">
+                        <div className="flex items-center gap-2">
+                          <Link
+                            to={`/customers/${task.customer.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-semibold text-sm hover:underline"
+                          >
+                            {customerDisplayName(task.customer)}
+                          </Link>
+                          <CustomerTypeBadge type={task.customer.customer_type} />
+                        </div>
+                        {task.customer.cnp_cui && (
+                          <p className="text-xs text-muted-foreground font-mono">
+                            {task.customer.customer_type === 'business' ? 'CUI' : 'CNP'}:{' '}
+                            {task.customer.cnp_cui}
+                          </p>
+                        )}
+                        {task.customer.phone && (
+                          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                            <Phone className="h-3 w-3 shrink-0" />
+                            <a href={`tel:${task.customer.phone}`} className="hover:underline">
+                              {task.customer.phone}
+                            </a>
+                          </p>
+                        )}
+                        {task.customer.email && (
+                          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                            <Mail className="h-3 w-3 shrink-0" />
+                            <a
+                              href={`mailto:${task.customer.email}`}
+                              className="hover:underline truncate"
+                            >
+                              {task.customer.email}
+                            </a>
+                          </p>
+                        )}
+                        {task.customer.city && (
+                          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                            <MapPin className="h-3 w-3 shrink-0" />
+                            {task.customer.city}
+                            {task.customer.county ? `, ${task.customer.county}` : ''}
+                          </p>
+                        )}
+                        {task.customer.lead_status && (
+                          <div className="pt-1">
+                            <Badge variant="outline" className="rounded-md text-[10px]">
+                              {task.customer.lead_status}
+                            </Badge>
                           </div>
-                          <div className="space-y-1.5 pt-1">
-                            {task.car.stock_number && (
-                              <p className="text-xs text-muted-foreground flex items-center gap-1.5"><Hash className="h-3 w-3 shrink-0" /> Stoc: {task.car.stock_number}</p>
-                            )}
-                            {task.car.mileage != null && (
-                              <p className="text-xs text-muted-foreground flex items-center gap-1.5"><Gauge className="h-3 w-3 shrink-0" /> {task.car.mileage.toLocaleString('ro-RO')} km</p>
-                            )}
-                            {task.car.list_price != null && (
-                              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                                <StickyNote className="h-3 w-3 shrink-0" /> {new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }).format(task.car.list_price)}
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Car Card */}
+                  {task.car && (
+                    <Card className="relative">
+                      <CardHeader className="pb-2 pt-4 px-4">
+                        <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
+                          <span className="flex items-center gap-1.5">
+                            <Car className="h-4 w-4" /> Mașină
+                          </span>
+                          <Link
+                            to={`/cars/${task.car?.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="Deschide detalii mașină"
+                          >
+                            <Button variant="ghost" size="icon" className="h-6 w-6" tabIndex={-1}>
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </Button>
+                          </Link>
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="px-4 pb-4 space-y-2">
+                        <div className="flex items-start gap-3">
+                          {task.car.primary_image_url ? (
+                            <img
+                              src={task.car.primary_image_url}
+                              alt={`${task.car.make} ${task.car.model}`}
+                              className="w-16 h-12 rounded-md object-cover shrink-0 border"
+                            />
+                          ) : (
+                            <div className="w-16 h-12 rounded-md bg-muted flex items-center justify-center shrink-0 border">
+                              <Car className="h-5 w-5 text-muted-foreground" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <Link
+                              to={`/cars/${task.car.id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-semibold text-sm hover:underline"
+                            >
+                              {task.car.make} {task.car.model}{' '}
+                              {task.car.year ? `(${task.car.year})` : ''}
+                            </Link>
+                            {(task.car.horsepower ||
+                              task.car.transmission ||
+                              task.car.fuel_type) && (
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                {[
+                                  task.car.horsepower ? `${task.car.horsepower} CP` : null,
+                                  task.car.transmission,
+                                  task.car.fuel_type,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
                               </p>
                             )}
                           </div>
-                          {(task.car.status || task.car.vehicle_condition) && (
-                            <div className="flex items-center gap-1.5 pt-1">
-                              {task.car.status && <CarStatusBadge status={task.car.status} />}
-                              {task.car.vehicle_condition && <Badge variant="outline" className="rounded-md text-[10px]">{task.car.vehicle_condition === 'new' ? 'Nou' : 'Second-hand'}</Badge>}
-                            </div>
+                        </div>
+                        <div className="space-y-1.5 pt-1">
+                          {task.car.stock_number && (
+                            <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                              <Hash className="h-3 w-3 shrink-0" /> Stoc: {task.car.stock_number}
+                            </p>
                           )}
-                        </CardContent>
-                      </Card>
-                    )}
-                  </div>
-                )}
+                          {task.car.mileage != null && (
+                            <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                              <Gauge className="h-3 w-3 shrink-0" />{' '}
+                              {task.car.mileage.toLocaleString('ro-RO')} km
+                            </p>
+                          )}
+                          {task.car.list_price != null && (
+                            <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                              <StickyNote className="h-3 w-3 shrink-0" />{' '}
+                              {new Intl.NumberFormat('ro-RO', {
+                                style: 'currency',
+                                currency: 'EUR',
+                                minimumFractionDigits: 0,
+                              }).format(task.car.list_price)}
+                            </p>
+                          )}
+                        </div>
+                        {(task.car.status || task.car.vehicle_condition) && (
+                          <div className="flex items-center gap-1.5 pt-1">
+                            {task.car.status && <CarStatusBadge status={task.car.status} />}
+                            {task.car.vehicle_condition && (
+                              <Badge variant="outline" className="rounded-md text-[10px]">
+                                {task.car.vehicle_condition === 'new' ? 'Nou' : 'Second-hand'}
+                              </Badge>
+                            )}
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
+              )}
 
               {/* Row 2: Status/Priority + Assignment */}
               <div className="grid gap-4 md:grid-cols-2">
@@ -558,7 +710,9 @@ export default function TaskDetailPage() {
                     {task.due_date && (
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-muted-foreground">Scadență</span>
-                        <span className={`text-sm font-medium ${isOverdue ? 'text-red-700 dark:text-red-400' : ''}`}>
+                        <span
+                          className={`text-sm font-medium ${isOverdue ? 'text-red-700 dark:text-red-400' : ''}`}
+                        >
                           {safeFormat(task.due_date, 'dd MMM yyyy')}
                         </span>
                       </div>
@@ -566,7 +720,9 @@ export default function TaskDetailPage() {
                     {task.completed_at && (
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-muted-foreground">Finalizat</span>
-                        <span className="text-sm font-medium">{safeFormat(task.completed_at, 'dd MMM yyyy')}</span>
+                        <span className="text-sm font-medium">
+                          {safeFormat(task.completed_at, 'dd MMM yyyy')}
+                        </span>
                       </div>
                     )}
                   </CardContent>
@@ -582,7 +738,9 @@ export default function TaskDetailPage() {
                   <CardContent className="px-4 pb-4 space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Asignat la</span>
-                      <span className="font-medium">{task.assigned_profile?.full_name || EMPTY}</span>
+                      <span className="font-medium">
+                        {task.assigned_profile?.full_name || EMPTY}
+                      </span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Creat de</span>
@@ -591,12 +749,14 @@ export default function TaskDetailPage() {
                   </CardContent>
                 </Card>
               </div>
-
             </div>
           </TabsContent>
 
           {/* ─── TAB: Descriere ─── */}
-          <TabsContent value="description" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+          <TabsContent
+            value="description"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
             <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
@@ -608,7 +768,10 @@ export default function TaskDetailPage() {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 text-muted-foreground"
-                      onClick={() => { setDescDraft(task.description || ''); setIsEditingDesc(true); }}
+                      onClick={() => {
+                        setDescDraft(task.description || '');
+                        setIsEditingDesc(true);
+                      }}
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
@@ -634,11 +797,7 @@ export default function TaskDetailPage() {
                       >
                         Anulează
                       </Button>
-                      <Button
-                        size="sm"
-                        onClick={handleSaveDescription}
-                        disabled={isSavingDesc}
-                      >
+                      <Button size="sm" onClick={handleSaveDescription} disabled={isSavingDesc}>
                         {isSavingDesc && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
                         Salvează
                       </Button>
@@ -652,7 +811,10 @@ export default function TaskDetailPage() {
                   <button
                     type="button"
                     className="w-full text-sm text-muted-foreground text-center py-8 hover:text-foreground transition-colors cursor-pointer"
-                    onClick={() => { setDescDraft(''); setIsEditingDesc(true); }}
+                    onClick={() => {
+                      setDescDraft('');
+                      setIsEditingDesc(true);
+                    }}
                   >
                     Nicio descriere — apasă pentru a adăuga
                   </button>
@@ -662,7 +824,10 @@ export default function TaskDetailPage() {
           </TabsContent>
 
           {/* ─── TAB: Comentarii ─── */}
-          <TabsContent value="comments" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+          <TabsContent
+            value="comments"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
@@ -676,14 +841,20 @@ export default function TaskDetailPage() {
           </TabsContent>
 
           {/* ─── TAB: Atașamente ─── */}
-          <TabsContent value="attachments" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+          <TabsContent
+            value="attachments"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
             <TaskAttachments taskId={task.id} />
           </TabsContent>
 
           {/* ─── TAB: Istoric ─── */}
 
           {/* ─── TAB: Activitate (mobile only) ─── */}
-          <TabsContent value="activity" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden lg:hidden">
+          <TabsContent
+            value="activity"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden lg:hidden"
+          >
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
@@ -707,16 +878,32 @@ export default function TaskDetailPage() {
             <CardTitle className="text-base">Acțiuni Rapide</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => navigate(`/tasks/${task.id}/edit`)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => navigate(`/tasks/${task.id}/edit`)}
+            >
               <Pencil className="h-4 w-4 mr-2" /> Editează
             </Button>
             {task.status !== 'completed' && task.status !== 'cancelled' && (
-              <Button variant="outline" size="sm" className="w-full justify-start" onClick={handleComplete} disabled={isStatusChanging}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start"
+                onClick={handleComplete}
+                disabled={isStatusChanging}
+              >
                 <CheckCircle2 className="h-4 w-4 mr-2" /> Finalizează
               </Button>
             )}
             <Separator />
-            <Button variant="destructive" size="sm" className="w-full justify-start" onClick={() => setDeleteOpen(true)}>
+            <Button
+              variant="destructive"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => setDeleteOpen(true)}
+            >
               <Trash2 className="h-4 w-4 mr-2" /> Șterge
             </Button>
           </CardContent>
@@ -737,18 +924,27 @@ export default function TaskDetailPage() {
       </div>
 
       {/* Delete Confirmation */}
-      <AlertDialog open={deleteOpen} onOpenChange={(open) => { if (!isDeleting) setDeleteOpen(open); }}>
+      <AlertDialog
+        open={deleteOpen}
+        onOpenChange={(open) => {
+          if (!isDeleting) setDeleteOpen(open);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Șterge task-ul</AlertDialogTitle>
             <AlertDialogDescription>
-              Ești sigur că vrei să ștergi task-ul <strong>{task.title}</strong>? Acțiunea nu poate fi anulată. Toate comentariile, atașamentele și istoricul asociat vor fi șterse.
+              Ești sigur că vrei să ștergi task-ul <strong>{task.title}</strong>? Acțiunea nu poate
+              fi anulată. Toate comentariile, atașamentele și istoricul asociat vor fi șterse.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>Anulează</AlertDialogCancel>
             <AlertDialogAction
-              onClick={(e) => { e.preventDefault(); handleDelete(); }}
+              onClick={(e) => {
+                e.preventDefault();
+                handleDelete();
+              }}
               disabled={isDeleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
@@ -782,16 +978,34 @@ const DOT_COLORS: Record<string, string> = {
   deleted: 'bg-red-500',
 };
 
-function ActivityTimeline({ entries, formatDate }: { entries: { id: string; action: string; description: string | null; created_at: string; changer?: { full_name: string } | null }[]; formatDate: (d: string | null | undefined, fmt: string) => string }) {
+function ActivityTimeline({
+  entries,
+  formatDate,
+}: {
+  entries: {
+    id: string;
+    action: string;
+    description: string | null;
+    created_at: string;
+    changer?: { full_name: string } | null;
+  }[];
+  formatDate: (d: string | null | undefined, fmt: string) => string;
+}) {
   if (entries.length === 0) {
-    return <p className="text-sm text-muted-foreground text-center py-8">Nicio activitate înregistrată.</p>;
+    return (
+      <p className="text-sm text-muted-foreground text-center py-8">
+        Nicio activitate înregistrată.
+      </p>
+    );
   }
   return (
     <div className="relative pl-6 space-y-4">
       <div className="absolute left-2 top-2 bottom-2 w-px bg-border" />
       {entries.map((entry) => (
         <div key={entry.id} className="relative flex items-start gap-3">
-          <div className={`absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background ${DOT_COLORS[entry.action] ?? 'bg-muted-foreground'}`} />
+          <div
+            className={`absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background ${DOT_COLORS[entry.action] ?? 'bg-muted-foreground'}`}
+          />
           <div className="flex-1 min-w-0">
             <p className="text-sm">{entry.description ?? entry.action}</p>
             <p className="text-xs text-muted-foreground">

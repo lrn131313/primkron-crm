@@ -1,24 +1,20 @@
-import { useEffect, useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { useAuth } from '@/hooks/useAuth';
-import { useAdminDealers, useToggleAccess, useDeleteDealership, type DealerWithAccess } from '@/hooks/useAdminData';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  AlertTriangle,
+  Building2,
+  Calendar,
+  Car,
+  CheckCircle,
+  Loader2,
+  Mail,
+  Search,
+  Trash2,
+  Users,
+  XCircle,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,7 +25,28 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Building2, Mail, Calendar, CheckCircle, XCircle, Trash2, Users, Car, AlertTriangle, Loader2, Search } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import {
+  type DealerWithAccess,
+  useAdminDealers,
+  useDeleteDealership,
+  useToggleAccess,
+} from '@/hooks/useAdminData';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function AdminDealers() {
   const { role, isLoading: authLoading } = useAuth();
@@ -39,11 +56,17 @@ export default function AdminDealers() {
   const deleteDealership = useDeleteDealership();
 
   const [search, setSearch] = useState('');
-  const [revokeDialog, setRevokeDialog] = useState<{ open: boolean; dealer: DealerWithAccess | null }>({
+  const [revokeDialog, setRevokeDialog] = useState<{
+    open: boolean;
+    dealer: DealerWithAccess | null;
+  }>({
     open: false,
     dealer: null,
   });
-  const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; dealer: DealerWithAccess | null }>({
+  const [deleteDialog, setDeleteDialog] = useState<{
+    open: boolean;
+    dealer: DealerWithAccess | null;
+  }>({
     open: false,
     dealer: null,
   });
@@ -119,9 +142,7 @@ export default function AdminDealers() {
     <div
       key={dealer.id}
       className={`flex items-center justify-between p-3 rounded-md border hover:bg-muted/50 transition-colors ${
-        !isActive
-          ? 'bg-amber-100 border-amber-200 dark:bg-amber-950 dark:border-amber-800'
-          : ''
+        !isActive ? 'bg-amber-100 border-amber-200 dark:bg-amber-950 dark:border-amber-800' : ''
       }`}
     >
       <div className="space-y-1 min-w-0 flex-1">
@@ -160,7 +181,9 @@ export default function AdminDealers() {
             <Switch
               checked={!!dealer.onboarding_progress?.step_payment_method}
               onCheckedChange={() => handleToggleAccess(dealer, true)}
-              disabled={toggleAccess.isPending && toggleAccess.variables?.dealershipId === dealer.id}
+              disabled={
+                toggleAccess.isPending && toggleAccess.variables?.dealershipId === dealer.id
+              }
               aria-label={`Comută accesul pentru ${dealer.company_name}`}
             />
           </div>
@@ -177,11 +200,7 @@ export default function AdminDealers() {
             )}
           </Button>
         )}
-        <Button
-          variant="destructive"
-          size="sm"
-          onClick={() => openDeleteDialog(dealer)}
-        >
+        <Button variant="destructive" size="sm" onClick={() => openDeleteDialog(dealer)}>
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
@@ -208,7 +227,9 @@ export default function AdminDealers() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold">Administrare Dealeri</h1>
-          <p className="text-sm text-muted-foreground">Acordă acces, gestionează sau șterge dealeri</p>
+          <p className="text-sm text-muted-foreground">
+            Acordă acces, gestionează sau șterge dealeri
+          </p>
         </div>
         <div className="relative flex-1 min-w-[220px] max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -258,9 +279,7 @@ export default function AdminDealers() {
           {isLoading ? (
             renderSkeletons()
           ) : activeDealers.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">
-              Niciun dealer activ
-            </p>
+            <p className="text-sm text-muted-foreground text-center py-4">Niciun dealer activ</p>
           ) : (
             <div className="space-y-3">
               {activeDealers.map((dealer) => renderDealerRow(dealer, true))}
@@ -294,9 +313,7 @@ export default function AdminDealers() {
               }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {toggleAccess.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              ) : null}
+              {toggleAccess.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
               Revocă acces
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -319,9 +336,7 @@ export default function AdminDealers() {
               <AlertTriangle className="h-5 w-5" />
               Șterge Dealership
             </DialogTitle>
-            <DialogDescription>
-              Această acțiune este ireversibilă. Se vor șterge:
-            </DialogDescription>
+            <DialogDescription>Această acțiune este ireversibilă. Se vor șterge:</DialogDescription>
           </DialogHeader>
 
           {deleteDialog.dealer && (
@@ -346,7 +361,9 @@ export default function AdminDealers() {
 
               <div className="space-y-2">
                 <Label htmlFor="confirm-name">
-                  Scrie <span className="font-mono font-bold">{deleteDialog.dealer.company_name}</span> pentru a confirma:
+                  Scrie{' '}
+                  <span className="font-mono font-bold">{deleteDialog.dealer.company_name}</span>{' '}
+                  pentru a confirma:
                 </Label>
                 <Input
                   id="confirm-name"
@@ -371,7 +388,10 @@ export default function AdminDealers() {
             <Button
               variant="destructive"
               onClick={handleDeleteDealership}
-              disabled={deleteDealership.isPending || confirmName.trim() !== deleteDialog.dealer?.company_name?.trim()}
+              disabled={
+                deleteDealership.isPending ||
+                confirmName.trim() !== deleteDialog.dealer?.company_name?.trim()
+              }
             >
               {deleteDealership.isPending ? (
                 <>

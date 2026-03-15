@@ -1,15 +1,32 @@
-import { useState, useEffect, useRef } from 'react';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import {
+  CalendarDays,
+  CheckCircle2,
+  ChevronsUpDown,
+  Download,
+  Eye,
+  EyeOff,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+  UserCheck,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Search, X, CalendarDays, SlidersHorizontal, Download, Trash2, CheckCircle2, UserCheck, EyeOff, Eye, ChevronsUpDown } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { cn } from '@/lib/utils';
-import { TASK_STATUSES, TASK_PRIORITIES, TASK_TYPES, type TasksFilters as Filters } from '@/hooks/useTasks';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import {
+  type TasksFilters as Filters,
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+  TASK_TYPES,
+} from '@/hooks/useTasks';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
+import { cn } from '@/lib/utils';
 
 // Extracted outside TasksFilters to prevent unmount/remount flicker on re-renders
 function MultiSelectPopover({
@@ -36,7 +53,7 @@ function MultiSelectPopover({
     : selected.length === 0
       ? placeholder
       : selected.length === 1
-        ? options.find(o => o.value === selected[0])?.label || selected[0]
+        ? options.find((o) => o.value === selected[0])?.label || selected[0]
         : `${selected.length} selectate`;
 
   return (
@@ -73,7 +90,10 @@ function MultiSelectPopover({
               <button
                 type="button"
                 className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                onClick={() => { onReset(); onOpenChange(false); }}
+                onClick={() => {
+                  onReset();
+                  onOpenChange(false);
+                }}
               >
                 <X className="h-3.5 w-3.5" /> Resetează
               </button>
@@ -140,7 +160,10 @@ function AgentMultiSelect({
               <button
                 type="button"
                 className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                onClick={() => { onReset(); onOpenChange(false); }}
+                onClick={() => {
+                  onReset();
+                  onOpenChange(false);
+                }}
               >
                 <X className="h-3.5 w-3.5" /> Resetează
               </button>
@@ -186,7 +209,9 @@ export function TasksFilters({
 
   // Keep a ref to the latest filters to avoid stale closures in debounce
   const filtersRef = useRef(filters);
-  useEffect(() => { filtersRef.current = filters; }, [filters]);
+  useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
 
   // Sync local search if parent clears/changes filters externally
   useEffect(() => {
@@ -201,7 +226,7 @@ export function TasksFilters({
       }
     }, 300);
     return () => clearTimeout(timeoutId);
-  }, [searchValue]);
+  }, [searchValue, onFiltersChange]);
 
   const hasDateFilter = filters.dueDateFrom || filters.dueDateTo;
   const dateLabel = hasDateFilter
@@ -245,18 +270,19 @@ export function TasksFilters({
   };
 
   // Multi-select toggle helpers
-  const toggleArrayFilter = (key: 'taskType' | 'status' | 'priority' | 'assignedTo', value: string) => {
+  const toggleArrayFilter = (
+    key: 'taskType' | 'status' | 'priority' | 'assignedTo',
+    value: string
+  ) => {
     const current = (filters[key] as string[] | undefined) || [];
-    const next = current.includes(value)
-      ? current.filter((v) => v !== value)
-      : [...current, value];
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     onFiltersChange({ ...filters, [key]: next.length > 0 ? next : undefined });
   };
 
   const getAgentLabel = () => {
     if (selectedAgents.length === 0) return 'Agent';
     if (selectedAgents.length === 1) {
-      const m = members.find(m => m.id === selectedAgents[0]);
+      const m = members.find((m) => m.id === selectedAgents[0]);
       return m?.full_name || 'Agent';
     }
     return `${selectedAgents.length} selectați`;
@@ -308,11 +334,23 @@ export function TasksFilters({
       {/* Date Range — single button with popover */}
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant={hasDateFilter ? "secondary" : "outline"} size="sm" className="h-9 gap-1.5">
+          <Button
+            variant={hasDateFilter ? 'secondary' : 'outline'}
+            size="sm"
+            className="h-9 gap-1.5"
+          >
             <CalendarDays className="h-4 w-4" />
             {dateLabel || 'Perioadă'}
             {hasDateFilter && (
-              <button type="button" className="ml-1 cursor-pointer" aria-label="Șterge perioada" onClick={(e) => { e.stopPropagation(); clearDateRange(); }}>
+              <button
+                type="button"
+                className="ml-1 cursor-pointer"
+                aria-label="Șterge perioada"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  clearDateRange();
+                }}
+              >
                 <X className="h-3 w-3" />
               </button>
             )}
@@ -325,7 +363,9 @@ export function TasksFilters({
               <Input
                 type="date"
                 value={filters.dueDateFrom || ''}
-                onChange={(e) => onFiltersChange({ ...filters, dueDateFrom: e.target.value || undefined })}
+                onChange={(e) =>
+                  onFiltersChange({ ...filters, dueDateFrom: e.target.value || undefined })
+                }
                 className="w-[160px]"
               />
             </div>
@@ -334,7 +374,9 @@ export function TasksFilters({
               <Input
                 type="date"
                 value={filters.dueDateTo || ''}
-                onChange={(e) => onFiltersChange({ ...filters, dueDateTo: e.target.value || undefined })}
+                onChange={(e) =>
+                  onFiltersChange({ ...filters, dueDateTo: e.target.value || undefined })
+                }
                 className="w-[160px]"
               />
             </div>
@@ -349,7 +391,7 @@ export function TasksFilters({
 
       {/* Hide Completed toggle */}
       <Button
-        variant={filters.hideCompleted ? "secondary" : "outline"}
+        variant={filters.hideCompleted ? 'secondary' : 'outline'}
         size="sm"
         className="h-9 gap-1.5"
         onClick={toggleHideCompleted}
@@ -374,7 +416,10 @@ export function TasksFilters({
               className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
               onClick={() => toggleArrayFilter('status', status.value)}
             >
-              <Checkbox checked={selectedStatuses.includes(status.value)} className="pointer-events-none" />
+              <Checkbox
+                checked={selectedStatuses.includes(status.value)}
+                className="pointer-events-none"
+              />
               {status.label}
             </button>
           ))}
@@ -392,7 +437,10 @@ export function TasksFilters({
               className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
               onClick={() => toggleArrayFilter('taskType', type.value)}
             >
-              <Checkbox checked={selectedTypes.includes(type.value)} className="pointer-events-none" />
+              <Checkbox
+                checked={selectedTypes.includes(type.value)}
+                className="pointer-events-none"
+              />
               {type.label}
             </button>
           ))}
@@ -410,7 +458,10 @@ export function TasksFilters({
               className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
               onClick={() => toggleArrayFilter('priority', priority.value)}
             >
-              <Checkbox checked={selectedPriorities.includes(priority.value)} className="pointer-events-none" />
+              <Checkbox
+                checked={selectedPriorities.includes(priority.value)}
+                className="pointer-events-none"
+              />
               {priority.label}
             </button>
           ))}
@@ -428,7 +479,10 @@ export function TasksFilters({
               className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
               onClick={() => toggleArrayFilter('assignedTo', member.id)}
             >
-              <Checkbox checked={selectedAgents.includes(member.id)} className="pointer-events-none" />
+              <Checkbox
+                checked={selectedAgents.includes(member.id)}
+                className="pointer-events-none"
+              />
               <Avatar className="h-5 w-5">
                 <AvatarImage src={member.avatar_url || undefined} />
                 <AvatarFallback className="text-xs">{member.full_name.charAt(0)}</AvatarFallback>
@@ -446,13 +500,17 @@ export function TasksFilters({
           <Input
             type="date"
             value={filters.dueDateFrom || ''}
-            onChange={(e) => onFiltersChange({ ...filters, dueDateFrom: e.target.value || undefined })}
+            onChange={(e) =>
+              onFiltersChange({ ...filters, dueDateFrom: e.target.value || undefined })
+            }
             className="flex-1"
           />
           <Input
             type="date"
             value={filters.dueDateTo || ''}
-            onChange={(e) => onFiltersChange({ ...filters, dueDateTo: e.target.value || undefined })}
+            onChange={(e) =>
+              onFiltersChange({ ...filters, dueDateTo: e.target.value || undefined })
+            }
             className="flex-1"
           />
         </div>
@@ -465,7 +523,7 @@ export function TasksFilters({
 
       {/* Hide Completed toggle */}
       <Button
-        variant={filters.hideCompleted ? "secondary" : "outline"}
+        variant={filters.hideCompleted ? 'secondary' : 'outline'}
         size="sm"
         className="w-full gap-1.5"
         onClick={toggleHideCompleted}
@@ -496,7 +554,10 @@ export function TasksFilters({
                 <SlidersHorizontal className="h-4 w-4 mr-2" />
                 Filtre
                 {activeFilterCount > 0 && (
-                  <Badge variant="secondary" className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full">
+                  <Badge
+                    variant="secondary"
+                    className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full"
+                  >
                     {activeFilterCount}
                   </Badge>
                 )}
@@ -529,45 +590,73 @@ export function TasksFilters({
 
         {/* Mobile batch actions -- FAB bottom-right */}
         {selectedCount > 0 && (
-          <div className="fixed right-4 z-30 flex flex-col items-end gap-2" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}>
+          <div
+            className="fixed right-4 z-30 flex flex-col items-end gap-2"
+            style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}
+          >
             {mobileBatchOpen && (
               <div className="bg-background border rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 min-w-[170px] max-h-[60vh] overflow-auto overscroll-contain animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2">
                 {onBatchComplete && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
-                    onClick={() => { onBatchComplete(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onBatchComplete();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <CheckCircle2 className="h-3.5 w-3.5" /> Finalizează
                   </button>
                 )}
                 {onBatchReassign && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
-                    onClick={() => { onBatchReassign(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onBatchReassign();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <UserCheck className="h-3.5 w-3.5" /> Reasignează
                   </button>
                 )}
                 {onExport && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
-                    onClick={() => { onExport(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onExport();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <Download className="h-3.5 w-3.5" /> Export
                   </button>
                 )}
                 {onBatchDelete && (
                   <>
                     <div className="border-t my-1" />
-                    <button type="button"
+                    <button
+                      type="button"
                       className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-destructive"
-                      onClick={() => { onBatchDelete(); setMobileBatchOpen(false); }}>
+                      onClick={() => {
+                        onBatchDelete();
+                        setMobileBatchOpen(false);
+                      }}
+                    >
                       <Trash2 className="h-3.5 w-3.5" /> Șterge
                     </button>
                   </>
                 )}
                 <div className="border-t my-1" />
                 {onClearSelection && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-muted-foreground"
-                    onClick={() => { onClearSelection(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onClearSelection();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <X className="h-3.5 w-3.5" /> Deselectează
                   </button>
                 )}

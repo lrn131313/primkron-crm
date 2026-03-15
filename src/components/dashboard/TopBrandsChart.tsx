@@ -1,11 +1,11 @@
-import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { Car, Trophy } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Trophy, Car } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 interface BrandData {
   brand: string;
@@ -78,9 +78,19 @@ export function TopBrandsChart() {
       </CardHeader>
       <CardContent className="flex-1 overflow-hidden">
         <ChartContainer config={chartConfig} className="h-full w-full">
-          <BarChart data={brandsData} layout="vertical" margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+          <BarChart
+            data={brandsData}
+            layout="vertical"
+            margin={{ top: 5, right: 10, left: 0, bottom: 0 }}
+          >
             <CartesianGrid strokeDasharray="3 3" className="stroke-muted" horizontal={false} />
-            <XAxis type="number" tickLine={false} axisLine={false} allowDecimals={false} className="text-xs" />
+            <XAxis
+              type="number"
+              tickLine={false}
+              axisLine={false}
+              allowDecimals={false}
+              className="text-xs"
+            />
             <YAxis
               type="category"
               dataKey="brand"

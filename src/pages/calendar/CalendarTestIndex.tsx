@@ -1,27 +1,30 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import {
+  addDays,
+  addMonths,
+  addWeeks,
+  endOfMonth,
+  endOfWeek,
+  format,
+  isValid,
+  parseISO,
+  startOfMonth,
+  startOfWeek,
+  subDays,
+  subMonths,
+  subWeeks,
+} from 'date-fns';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  format,
-  addMonths,
-  subMonths,
-  addWeeks,
-  subWeeks,
-  addDays,
-  subDays,
-  startOfMonth,
-  endOfMonth,
-  startOfWeek,
-  endOfWeek,
-  parseISO,
-  isValid,
-} from 'date-fns';
+  CalendarHeader,
+  type CalendarViewType,
+  type EventTypeFilter,
+} from '@/components/calendar/CalendarHeader';
+import { CalendarSidebar } from '@/components/calendar/CalendarSidebar';
+import { FullCalendarView } from '@/components/calendar/FullCalendarView';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
 import { useCalendarEvents } from '@/hooks/useCalendarEvents';
-import { useIsMobile } from '@/hooks/use-mobile';
-import { CalendarHeader, CalendarViewType, EventTypeFilter } from '@/components/calendar/CalendarHeader';
-import { FullCalendarView } from '@/components/calendar/FullCalendarView';
-import { CalendarSidebar } from '@/components/calendar/CalendarSidebar';
-
 
 const ALL_FILTERS: EventTypeFilter[] = ['test_drive', 'service', 'sale', 'task'];
 
@@ -34,7 +37,9 @@ function loadFilters(): EventTypeFilter[] {
     const raw = localStorage.getItem(LS_KEY_FILTERS);
     if (!raw) return [...ALL_FILTERS];
     const parsed = JSON.parse(raw) as string[];
-    const valid = parsed.filter((f) => ALL_FILTERS.includes(f as EventTypeFilter)) as EventTypeFilter[];
+    const valid = parsed.filter((f) =>
+      ALL_FILTERS.includes(f as EventTypeFilter)
+    ) as EventTypeFilter[];
     return valid.length > 0 ? valid : [...ALL_FILTERS];
   } catch {
     return [...ALL_FILTERS];
@@ -85,7 +90,7 @@ function getDateRange(view: CalendarViewType, date: Date): { startDate: string; 
 
   return {
     startDate: format(start, 'yyyy-MM-dd'),
-    endDate: format(end, 'yyyy-MM-dd') + 'T23:59:59',
+    endDate: `${format(end, 'yyyy-MM-dd')}T23:59:59`,
   };
 }
 
@@ -103,7 +108,9 @@ const CalendarTestIndex = () => {
   const isMobile = useIsMobile();
 
   const [view, setViewRaw] = useState<CalendarViewType>(() => loadView(searchParams.get('view')));
-  const [currentDate, setCurrentDate] = useState<Date>(() => parseUrlDate(searchParams.get('date')));
+  const [currentDate, setCurrentDate] = useState<Date>(() =>
+    parseUrlDate(searchParams.get('date'))
+  );
   const [activeFilters, setActiveFilters] = useState<EventTypeFilter[]>(loadFilters);
   const [showOnlyMine, setShowOnlyMine] = useState(loadShowOnlyMine);
 
@@ -116,10 +123,7 @@ const CalendarTestIndex = () => {
 
   // Sync state → URL + localStorage
   useEffect(() => {
-    setSearchParams(
-      { view, date: format(currentDate, 'yyyy-MM-dd') },
-      { replace: true }
-    );
+    setSearchParams({ view, date: format(currentDate, 'yyyy-MM-dd') }, { replace: true });
     localStorage.setItem(LS_KEY_VIEW, view);
   }, [view, currentDate, setSearchParams]);
 
@@ -143,7 +147,12 @@ const CalendarTestIndex = () => {
     [view, currentDate]
   );
 
-  const { events, isLoading } = useCalendarEvents(dealershipId, startDate, endDate, showOnlyMine ? profile?.id : null);
+  const { events, isLoading } = useCalendarEvents(
+    dealershipId,
+    startDate,
+    endDate,
+    showOnlyMine ? profile?.id : null
+  );
 
   const filteredEvents = useMemo(
     () => events.filter((e) => activeFilters.includes(e.type)),

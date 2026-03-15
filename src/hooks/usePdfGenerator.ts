@@ -1,8 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import type { PdfDealershipData, PdfCustomerData, PdfCarData, PdfContractData } from '@/lib/pdf/types';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import type {
+  PdfCarData,
+  PdfContractData,
+  PdfCustomerData,
+  PdfDealershipData,
+} from '@/lib/pdf/types';
 
 interface GeneratePdfInput {
   contractId: string;
@@ -48,7 +53,8 @@ async function fetchPdfData(contractId: string, dealershipId: string, fullName: 
     .eq('id', dealershipId)
     .single();
 
-  if (dealershipError) throw new Error(`Eroare la încărcarea datelor firmei: ${dealershipError.message}`);
+  if (dealershipError)
+    throw new Error(`Eroare la încărcarea datelor firmei: ${dealershipError.message}`);
 
   // 3. Fetch dealership settings (logo, signature)
   const { data: settings } = await supabase
@@ -220,9 +226,7 @@ export const usePdfGenerator = () => {
       // Get public URL and update contract
       let pdfUrl: string | null = null;
       if (!uploadError) {
-        const { data: urlData } = supabase.storage
-          .from('dealership_assets')
-          .getPublicUrl(fileName);
+        const { data: urlData } = supabase.storage.from('dealership_assets').getPublicUrl(fileName);
         pdfUrl = urlData?.publicUrl || null;
 
         if (pdfUrl) {
@@ -243,7 +247,7 @@ export const usePdfGenerator = () => {
 
       return { pdfUrl };
     },
-    onSuccess: (data, variables) => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['contracts'] });
       queryClient.invalidateQueries({ queryKey: ['contract', variables.contractId] });
       toast.success('PDF generat cu succes!');
@@ -262,8 +266,11 @@ export const usePdfPreview = () => {
     mutationFn: async ({ contractId, documentType }: PreviewPdfInput) => {
       if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
 
-      const { pdfDealership, pdfCustomer, pdfCar, pdfContract, agentName } =
-        await fetchPdfData(contractId, profile.dealership_id, profile.full_name);
+      const { pdfDealership, pdfCustomer, pdfCar, pdfContract, agentName } = await fetchPdfData(
+        contractId,
+        profile.dealership_id,
+        profile.full_name
+      );
 
       const { generatePdf } = await import('@/lib/pdf');
       const blob = await generatePdf(

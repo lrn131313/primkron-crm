@@ -1,41 +1,6 @@
+import { Building2, Check, Loader2, Plus, Puzzle, Settings2, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
-import {
-  useFeatureDefinitions,
-  useAdminDealerships,
-  useDealershipFeatures,
-  useCreateFeature,
-  useToggleFeature,
-  useToggleFeatureForAll,
-  useDeleteFeature,
-  type FeatureDefinition,
-  type DealershipBasic,
-  type DealershipFeature,
-} from '@/hooks/useAdminData';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
-import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -47,7 +12,39 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Loader2, Plus, Puzzle, Building2, Settings2, Trash2, Check, X } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  useAdminDealerships,
+  useCreateFeature,
+  useDealershipFeatures,
+  useDeleteFeature,
+  useFeatureDefinitions,
+  useToggleFeature,
+  useToggleFeatureForAll,
+} from '@/hooks/useAdminData';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function AdminFeatures() {
   const { role, isLoading: authLoading } = useAuth();
@@ -67,7 +64,12 @@ export default function AdminFeatures() {
   // Local state
   const [selectedDealership, setSelectedDealership] = useState<string | null>(null);
   const [showNewFeature, setShowNewFeature] = useState(false);
-  const [newFeature, setNewFeature] = useState({ code: '', name: '', description: '', is_premium: true });
+  const [newFeature, setNewFeature] = useState({
+    code: '',
+    name: '',
+    description: '',
+    is_premium: true,
+  });
 
   const isLoading = featuresLoading || dealershipsLoading || dfLoading;
 
@@ -119,7 +121,9 @@ export default function AdminFeatures() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold">Feature Flags</h1>
-          <p className="text-sm text-muted-foreground">Gestionează features custom per dealership</p>
+          <p className="text-sm text-muted-foreground">
+            Gestionează features custom per dealership
+          </p>
         </div>
         <Button onClick={() => setShowNewFeature(true)}>
           <Plus className="h-4 w-4 mr-2" />
@@ -180,7 +184,10 @@ export default function AdminFeatures() {
             <Button variant="outline" onClick={() => setShowNewFeature(false)}>
               Anulează
             </Button>
-            <Button onClick={handleCreateFeature} disabled={createFeature.isPending || !newFeature.code || !newFeature.name}>
+            <Button
+              onClick={handleCreateFeature}
+              disabled={createFeature.isPending || !newFeature.code || !newFeature.name}
+            >
               {createFeature.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
               Creează
             </Button>
@@ -238,9 +245,7 @@ export default function AdminFeatures() {
                         <div className="flex items-center justify-between">
                           <span className="font-medium">{feature.name}</span>
                           <div className="flex items-center gap-2">
-                            {feature.is_premium && (
-                              <Badge variant="secondary">Premium</Badge>
-                            )}
+                            {feature.is_premium && <Badge variant="secondary">Premium</Badge>}
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
                                 <Button

@@ -1,10 +1,7 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
-import type { PdfDealershipData, PdfCustomerData, PdfCarData, PdfContractData } from '../types';
-import { PDF_STYLES, PAGE_MARGINS } from '../pdfConfig';
-import {
-  formatRomanianDateShort,
-  or,
-} from '../utils/formatters';
+import { PAGE_MARGINS, PDF_STYLES } from '../pdfConfig';
+import type { PdfCarData, PdfContractData, PdfCustomerData, PdfDealershipData } from '../types';
+import { formatRomanianDateShort, or } from '../utils/formatters';
 
 function buildHeader(logoBase64: string | null): Content[] {
   const items: Content[] = [];
@@ -48,11 +45,14 @@ function buildCompanyParagraph(
     dealership.city,
     dealership.address ? dealership.address : null,
     dealership.county ? `Jud. ${dealership.county}` : null,
-  ].filter(Boolean).join(', ');
+  ]
+    .filter(Boolean)
+    .join(', ');
 
-  const customerName = customer.customer_type === 'business'
-    ? (customer.company_name || '_______________')
-    : `${or(customer.last_name, '')} ${or(customer.first_name, '')}`.trim() || '_______________';
+  const customerName =
+    customer.customer_type === 'business'
+      ? customer.company_name || '_______________'
+      : `${or(customer.last_name, '')} ${or(customer.first_name, '')}`.trim() || '_______________';
 
   const cnp = or(customer.cnp_cui);
   const acquisitionDate = formatRomanianDateShort(contract.signed_date);
@@ -61,23 +61,52 @@ function buildCompanyParagraph(
     text: [
       { text: 'Subscrisa, ' },
       { text: or(dealership.company_name), bold: true },
-      { text: ` cu sediul in ${address}, inregistrata la Reg. Com. ${dealership.city || ''} cu numarul ` },
+      {
+        text: ` cu sediul in ${address}, inregistrata la Reg. Com. ${dealership.city || ''} cu numarul `,
+      },
       { text: or(dealership.reg_commerce), bold: true },
       { text: ', Cod Unic Inregistrare: ' },
       { text: or(dealership.cui), bold: true },
-      { text: ' si care are ca obiect principal de activitate Comertul cu Autoturisme si Autoutilitare cu masa maxima autorizata mai mica de 3.5 tone, reprezentata de dl. ' },
+      {
+        text: ' si care are ca obiect principal de activitate Comertul cu Autoturisme si Autoutilitare cu masa maxima autorizata mai mica de 3.5 tone, reprezentata de dl. ',
+      },
       { text: agentName || '_______________', bold: true },
-      { text: ' in calitate de Director General al societatii va aduce in atentie faptul ca, autoturismul marca ' },
+      {
+        text: ' in calitate de Director General al societatii va aduce in atentie faptul ca, autoturismul marca ',
+      },
       { text: or(car.make), bold: true },
       { text: ', model ' },
       { text: or(car.model), bold: true },
       { text: ', identificat cu serie de sasiu: ' },
       { text: or(car.vin), bold: true },
       { text: ', a fost achizitionat de la ' },
-      { text: customer.customer_type === 'business' ? 'firma ' : (customer.cnp_cui && (customer.cnp_cui.startsWith('1') || customer.cnp_cui.startsWith('5')) ? 'Dl. ' : (customer.cnp_cui && (customer.cnp_cui.startsWith('2') || customer.cnp_cui.startsWith('6') || customer.cnp_cui.startsWith('8')) ? 'Dna. ' : 'Dl./Dna. ')) },
+      {
+        text:
+          customer.customer_type === 'business'
+            ? 'firma '
+            : customer.cnp_cui &&
+                (customer.cnp_cui.startsWith('1') || customer.cnp_cui.startsWith('5'))
+              ? 'Dl. '
+              : customer.cnp_cui &&
+                  (customer.cnp_cui.startsWith('2') ||
+                    customer.cnp_cui.startsWith('6') ||
+                    customer.cnp_cui.startsWith('8'))
+                ? 'Dna. '
+                : 'Dl./Dna. ',
+      },
       { text: customerName, bold: true },
       { text: ' identificat' },
-      { text: customer.customer_type === 'business' ? 'a' : (customer.cnp_cui && (customer.cnp_cui.startsWith('2') || customer.cnp_cui.startsWith('6') || customer.cnp_cui.startsWith('8')) ? 'a' : '') },
+      {
+        text:
+          customer.customer_type === 'business'
+            ? 'a'
+            : customer.cnp_cui &&
+                (customer.cnp_cui.startsWith('2') ||
+                  customer.cnp_cui.startsWith('6') ||
+                  customer.cnp_cui.startsWith('8'))
+              ? 'a'
+              : '',
+      },
       { text: customer.customer_type === 'business' ? ' cu CUI: ' : ' cu CNP: ' },
       { text: cnp, bold: true },
       { text: ` la data de ${acquisitionDate}.` },
@@ -123,9 +152,7 @@ function buildClosing(): Content {
 function buildSignatureBlock(contract: PdfContractData, signatureBase64: string | null): Content {
   const dateStr = formatRomanianDateShort(contract.signed_date);
 
-  const signatureColumn: Content[] = [
-    { text: 'Semnatura:', fontSize: 11, bold: true },
-  ];
+  const signatureColumn: Content[] = [{ text: 'Semnatura:', fontSize: 11, bold: true }];
 
   if (signatureBase64) {
     signatureColumn.push({
@@ -167,7 +194,9 @@ function buildFooter(dealership: PdfDealershipData): Content[] {
 
   return [
     {
-      canvas: [{ type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 0.5, lineColor: '#d1d5db' }],
+      canvas: [
+        { type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 0.5, lineColor: '#d1d5db' },
+      ],
       margin: [0, 20, 0, 8] as [number, number, number, number],
     },
     {

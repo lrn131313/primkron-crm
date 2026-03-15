@@ -26,7 +26,7 @@
    ============================================ */
 .fc .fc-toolbar {
   padding: 0.75rem 1rem;
-  margin-bottom: 0 !important;
+  margin-bottom: 0;
   background: hsl(var(--card));
   border-bottom: 1px solid hsl(var(--border));
 }
@@ -47,7 +47,9 @@
   font-weight: 500;
   text-transform: capitalize;
   box-shadow: none;
-  transition: background 150ms ease, border-color 150ms ease;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
 }
 
 .fc .fc-button:hover {
@@ -139,7 +141,7 @@
 /* Collapse the empty allDay section row (renders even with allDaySlot=false) */
 .fc .fc-scrollgrid-section-all-day,
 .fc .fc-timegrid-divider {
-  display: none !important;
+  display: none;
 }
 
 /* Remove extra spacing around the col-header section */
@@ -154,7 +156,7 @@
 }
 
 .fc .fc-scrollgrid-section-header .fc-scroller {
-  overflow: visible !important;
+  overflow: visible;
 }
 
 /* ============================================
@@ -173,7 +175,7 @@
 /* Show the "go to day" button on hover */
 .fc .fc-daygrid-day:hover .fc-goto-day-btn,
 .fc th:hover .fc-goto-day-btn {
-  opacity: 1 !important;
+  opacity: 1;
 }
 
 .fc .fc-daygrid-day-number {
@@ -186,7 +188,7 @@
 
 /* Custom day header layout */
 .fc .fc-daygrid-day-top {
-  flex-direction: row !important;
+  flex-direction: row;
   padding: 0.375rem 0.5rem;
 }
 
@@ -201,7 +203,7 @@
 }
 
 .fc .fc-day-today {
-  background: hsl(var(--background)) !important;
+  background: hsl(var(--background));
 }
 
 /* Month view: taller day cells */
@@ -243,7 +245,7 @@
   line-height: 1.4;
   cursor: pointer;
   transition: box-shadow 150ms ease;
-  background: transparent !important;
+  background: transparent;
 }
 
 .fc .fc-event:hover {
@@ -272,16 +274,16 @@
 
 /* Time grid events: transparent bg, no white outline */
 .fc .fc-timegrid-event {
-  min-height: 28px !important;
-  background: transparent !important;
-  background-color: transparent !important;
-  border: none !important;
+  min-height: 28px;
+  background: transparent;
+  background-color: transparent;
+  border: none;
   box-shadow: none;
 }
 
 .fc .fc-v-event {
-  background-color: transparent !important;
-  border: none !important;
+  background-color: transparent;
+  border: none;
 }
 
 .fc .fc-timegrid-event.fc-event-mirror {
@@ -292,7 +294,7 @@
 .fc .fc-timeGridWeek-view .fc-timegrid-event-harness > .fc-timegrid-event,
 .fc .fc-timeGridDay-view .fc-timegrid-event-harness > .fc-timegrid-event {
   bottom: auto;
-  min-height: auto !important;
+  min-height: auto;
 }
 
 /* Hover shadow only on week view — day view pills use their own inline hover styles */
@@ -309,11 +311,10 @@
    eventDidMount sets --day-col-left and data-day-col on each harness.
    CSS !important beats FC's inline left/right (which have no !important). */
 .fc .fc-timeGridDay-view .fc-timegrid-event-harness[data-day-col] {
-  left: var(--day-col-left, 0px) !important;
-  right: auto !important;
-  width: 225px !important;
+  left: var(--day-col-left, 0px);
+  right: auto;
+  width: 225px;
 }
-
 
 /* Force side-by-side layout for overlapping events */
 .fc .fc-timegrid-event-harness {
@@ -357,43 +358,43 @@
 /* Now indicator line — semi-transparent red, 2px, behind events */
 .fc .fc-timegrid-now-indicator-container,
 .fc .fc-timegrid-now-indicator-line {
-  z-index: 0 !important;
+  z-index: 0;
   pointer-events: none;
 }
 
 .fc .fc-timegrid-now-indicator-line {
-  border-color: rgba(239, 68, 68, 0.5) !important;
-  border-width: 2px 0 0 !important;
-  background: none !important;
+  border-color: rgba(239, 68, 68, 0.5);
+  border-width: 2px 0 0;
+  background: none;
 }
 
 /* Hide the now-indicator arrow (black square) entirely */
 .fc .fc-timegrid-now-indicator-arrow {
-  display: none !important;
+  display: none;
 }
 
 /* Kill ALL highlight/selection bands */
 .fc .fc-highlight {
-  background: transparent !important;
+  background: transparent;
 }
 
 /* Remove today column background in week/day views */
 .fc .fc-timegrid-col.fc-day-today,
 .fc .fc-timeGridDay-view .fc-timegrid-col.fc-day-today,
 .fc .fc-timeGridWeek-view .fc-timegrid-col.fc-day-today {
-  background: hsl(var(--background)) !important;
-  background-color: hsl(var(--background)) !important;
+  background: hsl(var(--background));
+  background-color: hsl(var(--background));
 }
 
 /* Today header cell in week/day views — NO highlight, same as other days */
 .fc .fc-col-header-cell.fc-day-today {
-  background: hsl(var(--muted)) !important;
+  background: hsl(var(--muted));
 }
 
 .fc .fc-col-header-cell.fc-day-today .fc-daygrid-day-number,
 .fc .fc-col-header-cell.fc-day-today .fc-col-header-cell-cushion {
-  background: transparent !important;
-  color: hsl(var(--muted-foreground)) !important;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
   font-weight: 500;
 }
 
@@ -401,11 +402,11 @@
 .fc .fc-timeGridWeek-view .fc-col-header-cell.fc-day-today .fc-daygrid-day-number,
 .fc .fc-timeGridDay-view .fc-col-header-cell.fc-day-today .fc-daygrid-day-number,
 .fc .fc-timegrid-col.fc-day-today .fc-daygrid-day-number {
-  background: transparent !important;
-  color: hsl(var(--muted-foreground)) !important;
-  border-radius: 0 !important;
-  width: auto !important;
-  height: auto !important;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  border-radius: 0;
+  width: auto;
+  height: auto;
 }
 
 /* ============================================

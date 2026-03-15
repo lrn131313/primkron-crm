@@ -1,13 +1,13 @@
-import { useRef, useState, useCallback, useEffect } from 'react';
-import { Camera, Plus, Pencil, Trash2, Loader2, ImageIcon, ImagePlus } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import { toast } from 'sonner';
-import { useServicePhotos } from '@/hooks/useServicePhotos';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
+import { Camera, ImagePlus, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useServicePhotos } from '@/hooks/useServicePhotos';
 
 interface ServicePhotosTabProps {
   serviceOrderId: string;
@@ -43,10 +43,12 @@ function safeFormat(dateStr: string | null | undefined, fmt: string): string {
   }
 }
 
-const isValidUrl = (url?: string) => url && (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/'));
+const isValidUrl = (url?: string) =>
+  url && (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/'));
 
 export function ServicePhotosTab({ serviceOrderId }: ServicePhotosTabProps) {
-  const { photos, isLoading, uploadPhoto, updatePhoto, deletePhoto } = useServicePhotos(serviceOrderId);
+  const { photos, isLoading, uploadPhoto, updatePhoto, deletePhoto } =
+    useServicePhotos(serviceOrderId);
 
   const beforeInputRef = useRef<HTMLInputElement>(null);
   const afterInputRef = useRef<HTMLInputElement>(null);
@@ -107,7 +109,11 @@ export function ServicePhotosTab({ serviceOrderId }: ServicePhotosTabProps) {
   };
 
   // ─── Drag & Drop factory ───
-  const makeDragHandlers = (photoType: PhotoType, setDragging: (v: boolean) => void, dropRef: React.RefObject<HTMLDivElement | null>) => ({
+  const makeDragHandlers = (
+    photoType: PhotoType,
+    setDragging: (v: boolean) => void,
+    dropRef: React.RefObject<HTMLDivElement | null>
+  ) => ({
     onDragOver: (e: React.DragEvent) => {
       e.preventDefault();
       e.stopPropagation();
@@ -116,7 +122,11 @@ export function ServicePhotosTab({ serviceOrderId }: ServicePhotosTabProps) {
     onDragLeave: (e: React.DragEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      if (!e.relatedTarget || !(e.relatedTarget instanceof Node) || !dropRef.current?.contains(e.relatedTarget)) {
+      if (
+        !e.relatedTarget ||
+        !(e.relatedTarget instanceof Node) ||
+        !dropRef.current?.contains(e.relatedTarget)
+      ) {
         setDragging(false);
       }
     },
@@ -139,9 +149,15 @@ export function ServicePhotosTab({ serviceOrderId }: ServicePhotosTabProps) {
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
       let photoType: PhotoType | null = null;
-      if (beforeDropRef.current?.contains(document.activeElement) || document.activeElement === beforeDropRef.current) {
+      if (
+        beforeDropRef.current?.contains(document.activeElement) ||
+        document.activeElement === beforeDropRef.current
+      ) {
         photoType = 'before';
-      } else if (afterDropRef.current?.contains(document.activeElement) || document.activeElement === afterDropRef.current) {
+      } else if (
+        afterDropRef.current?.contains(document.activeElement) ||
+        document.activeElement === afterDropRef.current
+      ) {
         photoType = 'after';
       }
       if (!photoType) return;
@@ -326,8 +342,26 @@ export function ServicePhotosTab({ serviceOrderId }: ServicePhotosTabProps) {
     <div className="space-y-4">
       {/* Two-column layout */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {renderSection('Înainte', 'before', beforePhotos, beforeInputRef, beforeDropRef, 'înainte', isDraggingBefore, beforeDragHandlers)}
-        {renderSection('După', 'after', afterPhotos, afterInputRef, afterDropRef, 'după', isDraggingAfter, afterDragHandlers)}
+        {renderSection(
+          'Înainte',
+          'before',
+          beforePhotos,
+          beforeInputRef,
+          beforeDropRef,
+          'înainte',
+          isDraggingBefore,
+          beforeDragHandlers
+        )}
+        {renderSection(
+          'După',
+          'after',
+          afterPhotos,
+          afterInputRef,
+          afterDropRef,
+          'după',
+          isDraggingAfter,
+          afterDragHandlers
+        )}
       </div>
     </div>
   );

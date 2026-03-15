@@ -1,7 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 interface OnboardingProgress {
   id: string;
@@ -29,9 +37,17 @@ interface OnboardingStatus {
 interface OnboardingContextType {
   onboardingStatus: OnboardingStatus | null;
   isLoading: boolean;
-  updateStep: (stepName: keyof Pick<OnboardingProgress,
-    'step_company_info' | 'step_fiscal_data' | 'step_branding' | 'step_first_car' | 'step_first_customer' | 'step_invite_agent'
-  >) => Promise<{ error: Error | null }>;
+  updateStep: (
+    stepName: keyof Pick<
+      OnboardingProgress,
+      | 'step_company_info'
+      | 'step_fiscal_data'
+      | 'step_branding'
+      | 'step_first_car'
+      | 'step_first_customer'
+      | 'step_invite_agent'
+    >
+  ) => Promise<{ error: Error | null }>;
   completeOnboarding: () => Promise<{ error: Error | null }>;
   refetch: () => Promise<void>;
 }
@@ -60,8 +76,12 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
   // Keep refs in sync so fetchOnboardingStatus doesn't need user/dealershipId as deps
   const userRef = useRef(user);
   const dealershipIdRef = useRef(dealershipId);
-  useEffect(() => { userRef.current = user; }, [user]);
-  useEffect(() => { dealershipIdRef.current = dealershipId; }, [dealershipId]);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+  useEffect(() => {
+    dealershipIdRef.current = dealershipId;
+  }, [dealershipId]);
 
   const fetchOnboardingStatus = useCallback(async () => {
     const currentUser = userRef.current;
@@ -139,7 +159,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
         fetchOnboardingStatus();
       }
     }
-  }, [authLoading, dealershipId, fetchOnboardingStatus]);
+  }, [authLoading, dealershipId, fetchOnboardingStatus, isLoading]);
 
   // Track previous access status to detect revocation
   useEffect(() => {
@@ -186,8 +206,14 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
   }, [dealershipId, role, signOut]);
 
   const updateStep = async (
-    stepName: keyof Pick<OnboardingProgress,
-      'step_company_info' | 'step_fiscal_data' | 'step_branding' | 'step_first_car' | 'step_first_customer' | 'step_invite_agent'
+    stepName: keyof Pick<
+      OnboardingProgress,
+      | 'step_company_info'
+      | 'step_fiscal_data'
+      | 'step_branding'
+      | 'step_first_car'
+      | 'step_first_customer'
+      | 'step_invite_agent'
     >
   ): Promise<{ error: Error | null }> => {
     if (!dealershipId) return { error: new Error('No dealership ID') };
@@ -239,9 +265,5 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     refetch: fetchOnboardingStatus,
   };
 
-  return (
-    <OnboardingContext.Provider value={value}>
-      {children}
-    </OnboardingContext.Provider>
-  );
+  return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;
 }

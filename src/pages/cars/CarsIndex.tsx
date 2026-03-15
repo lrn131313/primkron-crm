@@ -1,27 +1,15 @@
-import { useState, useEffect, useCallback } from 'react';
-import { cn } from '@/lib/utils';
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Plus, LayoutList, LayoutGrid, Download, Trash2, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { CarsList } from '@/components/cars/CarsList';
-import { CarsGridView } from '@/components/cars/CarsGridView';
-import { CarsFilters } from '@/components/cars/CarsFilters';
-import { CarFormDialog } from '@/components/cars/CarFormDialog';
-import { CarDetailPage } from '@/components/cars/CarDetailPage';
-import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
-import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
-import { useCars, CarsFilters as FiltersType, Car } from '@/hooks/useCars';
-import { useCarReservations } from '@/hooks/useCarReservations';
-import { useAuth } from '@/hooks/useAuth';
-import { CarsKpiCards } from '@/components/cars/CarsKpiCards';
-import { Badge } from '@/components/ui/badge';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import { ErrorCard } from '@/components/ui/error-card';
-import { ContractType } from '@/hooks/useContracts';
+import { LayoutGrid, LayoutList, Plus } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { CarDetailPage } from '@/components/cars/CarDetailPage';
+import { CarFormDialog } from '@/components/cars/CarFormDialog';
+import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
+import { type AlertFilterType, CarsFilters } from '@/components/cars/CarsFilters';
+import { CarsGridView } from '@/components/cars/CarsGridView';
+import { CarsKpiCards } from '@/components/cars/CarsKpiCards';
+import { CarsList } from '@/components/cars/CarsList';
+import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,6 +20,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { ErrorCard } from '@/components/ui/error-card';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useAuth } from '@/hooks/useAuth';
+import { useCarReservations } from '@/hooks/useCarReservations';
+import { type Car, type CarsFilters as FiltersType, useCars } from '@/hooks/useCars';
+import type { ContractType } from '@/hooks/useContracts';
 
 type ViewMode = 'list' | 'grid';
 type PageView = 'list' | 'form' | 'detail';
@@ -74,9 +69,48 @@ const CarsIndex = () => {
   const [selectedCarIds, setSelectedCarIds] = useState<Set<string>>(new Set());
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
+  const [alertFilters, setAlertFilters] = useState<AlertFilterType[]>([]);
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const { cars, isLoading, error, deleteCar, isDeleting, addCar, updateCar, isAdding, isUpdating } = useCars(filters);
+  const {
+    cars: allCars,
+    isLoading,
+    error,
+    deleteCar,
+    isDeleting,
+    addCar,
+    updateCar,
+    isAdding,
+    isUpdating,
+  } = useCars(filters);
+
+  // Client-side ITP/RCA alert filtering
+  const cars = useMemo(() => {
+    if (alertFilters.length === 0) return allCars;
+    const now = new Date();
+    const in30 = new Date();
+    in30.setDate(in30.getDate() + 30);
+
+    return allCars.filter((car) => {
+      return alertFilters.some((filter) => {
+        const itpDate = car.itp_expiry_date ? new Date(car.itp_expiry_date) : null;
+        const rcaDate = car.rca_expiry_date ? new Date(car.rca_expiry_date) : null;
+
+        switch (filter) {
+          case 'itp_expired':
+            return itpDate && itpDate < now;
+          case 'itp_30':
+            return itpDate && itpDate >= now && itpDate <= in30;
+          case 'rca_expired':
+            return rcaDate && rcaDate < now;
+          case 'rca_30':
+            return rcaDate && rcaDate >= now && rcaDate <= in30;
+          default:
+            return false;
+        }
+      });
+    });
+  }, [allCars, alertFilters]);
   const { createReservation } = useCarReservations();
   const { profile } = useAuth();
 
@@ -84,14 +118,20 @@ const CarsIndex = () => {
   useEffect(() => {
     const carIdParam = searchParams.get('carId');
     if (carIdParam && cars.length > 0 && pageView !== 'detail') {
-      const found = cars.find(c => c.id === carIdParam);
+      const found = cars.find((c) => c.id === carIdParam);
       if (found) {
         setSelectedCar(found);
         setPageView('detail');
       }
-      setSearchParams(prev => { prev.delete('carId'); return prev; }, { replace: true });
+      setSearchParams(
+        (prev) => {
+          prev.delete('carId');
+          return prev;
+        },
+        { replace: true }
+      );
     }
-  }, [searchParams, cars]);
+  }, [searchParams, cars, pageView, setSearchParams]);
 
   const handleViewDetails = (car: Car) => {
     navigate(`/cars/${car.id}`);
@@ -100,7 +140,7 @@ const CarsIndex = () => {
   const handleStatusChange = async (carId: string, status: string) => {
     // If changing to "reserved", open the reserve dialog instead
     if (status === 'reserved') {
-      const car = cars.find(c => c.id === carId);
+      const car = cars.find((c) => c.id === carId);
       if (car) {
         setCarToReserve(car);
         setIsReserveDialogOpen(true);
@@ -142,7 +182,11 @@ const CarsIndex = () => {
       sold_to: customerId,
     });
     if (customerId) {
-      await createReservation.mutateAsync({ car_id: carId, customer_id: customerId, reserved_by: profile?.id });
+      await createReservation.mutateAsync({
+        car_id: carId,
+        customer_id: customerId,
+        reserved_by: profile?.id,
+      });
     }
   };
 
@@ -177,9 +221,12 @@ const CarsIndex = () => {
     try {
       const featuresArray = Array.isArray(data.features)
         ? data.features
-        : (data.features
-            ? data.features.split(',').map((f: string) => f.trim()).filter(Boolean)
-            : null);
+        : data.features
+          ? data.features
+              .split(',')
+              .map((f: string) => f.trim())
+              .filter(Boolean)
+          : null;
 
       const carData = {
         ...data,
@@ -231,7 +278,10 @@ const CarsIndex = () => {
       if (error?.code === '23505' || error?.message?.includes('duplicate key')) {
         if (error?.message?.includes('idx_cars_unique_vin') || error?.message?.includes('vin')) {
           errorMessage = 'Acest VIN există deja în inventar. Te rugăm să verifici.';
-        } else if (error?.message?.includes('idx_cars_unique_stock') || error?.message?.includes('stock_number')) {
+        } else if (
+          error?.message?.includes('idx_cars_unique_stock') ||
+          error?.message?.includes('stock_number')
+        ) {
           errorMessage = 'Acest număr de stoc există deja. Te rugăm să folosești un alt număr.';
         } else {
           errorMessage = 'Această mașină există deja în inventar.';
@@ -245,9 +295,8 @@ const CarsIndex = () => {
 
   // === Export CSV ===
   const handleExport = useCallback(() => {
-    const dataToExport = selectedCarIds.size > 0
-      ? cars.filter(c => selectedCarIds.has(c.id))
-      : cars;
+    const dataToExport =
+      selectedCarIds.size > 0 ? cars.filter((c) => selectedCarIds.has(c.id)) : cars;
 
     if (dataToExport.length === 0) {
       toast.error('Nu sunt mașini de exportat');
@@ -255,16 +304,36 @@ const CarsIndex = () => {
     }
 
     const statusLabel = (s: string | null) =>
-      CAR_STATUS_OPTIONS.find(st => st.value === s)?.label || s || '';
+      CAR_STATUS_OPTIONS.find((st) => st.value === s)?.label || s || '';
 
     const headers = [
-      'Stoc #', 'Marcă', 'Model', 'An', 'VIN', 'Condiție', 'Status',
-      'Preț EUR', 'Preț RON', 'MSRP', 'KM',
-      'Combustibil', 'Transmisie', 'Tracțiune', 'Motor', 'CP',
-      'Culoare Ext.', 'Culoare Int.', 'Caroserie', 'Locuri',
-      'ITP Expirare', 'RCA Expirare',
-      'Furnizor', 'Nr. Factură', 'Data Factură',
-      'Locație', 'Țara Origine',
+      'Stoc #',
+      'Marcă',
+      'Model',
+      'An',
+      'VIN',
+      'Condiție',
+      'Status',
+      'Preț EUR',
+      'Preț RON',
+      'MSRP',
+      'KM',
+      'Combustibil',
+      'Transmisie',
+      'Tracțiune',
+      'Motor',
+      'CP',
+      'Culoare Ext.',
+      'Culoare Int.',
+      'Caroserie',
+      'Locuri',
+      'ITP Expirare',
+      'RCA Expirare',
+      'Furnizor',
+      'Nr. Factură',
+      'Data Factură',
+      'Locație',
+      'Țara Origine',
       'Adăugat la',
     ];
 
@@ -277,19 +346,43 @@ const CarsIndex = () => {
       return s;
     };
 
-    const rows = dataToExport.map(c => [
-      c.stock_number, c.make, c.model, c.year, c.vin, c.vehicle_condition, statusLabel(c.status),
-      c.price_eur, c.price_ron, c.msrp, c.mileage,
-      c.fuel_type, c.transmission, c.drivetrain, c.engine, c.horsepower,
-      c.color_exterior, c.color_interior, c.body_type, c.seats,
-      c.itp_expiry_date, c.rca_expiry_date,
-      c.supplier, c.invoice_number, c.invoice_date,
-      c.location_spot, c.country_of_origin,
-      c.created_at,
-    ].map(escCsv).join(','));
+    const rows = dataToExport.map((c) =>
+      [
+        c.stock_number,
+        c.make,
+        c.model,
+        c.year,
+        c.vin,
+        c.vehicle_condition,
+        statusLabel(c.status),
+        c.price_eur,
+        c.price_ron,
+        c.msrp,
+        c.mileage,
+        c.fuel_type,
+        c.transmission,
+        c.drivetrain,
+        c.engine,
+        c.horsepower,
+        c.color_exterior,
+        c.color_interior,
+        c.body_type,
+        c.seats,
+        c.itp_expiry_date,
+        c.rca_expiry_date,
+        c.supplier,
+        c.invoice_number,
+        c.invoice_date,
+        c.location_spot,
+        c.country_of_origin,
+        c.created_at,
+      ]
+        .map(escCsv)
+        .join(',')
+    );
 
     const bom = '\uFEFF';
-    const csv = bom + headers.map(escCsv).join(',') + '\n' + rows.join('\n');
+    const csv = `${bom + headers.map(escCsv).join(',')}\n${rows.join('\n')}`;
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -307,7 +400,12 @@ const CarsIndex = () => {
     setIsBatchDeleting(true);
     let deleted = 0;
     for (const id of ids) {
-      try { await deleteCar(id); deleted++; } catch { /* continue */ }
+      try {
+        await deleteCar(id);
+        deleted++;
+      } catch {
+        /* continue */
+      }
     }
     setIsBatchDeleting(false);
     setShowBatchDeleteConfirm(false);
@@ -320,12 +418,25 @@ const CarsIndex = () => {
     const ids = Array.from(selectedCarIds);
     let updated = 0;
     for (const id of ids) {
-      try { await updateCar({ id, status }); updated++; } catch { /* continue */ }
+      try {
+        await updateCar({ id, status });
+        updated++;
+      } catch {
+        /* continue */
+      }
     }
-    toast.success(`${updated} mașini actualizate la „${CAR_STATUS_OPTIONS.find(s => s.value === status)?.label || status}"`);
+    toast.success(
+      `${updated} mașini actualizate la „${CAR_STATUS_OPTIONS.find((s) => s.value === status)?.label || status}"`
+    );
   };
 
-  if (error) return <ErrorCard message="Nu s-au putut încărca mașinile." onRetry={() => window.location.reload()} />;
+  if (error)
+    return (
+      <ErrorCard
+        message="Nu s-au putut încărca mașinile."
+        onRetry={() => window.location.reload()}
+      />
+    );
 
   // Full-page form view
   if (pageView === 'form') {
@@ -348,7 +459,7 @@ const CarsIndex = () => {
   // Full-page detail view
   if (pageView === 'detail' && selectedCar) {
     // Find the latest version of selectedCar from the cars list
-    const latestCar = cars.find(c => c.id === selectedCar.id) || selectedCar;
+    const latestCar = cars.find((c) => c.id === selectedCar.id) || selectedCar;
     return (
       <>
         <CarDetailPage
@@ -378,156 +489,173 @@ const CarsIndex = () => {
   // List view (default)
   return (
     <div className="space-y-4 md:space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold">Inventar</h1>
-            <p className="text-sm text-muted-foreground">
-              Gestionează inventarul de mașini al dealership-ului.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <ToggleGroup
-              type="single"
-              value={viewMode}
-              onValueChange={handleViewModeChange}
-              className="border rounded-md"
-            >
-              <ToggleGroupItem value="list" aria-label="Vizualizare listă" className="h-9 w-9 p-0 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
-                <LayoutList className="h-4 w-4" />
-              </ToggleGroupItem>
-              <ToggleGroupItem value="grid" aria-label="Vizualizare grilă" className="h-9 w-9 p-0 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
-                <LayoutGrid className="h-4 w-4" />
-              </ToggleGroupItem>
-            </ToggleGroup>
-            <Button className="w-full sm:w-auto" onClick={handleAddCar}>
-              <Plus className="h-4 w-4 mr-2" />
-              Adaugă mașină
-            </Button>
-          </div>
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold">Inventar</h1>
+          <p className="text-sm text-muted-foreground">
+            Gestionează inventarul de mașini al dealership-ului.
+          </p>
         </div>
+        <div className="flex items-center gap-2">
+          <ToggleGroup
+            type="single"
+            value={viewMode}
+            onValueChange={handleViewModeChange}
+            className="border rounded-md"
+          >
+            <ToggleGroupItem
+              value="list"
+              aria-label="Vizualizare listă"
+              className="h-9 w-9 p-0 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+            >
+              <LayoutList className="h-4 w-4" />
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="grid"
+              aria-label="Vizualizare grilă"
+              className="h-9 w-9 p-0 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <Button className="w-full sm:w-auto" onClick={handleAddCar}>
+            <Plus className="h-4 w-4 mr-2" />
+            Adaugă mașină
+          </Button>
+        </div>
+      </div>
 
-        {/* KPI Cards */}
-        <CarsKpiCards cars={cars} />
+      {/* KPI Cards */}
+      <CarsKpiCards cars={cars} />
 
-        {/* Filters */}
-        <CarsFilters
-          filters={filters}
-          onFiltersChange={setFilters}
-          onExport={handleExport}
-          selectedCount={selectedCarIds.size}
-          onBatchExport={handleExport}
-          onBatchStatusChange={handleBatchStatusChange}
-          onBatchDelete={() => setShowBatchDeleteConfirm(true)}
-          onClearSelection={() => setSelectedCarIds(new Set())}
+      {/* Filters */}
+      <CarsFilters
+        filters={filters}
+        onFiltersChange={setFilters}
+        onExport={handleExport}
+        selectedCount={selectedCarIds.size}
+        onBatchExport={handleExport}
+        onBatchStatusChange={handleBatchStatusChange}
+        onBatchDelete={() => setShowBatchDeleteConfirm(true)}
+        onClearSelection={() => setSelectedCarIds(new Set())}
+        alertFilters={alertFilters}
+        onAlertFiltersChange={setAlertFilters}
+      />
+
+      {/* Cars List / Grid */}
+      {viewMode === 'list' ? (
+        <CarsList
+          cars={cars}
+          isLoading={isLoading}
+          onViewDetails={handleViewDetails}
+          onEdit={handleEdit}
+          onDelete={setCarToDelete}
+          onStatusChange={(car, status) => handleStatusChange(car.id, status)}
+          onCreateDocument={handleCreateDocument}
+          onReserve={handleReserve}
+          onAdd={handleAddCar}
+          selectedIds={selectedCarIds}
+          onSelectionChange={setSelectedCarIds}
         />
-
-        {/* Cars List / Grid */}
-        {viewMode === 'list' ? (
-          <CarsList
-            cars={cars}
-            isLoading={isLoading}
-            onViewDetails={handleViewDetails}
-            onEdit={handleEdit}
-            onDelete={setCarToDelete}
-            onStatusChange={(car, status) => handleStatusChange(car.id, status)}
-            onCreateDocument={handleCreateDocument}
-            onReserve={handleReserve}
-            onAdd={handleAddCar}
-            selectedIds={selectedCarIds}
-            onSelectionChange={setSelectedCarIds}
-          />
-        ) : (
-          <CarsGridView
-            cars={cars}
-            isLoading={isLoading}
-            onViewDetails={handleViewDetails}
-            onEdit={handleEdit}
-            onDelete={setCarToDelete}
-            onStatusChange={(car, status) => handleStatusChange(car.id, status)}
-            onCreateDocument={handleCreateDocument}
-            onReserve={handleReserve}
-            onAdd={handleAddCar}
-          />
-        )}
-
-        {/* Delete Confirmation Dialog */}
-        <AlertDialog open={!!carToDelete} onOpenChange={() => setCarToDelete(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
-              <AlertDialogDescription>
-                Ești sigur că vrei să ștergi mașina{' '}
-                <strong>
-                  {carToDelete?.make} {carToDelete?.model} ({carToDelete?.year})
-                </strong>
-                ? Această acțiune este ireversibilă.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={isDeleting}>Anulează</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={(e) => { e.preventDefault(); handleDelete(); }}
-                disabled={isDeleting}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              >
-                {isDeleting ? 'Se șterge...' : 'Șterge'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-
-        {/* Document Creation Dialog */}
-        <ContractFormDialog
-          open={isDocumentDialogOpen}
-          onOpenChange={(open) => {
-            setIsDocumentDialogOpen(open);
-            if (!open) {
-              setDocumentCarId(undefined);
-              setDocumentType(undefined);
-              setDocumentSalePrice(undefined);
-            }
-          }}
-          defaultCarId={documentCarId}
-          defaultDocumentType={documentType}
-          defaultSalePrice={documentSalePrice}
+      ) : (
+        <CarsGridView
+          cars={cars}
+          isLoading={isLoading}
+          onViewDetails={handleViewDetails}
+          onEdit={handleEdit}
+          onDelete={setCarToDelete}
+          onStatusChange={(car, status) => handleStatusChange(car.id, status)}
+          onCreateDocument={handleCreateDocument}
+          onReserve={handleReserve}
+          onAdd={handleAddCar}
         />
+      )}
 
-        {/* Reserve Car Dialog */}
-        <CarReserveDialog
-          open={isReserveDialogOpen}
-          onOpenChange={(open) => {
-            setIsReserveDialogOpen(open);
-            if (!open) {
-              setCarToReserve(null);
-            }
-          }}
-          car={carToReserve}
-          onReserve={handleConfirmReserve}
-          isLoading={isUpdating}
-        />
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!carToDelete} onOpenChange={() => setCarToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
+            <AlertDialogDescription>
+              Ești sigur că vrei să ștergi mașina{' '}
+              <strong>
+                {carToDelete?.make} {carToDelete?.model} ({carToDelete?.year})
+              </strong>
+              ? Această acțiune este ireversibilă.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleDelete();
+              }}
+              disabled={isDeleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeleting ? 'Se șterge...' : 'Șterge'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
-        {/* Batch Delete Confirmation */}
-        <AlertDialog open={showBatchDeleteConfirm} onOpenChange={setShowBatchDeleteConfirm}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Confirmare ștergere în masă</AlertDialogTitle>
-              <AlertDialogDescription>
-                Sigur doriți să ștergeți <strong>{selectedCarIds.size} mașini</strong>? Această acțiune nu poate fi anulată.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Anulează</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={(e) => { e.preventDefault(); handleBatchDelete(); }}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                disabled={isBatchDeleting}
-              >
-                {isBatchDeleting ? 'Se șterg...' : `Șterge ${selectedCarIds.size} mașini`}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+      {/* Document Creation Dialog */}
+      <ContractFormDialog
+        open={isDocumentDialogOpen}
+        onOpenChange={(open) => {
+          setIsDocumentDialogOpen(open);
+          if (!open) {
+            setDocumentCarId(undefined);
+            setDocumentType(undefined);
+            setDocumentSalePrice(undefined);
+          }
+        }}
+        defaultCarId={documentCarId}
+        defaultDocumentType={documentType}
+        defaultSalePrice={documentSalePrice}
+      />
+
+      {/* Reserve Car Dialog */}
+      <CarReserveDialog
+        open={isReserveDialogOpen}
+        onOpenChange={(open) => {
+          setIsReserveDialogOpen(open);
+          if (!open) {
+            setCarToReserve(null);
+          }
+        }}
+        car={carToReserve}
+        onReserve={handleConfirmReserve}
+        isLoading={isUpdating}
+      />
+
+      {/* Batch Delete Confirmation */}
+      <AlertDialog open={showBatchDeleteConfirm} onOpenChange={setShowBatchDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmare ștergere în masă</AlertDialogTitle>
+            <AlertDialogDescription>
+              Sigur doriți să ștergeți <strong>{selectedCarIds.size} mașini</strong>? Această
+              acțiune nu poate fi anulată.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleBatchDelete();
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={isBatchDeleting}
+            >
+              {isBatchDeleting ? 'Se șterg...' : `Șterge ${selectedCarIds.size} mașini`}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

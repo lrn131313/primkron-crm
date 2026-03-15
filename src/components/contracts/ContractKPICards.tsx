@@ -1,6 +1,6 @@
-import { FileText, CheckCircle2, Clock } from 'lucide-react';
+import { CheckCircle2, Clock, FileText } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Contract } from '@/hooks/useContracts';
+import type { Contract } from '@/hooks/useContracts';
 
 interface ContractKPICardsProps {
   contracts: Contract[];
@@ -8,8 +8,10 @@ interface ContractKPICardsProps {
 
 export const ContractKPICards = ({ contracts }: ContractKPICardsProps) => {
   const total = contracts.length;
-  const finalized = contracts.filter(c => c.status === 'signed').length;
-  const inProgress = contracts.filter(c => c.status === 'draft' || c.status === 'generated').length;
+  const finalized = contracts.filter((c) => c.status === 'signed').length;
+  const inProgress = contracts.filter(
+    (c) => c.status === 'draft' || c.status === 'generated'
+  ).length;
 
   const cards = [
     {

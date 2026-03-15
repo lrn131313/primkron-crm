@@ -1,20 +1,28 @@
-import { useState, useEffect, useRef } from 'react';
-import { Search, X, Download, Trash2, SlidersHorizontal, RefreshCw, ChevronsUpDown } from 'lucide-react';
+import {
+  ChevronsUpDown,
+  Download,
+  RefreshCw,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import {
-  SERVICE_STATUSES,
   SERVICE_PRIORITIES,
+  SERVICE_STATUSES,
   type ServiceFilters as ServiceFiltersType,
 } from '@/hooks/useServiceOrders';
 import { cn } from '@/lib/utils';
@@ -53,7 +61,9 @@ export function ServiceFilters({
 
   // Keep ref of latest filters to avoid stale closure in debounce
   const latestFilters = useRef(filters);
-  useEffect(() => { latestFilters.current = filters; }, [filters]);
+  useEffect(() => {
+    latestFilters.current = filters;
+  }, [filters]);
 
   // Sync searchValue when filters.search changes externally (e.g. reset from parent)
   useEffect(() => {
@@ -68,7 +78,7 @@ export function ServiceFilters({
       }
     }, 300);
     return () => clearTimeout(timeoutId);
-  }, [searchValue]);
+  }, [searchValue, onFiltersChange]);
 
   const selectedStatuses = filters.status || [];
   const selectedPriorities = filters.priority || [];
@@ -105,13 +115,17 @@ export function ServiceFilters({
 
   const getStatusLabel = () => {
     if (selectedStatuses.length === 0) return 'Status';
-    if (selectedStatuses.length === 1) return SERVICE_STATUSES.find(s => s.value === selectedStatuses[0])?.label || 'Status';
+    if (selectedStatuses.length === 1)
+      return SERVICE_STATUSES.find((s) => s.value === selectedStatuses[0])?.label || 'Status';
     return `${selectedStatuses.length} statusuri`;
   };
 
   const getPriorityLabel = () => {
     if (selectedPriorities.length === 0) return 'Prioritate';
-    if (selectedPriorities.length === 1) return SERVICE_PRIORITIES.find(p => p.value === selectedPriorities[0])?.label || 'Prioritate';
+    if (selectedPriorities.length === 1)
+      return (
+        SERVICE_PRIORITIES.find((p) => p.value === selectedPriorities[0])?.label || 'Prioritate'
+      );
     return `${selectedPriorities.length} priorități`;
   };
 
@@ -129,7 +143,10 @@ export function ServiceFilters({
               className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted rounded-md transition-colors text-left"
               onClick={() => toggleStatus(s.value)}
             >
-              <Checkbox checked={selectedStatuses.includes(s.value)} className="pointer-events-none" />
+              <Checkbox
+                checked={selectedStatuses.includes(s.value)}
+                className="pointer-events-none"
+              />
               {s.label}
             </button>
           ))}
@@ -147,7 +164,10 @@ export function ServiceFilters({
               className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted rounded-md transition-colors text-left"
               onClick={() => togglePriority(p.value)}
             >
-              <Checkbox checked={selectedPriorities.includes(p.value)} className="pointer-events-none" />
+              <Checkbox
+                checked={selectedPriorities.includes(p.value)}
+                className="pointer-events-none"
+              />
               {p.label}
             </button>
           ))}
@@ -177,7 +197,10 @@ export function ServiceFilters({
                 <SlidersHorizontal className="h-4 w-4 mr-2" />
                 Filtre
                 {activeFilterCount > 0 && (
-                  <Badge variant="secondary" className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full">
+                  <Badge
+                    variant="secondary"
+                    className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full"
+                  >
                     {activeFilterCount}
                   </Badge>
                 )}
@@ -209,16 +232,27 @@ export function ServiceFilters({
 
         {/* Mobile batch actions -- FAB bottom-right */}
         {selectedCount > 0 && (
-          <div className="fixed right-4 z-30 flex flex-col items-end gap-2" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}>
+          <div
+            className="fixed right-4 z-30 flex flex-col items-end gap-2"
+            style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}
+          >
             {mobileBatchOpen && (
               <div className="bg-background border rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 min-w-[170px] max-h-[60vh] overflow-auto overscroll-contain animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2">
                 {onBatchStatusChange && (
                   <>
-                    <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">Schimbă status</p>
+                    <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                      Schimbă status
+                    </p>
                     {SERVICE_STATUSES.map((s) => (
-                      <button key={s.value} type="button"
+                      <button
+                        key={s.value}
+                        type="button"
                         className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
-                        onClick={() => { onBatchStatusChange(s.value); setMobileBatchOpen(false); }}>
+                        onClick={() => {
+                          onBatchStatusChange(s.value);
+                          setMobileBatchOpen(false);
+                        }}
+                      >
                         {s.label}
                       </button>
                     ))}
@@ -226,24 +260,39 @@ export function ServiceFilters({
                   </>
                 )}
                 {onBatchExport && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
-                    onClick={() => { onBatchExport(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onBatchExport();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <Download className="h-3.5 w-3.5" /> Export
                   </button>
                 )}
                 {onBatchDelete && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-destructive"
-                    onClick={() => { onBatchDelete(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onBatchDelete();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <Trash2 className="h-3.5 w-3.5" /> Șterge
                   </button>
                 )}
                 <div className="border-t my-1" />
                 {onClearSelection && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-muted-foreground"
-                    onClick={() => { onClearSelection(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onClearSelection();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <X className="h-3.5 w-3.5" /> Deselectează
                   </button>
                 )}
@@ -289,7 +338,11 @@ export function ServiceFilters({
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-[200px] p-0" align="start" onCloseAutoFocus={(e) => e.preventDefault()}>
+          <PopoverContent
+            className="w-[200px] p-0"
+            align="start"
+            onCloseAutoFocus={(e) => e.preventDefault()}
+          >
             <div className="flex flex-col">
               {SERVICE_STATUSES.map((s) => (
                 <button
@@ -298,7 +351,10 @@ export function ServiceFilters({
                   className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
                   onClick={() => toggleStatus(s.value)}
                 >
-                  <Checkbox checked={selectedStatuses.includes(s.value)} className="pointer-events-none" />
+                  <Checkbox
+                    checked={selectedStatuses.includes(s.value)}
+                    className="pointer-events-none"
+                  />
                   {s.label}
                 </button>
               ))}
@@ -308,7 +364,10 @@ export function ServiceFilters({
                   <button
                     type="button"
                     className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                    onClick={() => { onFiltersChange({ ...filters, status: undefined }); setStatusOpen(false); }}
+                    onClick={() => {
+                      onFiltersChange({ ...filters, status: undefined });
+                      setStatusOpen(false);
+                    }}
                   >
                     <X className="h-3.5 w-3.5" /> Resetează
                   </button>
@@ -333,7 +392,11 @@ export function ServiceFilters({
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-[200px] p-0" align="start" onCloseAutoFocus={(e) => e.preventDefault()}>
+          <PopoverContent
+            className="w-[200px] p-0"
+            align="start"
+            onCloseAutoFocus={(e) => e.preventDefault()}
+          >
             <div className="flex flex-col">
               {SERVICE_PRIORITIES.map((p) => (
                 <button
@@ -342,7 +405,10 @@ export function ServiceFilters({
                   className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
                   onClick={() => togglePriority(p.value)}
                 >
-                  <Checkbox checked={selectedPriorities.includes(p.value)} className="pointer-events-none" />
+                  <Checkbox
+                    checked={selectedPriorities.includes(p.value)}
+                    className="pointer-events-none"
+                  />
                   {p.label}
                 </button>
               ))}
@@ -352,7 +418,10 @@ export function ServiceFilters({
                   <button
                     type="button"
                     className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                    onClick={() => { onFiltersChange({ ...filters, priority: undefined }); setPriorityOpen(false); }}
+                    onClick={() => {
+                      onFiltersChange({ ...filters, priority: undefined });
+                      setPriorityOpen(false);
+                    }}
                   >
                     <X className="h-3.5 w-3.5" /> Resetează
                   </button>

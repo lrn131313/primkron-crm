@@ -1,28 +1,27 @@
-import { useState, useMemo, useCallback } from 'react';
 import {
   DndContext,
+  type DragEndEvent,
+  type DragOverEvent,
   DragOverlay,
-  DragStartEvent,
-  DragEndEvent,
-  DragOverEvent,
+  type DragStartEvent,
   PointerSensor,
+  pointerWithin,
+  useDroppable,
   useSensor,
   useSensors,
-  useDroppable,
-  pointerWithin,
 } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { format, isPast, isToday, isTomorrow } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import { AlertCircle, Calendar, Kanban, Pencil, User } from 'lucide-react';
-
-import { Card } from '@/components/ui/card';
+import { useCallback, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
+import { normalizeTaskStatus, TASK_TYPES, type TaskWithRelations } from '@/hooks/useTasks';
 import { cn } from '@/lib/utils';
-import { TASK_TYPES, type TaskWithRelations } from '@/hooks/useTasks';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -83,12 +82,16 @@ function formatDueDate(dueDate: string | null) {
   return { text, isOverdue: overdue };
 }
 
-function getPriorityDot(priority: string | null) {
+function _getPriorityDot(priority: string | null) {
   switch (priority) {
-    case 'high': return 'bg-orange-500';
-    case 'medium': return 'bg-yellow-500';
-    case 'low': return 'bg-blue-300';
-    default: return 'bg-muted-foreground/40';
+    case 'high':
+      return 'bg-orange-500';
+    case 'medium':
+      return 'bg-yellow-500';
+    case 'low':
+      return 'bg-blue-300';
+    default:
+      return 'bg-muted-foreground/40';
   }
 }
 
@@ -108,14 +111,7 @@ interface TaskCardProps {
 }
 
 function SortableTaskCard({ task, onViewDetails, onEdit }: TaskCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     data: { task, status: task.status },
   });
@@ -168,7 +164,10 @@ function TaskCardContent({ task, onViewDetails, onEdit, isDragOverlay }: TaskCar
             <button
               title="Editează"
               className="h-6 w-6 shrink-0 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-              onClick={(e) => { e.stopPropagation(); onEdit(task); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(task);
+              }}
             >
               <Pencil className="h-3 w-3" />
             </button>
@@ -195,10 +194,12 @@ function TaskCardContent({ task, onViewDetails, onEdit, isDragOverlay }: TaskCar
           {dueInfo.text && (
             <>
               <span className="opacity-30">·</span>
-              <span className={cn(
-                'flex items-center gap-0.5',
-                dueInfo.isOverdue && !isCompleted && 'text-destructive font-medium'
-              )}>
+              <span
+                className={cn(
+                  'flex items-center gap-0.5',
+                  dueInfo.isOverdue && !isCompleted && 'text-destructive font-medium'
+                )}
+              >
                 <Calendar className="h-3 w-3" />
                 {dueInfo.text}
               </span>
@@ -236,8 +237,12 @@ function KanbanColumn({ column, tasks, isOver, onViewDetails, onEdit }: KanbanCo
   const overdueCount = useMemo(() => {
     return tasks.filter((t) => {
       if (!t.due_date) return false;
-      return isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date))
-        && t.status !== 'completed' && t.status !== 'cancelled';
+      return (
+        isPast(new Date(t.due_date)) &&
+        !isToday(new Date(t.due_date)) &&
+        t.status !== 'completed' &&
+        t.status !== 'cancelled'
+      );
     }).length;
   }, [tasks]);
 
@@ -262,7 +267,10 @@ function KanbanColumn({ column, tasks, isOver, onViewDetails, onEdit }: KanbanCo
               {overdueCount}
             </Badge>
           )}
-          <Badge variant="secondary" className="rounded-md text-xs font-medium min-w-[24px] justify-center h-5">
+          <Badge
+            variant="secondary"
+            className="rounded-md text-xs font-medium min-w-[24px] justify-center h-5"
+          >
             {tasks.length}
           </Badge>
         </div>
@@ -277,7 +285,12 @@ function KanbanColumn({ column, tasks, isOver, onViewDetails, onEdit }: KanbanCo
             </div>
           )}
           {tasks.map((task) => (
-            <SortableTaskCard key={task.id} task={task} onViewDetails={onViewDetails} onEdit={onEdit} />
+            <SortableTaskCard
+              key={task.id}
+              task={task}
+              onViewDetails={onViewDetails}
+              onEdit={onEdit}
+            />
           ))}
         </div>
       </ScrollArea>
@@ -330,31 +343,26 @@ export function TasksKanban({
   const [activeTask, setActiveTask] = useState<TaskWithRelations | null>(null);
   const [overColumnId, setOverColumnId] = useState<string | null>(null);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
-  );
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   const tasksByStatus = useMemo(() => {
     const grouped: Record<string, TaskWithRelations[]> = {};
     for (const col of COLUMNS) grouped[col.id] = [];
     for (const task of tasks) {
-      const status = task.status || 'pending';
+      const status = normalizeTaskStatus(task.status);
       if (grouped[status]) grouped[status].push(task);
-      else grouped['pending'].push(task);
+      else grouped.pending.push(task);
     }
     return grouped;
   }, [tasks]);
 
-  const findTaskById = useCallback(
-    (id: string) => tasks.find((t) => t.id === id) ?? null,
-    [tasks]
-  );
+  const findTaskById = useCallback((id: string) => tasks.find((t) => t.id === id) ?? null, [tasks]);
 
   const findColumnForItem = useCallback(
     (itemId: string): string | null => {
       if (itemId.startsWith('column-')) return itemId.replace('column-', '');
       const task = findTaskById(itemId);
-      return task?.status ?? null;
+      return task ? normalizeTaskStatus(task.status) : null;
     },
     [findTaskById]
   );
@@ -366,7 +374,10 @@ export function TasksKanban({
 
   const handleDragOver = useCallback(
     (event: DragOverEvent) => {
-      if (!event.over) { setOverColumnId(null); return; }
+      if (!event.over) {
+        setOverColumnId(null);
+        return;
+      }
       setOverColumnId(findColumnForItem(String(event.over.id)));
     },
     [findColumnForItem]
@@ -382,7 +393,7 @@ export function TasksKanban({
       const targetColumn = findColumnForItem(String(over.id));
       if (!targetColumn) return;
       const task = findTaskById(taskId);
-      if (!task || task.status === targetColumn) return;
+      if (!task || normalizeTaskStatus(task.status) === targetColumn) return;
       onStatusChange(taskId, targetColumn);
     },
     [findColumnForItem, findTaskById, onStatusChange]
@@ -464,7 +475,12 @@ export function TasksKanban({
       {/* Drag overlay */}
       <DragOverlay dropAnimation={null}>
         {activeTask && (
-          <TaskCardContent task={activeTask} onViewDetails={() => {}} onEdit={() => {}} isDragOverlay />
+          <TaskCardContent
+            task={activeTask}
+            onViewDetails={() => {}}
+            onEdit={() => {}}
+            isDragOverlay
+          />
         )}
       </DragOverlay>
     </DndContext>

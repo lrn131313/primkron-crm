@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
-import { format, isToday, isTomorrow, isThisWeek, isPast, parseISO } from 'date-fns';
+import { format, isPast, isThisWeek, isToday, isTomorrow, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Card, CardContent } from '@/components/ui/card';
+import { Calendar, Car, Clock, MapPin, Phone, Plus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
@@ -12,10 +13,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-
-import { Calendar, Car, MapPin, Clock, Phone, Plus } from 'lucide-react';
+import type { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
 import { cn } from '@/lib/utils';
-import { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
 import { TestDriveActionsDropdown } from './TestDriveActionsDropdown';
 
 const STATUS_OPTIONS = [
@@ -71,26 +70,70 @@ const getCustomerName = (customer: TestDriveWithRelations['customer']) => {
 
 const getStatusBadge = (status: string | null, testDriveDate: string | null) => {
   if (status === 'cancelled') {
-    return <Badge variant="outline" className="rounded-md bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800">Anulat</Badge>;
+    return (
+      <Badge
+        variant="outline"
+        className="rounded-md bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
+      >
+        Anulat
+      </Badge>
+    );
   }
   if (status === 'in_progress') {
-    return <Badge variant="outline" className="rounded-md bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">În desfășurare</Badge>;
+    return (
+      <Badge
+        variant="outline"
+        className="rounded-md bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
+      >
+        În desfășurare
+      </Badge>
+    );
   }
   if (status === 'completed') {
-    return <Badge variant="outline" className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800">Finalizat</Badge>;
+    return (
+      <Badge
+        variant="outline"
+        className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
+      >
+        Finalizat
+      </Badge>
+    );
   }
   if (status === 'no_show') {
-    return <Badge variant="outline" className="rounded-md bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700">Neprezentat</Badge>;
+    return (
+      <Badge
+        variant="outline"
+        className="rounded-md bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
+      >
+        Neprezentat
+      </Badge>
+    );
   }
   if (testDriveDate) {
     try {
       const d = parseISO(testDriveDate);
-      if (!isNaN(d.getTime()) && isPast(d)) {
-        return <Badge variant="outline" className="rounded-md bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700">Trecut</Badge>;
+      if (!Number.isNaN(d.getTime()) && isPast(d)) {
+        return (
+          <Badge
+            variant="outline"
+            className="rounded-md bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700"
+          >
+            Trecut
+          </Badge>
+        );
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
-  return <Badge variant="outline" className="rounded-md bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">Programat</Badge>;
+  return (
+    <Badge
+      variant="outline"
+      className="rounded-md bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800"
+    >
+      Programat
+    </Badge>
+  );
 };
 
 const groupTestDrives = (testDrives: TestDriveWithRelations[]): GroupedTestDrives[] => {
@@ -111,7 +154,7 @@ const groupTestDrives = (testDrives: TestDriveWithRelations[]): GroupedTestDrive
     let date: Date;
     try {
       date = parseISO(td.test_drive_date);
-      if (isNaN(date.getTime())) {
+      if (Number.isNaN(date.getTime())) {
         groups.other.push(td);
         return;
       }
@@ -134,7 +177,7 @@ const groupTestDrives = (testDrives: TestDriveWithRelations[]): GroupedTestDrive
   });
 
   // Sort each group by date
-  Object.values(groups).forEach(group => {
+  Object.values(groups).forEach((group) => {
     group.sort((a, b) => {
       if (!a.test_drive_date) return 1;
       if (!b.test_drive_date) return -1;
@@ -148,19 +191,34 @@ const groupTestDrives = (testDrives: TestDriveWithRelations[]): GroupedTestDrive
   const result: GroupedTestDrives[] = [];
 
   if (groups.today.length > 0) {
-    result.push({ label: `Azi - ${groups.today.length} test drive${groups.today.length > 1 ? '-uri' : ''}`, testDrives: groups.today });
+    result.push({
+      label: `Azi - ${groups.today.length} test drive${groups.today.length > 1 ? '-uri' : ''}`,
+      testDrives: groups.today,
+    });
   }
   if (groups.tomorrow.length > 0) {
-    result.push({ label: `Mâine - ${groups.tomorrow.length} test drive${groups.tomorrow.length > 1 ? '-uri' : ''}`, testDrives: groups.tomorrow });
+    result.push({
+      label: `Mâine - ${groups.tomorrow.length} test drive${groups.tomorrow.length > 1 ? '-uri' : ''}`,
+      testDrives: groups.tomorrow,
+    });
   }
   if (groups.thisWeek.length > 0) {
-    result.push({ label: `Săptămâna aceasta - ${groups.thisWeek.length} test drive${groups.thisWeek.length > 1 ? '-uri' : ''}`, testDrives: groups.thisWeek });
+    result.push({
+      label: `Săptămâna aceasta - ${groups.thisWeek.length} test drive${groups.thisWeek.length > 1 ? '-uri' : ''}`,
+      testDrives: groups.thisWeek,
+    });
   }
   if (groups.other.length > 0) {
-    result.push({ label: `Viitoare - ${groups.other.length} test drive${groups.other.length > 1 ? '-uri' : ''}`, testDrives: groups.other });
+    result.push({
+      label: `Viitoare - ${groups.other.length} test drive${groups.other.length > 1 ? '-uri' : ''}`,
+      testDrives: groups.other,
+    });
   }
   if (groups.past.length > 0) {
-    result.push({ label: `Trecut - ${groups.past.length} test drive${groups.past.length > 1 ? '-uri' : ''}`, testDrives: groups.past });
+    result.push({
+      label: `Trecut - ${groups.past.length} test drive${groups.past.length > 1 ? '-uri' : ''}`,
+      testDrives: groups.past,
+    });
   }
 
   return result;
@@ -192,11 +250,11 @@ export const TestDrivesList = ({
     if (currentPage > Math.max(1, totalPages)) {
       setCurrentPage(1);
     }
-  }, [testDrives.length, totalPages, currentPage]);
+  }, [totalPages, currentPage]);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const paginatedTestDrives = testDrives.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
-  const allIds = testDrives.map(td => td.id);
+  const allIds = testDrives.map((td) => td.id);
 
   const toggleSelect = (id: string) => {
     const next = new Set(selectedIds);
@@ -256,7 +314,13 @@ export const TestDrivesList = ({
             {/* Test drive cards */}
             <div className="space-y-2">
               {group.testDrives.map((td) => (
-                <Card key={td.id} className={cn("hover:bg-muted/50 transition-colors", selectedIds.has(td.id) && "ring-2 ring-primary")}>
+                <Card
+                  key={td.id}
+                  className={cn(
+                    'hover:bg-muted/50 transition-colors',
+                    selectedIds.has(td.id) && 'ring-2 ring-primary'
+                  )}
+                >
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between gap-4">
                       <Checkbox
@@ -268,34 +332,53 @@ export const TestDrivesList = ({
                       <div className="flex-1 min-w-0 space-y-1">
                         <div className="flex items-center gap-3 flex-wrap">
                           {/* Time */}
-                          {td.test_drive_date && (() => {
-                            try {
-                              const d = parseISO(td.test_drive_date);
-                              if (isNaN(d.getTime())) return null;
-                              return (
-                                <div className="flex items-center gap-1 text-sm font-medium">
-                                  <Clock className="h-4 w-4 text-primary" />
-                                  {format(d, 'HH:mm', { locale: ro })}
-                                </div>
-                              );
-                            } catch { return null; }
-                          })()}
+                          {td.test_drive_date &&
+                            (() => {
+                              try {
+                                const d = parseISO(td.test_drive_date);
+                                if (Number.isNaN(d.getTime())) return null;
+                                return (
+                                  <div className="flex items-center gap-1 text-sm font-medium">
+                                    <Clock className="h-4 w-4 text-primary" />
+                                    {format(d, 'HH:mm', { locale: ro })}
+                                  </div>
+                                );
+                              } catch {
+                                return null;
+                              }
+                            })()}
 
                           {/* Customer name */}
-                          <span className="font-medium truncate cursor-pointer hover:underline" onClick={(e) => { e.stopPropagation(); onView(td); }}>
+                          <span
+                            className="font-medium truncate cursor-pointer hover:underline"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onView(td);
+                            }}
+                          >
                             {getCustomerName(td.customer)}
                           </span>
 
                           {/* Inline status edit */}
                           {onStatusChange ? (
                             <div onClick={(e) => e.stopPropagation()}>
-                              <Select value={td.status || 'scheduled'} onValueChange={(val) => onStatusChange(td.id, val)}>
-                                <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium rounded-md", statusTriggerClass(td.status))}>
+                              <Select
+                                value={td.status || 'scheduled'}
+                                onValueChange={(val) => onStatusChange(td.id, val)}
+                              >
+                                <SelectTrigger
+                                  className={cn(
+                                    'h-7 w-[140px] text-xs font-medium rounded-md',
+                                    statusTriggerClass(td.status)
+                                  )}
+                                >
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                   {STATUS_OPTIONS.map((o) => (
-                                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                                    <SelectItem key={o.value} value={o.value}>
+                                      {o.label}
+                                    </SelectItem>
                                   ))}
                                 </SelectContent>
                               </Select>
@@ -322,17 +405,20 @@ export const TestDrivesList = ({
                         )}
 
                         {/* Date for non-today */}
-                        {td.test_drive_date && (() => {
-                          try {
-                            const d = parseISO(td.test_drive_date);
-                            if (isNaN(d.getTime()) || isToday(d)) return null;
-                            return (
-                              <div className="text-xs text-muted-foreground">
-                                {format(d, 'EEEE, d MMMM yyyy', { locale: ro })}
-                              </div>
-                            );
-                          } catch { return null; }
-                        })()}
+                        {td.test_drive_date &&
+                          (() => {
+                            try {
+                              const d = parseISO(td.test_drive_date);
+                              if (Number.isNaN(d.getTime()) || isToday(d)) return null;
+                              return (
+                                <div className="text-xs text-muted-foreground">
+                                  {format(d, 'EEEE, d MMMM yyyy', { locale: ro })}
+                                </div>
+                              );
+                            } catch {
+                              return null;
+                            }
+                          })()}
                       </div>
 
                       {/* Actions */}
@@ -406,7 +492,8 @@ export const TestDrivesList = ({
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, testDrives.length)} din {testDrives.length} test drive-uri
+            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, testDrives.length)} din{' '}
+            {testDrives.length} test drive-uri
           </p>
         </div>
       )}

@@ -1,10 +1,20 @@
-import { Car } from '@/hooks/useCars';
-import { differenceInDays, parseISO, isValid } from 'date-fns';
+import { differenceInDays, isValid, parseISO } from 'date-fns';
+import type { Car } from '@/hooks/useCars';
 
 export interface ComparisonRow {
   key: string;
   label: string;
-  format?: 'currency' | 'currency_ron' | 'km' | 'hp' | 'year' | 'cc' | 'boolean' | 'date' | 'days' | 'percent';
+  format?:
+    | 'currency'
+    | 'currency_ron'
+    | 'km'
+    | 'hp'
+    | 'year'
+    | 'cc'
+    | 'boolean'
+    | 'date'
+    | 'days'
+    | 'percent';
   highlight?: 'max' | 'min';
   agentOnly?: boolean;
   getValue?: (car: Car) => string | number | boolean | null;
@@ -140,8 +150,16 @@ export const COMPARISON_SECTIONS: ComparisonSection[] = [
 ];
 
 // Cached formatters — avoid re-instantiation on every render
-const fmtEur = new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-const fmtRon = new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON', maximumFractionDigits: 0 });
+const fmtEur = new Intl.NumberFormat('ro-RO', {
+  style: 'currency',
+  currency: 'EUR',
+  maximumFractionDigits: 0,
+});
+const fmtRon = new Intl.NumberFormat('ro-RO', {
+  style: 'currency',
+  currency: 'RON',
+  maximumFractionDigits: 0,
+});
 const fmtNum = new Intl.NumberFormat('ro-RO');
 
 export const formatValue = (
@@ -154,26 +172,26 @@ export const formatValue = (
 
   switch (format) {
     case 'currency':
-      if (isNaN(numValue)) return String(value);
+      if (Number.isNaN(numValue)) return String(value);
       return fmtEur.format(numValue);
     case 'currency_ron':
-      if (isNaN(numValue)) return String(value);
+      if (Number.isNaN(numValue)) return String(value);
       return fmtRon.format(numValue);
     case 'km':
-      if (isNaN(numValue)) return String(value);
+      if (Number.isNaN(numValue)) return String(value);
       return `${fmtNum.format(numValue)} km`;
     case 'hp':
       return `${value} CP`;
     case 'cc':
-      if (isNaN(numValue)) return String(value);
+      if (Number.isNaN(numValue)) return String(value);
       return `${fmtNum.format(numValue)} cm³`;
     case 'year':
       return String(value);
     case 'days':
-      if (isNaN(numValue)) return String(value);
+      if (Number.isNaN(numValue)) return String(value);
       return `${numValue} zile`;
     case 'percent':
-      if (isNaN(numValue)) return String(value);
+      if (Number.isNaN(numValue)) return String(value);
       return `${numValue}%`;
     case 'boolean':
       if (value === true || value === 'true' || value === 1) return 'Da';
@@ -241,7 +259,7 @@ export const isWinner = (
   allValues: (number | null)[],
   type: 'max' | 'min'
 ): boolean => {
-  const validValues = allValues.filter((v): v is number => v !== null && !isNaN(v));
+  const validValues = allValues.filter((v): v is number => v !== null && !Number.isNaN(v));
   if (validValues.length < 2 || value === null) return false;
 
   if (type === 'max') return value === Math.max(...validValues);
@@ -255,19 +273,19 @@ export const JARGON_TOOLTIPS: Record<string, string> = {
   'Spate (RWD)': 'Tracțiune pe punțile din spate — dinamică sportivă, drift',
   'Integrală (AWD)': 'Tracțiune integrală permanentă — aderență pe orice suprafață',
   '4x4': 'Tracțiune integrală decuplabilă — off-road, teren accidentat',
-  'Automată': 'Cutie automată — schimbă vitezele fără intervenția șoferului',
-  'Manuală': 'Cutie manuală — schimbarea vitezelor se face cu ambreiajul',
-  'Diesel': 'Motor diesel — consum redus, cuplu mare, ideal distanțe lungi',
-  'Benzină': 'Motor pe benzină — răspuns imediat, întreținere mai ieftină',
-  'Hibrid': 'Combină motorul termic cu unul electric — economie în oraș',
-  'Electric': 'Propulsie 100% electrică — zero emisii, costuri mici de operare',
-  'GPL': 'Instalație GPL — cost combustibil redus la jumătate',
-  'Sedan': 'Caroserie clasică cu portbagaj separat',
-  'SUV': 'Sport Utility Vehicle — gardă mare, spațiu generos',
-  'Hatchback': 'Caroserie compactă cu hayon — ideal pentru oraș',
-  'Break': 'Variantă cu portbagaj extins — capacitate maximă de încărcare',
-  'Coupe': 'Caroserie sportivă cu 2 uși — design dinamic',
-  'Cabrio': 'Decapotabilă — plafon retractabil',
+  Automată: 'Cutie automată — schimbă vitezele fără intervenția șoferului',
+  Manuală: 'Cutie manuală — schimbarea vitezelor se face cu ambreiajul',
+  Diesel: 'Motor diesel — consum redus, cuplu mare, ideal distanțe lungi',
+  Benzină: 'Motor pe benzină — răspuns imediat, întreținere mai ieftină',
+  Hibrid: 'Combină motorul termic cu unul electric — economie în oraș',
+  Electric: 'Propulsie 100% electrică — zero emisii, costuri mici de operare',
+  GPL: 'Instalație GPL — cost combustibil redus la jumătate',
+  Sedan: 'Caroserie clasică cu portbagaj separat',
+  SUV: 'Sport Utility Vehicle — gardă mare, spațiu generos',
+  Hatchback: 'Caroserie compactă cu hayon — ideal pentru oraș',
+  Break: 'Variantă cu portbagaj extins — capacitate maximă de încărcare',
+  Coupe: 'Caroserie sportivă cu 2 uși — design dinamic',
+  Cabrio: 'Decapotabilă — plafon retractabil',
 };
 
 export const getCarValue = (car: Car, row: ComparisonRow): string | number | boolean | null => {

@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from 'sonner';
 
 export interface TaskAttachment {
   id: string;
@@ -129,5 +129,13 @@ export function useTaskAttachments(taskId: string | null) {
     }
   };
 
-  return { attachments, isLoading, uploadAttachment, deleteAttachment, downloadAttachment, viewAttachment, getSignedUrl };
+  return {
+    attachments,
+    isLoading,
+    uploadAttachment,
+    deleteAttachment,
+    downloadAttachment,
+    viewAttachment,
+    getSignedUrl,
+  };
 }

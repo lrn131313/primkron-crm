@@ -115,8 +115,8 @@
 
   <script src="https://unpkg.com/gremlins.js"></script>
   <script>
-    let stats = { actions: 0, clicks: 0, typing: 0, scrolls: 0, forms: 0, errors: 0 };
-    let errorLog = [];
+    const stats = { actions: 0, clicks: 0, typing: 0, scrolls: 0, forms: 0, errors: 0 };
+    const errorLog = [];
     let startTime = 0;
     let testDuration = 300000; // 5 minutes default
 
@@ -135,7 +135,7 @@
       }
     }
 
-    function startTest() {
+    function _startTest() {
       const url = document.getElementById('target-url').value.trim();
       testDuration = parseInt(document.getElementById('duration').value, 10) || 300000;
 
@@ -148,7 +148,7 @@
 
       document.getElementById('monkey-overlay').style.display = 'block';
 
-      frame.onload = function () {
+      frame.onload = () => {
         try {
           runGremlins(frame.contentWindow, frame.contentDocument);
         } catch (e) {
@@ -162,7 +162,7 @@
       startTime = Date.now();
 
       // Capture JS errors from the iframe
-      win.addEventListener('error', function (e) {
+      win.addEventListener('error', (e) => {
         stats.errors++;
         errorLog.push({
           time: Date.now() - startTime,
@@ -174,7 +174,7 @@
         console.error(`[GREMLIN ERROR] ${e.message} at ${e.filename}:${e.lineno}`);
       });
 
-      win.addEventListener('unhandledrejection', function (e) {
+      win.addEventListener('unhandledrejection', (e) => {
         stats.errors++;
         const msg = e.reason?.message || e.reason || 'Unhandled promise rejection';
         errorLog.push({
@@ -190,7 +190,7 @@
       // Inject gremlins into the iframe
       const script = doc.createElement('script');
       script.src = 'https://unpkg.com/gremlins.js';
-      script.onload = function () {
+      script.onload = () => {
         const horde = win.gremlins.createHorde({
           species: [
             win.gremlins.species.clicker().clickTypes(['click', 'dblclick']),
@@ -212,8 +212,8 @@
         });
 
         // Track action types via monkey-patching
-        const origClick = win.gremlins.species.clicker;
-        let actionInterval = setInterval(() => {
+        const _origClick = win.gremlins.species.clicker;
+        const actionInterval = setInterval(() => {
           stats.actions++;
           // Approximate breakdown based on distribution
           const r = Math.random();

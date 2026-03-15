@@ -1,8 +1,8 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from './useAuth';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { useAuth } from './useAuth';
 
 export interface CarNote {
   id: string;
@@ -59,14 +59,18 @@ export function useCarNotes(carId: string | null) {
       const previous = queryClient.getQueryData<CarNote[]>(['car-notes', carId]);
       queryClient.setQueryData<CarNote[]>(['car-notes', carId], (old = []) => [
         {
-          id: 'optimistic-' + Date.now(),
+          id: `optimistic-${Date.now()}`,
           car_id: carId!,
           content,
           created_by: profile?.id || '',
           dealership_id: profile?.dealership_id || '',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-          author: { id: profile?.id || '', full_name: profile?.full_name || 'Eu', avatar_url: null },
+          author: {
+            id: profile?.id || '',
+            full_name: profile?.full_name || 'Eu',
+            avatar_url: null,
+          },
         },
         ...old,
       ]);
@@ -84,7 +88,8 @@ export function useCarNotes(carId: string | null) {
     onSuccess: async (newNote) => {
       toast.success('Notă adăugată');
       if (profile?.dealership_id && profile?.id && carId) {
-        const preview = newNote.content.length > 40 ? newNote.content.slice(0, 40) + '...' : newNote.content;
+        const preview =
+          newNote.content.length > 40 ? `${newNote.content.slice(0, 40)}...` : newNote.content;
         await logActivity({
           dealershipId: profile.dealership_id,
           userId: profile.id,
@@ -115,7 +120,9 @@ export function useCarNotes(carId: string | null) {
       await queryClient.cancelQueries({ queryKey: ['car-notes', carId] });
       const previous = queryClient.getQueryData<CarNote[]>(['car-notes', carId]);
       queryClient.setQueryData<CarNote[]>(['car-notes', carId], (old = []) =>
-        old.map((n) => n.id === noteId ? { ...n, content, updated_at: new Date().toISOString() } : n)
+        old.map((n) =>
+          n.id === noteId ? { ...n, content, updated_at: new Date().toISOString() } : n
+        )
       );
       return { previous };
     },

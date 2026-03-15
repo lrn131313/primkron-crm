@@ -1,19 +1,22 @@
-import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { CalendarIcon, ArrowLeft, Pencil, Trash2, Check, X, ChevronsUpDown } from 'lucide-react';
+import { ArrowLeft, Check, ChevronsUpDown, Pencil, Trash2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
+import { z } from 'zod';
+import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import { Card, CardContent } from '@/components/ui/card';
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
+import { DatePicker } from '@/components/ui/date-picker';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   Form,
   FormControl,
@@ -23,10 +26,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Slider } from '@/components/ui/slider';
-import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Select,
@@ -35,22 +34,28 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { DatePicker } from '@/components/ui/date-picker';
-import { useCustomers } from '@/hooks/useCustomers';
-import { useCars } from '@/hooks/useCars';
-import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PipelineDeal, PIPELINE_STAGES, DealFormData, LEAD_SOURCES, DEAL_PRIORITIES } from '@/hooks/usePipeline';
-import { useDealNotes } from '@/hooks/useDealNotes';
+import { Slider } from '@/components/ui/slider';
+import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
+import { useCars } from '@/hooks/useCars';
+import { useCustomers } from '@/hooks/useCustomers';
+import { useDealNotes } from '@/hooks/useDealNotes';
+import {
+  DEAL_PRIORITIES,
+  type DealFormData,
+  LEAD_SOURCES,
+  PIPELINE_STAGES,
+  type PipelineDeal,
+} from '@/hooks/usePipeline';
+import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
 const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
   if (!dateStr) return null;
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return null;
+  if (Number.isNaN(d.getTime())) return null;
   return format(d, fmt, { locale: ro });
 };
 
@@ -93,14 +98,20 @@ export const DealFormDialog = ({
   const { customers } = useCustomers({});
   const { cars } = useCars({});
   const { members: teamMembers } = useTeamMembers();
-  const { notes: dealNotes, isLoading: notesLoading, addNote, updateNote, deleteNote } = useDealNotes(deal?.id || null);
+  const {
+    notes: dealNotes,
+    isLoading: notesLoading,
+    addNote,
+    updateNote,
+    deleteNote,
+  } = useDealNotes(deal?.id || null);
   const [newNoteText, setNewNoteText] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
   const [customerPopoverOpen, setCustomerPopoverOpen] = useState(false);
   const [carPopoverOpen, setCarPopoverOpen] = useState(false);
 
-  const availableCars = cars.filter(c => c.status === 'available' || c.id === deal?.car_id);
+  const availableCars = cars.filter((c) => c.status === 'available' || c.id === deal?.car_id);
 
   const form = useForm<DealFormValues>({
     resolver: zodResolver(dealSchema),
@@ -110,7 +121,8 @@ export const DealFormDialog = ({
       assigned_to: '',
       stage: defaultStage,
       expected_price: null,
-      probability_percentage: PIPELINE_STAGES.find(s => s.value === defaultStage)?.probability ?? 10,
+      probability_percentage:
+        PIPELINE_STAGES.find((s) => s.value === defaultStage)?.probability ?? 10,
       notes: '',
       source: null,
       priority: 'medium',
@@ -139,7 +151,8 @@ export const DealFormDialog = ({
         assigned_to: teamMembers[0]?.id || '',
         stage: defaultStage,
         expected_price: null,
-        probability_percentage: PIPELINE_STAGES.find(s => s.value === defaultStage)?.probability ?? 10,
+        probability_percentage:
+          PIPELINE_STAGES.find((s) => s.value === defaultStage)?.probability ?? 10,
         notes: '',
         source: null,
         priority: 'medium',
@@ -150,8 +163,8 @@ export const DealFormDialog = ({
 
   const handleSubmit = (values: DealFormValues) => {
     // Auto-generate deal_name from customer + car
-    const customer = customers.find(c => c.id === values.customer_id);
-    const car = availableCars.find(c => c.id === values.car_id);
+    const customer = customers.find((c) => c.id === values.customer_id);
+    const car = availableCars.find((c) => c.id === values.car_id);
     const customerLabel = customer ? getCustomerLabel(customer) : 'Client';
     const carLabel = car ? `${car.make} ${car.model}` : '';
     const dealName = carLabel ? `${customerLabel} - ${carLabel}` : customerLabel;
@@ -171,7 +184,7 @@ export const DealFormDialog = ({
     });
   };
 
-  const getCustomerLabel = (customer: typeof customers[0]) => {
+  const getCustomerLabel = (customer: (typeof customers)[0]) => {
     if (customer.customer_type === 'business') {
       return customer.company_name || 'Companie';
     }
@@ -203,7 +216,7 @@ export const DealFormDialog = ({
                       >
                         <span className="truncate">
                           {field.value
-                            ? getCustomerLabel(customers.find(c => c.id === field.value)!)
+                            ? getCustomerLabel(customers.find((c) => c.id === field.value)!)
                             : 'Selectează client'}
                         </span>
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -220,9 +233,17 @@ export const DealFormDialog = ({
                             <CommandItem
                               key={customer.id}
                               value={getCustomerLabel(customer)}
-                              onSelect={() => { field.onChange(customer.id); setCustomerPopoverOpen(false); }}
+                              onSelect={() => {
+                                field.onChange(customer.id);
+                                setCustomerPopoverOpen(false);
+                              }}
                             >
-                              <Check className={cn('mr-2 h-4 w-4', field.value === customer.id ? 'opacity-100' : 'opacity-0')} />
+                              <Check
+                                className={cn(
+                                  'mr-2 h-4 w-4',
+                                  field.value === customer.id ? 'opacity-100' : 'opacity-0'
+                                )}
+                              />
                               {getCustomerLabel(customer)}
                             </CommandItem>
                           ))}
@@ -256,7 +277,12 @@ export const DealFormDialog = ({
                       >
                         <span className="truncate">
                           {field.value
-                            ? (() => { const car = availableCars.find(c => c.id === field.value); return car ? `${car.make} ${car.model} ${car.year} - ${car.stock_number}` : 'Selectează mașină'; })()
+                            ? (() => {
+                                const car = availableCars.find((c) => c.id === field.value);
+                                return car
+                                  ? `${car.make} ${car.model} ${car.year} - ${car.stock_number}`
+                                  : 'Selectează mașină';
+                              })()
                             : 'Fără mașină'}
                         </span>
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -271,9 +297,17 @@ export const DealFormDialog = ({
                         <CommandGroup>
                           <CommandItem
                             value="fara-masina"
-                            onSelect={() => { field.onChange(null); setCarPopoverOpen(false); }}
+                            onSelect={() => {
+                              field.onChange(null);
+                              setCarPopoverOpen(false);
+                            }}
                           >
-                            <Check className={cn('mr-2 h-4 w-4', !field.value ? 'opacity-100' : 'opacity-0')} />
+                            <Check
+                              className={cn(
+                                'mr-2 h-4 w-4',
+                                !field.value ? 'opacity-100' : 'opacity-0'
+                              )}
+                            />
                             Fără mașină
                           </CommandItem>
                           {availableCars.map((car) => {
@@ -282,9 +316,17 @@ export const DealFormDialog = ({
                               <CommandItem
                                 key={car.id}
                                 value={carLabel}
-                                onSelect={() => { field.onChange(car.id); setCarPopoverOpen(false); }}
+                                onSelect={() => {
+                                  field.onChange(car.id);
+                                  setCarPopoverOpen(false);
+                                }}
                               >
-                                <Check className={cn('mr-2 h-4 w-4', field.value === car.id ? 'opacity-100' : 'opacity-0')} />
+                                <Check
+                                  className={cn(
+                                    'mr-2 h-4 w-4',
+                                    field.value === car.id ? 'opacity-100' : 'opacity-0'
+                                  )}
+                                />
                                 {carLabel}
                               </CommandItem>
                             );
@@ -315,7 +357,7 @@ export const DealFormDialog = ({
                   </FormControl>
                   <SelectContent>
                     {(teamMembers || [])
-                      .filter(member => member.id && member.id.trim() !== '')
+                      .filter((member) => member.id && member.id.trim() !== '')
                       .map((member) => (
                         <SelectItem key={member.id} value={member.id}>
                           {member.full_name}
@@ -391,10 +433,7 @@ export const DealFormDialog = ({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Prioritate</FormLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  value={field.value || 'medium'}
-                >
+                <Select onValueChange={field.onChange} value={field.value || 'medium'}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Prioritate" />
@@ -439,9 +478,7 @@ export const DealFormDialog = ({
           name="probability_percentage"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>
-                Probabilitate: {field.value ?? 0}%
-              </FormLabel>
+              <FormLabel>Probabilitate: {field.value ?? 0}%</FormLabel>
               <FormControl>
                 <Slider
                   min={0}
@@ -521,7 +558,10 @@ export const DealFormDialog = ({
             ) : dealNotes.length > 0 ? (
               <div className="space-y-3">
                 {dealNotes.map((note) => (
-                  <div key={note.id} className="rounded-md border p-3 space-y-2 bg-white dark:bg-background overflow-hidden">
+                  <div
+                    key={note.id}
+                    className="rounded-md border p-3 space-y-2 bg-white dark:bg-background overflow-hidden"
+                  >
                     {editingNoteId === note.id ? (
                       <div className="space-y-2">
                         <Textarea
@@ -530,7 +570,13 @@ export const DealFormDialog = ({
                           rows={3}
                         />
                         <div className="flex gap-2 justify-end">
-                          <Button type="button" variant="ghost" size="sm" className="h-7" onClick={() => setEditingNoteId(null)}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-7"
+                            onClick={() => setEditingNoteId(null)}
+                          >
                             <X className="h-3 w-3 mr-1" />
                             Anulează
                           </Button>
@@ -562,11 +608,27 @@ export const DealFormDialog = ({
                       </span>
                       {note.created_by === profile?.id && editingNoteId !== note.id && (
                         <div className="flex gap-1">
-                          <Button type="button" variant="ghost" size="sm" className="h-6 px-2" onClick={() => { setEditingNoteId(note.id); setEditingNoteContent(note.content); }}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 px-2"
+                            onClick={() => {
+                              setEditingNoteId(note.id);
+                              setEditingNoteContent(note.content);
+                            }}
+                          >
                             <Pencil className="h-3 w-3 mr-1" />
                             Editează
                           </Button>
-                          <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-destructive hover:text-destructive" onClick={() => deleteNote.mutate(note.id)} disabled={deleteNote.isPending}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 px-2 text-destructive hover:text-destructive"
+                            onClick={() => deleteNote.mutate(note.id)}
+                            disabled={deleteNote.isPending}
+                          >
                             <Trash2 className="h-3 w-3 mr-1" />
                             Șterge
                           </Button>

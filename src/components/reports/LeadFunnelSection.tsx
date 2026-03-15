@@ -1,11 +1,18 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
-import { useLeadFunnel, type ReportFilters } from '@/hooks/useReportData';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Clock, Users } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { type ReportFilters, useLeadFunnel } from '@/hooks/useReportData';
 
 interface LeadFunnelSectionProps {
   filters: ReportFilters;
@@ -27,13 +34,29 @@ const cohortConfig = {
 
 export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
   const {
-    totalLeads, contactedCount, contactedRate, testDriveCount, testDriveRate,
-    convertedCount, convertedRate, avgCycleTimeDays, avgFirstContactDays,
-    cohorts, funnelSteps, sourceConversion, isLoading,
+    totalLeads,
+    contactedCount,
+    contactedRate,
+    testDriveCount,
+    testDriveRate,
+    convertedCount,
+    convertedRate,
+    avgCycleTimeDays,
+    avgFirstContactDays,
+    cohorts,
+    funnelSteps,
+    sourceConversion,
+    isLoading,
   } = useLeadFunnel(filters);
 
   if (isLoading) {
-    return <div className="space-y-4">{Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-48 w-full" />)}</div>;
+    return (
+      <div className="space-y-4">
+        {Array.from({ length: 2 }).map((_, i) => (
+          <Skeleton key={i} className="h-48 w-full" />
+        ))}
+      </div>
+    );
   }
 
   if (totalLeads === 0) return null;
@@ -56,17 +79,23 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
             </div>
             <div className="rounded-md border bg-muted/30 px-3 py-2">
               <p className="text-xs text-muted-foreground">Contactați</p>
-              <p className="text-lg font-bold text-purple-600 dark:text-purple-400">{contactedCount}</p>
+              <p className="text-lg font-bold text-purple-600 dark:text-purple-400">
+                {contactedCount}
+              </p>
               <p className="text-xs text-muted-foreground">{contactedRate}% din total</p>
             </div>
             <div className="rounded-md border bg-muted/30 px-3 py-2">
               <p className="text-xs text-muted-foreground">Test Drive</p>
-              <p className="text-lg font-bold text-amber-600 dark:text-amber-400">{testDriveCount}</p>
+              <p className="text-lg font-bold text-amber-600 dark:text-amber-400">
+                {testDriveCount}
+              </p>
               <p className="text-xs text-muted-foreground">{testDriveRate}% din total</p>
             </div>
             <div className="rounded-md border bg-muted/30 px-3 py-2">
               <p className="text-xs text-muted-foreground">Convertiți (Client)</p>
-              <p className="text-lg font-bold text-green-600 dark:text-green-400">{convertedCount}</p>
+              <p className="text-lg font-bold text-green-600 dark:text-green-400">
+                {convertedCount}
+              </p>
               <p className="text-xs text-muted-foreground">{convertedRate}% din total</p>
             </div>
           </div>
@@ -80,19 +109,34 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
               return (
                 <div key={step.name}>
                   <div className="flex items-center gap-3">
-                    <span className="text-sm font-medium w-28 shrink-0 text-right">{step.name}</span>
+                    <span className="text-sm font-medium w-28 shrink-0 text-right">
+                      {step.name}
+                    </span>
                     <div className="flex-1 relative">
                       <div
                         className="h-8 rounded-md flex items-center px-3 transition-all"
-                        style={{ width: `${widthPct}%`, backgroundColor: step.fill, minWidth: step.value > 0 ? '40px' : undefined }}
+                        style={{
+                          width: `${widthPct}%`,
+                          backgroundColor: step.fill,
+                          minWidth: step.value > 0 ? '40px' : undefined,
+                        }}
                         aria-label={`${step.name}: ${step.value}`}
                       >
-                        <span className="text-white text-sm font-semibold drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">{step.value}</span>
+                        <span className="text-white text-sm font-semibold drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
+                          {step.value}
+                        </span>
                       </div>
                     </div>
                     {i > 0 && dropoff > 0 && (
-                      <span className="text-xs text-muted-foreground w-16 shrink-0" aria-hidden="true">
-                        -{dropoff} ({funnelSteps[i - 1].value > 0 ? Math.round((dropoff / funnelSteps[i - 1].value) * 100) : 0}%)
+                      <span
+                        className="text-xs text-muted-foreground w-16 shrink-0"
+                        aria-hidden="true"
+                      >
+                        -{dropoff} (
+                        {funnelSteps[i - 1].value > 0
+                          ? Math.round((dropoff / funnelSteps[i - 1].value) * 100)
+                          : 0}
+                        %)
                       </span>
                     )}
                   </div>
@@ -110,7 +154,9 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
           <div>
             <p className="text-xs text-muted-foreground">Timp Mediu Prim Contact</p>
             <p className="text-lg font-bold">{avgFirstContactDays} zile</p>
-            <p className="text-xs text-muted-foreground">De la crearea lead-ului la prima activitate</p>
+            <p className="text-xs text-muted-foreground">
+              De la crearea lead-ului la prima activitate
+            </p>
           </div>
         </div>
         <div className="rounded-md border bg-muted/30 px-4 py-3 flex items-center gap-3">
@@ -156,7 +202,7 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {cohorts.map(c => (
+                  {cohorts.map((c) => (
                     <TableRow key={c.cohort} className="hover:bg-muted/50">
                       <TableCell className="font-medium">{c.cohort}</TableCell>
                       <TableCell className="text-right">{c.total}</TableCell>
@@ -164,7 +210,10 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
                       <TableCell className="text-right">{c.testDrive}</TableCell>
                       <TableCell className="text-right">{c.converted}</TableCell>
                       <TableCell className="text-right">
-                        <Badge variant="outline" className={`rounded-md ${getRateBadgeClass(c.conversionRate)}`}>
+                        <Badge
+                          variant="outline"
+                          className={`rounded-md ${getRateBadgeClass(c.conversionRate)}`}
+                        >
                           {c.conversionRate}%
                         </Badge>
                       </TableCell>
@@ -199,7 +248,7 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sourceConversion.map(s => (
+                {sourceConversion.map((s) => (
                   <TableRow key={s.source} className="hover:bg-muted/50">
                     <TableCell className="font-medium">{s.source}</TableCell>
                     <TableCell className="text-right">{s.total}</TableCell>
@@ -207,13 +256,22 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
                     <TableCell className="text-right">{s.testDrive}</TableCell>
                     <TableCell className="text-right">{s.converted}</TableCell>
                     <TableCell className="text-right">
-                      <Badge variant="outline" className={`rounded-md ${getRateBadgeClass(s.rate)}`}>
+                      <Badge
+                        variant="outline"
+                        className={`rounded-md ${getRateBadgeClass(s.rate)}`}
+                      >
                         {s.rate}%
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right font-medium">{s.totalRevenue.toLocaleString('ro-RO')} €</TableCell>
-                    <TableCell className="text-right font-medium">{s.totalMargin.toLocaleString('ro-RO')} €</TableCell>
-                    <TableCell className="text-right">{s.avgRevenuePerLead.toLocaleString('ro-RO')} €</TableCell>
+                    <TableCell className="text-right font-medium">
+                      {s.totalRevenue.toLocaleString('ro-RO')} €
+                    </TableCell>
+                    <TableCell className="text-right font-medium">
+                      {s.totalMargin.toLocaleString('ro-RO')} €
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {s.avgRevenuePerLead.toLocaleString('ro-RO')} €
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

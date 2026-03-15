@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface DealershipInfo {
   id: string;
@@ -44,7 +44,9 @@ export const useDealershipInfo = () => {
 
       const { data, error } = await supabase
         .from('dealerships')
-        .select('id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, iban, bank_name, bank_branch')
+        .select(
+          'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, iban, bank_name, bank_branch'
+        )
         .eq('id', profile.dealership_id)
         .single();
 
@@ -89,7 +91,9 @@ export const useFullDealershipData = () => {
       const [dealershipResult, settingsResult] = await Promise.all([
         supabase
           .from('dealerships')
-          .select('id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, iban, bank_name, bank_branch')
+          .select(
+            'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, iban, bank_name, bank_branch'
+          )
           .eq('id', profile.dealership_id)
           .single(),
         supabase
@@ -117,10 +121,7 @@ export const useUpdateDealership = () => {
   return useMutation({
     mutationFn: async (data: Partial<DealershipInfo> & { id: string }) => {
       const { id, ...updateData } = data;
-      const { error } = await supabase
-        .from('dealerships')
-        .update(updateData)
-        .eq('id', id);
+      const { error } = await supabase.from('dealerships').update(updateData).eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -140,9 +141,13 @@ export const useUpdateDealershipSettings = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: { dealership_id: string; logo_url?: string | null; signature_url?: string | null }) => {
+    mutationFn: async (data: {
+      dealership_id: string;
+      logo_url?: string | null;
+      signature_url?: string | null;
+    }) => {
       const { dealership_id, ...updateData } = data;
-      
+
       // Check if settings exist
       const { data: existing } = await supabase
         .from('dealership_settings')
@@ -180,21 +185,21 @@ export const useUpdateDealershipSettings = () => {
 // Upload imagine în storage
 export const useUploadBrandingImage = () => {
   return useMutation({
-    mutationFn: async ({ 
-      file, 
-      type, 
-      dealershipId 
-    }: { 
-      file: File; 
-      type: 'logo' | 'signature'; 
+    mutationFn: async ({
+      file,
+      type,
+      dealershipId,
+    }: {
+      file: File;
+      type: 'logo' | 'signature';
       dealershipId: string;
     }) => {
       const fileExt = file.name.split('.').pop();
       const fileName = `${dealershipId}/${type}.${fileExt}`;
-      
+
       // Bucket diferit pentru semnături (privat) vs logo (public)
       const bucketName = type === 'signature' ? 'dealership_signatures' : 'dealership_assets';
-      
+
       const { error: uploadError } = await supabase.storage
         .from(bucketName)
         .upload(fileName, file, { upsert: true });
@@ -207,9 +212,7 @@ export const useUploadBrandingImage = () => {
       }
 
       // Pentru logo - public URL
-      const { data } = supabase.storage
-        .from(bucketName)
-        .getPublicUrl(fileName);
+      const { data } = supabase.storage.from(bucketName).getPublicUrl(fileName);
 
       return data.publicUrl;
     },
@@ -223,20 +226,20 @@ export const useUploadBrandingImage = () => {
 // Delete imagine din storage
 export const useDeleteBrandingImage = () => {
   return useMutation({
-    mutationFn: async ({ 
-      imageUrl, 
+    mutationFn: async ({
+      imageUrl,
       dealershipId,
-      type
-    }: { 
-      imageUrl: string; 
+      type,
+    }: {
+      imageUrl: string;
       dealershipId: string;
       type: 'logo' | 'signature';
     }) => {
       // Bucket diferit pentru semnături vs logo
       const bucketName = type === 'signature' ? 'dealership_signatures' : 'dealership_assets';
-      
+
       let filePath: string;
-      
+
       if (type === 'signature') {
         // Pentru semnături, imageUrl este path-ul direct (ex: dealershipId/signature.png)
         filePath = imageUrl;
@@ -248,10 +251,8 @@ export const useDeleteBrandingImage = () => {
         }
         filePath = urlParts[1];
       }
-      
-      const { error } = await supabase.storage
-        .from(bucketName)
-        .remove([filePath]);
+
+      const { error } = await supabase.storage.from(bucketName).remove([filePath]);
 
       if (error) throw error;
     },
@@ -265,21 +266,21 @@ export const useDeleteBrandingImage = () => {
 // Hook pentru a obține signed URL proaspăt pentru semnătură
 export const useSignatureUrl = (signaturePath: string | null) => {
   const { profile } = useAuth();
-  
+
   return useQuery({
     queryKey: ['signature-url', signaturePath, profile?.dealership_id],
     queryFn: async () => {
       if (!signaturePath || !profile?.dealership_id) return null;
-      
+
       const { data, error } = await supabase.storage
         .from('dealership_signatures')
         .createSignedUrl(signaturePath, 3600); // 1 oră
-        
+
       if (error) {
         console.error('Error creating signed URL:', error);
         return null;
       }
-      
+
       return data?.signedUrl || null;
     },
     enabled: !!signaturePath && !!profile?.dealership_id,
@@ -291,13 +292,10 @@ export const useSignatureUrl = (signaturePath: string | null) => {
 // Helper to format full address
 export const formatDealershipAddress = (dealership: DealershipInfo | null): string => {
   if (!dealership) return '';
-  
-  const parts = [
-    dealership.address,
-    dealership.city,
-    dealership.county,
-    dealership.country,
-  ].filter(Boolean);
-  
+
+  const parts = [dealership.address, dealership.city, dealership.county, dealership.country].filter(
+    Boolean
+  );
+
   return parts.join(', ');
 };

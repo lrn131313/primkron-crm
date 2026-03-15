@@ -1,24 +1,50 @@
-import { useEffect, useRef, useMemo, useState, useCallback } from 'react';
-import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
-import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
+import FullCalendar from '@fullcalendar/react';
+import timeGridPlugin from '@fullcalendar/timegrid';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '@/styles/fullcalendar-overrides.css';
-import type { EventInput, EventContentArg, DateClickArg, EventClickArg, DatesSetArg, DayCellContentArg, DayHeaderContentArg } from '@fullcalendar/core';
+import type {
+  DateClickArg,
+  DatesSetArg,
+  DayCellContentArg,
+  DayHeaderContentArg,
+  EventClickArg,
+  EventContentArg,
+  EventInput,
+} from '@fullcalendar/core';
 import { format, isSameDay } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { CalendarEvent, CalendarEventType, EVENT_COLORS, EVENT_LABELS, TASK_SUBTYPE_LABELS } from '@/hooks/useCalendarEvents';
+import {
+  ArrowRight,
+  Car,
+  CarFront,
+  CheckSquare,
+  Clock,
+  DollarSign,
+  ExternalLink,
+  Tag,
+  User,
+  UserCheck,
+  Wrench,
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from '@/components/ui/dialog';
-import { ExternalLink, Clock, Car, User, Tag, UserCheck, CarFront, Wrench, DollarSign, CheckSquare, ArrowRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import {
+  type CalendarEvent,
+  type CalendarEventType,
+  EVENT_COLORS,
+  EVENT_LABELS,
+  TASK_SUBTYPE_LABELS,
+} from '@/hooks/useCalendarEvents';
 import { cn } from '@/lib/utils';
 
 // Hex colors matching Tailwind classes used in EVENT_COLORS
@@ -76,7 +102,13 @@ export function FullCalendarView({
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
   // For week view: hour-slot inline popover (day + specific hour + anchor position)
-  const [selectedHourSlot, setSelectedHourSlot] = useState<{ day: Date; hour: number; x: number; y: number; width: number } | null>(null);
+  const [selectedHourSlot, setSelectedHourSlot] = useState<{
+    day: Date;
+    hour: number;
+    x: number;
+    y: number;
+    width: number;
+  } | null>(null);
   const hourSlotRef = useRef<HTMLDivElement>(null);
   const skipDatesSetRef = useRef(false);
 
@@ -92,7 +124,10 @@ export function FullCalendarView({
   const hourSlotEvents = useMemo(() => {
     if (!selectedHourSlot) return [];
     return events
-      .filter((e) => isSameDay(e.date, selectedHourSlot.day) && e.date.getHours() === selectedHourSlot.hour)
+      .filter(
+        (e) =>
+          isSameDay(e.date, selectedHourSlot.day) && e.date.getHours() === selectedHourSlot.hour
+      )
       .sort((a, b) => a.date.getTime() - b.date.getTime());
   }, [events, selectedHourSlot]);
 
@@ -109,13 +144,11 @@ export function FullCalendarView({
         const d = e.date;
         const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${d.getHours()}`;
         if (!grouped.has(key)) grouped.set(key, []);
-        grouped.get(key)!.push(e);
+        grouped.get(key)?.push(e);
       });
 
       // Sort each group by time
-      grouped.forEach((group) =>
-        group.sort((a, b) => a.date.getTime() - b.date.getTime()),
-      );
+      grouped.forEach((group) => group.sort((a, b) => a.date.getTime() - b.date.getTime()));
 
       const result: EventInput[] = [];
 
@@ -142,9 +175,7 @@ export function FullCalendarView({
 
         // Add "+X mai mult" pseudo-event
         if (remaining > 0) {
-          const moreStart = new Date(
-            hourStart.getTime() + MAX_VISIBLE * PILL_MINUTES * 60000,
-          );
+          const moreStart = new Date(hourStart.getTime() + MAX_VISIBLE * PILL_MINUTES * 60000);
           const moreEnd = new Date(moreStart.getTime() + PILL_MINUTES * 60000);
           result.push({
             id: `more-${hourStart.toISOString()}`,
@@ -228,7 +259,7 @@ export function FullCalendarView({
         borderColor: 'transparent',
       };
     });
-  }, [events, view, currentDate, isMobile]);
+  }, [events, view, currentDate]);
 
   // Close hour-slot popover on scroll (prevents detached floating popover)
   // Skip scroll events originating inside the popover itself
@@ -259,32 +290,33 @@ export function FullCalendarView({
     if (api.view.type !== targetView) {
       skipDatesSetRef.current = true;
       api.changeView(targetView, currentDate);
-      setTimeout(() => { skipDatesSetRef.current = false; }, 300);
+      setTimeout(() => {
+        skipDatesSetRef.current = false;
+      }, 300);
     }
   }, [view, currentDate]);
 
   // Handle date click — in month/week view: open day popup; in day view: do nothing
-  const handleDateClick = useCallback(
-    (info: DateClickArg) => {
-      const isTimeGrid = info.view.type === 'timeGridDay';
-      if (isTimeGrid) return; // already in day view, no action needed
+  const handleDateClick = useCallback((info: DateClickArg) => {
+    const isTimeGrid = info.view.type === 'timeGridDay';
+    if (isTimeGrid) return; // already in day view, no action needed
 
-      // Open the day events popup
-      setSelectedDay(info.date);
-    },
-    [],
-  );
+    // Open the day events popup
+    setSelectedDay(info.date);
+  }, []);
 
   // Navigate to day view (used by the "go to day" button)
   const goToDay = useCallback(
     (date: Date) => {
       setSelectedDay(null);
       skipDatesSetRef.current = true;
-      setTimeout(() => { skipDatesSetRef.current = false; }, 100);
+      setTimeout(() => {
+        skipDatesSetRef.current = false;
+      }, 100);
       onDateChange(date);
       onViewChange('day');
     },
-    [onDateChange, onViewChange],
+    [onDateChange, onViewChange]
   );
 
   // Handle event click - close FC popover first, then open detail dialog
@@ -315,9 +347,9 @@ export function FullCalendarView({
             anchorW = rect.width;
           } else {
             // Week view: anchor to the slot row + column
-            const hourStr = String(hour).padStart(2, '0') + ':00:00';
+            const hourStr = `${String(hour).padStart(2, '0')}:00:00`;
             const slotRow = document.querySelector(
-              `.fc-timegrid-slot[data-time="${hourStr}"]`,
+              `.fc-timegrid-slot[data-time="${hourStr}"]`
             ) as HTMLElement;
             const colEl = eventEl.closest('.fc-timegrid-col') as HTMLElement;
             anchorY = slotRow
@@ -326,9 +358,7 @@ export function FullCalendarView({
             anchorX = colEl
               ? colEl.getBoundingClientRect().left
               : eventEl.getBoundingClientRect().left;
-            anchorW = colEl
-              ? colEl.getBoundingClientRect().width
-              : 260;
+            anchorW = colEl ? colEl.getBoundingClientRect().width : 260;
           }
 
           setSelectedHourSlot({
@@ -350,7 +380,7 @@ export function FullCalendarView({
         setSelectedEvent(calEvent);
       }
     },
-    [onEventClick],
+    [onEventClick]
   );
 
   // Sync FullCalendar internal navigation back to parent
@@ -374,57 +404,63 @@ export function FullCalendarView({
         onDateChange(viewStart);
       }
     },
-    [onDateChange, currentDate],
+    [onDateChange, currentDate]
   );
 
   // Custom day cell content for month view — adds "go to day" button
-  const renderDayCellContent = useCallback((arg: DayCellContentArg) => {
-    return (
-      <div className="fc-day-header-custom flex items-center justify-between w-full px-1">
-        <span className="fc-daygrid-day-number">{arg.dayNumberText}</span>
-        <button
-          className="fc-goto-day-btn opacity-0 focus-visible:opacity-100 transition-opacity h-5 w-5 rounded flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground"
-          title="Vezi ziua"
-          onClick={(e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            goToDay(arg.date);
-          }}
-        >
-          <ArrowRight className="h-3 w-3" />
-        </button>
-      </div>
-    );
-  }, [goToDay]);
+  const renderDayCellContent = useCallback(
+    (arg: DayCellContentArg) => {
+      return (
+        <div className="fc-day-header-custom flex items-center justify-between w-full px-1">
+          <span className="fc-daygrid-day-number">{arg.dayNumberText}</span>
+          <button
+            className="fc-goto-day-btn opacity-0 focus-visible:opacity-100 transition-opacity h-5 w-5 rounded flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground"
+            title="Vezi ziua"
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              goToDay(arg.date);
+            }}
+          >
+            <ArrowRight className="h-3 w-3" />
+          </button>
+        </div>
+      );
+    },
+    [goToDay]
+  );
 
   // Custom day header — month view: weekday only; week view: adds "go to day" button
-  const renderDayHeaderContent = useCallback((arg: DayHeaderContentArg) => {
-    // Month view: show only weekday name without number
-    if (arg.view.type === 'dayGridMonth') {
-      const dayName = arg.date.toLocaleDateString('ro-RO', { weekday: 'short' }).toUpperCase();
-      return <span>{dayName}</span>;
-    }
-    // Day view: just show the text as-is
-    if (arg.view.type !== 'timeGridWeek') {
-      return <span>{arg.text}</span>;
-    }
-    return (
-      <div className="fc-week-header-custom flex items-center justify-between w-full gap-1">
-        <span>{arg.text}</span>
-        <button
-          className="fc-goto-day-btn opacity-0 focus-visible:opacity-100 transition-opacity h-5 w-5 rounded flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground"
-          title="Vezi ziua"
-          onClick={(e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            goToDay(arg.date);
-          }}
-        >
-          <ArrowRight className="h-3 w-3" />
-        </button>
-      </div>
-    );
-  }, [goToDay]);
+  const renderDayHeaderContent = useCallback(
+    (arg: DayHeaderContentArg) => {
+      // Month view: show only weekday name without number
+      if (arg.view.type === 'dayGridMonth') {
+        const dayName = arg.date.toLocaleDateString('ro-RO', { weekday: 'short' }).toUpperCase();
+        return <span>{dayName}</span>;
+      }
+      // Day view: just show the text as-is
+      if (arg.view.type !== 'timeGridWeek') {
+        return <span>{arg.text}</span>;
+      }
+      return (
+        <div className="fc-week-header-custom flex items-center justify-between w-full gap-1">
+          <span>{arg.text}</span>
+          <button
+            className="fc-goto-day-btn opacity-0 focus-visible:opacity-100 transition-opacity h-5 w-5 rounded flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground"
+            title="Vezi ziua"
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              goToDay(arg.date);
+            }}
+          >
+            <ArrowRight className="h-3 w-3" />
+          </button>
+        </div>
+      );
+    },
+    [goToDay]
+  );
 
   // Get the display label per event type
   const getEventLabel = useCallback((event: CalendarEvent) => {
@@ -434,92 +470,98 @@ export function FullCalendarView({
       case 'test_drive':
       case 'sale':
         return event.customerName || event.title;
-      case 'task':
       default:
         return event.title;
     }
   }, []);
 
   // Custom event content renderer
-  const renderEventContent = useCallback((arg: EventContentArg) => {
-    const event = arg.event.extendedProps as CalendarEvent;
-    const isWeek = arg.view.type === 'timeGridWeek';
-    const isDay = arg.view.type === 'timeGridDay';
+  const renderEventContent = useCallback(
+    (arg: EventContentArg) => {
+      const event = arg.event.extendedProps as CalendarEvent;
+      const isWeek = arg.view.type === 'timeGridWeek';
+      const isDay = arg.view.type === 'timeGridDay';
 
-    // Week view: "+X mai mult" pseudo-event (check BEFORE accessing type colors)
-    if (isWeek && (event as any).type === 'more') {
-      return (
-        <div className="text-xs text-muted-foreground cursor-pointer hover:text-foreground px-2 py-0.5 font-medium">
-          {arg.event.title}
-        </div>
-      );
-    }
+      // Week view: "+X mai mult" pseudo-event (check BEFORE accessing type colors)
+      if (isWeek && (event as any).type === 'more') {
+        return (
+          <div className="text-xs text-muted-foreground cursor-pointer hover:text-foreground px-2 py-0.5 font-medium">
+            {arg.event.title}
+          </div>
+        );
+      }
 
-    const type = event.type;
-    const hexColor = TYPE_HEX_COLORS[type];
-    const TypeIcon = TYPE_ICONS[type];
-    const label = getEventLabel(event);
+      const type = event.type;
+      const hexColor = TYPE_HEX_COLORS[type];
+      const TypeIcon = TYPE_ICONS[type];
+      const label = getEventLabel(event);
 
-    // Day view: compact pill with border-left, time + label
-    // Callback ref tags the parent harness with column data so CSS !important
-    // overrides FC's inline positioning — runs on every render, not just mount.
-    if (isDay) {
-      const col = (event as any)._dayColumn ?? 0;
-      const startTime = format(event.date, 'HH:mm');
-      return (
-        <div
-          ref={!isMobile ? (el) => {
-            if (!el) return;
-            const harness = el.closest('.fc-timegrid-event-harness') as HTMLElement;
-            if (harness) {
-              harness.setAttribute('data-day-col', '');
-              harness.style.setProperty('--day-col-left', `${col * 227}px`);
+      // Day view: compact pill with border-left, time + label
+      // Callback ref tags the parent harness with column data so CSS !important
+      // overrides FC's inline positioning — runs on every render, not just mount.
+      if (isDay) {
+        const col = (event as any)._dayColumn ?? 0;
+        const startTime = format(event.date, 'HH:mm');
+        return (
+          <div
+            ref={
+              !isMobile
+                ? (el) => {
+                    if (!el) return;
+                    const harness = el.closest('.fc-timegrid-event-harness') as HTMLElement;
+                    if (harness) {
+                      harness.setAttribute('data-day-col', '');
+                      harness.style.setProperty('--day-col-left', `${col * 227}px`);
+                    }
+                  }
+                : undefined
             }
-          } : undefined}
-          className="flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs w-full overflow-hidden cursor-pointer transition-colors hover:bg-muted/50"
-          style={{
-            borderLeft: `3px solid ${hexColor}`,
-            backgroundColor: `${hexColor}18`,
-          }}
-        >
-          <TypeIcon className="h-3 w-3 shrink-0" style={{ color: hexColor }} />
-          <span className="font-medium truncate" style={{ color: hexColor }}>
-            {startTime} {label}
-          </span>
-        </div>
-      );
-    }
+            className="flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs w-full overflow-hidden cursor-pointer transition-colors hover:bg-muted/50"
+            style={{
+              borderLeft: `3px solid ${hexColor}`,
+              backgroundColor: `${hexColor}18`,
+            }}
+          >
+            <TypeIcon className="h-3 w-3 shrink-0" style={{ color: hexColor }} />
+            <span className="font-medium truncate" style={{ color: hexColor }}>
+              {startTime} {label}
+            </span>
+          </div>
+        );
+      }
 
-    // Week view: compact pill with original time
-    if (isWeek) {
-      const startTime = format(event.date, 'HH:mm');
+      // Week view: compact pill with original time
+      if (isWeek) {
+        const startTime = format(event.date, 'HH:mm');
+        return (
+          <div
+            className="flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs w-full overflow-hidden cursor-pointer"
+            style={{ backgroundColor: `${hexColor}22` }}
+          >
+            <TypeIcon className="h-3 w-3 shrink-0" style={{ color: hexColor }} />
+            <span className="truncate font-medium" style={{ color: hexColor }}>
+              {startTime} {label}
+            </span>
+          </div>
+        );
+      }
+
+      // Month view: pill with time + label
       return (
         <div
-          className="flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs w-full overflow-hidden cursor-pointer"
+          className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs w-full overflow-hidden cursor-pointer"
           style={{ backgroundColor: `${hexColor}22` }}
         >
           <TypeIcon className="h-3 w-3 shrink-0" style={{ color: hexColor }} />
           <span className="truncate font-medium" style={{ color: hexColor }}>
-            {startTime} {label}
+            {arg.timeText && `${arg.timeText} `}
+            {label}
           </span>
         </div>
       );
-    }
-
-    // Month view: pill with time + label
-    return (
-      <div
-        className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs w-full overflow-hidden cursor-pointer"
-        style={{ backgroundColor: `${hexColor}22` }}
-      >
-        <TypeIcon className="h-3 w-3 shrink-0" style={{ color: hexColor }} />
-        <span className="truncate font-medium" style={{ color: hexColor }}>
-          {arg.timeText && `${arg.timeText} `}
-          {label}
-        </span>
-      </div>
-    );
-  }, [getEventLabel, isMobile]);
+    },
+    [getEventLabel, isMobile]
+  );
 
   // Day view: count events for the current date
   const dayEventCount = useMemo(() => {
@@ -530,57 +572,63 @@ export function FullCalendarView({
   return (
     <>
       <div className={cn(isMobile && view !== 'day' && 'overflow-x-auto')}>
-      <div className={cn('fc-wrapper', view === 'day' && 'fc-wrapper--day', isMobile && view !== 'day' && 'min-w-[700px]')}>
-        {/* Day view: custom date + event count bar (replaces hidden FC header) */}
-        {view === 'day' && (
-          <div className="px-4 py-3 bg-muted border border-border border-b-0 rounded-t-md">
-            <h3 className="text-sm font-semibold capitalize">
-              {format(currentDate, 'EEEE, d MMMM yyyy', { locale: ro })}
-            </h3>
-            <p className="text-xs text-primary">
-              {dayEventCount} {dayEventCount === 1 ? 'eveniment' : 'evenimente'}
-            </p>
-          </div>
-        )}
-        <FullCalendar
-          ref={calendarRef}
-          plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-          initialView={VIEW_MAP[view]}
-          initialDate={currentDate}
-          headerToolbar={false}
-          locale="ro"
-          firstDay={1}
-          slotMinTime="06:00:00"
-          slotMaxTime="23:00:00"
-          slotDuration={view === 'week' ? '01:00:00' : '00:30:00'}
-          height="auto"
-          allDaySlot={false}
-          nowIndicator={true}
-          editable={false}
-          selectable={false}
-          dayMaxEvents={3}
-          moreLinkText={(n) => `+ ${n} mai mult`}
-          slotEventOverlap={false}
-          events={fcEvents}
-          eventContent={renderEventContent}
-          dayCellContent={renderDayCellContent}
-          dayHeaderContent={renderDayHeaderContent}
-          dateClick={handleDateClick}
-          eventClick={handleEventClick}
-          datesSet={handleDatesSet}
-          dayHeaderFormat={{ weekday: 'short', day: 'numeric', omitCommas: true }}
-          slotLabelFormat={{
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-          }}
-          eventTimeFormat={{
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-          }}
-        />
-      </div>
+        <div
+          className={cn(
+            'fc-wrapper',
+            view === 'day' && 'fc-wrapper--day',
+            isMobile && view !== 'day' && 'min-w-[700px]'
+          )}
+        >
+          {/* Day view: custom date + event count bar (replaces hidden FC header) */}
+          {view === 'day' && (
+            <div className="px-4 py-3 bg-muted border border-border border-b-0 rounded-t-md">
+              <h3 className="text-sm font-semibold capitalize">
+                {format(currentDate, 'EEEE, d MMMM yyyy', { locale: ro })}
+              </h3>
+              <p className="text-xs text-primary">
+                {dayEventCount} {dayEventCount === 1 ? 'eveniment' : 'evenimente'}
+              </p>
+            </div>
+          )}
+          <FullCalendar
+            ref={calendarRef}
+            plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+            initialView={VIEW_MAP[view]}
+            initialDate={currentDate}
+            headerToolbar={false}
+            locale="ro"
+            firstDay={1}
+            slotMinTime="06:00:00"
+            slotMaxTime="23:00:00"
+            slotDuration={view === 'week' ? '01:00:00' : '00:30:00'}
+            height="auto"
+            allDaySlot={false}
+            nowIndicator={true}
+            editable={false}
+            selectable={false}
+            dayMaxEvents={3}
+            moreLinkText={(n) => `+ ${n} mai mult`}
+            slotEventOverlap={false}
+            events={fcEvents}
+            eventContent={renderEventContent}
+            dayCellContent={renderDayCellContent}
+            dayHeaderContent={renderDayHeaderContent}
+            dateClick={handleDateClick}
+            eventClick={handleEventClick}
+            datesSet={handleDatesSet}
+            dayHeaderFormat={{ weekday: 'short', day: 'numeric', omitCommas: true }}
+            slotLabelFormat={{
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false,
+            }}
+            eventTimeFormat={{
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false,
+            }}
+          />
+        </div>
       </div>
 
       {/* Day events popup — shown when clicking a day in month/week view */}
@@ -638,7 +686,10 @@ export function FullCalendarView({
                       <div className="flex items-center justify-between mb-1.5">
                         <div className="flex items-center gap-1.5">
                           <TypeIcon className="h-3.5 w-3.5" style={{ color: hexColor }} />
-                          <span className="text-xs font-bold uppercase tracking-wide" style={{ color: hexColor }}>
+                          <span
+                            className="text-xs font-bold uppercase tracking-wide"
+                            style={{ color: hexColor }}
+                          >
                             {event.type === 'task' && event.taskSubType
                               ? TASK_SUBTYPE_LABELS[event.taskSubType]
                               : EVENT_LABELS[event.type]}
@@ -651,9 +702,7 @@ export function FullCalendarView({
                       </div>
 
                       {/* Customer name */}
-                      <p className="text-sm font-semibold">
-                        {event.customerName || event.title}
-                      </p>
+                      <p className="text-sm font-semibold">{event.customerName || event.title}</p>
 
                       {/* Details */}
                       <div className="text-xs text-muted-foreground space-y-0.5 mt-1">
@@ -711,7 +760,8 @@ export function FullCalendarView({
               </button>
             </div>
             <div className="text-[10px] text-muted-foreground px-3 py-1 border-b">
-              {String(selectedHourSlot.hour).padStart(2, '0')}:00 – {String(selectedHourSlot.hour + 1).padStart(2, '0')}:00
+              {String(selectedHourSlot.hour).padStart(2, '0')}:00 –{' '}
+              {String(selectedHourSlot.hour + 1).padStart(2, '0')}:00
             </div>
 
             {/* Event list */}
@@ -763,7 +813,7 @@ export function FullCalendarView({
                   className={cn(
                     'rounded-md text-xs font-medium',
                     EVENT_COLORS[selectedEvent.type].bg,
-                    EVENT_COLORS[selectedEvent.type].text,
+                    EVENT_COLORS[selectedEvent.type].text
                   )}
                 >
                   {selectedEvent.type === 'task' && selectedEvent.taskSubType
@@ -771,12 +821,8 @@ export function FullCalendarView({
                     : EVENT_LABELS[selectedEvent.type]}
                 </Badge>
               </div>
-              <DialogTitle className="text-base">
-                {selectedEvent.title}
-              </DialogTitle>
-              <DialogDescription className="sr-only">
-                Detalii eveniment calendar
-              </DialogDescription>
+              <DialogTitle className="text-base">{selectedEvent.title}</DialogTitle>
+              <DialogDescription className="sr-only">Detalii eveniment calendar</DialogDescription>
             </DialogHeader>
 
             <div className="space-y-3 text-sm">
@@ -813,9 +859,7 @@ export function FullCalendarView({
               {selectedEvent.priority && (
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Tag className="h-3.5 w-3.5 shrink-0" />
-                  <span className="capitalize">
-                    Prioritate: {selectedEvent.priority}
-                  </span>
+                  <span className="capitalize">Prioritate: {selectedEvent.priority}</span>
                 </div>
               )}
             </div>

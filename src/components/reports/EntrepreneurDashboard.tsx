@@ -1,17 +1,16 @@
+import { ArrowDownRight, ArrowUpRight, Car, Download } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useEntrepreneurDashboard, useMonthlySalesRPC, useTopBrandsRPC } from '@/hooks/useReportData';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  Car,
-  Download,
-  ArrowUpRight,
-  ArrowDownRight,
-} from 'lucide-react';
-import { Currency, formatCurrency } from '@/pages/reports/ReportsIndex';
-import { exportToPDF, currencyVal, fmtNum } from '@/lib/reportExport';
-import { Button } from '@/components/ui/button';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
+  useEntrepreneurDashboard,
+  useMonthlySalesRPC,
+  useTopBrandsRPC,
+} from '@/hooks/useReportData';
+import { exportToPDF } from '@/lib/reportExport';
+import { type Currency, formatCurrency } from '@/pages/reports/ReportsIndex';
 
 interface KpiCardProps {
   label: string;
@@ -26,7 +25,9 @@ const KpiCard = ({ label, value, subtitle, color = 'text-foreground', change }: 
     <p className="text-xs text-muted-foreground">{label}</p>
     <p className={`text-lg font-bold ${color}`}>{value}</p>
     {change !== undefined && change !== 0 && (
-      <div className={`flex items-center gap-1 text-xs ${change > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+      <div
+        className={`flex items-center gap-1 text-xs ${change > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
+      >
         {change > 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
         {Math.abs(change)}% vs luna trecută
       </div>
@@ -41,11 +42,24 @@ interface EntrepreneurDashboardProps {
 
 export const EntrepreneurDashboard = ({ currency }: EntrepreneurDashboardProps) => {
   const {
-    totalStockValue, totalStockCost, cashBlocked90, avgMargin,
-    conversionRate, monthProfit, monthSalesCount,
-    activeLeads, activeDeals, pipelineValue,
-    carsAtRisk, availableCount, totalCars, isLoading,
-    monthRevenue, prevMonthProfit, prevMonthRevenue, prevMonthSalesCount,
+    totalStockValue,
+    totalStockCost,
+    cashBlocked90,
+    avgMargin,
+    conversionRate,
+    monthProfit,
+    monthSalesCount,
+    activeLeads,
+    activeDeals,
+    pipelineValue,
+    carsAtRisk,
+    availableCount,
+    totalCars,
+    isLoading,
+    monthRevenue,
+    prevMonthProfit,
+    prevMonthRevenue,
+    prevMonthSalesCount,
   } = useEntrepreneurDashboard();
 
   const monthlySalesRPC = useMonthlySalesRPC();
@@ -74,7 +88,9 @@ export const EntrepreneurDashboard = ({ currency }: EntrepreneurDashboardProps) 
   if (isLoading) {
     return (
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {Array.from({ length: 9 }).map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-md" />)}
+        {Array.from({ length: 9 }).map((_, i) => (
+          <Skeleton key={i} className="h-20 w-full rounded-md" />
+        ))}
       </div>
     );
   }
@@ -110,7 +126,11 @@ export const EntrepreneurDashboard = ({ currency }: EntrepreneurDashboardProps) 
           label="Marjă Medie per Mașină"
           value={fmt(avgMargin)}
           subtitle="Diferența medie listare - cost"
-          color={avgMargin >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}
+          color={
+            avgMargin >= 0
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-red-600 dark:text-red-400'
+          }
         />
 
         <KpiCard
@@ -123,8 +143,16 @@ export const EntrepreneurDashboard = ({ currency }: EntrepreneurDashboardProps) 
           label="Profit Estimat Luna Curentă"
           value={fmt(monthProfit)}
           subtitle={`${monthSalesCount} vânzări luna aceasta`}
-          color={monthProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}
-          change={prevMonthProfit > 0 ? Math.round(((monthProfit - prevMonthProfit) / prevMonthProfit) * 100) : undefined}
+          color={
+            monthProfit >= 0
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-red-600 dark:text-red-400'
+          }
+          change={
+            prevMonthProfit > 0
+              ? Math.round(((monthProfit - prevMonthProfit) / prevMonthProfit) * 100)
+              : undefined
+          }
         />
 
         <KpiCard
@@ -163,11 +191,18 @@ export const EntrepreneurDashboard = ({ currency }: EntrepreneurDashboardProps) 
             </div>
             <div className="rounded-md border bg-muted/30 px-3 py-2">
               <p className="text-xs text-muted-foreground">% stoc cu risc</p>
-              <p className="text-lg font-bold">{availableCount > 0 ? Math.round((carsAtRisk / availableCount) * 100) : 0}%</p>
+              <p className="text-lg font-bold">
+                {availableCount > 0 ? Math.round((carsAtRisk / availableCount) * 100) : 0}%
+              </p>
             </div>
             <div className="rounded-md border bg-muted/30 px-3 py-2">
               <p className="text-xs text-muted-foreground">Eficiență capital</p>
-              <p className="text-lg font-bold">{totalStockCost > 0 ? ((totalStockValue - totalStockCost) / totalStockCost * 100).toFixed(1) : '0.0'}%</p>
+              <p className="text-lg font-bold">
+                {totalStockCost > 0
+                  ? (((totalStockValue - totalStockCost) / totalStockCost) * 100).toFixed(1)
+                  : '0.0'}
+                %
+              </p>
             </div>
           </div>
         </CardContent>
@@ -183,7 +218,10 @@ export const EntrepreneurDashboard = ({ currency }: EntrepreneurDashboardProps) 
             {monthlySalesRPC.isLoading ? (
               <Skeleton className="h-[250px] w-full" />
             ) : monthlySalesRPC.data && monthlySalesRPC.data.length > 0 ? (
-              <ChartContainer config={{ totalSales: { label: 'Vânzări', color: '#3b82f6' } }} className="h-[250px] w-full">
+              <ChartContainer
+                config={{ totalSales: { label: 'Vânzări', color: '#3b82f6' } }}
+                className="h-[250px] w-full"
+              >
                 <BarChart data={monthlySalesRPC.data}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" />
@@ -205,7 +243,10 @@ export const EntrepreneurDashboard = ({ currency }: EntrepreneurDashboardProps) 
             {topBrandsRPC.isLoading ? (
               <Skeleton className="h-[250px] w-full" />
             ) : topBrandsRPC.data && topBrandsRPC.data.length > 0 ? (
-              <ChartContainer config={{ count: { label: 'Vândute', color: '#f59e0b' } }} className="h-[250px] w-full">
+              <ChartContainer
+                config={{ count: { label: 'Vândute', color: '#f59e0b' } }}
+                className="h-[250px] w-full"
+              >
                 <BarChart data={topBrandsRPC.data} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis type="number" />

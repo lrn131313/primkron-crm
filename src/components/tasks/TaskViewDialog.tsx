@@ -1,25 +1,47 @@
 import { format, isPast } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Calendar, Tag, User as UserIcon, Car, Clock, Flag, CircleDot, type LucideIcon } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Calendar,
+  Car,
+  CircleDot,
+  Flag,
+  type LucideIcon,
+  Tag,
+  User as UserIcon,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
-import { TASK_TYPES, TASK_PRIORITIES, TASK_STATUSES, type TaskWithRelations } from '@/hooks/useTasks';
+import { TASK_PRIORITIES, TASK_TYPES, type TaskWithRelations } from '@/hooks/useTasks';
 
 const safeFormat = (dateStr: string | null | undefined, fmt: string) => {
   if (!dateStr) return null;
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return null;
+  if (Number.isNaN(d.getTime())) return null;
   return format(d, fmt, { locale: ro });
 };
 
 const statusConfig: Record<string, { label: string; className: string }> = {
   pending: { label: 'În așteptare', className: 'bg-muted text-muted-foreground border-muted' },
-  completed: { label: 'Finalizat', className: 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' },
-  cancelled: { label: 'Anulat', className: 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800' },
+  completed: {
+    label: 'Finalizat',
+    className:
+      'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
+  },
+  cancelled: {
+    label: 'Anulat',
+    className:
+      'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
+  },
 };
 
-const priorityDotColors: Record<string, string> = {
+const _priorityDotColors: Record<string, string> = {
   high: 'bg-orange-500',
   medium: 'bg-yellow-500',
   low: 'bg-gray-400',
@@ -31,7 +53,15 @@ interface TaskViewDialogProps {
   task: TaskWithRelations | null;
 }
 
-function MetadataRow({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }) {
+function MetadataRow({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  children: React.ReactNode;
+}) {
   if (!children) return null;
   return (
     <div className="flex items-start gap-3 py-2">
@@ -48,8 +78,8 @@ export function TaskViewDialog({ open, onOpenChange, task }: TaskViewDialogProps
   if (!task) return null;
 
   const status = statusConfig[task.status || ''] || statusConfig.pending;
-  const typeLabel = TASK_TYPES.find(t => t.value === task.task_type)?.label;
-  const priorityInfo = TASK_PRIORITIES.find(p => p.value === task.priority);
+  const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
+  const priorityInfo = TASK_PRIORITIES.find((p) => p.value === task.priority);
   const assignedName = task.assigned_profile?.full_name;
   const creatorName = task.creator?.full_name;
   const customerName = task.customer
@@ -57,9 +87,7 @@ export function TaskViewDialog({ open, onOpenChange, task }: TaskViewDialogProps
       ? task.customer.company_name
       : `${task.customer.first_name || ''} ${task.customer.last_name || ''}`.trim()
     : null;
-  const carLabel = task.car
-    ? `${task.car.make} ${task.car.model} #${task.car.stock_number}`
-    : null;
+  const carLabel = task.car ? `${task.car.make} ${task.car.model} #${task.car.stock_number}` : null;
 
   const isOverdue =
     task.due_date &&
@@ -71,9 +99,7 @@ export function TaskViewDialog({ open, onOpenChange, task }: TaskViewDialogProps
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader className="pb-0">
-          <DialogTitle className="text-lg font-bold leading-snug">
-            {task.title}
-          </DialogTitle>
+          <DialogTitle className="text-lg font-bold leading-snug">{task.title}</DialogTitle>
           <DialogDescription className="sr-only">Detalii task</DialogDescription>
         </DialogHeader>
 
@@ -135,11 +161,13 @@ export function TaskViewDialog({ open, onOpenChange, task }: TaskViewDialogProps
 
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>
-            {creatorName && <>Creat de <span className="font-medium text-foreground">{creatorName}</span></>}
+            {creatorName && (
+              <>
+                Creat de <span className="font-medium text-foreground">{creatorName}</span>
+              </>
+            )}
           </span>
-          <span>
-            {safeFormat(task.created_at, 'dd MMM yyyy, HH:mm')}
-          </span>
+          <span>{safeFormat(task.created_at, 'dd MMM yyyy, HH:mm')}</span>
         </div>
       </DialogContent>
     </Dialog>

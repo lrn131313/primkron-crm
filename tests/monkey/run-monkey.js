@@ -20,8 +20,8 @@
 // =============================================================================
 
 const { chromium } = require('playwright');
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 
 // ---------------------------------------------------------------------------
 // Config
@@ -143,10 +143,10 @@ const SCREENSHOT_DIR = path.join(REPORT_DIR, `run-${Date.now()}`);
   let screenshotCount = 1;
   const screenshotTimer = setInterval(async () => {
     try {
-      const filename = `${String(screenshotCount).padStart(2, '0')}-monkey-${Math.floor(screenshotCount * SCREENSHOT_INTERVAL / 1000)}s.png`;
+      const filename = `${String(screenshotCount).padStart(2, '0')}-monkey-${Math.floor((screenshotCount * SCREENSHOT_INTERVAL) / 1000)}s.png`;
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, filename) });
       screenshotCount++;
-    } catch (e) {
+    } catch (_e) {
       // Page may have navigated; ignore
     }
   }, SCREENSHOT_INTERVAL);
@@ -168,13 +168,10 @@ const SCREENSHOT_DIR = path.join(REPORT_DIR, `run-${Date.now()}`);
             window.gremlins.species.scroller(),
             window.gremlins.species.typer(),
           ],
-          mogwais: [
-            window.gremlins.mogwais.alert(),
-            window.gremlins.mogwais.gizmo(),
-          ],
+          mogwais: [window.gremlins.mogwais.alert(), window.gremlins.mogwais.gizmo()],
           strategies: [
             window.gremlins.strategies.distribution({
-              distribution: [0.35, 0.10, 0.25, 0.15, 0.15],
+              distribution: [0.35, 0.1, 0.25, 0.15, 0.15],
               delay: 40,
             }),
           ],
@@ -186,13 +183,16 @@ const SCREENSHOT_DIR = path.join(REPORT_DIR, `run-${Date.now()}`);
           resolve();
         }, duration);
 
-        horde.unleash().then(() => {
-          clearTimeout(timer);
-          resolve();
-        }).catch(() => {
-          clearTimeout(timer);
-          resolve();
-        });
+        horde
+          .unleash()
+          .then(() => {
+            clearTimeout(timer);
+            resolve();
+          })
+          .catch(() => {
+            clearTimeout(timer);
+            resolve();
+          });
       });
     }, DURATION);
   } catch (e) {
@@ -209,7 +209,7 @@ const SCREENSHOT_DIR = path.join(REPORT_DIR, `run-${Date.now()}`);
       path: path.join(SCREENSHOT_DIR, 'final.png'),
       fullPage: true,
     });
-  } catch (e) {
+  } catch (_e) {
     // ignore
   }
 

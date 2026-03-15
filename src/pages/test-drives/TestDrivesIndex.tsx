@@ -1,8 +1,13 @@
-import { useState, useReducer, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { format } from 'date-fns';
+import { Plus } from 'lucide-react';
+import { useCallback, useEffect, useReducer, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { TestDriveAgenda } from '@/components/test-drives/TestDriveAgenda';
+import { TestDriveDocChecklist } from '@/components/test-drives/TestDriveDocChecklist';
+import { TestDriveHistoryTable } from '@/components/test-drives/TestDriveHistoryTable';
+import { TestDriveKPICards } from '@/components/test-drives/TestDriveKPIs';
+import { TestDrivesFilters } from '@/components/test-drives/TestDrivesFilters';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,6 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -21,24 +27,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Plus } from 'lucide-react';
-import { toast } from 'sonner';
-import { TestDriveAgenda } from '@/components/test-drives/TestDriveAgenda';
-import { TestDriveKPICards } from '@/components/test-drives/TestDriveKPIs';
-import { TestDriveHistoryTable } from '@/components/test-drives/TestDriveHistoryTable';
-import { TestDriveDocChecklist } from '@/components/test-drives/TestDriveDocChecklist';
-import { TestDrivesFilters } from '@/components/test-drives/TestDrivesFilters';
+import { ErrorCard } from '@/components/ui/error-card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
+  type TestDriveFilters,
+  type TestDriveWithRelations,
   useAllTestDrives,
+  useDeleteTestDrive,
   useTestDriveKPIs,
-  useUpdateTestDriveStatus,
   useUpdateTestDriveInterested,
   useUpdateTestDriveKmEnd,
-  useDeleteTestDrive,
-  TestDriveFilters,
-  TestDriveWithRelations,
+  useUpdateTestDriveStatus,
 } from '@/hooks/useAllTestDrives';
-import { ErrorCard } from '@/components/ui/error-card';
 
 type DialogType = 'delete' | 'km' | null;
 
@@ -58,7 +59,12 @@ const initialDialogState: DialogState = { activeDialog: null, data: null, kmEndV
 const dialogReducer = (state: DialogState, action: DialogAction): DialogState => {
   switch (action.type) {
     case 'open':
-      return { ...state, activeDialog: action.dialog, data: action.data, kmEndValue: action.dialog === 'km' ? '' : state.kmEndValue };
+      return {
+        ...state,
+        activeDialog: action.dialog,
+        data: action.data,
+        kmEndValue: action.dialog === 'km' ? '' : state.kmEndValue,
+      };
     case 'set_km_value':
       return { ...state, kmEndValue: action.value };
     case 'close':
@@ -70,6 +76,7 @@ const dialogReducer = (state: DialogState, action: DialogAction): DialogState =>
 
 const TestDrivesIndex = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [filters, setFilters] = useState<TestDriveFilters>({});
   const [selectedTestDriveIds, setSelectedTestDriveIds] = useState<Set<string>>(new Set());
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
@@ -85,18 +92,31 @@ const TestDrivesIndex = () => {
   const updateKmEnd = useUpdateTestDriveKmEnd();
   const deleteTestDriveMutation = useDeleteTestDrive();
 
+  useEffect(() => {
+    const dateScope = searchParams.get('date');
+    if (dateScope !== 'today') return;
+
+    const today = format(new Date(), 'yyyy-MM-dd');
+    setFilters((prev) => ({
+      ...prev,
+      dateFrom: today,
+      dateTo: today,
+    }));
+  }, [searchParams]);
+
   // Handlers
   const handleView = (td: TestDriveWithRelations) => navigate(`/test-drives/${td.id}`);
-  const handleCompleteKm = (td: TestDriveWithRelations) => dispatch({ type: 'open', dialog: 'km', data: td });
+  const handleCompleteKm = (td: TestDriveWithRelations) =>
+    dispatch({ type: 'open', dialog: 'km', data: td });
   const handleStatusChange = (id: string, status: string) => {
     updateStatus.mutate({ id, status });
   };
 
-
   const confirmKmEnd = async () => {
     if (dialogs.data && dialogs.kmEndValue) {
       const km = Number(dialogs.kmEndValue);
-      const isValid = km > 0 &&
+      const isValid =
+        km > 0 &&
         (dialogs.data.test_drive_km_start == null || km >= dialogs.data.test_drive_km_start);
       if (isValid) {
         await updateKmEnd.mutateAsync({ id: dialogs.data.id, km_end: km });
@@ -105,7 +125,7 @@ const TestDrivesIndex = () => {
     }
   };
 
-  const handleInterestedChange = (id: string, interested: boolean) => {
+  const _handleInterestedChange = (id: string, interested: boolean) => {
     updateInterested.mutate({ id, interested });
   };
 
@@ -113,8 +133,10 @@ const TestDrivesIndex = () => {
   const handleBatchStatusChange = async (status: string) => {
     const ids = Array.from(selectedTestDriveIds);
     try {
-      const results = await Promise.allSettled(ids.map(id => updateStatus.mutateAsync({ id, status })));
-      const successCount = results.filter(r => r.status === 'fulfilled').length;
+      const results = await Promise.allSettled(
+        ids.map((id) => updateStatus.mutateAsync({ id, status }))
+      );
+      const successCount = results.filter((r) => r.status === 'fulfilled').length;
       if (successCount === ids.length) {
         toast.success(`${successCount} test drive-uri actualizate`);
       } else {
@@ -131,8 +153,10 @@ const TestDrivesIndex = () => {
     const ids = Array.from(selectedTestDriveIds);
     setIsBatchDeleting(true);
     try {
-      const results = await Promise.allSettled(ids.map(id => deleteTestDriveMutation.mutateAsync(id)));
-      const successCount = results.filter(r => r.status === 'fulfilled').length;
+      const results = await Promise.allSettled(
+        ids.map((id) => deleteTestDriveMutation.mutateAsync(id))
+      );
+      const successCount = results.filter((r) => r.status === 'fulfilled').length;
       if (successCount === ids.length) {
         toast.success(`${successCount} test drive-uri șterse`);
       } else {
@@ -148,9 +172,10 @@ const TestDrivesIndex = () => {
   };
 
   const handleExportCSV = useCallback(() => {
-    const items = selectedTestDriveIds.size > 0
-      ? testDrives.filter(td => selectedTestDriveIds.has(td.id))
-      : testDrives;
+    const items =
+      selectedTestDriveIds.size > 0
+        ? testDrives.filter((td) => selectedTestDriveIds.has(td.id))
+        : testDrives;
 
     if (items.length === 0) {
       toast.error('Nu sunt test drive-uri de exportat');
@@ -165,7 +190,13 @@ const TestDrivesIndex = () => {
     };
 
     const statusLabel = (s: string | null) => {
-      const map: Record<string, string> = { scheduled: 'Programat', in_progress: 'În desfășurare', completed: 'Finalizat', cancelled: 'Anulat', no_show: 'Neprezentat' };
+      const map: Record<string, string> = {
+        scheduled: 'Programat',
+        in_progress: 'În desfășurare',
+        completed: 'Finalizat',
+        cancelled: 'Anulat',
+        no_show: 'Neprezentat',
+      };
       return map[s || ''] || s || '';
     };
 
@@ -178,26 +209,47 @@ const TestDrivesIndex = () => {
       return s;
     };
 
-    const headers = ['Client', 'Telefon', 'Email', 'Mașină', 'Agent', 'Data', 'Durată (min)', 'Rută', 'KM Start', 'KM Final', 'KM Parcurși', 'Interesat', 'Status', 'Observații'];
-    const rows = items.map(td => [
-      getCustomerName(td),
-      td.customer?.phone || '',
-      td.customer?.email || '',
-      td.car ? `${td.car.make} ${td.car.model} (${td.car.year})` : '',
-      td.agent?.full_name || '',
-      td.test_drive_date ? new Date(td.test_drive_date).toLocaleString('ro-RO') : '',
-      td.test_drive_duration?.toString() || '',
-      td.test_drive_route || '',
-      td.test_drive_km_start?.toString() || '',
-      td.test_drive_km_end?.toString() || '',
-      td.test_drive_km_start != null && td.test_drive_km_end != null ? (td.test_drive_km_end - td.test_drive_km_start).toString() : '',
-      td.test_drive_interested ? 'Da' : 'Nu',
-      statusLabel(td.status),
-      td.notes || '',
-    ].map(escCsv).join(','));
+    const headers = [
+      'Client',
+      'Telefon',
+      'Email',
+      'Mașină',
+      'Agent',
+      'Data',
+      'Durată (min)',
+      'Rută',
+      'KM Start',
+      'KM Final',
+      'KM Parcurși',
+      'Interesat',
+      'Status',
+      'Observații',
+    ];
+    const rows = items.map((td) =>
+      [
+        getCustomerName(td),
+        td.customer?.phone || '',
+        td.customer?.email || '',
+        td.car ? `${td.car.make} ${td.car.model} (${td.car.year})` : '',
+        td.agent?.full_name || '',
+        td.test_drive_date ? new Date(td.test_drive_date).toLocaleString('ro-RO') : '',
+        td.test_drive_duration?.toString() || '',
+        td.test_drive_route || '',
+        td.test_drive_km_start?.toString() || '',
+        td.test_drive_km_end?.toString() || '',
+        td.test_drive_km_start != null && td.test_drive_km_end != null
+          ? (td.test_drive_km_end - td.test_drive_km_start).toString()
+          : '',
+        td.test_drive_interested ? 'Da' : 'Nu',
+        statusLabel(td.status),
+        td.notes || '',
+      ]
+        .map(escCsv)
+        .join(',')
+    );
 
     const bom = '\uFEFF';
-    const csv = bom + headers.map(escCsv).join(',') + '\n' + rows.join('\n');
+    const csv = `${bom + headers.map(escCsv).join(',')}\n${rows.join('\n')}`;
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -215,7 +267,6 @@ const TestDrivesIndex = () => {
       dispatch({ type: 'close' });
     }
   };
-
 
   if (isError) {
     return (
@@ -236,20 +287,14 @@ const TestDrivesIndex = () => {
             Gestionează programările, urmărește statusul și generează documente.
           </p>
         </div>
-        <Button
-          className="w-full sm:w-auto"
-          onClick={() => navigate('/test-drives/new')}
-        >
+        <Button className="w-full sm:w-auto" onClick={() => navigate('/test-drives/new')}>
           <Plus className="mr-2 h-4 w-4" />
           Programează Test Drive
         </Button>
       </div>
 
       {/* KPI Cards — immediately after header (matches Cars pattern) */}
-      <TestDriveKPICards
-        kpis={kpis}
-        isLoading={isLoadingKPIs}
-      />
+      <TestDriveKPICards kpis={kpis} isLoading={isLoadingKPIs} />
 
       {/* Agenda Programări Viitoare */}
       <div>
@@ -263,9 +308,7 @@ const TestDrivesIndex = () => {
       </div>
 
       {/* Document Checklist Info Box */}
-      <TestDriveDocChecklist
-        testDrives={allTestDrives}
-      />
+      <TestDriveDocChecklist testDrives={allTestDrives} />
 
       {/* Filters — directly above the table */}
       <TestDrivesFilters
@@ -294,19 +337,25 @@ const TestDrivesIndex = () => {
       />
 
       {/* Delete Confirmation */}
-      <AlertDialog open={dialogs.activeDialog === 'delete'} onOpenChange={() => dispatch({ type: 'close' })}>
+      <AlertDialog
+        open={dialogs.activeDialog === 'delete'}
+        onOpenChange={() => dispatch({ type: 'close' })}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Șterge test drive-ul?</AlertDialogTitle>
             <AlertDialogDescription>
-              Ești sigur că vrei să ștergi acest test drive? Această acțiune este
-              permanentă și nu poate fi anulată.
+              Ești sigur că vrei să ștergi acest test drive? Această acțiune este permanentă și nu
+              poate fi anulată.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction
-              onClick={(e) => { e.preventDefault(); confirmDelete(); }}
+              onClick={(e) => {
+                e.preventDefault();
+                confirmDelete();
+              }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={deleteTestDriveMutation.isPending}
             >
@@ -325,7 +374,8 @@ const TestDrivesIndex = () => {
               Introdu kilometrajul la finalul test drive-ului.
               {dialogs.data?.test_drive_km_start != null && (
                 <span className="block mt-1">
-                  KM la plecare: <strong>{dialogs.data.test_drive_km_start.toLocaleString('ro-RO')}</strong>
+                  KM la plecare:{' '}
+                  <strong>{dialogs.data.test_drive_km_start.toLocaleString('ro-RO')}</strong>
                 </span>
               )}
             </DialogDescription>
@@ -340,28 +390,37 @@ const TestDrivesIndex = () => {
                 value={dialogs.kmEndValue}
                 onChange={(e) => dispatch({ type: 'set_km_value', value: e.target.value })}
               />
-              {dialogs.kmEndValue && dialogs.data?.test_drive_km_start != null && Number(dialogs.kmEndValue) > 0 && (
-                Number(dialogs.kmEndValue) < dialogs.data.test_drive_km_start ? (
+              {dialogs.kmEndValue &&
+                dialogs.data?.test_drive_km_start != null &&
+                Number(dialogs.kmEndValue) > 0 &&
+                (Number(dialogs.kmEndValue) < dialogs.data.test_drive_km_start ? (
                   <p className="text-xs text-destructive">
-                    KM final trebuie să fie ≥ KM start ({dialogs.data.test_drive_km_start.toLocaleString('ro-RO')})
+                    KM final trebuie să fie ≥ KM start (
+                    {dialogs.data.test_drive_km_start.toLocaleString('ro-RO')})
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    Distanță parcursă: {(Number(dialogs.kmEndValue) - dialogs.data.test_drive_km_start).toLocaleString('ro-RO')} km
+                    Distanță parcursă:{' '}
+                    {(Number(dialogs.kmEndValue) - dialogs.data.test_drive_km_start).toLocaleString(
+                      'ro-RO'
+                    )}{' '}
+                    km
                   </p>
-                )
-              )}
+                ))}
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => dispatch({ type: 'close' })}>Anulează</Button>
+            <Button variant="outline" onClick={() => dispatch({ type: 'close' })}>
+              Anulează
+            </Button>
             <Button
               onClick={confirmKmEnd}
               disabled={
                 !dialogs.kmEndValue ||
                 Number(dialogs.kmEndValue) <= 0 ||
                 updateKmEnd.isPending ||
-                (dialogs.data?.test_drive_km_start != null && Number(dialogs.kmEndValue) < dialogs.data.test_drive_km_start)
+                (dialogs.data?.test_drive_km_start != null &&
+                  Number(dialogs.kmEndValue) < dialogs.data.test_drive_km_start)
               }
             >
               {updateKmEnd.isPending ? 'Se salvează...' : 'Salvează'}
@@ -376,17 +435,23 @@ const TestDrivesIndex = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare ștergere în masă</AlertDialogTitle>
             <AlertDialogDescription>
-              Sigur doriți să ștergeți <strong>{selectedTestDriveIds.size} test drive-uri</strong>? Această acțiune nu poate fi anulată.
+              Sigur doriți să ștergeți <strong>{selectedTestDriveIds.size} test drive-uri</strong>?
+              Această acțiune nu poate fi anulată.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction
-              onClick={(e) => { e.preventDefault(); handleBatchDelete(); }}
+              onClick={(e) => {
+                e.preventDefault();
+                handleBatchDelete();
+              }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={isBatchDeleting}
             >
-              {isBatchDeleting ? 'Se șterg...' : `Șterge ${selectedTestDriveIds.size} test drive-uri`}
+              {isBatchDeleting
+                ? 'Se șterg...'
+                : `Șterge ${selectedTestDriveIds.size} test drive-uri`}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

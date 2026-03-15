@@ -1,16 +1,10 @@
-import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { CarDetailPage } from '@/components/cars/CarDetailPage';
 import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
 import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
-import { useCars, Car } from '@/hooks/useCars';
-import { useCarReservations } from '@/hooks/useCarReservations';
-import { useAuth } from '@/hooks/useAuth';
-import { toast } from 'sonner';
-import { ErrorCard } from '@/components/ui/error-card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { ContractType } from '@/hooks/useContracts';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,6 +15,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { ErrorCard } from '@/components/ui/error-card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
+import { useCarReservations } from '@/hooks/useCarReservations';
+import { type Car, useCars } from '@/hooks/useCars';
+import type { ContractType } from '@/hooks/useContracts';
 
 const CarDetailPageRoute = () => {
   const { id } = useParams<{ id: string }>();
@@ -54,10 +54,14 @@ const CarDetailPageRoute = () => {
     try {
       // If un-reserving, release the active reservation record too
       if (car?.status === 'reserved' && status !== 'reserved' && car.sold_to) {
-        await releaseReservation.mutateAsync({ car_id: carId, customer_id: car.sold_to, reason: 'cancelled' });
+        await releaseReservation.mutateAsync({
+          car_id: carId,
+          customer_id: car.sold_to,
+          reason: 'cancelled',
+        });
       }
       await updateCar({ id: carId, status, ...(status !== 'reserved' ? { sold_to: null } : {}) });
-    } catch (err) {
+    } catch (_err) {
       toast.error('Eroare la actualizarea statusului');
     }
   };
@@ -74,12 +78,16 @@ const CarDetailPageRoute = () => {
 
   const handleConfirmReserve = async (carId: string, customerId?: string) => {
     try {
-      await createReservation.mutateAsync({ car_id: carId, customer_id: customerId || null, reserved_by: profile?.id });
+      await createReservation.mutateAsync({
+        car_id: carId,
+        customer_id: customerId || null,
+        reserved_by: profile?.id,
+      });
       await updateCar({ id: carId, status: 'reserved', sold_to: customerId || null });
       invalidateActivityLog();
       setIsReserveDialogOpen(false);
       setCarToReserve(null);
-    } catch (err) {
+    } catch (_err) {
       toast.error('Eroare la rezervarea mașinii');
     }
   };
@@ -96,7 +104,7 @@ const CarDetailPageRoute = () => {
       await deleteCar(carToDelete.id);
       toast.success('Mașină ștearsă cu succes!');
       navigate('/cars');
-    } catch (err) {
+    } catch (_err) {
       toast.error('Eroare la ștergerea mașinii');
     }
   };
@@ -123,15 +131,24 @@ const CarDetailPageRoute = () => {
         onEdit={() => navigate(`/cars/${car.id}/edit`)}
         onDelete={(c) => setCarToDelete(c)}
         onStatusChange={handleStatusChange}
-        onUpdateCar={async (data) => { const { id, ...rest } = data as { id: string; [k: string]: unknown }; await updateCar({ id, ...rest }); }}
+        onUpdateCar={async (data) => {
+          const { id, ...rest } = data as { id: string; [k: string]: unknown };
+          await updateCar({ id, ...rest });
+        }}
         onReserve={handleReserve}
         onCancelReservations={async (items) => {
           for (const item of items) {
-            await releaseReservation.mutateAsync({ car_id: item.car_id, customer_id: item.customer_id, reason: 'cancelled' });
+            await releaseReservation.mutateAsync({
+              car_id: item.car_id,
+              customer_id: item.customer_id,
+              reason: 'cancelled',
+            });
             await updateCar({ id: item.car_id, status: 'available', sold_to: null });
           }
           invalidateActivityLog();
-          toast.success(items.length === 1 ? 'Rezervare anulată!' : `${items.length} rezervări anulate!`);
+          toast.success(
+            items.length === 1 ? 'Rezervare anulată!' : `${items.length} rezervări anulate!`
+          );
         }}
         onUpdateReservation={async (resId, customerId) => {
           await updateReservation.mutateAsync({ id: resId, customer_id: customerId });
@@ -174,14 +191,18 @@ const CarDetailPageRoute = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Șterge mașina</AlertDialogTitle>
             <AlertDialogDescription>
-              Ești sigur că vrei să ștergi {carToDelete?.make} {carToDelete?.model} ({carToDelete?.year})? Această acțiune nu poate fi anulată.
+              Ești sigur că vrei să ștergi {carToDelete?.make} {carToDelete?.model} (
+              {carToDelete?.year})? Această acțiune nu poate fi anulată.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={(e) => { e.preventDefault(); handleDelete(); }}
+              onClick={(e) => {
+                e.preventDefault();
+                handleDelete();
+              }}
             >
               Șterge
             </AlertDialogAction>

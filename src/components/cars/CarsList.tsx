@@ -1,22 +1,45 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
 import {
+  CalendarCheck,
+  Car as CarIcon,
+  Copy,
+  ExternalLink,
   Eye,
+  FileText,
   GitCompareArrows,
   ImageIcon,
   MoreVertical,
   Pencil,
+  Plus,
+  RefreshCw,
   Trash2,
   UserPlus,
   UserX,
-  FileText,
-  Copy,
-  RefreshCw,
-  Plus,
-  Car as CarIcon,
-  CalendarCheck,
-  ExternalLink,
 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Table,
   TableBody,
@@ -25,41 +48,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
-  DropdownMenuPortal,
-} from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-
-import { Card } from '@/components/ui/card';
-import { CarStatusBadge } from './CarStatusBadge';
-import { CustomerTypeBadge } from '../customers/CustomerTypeBadge';
-import { ItpRcaAlerts } from './ItpRcaBadge';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Car } from '@/hooks/useCars';
 import { useCompare } from '@/contexts/CompareContext';
-import { toast } from 'sonner';
+import type { Car } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
+import { CustomerTypeBadge } from '../customers/CustomerTypeBadge';
+import { CarStatusBadge } from './CarStatusBadge';
+import { ItpRcaAlerts } from './ItpRcaBadge';
 
 interface CarsListProps {
   cars: Car[];
@@ -87,12 +81,18 @@ const STATUS_OPTIONS = [
 
 const statusTriggerClass = (status: string | null) => {
   switch (status) {
-    case 'available': return 'bg-green-100 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
-    case 'reserved': return 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-300 dark:border-yellow-800';
-    case 'sold': return 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
-    case 'in_transit': return 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800';
-    case 'in_compliance': return 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-800';
-    default: return 'bg-green-100 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
+    case 'available':
+      return 'bg-green-100 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
+    case 'reserved':
+      return 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-300 dark:border-yellow-800';
+    case 'sold':
+      return 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
+    case 'in_transit':
+      return 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800';
+    case 'in_compliance':
+      return 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-800';
+    default:
+      return 'bg-green-100 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
   }
 };
 
@@ -113,46 +113,86 @@ interface CarActionsDropdownProps {
 }
 
 const CarActionsDropdown = ({
-  car, onViewDetails, onEdit, onDelete, onReserve, onStatusChange,
-  onCreateDocument, onShowReservation, onCopyVIN, onAddToCompare,
-  isInCompare, canAddMore, triggerClassName,
+  car,
+  onViewDetails,
+  onEdit,
+  onDelete,
+  onReserve,
+  onStatusChange,
+  onCreateDocument,
+  onShowReservation,
+  onCopyVIN,
+  onAddToCompare,
+  isInCompare,
+  canAddMore,
+  triggerClassName,
 }: CarActionsDropdownProps) => (
   <DropdownMenu>
     <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-      <Button variant="ghost" size="icon" className={triggerClassName || "h-8 w-8"}>
+      <Button variant="ghost" size="icon" className={triggerClassName || 'h-8 w-8'}>
         <MoreVertical className="h-4 w-4" />
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="w-52">
-      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onViewDetails(car); }}>
+      <DropdownMenuItem
+        onClick={(e) => {
+          e.stopPropagation();
+          onViewDetails(car);
+        }}
+      >
         <Eye className="h-4 w-4 mr-2" />
         Detalii
       </DropdownMenuItem>
-      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onEdit(car); }}>
+      <DropdownMenuItem
+        onClick={(e) => {
+          e.stopPropagation();
+          onEdit(car);
+        }}
+      >
         <Pencil className="h-4 w-4 mr-2" />
         Editează
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       {car.status === 'available' && onReserve && (
-        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onReserve(car); }}>
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onReserve(car);
+          }}
+        >
           <UserPlus className="h-4 w-4 mr-2" />
           Rezervă mașină
         </DropdownMenuItem>
       )}
       {car.status === 'reserved' && (
-        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onShowReservation(car); }}>
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onShowReservation(car);
+          }}
+        >
           <CalendarCheck className="h-4 w-4 mr-2" />
           Vezi rezervarea
         </DropdownMenuItem>
       )}
       {car.status === 'reserved' && onStatusChange && (
-        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onStatusChange(car, 'available'); }}>
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onStatusChange(car, 'available');
+          }}
+        >
           <UserX className="h-4 w-4 mr-2" />
           Anulează rezervarea
         </DropdownMenuItem>
       )}
       {onCreateDocument && (
-        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onCreateDocument(car); }}>
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onCreateDocument(car);
+          }}
+        >
           <FileText className="h-4 w-4 mr-2" />
           Generare Document
         </DropdownMenuItem>
@@ -179,10 +219,13 @@ const CarActionsDropdown = ({
           </DropdownMenuSubTrigger>
           <DropdownMenuPortal>
             <DropdownMenuSubContent>
-              {STATUS_OPTIONS.filter(s => s.value !== car.status).map((status) => (
+              {STATUS_OPTIONS.filter((s) => s.value !== car.status).map((status) => (
                 <DropdownMenuItem
                   key={status.value}
-                  onClick={(e) => { e.stopPropagation(); if (onStatusChange) onStatusChange(car, status.value); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (onStatusChange) onStatusChange(car, status.value);
+                  }}
                 >
                   {status.label}
                 </DropdownMenuItem>
@@ -193,7 +236,10 @@ const CarActionsDropdown = ({
       )}
       <DropdownMenuSeparator />
       <DropdownMenuItem
-        onClick={(e) => { e.stopPropagation(); onDelete(car); }}
+        onClick={(e) => {
+          e.stopPropagation();
+          onDelete(car);
+        }}
         className="text-destructive focus:text-destructive"
       >
         <Trash2 className="h-4 w-4 mr-2" />
@@ -221,20 +267,26 @@ export const CarsList = ({
     next.has(id) ? next.delete(id) : next.add(id);
     onSelectionChange(next);
   };
-  const allSelected = useMemo(() => cars.length > 0 && cars.every(c => selectedIds.has(c.id)), [cars, selectedIds]);
-  const someSelected = useMemo(() => cars.some(c => selectedIds.has(c.id)) && !allSelected, [cars, selectedIds, allSelected]);
+  const allSelected = useMemo(
+    () => cars.length > 0 && cars.every((c) => selectedIds.has(c.id)),
+    [cars, selectedIds]
+  );
+  const someSelected = useMemo(
+    () => cars.some((c) => selectedIds.has(c.id)) && !allSelected,
+    [cars, selectedIds, allSelected]
+  );
   const toggleAll = () => {
     if (allSelected) {
       onSelectionChange(new Set());
     } else {
-      onSelectionChange(new Set(cars.map(c => c.id)));
+      onSelectionChange(new Set(cars.map((c) => c.id)));
     }
   };
 
   const [currentPage, setCurrentPage] = useState(1);
   const [reservationCar, setReservationCar] = useState<Car | null>(null);
   const tableRef = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
 
   const totalPages = Math.ceil(cars.length / ITEMS_PER_PAGE);
 
@@ -242,7 +294,7 @@ export const CarsList = ({
     if (currentPage > Math.max(1, totalPages)) {
       setCurrentPage(1);
     }
-  }, [cars.length, totalPages, currentPage]);
+  }, [totalPages, currentPage]);
 
   const goToPage = (page: number) => {
     setCurrentPage(page);
@@ -251,7 +303,10 @@ export const CarsList = ({
   const { addCar, isSelected, canAddMore } = useCompare();
 
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const paginatedCars = useMemo(() => cars.slice(startIndex, startIndex + ITEMS_PER_PAGE), [cars, startIndex]);
+  const paginatedCars = useMemo(
+    () => cars.slice(startIndex, startIndex + ITEMS_PER_PAGE),
+    [cars, startIndex]
+  );
 
   const formatPrice = (price: number | null) => {
     if (price == null) return '—';
@@ -264,9 +319,7 @@ export const CarsList = ({
 
   const getDaysInStock = (createdAt: string | null) => {
     if (!createdAt) return { days: 0, label: '—' };
-    const days = Math.floor(
-      (Date.now() - new Date(createdAt).getTime()) / (1000 * 60 * 60 * 24)
-    );
+    const days = Math.floor((Date.now() - new Date(createdAt).getTime()) / (1000 * 60 * 60 * 24));
     return { days, label: `${days} zile` };
   };
 
@@ -290,9 +343,9 @@ export const CarsList = ({
     if (added) {
       toast.success(`${car.make} ${car.model} adăugat la comparație`);
     } else {
-      toast.error(isSelected(car.id)
-        ? 'Mașina este deja în comparație.'
-        : 'Ai atins limita de 4 mașini.');
+      toast.error(
+        isSelected(car.id) ? 'Mașina este deja în comparație.' : 'Ai atins limita de 4 mașini.'
+      );
     }
   };
 
@@ -300,7 +353,8 @@ export const CarsList = ({
     e.stopPropagation();
     if (car.vin) {
       if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(car.vin)
+        navigator.clipboard
+          .writeText(car.vin)
           .then(() => toast.success(`VIN copiat: ${car.vin}`))
           .catch(() => toast.error('Eroare: Nu am putut copia VIN-ul'));
       } else {
@@ -309,14 +363,14 @@ export const CarsList = ({
     }
   };
 
-  const handleCreateDocument = (car: Car, type: string | undefined, e: React.MouseEvent) => {
+  const _handleCreateDocument = (car: Car, type: string | undefined, e: React.MouseEvent) => {
     e.stopPropagation();
     if (onCreateDocument) {
       onCreateDocument(car, type);
     }
   };
 
-  const handleStatusChange = (car: Car, status: string, e: React.MouseEvent) => {
+  const _handleStatusChange = (car: Car, status: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (onStatusChange) {
       onStatusChange(car, status);
@@ -350,7 +404,7 @@ export const CarsList = ({
           return (
             <Card
               key={car.id}
-              className={cn("p-4", selectedIds.has(car.id) && "ring-2 ring-primary")}
+              className={cn('p-4', selectedIds.has(car.id) && 'ring-2 ring-primary')}
             >
               <div className="flex items-start gap-3">
                 <Checkbox
@@ -361,8 +415,8 @@ export const CarsList = ({
                 />
                 {/* Image */}
                 {car.primary_image_url ? (
-                  <img 
-                    src={car.primary_image_url} 
+                  <img
+                    src={car.primary_image_url}
                     alt={`${car.make} ${car.model}`}
                     className="h-16 w-16 rounded object-cover object-center shrink-0"
                   />
@@ -371,31 +425,42 @@ export const CarsList = ({
                     <ImageIcon className="h-6 w-6 text-muted-foreground" />
                   </div>
                 )}
-                
+
                 {/* Info */}
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className="font-medium cursor-pointer hover:underline"
-                      onClick={(e) => { e.stopPropagation(); onViewDetails(car); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onViewDetails(car);
+                      }}
                     >
                       {car.make} {car.model}
                     </span>
                     <span className="text-muted-foreground text-sm">({car.year})</span>
                   </div>
-                  <div className="text-sm text-muted-foreground">
-                    Stoc #{car.stock_number}
-                  </div>
+                  <div className="text-sm text-muted-foreground">Stoc #{car.stock_number}</div>
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     {onStatusChange ? (
                       <div onClick={(e) => e.stopPropagation()}>
-                        <Select value={car.status || 'available'} onValueChange={(val) => onStatusChange(car, val)}>
-                          <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium", statusTriggerClass(car.status))}>
+                        <Select
+                          value={car.status || 'available'}
+                          onValueChange={(val) => onStatusChange(car, val)}
+                        >
+                          <SelectTrigger
+                            className={cn(
+                              'h-7 w-[140px] text-xs font-medium',
+                              statusTriggerClass(car.status)
+                            )}
+                          >
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             {STATUS_OPTIONS.map((o) => (
-                              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                              <SelectItem key={o.value} value={o.value}>
+                                {o.label}
+                              </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
@@ -412,12 +477,10 @@ export const CarsList = ({
                   />
                   <div className="flex items-center gap-2 text-sm">
                     <span className={cn('h-2 w-2 rounded-full', getAgeDotClass(days))} />
-                    <span className={cn('text-sm', getAgeColorClass(days))}>
-                      {label}
-                    </span>
+                    <span className={cn('text-sm', getAgeColorClass(days))}>{label}</span>
                   </div>
                 </div>
-                
+
                 {/* Actions */}
                 <CarActionsDropdown
                   car={car}
@@ -476,7 +539,10 @@ export const CarsList = ({
             {paginatedCars.map((car) => (
               <TableRow
                 key={car.id}
-                className={cn("hover:bg-muted/50 bg-white dark:bg-background", selectedIds.has(car.id) && 'bg-primary/5')}
+                className={cn(
+                  'hover:bg-muted/50 bg-white dark:bg-background',
+                  selectedIds.has(car.id) && 'bg-primary/5'
+                )}
               >
                 <TableCell className="pl-4 pr-2" onClick={(e) => e.stopPropagation()}>
                   <Checkbox
@@ -489,7 +555,10 @@ export const CarsList = ({
                     <button
                       type="button"
                       className="text-left bg-transparent border-none p-0 cursor-pointer hover:underline inline"
-                      onClick={(e) => { e.stopPropagation(); onViewDetails(car); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onViewDetails(car);
+                      }}
                     >
                       <span className="font-medium">{car.make}</span>{' '}
                       <span className="text-muted-foreground">{car.model}</span>
@@ -515,7 +584,10 @@ export const CarsList = ({
                     )}
                   </div>
                 </TableCell>
-                <TableCell className="text-sm text-muted-foreground truncate" title={car.fuel_type || undefined}>
+                <TableCell
+                  className="text-sm text-muted-foreground truncate"
+                  title={car.fuel_type || undefined}
+                >
                   {car.fuel_type || '—'}
                 </TableCell>
                 <TableCell>
@@ -549,13 +621,23 @@ export const CarsList = ({
                 </TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   {onStatusChange ? (
-                    <Select value={car.status || 'available'} onValueChange={(val) => onStatusChange(car, val)}>
-                      <SelectTrigger className={cn("h-7 w-[140px] text-xs font-medium", statusTriggerClass(car.status))}>
+                    <Select
+                      value={car.status || 'available'}
+                      onValueChange={(val) => onStatusChange(car, val)}
+                    >
+                      <SelectTrigger
+                        className={cn(
+                          'h-7 w-[140px] text-xs font-medium',
+                          statusTriggerClass(car.status)
+                        )}
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         {STATUS_OPTIONS.map((o) => (
-                          <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                          <SelectItem key={o.value} value={o.value}>
+                            {o.label}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -570,7 +652,10 @@ export const CarsList = ({
                       size="icon"
                       className="h-8 w-8 hidden xl:inline-flex"
                       title="Detalii"
-                      onClick={(e) => { e.stopPropagation(); onViewDetails(car); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onViewDetails(car);
+                      }}
                     >
                       <Eye className="h-4 w-4 text-muted-foreground" />
                     </Button>
@@ -579,7 +664,10 @@ export const CarsList = ({
                       size="icon"
                       className="h-8 w-8 hidden xl:inline-flex"
                       title="Editează"
-                      onClick={(e) => { e.stopPropagation(); onEdit(car); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onEdit(car);
+                      }}
                     >
                       <Pencil className="h-4 w-4 text-muted-foreground" />
                     </Button>
@@ -588,24 +676,27 @@ export const CarsList = ({
                       size="icon"
                       className="h-8 w-8 text-destructive hover:text-destructive hidden xl:inline-flex"
                       title="Șterge"
-                      onClick={(e) => { e.stopPropagation(); onDelete(car); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDelete(car);
+                      }}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
-                  <CarActionsDropdown
-                    car={car}
-                    onViewDetails={onViewDetails}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    onReserve={onReserve}
-                    onStatusChange={onStatusChange}
-                    onCreateDocument={onCreateDocument}
-                    onShowReservation={setReservationCar}
-                    onCopyVIN={handleCopyVIN}
-                    onAddToCompare={handleAddToCompare}
-                    isInCompare={isSelected(car.id)}
-                    canAddMore={canAddMore}
-                  />
+                    <CarActionsDropdown
+                      car={car}
+                      onViewDetails={onViewDetails}
+                      onEdit={onEdit}
+                      onDelete={onDelete}
+                      onReserve={onReserve}
+                      onStatusChange={onStatusChange}
+                      onCreateDocument={onCreateDocument}
+                      onShowReservation={setReservationCar}
+                      onCopyVIN={handleCopyVIN}
+                      onAddToCompare={handleAddToCompare}
+                      isInCompare={isSelected(car.id)}
+                      canAddMore={canAddMore}
+                    />
                   </div>
                 </TableCell>
               </TableRow>
@@ -618,7 +709,12 @@ export const CarsList = ({
       {totalPages > 1 && (
         <div className="flex flex-col items-center gap-2 px-2">
           <div className="flex gap-1">
-            <Button variant="outline" size="sm" onClick={() => goToPage(Math.max(1, currentPage - 1))} disabled={currentPage === 1}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => goToPage(Math.max(1, currentPage - 1))}
+              disabled={currentPage === 1}
+            >
               Anterior
             </Button>
             {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -628,17 +724,28 @@ export const CarsList = ({
               else if (currentPage >= totalPages - 2) pageNum = totalPages - 4 + i;
               else pageNum = currentPage - 2 + i;
               return (
-                <Button key={pageNum} variant={currentPage === pageNum ? 'default' : 'outline'} size="sm" onClick={() => goToPage(pageNum)}>
+                <Button
+                  key={pageNum}
+                  variant={currentPage === pageNum ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => goToPage(pageNum)}
+                >
                   {pageNum}
                 </Button>
               );
             })}
-            <Button variant="outline" size="sm" onClick={() => goToPage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
+              disabled={currentPage === totalPages}
+            >
               Următor
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, cars.length)} din {cars.length} mașini
+            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, cars.length)} din{' '}
+            {cars.length} mașini
           </p>
         </div>
       )}
@@ -652,7 +759,9 @@ export const CarsList = ({
             <div className="space-y-3">
               <div>
                 <p className="text-sm text-muted-foreground">Mașină</p>
-                <p className="font-medium">{reservationCar.make} {reservationCar.model} {reservationCar.year}</p>
+                <p className="font-medium">
+                  {reservationCar.make} {reservationCar.model} {reservationCar.year}
+                </p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Tip rezervare</p>
@@ -665,8 +774,19 @@ export const CarsList = ({
                       onClick={() => setReservationCar(null)}
                     >
                       {reservationCar.reserved_customer.customer_type === 'business'
-                        ? reservationCar.reserved_customer.company_name || [reservationCar.reserved_customer.first_name, reservationCar.reserved_customer.last_name].filter(Boolean).join(' ')
-                        : [reservationCar.reserved_customer.first_name, reservationCar.reserved_customer.last_name].filter(Boolean).join(' ')}
+                        ? reservationCar.reserved_customer.company_name ||
+                          [
+                            reservationCar.reserved_customer.first_name,
+                            reservationCar.reserved_customer.last_name,
+                          ]
+                            .filter(Boolean)
+                            .join(' ')
+                        : [
+                            reservationCar.reserved_customer.first_name,
+                            reservationCar.reserved_customer.last_name,
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
                       <ExternalLink className="h-3.5 w-3.5" />
                     </Link>
                     <CustomerTypeBadge type={reservationCar.reserved_customer.customer_type} />

@@ -1,50 +1,81 @@
-import { useState } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
-  ArrowLeft, Pencil, Trash2, Calendar, Car, Wrench, Gauge, Clock,
-  CreditCard, Hash, FileText, StickyNote, AlertCircle, ExternalLink,
-  Loader2, ShieldCheck, Copy, Check, X, Camera,
+  AlertCircle,
+  ArrowLeft,
+  Calendar,
+  Camera,
+  Car,
+  Check,
+  Copy,
+  CreditCard,
+  ExternalLink,
+  FileText,
+  Gauge,
+  Hash,
+  Loader2,
+  Pencil,
+  ShieldCheck,
+  StickyNote,
+  Trash2,
+  Wrench,
+  X,
 } from 'lucide-react';
+import { useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
+import { ServicePhotosTab } from '@/components/service/ServicePhotosTab';
+import { ServiceStatusBadge } from '@/components/service/ServiceStatusBadge';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { ErrorCard } from '@/components/ui/error-card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from '@/components/ui/table';
-import { ServiceStatusBadge } from '@/components/service/ServiceStatusBadge';
-import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
-import { ErrorCard } from '@/components/ui/error-card';
-import { toast } from 'sonner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { useAuth } from '@/hooks/useAuth';
+import { useServiceNotes } from '@/hooks/useServiceNotes';
 import {
+  SERVICE_PRIORITIES,
+  SERVICE_STATUSES,
+  type ServiceOrderStatus,
   useServiceOrderById,
   useServiceOrders,
-  SERVICE_STATUSES,
-  SERVICE_PRIORITIES,
-  type ServiceOrderStatus,
 } from '@/hooks/useServiceOrders';
-import { useServiceNotes } from '@/hooks/useServiceNotes';
-import { ServicePhotosTab } from '@/components/service/ServicePhotosTab';
-import { useAuth } from '@/hooks/useAuth';
 
 const EMPTY = '—';
 
 const safeFormat = (dateStr: string | null | undefined, fmt: string): string => {
   if (!dateStr) return EMPTY;
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return EMPTY;
+  if (Number.isNaN(d.getTime())) return EMPTY;
   return format(d, fmt, { locale: ro });
 };
 
@@ -62,7 +93,8 @@ const priorityBadge = (priority: string) => {
   const colorMap: Record<string, string> = {
     gray: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:border-gray-800',
     blue: 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
-    orange: 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800',
+    orange:
+      'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800',
   };
   return (
     <Badge variant="outline" className={`rounded-md text-xs ${colorMap[info.color] || ''}`}>
@@ -81,8 +113,14 @@ const transmissionLabel = (t: string | null) => {
 const fuelLabel = (f: string | null) => {
   if (!f) return null;
   const map: Record<string, string> = {
-    diesel: 'Diesel', petrol: 'Benzină', gasoline: 'Benzină', electric: 'Electric',
-    hybrid: 'Hibrid', 'plug-in hybrid': 'Plug-in Hibrid', lpg: 'GPL', cng: 'CNG',
+    diesel: 'Diesel',
+    petrol: 'Benzină',
+    gasoline: 'Benzină',
+    electric: 'Electric',
+    hybrid: 'Hibrid',
+    'plug-in hybrid': 'Plug-in Hibrid',
+    lpg: 'GPL',
+    cng: 'CNG',
   };
   return map[f.toLowerCase()] || f;
 };
@@ -108,7 +146,13 @@ export default function ServiceDetailPage() {
   const [editingNoteContent, setEditingNoteContent] = useState('');
 
   const { profile } = useAuth();
-  const { notes: serviceNotes, isLoading: notesLoading, addNote, updateNote, deleteNote } = useServiceNotes(id || null);
+  const {
+    notes: serviceNotes,
+    isLoading: notesLoading,
+    addNote,
+    updateNote,
+    deleteNote,
+  } = useServiceNotes(id || null);
 
   // Tab state from URL hash
   const hashTab = location.hash.replace('#', '');
@@ -153,20 +197,37 @@ export default function ServiceDetailPage() {
     return (
       <div className="flex gap-6">
         <div className="flex-1 min-w-0 flex flex-col gap-6">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/service')} className="gap-2 shrink-0 self-start">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate('/service')}
+            className="gap-2 shrink-0 self-start"
+          >
             <ArrowLeft className="h-4 w-4" />
             Înapoi la service
           </Button>
-          <ErrorCard message="Comanda de service nu a fost găsită." onRetry={() => navigate('/service')} />
+          <ErrorCard
+            message="Comanda de service nu a fost găsită."
+            onRetry={() => navigate('/service')}
+          />
         </div>
       </div>
     );
   }
 
   // Derived values
-  const carLabel = order.car ? `${order.car.make} ${order.car.model}${order.car.year ? ` (${order.car.year})` : ''}` : EMPTY;
+  const carLabel = order.car
+    ? `${order.car.make} ${order.car.model}${order.car.year ? ` (${order.car.year})` : ''}`
+    : EMPTY;
   const carSpecs = order.car
-    ? [order.car.engine, order.car.horsepower ? `${order.car.horsepower} CP` : null, transmissionLabel(order.car.transmission), fuelLabel(order.car.fuel_type)].filter(Boolean).join(' · ')
+    ? [
+        order.car.engine,
+        order.car.horsepower ? `${order.car.horsepower} CP` : null,
+        transmissionLabel(order.car.transmission),
+        fuelLabel(order.car.fuel_type),
+      ]
+        .filter(Boolean)
+        .join(' · ')
     : null;
   const priorityInfo = SERVICE_PRIORITIES.find((p) => p.value === order.priority);
   const itemCount = order.service_items?.length || 0;
@@ -174,7 +235,8 @@ export default function ServiceDetailPage() {
 
   // Overdue check — if estimated_completion date has passed and not completed/cancelled
   const isOverdue = (() => {
-    if (!order.estimated_completion || ['completed', 'cancelled'].includes(order.status)) return false;
+    if (!order.estimated_completion || ['completed', 'cancelled'].includes(order.status))
+      return false;
     const est = new Date(order.estimated_completion);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -187,7 +249,12 @@ export default function ServiceDetailPage() {
       {/* Left: Main Content */}
       <div className="flex-1 min-w-0 flex flex-col gap-6 overflow-auto lg:overflow-hidden">
         {/* Back button */}
-        <Button variant="ghost" size="sm" onClick={() => navigate('/service')} className="gap-2 shrink-0 self-start">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate('/service')}
+          className="gap-2 shrink-0 self-start"
+        >
           <ArrowLeft className="h-4 w-4" />
           Înapoi la service
         </Button>
@@ -204,21 +271,38 @@ export default function ServiceDetailPage() {
                   <h1 className="text-lg font-bold font-mono">{order.order_number}</h1>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Select value={order.status || 'scheduled'} onValueChange={handleStatusChange} disabled={updateStatus.isPending}>
+                  <Select
+                    value={order.status || 'scheduled'}
+                    onValueChange={handleStatusChange}
+                    disabled={updateStatus.isPending}
+                  >
                     <SelectTrigger className="w-[140px] h-8 text-sm" aria-label="Status comandă">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {SERVICE_STATUSES.map((s) => (
-                        <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                        <SelectItem key={s.value} value={s.value}>
+                          {s.label}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button variant="outline" size="sm" className="h-8" onClick={() => navigate(`/service/${order.id}/edit`)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8"
+                    onClick={() => navigate(`/service/${order.id}/edit`)}
+                  >
                     <Pencil className="h-3.5 w-3.5 mr-1.5" />
                     Editează
                   </Button>
-                  <Button variant="destructive" size="icon" className="h-8 w-8" aria-label="Șterge comanda" onClick={() => setDeleteOpen(true)}>
+                  <Button
+                    variant="destructive"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label="Șterge comanda"
+                    onClick={() => setDeleteOpen(true)}
+                  >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -228,7 +312,10 @@ export default function ServiceDetailPage() {
               {isOverdue && (
                 <div className="flex items-center gap-2 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/30 rounded-md px-3 py-1.5 border border-red-200 dark:border-red-800">
                   <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>Termen depășit — estimare finalizare: {safeFormat(order.estimated_completion, 'dd MMM yyyy')}</span>
+                  <span>
+                    Termen depășit — estimare finalizare:{' '}
+                    {safeFormat(order.estimated_completion, 'dd MMM yyyy')}
+                  </span>
                 </div>
               )}
 
@@ -238,7 +325,7 @@ export default function ServiceDetailPage() {
                   <button
                     type="button"
                     className="flex items-center gap-1.5 hover:text-foreground transition-colors text-left"
-                    onClick={() => navigate(`/cars/${order.car!.id}`)}
+                    onClick={() => navigate(`/cars/${order.car?.id}`)}
                   >
                     <Car className="h-3.5 w-3.5 shrink-0" />
                     <span className="hover:underline">{carLabel}</span>
@@ -271,7 +358,9 @@ export default function ServiceDetailPage() {
             {/* KPI Row */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">{formatCurrency(order.total_amount || 0, order.currency || 'RON')}</p>
+                <p className="text-lg font-bold">
+                  {formatCurrency(order.total_amount || 0, order.currency || 'RON')}
+                </p>
                 <p className="text-xs text-muted-foreground">Total</p>
               </div>
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
@@ -282,18 +371,30 @@ export default function ServiceDetailPage() {
                 <p className="text-lg font-bold">{partCount}</p>
                 <p className="text-xs text-muted-foreground">Piese</p>
               </div>
-              <div className={`rounded-md border px-3 py-2 text-center ${isOverdue ? 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800' : 'bg-muted/30'}`}>
-                <p className={`text-lg font-bold ${isOverdue ? 'text-red-700 dark:text-red-400' : ''}`}>
-                  {order.estimated_completion ? safeFormat(order.estimated_completion, 'dd MMM') : EMPTY}
+              <div
+                className={`rounded-md border px-3 py-2 text-center ${isOverdue ? 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800' : 'bg-muted/30'}`}
+              >
+                <p
+                  className={`text-lg font-bold ${isOverdue ? 'text-red-700 dark:text-red-400' : ''}`}
+                >
+                  {order.estimated_completion
+                    ? safeFormat(order.estimated_completion, 'dd MMM')
+                    : EMPTY}
                 </p>
-                <p className="text-xs text-muted-foreground">{isOverdue ? 'Depășit' : 'Estimare'}</p>
+                <p className="text-xs text-muted-foreground">
+                  {isOverdue ? 'Depășit' : 'Estimare'}
+                </p>
               </div>
             </div>
           </CardContent>
         </Card>
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={changeTab} className="w-full flex-1 min-h-0 min-w-0 flex flex-col">
+        <Tabs
+          value={activeTab}
+          onValueChange={changeTab}
+          className="w-full flex-1 min-h-0 min-w-0 flex flex-col"
+        >
           {/* Mobile: dropdown */}
           <div className="sm:hidden shrink-0">
             <Select value={activeTab} onValueChange={changeTab}>
@@ -302,7 +403,9 @@ export default function ServiceDetailPage() {
               </SelectTrigger>
               <SelectContent>
                 {VALID_TABS.map((t) => (
-                  <SelectItem key={t} value={t}>{TAB_LABELS[t]}</SelectItem>
+                  <SelectItem key={t} value={t}>
+                    {TAB_LABELS[t]}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -325,7 +428,10 @@ export default function ServiceDetailPage() {
           </TabsList>
 
           {/* ─── TAB: Sumar ─── */}
-          <TabsContent value="overview" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+          <TabsContent
+            value="overview"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
             <div className="space-y-4">
               {/* Car + Order Details — 2 cols on desktop */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -333,9 +439,17 @@ export default function ServiceDetailPage() {
                 <Card className="relative">
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base flex items-center justify-between">
-                      <span className="flex items-center gap-2"><Car className="h-4 w-4" /> Mașină</span>
+                      <span className="flex items-center gap-2">
+                        <Car className="h-4 w-4" /> Mașină
+                      </span>
                       {order.car && (
-                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => window.open(`/cars/${order.car!.id}`, '_blank')} aria-label="Deschide detalii mașină">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={() => window.open(`/cars/${order.car?.id}`, '_blank')}
+                          aria-label="Deschide detalii mașină"
+                        >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </Button>
                       )}
@@ -345,13 +459,28 @@ export default function ServiceDetailPage() {
                     {/* Car Image + Make/Model/Year + Specs */}
                     <div className="flex items-start gap-3">
                       {order.car?.primary_image_url ? (
-                        <img src={order.car.primary_image_url} alt={carLabel} className="w-16 h-12 rounded-md object-cover shrink-0 border" />
+                        <img
+                          src={order.car.primary_image_url}
+                          alt={carLabel}
+                          className="w-16 h-12 rounded-md object-cover shrink-0 border"
+                        />
                       ) : (
-                        <div className="w-16 h-12 rounded-md bg-muted flex items-center justify-center shrink-0 border"><Car className="h-5 w-5 text-muted-foreground" /></div>
+                        <div className="w-16 h-12 rounded-md bg-muted flex items-center justify-center shrink-0 border">
+                          <Car className="h-5 w-5 text-muted-foreground" />
+                        </div>
                       )}
                       <div className="min-w-0">
-                        <a href={`/cars/${order.car?.id}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-sm hover:underline">{carLabel}</a>
-                        {carSpecs && <p className="text-xs text-muted-foreground mt-0.5">{carSpecs}</p>}
+                        <a
+                          href={`/cars/${order.car?.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-sm hover:underline"
+                        >
+                          {carLabel}
+                        </a>
+                        {carSpecs && (
+                          <p className="text-xs text-muted-foreground mt-0.5">{carSpecs}</p>
+                        )}
                       </div>
                     </div>
 
@@ -368,7 +497,14 @@ export default function ServiceDetailPage() {
                           <button
                             type="button"
                             className="ml-1 hover:text-foreground transition-colors"
-                            onClick={async () => { try { await navigator.clipboard.writeText(order.car!.vin); toast.success('VIN copiat'); } catch { toast.error('Nu s-a putut copia VIN-ul'); } }}
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(order.car?.vin);
+                                toast.success('VIN copiat');
+                              } catch {
+                                toast.error('Nu s-a putut copia VIN-ul');
+                              }
+                            }}
                             aria-label="Copiază VIN"
                           >
                             <Copy className="h-3 w-3" />
@@ -382,17 +518,20 @@ export default function ServiceDetailPage() {
                       )}
                       {order.km_at_reception != null && (
                         <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                          <Gauge className="h-3 w-3 shrink-0" /> {order.km_at_reception.toLocaleString('ro-RO')} km la recepție
+                          <Gauge className="h-3 w-3 shrink-0" />{' '}
+                          {order.km_at_reception.toLocaleString('ro-RO')} km la recepție
                         </p>
                       )}
                       {order.car?.mileage != null && !order.km_at_reception && (
                         <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                          <Gauge className="h-3 w-3 shrink-0" /> {order.car.mileage.toLocaleString('ro-RO')} km
+                          <Gauge className="h-3 w-3 shrink-0" />{' '}
+                          {order.car.mileage.toLocaleString('ro-RO')} km
                         </p>
                       )}
                       {order.car?.list_price != null && (
                         <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                          <CreditCard className="h-3 w-3 shrink-0" /> {order.car.list_price.toLocaleString('ro-RO')} €
+                          <CreditCard className="h-3 w-3 shrink-0" />{' '}
+                          {order.car.list_price.toLocaleString('ro-RO')} €
                         </p>
                       )}
                     </div>
@@ -402,7 +541,9 @@ export default function ServiceDetailPage() {
                       <div className="flex items-center gap-2 pt-1">
                         <CarStatusBadge status={order.car.status} className="text-[10px]" />
                         {order.car.vehicle_condition && (
-                          <Badge variant="outline" className="text-[10px]">{order.car.vehicle_condition === 'new' ? 'Nou' : 'Second-hand'}</Badge>
+                          <Badge variant="outline" className="text-[10px]">
+                            {order.car.vehicle_condition === 'new' ? 'Nou' : 'Second-hand'}
+                          </Badge>
                         )}
                       </div>
                     )}
@@ -417,9 +558,18 @@ export default function ServiceDetailPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-0">
-                    <DetailRow label="Dată recepție" value={safeFormat(order.reception_date, 'dd MMMM yyyy, HH:mm')} />
-                    <DetailRow label="Estimare finalizare" value={safeFormat(order.estimated_completion, 'dd MMMM yyyy')} />
-                    <DetailRow label="Finalizat la" value={safeFormat(order.completed_at, 'dd MMMM yyyy, HH:mm')} />
+                    <DetailRow
+                      label="Dată recepție"
+                      value={safeFormat(order.reception_date, 'dd MMMM yyyy, HH:mm')}
+                    />
+                    <DetailRow
+                      label="Estimare finalizare"
+                      value={safeFormat(order.estimated_completion, 'dd MMMM yyyy')}
+                    />
+                    <DetailRow
+                      label="Finalizat la"
+                      value={safeFormat(order.completed_at, 'dd MMMM yyyy, HH:mm')}
+                    />
                     <Separator className="my-2" />
                     <DetailRow label="Prioritate" value={priorityInfo?.label || order.priority} />
                     <DetailRow label="Mecanic / Service" value={order.mechanic_text || EMPTY} />
@@ -433,8 +583,12 @@ export default function ServiceDetailPage() {
                         <div className="flex items-start gap-2 py-1.5">
                           <StickyNote className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                           <div className="min-w-0">
-                            <p className="text-xs font-medium text-muted-foreground mb-0.5">Note interne</p>
-                            <p className="text-sm whitespace-pre-line break-words">{order.internal_notes}</p>
+                            <p className="text-xs font-medium text-muted-foreground mb-0.5">
+                              Note interne
+                            </p>
+                            <p className="text-sm whitespace-pre-line break-words">
+                              {order.internal_notes}
+                            </p>
                           </div>
                         </div>
                       </>
@@ -451,11 +605,15 @@ export default function ServiceDetailPage() {
                 <CardContent className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Manoperă ({itemCount} lucrări)</span>
-                    <span className="font-medium">{formatCurrency(order.labor_total || 0, order.currency || 'RON')}</span>
+                    <span className="font-medium">
+                      {formatCurrency(order.labor_total || 0, order.currency || 'RON')}
+                    </span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Piese ({partCount} piese)</span>
-                    <span className="font-medium">{formatCurrency(order.parts_total || 0, order.currency || 'RON')}</span>
+                    <span className="font-medium">
+                      {formatCurrency(order.parts_total || 0, order.currency || 'RON')}
+                    </span>
                   </div>
                   <Separator />
                   <div className="flex justify-between text-lg font-bold">
@@ -466,7 +624,8 @@ export default function ServiceDetailPage() {
                     <div className="flex justify-between text-sm text-muted-foreground">
                       <span>Echivalent (curs: {order.exchange_rate})</span>
                       <span>
-                        ≈ {formatCurrency(
+                        ≈{' '}
+                        {formatCurrency(
                           (order.currency || 'RON') === 'EUR'
                             ? (order.total_amount || 0) * order.exchange_rate
                             : (order.total_amount || 0) / order.exchange_rate,
@@ -495,7 +654,10 @@ export default function ServiceDetailPage() {
           </TabsContent>
 
           {/* ─── TAB: Lucrări & Piese ─── */}
-          <TabsContent value="items" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+          <TabsContent
+            value="items"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
             <div className="space-y-6">
               {/* Lucrări */}
               <Card>
@@ -519,18 +681,25 @@ export default function ServiceDetailPage() {
                             <TableRow key={item.id}>
                               <TableCell className="font-medium">{item.description}</TableCell>
                               <TableCell className="text-right">{item.quantity}</TableCell>
-                              <TableCell className="text-right">{formatCurrency(item.unit_price, order.currency || 'RON')}</TableCell>
-                              <TableCell className="text-right font-medium">{formatCurrency(item.total_price, order.currency || 'RON')}</TableCell>
+                              <TableCell className="text-right">
+                                {formatCurrency(item.unit_price, order.currency || 'RON')}
+                              </TableCell>
+                              <TableCell className="text-right font-medium">
+                                {formatCurrency(item.total_price, order.currency || 'RON')}
+                              </TableCell>
                             </TableRow>
                           ))}
                         </TableBody>
                       </Table>
                     </div>
                   ) : (
-                    <p className="text-sm text-muted-foreground text-center py-6">Nicio lucrare adăugată.</p>
+                    <p className="text-sm text-muted-foreground text-center py-6">
+                      Nicio lucrare adăugată.
+                    </p>
                   )}
                   <div className="flex justify-end pt-3 text-sm font-semibold">
-                    Subtotal Manoperă: {formatCurrency(order.labor_total || 0, order.currency || 'RON')}
+                    Subtotal Manoperă:{' '}
+                    {formatCurrency(order.labor_total || 0, order.currency || 'RON')}
                   </div>
                 </CardContent>
               </Card>
@@ -557,18 +726,25 @@ export default function ServiceDetailPage() {
                             <TableRow key={part.id}>
                               <TableCell className="font-medium">{part.part_name}</TableCell>
                               <TableCell className="text-right">{part.quantity}</TableCell>
-                              <TableCell className="text-right">{formatCurrency(part.unit_price, order.currency || 'RON')}</TableCell>
-                              <TableCell className="text-right font-medium">{formatCurrency(part.total_price, order.currency || 'RON')}</TableCell>
+                              <TableCell className="text-right">
+                                {formatCurrency(part.unit_price, order.currency || 'RON')}
+                              </TableCell>
+                              <TableCell className="text-right font-medium">
+                                {formatCurrency(part.total_price, order.currency || 'RON')}
+                              </TableCell>
                             </TableRow>
                           ))}
                         </TableBody>
                       </Table>
                     </div>
                   ) : (
-                    <p className="text-sm text-muted-foreground text-center py-6">Nicio piesă adăugată.</p>
+                    <p className="text-sm text-muted-foreground text-center py-6">
+                      Nicio piesă adăugată.
+                    </p>
                   )}
                   <div className="flex justify-end pt-3 text-sm font-semibold">
-                    Subtotal Piese: {formatCurrency(order.parts_total || 0, order.currency || 'RON')}
+                    Subtotal Piese:{' '}
+                    {formatCurrency(order.parts_total || 0, order.currency || 'RON')}
                   </div>
                 </CardContent>
               </Card>
@@ -581,12 +757,18 @@ export default function ServiceDetailPage() {
           </TabsContent>
 
           {/* ─── TAB: Fotografii ─── */}
-          <TabsContent value="photos" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+          <TabsContent
+            value="photos"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
             <ServicePhotosTab serviceOrderId={order.id} />
           </TabsContent>
 
           {/* ─── TAB: Note ─── */}
-          <TabsContent value="notes" className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden">
+          <TabsContent
+            value="notes"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">Note</CardTitle>
@@ -625,7 +807,9 @@ export default function ServiceDetailPage() {
                     <Skeleton className="h-16 w-full" />
                   </div>
                 ) : serviceNotes.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-6">Nicio notă pentru această comandă.</p>
+                  <p className="text-sm text-muted-foreground text-center py-6">
+                    Nicio notă pentru această comandă.
+                  </p>
                 ) : (
                   <div className="space-y-3">
                     {serviceNotes.map((note) => (
@@ -720,16 +904,31 @@ export default function ServiceDetailPage() {
             <CardTitle className="text-base">Acțiuni Rapide</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => navigate(`/service/${order.id}/edit`)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => navigate(`/service/${order.id}/edit`)}
+            >
               <Pencil className="h-4 w-4 mr-2" /> Editează comanda
             </Button>
             {order.car && (
-              <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => window.open(`/cars/${order.car!.id}`, '_blank')}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start"
+                onClick={() => window.open(`/cars/${order.car?.id}`, '_blank')}
+              >
                 <Car className="h-4 w-4 mr-2" /> Vezi mașina
               </Button>
             )}
             <Separator />
-            <Button variant="destructive" size="sm" className="w-full justify-start" onClick={() => setDeleteOpen(true)}>
+            <Button
+              variant="destructive"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => setDeleteOpen(true)}
+            >
               <Trash2 className="h-4 w-4 mr-2" /> Șterge comanda
             </Button>
           </CardContent>
@@ -763,13 +962,17 @@ export default function ServiceDetailPage() {
             {order.estimated_completion && (
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Estimare</span>
-                <span className="text-sm font-medium">{safeFormat(order.estimated_completion, 'dd MMM yyyy')}</span>
+                <span className="text-sm font-medium">
+                  {safeFormat(order.estimated_completion, 'dd MMM yyyy')}
+                </span>
               </div>
             )}
             {order.completed_at && (
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Finalizat</span>
-                <span className="text-sm font-medium">{safeFormat(order.completed_at, 'dd MMM yyyy')}</span>
+                <span className="text-sm font-medium">
+                  {safeFormat(order.completed_at, 'dd MMM yyyy')}
+                </span>
               </div>
             )}
           </CardContent>
@@ -780,11 +983,15 @@ export default function ServiceDetailPage() {
           <CardContent className="p-4 space-y-2">
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Manoperă</span>
-              <span className="font-medium">{formatCurrency(order.labor_total || 0, order.currency || 'RON')}</span>
+              <span className="font-medium">
+                {formatCurrency(order.labor_total || 0, order.currency || 'RON')}
+              </span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Piese</span>
-              <span className="font-medium">{formatCurrency(order.parts_total || 0, order.currency || 'RON')}</span>
+              <span className="font-medium">
+                {formatCurrency(order.parts_total || 0, order.currency || 'RON')}
+              </span>
             </div>
             <Separator />
             <div className="flex justify-between font-bold">
@@ -801,13 +1008,17 @@ export default function ServiceDetailPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Șterge comanda de service</AlertDialogTitle>
             <AlertDialogDescription>
-              Ești sigur că vrei să ștergi comanda <strong>{order.order_number}</strong>? Acțiunea nu poate fi anulată. Toate lucrările și piesele asociate vor fi șterse.
+              Ești sigur că vrei să ștergi comanda <strong>{order.order_number}</strong>? Acțiunea
+              nu poate fi anulată. Toate lucrările și piesele asociate vor fi șterse.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction
-              onClick={(e) => { e.preventDefault(); handleDelete(); }}
+              onClick={(e) => {
+                e.preventDefault();
+                handleDelete();
+              }}
               disabled={deleteOrder.isPending}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >

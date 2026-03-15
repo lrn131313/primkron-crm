@@ -1,13 +1,16 @@
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { ShieldAlert, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { differenceInCalendarDays, format, parseISO, isValid } from 'date-fns';
+import { differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
+import { AlertTriangle, CheckCircle2, ExternalLink, ShieldAlert } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+
+/* ── types ── */
 
 interface CarAlert {
   id: string;
@@ -28,6 +31,8 @@ interface AlertItem {
   daysLeft: number;
 }
 
+/* ── helpers ── */
+
 function getAlertLevel(expiryDate: string): { level: AlertLevel; daysLeft: number } | null {
   const parsed = parseISO(expiryDate);
   if (!isValid(parsed)) return null;
@@ -40,11 +45,7 @@ function getAlertLevel(expiryDate: string): { level: AlertLevel; daysLeft: numbe
   return null;
 }
 
-const levelConfig: Record<AlertLevel, { bg: string; text: string; label: string }> = {
-  expired: { bg: 'bg-red-100 dark:bg-red-950', text: 'text-red-700 dark:text-red-400', label: 'Expirat' },
-  critical: { bg: 'bg-orange-100 dark:bg-orange-950', text: 'text-orange-700 dark:text-orange-400', label: '< 7 zile' },
-  warning: { bg: 'bg-yellow-100 dark:bg-yellow-950', text: 'text-yellow-700 dark:text-yellow-400', label: '< 30 zile' },
-};
+/* ── component ── */
 
 export function AlertsItpRcaCard() {
   const navigate = useNavigate();
@@ -73,110 +74,132 @@ export function AlertsItpRcaCard() {
     retry: 2,
   });
 
-  if (isLoading) {
-    return (
-      <Card className="h-full flex flex-col">
-        <CardHeader className="shrink-0">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ShieldAlert className="h-5 w-5 text-[#FF4500]" />
-            Alerte ITP / RCA
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex-1">
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-12 w-full" />
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  // Build alerts list
+  // Build & sort alerts
   const alerts: AlertItem[] = [];
-  for (const car of cars || []) {
-    if (car.itp_expiry_date) {
-      const result = getAlertLevel(car.itp_expiry_date);
-      if (result) {
-        alerts.push({ car, type: 'ITP', date: car.itp_expiry_date, ...result });
+  if (!isLoading) {
+    for (const car of cars || []) {
+      if (car.itp_expiry_date) {
+        const result = getAlertLevel(car.itp_expiry_date);
+        if (result) alerts.push({ car, type: 'ITP', date: car.itp_expiry_date, ...result });
+      }
+      if (car.rca_expiry_date) {
+        const result = getAlertLevel(car.rca_expiry_date);
+        if (result) alerts.push({ car, type: 'RCA', date: car.rca_expiry_date, ...result });
       }
     }
-    if (car.rca_expiry_date) {
-      const result = getAlertLevel(car.rca_expiry_date);
-      if (result) {
-        alerts.push({ car, type: 'RCA', date: car.rca_expiry_date, ...result });
-      }
-    }
+    alerts.sort((a, b) => a.daysLeft - b.daysLeft);
   }
 
-  // Sort: expired first, then by days left ascending
-  alerts.sort((a, b) => a.daysLeft - b.daysLeft);
+  const total = alerts.length;
 
+  /* ── item click ── */
+  const go = (carId: string) => navigate(`/cars?carId=${carId}`);
+  const onKey = (e: React.KeyboardEvent, carId: string) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      go(carId);
+    }
+  };
+
+  /* ── render ── */
   return (
     <Card className="h-full flex flex-col">
-      <CardHeader className="shrink-0">
+      {/* ── header ── */}
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
-          <ShieldAlert className="h-5 w-5 text-[#FF4500]" />
+          <ShieldAlert className="h-5 w-5" />
           Alerte ITP / RCA
-          {alerts.length > 0 && (
+          {total > 0 && (
             <Badge variant="destructive" className="ml-auto rounded-md text-xs">
-              {alerts.length}
+              {total}
             </Badge>
           )}
         </CardTitle>
+        <Button size="sm" variant="outline" onClick={() => navigate('/alerte')}>
+          <ExternalLink className="h-4 w-4" />
+        </Button>
       </CardHeader>
-      <CardContent className="flex-1 overflow-hidden">
-        {alerts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-            <CheckCircle2 className="h-10 w-10 mb-2 text-green-500" />
-            <p className="text-sm">Toate documentele sunt în regulă</p>
+
+      {/* ── body ── */}
+      <CardContent className="flex-1 flex flex-col">
+        {isLoading ? (
+          /* ── loading ── */
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-[52px] w-full rounded-md" />
+            ))}
+          </div>
+        ) : total === 0 ? (
+          /* ── empty ── */
+          <div className="flex flex-col items-center justify-center py-6 text-center">
+            <CheckCircle2 className="h-10 w-10 text-green-500/50 mb-3" />
+            <p className="text-sm text-muted-foreground">Toate documentele sunt în regulă</p>
           </div>
         ) : (
-          <div className="space-y-2 h-full overflow-y-auto pr-1">
-            {alerts.map((alert) => {
-              const config = levelConfig[alert.level];
-              return (
-                <div
-                  key={`${alert.car.id}-${alert.type}`}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`/cars?carId=${alert.car.id}`); }}
-                  className={`flex items-center justify-between rounded-md p-2.5 cursor-pointer hover:opacity-80 transition-opacity ${config.bg}`}
-                  onClick={() => navigate(`/cars?carId=${alert.car.id}`)}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <AlertTriangle className={`h-4 w-4 shrink-0 ${config.text}`} />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">
-                        {alert.car.make} {alert.car.model}
-                        <span className="text-muted-foreground font-normal ml-1">
-                          #{alert.car.stock_number}
-                        </span>
-                      </p>
-                      <p className={`text-xs ${config.text}`}>
-                        {alert.type} — {format(parseISO(alert.date), 'd MMM yyyy', { locale: ro })}
-                      </p>
+          /* ── list ── */
+          <>
+            <div className="space-y-2">
+              {alerts.slice(0, 5).map((alert) => {
+                const alertBg =
+                  alert.level === 'expired'
+                    ? 'bg-red-50 dark:bg-red-950/30'
+                    : alert.level === 'critical'
+                      ? 'bg-orange-50 dark:bg-orange-950/30'
+                      : 'bg-yellow-50 dark:bg-yellow-950/30';
+                return (
+                  <div
+                    key={`${alert.car.id}-${alert.type}`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => onKey(e, alert.car.id)}
+                    onClick={() => go(alert.car.id)}
+                    className={`flex items-center justify-between rounded-md p-2.5 cursor-pointer transition-all hover:ring-1 hover:ring-border ${alertBg}`}
+                  >
+                    {/* left: icon + text */}
+                    <div className="flex items-center gap-2 min-w-0">
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium truncate">
+                          {alert.car.make} {alert.car.model}
+                          <span className="text-muted-foreground font-normal ml-1">
+                            #{alert.car.stock_number}
+                          </span>
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {alert.type} —{' '}
+                          {format(parseISO(alert.date), 'd MMM yyyy', { locale: ro })}
+                        </p>
+                      </div>
                     </div>
+
+                    {/* right: badge */}
+                    {alert.level === 'expired' ? (
+                      <Badge variant="destructive" className="shrink-0 rounded-md text-xs">
+                        Expirat
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="shrink-0 rounded-md text-xs">
+                        {alert.daysLeft} {alert.daysLeft === 1 ? 'zi' : 'zile'}
+                      </Badge>
+                    )}
                   </div>
-                  <Badge variant="outline" className={`shrink-0 rounded-md ${config.text} border-current text-xs`}>
-                    {alert.level === 'expired'
-                      ? config.label
-                      : `${alert.daysLeft} ${alert.daysLeft === 1 ? 'zi' : 'zile'}`}
-                  </Badge>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+
+            {/* ── footer ── */}
+            <div className="flex-1 min-h-3" />
+            <div className="flex items-center justify-between border-t pt-3 px-1">
+              <button
+                type="button"
+                onClick={() => navigate('/alerte')}
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Toate alertele →
+              </button>
+            </div>
+          </>
         )}
-        <div className="shrink-0 flex items-center justify-between border-t pt-3 mt-2 px-1">
-          <button onClick={() => navigate('/cars')} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
-            Toate alertele →
-          </button>
-          <button onClick={() => navigate('/reports')} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
-            Rapoarte →
-          </button>
-        </div>
       </CardContent>
     </Card>
   );

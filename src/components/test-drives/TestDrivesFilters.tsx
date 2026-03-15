@@ -1,11 +1,18 @@
-import { useState, useEffect } from 'react';
-import { Search, X, Download, Trash2, ChevronsUpDown, SlidersHorizontal, CalendarDays } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronsUpDown,
+  Download,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import {
   Select,
   SelectContent,
@@ -13,9 +20,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
-import { TestDriveFilters } from '@/hooks/useAllTestDrives';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import type { TestDriveFilters } from '@/hooks/useAllTestDrives';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
+import { cn } from '@/lib/utils';
 
 interface TestDrivesFiltersProps {
   filters: TestDriveFilters;
@@ -51,8 +59,14 @@ const batchStatusOptions = [
 ];
 
 export const TestDrivesFilters = ({
-  filters, onFiltersChange, onExport,
-  selectedCount = 0, onBatchExport, onBatchStatusChange, onBatchDelete, onClearSelection,
+  filters,
+  onFiltersChange,
+  onExport,
+  selectedCount = 0,
+  onBatchExport,
+  onBatchStatusChange,
+  onBatchDelete,
+  onClearSelection,
 }: TestDrivesFiltersProps) => {
   const [searchValue, setSearchValue] = useState(filters.search || '');
   const [statusOpen, setStatusOpen] = useState(false);
@@ -70,7 +84,7 @@ export const TestDrivesFilters = ({
       }
     }, 300);
     return () => clearTimeout(timeoutId);
-  }, [searchValue]);
+  }, [searchValue, filters, onFiltersChange]);
 
   // Sync searchValue when parent resets filters externally
   useEffect(() => {
@@ -79,17 +93,13 @@ export const TestDrivesFilters = ({
 
   const toggleStatus = (value: string) => {
     const current = filters.statuses || [];
-    const next = current.includes(value)
-      ? current.filter(s => s !== value)
-      : [...current, value];
+    const next = current.includes(value) ? current.filter((s) => s !== value) : [...current, value];
     onFiltersChange({ ...filters, statuses: next.length > 0 ? next : undefined });
   };
 
   const toggleAgent = (id: string) => {
     const current = filters.agentIds || [];
-    const next = current.includes(id)
-      ? current.filter(a => a !== id)
-      : [...current, id];
+    const next = current.includes(id) ? current.filter((a) => a !== id) : [...current, id];
     onFiltersChange({ ...filters, agentIds: next.length > 0 ? next : undefined });
   };
 
@@ -141,14 +151,15 @@ export const TestDrivesFilters = ({
 
   const getStatusLabel = () => {
     if (selectedStatuses.length === 0) return 'Status';
-    if (selectedStatuses.length === 1) return STATUS_OPTIONS.find(s => s.value === selectedStatuses[0])?.label || 'Status';
+    if (selectedStatuses.length === 1)
+      return STATUS_OPTIONS.find((s) => s.value === selectedStatuses[0])?.label || 'Status';
     return `${selectedStatuses.length} statusuri`;
   };
 
   const getAgentLabel = () => {
     if (selectedAgentIds.length === 0) return 'Agent';
     if (selectedAgentIds.length === 1) {
-      const member = teamMembers.find(m => m.id === selectedAgentIds[0]);
+      const member = teamMembers.find((m) => m.id === selectedAgentIds[0]);
       return member?.full_name || 'Agent';
     }
     return `${selectedAgentIds.length} agenți`;
@@ -181,7 +192,10 @@ export const TestDrivesFilters = ({
                 className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
                 onClick={() => toggleStatus(status.value)}
               >
-                <Checkbox checked={selectedStatuses.includes(status.value)} className="pointer-events-none" />
+                <Checkbox
+                  checked={selectedStatuses.includes(status.value)}
+                  className="pointer-events-none"
+                />
                 {status.label}
               </button>
             ))}
@@ -191,7 +205,10 @@ export const TestDrivesFilters = ({
                 <button
                   type="button"
                   className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                  onClick={() => { onFiltersChange({ ...filters, statuses: undefined }); setStatusOpen(false); }}
+                  onClick={() => {
+                    onFiltersChange({ ...filters, statuses: undefined });
+                    setStatusOpen(false);
+                  }}
                 >
                   <X className="h-3.5 w-3.5" /> Resetează
                 </button>
@@ -208,7 +225,9 @@ export const TestDrivesFilters = ({
         </SelectTrigger>
         <SelectContent>
           {accordOptions.map((option) => (
-            <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
           ))}
         </SelectContent>
       </Select>
@@ -237,7 +256,10 @@ export const TestDrivesFilters = ({
                 className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
                 onClick={() => toggleAgent(member.id)}
               >
-                <Checkbox checked={selectedAgentIds.includes(member.id)} className="pointer-events-none" />
+                <Checkbox
+                  checked={selectedAgentIds.includes(member.id)}
+                  className="pointer-events-none"
+                />
                 {member.full_name}
               </button>
             ))}
@@ -248,7 +270,10 @@ export const TestDrivesFilters = ({
               <button
                 type="button"
                 className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-                onClick={() => { onFiltersChange({ ...filters, agentIds: undefined }); setAgentOpen(false); }}
+                onClick={() => {
+                  onFiltersChange({ ...filters, agentIds: undefined });
+                  setAgentOpen(false);
+                }}
               >
                 <X className="h-3.5 w-3.5" /> Resetează
               </button>
@@ -260,11 +285,21 @@ export const TestDrivesFilters = ({
       {/* Date range */}
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant={hasDateFilter ? "secondary" : "outline"} size="sm" className="h-9 gap-1.5">
+          <Button
+            variant={hasDateFilter ? 'secondary' : 'outline'}
+            size="sm"
+            className="h-9 gap-1.5"
+          >
             <CalendarDays className="h-4 w-4" />
             {dateLabel || 'Perioadă'}
             {hasDateFilter && (
-              <span className="ml-1 cursor-pointer" onClick={(e) => { e.stopPropagation(); clearDateRange(); }}>
+              <span
+                className="ml-1 cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  clearDateRange();
+                }}
+              >
                 <X className="h-3 w-3" />
               </span>
             )}
@@ -274,11 +309,21 @@ export const TestDrivesFilters = ({
           <div className="space-y-2">
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">De la</label>
-              <Input type="date" value={filters.dateFrom || ''} onChange={(e) => handleDateFromChange(e.target.value)} className="w-[160px]" />
+              <Input
+                type="date"
+                value={filters.dateFrom || ''}
+                onChange={(e) => handleDateFromChange(e.target.value)}
+                className="w-[160px]"
+              />
             </div>
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Până la</label>
-              <Input type="date" value={filters.dateTo || ''} onChange={(e) => handleDateToChange(e.target.value)} className="w-[160px]" />
+              <Input
+                type="date"
+                value={filters.dateTo || ''}
+                onChange={(e) => handleDateToChange(e.target.value)}
+                className="w-[160px]"
+              />
             </div>
             {hasDateFilter && (
               <Button variant="ghost" size="sm" className="w-full text-xs" onClick={clearDateRange}>
@@ -299,7 +344,14 @@ export const TestDrivesFilters = ({
         <label className="text-xs font-medium text-muted-foreground">Status</label>
         <Popover open={mobileStatusOpen} onOpenChange={setMobileStatusOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', selectedStatuses.length > 0 && 'border-primary/50')}>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(
+                'w-full justify-between font-normal',
+                selectedStatuses.length > 0 && 'border-primary/50'
+              )}
+            >
               {getStatusLabel()}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
@@ -307,18 +359,30 @@ export const TestDrivesFilters = ({
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <div className="flex flex-col">
               {STATUS_OPTIONS.map((status) => (
-                <button key={status.value} type="button"
+                <button
+                  key={status.value}
+                  type="button"
                   className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleStatus(status.value)}>
-                  <Checkbox checked={selectedStatuses.includes(status.value)} className="pointer-events-none" />
+                  onClick={() => toggleStatus(status.value)}
+                >
+                  <Checkbox
+                    checked={selectedStatuses.includes(status.value)}
+                    className="pointer-events-none"
+                  />
                   {status.label}
                 </button>
               ))}
               {selectedStatuses.length > 0 && (
                 <>
                   <div className="border-t" />
-                  <button type="button" className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                    onClick={() => { onFiltersChange({ ...filters, statuses: undefined }); setMobileStatusOpen(false); }}>
+                  <button
+                    type="button"
+                    className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                    onClick={() => {
+                      onFiltersChange({ ...filters, statuses: undefined });
+                      setMobileStatusOpen(false);
+                    }}
+                  >
                     <X className="h-3.5 w-3.5" /> Resetează
                   </button>
                 </>
@@ -332,10 +396,14 @@ export const TestDrivesFilters = ({
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-muted-foreground">Acord</label>
         <Select value={filters.accord || 'all'} onValueChange={handleAccordChange}>
-          <SelectTrigger className="w-full">{filters.accord ? <SelectValue /> : <span>Acord</span>}</SelectTrigger>
+          <SelectTrigger className="w-full">
+            {filters.accord ? <SelectValue /> : <span>Acord</span>}
+          </SelectTrigger>
           <SelectContent>
             {accordOptions.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -346,7 +414,14 @@ export const TestDrivesFilters = ({
         <label className="text-xs font-medium text-muted-foreground">Agent</label>
         <Popover open={mobileAgentOpen} onOpenChange={setMobileAgentOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', selectedAgentIds.length > 0 && 'border-primary/50')}>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(
+                'w-full justify-between font-normal',
+                selectedAgentIds.length > 0 && 'border-primary/50'
+              )}
+            >
               {getAgentLabel()}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
@@ -354,10 +429,16 @@ export const TestDrivesFilters = ({
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <div className="flex flex-col max-h-[280px] overflow-auto">
               {teamMembers.map((member) => (
-                <button key={member.id} type="button"
+                <button
+                  key={member.id}
+                  type="button"
                   className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleAgent(member.id)}>
-                  <Checkbox checked={selectedAgentIds.includes(member.id)} className="pointer-events-none" />
+                  onClick={() => toggleAgent(member.id)}
+                >
+                  <Checkbox
+                    checked={selectedAgentIds.includes(member.id)}
+                    className="pointer-events-none"
+                  />
                   {member.full_name}
                 </button>
               ))}
@@ -365,8 +446,14 @@ export const TestDrivesFilters = ({
             {selectedAgentIds.length > 0 && (
               <>
                 <div className="border-t" />
-                <button type="button" className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-                  onClick={() => { onFiltersChange({ ...filters, agentIds: undefined }); setMobileAgentOpen(false); }}>
+                <button
+                  type="button"
+                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
+                  onClick={() => {
+                    onFiltersChange({ ...filters, agentIds: undefined });
+                    setMobileAgentOpen(false);
+                  }}
+                >
                   <X className="h-3.5 w-3.5" /> Resetează
                 </button>
               </>
@@ -379,8 +466,18 @@ export const TestDrivesFilters = ({
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-muted-foreground">Perioadă</label>
         <div className="flex gap-2">
-          <Input type="date" value={filters.dateFrom || ''} onChange={(e) => handleDateFromChange(e.target.value)} className="flex-1" />
-          <Input type="date" value={filters.dateTo || ''} onChange={(e) => handleDateToChange(e.target.value)} className="flex-1" />
+          <Input
+            type="date"
+            value={filters.dateFrom || ''}
+            onChange={(e) => handleDateFromChange(e.target.value)}
+            className="flex-1"
+          />
+          <Input
+            type="date"
+            value={filters.dateTo || ''}
+            onChange={(e) => handleDateToChange(e.target.value)}
+            className="flex-1"
+          />
         </div>
         {hasDateFilter && (
           <Button variant="ghost" size="sm" className="w-full text-xs" onClick={clearDateRange}>
@@ -411,7 +508,10 @@ export const TestDrivesFilters = ({
                 <SlidersHorizontal className="h-4 w-4 mr-2" />
                 Filtre
                 {activeFilterCount > 0 && (
-                  <Badge variant="secondary" className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full">
+                  <Badge
+                    variant="secondary"
+                    className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full"
+                  >
                     {activeFilterCount}
                   </Badge>
                 )}
@@ -443,16 +543,27 @@ export const TestDrivesFilters = ({
 
         {/* Mobile batch actions — FAB bottom-right */}
         {selectedCount > 0 && (
-          <div className="fixed right-4 z-30 flex flex-col items-end gap-2" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}>
+          <div
+            className="fixed right-4 z-30 flex flex-col items-end gap-2"
+            style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}
+          >
             {mobileBatchOpen && (
               <div className="bg-background border rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 min-w-[170px] max-h-[60vh] overflow-auto overscroll-contain animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2">
                 {onBatchStatusChange && (
                   <>
-                    <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">Schimbă status</p>
+                    <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                      Schimbă status
+                    </p>
                     {batchStatusOptions.map((s) => (
-                      <button key={s.value} type="button"
+                      <button
+                        key={s.value}
+                        type="button"
                         className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
-                        onClick={() => { onBatchStatusChange(s.value); setMobileBatchOpen(false); }}>
+                        onClick={() => {
+                          onBatchStatusChange(s.value);
+                          setMobileBatchOpen(false);
+                        }}
+                      >
                         {s.label}
                       </button>
                     ))}
@@ -460,24 +571,39 @@ export const TestDrivesFilters = ({
                   </>
                 )}
                 {onBatchExport && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
-                    onClick={() => { onBatchExport(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onBatchExport();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <Download className="h-3.5 w-3.5" /> Export
                   </button>
                 )}
                 {onBatchDelete && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-destructive"
-                    onClick={() => { onBatchDelete(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onBatchDelete();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <Trash2 className="h-3.5 w-3.5" /> Șterge
                   </button>
                 )}
                 <div className="border-t my-1" />
                 {onClearSelection && (
-                  <button type="button"
+                  <button
+                    type="button"
                     className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-muted-foreground"
-                    onClick={() => { onClearSelection(); setMobileBatchOpen(false); }}>
+                    onClick={() => {
+                      onClearSelection();
+                      setMobileBatchOpen(false);
+                    }}
+                  >
                     <X className="h-3.5 w-3.5" /> Deselectează
                   </button>
                 )}
@@ -528,7 +654,9 @@ export const TestDrivesFilters = ({
                 </SelectTrigger>
                 <SelectContent>
                   {batchStatusOptions.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                    <SelectItem key={s.value} value={s.value}>
+                      {s.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>

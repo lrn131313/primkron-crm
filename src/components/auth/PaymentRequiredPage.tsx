@@ -1,8 +1,8 @@
 import { CreditCard, LogOut, Mail, RefreshCw } from 'lucide-react';
+import logo from '@/assets/logos/logo-primkron.png';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
-import logo from '@/assets/logos/logo-primkron.png';
 
 export function PaymentRequiredPage() {
   const { signOut, refreshProfile } = useAuth();
@@ -37,24 +37,20 @@ export function PaymentRequiredPage() {
             <div className="flex items-center gap-2 text-sm">
               <Mail className="h-4 w-4 text-muted-foreground" />
               <span className="text-muted-foreground">
-                Pentru asistență: <a href="mailto:support@primkron.ro" className="text-primary hover:underline">support@primkron.ro</a>
+                Pentru asistență:{' '}
+                <a href="mailto:support@primkron.ro" className="text-primary hover:underline">
+                  support@primkron.ro
+                </a>
               </span>
             </div>
           </div>
 
-          <Button
-            className="w-full"
-            onClick={handleRefresh}
-          >
+          <Button className="w-full" onClick={handleRefresh}>
             <RefreshCw className="h-4 w-4 mr-2" />
             Verifică din nou
           </Button>
 
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={handleSignOut}
-          >
+          <Button variant="outline" className="w-full" onClick={handleSignOut}>
             <LogOut className="h-4 w-4 mr-2" />
             Deconectare
           </Button>

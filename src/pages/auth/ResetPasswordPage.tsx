@@ -1,28 +1,34 @@
-import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { CheckCircle, Eye, EyeOff, Loader2, XCircle } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
-import { Loader2, Eye, EyeOff, CheckCircle, XCircle } from 'lucide-react';
+import logo from '@/assets/logos/logo-primkron.png';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
-import logo from '@/assets/logos/logo-primkron.png';
 
-const resetPasswordSchema = z.object({
-  password: z.string()
-    .min(8, 'Parola trebuie să aibă minim 8 caractere')
-    .refine(pwd => /[A-Z]/.test(pwd), 'Parola trebuie să conțină cel puțin o literă mare')
-    .refine(pwd => /[a-z]/.test(pwd), 'Parola trebuie să conțină cel puțin o literă mică')
-    .refine(pwd => /[0-9]/.test(pwd), 'Parola trebuie să conțină cel puțin o cifră')
-    .refine(pwd => /[^A-Za-z0-9]/.test(pwd), 'Parola trebuie să conțină cel puțin un caracter special'),
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: 'Parolele nu coincid',
-  path: ['confirmPassword'],
-});
+const resetPasswordSchema = z
+  .object({
+    password: z
+      .string()
+      .min(8, 'Parola trebuie să aibă minim 8 caractere')
+      .refine((pwd) => /[A-Z]/.test(pwd), 'Parola trebuie să conțină cel puțin o literă mare')
+      .refine((pwd) => /[a-z]/.test(pwd), 'Parola trebuie să conțină cel puțin o literă mică')
+      .refine((pwd) => /[0-9]/.test(pwd), 'Parola trebuie să conțină cel puțin o cifră')
+      .refine(
+        (pwd) => /[^A-Za-z0-9]/.test(pwd),
+        'Parola trebuie să conțină cel puțin un caracter special'
+      ),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Parolele nu coincid',
+    path: ['confirmPassword'],
+  });
 
 type ResetPasswordData = z.infer<typeof resetPasswordSchema>;
 
@@ -48,7 +54,9 @@ export default function ResetPasswordPage() {
 
   useEffect(() => {
     // Register listener FIRST (before any async work) to avoid missing PASSWORD_RECOVERY event
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, _session) => {
       if (event === 'PASSWORD_RECOVERY') {
         listenerFiredRef.current = true;
         setIsValidSession(true);
@@ -66,7 +74,9 @@ export default function ResetPasswordPage() {
 
     // Then check session (async)
     const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
 
       // Check URL for recovery token (Supabase adds this)
       const hashParams = new URLSearchParams(window.location.hash.substring(1));
@@ -128,7 +138,7 @@ export default function ResetPasswordPage() {
       timeoutRef.current = setTimeout(() => {
         navigate('/dashboard', { replace: true });
       }, 3000);
-    } catch (err) {
+    } catch (_err) {
       setError('A apărut o eroare neașteptată.');
     } finally {
       setIsLoading(false);
@@ -160,8 +170,8 @@ export default function ResetPasswordPage() {
             </div>
             <CardTitle>Link invalid sau expirat</CardTitle>
             <CardDescription>
-              Link-ul este invalid sau a expirat.
-              Te rugăm să contactezi administratorul sau să soliciți un nou link.
+              Link-ul este invalid sau a expirat. Te rugăm să contactezi administratorul sau să
+              soliciți un nou link.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -188,7 +198,9 @@ export default function ResetPasswordPage() {
                 <CheckCircle className="h-8 w-8 text-green-600" />
               </div>
             </div>
-            <CardTitle>{isInviteFlow ? 'Parola a fost setată!' : 'Parola a fost schimbată!'}</CardTitle>
+            <CardTitle>
+              {isInviteFlow ? 'Parola a fost setată!' : 'Parola a fost schimbată!'}
+            </CardTitle>
             <CardDescription>
               {isInviteFlow
                 ? 'Contul tău este acum activ. Vei fi redirecționat către pagina de autentificare...'
@@ -196,11 +208,14 @@ export default function ResetPasswordPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button className="w-full" onClick={async () => {
-              if (timeoutRef.current) clearTimeout(timeoutRef.current);
-              await supabase.auth.signOut();
-              navigate('/');
-            }}>
+            <Button
+              className="w-full"
+              onClick={async () => {
+                if (timeoutRef.current) clearTimeout(timeoutRef.current);
+                await supabase.auth.signOut();
+                navigate('/');
+              }}
+            >
               Mergi la autentificare
             </Button>
           </CardContent>
@@ -217,7 +232,9 @@ export default function ResetPasswordPage() {
           <div className="flex justify-center">
             <img src={logo} alt="Logo" className="h-10" />
           </div>
-          <CardTitle>{isInviteFlow ? 'Bine ai venit pe Primkron CRM!' : 'Resetare parolă'}</CardTitle>
+          <CardTitle>
+            {isInviteFlow ? 'Bine ai venit pe Primkron CRM!' : 'Resetare parolă'}
+          </CardTitle>
           <CardDescription>
             {isInviteFlow
               ? 'Ai fost invitat să te alături echipei. Setează-ți parola pentru a continua.'

@@ -1,10 +1,15 @@
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
-import { Separator } from '@/components/ui/separator';
+  AlertCircle,
+  Calendar,
+  Car,
+  Clock,
+  CreditCard,
+  Gauge,
+  Hash,
+  Pencil,
+  Trash2,
+  Wrench,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,22 +19,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import {
-  Car,
-  Hash,
-  CreditCard,
-  Gauge,
-  Calendar,
-  Clock,
-  Wrench,
-  AlertCircle,
-  Pencil,
-  Trash2,
-} from 'lucide-react';
-import {
-  ServiceOrderWithRelations,
-  SERVICE_STATUSES,
   SERVICE_PRIORITIES,
+  SERVICE_STATUSES,
+  type ServiceOrderWithRelations,
 } from '@/hooks/useServiceOrders';
 import { ServiceStatusBadge } from './ServiceStatusBadge';
 
@@ -67,9 +62,7 @@ export function ServiceDetailsSheet({
 }: ServiceDetailsSheetProps) {
   if (!order) return null;
 
-  const priorityInfo = SERVICE_PRIORITIES.find(
-    (p) => p.value === order.priority
-  );
+  const priorityInfo = SERVICE_PRIORITIES.find((p) => p.value === order.priority);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -90,9 +83,7 @@ export function ServiceDetailsSheet({
           {/* Section: Mașină */}
           {order.car && (
             <div>
-              <h4 className="text-sm font-medium text-muted-foreground mb-2">
-                Mașină
-              </h4>
+              <h4 className="text-sm font-medium text-muted-foreground mb-2">Mașină</h4>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <Car className="h-4 w-4 text-muted-foreground" />
@@ -125,9 +116,7 @@ export function ServiceDetailsSheet({
 
           {/* Section: Detalii Comandă */}
           <div>
-            <h4 className="text-sm font-medium text-muted-foreground mb-2">
-              Detalii Comandă
-            </h4>
+            <h4 className="text-sm font-medium text-muted-foreground mb-2">Detalii Comandă</h4>
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-muted-foreground" />
@@ -136,9 +125,7 @@ export function ServiceDetailsSheet({
               {order.estimated_completion && (
                 <div className="flex items-center gap-2">
                   <Clock className="h-4 w-4 text-muted-foreground" />
-                  <span>
-                    Estimare: {formatDate(order.estimated_completion)}
-                  </span>
+                  <span>Estimare: {formatDate(order.estimated_completion)}</span>
                 </div>
               )}
               {order.mechanic_text && (
@@ -173,7 +160,9 @@ export function ServiceDetailsSheet({
                 ))}
                 <div className="flex justify-between text-sm font-medium border-t pt-1">
                   <span>Subtotal Manoperă</span>
-                  <span>{formatCurrency(order.labor_total)} {order.currency || 'RON'}</span>
+                  <span>
+                    {formatCurrency(order.labor_total)} {order.currency || 'RON'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -203,7 +192,9 @@ export function ServiceDetailsSheet({
                 ))}
                 <div className="flex justify-between text-sm font-medium border-t pt-1">
                   <span>Subtotal Piese</span>
-                  <span>{formatCurrency(order.parts_total)} {order.currency || 'RON'}</span>
+                  <span>
+                    {formatCurrency(order.parts_total)} {order.currency || 'RON'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -213,17 +204,21 @@ export function ServiceDetailsSheet({
           <div className="border-t pt-3">
             <div className="flex justify-between text-lg font-bold">
               <span>Total</span>
-              <span>{formatCurrency(order.total_amount)} {order.currency || 'RON'}</span>
+              <span>
+                {formatCurrency(order.total_amount)} {order.currency || 'RON'}
+              </span>
             </div>
             {order.exchange_rate && order.exchange_rate > 0 && (
               <div className="flex justify-between text-sm text-muted-foreground">
                 <span>Echivalent (curs: {order.exchange_rate})</span>
                 <span>
-                  ≈ {formatCurrency(
+                  ≈{' '}
+                  {formatCurrency(
                     (order.currency || 'RON') === 'EUR'
                       ? order.total_amount * order.exchange_rate
                       : order.total_amount / order.exchange_rate
-                  )} {(order.currency || 'RON') === 'EUR' ? 'RON' : 'EUR'}
+                  )}{' '}
+                  {(order.currency || 'RON') === 'EUR' ? 'RON' : 'EUR'}
                 </span>
               </div>
             )}
@@ -232,9 +227,7 @@ export function ServiceDetailsSheet({
           {/* Notes */}
           {order.internal_notes && (
             <div>
-              <h4 className="text-sm font-medium text-muted-foreground mb-2">
-                Note
-              </h4>
+              <h4 className="text-sm font-medium text-muted-foreground mb-2">Note</h4>
               <p className="text-sm text-muted-foreground whitespace-pre-wrap">
                 {order.internal_notes}
               </p>
@@ -258,20 +251,10 @@ export function ServiceDetailsSheet({
               ))}
             </SelectContent>
           </Select>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-8 w-8"
-            onClick={onEdit}
-          >
+          <Button variant="outline" size="icon" className="h-8 w-8" onClick={onEdit}>
             <Pencil className="h-4 w-4" />
           </Button>
-          <Button
-            variant="destructive"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => onDelete()}
-          >
+          <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => onDelete()}>
             <Trash2 className="h-4 w-4" />
           </Button>
         </div>

@@ -1,198 +1,142 @@
-import { useState } from 'react';
-import { format, isToday, isTomorrow, isThisWeek, parseISO, isValid } from 'date-fns';
+import { format, isToday, isValid, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Car, Calendar, Plus, MapPin, Phone, ArrowRight, Timer } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
-import { useUpcomingTestDrives, TestDriveWithRelations } from '@/hooks/useTestDrives';
-import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
+import { Calendar, Car, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { type TestDriveWithRelations, useUpcomingTestDrives } from '@/hooks/useTestDrives';
 
-interface GroupedTestDrives {
-  label: string;
-  date: string;
-  testDrives: TestDriveWithRelations[];
-}
-
-function groupTestDrives(testDrives: TestDriveWithRelations[]): GroupedTestDrives[] {
-  const groups: Record<string, { label: string; testDrives: TestDriveWithRelations[] }> = {};
-
-  testDrives.forEach((td) => {
-    if (!td.test_drive_date) return;
-
-    const date = parseISO(td.test_drive_date);
-    if (!isValid(date)) return;
-    const dateKey = format(date, 'yyyy-MM-dd');
-    
-    let label: string;
-    if (isToday(date)) {
-      label = 'Azi';
-    } else if (isTomorrow(date)) {
-      label = 'Mâine';
-    } else if (isThisWeek(date)) {
-      label = format(date, 'EEEE', { locale: ro });
-    } else {
-      label = format(date, 'EEEE, d MMMM', { locale: ro });
-    }
-
-    if (!groups[dateKey]) {
-      groups[dateKey] = { label, testDrives: [] };
-    }
-    groups[dateKey].testDrives.push(td);
-  });
-
-  return Object.entries(groups)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, data]) => ({ date, ...data }));
-}
+/* ── helpers ── */
 
 function getCustomerName(customer: TestDriveWithRelations['customer']): string {
   if (!customer) return 'Client necunoscut';
-  if (customer.customer_type === 'business') {
-    return customer.company_name || 'Firmă';
-  }
+  if (customer.customer_type === 'business') return customer.company_name || 'Firmă';
   return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Client';
 }
 
+/* ── component ── */
+
 export function UpcomingTestDrives() {
   const { data: testDrives, isLoading } = useUpcomingTestDrives();
-  const [isContractDialogOpen, setIsContractDialogOpen] = useState(false);
   const navigate = useNavigate();
+  const total = testDrives?.length ?? 0;
 
-  const groupedTestDrives = groupTestDrives(testDrives || []);
+  /* ── item click ── */
+  const go = (id: string) => navigate(`/test-drives/${id}`);
+  const onKey = (e: React.KeyboardEvent, id: string) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      go(id);
+    }
+  };
 
+  /* ── render ── */
   return (
-    <>
-      <Card className="h-full flex flex-col">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-base font-medium flex items-center gap-2">
-            <Car className="h-4 w-4 text-primary" />
-            Test Drive-uri Programate
-          </CardTitle>
-          <Button size="sm" variant="outline" onClick={() => setIsContractDialogOpen(true)}>
-            <Plus className="h-4 w-4" />
-          </Button>
-        </CardHeader>
-        <CardContent className="flex-1 overflow-y-auto">
-          {isLoading ? (
-            <div className="space-y-4">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="space-y-2">
-                  <Skeleton className="h-4 w-20" />
-                  <Skeleton className="h-16 w-full" />
-                </div>
-              ))}
-            </div>
-          ) : groupedTestDrives.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 text-center">
-              <Calendar className="h-10 w-10 text-muted-foreground/50 mb-3" />
-              <p className="text-sm text-muted-foreground">
-                Nu există test drive-uri programate
-              </p>
-              <Button
-                variant="link"
-                size="sm"
-                className="mt-2"
-                onClick={() => setIsContractDialogOpen(true)}
-              >
-                Programează primul test drive
-              </Button>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {groupedTestDrives.slice(0, 3).map((group) => (
-                <div key={group.date}>
-                  <div className="flex items-center gap-2 mb-2">
-                    <Badge
-                      variant={group.label === 'Azi' ? 'default' : 'secondary'}
-                      className="rounded-md font-medium"
-                    >
-                      {group.label}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">
-                      {group.testDrives.length} {group.testDrives.length === 1 ? 'test drive' : 'test drive-uri'}
-                    </span>
-                  </div>
-                  <div className="space-y-2">
-                    {group.testDrives.slice(0, 3).map((td) => (
-                      <div
-                        key={td.id}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`/test-drives/${td.id}`); }}
-                        className="rounded-md border bg-card p-3 hover:bg-muted/50 transition-colors cursor-pointer"
-                        onClick={() => navigate(`/test-drives/${td.id}`)}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="space-y-1 flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="font-medium text-sm">
-                                {td.test_drive_date && isValid(parseISO(td.test_drive_date)) && format(parseISO(td.test_drive_date), 'HH:mm')}
-                              </span>
-                              <span className="text-sm truncate">
-                                {getCustomerName(td.customer)}
-                              </span>
-                            </div>
-                            {td.car && (
-                              <p className="text-xs text-muted-foreground flex items-center gap-1">
-                                <Car className="h-3 w-3" />
-                                {td.car.make} {td.car.model} ({td.car.year}) - {td.car.stock_number}
-                              </p>
-                            )}
-                            <div className="flex items-center gap-3 flex-wrap">
-                              {td.test_drive_route && (
-                                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                                  <MapPin className="h-3 w-3" />
-                                  {td.test_drive_route}
-                                </p>
-                              )}
-                              {'test_drive_duration' in td && td.test_drive_duration && (
-                                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                                  <Timer className="h-3 w-3" />
-                                  {String(td.test_drive_duration)} min
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                          {td.customer?.phone && (
-                            <a
-                              href={`tel:${td.customer.phone}`}
-                              onClick={(e) => e.stopPropagation()}
-                              className="shrink-0 p-1.5 rounded-md hover:bg-primary/10 transition-colors"
-                            >
-                              <Phone className="h-4 w-4 text-muted-foreground" />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-              
-              {groupedTestDrives.length > 3 && (
-                <Button 
-                  variant="ghost" 
-                  className="w-full text-xs" 
-                  size="sm"
-                  onClick={() => navigate('/test-drives')}
-                >
-                  Vezi toate test drive-urile
-                  <ArrowRight className="ml-1 h-3 w-3" />
-                </Button>
-              )}
-            </div>
+    <Card className="h-full flex flex-col">
+      {/* ── header ── */}
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Car className="h-5 w-5" />
+          Test Drive-uri Programate
+          {total > 0 && (
+            <Badge variant="secondary" className="ml-auto rounded-md text-xs">
+              {total}
+            </Badge>
           )}
-        </CardContent>
-      </Card>
+        </CardTitle>
+        <Button size="sm" variant="outline" onClick={() => navigate('/test-drives/new')}>
+          <Plus className="h-4 w-4" />
+        </Button>
+      </CardHeader>
 
-      <ContractFormDialog
-        open={isContractDialogOpen}
-        onOpenChange={setIsContractDialogOpen}
-        defaultDocumentType="test_drive"
-      />
-    </>
+      {/* ── body ── */}
+      <CardContent className="flex-1 flex flex-col">
+        {isLoading ? (
+          /* ── loading ── */
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-[52px] w-full rounded-md" />
+            ))}
+          </div>
+        ) : total === 0 ? (
+          /* ── empty ── */
+          <div className="flex flex-col items-center justify-center py-6 text-center">
+            <Calendar className="h-10 w-10 text-muted-foreground/50 mb-3" />
+            <p className="text-sm text-muted-foreground">Nu există test drive-uri programate</p>
+            <Button
+              variant="link"
+              size="sm"
+              className="mt-2"
+              onClick={() => navigate('/test-drives/new')}
+            >
+              Programează primul test drive
+            </Button>
+          </div>
+        ) : (
+          /* ── list ── */
+          <>
+            <div className="space-y-2">
+              {testDrives?.slice(0, 5).map((td) => {
+                const date = td.test_drive_date ? parseISO(td.test_drive_date) : null;
+                const today = date ? isToday(date) : false;
+                const bg = today ? 'bg-cyan-50 dark:bg-cyan-950/30' : 'bg-muted/50';
+
+                return (
+                  <div
+                    key={td.id}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => onKey(e, td.id)}
+                    onClick={() => go(td.id)}
+                    className={`flex items-center justify-between rounded-md p-2.5 cursor-pointer transition-all hover:ring-1 hover:ring-border ${bg}`}
+                  >
+                    {/* left: icon + text */}
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Car className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium truncate">
+                          {getCustomerName(td.customer)}
+                          {td.car && (
+                            <span className="text-muted-foreground font-normal ml-1">
+                              {td.car.make} {td.car.model}
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {date && isValid(date) && format(date, 'HH:mm', { locale: ro })}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* right: badge */}
+                    {today ? (
+                      <Badge className="shrink-0 rounded-md text-xs">Azi</Badge>
+                    ) : date && isValid(date) ? (
+                      <Badge variant="outline" className="shrink-0 rounded-md text-xs">
+                        {format(date, 'EEE d', { locale: ro })}
+                      </Badge>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* ── footer ── */}
+            <div className="flex-1 min-h-3" />
+            <div className="flex items-center justify-between border-t pt-3 px-1">
+              <button
+                type="button"
+                onClick={() => navigate('/test-drives')}
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Toate test drive-urile →
+              </button>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }

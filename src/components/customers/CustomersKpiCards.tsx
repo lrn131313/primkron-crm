@@ -1,6 +1,6 @@
-import { Users, User, Building2 } from 'lucide-react';
+import { Building2, User, Users } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Customer } from '@/hooks/useCustomers';
+import type { Customer } from '@/hooks/useCustomers';
 
 interface CustomersKpiCardsProps {
   customers: Customer[];

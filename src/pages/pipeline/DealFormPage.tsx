@@ -1,7 +1,7 @@
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { DealFormDialog } from '@/components/pipeline/DealFormDialog';
-import { usePipeline, DealFormData } from '@/hooks/usePipeline';
+import { type DealFormData, usePipeline } from '@/hooks/usePipeline';
 
 const DealFormPage = () => {
   const navigate = useNavigate();
@@ -10,19 +10,22 @@ const DealFormPage = () => {
   const defaultStage = searchParams.get('stage') || 'nou';
 
   const { deals, addDeal, updateDeal } = usePipeline();
-  const editingDeal = id ? deals.find(d => d.id === id) || null : null;
+  const editingDeal = id ? deals.find((d) => d.id === id) || null : null;
 
   const handleSubmit = (data: DealFormData) => {
     if (editingDeal) {
-      updateDeal.mutate({ ...data, id: editingDeal.id }, {
-        onSuccess: () => {
-          toast.success('Lead actualizat cu succes!');
-          navigate('/pipeline');
-        },
-        onError: (err) => {
-          toast.error(err instanceof Error ? err.message : 'Eroare la actualizarea lead-ului');
-        },
-      });
+      updateDeal.mutate(
+        { ...data, id: editingDeal.id },
+        {
+          onSuccess: () => {
+            toast.success('Lead actualizat cu succes!');
+            navigate('/pipeline');
+          },
+          onError: (err) => {
+            toast.error(err instanceof Error ? err.message : 'Eroare la actualizarea lead-ului');
+          },
+        }
+      );
     } else {
       addDeal.mutate(data, {
         onSuccess: () => {
@@ -39,7 +42,9 @@ const DealFormPage = () => {
   return (
     <DealFormDialog
       open={true}
-      onOpenChange={(open) => { if (!open) navigate('/pipeline'); }}
+      onOpenChange={(open) => {
+        if (!open) navigate('/pipeline');
+      }}
       deal={editingDeal}
       defaultStage={editingDeal?.stage || defaultStage}
       onSubmit={handleSubmit}

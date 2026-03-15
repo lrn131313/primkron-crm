@@ -1,42 +1,38 @@
-import { useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
+  Car as CarIcon,
+  Copy,
   Eye,
+  FileText,
   GitCompareArrows,
   ImageIcon,
   MoreVertical,
   Pencil,
+  Plus,
+  RefreshCw,
   Trash2,
   UserPlus,
-  FileText,
-  Copy,
-  RefreshCw,
-  Plus,
-  Car as CarIcon,
-  Fuel,
-  Gauge,
-  Settings,
 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
   DropdownMenuPortal,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-
+import { useCompare } from '@/contexts/CompareContext';
+import type { Car } from '@/hooks/useCars';
+import { cn } from '@/lib/utils';
 import { CarStatusBadge } from './CarStatusBadge';
 import { ItpRcaAlerts } from './ItpRcaBadge';
-import { Car } from '@/hooks/useCars';
-import { useCompare } from '@/contexts/CompareContext';
-import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
 
 interface CarsGridViewProps {
   cars: Car[];
@@ -73,7 +69,7 @@ export const CarsGridView = ({
 }: CarsGridViewProps) => {
   const [currentPage, setCurrentPage] = useState(1);
   const gridRef = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
 
   const goToPage = (page: number) => {
     setCurrentPage(page);
@@ -96,9 +92,7 @@ export const CarsGridView = ({
 
   const getDaysInStock = (createdAt: string | null) => {
     if (!createdAt) return { days: 0, label: '—' };
-    const days = Math.floor(
-      (Date.now() - new Date(createdAt).getTime()) / (1000 * 60 * 60 * 24)
-    );
+    const days = Math.floor((Date.now() - new Date(createdAt).getTime()) / (1000 * 60 * 60 * 24));
     return { days, label: `${days} zile` };
   };
 
@@ -115,9 +109,9 @@ export const CarsGridView = ({
     if (added) {
       toast.success(`${car.make} ${car.model} adăugat la comparație`);
     } else {
-      toast.error(isSelected(car.id)
-        ? 'Mașina este deja în comparație.'
-        : 'Ai atins limita de 4 mașini.');
+      toast.error(
+        isSelected(car.id) ? 'Mașina este deja în comparație.' : 'Ai atins limita de 4 mașini.'
+      );
     }
   };
 
@@ -172,38 +166,64 @@ export const CarsGridView = ({
                 <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                      <Button variant="secondary" size="icon" className="h-8 w-8 rounded-md bg-black/50 hover:bg-black/70 text-white border-0">
+                      <Button
+                        variant="secondary"
+                        size="icon"
+                        className="h-8 w-8 rounded-md bg-black/50 hover:bg-black/70 text-white border-0"
+                      >
                         <MoreVertical className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onViewDetails(car); }}>
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onViewDetails(car);
+                        }}
+                      >
                         <Eye className="h-4 w-4 mr-2" />
                         Detalii
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onEdit(car); }}>
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEdit(car);
+                        }}
+                      >
                         <Pencil className="h-4 w-4 mr-2" />
                         Editează
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       {car.status === 'available' && onReserve && (
-                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onReserve(car); }}>
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onReserve(car);
+                          }}
+                        >
                           <UserPlus className="h-4 w-4 mr-2" />
                           Rezervă
                         </DropdownMenuItem>
                       )}
                       {onCreateDocument && (
-                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onCreateDocument(car); }}>
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onCreateDocument(car);
+                          }}
+                        >
                           <FileText className="h-4 w-4 mr-2" />
                           Generare Document
                         </DropdownMenuItem>
                       )}
                       {car.vin && (
-                        <DropdownMenuItem onClick={(e) => {
-                          e.stopPropagation();
-                          navigator.clipboard.writeText(car.vin);
-                          toast.success(`VIN copiat: ${car.vin}`);
-                        }}>
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigator.clipboard.writeText(car.vin);
+                            toast.success(`VIN copiat: ${car.vin}`);
+                          }}
+                        >
                           <Copy className="h-4 w-4 mr-2" />
                           Copiază VIN
                         </DropdownMenuItem>
@@ -224,21 +244,29 @@ export const CarsGridView = ({
                           </DropdownMenuSubTrigger>
                           <DropdownMenuPortal>
                             <DropdownMenuSubContent>
-                              {STATUS_OPTIONS.filter(s => s.value !== car.status).map((status) => (
-                                <DropdownMenuItem
-                                  key={status.value}
-                                  onClick={(e) => { e.stopPropagation(); onStatusChange(car, status.value); }}
-                                >
-                                  {status.label}
-                                </DropdownMenuItem>
-                              ))}
+                              {STATUS_OPTIONS.filter((s) => s.value !== car.status).map(
+                                (status) => (
+                                  <DropdownMenuItem
+                                    key={status.value}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onStatusChange(car, status.value);
+                                    }}
+                                  >
+                                    {status.label}
+                                  </DropdownMenuItem>
+                                )
+                              )}
                             </DropdownMenuSubContent>
                           </DropdownMenuPortal>
                         </DropdownMenuSub>
                       )}
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
-                        onClick={(e) => { e.stopPropagation(); onDelete(car); }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDelete(car);
+                        }}
                         className="text-destructive focus:text-destructive"
                       >
                         <Trash2 className="h-4 w-4 mr-2" />
@@ -261,11 +289,16 @@ export const CarsGridView = ({
                 <div className="flex items-center justify-between gap-2">
                   <h3
                     className="font-semibold text-sm truncate cursor-pointer hover:underline"
-                    onClick={(e) => { e.stopPropagation(); onViewDetails(car); }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onViewDetails(car);
+                    }}
                   >
                     {car.make} {car.model}
                   </h3>
-                  <span className="text-sm font-bold text-nowrap">{formatPrice(car.list_price)}</span>
+                  <span className="text-sm font-bold text-nowrap">
+                    {formatPrice(car.list_price)}
+                  </span>
                 </div>
 
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -285,7 +318,9 @@ export const CarsGridView = ({
                 </div>
 
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  {car.transmission && <span>{car.transmission === 'automatic' ? 'Automată' : 'Manuală'}</span>}
+                  {car.transmission && (
+                    <span>{car.transmission === 'automatic' ? 'Automată' : 'Manuală'}</span>
+                  )}
                   {car.horsepower && (
                     <>
                       <span>•</span>
@@ -301,9 +336,7 @@ export const CarsGridView = ({
                   compact
                 />
 
-                <div className="text-xs text-muted-foreground">
-                  Stoc #{car.stock_number}
-                </div>
+                <div className="text-xs text-muted-foreground">Stoc #{car.stock_number}</div>
               </div>
             </div>
           );
@@ -354,7 +387,8 @@ export const CarsGridView = ({
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, cars.length)} din {cars.length} mașini
+            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, cars.length)} din{' '}
+            {cars.length} mașini
           </p>
         </div>
       )}

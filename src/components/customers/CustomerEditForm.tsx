@@ -1,35 +1,29 @@
-import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { ArrowLeft, Save, X, ChevronRight, ChevronLeft, Check, ChevronsUpDown, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, ChevronsUpDown, Pencil, Trash2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 
 const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
   if (!dateStr) return null;
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return null;
+  if (Number.isNaN(d.getTime())) return null;
   return format(d, fmt, { locale: ro });
 };
+
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { Label } from '@/components/ui/label';
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
 import { DatePicker } from '@/components/ui/date-picker';
-import { cn } from '@/lib/utils';
 import {
   Form,
   FormControl,
@@ -38,76 +32,123 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Customer, CustomerInsert, CUSTOMER_STATUSES, LEAD_SOURCES, ROMANIAN_COUNTIES } from '@/hooks/useCustomers';
-import { useCustomerNotes } from '@/hooks/useCustomerNotes';
-import { useAuth } from '@/hooks/useAuth';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { useAuth } from '@/hooks/useAuth';
+import { useCustomerNotes } from '@/hooks/useCustomerNotes';
+import {
+  CUSTOMER_STATUSES,
+  type Customer,
+  type CustomerInsert,
+  LEAD_SOURCES,
+  ROMANIAN_COUNTIES,
+} from '@/hooks/useCustomers';
+import { cn } from '@/lib/utils';
 
 const romanianPhoneRegex = /^(\+40|0)(2|3|7)\d{8}$/;
 
-const customerFormSchema = z.object({
-  customer_type: z.enum(['individual', 'business']),
-  first_name: z.string().optional(),
-  last_name: z.string().optional(),
-  cnp_cui: z.string().optional(),
-  id_series: z.string().optional(),
-  id_number: z.string().optional(),
-  company_name: z.string().optional(),
-  vat_payer: z.boolean().default(false),
-  bank: z.string().optional(),
-  iban: z.string().optional(),
-  reg_commerce: z.string().optional(),
-  representative_name: z.string().optional(),
-  representative_position: z.string().optional(),
-  email: z.string().email('Email invalid'),
-  phone: z.string()
-    .min(1, 'Telefonul este obligatoriu')
-    .refine((val) => romanianPhoneRegex.test(val.replace(/\s/g, '')), {
-      message: 'Număr de telefon invalid. Folosește formatul: 07XXXXXXXX',
-    }),
-  city: z.string().min(1, 'Orașul este obligatoriu'),
-  county: z.string().min(1, 'Județul este obligatoriu'),
-  street: z.string().optional(),
-  street_number: z.string().optional(),
-  building: z.string().optional(),
-  staircase: z.string().optional(),
-  floor: z.string().optional(),
-  apartment: z.string().optional(),
-  postal_code: z.string().optional(),
-  country: z.string().default('Romania'),
-  driving_license_number: z.string().optional(),
-  birth_date: z.string().optional(),
-  gdpr_consent: z.boolean().default(false),
-  lead_status: z.string().default('nou'),
-  lead_source: z.string().optional(),
-  notes: z.string().optional(),
-}).superRefine((data, ctx) => {
-  if (data.customer_type === 'individual') {
-    if (!data.first_name || data.first_name.trim() === '') {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Prenumele este obligatoriu', path: ['first_name'] });
+const customerFormSchema = z
+  .object({
+    customer_type: z.enum(['individual', 'business']),
+    first_name: z.string().optional(),
+    last_name: z.string().optional(),
+    cnp_cui: z.string().optional(),
+    id_series: z.string().optional(),
+    id_number: z.string().optional(),
+    company_name: z.string().optional(),
+    vat_payer: z.boolean().default(false),
+    bank: z.string().optional(),
+    iban: z.string().optional(),
+    reg_commerce: z.string().optional(),
+    representative_name: z.string().optional(),
+    representative_position: z.string().optional(),
+    email: z.string().email('Email invalid'),
+    phone: z
+      .string()
+      .min(1, 'Telefonul este obligatoriu')
+      .refine((val) => romanianPhoneRegex.test(val.replace(/\s/g, '')), {
+        message: 'Număr de telefon invalid. Folosește formatul: 07XXXXXXXX',
+      }),
+    city: z.string().min(1, 'Orașul este obligatoriu'),
+    county: z.string().min(1, 'Județul este obligatoriu'),
+    street: z.string().optional(),
+    street_number: z.string().optional(),
+    building: z.string().optional(),
+    staircase: z.string().optional(),
+    floor: z.string().optional(),
+    apartment: z.string().optional(),
+    postal_code: z.string().optional(),
+    country: z.string().default('Romania'),
+    driving_license_number: z.string().optional(),
+    birth_date: z.string().optional(),
+    gdpr_consent: z.boolean().default(false),
+    lead_status: z.string().default('nou'),
+    lead_source: z.string().optional(),
+    notes: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.customer_type === 'individual') {
+      if (!data.first_name || data.first_name.trim() === '') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Prenumele este obligatoriu',
+          path: ['first_name'],
+        });
+      }
+      if (!data.last_name || data.last_name.trim() === '') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Numele este obligatoriu',
+          path: ['last_name'],
+        });
+      }
+      if (data.cnp_cui && data.cnp_cui.length !== 13) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'CNP trebuie să aibă 13 cifre',
+          path: ['cnp_cui'],
+        });
+      }
+    } else {
+      if (!data.company_name || data.company_name.trim() === '') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Denumirea firmei este obligatorie',
+          path: ['company_name'],
+        });
+      }
+      if (!data.cnp_cui || data.cnp_cui.trim() === '') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'CUI este obligatoriu',
+          path: ['cnp_cui'],
+        });
+      } else if (data.cnp_cui.length < 2 || data.cnp_cui.length > 10) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'CUI trebuie să aibă între 2 și 10 caractere',
+          path: ['cnp_cui'],
+        });
+      }
     }
-    if (!data.last_name || data.last_name.trim() === '') {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Numele este obligatoriu', path: ['last_name'] });
-    }
-    if (data.cnp_cui && data.cnp_cui.length !== 13) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'CNP trebuie să aibă 13 cifre', path: ['cnp_cui'] });
-    }
-  } else {
-    if (!data.company_name || data.company_name.trim() === '') {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Denumirea firmei este obligatorie', path: ['company_name'] });
-    }
-    if (!data.cnp_cui || data.cnp_cui.trim() === '') {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'CUI este obligatoriu', path: ['cnp_cui'] });
-    } else if (data.cnp_cui.length < 2 || data.cnp_cui.length > 10) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'CUI trebuie să aibă între 2 și 10 caractere', path: ['cnp_cui'] });
-    }
-  }
-});
+  });
 
 type CustomerFormData = z.infer<typeof customerFormSchema>;
 
 const TABS = ['main', 'address', 'lead'] as const;
-type TabValue = typeof TABS[number];
+type TabValue = (typeof TABS)[number];
 
 interface CustomerEditFormProps {
   customer: Customer | null;
@@ -116,11 +157,22 @@ interface CustomerEditFormProps {
   isSubmitting: boolean;
 }
 
-export const CustomerEditForm = ({ customer, onSubmit, onCancel, isSubmitting }: CustomerEditFormProps) => {
+export const CustomerEditForm = ({
+  customer,
+  onSubmit,
+  onCancel,
+  isSubmitting,
+}: CustomerEditFormProps) => {
   const isNew = !customer;
   const [activeTab, setActiveTab] = useState<TabValue>('main');
   const [countyOpen, setCountyOpen] = useState(false);
-  const { notes: customerNotes, isLoading: notesLoading, addNote, updateNote, deleteNote } = useCustomerNotes(customer?.id || null);
+  const {
+    notes: customerNotes,
+    isLoading: notesLoading,
+    addNote,
+    updateNote,
+    deleteNote,
+  } = useCustomerNotes(customer?.id || null);
   const { profile } = useAuth();
   const [newNoteText, setNewNoteText] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
@@ -130,16 +182,36 @@ export const CustomerEditForm = ({ customer, onSubmit, onCancel, isSubmitting }:
     resolver: zodResolver(customerFormSchema),
     defaultValues: {
       customer_type: 'individual',
-      first_name: '', last_name: '', cnp_cui: '', id_series: '', id_number: '',
-      company_name: '', vat_payer: false, bank: '', iban: '',
-      reg_commerce: '', representative_name: '', representative_position: '',
-      email: '', phone: '',
-      city: '', county: '', street: '', street_number: '',
-      building: '', staircase: '', floor: '', apartment: '',
-      postal_code: '', country: 'Romania',
-      driving_license_number: '', birth_date: '',
+      first_name: '',
+      last_name: '',
+      cnp_cui: '',
+      id_series: '',
+      id_number: '',
+      company_name: '',
+      vat_payer: false,
+      bank: '',
+      iban: '',
+      reg_commerce: '',
+      representative_name: '',
+      representative_position: '',
+      email: '',
+      phone: '',
+      city: '',
+      county: '',
+      street: '',
+      street_number: '',
+      building: '',
+      staircase: '',
+      floor: '',
+      apartment: '',
+      postal_code: '',
+      country: 'Romania',
+      driving_license_number: '',
+      birth_date: '',
       gdpr_consent: false,
-      lead_status: 'nou', lead_source: '', notes: '',
+      lead_status: 'nou',
+      lead_source: '',
+      notes: '',
     },
   });
 
@@ -243,7 +315,7 @@ export const CustomerEditForm = ({ customer, onSubmit, onCancel, isSubmitting }:
       birth_date: data.birth_date || null,
       gdpr_consent: data.gdpr_consent,
       gdpr_consent_date: data.gdpr_consent
-        ? ((customer as any)?.gdpr_consent_date || new Date().toISOString())
+        ? (customer as any)?.gdpr_consent_date || new Date().toISOString()
         : null,
       lead_status: data.lead_status || 'nou',
       lead_source: data.lead_source || null,
@@ -251,7 +323,7 @@ export const CustomerEditForm = ({ customer, onSubmit, onCancel, isSubmitting }:
     } as any;
 
     // Insert note text as a new customer_note (don't overwrite customers.notes)
-    if (data.notes && data.notes.trim() && customer?.id) {
+    if (data.notes?.trim() && customer?.id) {
       addNote.mutate(data.notes.trim());
     }
 
@@ -301,276 +373,439 @@ export const CustomerEditForm = ({ customer, onSubmit, onCancel, isSubmitting }:
       <div className="max-w-3xl mx-auto space-y-6">
         {/* Header */}
         <div>
-          <h1 className="text-xl font-bold">
-            {isNew ? 'Adaugă Client Nou' : 'Editează Client'}
-          </h1>
+          <h1 className="text-xl font-bold">{isNew ? 'Adaugă Client Nou' : 'Editează Client'}</h1>
           <p className="text-sm text-muted-foreground">
             {isNew ? 'Completează datele noului client.' : 'Modifică datele clientului.'}
           </p>
         </div>
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-          {/* Customer Type Toggle */}
-          <FormField
-            control={form.control}
-            name="customer_type"
-            render={({ field }) => (
-              <FormItem>
-                <FormControl>
-                  <RadioGroup
-                    onValueChange={field.onChange}
-                    value={field.value}
-                    className="flex gap-4"
-                  >
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="individual" id="edit-individual" />
-                      <Label htmlFor="edit-individual">Persoană Fizică</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="business" id="edit-business" />
-                      <Label htmlFor="edit-business">Persoană Juridică</Label>
-                    </div>
-                  </RadioGroup>
-                </FormControl>
-              </FormItem>
-            )}
-          />
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+            {/* Customer Type Toggle */}
+            <FormField
+              control={form.control}
+              name="customer_type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      className="flex gap-4"
+                    >
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="individual" id="edit-individual" />
+                        <Label htmlFor="edit-individual">Persoană Fizică</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="business" id="edit-business" />
+                        <Label htmlFor="edit-business">Persoană Juridică</Label>
+                      </div>
+                    </RadioGroup>
+                  </FormControl>
+                </FormItem>
+              )}
+            />
 
-          <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="main">Date Principale</TabsTrigger>
-              <TabsTrigger value="address">Adresă</TabsTrigger>
-              <TabsTrigger value="lead">Lead Info</TabsTrigger>
-            </TabsList>
+            <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="main">Date Principale</TabsTrigger>
+                <TabsTrigger value="address">Adresă</TabsTrigger>
+                <TabsTrigger value="lead">Lead Info</TabsTrigger>
+              </TabsList>
 
-            {/* Main Data Tab */}
-            <TabsContent value="main" className="space-y-4 mt-4">
-                  {customerType === 'individual' ? (
-                    <>
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField control={form.control} name="first_name" render={({ field }) => (
+              {/* Main Data Tab */}
+              <TabsContent value="main" className="space-y-4 mt-4">
+                {customerType === 'individual' ? (
+                  <>
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="first_name"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Prenume *</FormLabel>
-                            <FormControl><Input {...field} placeholder="Ion" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="Ion" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                        <FormField control={form.control} name="last_name" render={({ field }) => (
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="last_name"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Nume *</FormLabel>
-                            <FormControl><Input {...field} placeholder="Popescu" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="Popescu" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField control={form.control} name="email" render={({ field }) => (
+                        )}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="email"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Email *</FormLabel>
-                            <FormControl><Input {...field} type="email" placeholder="contact@email.com" /></FormControl>
+                            <FormControl>
+                              <Input {...field} type="email" placeholder="contact@email.com" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                        <FormField control={form.control} name="phone" render={({ field }) => (
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="phone"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Telefon *</FormLabel>
-                            <FormControl><Input {...field} placeholder="0740123456" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="0740123456" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                      </div>
-                      <FormField control={form.control} name="cnp_cui" render={({ field }) => (
+                        )}
+                      />
+                    </div>
+                    <FormField
+                      control={form.control}
+                      name="cnp_cui"
+                      render={({ field }) => (
                         <FormItem>
                           <div className="flex justify-between">
                             <FormLabel>CNP</FormLabel>
-                            <span className={`text-xs ${field.value?.length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}>
+                            <span
+                              className={`text-xs ${field.value?.length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}
+                            >
                               {field.value?.length || 0}/13
                             </span>
                           </div>
-                          <FormControl><Input {...field} placeholder="1850612123456" maxLength={13} /></FormControl>
+                          <FormControl>
+                            <Input {...field} placeholder="1850612123456" maxLength={13} />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
-                      )} />
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField control={form.control} name="id_series" render={({ field }) => (
+                      )}
+                    />
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="id_series"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Serie CI</FormLabel>
-                            <FormControl><Input {...field} placeholder="CJ" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="CJ" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                        <FormField control={form.control} name="id_number" render={({ field }) => (
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="id_number"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Număr CI</FormLabel>
-                            <FormControl><Input {...field} placeholder="123456" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="123456" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField control={form.control} name="driving_license_number" render={({ field }) => (
+                        )}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="driving_license_number"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Nr. Permis Auto</FormLabel>
-                            <FormControl><Input {...field} placeholder="B-123456" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="B-123456" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                        <FormField control={form.control} name="birth_date" render={({ field }) => (
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="birth_date"
+                        render={({ field }) => (
                           <FormItem className="min-w-0 overflow-hidden">
                             <FormLabel>Data Naștere</FormLabel>
-                            <FormControl><DatePicker value={field.value} onChange={field.onChange} placeholder="Selectează data" /></FormControl>
+                            <FormControl>
+                              <DatePicker
+                                value={field.value}
+                                onChange={field.onChange}
+                                placeholder="Selectează data"
+                              />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField control={form.control} name="bank" render={({ field }) => (
+                        )}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="bank"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Bancă</FormLabel>
-                            <FormControl><Input {...field} placeholder="BCR" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="BCR" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                        <FormField control={form.control} name="iban" render={({ field }) => (
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="iban"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>IBAN</FormLabel>
-                            <FormControl><Input {...field} placeholder="RO49AAAA1B31007593840000" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="RO49AAAA1B31007593840000" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <FormField control={form.control} name="company_name" render={({ field }) => (
+                        )}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <FormField
+                      control={form.control}
+                      name="company_name"
+                      render={({ field }) => (
                         <FormItem>
                           <FormLabel>Denumire Firmă *</FormLabel>
-                          <FormControl><Input {...field} placeholder="Auto Service SRL" /></FormControl>
+                          <FormControl>
+                            <Input {...field} placeholder="Auto Service SRL" />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
-                      )} />
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField control={form.control} name="email" render={({ field }) => (
+                      )}
+                    />
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="email"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Email *</FormLabel>
-                            <FormControl><Input {...field} type="email" placeholder="office@firma.ro" /></FormControl>
+                            <FormControl>
+                              <Input {...field} type="email" placeholder="office@firma.ro" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                        <FormField control={form.control} name="phone" render={({ field }) => (
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="phone"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Telefon *</FormLabel>
-                            <FormControl><Input {...field} placeholder="0740123456" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="0740123456" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField control={form.control} name="cnp_cui" render={({ field }) => (
+                        )}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="cnp_cui"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>CUI *</FormLabel>
-                            <FormControl><Input {...field} placeholder="RO12345678" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="RO12345678" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                        <FormField control={form.control} name="reg_commerce" render={({ field }) => (
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="reg_commerce"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Nr. Reg. Comerțului</FormLabel>
-                          <FormControl><Input {...field} placeholder="J40/1234/2026" /></FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )} />
-                      </div>
-                      <FormField control={form.control} name="vat_payer" render={({ field }) => (
+                            <FormControl>
+                              <Input {...field} placeholder="J40/1234/2026" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <FormField
+                      control={form.control}
+                      name="vat_payer"
+                      render={({ field }) => (
                         <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4 bg-background">
                           <FormControl>
                             <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                           </FormControl>
-                          <FormLabel className="font-medium leading-none cursor-pointer select-none">Plătitor TVA</FormLabel>
+                          <FormLabel className="font-medium leading-none cursor-pointer select-none">
+                            Plătitor TVA
+                          </FormLabel>
                         </FormItem>
-                      )} />
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField control={form.control} name="bank" render={({ field }) => (
+                      )}
+                    />
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="bank"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Bancă</FormLabel>
-                            <FormControl><Input {...field} placeholder="BCR" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="BCR" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                        <FormField control={form.control} name="iban" render={({ field }) => (
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="iban"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>IBAN</FormLabel>
-                            <FormControl><Input {...field} placeholder="RO49AAAA1B31007593840000" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="RO49AAAA1B31007593840000" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                      </div>
-                      <p className="text-xs font-medium text-muted-foreground pt-2 border-t">Reprezentant Legal</p>
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField control={form.control} name="representative_name" render={({ field }) => (
+                        )}
+                      />
+                    </div>
+                    <p className="text-xs font-medium text-muted-foreground pt-2 border-t">
+                      Reprezentant Legal
+                    </p>
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="representative_name"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Nume</FormLabel>
-                            <FormControl><Input {...field} placeholder="Ion Popescu" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="Ion Popescu" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                        <FormField control={form.control} name="representative_position" render={({ field }) => (
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="representative_position"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Funcție</FormLabel>
-                            <FormControl><Input {...field} placeholder="Administrator" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="Administrator" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                      </div>
-                      <p className="text-xs font-medium text-muted-foreground pt-2 border-t">Persoană de Contact</p>
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField control={form.control} name="first_name" render={({ field }) => (
+                        )}
+                      />
+                    </div>
+                    <p className="text-xs font-medium text-muted-foreground pt-2 border-t">
+                      Persoană de Contact
+                    </p>
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="first_name"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Prenume</FormLabel>
-                            <FormControl><Input {...field} placeholder="Alexandru" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="Alexandru" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                        <FormField control={form.control} name="last_name" render={({ field }) => (
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="last_name"
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Nume</FormLabel>
-                            <FormControl><Input {...field} placeholder="Marin" /></FormControl>
+                            <FormControl>
+                              <Input {...field} placeholder="Marin" />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
-                        )} />
-                      </div>
-                    </>
-                  )}
-                  <FormField control={form.control} name="lead_status" render={({ field }) => (
+                        )}
+                      />
+                    </div>
+                  </>
+                )}
+                <FormField
+                  control={form.control}
+                  name="lead_status"
+                  render={({ field }) => (
                     <FormItem>
                       <FormLabel>Status Lead</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
-                          <SelectTrigger><SelectValue placeholder="Selectează status" /></SelectTrigger>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selectează status" />
+                          </SelectTrigger>
                         </FormControl>
                         <SelectContent>
                           {CUSTOMER_STATUSES.map((s) => (
-                            <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                            <SelectItem key={s.value} value={s.value}>
+                              {s.label}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                       <FormMessage />
                     </FormItem>
-                  )} />
-            </TabsContent>
+                  )}
+                />
+              </TabsContent>
 
-            {/* Address Tab */}
-            <TabsContent value="address" className="space-y-4 mt-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <FormField control={form.control} name="city" render={({ field }) => (
+              {/* Address Tab */}
+              <TabsContent value="address" className="space-y-4 mt-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="city"
+                    render={({ field }) => (
                       <FormItem>
                         <FormLabel>Oraș *</FormLabel>
-                        <FormControl><Input {...field} placeholder="Cluj-Napoca" /></FormControl>
+                        <FormControl>
+                          <Input {...field} placeholder="Cluj-Napoca" />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
-                    )} />
-                    <FormField control={form.control} name="county" render={({ field }) => (
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="county"
+                    render={({ field }) => (
                       <FormItem>
                         <FormLabel>Județ *</FormLabel>
                         <Popover open={countyOpen} onOpenChange={setCountyOpen}>
@@ -580,14 +815,20 @@ export const CustomerEditForm = ({ customer, onSubmit, onCancel, isSubmitting }:
                                 type="button"
                                 variant="outline"
                                 role="combobox"
-                                className={cn('w-full h-10 justify-between font-normal', !field.value && 'text-muted-foreground')}
+                                className={cn(
+                                  'w-full h-10 justify-between font-normal',
+                                  !field.value && 'text-muted-foreground'
+                                )}
                               >
                                 {field.value || 'Selectează județ'}
                                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                               </Button>
                             </FormControl>
                           </PopoverTrigger>
-                          <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                          <PopoverContent
+                            className="w-[--radix-popover-trigger-width] p-0"
+                            align="start"
+                          >
                             <Command>
                               <CommandInput placeholder="Caută județ..." />
                               <CommandList>
@@ -602,7 +843,12 @@ export const CustomerEditForm = ({ customer, onSubmit, onCancel, isSubmitting }:
                                         setCountyOpen(false);
                                       }}
                                     >
-                                      <Check className={cn('mr-2 h-4 w-4', field.value === county ? 'opacity-100' : 'opacity-0')} />
+                                      <Check
+                                        className={cn(
+                                          'mr-2 h-4 w-4',
+                                          field.value === county ? 'opacity-100' : 'opacity-0'
+                                        )}
+                                      />
                                       {county}
                                     </CommandItem>
                                   ))}
@@ -613,92 +859,152 @@ export const CustomerEditForm = ({ customer, onSubmit, onCancel, isSubmitting }:
                         </Popover>
                         <FormMessage />
                       </FormItem>
-                    )} />
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <FormField control={form.control} name="street" render={({ field }) => (
+                    )}
+                  />
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="street"
+                    render={({ field }) => (
                       <FormItem className="col-span-2 sm:col-span-3">
                         <FormLabel>Stradă</FormLabel>
-                        <FormControl><Input {...field} placeholder="Strada Principală" /></FormControl>
+                        <FormControl>
+                          <Input {...field} placeholder="Strada Principală" />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
-                    )} />
-                    <FormField control={form.control} name="street_number" render={({ field }) => (
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="street_number"
+                    render={({ field }) => (
                       <FormItem className="col-span-2 sm:col-span-1">
                         <FormLabel>Număr</FormLabel>
-                        <FormControl><Input {...field} placeholder="10" /></FormControl>
+                        <FormControl>
+                          <Input {...field} placeholder="10" />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
-                    )} />
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <FormField control={form.control} name="building" render={({ field }) => (
+                    )}
+                  />
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="building"
+                    render={({ field }) => (
                       <FormItem>
                         <FormLabel>Bloc</FormLabel>
-                        <FormControl><Input {...field} placeholder="A1" /></FormControl>
+                        <FormControl>
+                          <Input {...field} placeholder="A1" />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
-                    )} />
-                    <FormField control={form.control} name="staircase" render={({ field }) => (
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="staircase"
+                    render={({ field }) => (
                       <FormItem>
                         <FormLabel>Scara</FormLabel>
-                        <FormControl><Input {...field} placeholder="B" /></FormControl>
+                        <FormControl>
+                          <Input {...field} placeholder="B" />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
-                    )} />
-                    <FormField control={form.control} name="floor" render={({ field }) => (
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="floor"
+                    render={({ field }) => (
                       <FormItem>
                         <FormLabel>Etaj</FormLabel>
-                        <FormControl><Input {...field} placeholder="3" /></FormControl>
+                        <FormControl>
+                          <Input {...field} placeholder="3" />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
-                    )} />
-                    <FormField control={form.control} name="apartment" render={({ field }) => (
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="apartment"
+                    render={({ field }) => (
                       <FormItem>
                         <FormLabel>Apartament</FormLabel>
-                        <FormControl><Input {...field} placeholder="12" /></FormControl>
+                        <FormControl>
+                          <Input {...field} placeholder="12" />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
-                    )} />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <FormField control={form.control} name="postal_code" render={({ field }) => (
+                    )}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="postal_code"
+                    render={({ field }) => (
                       <FormItem>
                         <FormLabel>Cod Poștal</FormLabel>
-                        <FormControl><Input {...field} placeholder="400001" /></FormControl>
+                        <FormControl>
+                          <Input {...field} placeholder="400001" />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
-                    )} />
-                    <FormField control={form.control} name="country" render={({ field }) => (
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="country"
+                    render={({ field }) => (
                       <FormItem>
                         <FormLabel>Țară</FormLabel>
-                        <FormControl><Input {...field} placeholder="Romania" /></FormControl>
+                        <FormControl>
+                          <Input {...field} placeholder="Romania" />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
-                    )} />
-                  </div>
-            </TabsContent>
+                    )}
+                  />
+                </div>
+              </TabsContent>
 
-            {/* Lead Info Tab */}
-            <TabsContent value="lead" className="space-y-4 mt-4">
-                <FormField control={form.control} name="lead_source" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Sursă Lead</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger><SelectValue placeholder="Selectează sursa" /></SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {LEAD_SOURCES.map((source) => (
-                              <SelectItem key={source} value={source}>{source}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
+              {/* Lead Info Tab */}
+              <TabsContent value="lead" className="space-y-4 mt-4">
+                <FormField
+                  control={form.control}
+                  name="lead_source"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Sursă Lead</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selectează sursa" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {LEAD_SOURCES.map((source) => (
+                            <SelectItem key={source} value={source}>
+                              {source}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 {/* GDPR Consent */}
-                <FormField control={form.control} name="gdpr_consent" render={({ field }) => (
+                <FormField
+                  control={form.control}
+                  name="gdpr_consent"
+                  render={({ field }) => (
                     <FormItem>
                       <label
                         className={`block rounded-md border p-4 cursor-pointer transition-colors bg-white dark:bg-background ${gdprConsent ? 'border-green-500 dark:border-green-700' : 'border-border hover:bg-gray-50 dark:hover:bg-muted/50'}`}
@@ -710,16 +1016,20 @@ export const CustomerEditForm = ({ customer, onSubmit, onCancel, isSubmitting }:
                             className="mt-0.5"
                           />
                           <div className="space-y-1">
-                            <span className="text-sm font-medium leading-tight">
-                              Acord GDPR
-                            </span>
+                            <span className="text-sm font-medium leading-tight">Acord GDPR</span>
                             <p className="text-xs text-muted-foreground leading-relaxed">
-                              Clientul și-a exprimat acordul pentru prelucrarea datelor cu caracter personal în conformitate cu Regulamentul (UE) 2016/679 (GDPR). Datele vor fi utilizate exclusiv în scopul gestionării relației comerciale.
+                              Clientul și-a exprimat acordul pentru prelucrarea datelor cu caracter
+                              personal în conformitate cu Regulamentul (UE) 2016/679 (GDPR). Datele
+                              vor fi utilizate exclusiv în scopul gestionării relației comerciale.
                             </p>
                             {gdprConsent && (
                               <p className="text-xs text-green-600 dark:text-green-400 font-medium">
-                                Acord dat la: {(customer as any)?.gdpr_consent_date
-                                  ? safeFormatDate((customer as any).gdpr_consent_date, 'dd MMMM yyyy')
+                                Acord dat la:{' '}
+                                {(customer as any)?.gdpr_consent_date
+                                  ? safeFormatDate(
+                                      (customer as any).gdpr_consent_date,
+                                      'dd MMMM yyyy'
+                                    )
                                   : safeFormatDate(new Date().toISOString(), 'dd MMMM yyyy')}
                               </p>
                             )}
@@ -728,7 +1038,8 @@ export const CustomerEditForm = ({ customer, onSubmit, onCancel, isSubmitting }:
                       </label>
                       <FormMessage />
                     </FormItem>
-                  )} />
+                  )}
+                />
 
                 <Separator />
 
@@ -773,7 +1084,10 @@ export const CustomerEditForm = ({ customer, onSubmit, onCancel, isSubmitting }:
                     ) : customerNotes.length > 0 ? (
                       <div className="space-y-3">
                         {customerNotes.map((note) => (
-                          <div key={note.id} className="rounded-md border p-3 space-y-2 bg-white dark:bg-background overflow-hidden">
+                          <div
+                            key={note.id}
+                            className="rounded-md border p-3 space-y-2 bg-white dark:bg-background overflow-hidden"
+                          >
                             {editingNoteId === note.id ? (
                               <div className="space-y-2">
                                 <Textarea
@@ -782,7 +1096,13 @@ export const CustomerEditForm = ({ customer, onSubmit, onCancel, isSubmitting }:
                                   rows={3}
                                 />
                                 <div className="flex gap-2 justify-end">
-                                  <Button type="button" variant="ghost" size="sm" className="h-7" onClick={() => setEditingNoteId(null)}>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-7"
+                                    onClick={() => setEditingNoteId(null)}
+                                  >
                                     <X className="h-3 w-3 mr-1" />
                                     Anulează
                                   </Button>
@@ -804,21 +1124,41 @@ export const CustomerEditForm = ({ customer, onSubmit, onCancel, isSubmitting }:
                                 </div>
                               </div>
                             ) : (
-                              <p className="text-sm whitespace-pre-line break-words">{note.content}</p>
+                              <p className="text-sm whitespace-pre-line break-words">
+                                {note.content}
+                              </p>
                             )}
                             <div className="flex items-center justify-between text-xs text-muted-foreground">
                               <span>
                                 {note.author?.full_name || 'Necunoscut'} &middot;{' '}
                                 {safeFormatDate(note.created_at, 'dd MMM yyyy, HH:mm') || ''}
-                                {note.updated_at && note.updated_at !== note.created_at && ' (editat)'}
+                                {note.updated_at &&
+                                  note.updated_at !== note.created_at &&
+                                  ' (editat)'}
                               </span>
                               {note.created_by === profile?.id && editingNoteId !== note.id && (
                                 <div className="flex gap-1">
-                                  <Button type="button" variant="ghost" size="sm" className="h-6 px-2" onClick={() => { setEditingNoteId(note.id); setEditingNoteContent(note.content); }}>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-6 px-2"
+                                    onClick={() => {
+                                      setEditingNoteId(note.id);
+                                      setEditingNoteContent(note.content);
+                                    }}
+                                  >
                                     <Pencil className="h-3 w-3 mr-1" />
                                     Editează
                                   </Button>
-                                  <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-destructive hover:text-destructive" onClick={() => deleteNote.mutate(note.id)} disabled={deleteNote.isPending}>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-6 px-2 text-destructive hover:text-destructive"
+                                    onClick={() => deleteNote.mutate(note.id)}
+                                    disabled={deleteNote.isPending}
+                                  >
                                     <Trash2 className="h-3 w-3 mr-1" />
                                     Șterge
                                   </Button>
@@ -831,45 +1171,53 @@ export const CustomerEditForm = ({ customer, onSubmit, onCancel, isSubmitting }:
                     ) : null}
                   </>
                 ) : (
-                  <FormField control={form.control} name="notes" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Notă inițială</FormLabel>
-                      <FormControl>
-                        <Textarea {...field} placeholder="Scrie o notă pentru acest client..." rows={3} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
+                  <FormField
+                    control={form.control}
+                    name="notes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Notă inițială</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            {...field}
+                            placeholder="Scrie o notă pentru acest client..."
+                            rows={3}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 )}
-            </TabsContent>
-          </Tabs>
+              </TabsContent>
+            </Tabs>
 
-          {/* Navigation + Actions */}
-          <div className="flex justify-between pt-4 border-t">
-            <div>
-              {!isFirst && (
-                <Button type="button" variant="outline" onClick={goBack}>
-                  Înapoi
+            {/* Navigation + Actions */}
+            <div className="flex justify-between pt-4 border-t">
+              <div>
+                {!isFirst && (
+                  <Button type="button" variant="outline" onClick={goBack}>
+                    Înapoi
+                  </Button>
+                )}
+              </div>
+              <div className="flex gap-3">
+                <Button type="button" variant="outline" onClick={onCancel}>
+                  Anulează
                 </Button>
-              )}
+                {isLast ? (
+                  <Button key="submit-btn" type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? 'Se salvează...' : isNew ? 'Adaugă Client' : 'Salvează'}
+                  </Button>
+                ) : (
+                  <Button key="continue-btn" type="button" onClick={goNext}>
+                    Continuă
+                  </Button>
+                )}
+              </div>
             </div>
-            <div className="flex gap-3">
-              <Button type="button" variant="outline" onClick={onCancel}>
-                Anulează
-              </Button>
-              {isLast ? (
-                <Button key="submit-btn" type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? 'Se salvează...' : isNew ? 'Adaugă Client' : 'Salvează'}
-                </Button>
-              ) : (
-                <Button key="continue-btn" type="button" onClick={goNext}>
-                  Continuă
-                </Button>
-              )}
-            </div>
-          </div>
-        </form>
-      </Form>
+          </form>
+        </Form>
       </div>
     </div>
   );

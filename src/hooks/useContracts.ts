@@ -1,9 +1,20 @@
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Building2,
+  Car,
+  FileCheck,
+  FileCheck2,
+  FileQuestion,
+  FileSpreadsheet,
+  FileText,
+  FileX,
+  type LucideIcon,
+  Tag,
+} from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
-import { FileText, Car, Building2, Tag, FileSpreadsheet, FileCheck, FileCheck2, FileX, FileQuestion, LucideIcon } from 'lucide-react';
 
 // Types
 export interface Contract {
@@ -60,37 +71,37 @@ export interface ContractTypeInfo {
 }
 
 export const CONTRACT_TYPES: ContractTypeInfo[] = [
-  { 
-    value: 'cvcs', 
-    label: 'Contract Vânzare-Cumpărare Standard', 
+  {
+    value: 'cvcs',
+    label: 'Contract Vânzare-Cumpărare Standard',
     description: 'Contract standard pentru vânzare națională PF/PJ',
-    icon: FileText, 
+    icon: FileText,
     requiresCar: true,
-    requiresCustomer: true 
+    requiresCustomer: true,
   },
-  { 
-    value: 'test_drive', 
-    label: 'Formular Test-Drive', 
+  {
+    value: 'test_drive',
+    label: 'Formular Test-Drive',
     description: 'Autorizare pentru test-drive',
-    icon: Car, 
+    icon: Car,
     requiresCar: true,
-    requiresCustomer: true 
+    requiresCustomer: true,
   },
-  { 
-    value: 'cvc_cadru', 
-    label: 'Contract Cadru (PJ)', 
+  {
+    value: 'cvc_cadru',
+    label: 'Contract Cadru (PJ)',
     description: 'Contract cadru PJ-PF sau PJ-PJ',
-    icon: Building2, 
+    icon: Building2,
     requiresCar: true,
-    requiresCustomer: true 
+    requiresCustomer: true,
   },
-  { 
-    value: 'oferta', 
-    label: 'Ofertă Auto Rulat', 
+  {
+    value: 'oferta',
+    label: 'Ofertă Auto Rulat',
     description: 'Ofertă de preț pentru vehicul',
-    icon: Tag, 
+    icon: Tag,
     requiresCar: true,
-    requiresCustomer: true
+    requiresCustomer: true,
   },
   {
     value: 'anexa_spec',
@@ -98,23 +109,23 @@ export const CONTRACT_TYPES: ContractTypeInfo[] = [
     description: 'Specificații tehnice și dotări',
     icon: FileSpreadsheet,
     requiresCar: true,
-    requiresCustomer: true
+    requiresCustomer: true,
   },
-  { 
-    value: 'ditl_inreg', 
-    label: 'Luare în Evidență DITL', 
+  {
+    value: 'ditl_inreg',
+    label: 'Luare în Evidență DITL',
     description: 'Formular înregistrare fiscală',
-    icon: FileCheck, 
+    icon: FileCheck,
     requiresCar: true,
-    requiresCustomer: true 
+    requiresCustomer: true,
   },
-  { 
-    value: 'ditl_scot', 
-    label: 'Scoatere din Evidență Fiscală', 
+  {
+    value: 'ditl_scot',
+    label: 'Scoatere din Evidență Fiscală',
     description: 'Formular radiere fiscală',
-    icon: FileX, 
+    icon: FileX,
     requiresCar: true,
-    requiresCustomer: true 
+    requiresCustomer: true,
   },
   {
     value: 'atestare',
@@ -122,7 +133,7 @@ export const CONTRACT_TYPES: ContractTypeInfo[] = [
     description: 'Cerere certificat fiscal',
     icon: FileQuestion,
     requiresCar: false,
-    requiresCustomer: true
+    requiresCustomer: true,
   },
   {
     value: 'pvr',
@@ -130,11 +141,20 @@ export const CONTRACT_TYPES: ContractTypeInfo[] = [
     description: 'PVR predare-primire vehicul',
     icon: FileCheck2,
     requiresCar: true,
-    requiresCustomer: true
+    requiresCustomer: true,
   },
 ] as const;
 
-export type ContractType = 'cvcs' | 'test_drive' | 'cvc_cadru' | 'oferta' | 'anexa_spec' | 'ditl_inreg' | 'ditl_scot' | 'atestare' | 'pvr';
+export type ContractType =
+  | 'cvcs'
+  | 'test_drive'
+  | 'cvc_cadru'
+  | 'oferta'
+  | 'anexa_spec'
+  | 'ditl_inreg'
+  | 'ditl_scot'
+  | 'atestare'
+  | 'pvr';
 
 export const CONTRACT_STATUSES = [
   { value: 'draft', label: 'Draft', color: 'gray' },
@@ -145,7 +165,13 @@ export const CONTRACT_STATUSES = [
   { value: 'cancelled', label: 'Anulat', color: 'red' },
 ] as const;
 
-export type ContractStatus = 'draft' | 'generated' | 'signed' | 'cancelled' | 'in_progress' | 'no_show';
+export type ContractStatus =
+  | 'draft'
+  | 'generated'
+  | 'signed'
+  | 'cancelled'
+  | 'in_progress'
+  | 'no_show';
 
 export interface ContractFilters {
   search?: string;
@@ -186,11 +212,11 @@ export interface UpdateContractInput extends Partial<CreateContractInput> {
 
 // Helper functions
 export const getContractTypeInfo = (type: ContractType): ContractTypeInfo => {
-  return CONTRACT_TYPES.find(t => t.value === type) || CONTRACT_TYPES[0];
+  return CONTRACT_TYPES.find((t) => t.value === type) || CONTRACT_TYPES[0];
 };
 
 export const getContractStatusInfo = (status: ContractStatus) => {
-  return CONTRACT_STATUSES.find(s => s.value === status) || CONTRACT_STATUSES[0];
+  return CONTRACT_STATUSES.find((s) => s.value === status) || CONTRACT_STATUSES[0];
 };
 
 const generateContractNumber = (type: ContractType): string => {
@@ -205,7 +231,7 @@ const generateContractNumber = (type: ContractType): string => {
     atestare: 'ATF',
     pvr: 'PVR',
   };
-  
+
   const year = new Date().getFullYear();
   const seq = Date.now().toString().slice(-6);
   return `${prefixes[type]}-${year}-${seq}`;
@@ -311,7 +337,7 @@ export const useCreateContract = () => {
       if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
 
       const typeInfo = getContractTypeInfo(input.document_type);
-      
+
       // Validate required fields based on document type
       if (typeInfo.requiresCustomer && !input.customer_id) {
         throw new Error('Clientul este obligatoriu pentru acest tip de document');
@@ -349,7 +375,9 @@ export const useCreateContract = () => {
           test_drive_km_end: input.test_drive_km_end || null,
           test_drive_interested: input.test_drive_interested ?? null,
           assigned_agent_id: input.assigned_agent_id || null,
-          contract_data: input.contract_data ? JSON.parse(JSON.stringify(input.contract_data)) : null,
+          contract_data: input.contract_data
+            ? JSON.parse(JSON.stringify(input.contract_data))
+            : null,
           status: input.status || 'draft',
         })
         .select()
@@ -405,14 +433,18 @@ export const useUpdateContract = () => {
       // Build update object with proper types
       const updatePayload: Record<string, unknown> = { ...restData };
       if (contract_data !== undefined) {
-        updatePayload.contract_data = contract_data ? JSON.parse(JSON.stringify(contract_data)) : null;
+        updatePayload.contract_data = contract_data
+          ? JSON.parse(JSON.stringify(contract_data))
+          : null;
       }
 
       const { data, error } = await supabase
         .from('contracts')
         .update(updatePayload)
         .eq('id', id)
-        .select('*, customer:customers!contracts_customer_id_fkey(first_name, last_name, company_name, customer_type)')
+        .select(
+          '*, customer:customers!contracts_customer_id_fkey(first_name, last_name, company_name, customer_type)'
+        )
         .single();
 
       if (error) throw error;
@@ -520,13 +552,16 @@ export const useDeleteContract = () => {
         .eq('id', id)
         .single();
 
-      const { error } = await supabase
-        .from('contracts')
-        .delete()
-        .eq('id', id);
+      const { error } = await supabase.from('contracts').delete().eq('id', id);
 
       if (error) throw error;
-      return { id, contractNumber: contractData?.contract_number, customerId: contractData?.customer_id, carId: contractData?.car_id, documentType: contractData?.document_type };
+      return {
+        id,
+        contractNumber: contractData?.contract_number,
+        customerId: contractData?.customer_id,
+        carId: contractData?.car_id,
+        documentType: contractData?.document_type,
+      };
     },
     onSuccess: async (result) => {
       queryClient.invalidateQueries({ queryKey: ['contracts'] });

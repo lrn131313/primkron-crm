@@ -1,4 +1,4 @@
-import { Mail, Loader2, ArrowLeft, LogIn } from 'lucide-react';
+import { ArrowLeft, Loader2, LogIn, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useResendEmail } from '@/hooks/useResendEmail';
@@ -51,11 +51,7 @@ export const EmailConfirmationPending = ({ email, onBack }: EmailConfirmationPen
           )}
         </Button>
 
-        <Button
-          variant="outline"
-          className="w-full"
-          onClick={handleCheckConfirmation}
-        >
+        <Button variant="outline" className="w-full" onClick={handleCheckConfirmation}>
           <LogIn className="mr-2 h-4 w-4" />
           Am confirmat — mergi la autentificare
         </Button>
@@ -65,11 +61,7 @@ export const EmailConfirmationPending = ({ email, onBack }: EmailConfirmationPen
         </p>
 
         {onBack && (
-          <Button
-            variant="ghost"
-            className="w-full"
-            onClick={onBack}
-          >
+          <Button variant="ghost" className="w-full" onClick={onBack}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Folosește altă adresă de email
           </Button>

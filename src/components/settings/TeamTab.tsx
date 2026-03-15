@@ -1,18 +1,7 @@
-import { useState } from 'react';
-import { Users, Plus, MoreVertical, UserX, UserCheck, Pencil, Trash2, Search } from 'lucide-react';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { cn } from '@/lib/utils';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getInitials, RoleBadge } from './shared-utils';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
+import { MoreVertical, Pencil, Plus, Search, Trash2, UserCheck, Users, UserX } from 'lucide-react';
+import { useState } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,6 +12,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,18 +23,52 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useTeamMembers, TeamMember } from '@/hooks/useTeamMembers';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useAuth } from '@/hooks/useAuth';
-import { useDeactivateAgent, useReactivateAgent, useDeleteAgent } from '@/hooks/useTeamManagement';
+import { useDeactivateAgent, useDeleteAgent, useReactivateAgent } from '@/hooks/useTeamManagement';
+import { type TeamMember, useTeamMembers } from '@/hooks/useTeamMembers';
+import { cn } from '@/lib/utils';
 import { AddAgentDialog } from './AddAgentDialog';
 import { EditAgentDialog } from './EditAgentDialog';
+import { getInitials, RoleBadge } from './shared-utils';
 import { TeamMemberDetailsSheet } from './TeamMemberDetailsSheet';
 
 function getStatusBadge(isActive: boolean) {
   if (isActive) {
-    return <Badge variant="outline" className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800">Activ</Badge>;
+    return (
+      <Badge
+        variant="outline"
+        className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
+      >
+        Activ
+      </Badge>
+    );
   }
-  return <Badge variant="outline" className="rounded-md bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-950 dark:text-gray-400 dark:border-gray-800">Inactiv</Badge>;
+  return (
+    <Badge
+      variant="outline"
+      className="rounded-md bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-950 dark:text-gray-400 dark:border-gray-800"
+    >
+      Inactiv
+    </Badge>
+  );
 }
 
 export function TeamTab() {
@@ -55,12 +82,16 @@ export function TeamTab() {
   const deleteAgent = useDeleteAgent();
 
   const canManageAgents = role === 'owner' || role === 'saas_admin';
-  const [confirmAction, setConfirmAction] = useState<{ type: 'deactivate' | 'delete'; member: TeamMember } | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{
+    type: 'deactivate' | 'delete';
+    member: TeamMember;
+  } | null>(null);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
 
-  const filteredMembers = members.filter(member => {
-    const matchesSearch = !search ||
+  const filteredMembers = members.filter((member) => {
+    const matchesSearch =
+      !search ||
       member.full_name?.toLowerCase().includes(search.toLowerCase()) ||
       member.email?.toLowerCase().includes(search.toLowerCase()) ||
       member.position?.toLowerCase().includes(search.toLowerCase());
@@ -69,7 +100,7 @@ export function TeamTab() {
   });
 
   const handleDeactivate = (userId: string) => {
-    const member = members.find(m => m.id === userId);
+    const member = members.find((m) => m.id === userId);
     if (member) setConfirmAction({ type: 'deactivate', member });
   };
 
@@ -78,9 +109,8 @@ export function TeamTab() {
   };
 
   const handleDelete = (memberOrId: TeamMember | string) => {
-    const member = typeof memberOrId === 'string'
-      ? members.find(m => m.id === memberOrId)
-      : memberOrId;
+    const member =
+      typeof memberOrId === 'string' ? members.find((m) => m.id === memberOrId) : memberOrId;
     if (member) setConfirmAction({ type: 'delete', member });
   };
 
@@ -168,9 +198,7 @@ export function TeamTab() {
                 <Users className="h-12 w-12 text-muted-foreground" />
               </div>
               <h3 className="mt-4 text-lg font-semibold">Niciun membru</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Nu există membri în echipă.
-              </p>
+              <p className="mt-1 text-sm text-muted-foreground">Nu există membri în echipă.</p>
               {canManageAgents && (
                 <Button onClick={() => setIsAddOpen(true)} className="mt-4 gap-2">
                   <Plus className="h-4 w-4" />
@@ -206,8 +234,13 @@ export function TeamTab() {
                         <div className="font-medium truncate">{member.full_name}</div>
                         <div className="flex items-center gap-2 flex-wrap mt-1">
                           <RoleBadge role={member.role} />
-                          {canManageAgents && member.id !== profile?.id && member.role === 'agent' ? (
-                            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                          {canManageAgents &&
+                          member.id !== profile?.id &&
+                          member.role === 'agent' ? (
+                            <div
+                              className="flex items-center gap-1.5"
+                              onClick={(e) => e.stopPropagation()}
+                            >
                               <Switch
                                 checked={member.is_active}
                                 onCheckedChange={() => {
@@ -220,7 +253,14 @@ export function TeamTab() {
                                 className="scale-75"
                                 aria-label={`Activează/dezactivează ${member.full_name}`}
                               />
-                              <span className={cn("text-xs", member.is_active ? "text-green-700 dark:text-green-300" : "text-gray-500 dark:text-gray-400")}>
+                              <span
+                                className={cn(
+                                  'text-xs',
+                                  member.is_active
+                                    ? 'text-green-700 dark:text-green-300'
+                                    : 'text-gray-500 dark:text-gray-400'
+                                )}
+                              >
                                 {member.is_active ? 'Activ' : 'Inactiv'}
                               </span>
                             </div>
@@ -293,12 +333,24 @@ export function TeamTab() {
                   </colgroup>
                   <TableHeader className="sticky top-0 z-10 bg-muted/40">
                     <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
-                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">Membru</TableHead>
-                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">Email</TableHead>
-                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">Poziție</TableHead>
-                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">Rol</TableHead>
-                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">Ultima logare</TableHead>
-                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">Status</TableHead>
+                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
+                        Membru
+                      </TableHead>
+                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
+                        Email
+                      </TableHead>
+                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
+                        Poziție
+                      </TableHead>
+                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
+                        Rol
+                      </TableHead>
+                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
+                        Ultima logare
+                      </TableHead>
+                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
+                        Status
+                      </TableHead>
                       {canManageAgents && <TableHead className="h-12 px-4"></TableHead>}
                     </TableRow>
                   </TableHeader>
@@ -315,7 +367,10 @@ export function TeamTab() {
                         <TableCell className="p-4 align-middle">
                           <div className="flex items-center gap-3">
                             <Avatar className="h-9 w-9">
-                              <AvatarImage src={member.avatar_url || undefined} alt={member.full_name} />
+                              <AvatarImage
+                                src={member.avatar_url || undefined}
+                                alt={member.full_name}
+                              />
                               <AvatarFallback className="bg-primary/10 text-primary text-sm">
                                 {getInitials(member.full_name)}
                               </AvatarFallback>
@@ -323,7 +378,10 @@ export function TeamTab() {
                             <span className="font-medium truncate">{member.full_name}</span>
                           </div>
                         </TableCell>
-                        <TableCell className="p-4 align-middle text-muted-foreground text-sm truncate" title={member.email}>
+                        <TableCell
+                          className="p-4 align-middle text-muted-foreground text-sm truncate"
+                          title={member.email}
+                        >
                           {member.email}
                         </TableCell>
                         <TableCell className="p-4 align-middle text-muted-foreground text-sm truncate">
@@ -334,11 +392,18 @@ export function TeamTab() {
                         </TableCell>
                         <TableCell className="p-4 align-middle text-muted-foreground text-sm">
                           {member.last_login
-                            ? format(new Date(member.last_login), 'dd MMM yyyy, HH:mm', { locale: ro })
+                            ? format(new Date(member.last_login), 'dd MMM yyyy, HH:mm', {
+                                locale: ro,
+                              })
                             : 'Niciodată'}
                         </TableCell>
-                        <TableCell className="p-4 align-middle" onClick={(e) => e.stopPropagation()}>
-                          {canManageAgents && member.id !== profile?.id && member.role === 'agent' ? (
+                        <TableCell
+                          className="p-4 align-middle"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {canManageAgents &&
+                          member.id !== profile?.id &&
+                          member.role === 'agent' ? (
                             <div className="flex items-center gap-2">
                               <Switch
                                 checked={member.is_active}
@@ -351,7 +416,14 @@ export function TeamTab() {
                                 }}
                                 aria-label={`Activează/dezactivează ${member.full_name}`}
                               />
-                              <span className={cn("text-sm", member.is_active ? "text-green-700 dark:text-green-300" : "text-muted-foreground")}>
+                              <span
+                                className={cn(
+                                  'text-sm',
+                                  member.is_active
+                                    ? 'text-green-700 dark:text-green-300'
+                                    : 'text-muted-foreground'
+                                )}
+                              >
                                 {member.is_active ? 'Activ' : 'Inactiv'}
                               </span>
                             </div>
@@ -360,7 +432,10 @@ export function TeamTab() {
                           )}
                         </TableCell>
                         {canManageAgents && (
-                          <TableCell className="p-4 align-middle" onClick={(e) => e.stopPropagation()}>
+                          <TableCell
+                            className="p-4 align-middle"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             {member.id !== profile?.id && member.role === 'agent' && (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
@@ -441,7 +516,9 @@ export function TeamTab() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {confirmAction?.type === 'delete' ? 'Șterge definitiv agentul?' : 'Dezactivează agentul?'}
+              {confirmAction?.type === 'delete'
+                ? 'Șterge definitiv agentul?'
+                : 'Dezactivează agentul?'}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirmAction?.type === 'delete'
@@ -453,7 +530,11 @@ export function TeamTab() {
             <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction
               onClick={executeConfirmAction}
-              className={confirmAction?.type === 'delete' ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90' : ''}
+              className={
+                confirmAction?.type === 'delete'
+                  ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
+                  : ''
+              }
             >
               {confirmAction?.type === 'delete' ? 'Șterge' : 'Dezactivează'}
             </AlertDialogAction>

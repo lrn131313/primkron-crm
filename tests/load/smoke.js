@@ -1,16 +1,16 @@
-import http from 'k6/http';
 import { check, sleep } from 'k6';
+import http from 'k6/http';
 import { Rate, Trend } from 'k6/metrics';
 import {
-  SUPABASE_URL,
-  SUPABASE_KEY,
   DEALERSHIP_ID,
+  restUrl,
+  rpcUrl,
+  SUPABASE_KEY,
+  SUPABASE_URL,
+  supabaseHeaders,
   TEST_EMAIL,
   TEST_PASSWORD,
   THRESHOLDS,
-  supabaseHeaders,
-  restUrl,
-  rpcUrl,
 } from './config.js';
 
 // Custom metrics
@@ -68,9 +68,7 @@ export default function (data) {
   }
 
   const headers = supabaseHeaders(data.token);
-  const dealershipFilter = DEALERSHIP_ID
-    ? `dealership_id=eq.${DEALERSHIP_ID}&`
-    : '';
+  const dealershipFilter = DEALERSHIP_ID ? `dealership_id=eq.${DEALERSHIP_ID}&` : '';
 
   // 1. Login (re-auth to measure endpoint latency under load)
   const loginStart = Date.now();
@@ -111,7 +109,11 @@ export default function (data) {
   check(carsRes, {
     'cars list 200': (r) => r.status === 200,
     'cars returns array': (r) => {
-      try { return Array.isArray(JSON.parse(r.body)); } catch { return false; }
+      try {
+        return Array.isArray(JSON.parse(r.body));
+      } catch {
+        return false;
+      }
     },
   });
   errorRate.add(carsRes.status !== 200);
@@ -131,7 +133,11 @@ export default function (data) {
   check(custRes, {
     'customers list 200': (r) => r.status === 200,
     'customers returns array': (r) => {
-      try { return Array.isArray(JSON.parse(r.body)); } catch { return false; }
+      try {
+        return Array.isArray(JSON.parse(r.body));
+      } catch {
+        return false;
+      }
     },
   });
   errorRate.add(custRes.status !== 200);

@@ -1,16 +1,16 @@
-import { useState, useEffect } from 'react';
+import { CheckCircle, Loader2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
+import logo from '@/assets/logos/logo-primkron.png';
+import { OnboardingStep1, type Step1Data } from '@/components/onboarding/OnboardingStep1';
+import { OnboardingStep2, type Step2Data } from '@/components/onboarding/OnboardingStep2';
 import { OnboardingStepper } from '@/components/onboarding/OnboardingStepper';
-import { OnboardingStep1, Step1Data } from '@/components/onboarding/OnboardingStep1';
-import { OnboardingStep2, Step2Data } from '@/components/onboarding/OnboardingStep2';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
-import { CheckCircle, Loader2 } from 'lucide-react';
-import logo from '@/assets/logos/logo-primkron.png';
 
 interface FormData {
   step1: Step1Data | null;
@@ -55,27 +55,40 @@ export default function OnboardingPage() {
 
     let cancelled = false;
 
-    if (onboardingStatus?.progress?.step_company_info && onboardingStatus?.progress?.step_fiscal_data && dealershipId) {
+    if (
+      onboardingStatus?.progress?.step_company_info &&
+      onboardingStatus?.progress?.step_fiscal_data &&
+      dealershipId
+    ) {
       // Verify company data actually exists and pre-populate formData for Back navigation
       // Also fetch profile data for Step 2 pre-population
       Promise.all([
         supabase
           .from('dealerships')
-          .select('company_name, cui, reg_commerce, vat_payer, phone, email, address, city, county, postal_code')
+          .select(
+            'company_name, cui, reg_commerce, vat_payer, phone, email, address, city, county, postal_code'
+          )
           .eq('id', dealershipId)
           .single(),
-        user ? supabase
-          .from('profiles')
-          .select('first_name, last_name, phone, position')
-          .eq('id', user.id)
-          .single() : Promise.resolve({ data: null }),
+        user
+          ? supabase
+              .from('profiles')
+              .select('first_name, last_name, phone, position')
+              .eq('id', user.id)
+              .single()
+          : Promise.resolve({ data: null }),
       ])
         .then(([dealershipResult, profileResult]) => {
           if (cancelled) return;
           const data = dealershipResult.data;
           const profile = profileResult.data;
 
-          if (data?.company_name && data.company_name !== 'Companie nouă' && data?.cui && !data.cui.startsWith('TEMP_')) {
+          if (
+            data?.company_name &&
+            data.company_name !== 'Companie nouă' &&
+            data?.cui &&
+            !data.cui.startsWith('TEMP_')
+          ) {
             // Pre-populate step1 formData so Back button shows saved data
             // Pre-populate step2 from profiles table so refresh doesn't lose data
             setFormData({
@@ -91,12 +104,14 @@ export default function OnboardingPage() {
                 county: data.county || '',
                 postal_code: data.postal_code || '',
               },
-              step2: profile?.first_name ? {
-                first_name: profile.first_name || '',
-                last_name: profile.last_name || '',
-                position: profile.position || '',
-                phone: profile.phone || '',
-              } : null,
+              step2: profile?.first_name
+                ? {
+                    first_name: profile.first_name || '',
+                    last_name: profile.last_name || '',
+                    position: profile.position || '',
+                    phone: profile.phone || '',
+                  }
+                : null,
             });
             setCurrentStep(2);
           } else {
@@ -104,13 +119,25 @@ export default function OnboardingPage() {
           }
           setGuardChecked(true);
         })
-        .catch(() => { setGuardChecked(true); });
+        .catch(() => {
+          setGuardChecked(true);
+        });
     } else {
       setGuardChecked(true);
     }
 
-    return () => { cancelled = true; };
-  }, [onboardingStatus, onboardingLoading, navigate, showSuccess, dealershipId, guardChecked]);
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    onboardingStatus,
+    onboardingLoading,
+    navigate,
+    showSuccess,
+    dealershipId,
+    guardChecked,
+    user,
+  ]);
 
   const handleStep1 = async (data: Step1Data) => {
     if (!dealershipId) return;
@@ -145,16 +172,16 @@ export default function OnboardingPage() {
         .from('onboarding_progress')
         .update({
           step_company_info: true,
-          step_fiscal_data: true
+          step_fiscal_data: true,
         })
         .eq('dealership_id', dealershipId);
 
       if (progressError) throw progressError;
 
-      setFormData(prev => ({ ...prev, step1: data }));
+      setFormData((prev) => ({ ...prev, step1: data }));
       await refetch();
       setCurrentStep(2);
-    } catch (error) {
+    } catch (_error) {
       toast.error('Eroare la salvare. Te rugăm să încerci din nou.');
     } finally {
       setIsLoading(false);
@@ -180,8 +207,15 @@ export default function OnboardingPage() {
       return;
     }
 
-    if (!dealership?.company_name || !dealership?.cui || !dealership?.phone ||
-        !dealership?.email || !dealership?.address || !dealership?.city || !dealership?.county) {
+    if (
+      !dealership?.company_name ||
+      !dealership?.cui ||
+      !dealership?.phone ||
+      !dealership?.email ||
+      !dealership?.address ||
+      !dealership?.city ||
+      !dealership?.county
+    ) {
       toast.error('Te rugăm să completezi mai întâi toate datele companiei.');
       setCurrentStep(1);
       setIsLoading(false);
@@ -207,16 +241,17 @@ export default function OnboardingPage() {
       // 2. Store owner as representative in dealership_settings
       // At onboarding, contract_template is empty (new dealership), so direct upsert is safe.
       // No read-modify-write needed — we own the entire initial value.
-      const { error: settingsError } = await supabase
-        .from('dealership_settings')
-        .upsert({
+      const { error: settingsError } = await supabase.from('dealership_settings').upsert(
+        {
           dealership_id: dealershipId,
           contract_template: {
             contact_person_name: fullName,
             contact_person_role: data.position,
             contact_person_phone: data.phone || null,
-          }
-        }, { onConflict: 'dealership_id' });
+          },
+        },
+        { onConflict: 'dealership_id' }
+      );
 
       if (settingsError) throw settingsError;
 
@@ -249,7 +284,8 @@ export default function OnboardingPage() {
 
       if (verifyError || !verifiedData?.is_complete) {
         // Differentiate: save succeeded but verification failed vs save itself failed
-        const verificationMsg = 'Datele au fost salvate, dar nu le-am putut verifica. Te rugăm să reîncarci pagina.';
+        const verificationMsg =
+          'Datele au fost salvate, dar nu le-am putut verifica. Te rugăm să reîncarci pagina.';
         throw new Error(verificationMsg);
       }
 
@@ -261,9 +297,10 @@ export default function OnboardingPage() {
       setShowSuccess(true);
     } catch (error) {
       console.error('Eroare la finalizare onboarding:', error);
-      const message = error instanceof Error && error.message.includes('verifica')
-        ? error.message
-        : 'Eroare la salvarea datelor. Te rugăm să încerci din nou.';
+      const message =
+        error instanceof Error && error.message.includes('verifica')
+          ? error.message
+          : 'Eroare la salvarea datelor. Te rugăm să încerci din nou.';
       toast.error(message, {
         duration: 10000,
         action: {
@@ -347,7 +384,8 @@ export default function OnboardingPage() {
     </Card>
   );
 
-  const stepperClickHandler = (step: number) => !isLoading && step < currentStep && setCurrentStep(step);
+  const stepperClickHandler = (step: number) =>
+    !isLoading && step < currentStep && setCurrentStep(step);
 
   return (
     <div className="min-h-screen bg-muted/30 p-4 md:p-8">
@@ -358,7 +396,9 @@ export default function OnboardingPage() {
           {/* Header: centered on mobile, sidebar style on desktop */}
           <div className="text-center mb-6 lg:mb-8">
             <img src={logo} alt="Logo" className="h-12 lg:h-16 w-auto mx-auto mb-4 lg:mb-4" />
-            <h1 className="text-xl sm:text-2xl lg:text-xl font-bold tracking-tight">Configurare Cont</h1>
+            <h1 className="text-xl sm:text-2xl lg:text-xl font-bold tracking-tight">
+              Configurare Cont
+            </h1>
             <p className="text-muted-foreground mt-1 lg:hidden">
               Completează pașii de mai jos pentru a-ți configura contul
             </p>
@@ -369,10 +409,7 @@ export default function OnboardingPage() {
 
           {/* Mobile stepper (horizontal) */}
           <div className="lg:hidden">
-            <OnboardingStepper
-              currentStep={currentStep}
-              onStepClick={stepperClickHandler}
-            />
+            <OnboardingStepper currentStep={currentStep} onStepClick={stepperClickHandler} />
           </div>
 
           {/* Desktop stepper (vertical) */}

@@ -1,7 +1,11 @@
-import { useState } from 'react';
-import { z } from 'zod';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Camera, X } from 'lucide-react';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
+import { z } from 'zod';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -10,13 +14,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useCreateAgent } from '@/hooks/useTeamManagement';
-import { toast } from 'sonner';
-import { Camera, X } from 'lucide-react';
 
 const agentSchema = z.object({
   email: z.string().email('Email invalid'),
@@ -122,9 +122,7 @@ export function AddAgentDialog({ open, onOpenChange }: AddAgentDialogProps) {
             <div className="relative">
               <Avatar className="h-20 w-20">
                 <AvatarImage src={avatarPreview || undefined} />
-                <AvatarFallback className="text-lg bg-primary/10">
-                  {initials}
-                </AvatarFallback>
+                <AvatarFallback className="text-lg bg-primary/10">{initials}</AvatarFallback>
               </Avatar>
               {avatarPreview && (
                 <button
@@ -154,19 +152,13 @@ export function AddAgentDialog({ open, onOpenChange }: AddAgentDialogProps) {
                 {avatarPreview ? 'Schimbă Poza' : 'Adaugă Poză'}
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Opțional • Max 2MB • JPG, PNG
-            </p>
+            <p className="text-xs text-muted-foreground">Opțional • Max 2MB • JPG, PNG</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="first_name">Prenume *</Label>
-              <Input
-                id="first_name"
-                {...register('first_name')}
-                placeholder="Ion"
-              />
+              <Input id="first_name" {...register('first_name')} placeholder="Ion" />
               {errors.first_name && (
                 <p className="text-sm text-destructive">{errors.first_name.message}</p>
               )}
@@ -174,11 +166,7 @@ export function AddAgentDialog({ open, onOpenChange }: AddAgentDialogProps) {
 
             <div className="space-y-2">
               <Label htmlFor="last_name">Nume *</Label>
-              <Input
-                id="last_name"
-                {...register('last_name')}
-                placeholder="Popescu"
-              />
+              <Input id="last_name" {...register('last_name')} placeholder="Popescu" />
               {errors.last_name && (
                 <p className="text-sm text-destructive">{errors.last_name.message}</p>
               )}
@@ -187,33 +175,18 @@ export function AddAgentDialog({ open, onOpenChange }: AddAgentDialogProps) {
 
           <div className="space-y-2">
             <Label htmlFor="email">Email *</Label>
-            <Input
-              id="email"
-              type="email"
-              {...register('email')}
-              placeholder="agent@exemplu.ro"
-            />
-            {errors.email && (
-              <p className="text-sm text-destructive">{errors.email.message}</p>
-            )}
+            <Input id="email" type="email" {...register('email')} placeholder="agent@exemplu.ro" />
+            {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="phone">Telefon</Label>
-            <Input
-              id="phone"
-              {...register('phone')}
-              placeholder="+40 721 234 567"
-            />
+            <Input id="phone" {...register('phone')} placeholder="+40 721 234 567" />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="position">Poziție</Label>
-            <Input
-              id="position"
-              {...register('position')}
-              placeholder="Agent Vânzări"
-            />
+            <Input id="position" {...register('position')} placeholder="Agent Vânzări" />
           </div>
 
           <DialogFooter>

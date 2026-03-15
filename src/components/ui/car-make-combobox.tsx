@@ -1,6 +1,5 @@
-import * as React from 'react';
 import { Check, ChevronsUpDown } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Command,
@@ -10,11 +9,8 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
 
 export const CAR_MAKES = [
   'Abarth',
@@ -112,7 +108,11 @@ export function CarMakeCombobox({
   // Filter makes based on search (diacritic-insensitive: "skoda" finds "Škoda")
   const filteredMakes = React.useMemo(() => {
     if (!search) return CAR_MAKES;
-    const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const normalize = (s: string) =>
+      s
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
     const term = normalize(search);
     return CAR_MAKES.filter((make) => normalize(make).includes(term));
   }, [search]);
@@ -133,11 +133,7 @@ export function CarMakeCombobox({
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
         <Command shouldFilter={false}>
-          <CommandInput
-            placeholder="Caută marca..."
-            value={search}
-            onValueChange={setSearch}
-          />
+          <CommandInput placeholder="Caută marca..." value={search} onValueChange={setSearch} />
           <CommandList>
             <CommandEmpty>Nu s-a găsit nicio marcă.</CommandEmpty>
             <CommandGroup>
@@ -152,10 +148,7 @@ export function CarMakeCombobox({
                   }}
                 >
                   <Check
-                    className={cn(
-                      'mr-2 h-4 w-4',
-                      value === make ? 'opacity-100' : 'opacity-0'
-                    )}
+                    className={cn('mr-2 h-4 w-4', value === make ? 'opacity-100' : 'opacity-0')}
                   />
                   {make}
                 </CommandItem>

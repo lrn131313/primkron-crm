@@ -39,7 +39,14 @@ export const EQUIPMENT_CATEGORIES: EquipmentCategory[] = [
       {
         key: 'tip_aer_conditionat',
         label: 'Tip aer condiționat',
-        options: ['Manual', 'Automat', 'Climatronic', 'Climatronic 2 zone', 'Climatronic 3 zone', 'Climatronic 4 zone'],
+        options: [
+          'Manual',
+          'Automat',
+          'Climatronic',
+          'Climatronic 2 zone',
+          'Climatronic 3 zone',
+          'Climatronic 4 zone',
+        ],
       },
       {
         key: 'tip_acoperis',
@@ -273,10 +280,7 @@ export function parseFeatures(features: string[]): {
 /**
  * Merge selected equipment and custom features text into a single features array.
  */
-export function mergeFeatures(
-  selectedEquipment: string[],
-  customFeaturesText: string
-): string[] {
+export function mergeFeatures(selectedEquipment: string[], customFeaturesText: string): string[] {
   const custom = customFeaturesText
     .split(',')
     .map((f) => f.trim())

@@ -1,9 +1,9 @@
-import { useState, useRef } from 'react';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { Turnstile } from '@marsidev/react-turnstile';
-import { Loader2, ArrowLeft, Mail } from 'lucide-react';
+import { ArrowLeft, Loader2, Mail } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -59,7 +59,7 @@ export const ForgotPasswordForm = ({ onBack }: ForgotPasswordFormProps) => {
 
       setSubmittedEmail(data.email);
       setSuccess(true);
-    } catch (err) {
+    } catch (_err) {
       setError('A apărut o eroare neașteptată.');
     } finally {
       setIsLoading(false);
@@ -110,9 +110,7 @@ export const ForgotPasswordForm = ({ onBack }: ForgotPasswordFormProps) => {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {error && (
-          <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-md">
-            {error}
-          </div>
+          <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-md">{error}</div>
         )}
 
         <div className="space-y-2">
@@ -124,9 +122,7 @@ export const ForgotPasswordForm = ({ onBack }: ForgotPasswordFormProps) => {
             {...register('email')}
             disabled={isLoading}
           />
-          {errors.email && (
-            <p className="text-sm text-destructive">{errors.email.message}</p>
-          )}
+          {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
         </div>
 
         <Turnstile

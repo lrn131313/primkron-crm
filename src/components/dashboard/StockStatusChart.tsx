@@ -1,11 +1,11 @@
-import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { Car, Warehouse } from 'lucide-react';
+import { Cell, Label, Pie, PieChart } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { PieChart, Pie, Cell } from 'recharts';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Warehouse, Car } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 interface StatusCount {
   status: string;
@@ -82,9 +82,13 @@ export function StockStatusChart() {
             Stoc per Status
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex-1 flex flex-col items-center justify-center text-muted-foreground">
-          <Car className="h-10 w-10 mb-2" />
-          <p className="text-sm">Nicio mașină în stoc</p>
+        <CardContent className="flex-1 flex items-center justify-center">
+          <div className="flex flex-col items-center justify-center py-6 text-center">
+            <div className="p-3 bg-muted/50 rounded-full">
+              <Car className="h-8 w-8 text-muted-foreground/50" />
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">Stoc gol</p>
+          </div>
         </CardContent>
       </Card>
     );
@@ -99,70 +103,89 @@ export function StockStatusChart() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 overflow-hidden">
-        <ChartContainer config={chartConfig} className="h-[180px] w-full">
-          <PieChart>
-            <Pie
-              data={statusData}
-              dataKey="count"
-              nameKey="status"
-              cx="50%"
-              cy="50%"
-              innerRadius={45}
-              outerRadius={75}
-              paddingAngle={2}
-              strokeWidth={2}
-              stroke="hsl(var(--background))"
-            >
-              {statusData!.map((entry) => (
-                <Cell
-                  key={entry.status}
-                  fill={STATUS_CONFIG[entry.status]?.color || '#94a3b8'}
-                />
-              ))}
-            </Pie>
-            <ChartTooltip
-              content={
-                <ChartTooltipContent
-                  formatter={(value, name) => {
-                    const config = STATUS_CONFIG[name as string];
-                    return (
-                      <div className="flex items-center gap-2">
-                        <div
-                          className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
-                          style={{ backgroundColor: config?.color }}
-                        />
-                        <span className="text-muted-foreground">{config?.label || name}:</span>
-                        <span className="font-mono font-medium tabular-nums">{value}</span>
-                      </div>
-                    );
-                  }}
-                  hideLabel
-                />
-              }
-            />
-          </PieChart>
-        </ChartContainer>
-
-        {/* Legend */}
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 mt-2">
-          {statusData!.map((entry) => {
-            const config = STATUS_CONFIG[entry.status];
-            const pct = Math.round((entry.count / total) * 100);
-            return (
-              <div key={entry.status} className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-1.5">
-                  <div
-                    className="h-2.5 w-2.5 rounded-sm shrink-0"
-                    style={{ backgroundColor: config?.color || '#94a3b8' }}
+        <div className="flex items-center gap-6 h-full">
+          {/* Donut Chart */}
+          <div className="shrink-0">
+            <ChartContainer config={chartConfig} className="h-[160px] w-[160px]">
+              <PieChart>
+                <Pie
+                  data={statusData}
+                  dataKey="count"
+                  nameKey="status"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={50}
+                  outerRadius={65}
+                  paddingAngle={2}
+                  strokeWidth={2}
+                  stroke="hsl(var(--background))"
+                  className="cursor-pointer"
+                >
+                  <Label
+                    content={() => (
+                      <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle">
+                        <tspan x="50%" dy="-6" className="fill-foreground text-xl font-bold">
+                          {total}
+                        </tspan>
+                        <tspan x="50%" dy="16" className="fill-muted-foreground text-[9px]">
+                          mașini
+                        </tspan>
+                      </text>
+                    )}
                   />
-                  <span className="text-muted-foreground">{config?.label || entry.status}</span>
+                  {statusData?.map((entry) => (
+                    <Cell
+                      key={entry.status}
+                      fill={STATUS_CONFIG[entry.status]?.color || '#94a3b8'}
+                      className="cursor-pointer"
+                    />
+                  ))}
+                </Pie>
+                <ChartTooltip
+                  content={
+                    <ChartTooltipContent
+                      formatter={(value, name) => {
+                        const config = STATUS_CONFIG[name as string];
+                        return (
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                              style={{ backgroundColor: config?.color }}
+                            />
+                            <span className="text-muted-foreground">{config?.label || name}:</span>
+                            <span className="font-mono font-medium tabular-nums">{value}</span>
+                          </div>
+                        );
+                      }}
+                      hideLabel
+                    />
+                  }
+                />
+              </PieChart>
+            </ChartContainer>
+          </div>
+
+          {/* Legend */}
+          <div className="flex-1 space-y-1">
+            {statusData?.map((entry) => {
+              const config = STATUS_CONFIG[entry.status];
+              const pct = Math.round((entry.count / total) * 100);
+              return (
+                <div key={entry.status} className="flex items-center justify-between text-xs py-1">
+                  <div className="flex items-center gap-1.5">
+                    <div
+                      className="h-2.5 w-2.5 rounded-sm shrink-0"
+                      style={{ backgroundColor: config?.color || '#94a3b8' }}
+                    />
+                    <span className="text-muted-foreground">{config?.label || entry.status}</span>
+                  </div>
+                  <span className="font-medium tabular-nums">
+                    {entry.count} ({pct}%)
+                  </span>
                 </div>
-                <span className="font-medium tabular-nums">
-                  {entry.count} ({pct}%)
-                </span>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </CardContent>
     </Card>

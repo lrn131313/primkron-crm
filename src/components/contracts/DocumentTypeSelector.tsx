@@ -1,26 +1,26 @@
-import { CONTRACT_TYPES, ContractType, ContractTypeInfo } from '@/hooks/useContracts';
-import { cn } from '@/lib/utils';
-import { Card, CardContent } from '@/components/ui/card';
 import { Car, User } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { CONTRACT_TYPES, type ContractType, type ContractTypeInfo } from '@/hooks/useContracts';
+import { cn } from '@/lib/utils';
 
 interface DocumentTypeSelectorProps {
   selectedType: ContractType | null;
   onSelect: (type: ContractType) => void;
 }
 
-const DocumentTypeCard = ({ 
-  type, 
-  isSelected, 
-  onClick 
-}: { 
-  type: ContractTypeInfo; 
-  isSelected: boolean; 
+const DocumentTypeCard = ({
+  type,
+  isSelected,
+  onClick,
+}: {
+  type: ContractTypeInfo;
+  isSelected: boolean;
   onClick: () => void;
 }) => {
   const Icon = type.icon;
-  
+
   return (
-    <Card 
+    <Card
       className={cn(
         'cursor-pointer transition-colors hover:border-primary/50',
         isSelected && 'border-primary ring-2 ring-primary/20'
@@ -29,10 +29,12 @@ const DocumentTypeCard = ({
     >
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
-          <div className={cn(
-            'rounded-md p-2',
-            isSelected ? 'bg-primary text-primary-foreground' : 'bg-muted'
-          )}>
+          <div
+            className={cn(
+              'rounded-md p-2',
+              isSelected ? 'bg-primary text-primary-foreground' : 'bg-muted'
+            )}
+          >
             <Icon className="h-5 w-5" />
           </div>
           <div className="flex-1 min-w-0">

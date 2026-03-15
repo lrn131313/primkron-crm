@@ -1,7 +1,6 @@
 import { Bell, Check, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 import { useNotifications } from '@/hooks/useNotifications';
 import { NotificationItem } from './NotificationItem';
 
@@ -17,7 +16,7 @@ export function NotificationsPopover({ onClose }: NotificationsPopoverProps) {
     markAsRead,
     markAllAsRead,
     dismiss,
-    isMarkingAllAsRead
+    isMarkingAllAsRead,
   } = useNotifications();
 
   if (isLoading) {

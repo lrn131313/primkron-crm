@@ -1,14 +1,27 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Check, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   Form,
@@ -19,8 +32,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Select,
   SelectContent,
@@ -28,24 +41,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { DateTimePicker } from '@/components/ui/date-time-picker';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Checkbox } from '@/components/ui/checkbox';
-import { cn } from '@/lib/utils';
-import { ChevronDown, ChevronsUpDown, Check } from 'lucide-react';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
-import { useTeamMembers } from '@/hooks/useTeamMembers';
-import { useCustomers } from '@/hooks/useCustomers';
 import { useCars } from '@/hooks/useCars';
-import { TASK_PRIORITIES, TASK_TYPES, TASK_STATUSES, type TaskWithRelations } from '@/hooks/useTasks';
+import { useCustomers } from '@/hooks/useCustomers';
+import {
+  normalizeTaskStatus,
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+  TASK_TYPES,
+  type TaskWithRelations,
+} from '@/hooks/useTasks';
+import { useTeamMembers } from '@/hooks/useTeamMembers';
+import { cn } from '@/lib/utils';
 
 const taskFormSchema = z.object({
   title: z.string().min(1, 'Titlul este obligatoriu'),
@@ -118,12 +127,12 @@ export function TaskFormDialog({
   // Only reset form when dialog opens/closes or task changes - not on profile refetch
   useEffect(() => {
     if (!open) return;
-    
+
     if (task) {
       form.reset({
         title: task.title,
         description: task.description || '',
-        status: task.status || 'pending',
+        status: normalizeTaskStatus(task.status),
         priority: task.priority || 'medium',
         task_type: task.task_type || 'other',
         due_date: task.due_date ? new Date(task.due_date) : null,
@@ -165,29 +174,29 @@ export function TaskFormDialog({
         recurrence_end_date: null,
       });
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset form when dialog opens/closes or task changes, not on profile change
-  }, [open, task?.id, templateData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset form when dialog opens/closes or task changes, not on profile change
+  }, [open, task?.id, templateData, fixedCustomerId, form.reset, profile.id, task, fixedCarId]);
 
   const handleSubmit = (data: TaskFormValues) => {
     onSubmit(data);
   };
 
-  const getCustomerDisplayName = (customer: typeof customers[0]) => {
+  const getCustomerDisplayName = (customer: (typeof customers)[0]) => {
     if (customer.customer_type === 'business') {
       return customer.company_name || 'Fără nume';
     }
     return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Fără nume';
   };
 
-  const availableCars = cars.filter((car) => car.status === 'available' || car.id === task?.related_car_id || car.id === fixedCarId);
+  const availableCars = cars.filter(
+    (car) => car.status === 'available' || car.id === task?.related_car_id || car.id === fixedCarId
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>
-            {task ? 'Editează Task' : 'Adaugă Task Nou'}
-          </DialogTitle>
+          <DialogTitle>{task ? 'Editează Task' : 'Adaugă Task Nou'}</DialogTitle>
           <DialogDescription className="sr-only">Formular task</DialogDescription>
         </DialogHeader>
 
@@ -334,88 +343,94 @@ export function TaskFormDialog({
 
               {/* Assigned To - Multi-select Dropdown */}
               <FormField
-              control={form.control}
-              name="assigned_to"
-              render={({ field }) => {
-                const getSelectedText = () => {
-                  if (field.value.length === 0) return "Selectează persoane";
-                  if (field.value.length === 1) {
-                    const member = members.find(m => m.id === field.value[0]);
-                    return member?.full_name || "1 persoană";
-                  }
-                  const names = field.value.slice(0, 2).map(id => 
-                    members.find(m => m.id === id)?.full_name.split(' ')[0]
-                  );
-                  const remaining = field.value.length - 2;
-                  return `${names.join(', ')}${remaining > 0 ? ` +${remaining}` : ''}`;
-                };
+                control={form.control}
+                name="assigned_to"
+                render={({ field }) => {
+                  const getSelectedText = () => {
+                    if (field.value.length === 0) return 'Selectează persoane';
+                    if (field.value.length === 1) {
+                      const member = members.find((m) => m.id === field.value[0]);
+                      return member?.full_name || '1 persoană';
+                    }
+                    const names = field.value
+                      .slice(0, 2)
+                      .map((id) => members.find((m) => m.id === id)?.full_name.split(' ')[0]);
+                    const remaining = field.value.length - 2;
+                    return `${names.join(', ')}${remaining > 0 ? ` +${remaining}` : ''}`;
+                  };
 
-                return (
-                  <FormItem>
-                    <FormLabel>Asignat la *</FormLabel>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant="outline"
-                            role="combobox"
-                            className={cn(
-                              'w-full justify-between font-normal',
-                              field.value.length === 0 && 'text-muted-foreground'
-                            )}
-                          >
-                            <span className="truncate">{getSelectedText()}</span>
-                            <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                        <ScrollArea className="max-h-[200px]">
-                          <div className="p-1">
-                            {members.map((member) => {
-                              const isSelected = field.value.includes(member.id);
-                              return (
-                                <div
-                                  key={member.id}
-                                  className={cn(
-                                    'flex items-center gap-3 px-2 py-1.5 rounded-sm cursor-pointer transition-colors hover:bg-accent'
-                                  )}
-                                  onClick={() => {
-                                    if (isSelected) {
-                                      field.onChange(field.value.filter((id: string) => id !== member.id));
-                                    } else {
-                                      field.onChange([...field.value, member.id]);
-                                    }
-                                  }}
-                                >
-                                  <Checkbox
-                                    checked={isSelected}
-                                    className="pointer-events-none"
-                                  />
-                                  <Avatar className="h-6 w-6">
-                                    <AvatarImage src={member.avatar_url || undefined} />
-                                    <AvatarFallback className="text-xs">
-                                      {member.full_name.charAt(0)}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                  <span className="text-sm">{member.full_name}</span>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </ScrollArea>
-                      </PopoverContent>
-                    </Popover>
-                    {field.value.length > 1 && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Se vor crea {field.value.length} task-uri separate, câte unul pentru fiecare agent selectat.
-                      </p>
-                    )}
-                    <FormMessage />
-                  </FormItem>
-                );
-              }}
-            />
+                  return (
+                    <FormItem>
+                      <FormLabel>Asignat la *</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              className={cn(
+                                'w-full justify-between font-normal',
+                                field.value.length === 0 && 'text-muted-foreground'
+                              )}
+                            >
+                              <span className="truncate">{getSelectedText()}</span>
+                              <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent
+                          className="w-[--radix-popover-trigger-width] p-0"
+                          align="start"
+                        >
+                          <ScrollArea className="max-h-[200px]">
+                            <div className="p-1">
+                              {members.map((member) => {
+                                const isSelected = field.value.includes(member.id);
+                                return (
+                                  <div
+                                    key={member.id}
+                                    className={cn(
+                                      'flex items-center gap-3 px-2 py-1.5 rounded-sm cursor-pointer transition-colors hover:bg-accent'
+                                    )}
+                                    onClick={() => {
+                                      if (isSelected) {
+                                        field.onChange(
+                                          field.value.filter((id: string) => id !== member.id)
+                                        );
+                                      } else {
+                                        field.onChange([...field.value, member.id]);
+                                      }
+                                    }}
+                                  >
+                                    <Checkbox
+                                      checked={isSelected}
+                                      className="pointer-events-none"
+                                    />
+                                    <Avatar className="h-6 w-6">
+                                      <AvatarImage src={member.avatar_url || undefined} />
+                                      <AvatarFallback className="text-xs">
+                                        {member.full_name.charAt(0)}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                    <span className="text-sm">{member.full_name}</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </ScrollArea>
+                        </PopoverContent>
+                      </Popover>
+                      {field.value.length > 1 && (
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Se vor crea {field.value.length} task-uri separate, câte unul pentru
+                          fiecare agent selectat.
+                        </p>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
+              />
             </div>
 
             <Separator className="my-4" />
@@ -445,24 +460,31 @@ export function TaskFormDialog({
                           >
                             <span className="truncate">
                               {field.value
-                                ? getCustomerDisplayName(customers.find(c => c.id === field.value)!)
+                                ? getCustomerDisplayName(
+                                    customers.find((c) => c.id === field.value)!
+                                  )
                                 : 'Niciunul'}
                             </span>
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                      <PopoverContent
+                        className="w-[--radix-popover-trigger-width] p-0"
+                        align="start"
+                      >
                         <Command>
                           <CommandInput placeholder="Caută client..." />
                           <CommandList>
                             <CommandEmpty>Niciun client găsit.</CommandEmpty>
                             <CommandGroup>
-                              <CommandItem
-                                value="niciunul"
-                                onSelect={() => field.onChange(null)}
-                              >
-                                <Check className={cn('mr-2 h-4 w-4', !field.value ? 'opacity-100' : 'opacity-0')} />
+                              <CommandItem value="niciunul" onSelect={() => field.onChange(null)}>
+                                <Check
+                                  className={cn(
+                                    'mr-2 h-4 w-4',
+                                    !field.value ? 'opacity-100' : 'opacity-0'
+                                  )}
+                                />
                                 Niciunul
                               </CommandItem>
                               {customers.map((customer) => (
@@ -471,7 +493,12 @@ export function TaskFormDialog({
                                   value={getCustomerDisplayName(customer)}
                                   onSelect={() => field.onChange(customer.id)}
                                 >
-                                  <Check className={cn('mr-2 h-4 w-4', field.value === customer.id ? 'opacity-100' : 'opacity-0')} />
+                                  <Check
+                                    className={cn(
+                                      'mr-2 h-4 w-4',
+                                      field.value === customer.id ? 'opacity-100' : 'opacity-0'
+                                    )}
+                                  />
                                   {getCustomerDisplayName(customer)}
                                 </CommandItem>
                               ))}
@@ -507,24 +534,34 @@ export function TaskFormDialog({
                           >
                             <span className="truncate">
                               {field.value
-                                ? (() => { const car = availableCars.find(c => c.id === field.value); return car ? `${car.make} ${car.model} - ${car.stock_number}` : 'Niciuna'; })()
+                                ? (() => {
+                                    const car = availableCars.find((c) => c.id === field.value);
+                                    return car
+                                      ? `${car.make} ${car.model} - ${car.stock_number}`
+                                      : 'Niciuna';
+                                  })()
                                 : 'Niciuna'}
                             </span>
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                      <PopoverContent
+                        className="w-[--radix-popover-trigger-width] p-0"
+                        align="start"
+                      >
                         <Command>
                           <CommandInput placeholder="Caută mașină..." />
                           <CommandList>
                             <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
                             <CommandGroup>
-                              <CommandItem
-                                value="niciuna"
-                                onSelect={() => field.onChange(null)}
-                              >
-                                <Check className={cn('mr-2 h-4 w-4', !field.value ? 'opacity-100' : 'opacity-0')} />
+                              <CommandItem value="niciuna" onSelect={() => field.onChange(null)}>
+                                <Check
+                                  className={cn(
+                                    'mr-2 h-4 w-4',
+                                    !field.value ? 'opacity-100' : 'opacity-0'
+                                  )}
+                                />
                                 Niciuna
                               </CommandItem>
                               {availableCars.map((car) => {
@@ -535,7 +572,12 @@ export function TaskFormDialog({
                                     value={carLabel}
                                     onSelect={() => field.onChange(car.id)}
                                   >
-                                    <Check className={cn('mr-2 h-4 w-4', field.value === car.id ? 'opacity-100' : 'opacity-0')} />
+                                    <Check
+                                      className={cn(
+                                        'mr-2 h-4 w-4',
+                                        field.value === car.id ? 'opacity-100' : 'opacity-0'
+                                      )}
+                                    />
                                     {carLabel}
                                   </CommandItem>
                                 );

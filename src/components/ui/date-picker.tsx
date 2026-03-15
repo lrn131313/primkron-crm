@@ -1,22 +1,18 @@
-import * as React from "react";
-import { format, isValid, parse } from "date-fns";
-import { ro } from "date-fns/locale";
-import { Calendar as CalendarIcon, X } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { format, isValid, parse } from 'date-fns';
+import { ro } from 'date-fns/locale';
+import { Calendar as CalendarIcon, X } from 'lucide-react';
+import * as React from 'react';
+import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 
 interface DatePickerProps {
   /** Value as YYYY-MM-DD string (compatible with form fields) */
@@ -27,24 +23,34 @@ interface DatePickerProps {
 }
 
 const MONTHS = [
-  "Ianuarie", "Februarie", "Martie", "Aprilie", "Mai", "Iunie",
-  "Iulie", "August", "Septembrie", "Octombrie", "Noiembrie", "Decembrie",
+  'Ianuarie',
+  'Februarie',
+  'Martie',
+  'Aprilie',
+  'Mai',
+  'Iunie',
+  'Iulie',
+  'August',
+  'Septembrie',
+  'Octombrie',
+  'Noiembrie',
+  'Decembrie',
 ];
 
 const currentYear = new Date().getFullYear();
 const YEARS = Array.from({ length: currentYear - 1930 + 1 }, (_, i) => currentYear - i);
 
 function parseDateSafe(value: string): Date | undefined {
-  const parsed = parse(value, "yyyy-MM-dd", new Date());
+  const parsed = parse(value, 'yyyy-MM-dd', new Date());
   if (!isValid(parsed)) return undefined;
   // Roundtrip check: ensure "2024-02-31" doesn't silently become March
-  return format(parsed, "yyyy-MM-dd") === value ? parsed : undefined;
+  return format(parsed, 'yyyy-MM-dd') === value ? parsed : undefined;
 }
 
 export function DatePicker({
   value,
   onChange,
-  placeholder = "Selectează data",
+  placeholder = 'Selectează data',
   disabled = false,
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false);
@@ -63,18 +69,18 @@ export function DatePicker({
 
   const handleDateSelect = (date: Date | undefined) => {
     if (!date) {
-      onChange("");
+      onChange('');
       setOpen(false);
       return;
     }
-    onChange(format(date, "yyyy-MM-dd"));
+    onChange(format(date, 'yyyy-MM-dd'));
     setOpen(false);
   };
 
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    onChange("");
+    onChange('');
   };
 
   const handleClearPointerDown = (e: React.PointerEvent) => {
@@ -83,11 +89,11 @@ export function DatePicker({
   };
 
   const handleMonthSelect = (monthStr: string) => {
-    setDisplayMonth(new Date(displayMonth.getFullYear(), parseInt(monthStr), 1));
+    setDisplayMonth(new Date(displayMonth.getFullYear(), parseInt(monthStr, 10), 1));
   };
 
   const handleYearSelect = (yearStr: string) => {
-    setDisplayMonth(new Date(parseInt(yearStr), displayMonth.getMonth(), 1));
+    setDisplayMonth(new Date(parseInt(yearStr, 10), displayMonth.getMonth(), 1));
   };
 
   return (
@@ -97,14 +103,14 @@ export function DatePicker({
           variant="outline"
           disabled={disabled}
           className={cn(
-            "w-full justify-start text-left font-normal",
-            !value && "text-muted-foreground"
+            'w-full justify-start text-left font-normal',
+            !value && 'text-muted-foreground'
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
           {dateValue ? (
             <span className="flex-1 truncate">
-              {format(dateValue, "d MMMM yyyy", { locale: ro })}
+              {format(dateValue, 'd MMMM yyyy', { locale: ro })}
             </span>
           ) : (
             <span className="flex-1 truncate">{placeholder}</span>

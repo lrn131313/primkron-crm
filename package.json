@@ -7,10 +7,13 @@
     "dev": "vite",
     "build": "vite build",
     "build:dev": "vite build --mode development",
+    "biome:check": "biome check .",
+    "biome:write": "biome check --write .",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prepare": "husky"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -76,7 +79,11 @@
     "vaul": "^0.9.9",
     "zod": "^3.25.76"
   },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx,json,css}": "biome check --no-errors-on-unmatched --diagnostic-level=error"
+  },
   "devDependencies": {
+    "@biomejs/biome": "^2.4.7",
     "@eslint/js": "^9.32.0",
     "@playwright/test": "^1.58.2",
     "@tailwindcss/typography": "^0.5.16",
@@ -92,7 +99,9 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
+    "husky": "^9.1.7",
     "jsdom": "^20.0.3",
+    "lint-staged": "^16.4.0",
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.3",

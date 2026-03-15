@@ -1,8 +1,8 @@
-import { useRef, useCallback } from 'react';
-import { Upload, X, Star, ImageIcon, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { ImageIcon, Loader2, Star, Upload, X } from 'lucide-react';
+import { useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { CarImage, PendingImage } from '@/hooks/useCarImages';
+import type { CarImage, PendingImage } from '@/hooks/useCarImages';
+import { cn } from '@/lib/utils';
 
 interface ImageGalleryUploaderProps {
   existingImages: CarImage[];
@@ -33,30 +33,36 @@ export const ImageGalleryUploader = ({
 }: ImageGalleryUploaderProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const files = Array.from(e.dataTransfer.files).filter(
-      file => file.type.startsWith('image/')
-    );
-    if (files.length > 0) {
-      onAddFiles(files);
-    }
-  }, [onAddFiles]);
+  const handleDrop = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const files = Array.from(e.dataTransfer.files).filter((file) =>
+        file.type.startsWith('image/')
+      );
+      if (files.length > 0) {
+        onAddFiles(files);
+      }
+    },
+    [onAddFiles]
+  );
 
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
   }, []);
 
-  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length > 0) {
-      onAddFiles(files);
-    }
-    // Reset input
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  }, [onAddFiles]);
+  const handleFileSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length > 0) {
+        onAddFiles(files);
+      }
+      // Reset input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    },
+    [onAddFiles]
+  );
 
   const totalImages = existingImages.length + pendingImages.length;
   const canAddMore = totalImages < maxImages;
@@ -77,23 +83,21 @@ export const ImageGalleryUploader = ({
               </div>
             )}
           </div>
-          
+
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
             {/* Existing images */}
             {existingImages.map((image) => (
               <div
                 key={image.id}
                 className={cn(
-                  "relative group aspect-[4/3] rounded-lg overflow-hidden bg-muted border-2 transition-all",
-                  image.is_primary ? "border-yellow-500 ring-2 ring-yellow-500/20" : "border-transparent hover:border-primary/50"
+                  'relative group aspect-[4/3] rounded-lg overflow-hidden bg-muted border-2 transition-all',
+                  image.is_primary
+                    ? 'border-yellow-500 ring-2 ring-yellow-500/20'
+                    : 'border-transparent hover:border-primary/50'
                 )}
               >
-                <img
-                  src={image.image_url}
-                  alt=""
-                  className="w-full h-full object-cover"
-                />
-                
+                <img src={image.image_url} alt="" className="w-full h-full object-cover" />
+
                 {image.is_primary && (
                   <div className="absolute top-1 left-1 bg-yellow-500 text-yellow-950 text-xs font-medium px-1.5 py-0.5 rounded flex items-center gap-1">
                     <Star className="h-3 w-3 fill-current" />
@@ -101,10 +105,12 @@ export const ImageGalleryUploader = ({
                   </div>
                 )}
 
-                <div className={cn(
-                  "absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2",
-                  (disabled || isDeleting) && "pointer-events-none"
-                )}>
+                <div
+                  className={cn(
+                    'absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2',
+                    (disabled || isDeleting) && 'pointer-events-none'
+                  )}
+                >
                   {!image.is_primary && (
                     <Button
                       type="button"
@@ -136,16 +142,14 @@ export const ImageGalleryUploader = ({
               <div
                 key={image.id}
                 className={cn(
-                  "relative group aspect-[4/3] rounded-lg overflow-hidden bg-muted border-2 transition-all",
-                  image.isPrimary ? "border-yellow-500 ring-2 ring-yellow-500/20" : "border-transparent hover:border-primary/50"
+                  'relative group aspect-[4/3] rounded-lg overflow-hidden bg-muted border-2 transition-all',
+                  image.isPrimary
+                    ? 'border-yellow-500 ring-2 ring-yellow-500/20'
+                    : 'border-transparent hover:border-primary/50'
                 )}
               >
-                <img
-                  src={image.previewUrl}
-                  alt=""
-                  className="w-full h-full object-cover"
-                />
-                
+                <img src={image.previewUrl} alt="" className="w-full h-full object-cover" />
+
                 {image.isPrimary && (
                   <div className="absolute top-1 left-1 bg-yellow-500 text-yellow-950 text-xs font-medium px-1.5 py-0.5 rounded flex items-center gap-1">
                     <Star className="h-3 w-3 fill-current" />
@@ -153,10 +157,12 @@ export const ImageGalleryUploader = ({
                   </div>
                 )}
 
-                <div className={cn(
-                  "absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2",
-                  (disabled || isUploading) && "pointer-events-none"
-                )}>
+                <div
+                  className={cn(
+                    'absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2',
+                    (disabled || isUploading) && 'pointer-events-none'
+                  )}
+                >
                   {!image.isPrimary && (
                     <Button
                       type="button"
@@ -196,9 +202,9 @@ export const ImageGalleryUploader = ({
           onDragOver={handleDragOver}
           onClick={() => !disabled && fileInputRef.current?.click()}
           className={cn(
-            "border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors",
-            "hover:border-primary hover:bg-primary/5",
-            disabled && "opacity-50 cursor-not-allowed"
+            'border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors',
+            'hover:border-primary hover:bg-primary/5',
+            disabled && 'opacity-50 cursor-not-allowed'
           )}
         >
           <input
@@ -210,7 +216,7 @@ export const ImageGalleryUploader = ({
             className="hidden"
             disabled={disabled}
           />
-          
+
           <div className="flex flex-col items-center gap-2">
             <div className="p-3 rounded-full bg-muted">
               {totalImages === 0 ? (
@@ -227,9 +233,7 @@ export const ImageGalleryUploader = ({
                 Trage și plasează sau click pentru a selecta
               </p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              JPG, PNG, WebP • Max 5MB per imagine
-            </p>
+            <p className="text-xs text-muted-foreground">JPG, PNG, WebP • Max 5MB per imagine</p>
           </div>
         </div>
       )}

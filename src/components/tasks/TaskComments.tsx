@@ -1,14 +1,14 @@
-import { useState, useRef, useEffect } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Send, Trash2, MessageSquare } from 'lucide-react';
+import { MessageSquare, Send, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/lib/utils';
+import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
 import { useTaskComments } from '@/hooks/useTaskComments';
+import { cn } from '@/lib/utils';
 
 interface TaskCommentsProps {
   taskId: string;
@@ -22,7 +22,7 @@ export function TaskComments({ taskId }: TaskCommentsProps) {
 
   useEffect(() => {
     listEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [comments.length]);
+  }, []);
 
   const handleSubmit = () => {
     const trimmed = content.trim();
