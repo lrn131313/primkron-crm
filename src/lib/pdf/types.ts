@@ -83,3 +83,19 @@ export interface PdfContractData {
   contract_data: Record<string, unknown> | null;
   offer_benefits: string[] | null;
 }
+
+export interface PdfSaleData {
+  sale_price: number;
+  discount_amount: number;
+  total_paid: number;
+  remaining_amount: number | null;
+  payment_method: string | null;
+  delivery_date: string | null;
+  created_at: string;
+  pdi_done: boolean;
+  detailing_done: boolean;
+  rca_issued: boolean;
+  invoice_issued: boolean;
+  plates_done: boolean;
+  handover_signed: boolean;
+}

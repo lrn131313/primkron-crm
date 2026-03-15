@@ -21,6 +21,7 @@ import {
   MapPin,
   Package,
   Phone,
+  Printer,
   Save,
   ShieldCheck,
   Trash2,
@@ -68,6 +69,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuth';
 import { PAYMENT_METHODS, useSalePayments } from '@/hooks/useSalePayments';
+import { useSalePdfGenerator } from '@/hooks/useSalePdfGenerator';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
@@ -141,7 +143,8 @@ export default function SaleDetailPage() {
           `*,
           customer:customers!customer_id(id, first_name, last_name, company_name, customer_type, phone, email, cnp_cui, representative_name, city, county, lead_status),
           car:cars!car_id(id, make, model, year, stock_number, vin, status, vehicle_condition, horsepower, fuel_type, transmission, mileage, list_price, primary_image_url),
-          agent:profiles!fk_sale_agent(id, full_name, avatar_url)`
+          agent:profiles!fk_sale_agent(id, full_name, avatar_url),
+          trade_in_car:cars!fk_sale_trade_in_car(id, make, model, year, vin, stock_number, status)`
         )
         .eq('id', id)
         .single();
@@ -152,6 +155,7 @@ export default function SaleDetailPage() {
   });
 
   const { payments, addPayment, deletePayment } = useSalePayments(id);
+  const generateProcesVerbal = useSalePdfGenerator();
 
   // Update payment
   const updatePayment = useMutation({
@@ -328,6 +332,7 @@ export default function SaleDetailPage() {
     checkedCount === CHECKLIST_ITEMS.length &&
     ((sale.remaining_amount || 0) <= 0 || sale.is_financially_secured) &&
     !isTerminal;
+  const canGeneratePV = sale.status === 'delivered' || sale.status === 'ready';
 
   return (
     <div className="flex gap-6 lg:h-[calc(100vh-100px)]">
@@ -781,6 +786,47 @@ export default function SaleDetailPage() {
                   </div>
                 </CardContent>
               </Card>
+
+              {/* Trade-in summary */}
+              {sale.trade_in_car_id && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Car className="h-4 w-4" />
+                      Trade-in
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-0">
+                    {sale.trade_in_car && (
+                      <InfoRow
+                        label="Mașină"
+                        value={`${sale.trade_in_car.make} ${sale.trade_in_car.model} (${sale.trade_in_car.year})`}
+                      />
+                    )}
+                    <InfoRow
+                      label="Valoare"
+                      value={
+                        sale.trade_in_value
+                          ? `${sale.trade_in_value.toLocaleString('ro-RO')} RON`
+                          : null
+                      }
+                    />
+                    {sale.trade_in_car && (
+                      <div className="pt-1">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 gap-1.5 text-xs w-full"
+                          onClick={() => navigate(`/cars/${sale.trade_in_car_id}`)}
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          Vezi mașina trade-in
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
             </div>
           </TabsContent>
 
@@ -1016,6 +1062,26 @@ export default function SaleDetailPage() {
                       </Button>
                     </>
                   )}
+                  {canGeneratePV && (
+                    <>
+                      <Separator className="my-2" />
+                      <Button
+                        variant="outline"
+                        className="w-full gap-1.5"
+                        disabled={generateProcesVerbal.isPending}
+                        onClick={() => {
+                          if (id) generateProcesVerbal.mutate({ saleId: id });
+                        }}
+                      >
+                        {generateProcesVerbal.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Printer className="h-4 w-4" />
+                        )}
+                        Generează Proces Verbal
+                      </Button>
+                    </>
+                  )}
                 </CardContent>
               </Card>
 
@@ -1054,9 +1120,35 @@ export default function SaleDetailPage() {
               {sale.trade_in_car_id && (
                 <Card>
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-base">Trade-in</CardTitle>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <Car className="h-4 w-4" />
+                        Trade-in
+                      </CardTitle>
+                      {sale.trade_in_car && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 gap-1.5 text-xs"
+                          onClick={() => navigate(`/cars/${sale.trade_in_car_id}`)}
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          Vezi mașina
+                        </Button>
+                      )}
+                    </div>
                   </CardHeader>
                   <CardContent className="space-y-0">
+                    {sale.trade_in_car && (
+                      <>
+                        <InfoRow
+                          label="Mașină"
+                          value={`${sale.trade_in_car.make} ${sale.trade_in_car.model} (${sale.trade_in_car.year})`}
+                        />
+                        <InfoRow label="VIN" value={sale.trade_in_car.vin} mono />
+                        <InfoRow label="Nr. stoc" value={sale.trade_in_car.stock_number} />
+                      </>
+                    )}
                     <InfoRow
                       label="Valoare trade-in"
                       value={
@@ -1131,6 +1223,24 @@ export default function SaleDetailPage() {
               >
                 <Truck className="h-4 w-4" />
                 Marchează livrat
+              </Button>
+            )}
+            {canGeneratePV && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start gap-2"
+                disabled={generateProcesVerbal.isPending}
+                onClick={() => {
+                  if (id) generateProcesVerbal.mutate({ saleId: id });
+                }}
+              >
+                {generateProcesVerbal.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Printer className="h-4 w-4" />
+                )}
+                Generează Proces Verbal
               </Button>
             )}
             {sale.customer?.id && (

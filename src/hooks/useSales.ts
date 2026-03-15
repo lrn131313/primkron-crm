@@ -54,6 +54,15 @@ export interface SaleWithRelations extends Sale {
     full_name: string;
     avatar_url: string | null;
   } | null;
+  trade_in_car: {
+    id: string;
+    make: string;
+    model: string;
+    year: number;
+    vin: string | null;
+    stock_number: string;
+    status: string | null;
+  } | null;
 }
 
 export const SALE_STATUSES = [

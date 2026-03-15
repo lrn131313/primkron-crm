@@ -1,11 +1,18 @@
 import { pdfMake } from './pdfConfig';
 import { buildCvcDocument } from './templates/cvcTemplate';
 import { buildOfertaDocument } from './templates/ofertaTemplate';
+import { buildProcesVerbalDocument } from './templates/procesVerbalTemplate';
 import { buildPvrDocument } from './templates/pvrTemplate';
-import type { PdfCarData, PdfContractData, PdfCustomerData, PdfDealershipData } from './types';
+import type {
+  PdfCarData,
+  PdfContractData,
+  PdfCustomerData,
+  PdfDealershipData,
+  PdfSaleData,
+} from './types';
 import { urlToBase64 } from './utils/imageLoader';
 
-export type { PdfCarData, PdfContractData, PdfCustomerData, PdfDealershipData };
+export type { PdfCarData, PdfContractData, PdfCustomerData, PdfDealershipData, PdfSaleData };
 
 export async function generatePdf(
   documentType: string,
@@ -62,6 +69,33 @@ export async function generatePdf(
   }
 
   // pdfmake v0.3.x: getBlob() returns Promise<Blob> directly (not callback)
+  const doc = pdfMake.createPdf(docDefinition);
+  const blob: Blob = await (doc as unknown as { getBlob(): Promise<Blob> }).getBlob();
+  return blob;
+}
+
+export async function generateSalePdf(
+  dealership: PdfDealershipData,
+  customer: PdfCustomerData,
+  car: PdfCarData,
+  sale: PdfSaleData,
+  agentName: string
+): Promise<Blob> {
+  const [logoBase64, signatureBase64] = await Promise.all([
+    dealership.logo_url ? urlToBase64(dealership.logo_url) : Promise.resolve(null),
+    dealership.signature_url ? urlToBase64(dealership.signature_url) : Promise.resolve(null),
+  ]);
+
+  const docDefinition = buildProcesVerbalDocument(
+    dealership,
+    customer,
+    car,
+    sale,
+    agentName,
+    logoBase64,
+    signatureBase64
+  );
+
   const doc = pdfMake.createPdf(docDefinition);
   const blob: Blob = await (doc as unknown as { getBlob(): Promise<Blob> }).getBlob();
   return blob;

@@ -1,20 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
-import { formatDistanceToNow, isValid, parseISO } from 'date-fns';
+import { formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Receipt, ShoppingCart } from 'lucide-react';
+import { HandCoins, ShoppingCart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Badge } from '@/components/ui/badge';
+import { SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
-interface RecentSale {
+interface RecentSaleRow {
   id: string;
-  contract_number: string;
   sale_price: number;
-  payment_method: string | null;
-  signed_date: string | null;
+  status: string;
+  created_at: string;
   customer: {
     first_name: string | null;
     last_name: string | null;
@@ -24,21 +24,10 @@ interface RecentSale {
   car: {
     make: string;
     model: string;
-    stock_number: string;
   } | null;
 }
 
-const paymentLabels: Record<
-  string,
-  { label: string; variant: 'default' | 'secondary' | 'outline' }
-> = {
-  cash: { label: 'Cash', variant: 'default' },
-  bank_transfer: { label: 'Transfer', variant: 'secondary' },
-  financing: { label: 'Finanțare', variant: 'outline' },
-  leasing: { label: 'Leasing', variant: 'outline' },
-};
-
-function getCustomerName(customer: RecentSale['customer']): string {
+function getCustomerName(customer: RecentSaleRow['customer']): string {
   if (!customer) return 'Client necunoscut';
   if (customer.customer_type === 'business' && customer.company_name) {
     return customer.company_name;
@@ -46,29 +35,34 @@ function getCustomerName(customer: RecentSale['customer']): string {
   return [customer.first_name, customer.last_name].filter(Boolean).join(' ') || 'Client necunoscut';
 }
 
+const formatCurrency = (amount: number) =>
+  new Intl.NumberFormat('ro-RO', {
+    style: 'currency',
+    currency: 'RON',
+    maximumFractionDigits: 0,
+  }).format(amount);
+
 export function RecentSalesCard() {
   const navigate = useNavigate();
   const { dealershipId } = useAuth();
 
   const { data: sales, isLoading } = useQuery({
-    queryKey: ['recent-sales', dealershipId],
+    queryKey: ['dashboard-recent-sales', dealershipId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('contracts')
+        .from('sales')
         .select(
-          `id, contract_number, sale_price, payment_method, signed_date,
-           customer:customers(first_name, last_name, company_name, customer_type),
-           car:cars(make, model, stock_number)`
+          `id, sale_price, status, created_at,
+           customer:customers!customer_id(first_name, last_name, company_name, customer_type),
+           car:cars!car_id(make, model)`
         )
         .eq('dealership_id', dealershipId!)
-        .in('document_type', ['cvcs', 'cvc_cadru'])
-        .eq('status', 'signed')
-        .not('signed_date', 'is', null)
-        .order('signed_date', { ascending: false })
-        .limit(8);
+        .neq('status', 'cancelled')
+        .order('created_at', { ascending: false })
+        .limit(5);
 
       if (error) throw error;
-      return (data || []) as RecentSale[];
+      return (data || []) as RecentSaleRow[];
     },
     enabled: !!dealershipId,
     retry: 2,
@@ -79,13 +73,13 @@ export function RecentSalesCard() {
       <Card className="h-full flex flex-col">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Receipt className="h-5 w-5 text-[#FF4500]" />
-            Vânzări Recente
+            <HandCoins className="h-5 w-5 text-[#FF4500]" />
+            Vânzări recente
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {[1, 2, 3, 4].map((i) => (
+            {[1, 2, 3, 4, 5].map((i) => (
               <Skeleton key={i} className="h-14 w-full" />
             ))}
           </div>
@@ -99,8 +93,8 @@ export function RecentSalesCard() {
       <Card className="h-full flex flex-col">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Receipt className="h-5 w-5 text-[#FF4500]" />
-            Vânzări Recente
+            <HandCoins className="h-5 w-5 text-[#FF4500]" />
+            Vânzări recente
           </CardTitle>
         </CardHeader>
         <CardContent className="flex-1 flex flex-col items-center justify-center text-muted-foreground">
@@ -111,79 +105,48 @@ export function RecentSalesCard() {
     );
   }
 
-  const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('ro-RO', {
-      style: 'currency',
-      currency: 'RON',
-      maximumFractionDigits: 0,
-    }).format(amount);
-
   return (
     <Card className="h-full flex flex-col">
       <CardHeader className="shrink-0">
         <CardTitle className="flex items-center gap-2 text-base">
-          <Receipt className="h-5 w-5 text-[#FF4500]" />
-          Vânzări Recente
+          <HandCoins className="h-5 w-5 text-[#FF4500]" />
+          Vânzări recente
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 overflow-hidden">
         <div className="space-y-3 h-full overflow-y-auto pr-1">
-          {sales.map((sale) => {
-            const payment = sale.payment_method
-              ? paymentLabels[sale.payment_method] || {
-                  label: sale.payment_method,
-                  variant: 'outline' as const,
-                }
-              : null;
-
-            return (
-              <div
-                key={sale.id}
-                className="flex items-center justify-between rounded-md border p-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium truncate">{getCustomerName(sale.customer)}</p>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {sale.car
-                      ? `${sale.car.make} ${sale.car.model} — #${sale.car.stock_number}`
-                      : sale.contract_number}
-                  </p>
-                  {sale.signed_date && isValid(parseISO(sale.signed_date)) && (
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {formatDistanceToNow(parseISO(sale.signed_date), {
-                        addSuffix: true,
-                        locale: ro,
-                      })}
-                    </p>
-                  )}
-                </div>
-                <div className="flex flex-col items-end gap-1 shrink-0 ml-3">
-                  <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-                    {formatCurrency(sale.sale_price)}
-                  </span>
-                  {payment && (
-                    <Badge variant={payment.variant} className="rounded-md text-[10px]">
-                      {payment.label}
-                    </Badge>
-                  )}
-                </div>
+          {sales.map((sale) => (
+            <div key={sale.id} className="flex items-center justify-between rounded-md border p-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium truncate">{getCustomerName(sale.customer)}</p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {sale.car ? `${sale.car.make} ${sale.car.model}` : '—'}
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {formatDistanceToNow(new Date(sale.created_at), {
+                    addSuffix: true,
+                    locale: ro,
+                  })}
+                </p>
               </div>
-            );
-          })}
+              <div className="flex flex-col items-end gap-1 shrink-0 ml-3">
+                <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                  {formatCurrency(sale.sale_price)}
+                </span>
+                <SaleStatusBadge status={sale.status} className="text-[10px]" />
+              </div>
+            </div>
+          ))}
         </div>
-        <div className="shrink-0 flex items-center justify-between border-t pt-3 mt-2 px-1">
-          <button
-            onClick={() => navigate('/documente')}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+        <div className="shrink-0 border-t pt-3 mt-2 px-1">
+          <Button
+            variant="link"
+            size="sm"
+            className="text-xs text-muted-foreground hover:text-foreground p-0 h-auto"
+            onClick={() => navigate('/sales')}
           >
-            Toate vanzarile →
-          </button>
-          <button
-            onClick={() => navigate('/reports')}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Rapoarte →
-          </button>
+            Vezi toate &rarr;
+          </Button>
         </div>
       </CardContent>
     </Card>
