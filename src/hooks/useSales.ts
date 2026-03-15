@@ -27,6 +27,11 @@ export interface SaleWithRelations extends Sale {
     customer_type: string;
     phone: string | null;
     email: string | null;
+    cnp_cui: string | null;
+    representative_name: string | null;
+    city: string | null;
+    county: string | null;
+    lead_status: string | null;
   } | null;
   car: {
     id: string;
@@ -35,6 +40,14 @@ export interface SaleWithRelations extends Sale {
     year: number;
     stock_number: string;
     vin: string | null;
+    status: string | null;
+    vehicle_condition: string | null;
+    horsepower: number | null;
+    fuel_type: string | null;
+    transmission: string | null;
+    mileage: number | null;
+    list_price: number | null;
+    primary_image_url: string | null;
   } | null;
   agent: {
     id: string;

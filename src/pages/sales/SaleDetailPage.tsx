@@ -146,9 +146,7 @@ export default function SaleDetailPage() {
         .eq('id', id)
         .single();
       if (error) throw error;
-      return data as SaleWithRelations & {
-        customer: SaleWithRelations['customer'] & { email?: string | null };
-      };
+      return data as SaleWithRelations;
     },
     enabled: !!id,
   });
@@ -403,11 +401,11 @@ export default function SaleDetailPage() {
                     </a>
                   </span>
                 )}
-                {(sale.customer as any)?.email && (
+                {sale.customer?.email && (
                   <span className="flex items-center gap-1.5">
                     <UserIcon className="h-3.5 w-3.5 shrink-0" />
-                    <a href={`mailto:${(sale.customer as any).email}`} className="hover:underline">
-                      {(sale.customer as any).email}
+                    <a href={`mailto:${sale.customer?.email}`} className="hover:underline">
+                      {sale.customer?.email}
                     </a>
                   </span>
                 )}
@@ -611,14 +609,14 @@ export default function SaleDetailPage() {
                       </a>
                     </p>
                   )}
-                  {(sale.customer as any)?.email && (
+                  {sale.customer?.email && (
                     <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                       <Mail className="h-3 w-3 shrink-0" />
                       <a
-                        href={`mailto:${(sale.customer as any).email}`}
+                        href={`mailto:${sale.customer?.email}`}
                         className="hover:underline truncate"
                       >
-                        {(sale.customer as any).email}
+                        {sale.customer?.email}
                       </a>
                     </p>
                   )}

@@ -66,7 +66,7 @@ function PaymentViewContent({ payment, onClose }: { payment: SalePayment; onClos
           <Tag className="h-4 w-4 text-muted-foreground shrink-0" />
           <span className="text-sm text-muted-foreground w-24 shrink-0">Tip</span>
           <span className="text-sm font-medium">
-            {payment.type === 'refund' ? 'Refund' : payment.type === 'advance' ? 'Avans' : 'Plată'}
+            {payment.type === 'refund' ? 'Refund' : 'Plată'}
           </span>
         </div>
         <div className="flex items-center gap-3 py-2">
@@ -173,7 +173,6 @@ function PaymentEditForm({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="payment">Plată</SelectItem>
-              <SelectItem value="advance">Avans</SelectItem>
               <SelectItem value="refund">Refund</SelectItem>
             </SelectContent>
           </Select>
