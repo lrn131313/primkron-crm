@@ -1,8 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { ArrowLeft, Check, ChevronsUpDown, Pencil, Trash2, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  ChevronsUpDown,
+  Loader2,
+  Pencil,
+  Trash2,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -56,6 +66,7 @@ import {
   LEAD_SOURCES,
   ROMANIAN_COUNTIES,
 } from '@/hooks/useCustomers';
+import { checkCuiOnAnaf, validateCuiFormat } from '@/lib/efactura/validateCui';
 import { cn } from '@/lib/utils';
 
 // Romanian phone validation: 10 digits, starts with 07, 02, 03, or +40
@@ -197,6 +208,9 @@ export const CustomerFormDialog = ({
   const [newNoteText, setNewNoteText] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
+  const [cuiCheckStatus, setCuiCheckStatus] = useState<'idle' | 'loading' | 'valid' | 'invalid'>(
+    'idle'
+  );
 
   const form = useForm<CustomerFormData>({
     resolver: zodResolver(customerFormSchema),
@@ -234,6 +248,31 @@ export const CustomerFormDialog = ({
       notes: '',
     },
   });
+
+  const handleCheckCui = useCallback(async () => {
+    const cuiValue = form.getValues('cnp_cui') || '';
+    if (!validateCuiFormat(cuiValue)) {
+      setCuiCheckStatus('invalid');
+      return;
+    }
+    setCuiCheckStatus('loading');
+    try {
+      const result = await checkCuiOnAnaf(cuiValue);
+      if (result.valid) {
+        setCuiCheckStatus('valid');
+        if (result.name) {
+          form.setValue('company_name', result.name, { shouldDirty: true });
+        }
+        if (result.address) {
+          form.setValue('street', result.address, { shouldDirty: true });
+        }
+      } else {
+        setCuiCheckStatus('invalid');
+      }
+    } catch {
+      setCuiCheckStatus('invalid');
+    }
+  }, [form]);
 
   const customerType = form.watch('customer_type');
   const gdprConsent = form.watch('gdpr_consent');
@@ -668,9 +707,48 @@ export const CustomerFormDialog = ({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>CUI *</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="RO12345678" />
-                        </FormControl>
+                        <div className="flex gap-2">
+                          <FormControl>
+                            <Input
+                              {...field}
+                              placeholder="RO12345678"
+                              onChange={(e) => {
+                                field.onChange(e);
+                                setCuiCheckStatus('idle');
+                              }}
+                            />
+                          </FormControl>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="shrink-0 gap-1.5 h-9"
+                            disabled={cuiCheckStatus === 'loading' || !field.value}
+                            onClick={handleCheckCui}
+                          >
+                            {cuiCheckStatus === 'loading' && (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            )}
+                            {cuiCheckStatus === 'valid' && (
+                              <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                            )}
+                            {cuiCheckStatus === 'invalid' && (
+                              <XCircle className="h-3.5 w-3.5 text-red-600" />
+                            )}
+                            {cuiCheckStatus === 'idle' && <Check className="h-3.5 w-3.5" />}
+                            Verifică
+                          </Button>
+                        </div>
+                        {cuiCheckStatus === 'valid' && (
+                          <p className="text-xs text-green-600 mt-1">
+                            CUI valid - datele au fost completate automat.
+                          </p>
+                        )}
+                        {cuiCheckStatus === 'invalid' && (
+                          <p className="text-xs text-red-600 mt-1">
+                            CUI invalid sau inexistent în baza ANAF.
+                          </p>
+                        )}
                         <FormMessage />
                       </FormItem>
                     )}

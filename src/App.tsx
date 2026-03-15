@@ -47,6 +47,7 @@ import AlertsPage from './pages/cars/AlertsPage';
 import InvoiceDetailPage from './pages/invoices/InvoiceDetailPage';
 import InvoicesPage from './pages/invoices/InvoicesPage';
 import NotFound from './pages/NotFound';
+import SalesReportsPage from './pages/reports/SalesReportsPage';
 import SaleDetailPage from './pages/sales/SaleDetailPage';
 import SalesIndex from './pages/sales/SalesIndex';
 import ServiceDetailPage from './pages/service/ServiceDetailPage';
@@ -152,6 +153,7 @@ const App = () => (
                       <Route path="/documente" element={<ContractsIndex />} />
                       <Route path="/compare" element={<CompareIndex />} />
                       <Route path="/reports" element={<ReportsIndex />} />
+                      <Route path="/rapoarte" element={<SalesReportsPage />} />
                       <Route path="/sales" element={<SalesIndex />} />
                       <Route path="/sales/:id" element={<SaleDetailPage />} />
                       <Route path="/facturi" element={<InvoicesPage />} />

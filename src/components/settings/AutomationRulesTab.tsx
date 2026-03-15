@@ -1,4 +1,4 @@
-import { Plus, Settings2, Trash2, Zap } from 'lucide-react';
+import { Loader2, Play, Plus, Settings2, Trash2, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,7 @@ import {
   TRIGGER_TYPE_LABELS,
   useAutomationRules,
 } from '@/hooks/useAutomationRules';
+import { useRunAutomations } from '@/hooks/useRunAutomations';
 
 const PRIORITY_COLORS: Record<string, string> = {
   low: 'bg-slate-100 text-slate-700',
@@ -55,6 +56,7 @@ const EMPTY_FORM: RuleFormData = {
 
 export function AutomationRulesTab() {
   const { rules, isLoading, createRule, toggleRule, deleteRule } = useAutomationRules();
+  const runAutomations = useRunAutomations();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState<RuleFormData>(EMPTY_FORM);
 
@@ -121,10 +123,25 @@ export function AutomationRulesTab() {
               <Settings2 className="h-5 w-5" />
               Reguli de Automatizare
             </CardTitle>
-            <Button size="sm" onClick={handleOpenDialog}>
-              <Plus className="h-4 w-4 mr-1" />
-              Adaugă regulă
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => runAutomations.mutate()}
+                disabled={runAutomations.isPending || rules.length === 0}
+              >
+                {runAutomations.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                ) : (
+                  <Play className="h-4 w-4 mr-1" />
+                )}
+                Rulează acum
+              </Button>
+              <Button size="sm" onClick={handleOpenDialog}>
+                <Plus className="h-4 w-4 mr-1" />
+                Adaugă regulă
+              </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent>

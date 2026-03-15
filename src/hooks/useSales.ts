@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useCurrentBranch } from '@/components/layout/BranchSelector';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables, TablesUpdate } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
@@ -141,6 +142,7 @@ const normalize = (s: string) =>
 
 export function useSales(filters: SalesFilters = {}) {
   const { profile, role } = useAuth();
+  const branchId = useCurrentBranch();
   const queryClient = useQueryClient();
 
   const [debouncedSearch, setDebouncedSearch] = useState(filters.search || '');
@@ -157,7 +159,7 @@ export function useSales(filters: SalesFilters = {}) {
     error,
   } = useQuery({
     placeholderData: keepPreviousData,
-    queryKey: ['sales', profile?.dealership_id, profile?.id, role, serverFilters],
+    queryKey: ['sales', profile?.dealership_id, profile?.id, role, branchId, serverFilters],
     queryFn: async () => {
       if (!profile?.dealership_id) return [];
 
@@ -170,6 +172,11 @@ export function useSales(filters: SalesFilters = {}) {
           agent:profiles!fk_sale_agent(id, full_name, avatar_url)
         `)
         .eq('dealership_id', profile.dealership_id);
+
+      // Branch filtering (opt-in: only when a specific branch is selected)
+      if (branchId) {
+        query = query.eq('branch_id', branchId);
+      }
 
       if (role === 'agent' && profile.id) {
         query = query.eq('agent_id', profile.id);

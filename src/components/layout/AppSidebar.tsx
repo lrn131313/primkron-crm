@@ -53,6 +53,7 @@ const salesItems = [
   { title: 'Test Drive', url: '/test-drives', icon: CarFront },
   { title: 'Facturi', url: '/facturi', icon: Receipt },
   { title: 'Documente', url: '/documente', icon: FileText },
+  { title: 'Rapoarte Vânzări', url: '/rapoarte', icon: BarChart3 },
 ];
 
 // SERVICE

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2 } from 'lucide-react';
-import { useEffect } from 'react';
+import { Check, CheckCircle2, Loader2, XCircle } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useUpdateDealership } from '@/hooks/useDealershipSettings';
+import { checkCuiOnAnaf, validateCuiFormat } from '@/lib/efactura/validateCui';
 
 const ROMANIAN_COUNTIES = [
   'Alba',
@@ -256,6 +257,32 @@ function getDefaultValues(section: EditSection, dealership: DealershipInfo) {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function LegalFields({ form }: { form: any }) {
+  const [cuiCheckStatus, setCuiCheckStatus] = useState<'idle' | 'loading' | 'valid' | 'invalid'>(
+    'idle'
+  );
+
+  const handleCheckCui = useCallback(async () => {
+    const cuiValue = form.getValues('cui') || '';
+    if (!validateCuiFormat(cuiValue)) {
+      setCuiCheckStatus('invalid');
+      return;
+    }
+    setCuiCheckStatus('loading');
+    try {
+      const result = await checkCuiOnAnaf(cuiValue);
+      if (result.valid) {
+        setCuiCheckStatus('valid');
+        if (result.name) {
+          form.setValue('company_name', result.name, { shouldDirty: true });
+        }
+      } else {
+        setCuiCheckStatus('invalid');
+      }
+    } catch {
+      setCuiCheckStatus('invalid');
+    }
+  }, [form]);
+
   return (
     <>
       <FormField
@@ -277,9 +304,42 @@ function LegalFields({ form }: { form: any }) {
         render={({ field }) => (
           <FormItem>
             <FormLabel>CUI *</FormLabel>
-            <FormControl>
-              <Input placeholder="RO12345678" {...field} />
-            </FormControl>
+            <div className="flex gap-2">
+              <FormControl>
+                <Input
+                  placeholder="RO12345678"
+                  {...field}
+                  onChange={(e) => {
+                    field.onChange(e);
+                    setCuiCheckStatus('idle');
+                  }}
+                />
+              </FormControl>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="shrink-0 gap-1.5 h-9"
+                disabled={cuiCheckStatus === 'loading' || !field.value}
+                onClick={handleCheckCui}
+              >
+                {cuiCheckStatus === 'loading' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {cuiCheckStatus === 'valid' && (
+                  <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                )}
+                {cuiCheckStatus === 'invalid' && <XCircle className="h-3.5 w-3.5 text-red-600" />}
+                {cuiCheckStatus === 'idle' && <Check className="h-3.5 w-3.5" />}
+                Verifică
+              </Button>
+            </div>
+            {cuiCheckStatus === 'valid' && (
+              <p className="text-xs text-green-600 mt-1">
+                CUI valid - denumirea a fost actualizată automat.
+              </p>
+            )}
+            {cuiCheckStatus === 'invalid' && (
+              <p className="text-xs text-red-600 mt-1">CUI invalid sau inexistent în baza ANAF.</p>
+            )}
             <FormMessage />
           </FormItem>
         )}

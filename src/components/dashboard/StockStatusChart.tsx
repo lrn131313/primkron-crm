@@ -103,10 +103,10 @@ export function StockStatusChart() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 overflow-hidden">
-        <div className="flex items-center gap-6 h-full">
+        <div className="flex items-center justify-center gap-6 h-full">
           {/* Donut Chart */}
           <div className="shrink-0">
-            <ChartContainer config={chartConfig} className="h-[160px] w-[160px]">
+            <ChartContainer config={chartConfig} className="h-[240px] w-[240px]">
               <PieChart>
                 <Pie
                   data={statusData}
@@ -114,8 +114,8 @@ export function StockStatusChart() {
                   nameKey="status"
                   cx="50%"
                   cy="50%"
-                  innerRadius={50}
-                  outerRadius={65}
+                  innerRadius={72}
+                  outerRadius={100}
                   paddingAngle={2}
                   strokeWidth={2}
                   stroke="hsl(var(--background))"
@@ -124,10 +124,10 @@ export function StockStatusChart() {
                   <Label
                     content={() => (
                       <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle">
-                        <tspan x="50%" dy="-6" className="fill-foreground text-xl font-bold">
+                        <tspan x="50%" dy="-8" className="fill-foreground text-3xl font-bold">
                           {total}
                         </tspan>
-                        <tspan x="50%" dy="16" className="fill-muted-foreground text-[9px]">
+                        <tspan x="50%" dy="22" className="fill-muted-foreground text-xs">
                           mașini
                         </tspan>
                       </text>
@@ -166,20 +166,18 @@ export function StockStatusChart() {
           </div>
 
           {/* Legend */}
-          <div className="flex-1 space-y-1">
+          <div className="space-y-2.5">
             {statusData?.map((entry) => {
               const config = STATUS_CONFIG[entry.status];
               const pct = Math.round((entry.count / total) * 100);
               return (
-                <div key={entry.status} className="flex items-center justify-between text-xs py-1">
-                  <div className="flex items-center gap-1.5">
-                    <div
-                      className="h-2.5 w-2.5 rounded-sm shrink-0"
-                      style={{ backgroundColor: config?.color || '#94a3b8' }}
-                    />
-                    <span className="text-muted-foreground">{config?.label || entry.status}</span>
-                  </div>
-                  <span className="font-medium tabular-nums">
+                <div key={entry.status} className="flex items-center gap-2.5 text-sm">
+                  <div
+                    className="h-3 w-3 rounded-sm shrink-0"
+                    style={{ backgroundColor: config?.color || '#94a3b8' }}
+                  />
+                  <span className="text-muted-foreground">{config?.label || entry.status}</span>
+                  <span className="font-semibold tabular-nums ml-1">
                     {entry.count} ({pct}%)
                   </span>
                 </div>

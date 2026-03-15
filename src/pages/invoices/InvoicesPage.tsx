@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Eye, FileText, Plus, Trash2 } from 'lucide-react';
+import { CloudOff, Eye, FileText, Inbox, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -25,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   getAnafStatusColor,
   getAnafStatusLabel,
@@ -72,87 +73,132 @@ export default function InvoicesPage() {
         </Button>
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          {invoices.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <FileText className="h-12 w-12 text-muted-foreground/30 mb-4" />
-              <p className="text-muted-foreground">Nu există facturi încă.</p>
-              <Button
-                variant="outline"
-                className="mt-4 gap-2"
-                onClick={() => navigate('/facturi/new')}
-              >
-                <Plus className="h-4 w-4" />
-                Creează prima factură
-              </Button>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nr. factură</TableHead>
-                  <TableHead>Tip</TableHead>
-                  <TableHead>Client</TableHead>
-                  <TableHead>Data emiterii</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                  <TableHead>Status ANAF</TableHead>
-                  <TableHead className="w-[100px]">Acțiuni</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {invoices.map((invoice: Invoice) => (
-                  <TableRow
-                    key={invoice.id}
-                    className="cursor-pointer"
-                    onClick={() => navigate(`/facturi/${invoice.id}`)}
+      <Tabs defaultValue="emise">
+        <TabsList>
+          <TabsTrigger value="emise" className="gap-1.5">
+            <FileText className="h-4 w-4" />
+            Emise
+          </TabsTrigger>
+          <TabsTrigger value="primite" className="gap-1.5">
+            <Inbox className="h-4 w-4" />
+            Primite
+          </TabsTrigger>
+        </TabsList>
+
+        {/* ============================================================ */}
+        {/* TAB: Emise (issued invoices — existing list)                  */}
+        {/* ============================================================ */}
+        <TabsContent value="emise">
+          <Card>
+            <CardContent className="p-0">
+              {invoices.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 text-center">
+                  <FileText className="h-12 w-12 text-muted-foreground/30 mb-4" />
+                  <p className="text-muted-foreground">Nu există facturi încă.</p>
+                  <Button
+                    variant="outline"
+                    className="mt-4 gap-2"
+                    onClick={() => navigate('/facturi/new')}
                   >
-                    <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
-                    <TableCell>{getInvoiceTypeLabel(invoice.invoice_type)}</TableCell>
-                    <TableCell>{invoice.customer_name}</TableCell>
-                    <TableCell>
-                      {format(new Date(invoice.issue_date), 'dd MMM yyyy', { locale: ro })}
-                    </TableCell>
-                    <TableCell className="text-right font-medium">
-                      {formatCurrency(invoice.total_with_vat, invoice.currency)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={getAnafStatusColor(invoice.anaf_status)}>
-                        {getAnafStatusLabel(invoice.anaf_status)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div
-                        className="flex gap-1"
-                        role="group"
-                        onClick={(e) => e.stopPropagation()}
-                        onKeyDown={(e) => e.stopPropagation()}
+                    <Plus className="h-4 w-4" />
+                    Creează prima factură
+                  </Button>
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Nr. factură</TableHead>
+                      <TableHead>Tip</TableHead>
+                      <TableHead>Client</TableHead>
+                      <TableHead>Data emiterii</TableHead>
+                      <TableHead className="text-right">Total</TableHead>
+                      <TableHead>Status ANAF</TableHead>
+                      <TableHead className="w-[100px]">Acțiuni</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {invoices.map((invoice: Invoice) => (
+                      <TableRow
+                        key={invoice.id}
+                        className="cursor-pointer"
+                        onClick={() => navigate(`/facturi/${invoice.id}`)}
                       >
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={() => navigate(`/facturi/${invoice.id}`)}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-destructive hover:text-destructive"
-                          onClick={() => setDeleteId(invoice.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+                        <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
+                        <TableCell>{getInvoiceTypeLabel(invoice.invoice_type)}</TableCell>
+                        <TableCell>{invoice.customer_name}</TableCell>
+                        <TableCell>
+                          {format(new Date(invoice.issue_date), 'dd MMM yyyy', { locale: ro })}
+                        </TableCell>
+                        <TableCell className="text-right font-medium">
+                          {formatCurrency(invoice.total_with_vat, invoice.currency)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant="outline"
+                            className={getAnafStatusColor(invoice.anaf_status)}
+                          >
+                            {getAnafStatusLabel(invoice.anaf_status)}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div
+                            className="flex gap-1"
+                            role="group"
+                            onClick={(e) => e.stopPropagation()}
+                            onKeyDown={(e) => e.stopPropagation()}
+                          >
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              onClick={() => navigate(`/facturi/${invoice.id}`)}
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-destructive hover:text-destructive"
+                              onClick={() => setDeleteId(invoice.id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ============================================================ */}
+        {/* TAB: Primite (received invoices — SPV placeholder)            */}
+        {/* ============================================================ */}
+        <TabsContent value="primite">
+          <Card>
+            <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+              <CloudOff className="h-12 w-12 text-muted-foreground/30 mb-4" />
+              <p className="font-medium text-lg mb-2">Facturi primite din SPV</p>
+              <p className="text-sm text-muted-foreground max-w-md">
+                Sincronizarea facturilor primite din SPV va fi disponibilă după conectarea cu ANAF
+                OAuth2.
+              </p>
+              <p className="text-xs text-muted-foreground mt-2 max-w-sm">
+                După autentificare, sistemul va prelua automat facturile primite folosind API-ul
+                e-Factura (listaMesajeFactura).
+              </p>
+              <Button variant="outline" className="mt-6 gap-2" disabled>
+                <RefreshCw className="h-4 w-4" />
+                Sincronizează acum
+              </Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       {/* Delete confirmation */}
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>

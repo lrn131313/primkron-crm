@@ -15,6 +15,10 @@ export interface SpvSettings {
   spv_token_saved_at: string | null;
   spv_token_expires_at: string | null;
   spv_test_mode: boolean;
+  anaf_client_id: string | null;
+  anaf_client_secret: string | null;
+  anaf_refresh_token: string | null;
+  anaf_token_type: 'manual' | 'oauth2';
 }
 
 export const useSpvSettings = () => {
@@ -27,7 +31,9 @@ export const useSpvSettings = () => {
 
       const { data, error } = await supabase
         .from('dealership_settings')
-        .select('spv_token, spv_token_saved_at, spv_token_expires_at, spv_test_mode')
+        .select(
+          'spv_token, spv_token_saved_at, spv_token_expires_at, spv_test_mode, anaf_client_id, anaf_client_secret, anaf_refresh_token, anaf_token_type'
+        )
         .eq('dealership_id', profile.dealership_id)
         .single();
 
@@ -90,6 +96,120 @@ export const useSaveSpvToken = () => {
     onError: (error) => {
       console.error('Error saving SPV token:', error);
       toast.error('Eroare la salvarea token-ului SPV');
+    },
+  });
+};
+
+// ============================================================================
+// ANAF OAuth2 Credentials
+// ============================================================================
+
+export const useSaveAnafCredentials = () => {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ clientId, clientSecret }: { clientId: string; clientSecret: string }) => {
+      if (!profile?.dealership_id) throw new Error('No dealership');
+
+      const { data: existing } = await supabase
+        .from('dealership_settings')
+        .select('id')
+        .eq('dealership_id', profile.dealership_id)
+        .single();
+
+      const updateData = {
+        anaf_client_id: clientId,
+        anaf_client_secret: clientSecret,
+      } as Record<string, unknown>;
+
+      if (existing) {
+        const { error } = await supabase
+          .from('dealership_settings')
+          .update(updateData)
+          .eq('dealership_id', profile.dealership_id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('dealership_settings').insert([
+          {
+            dealership_id: profile.dealership_id,
+            ...updateData,
+          },
+        ]);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['spv-settings'] });
+      toast.success('Credențiale ANAF OAuth2 salvate');
+    },
+    onError: (error) => {
+      console.error('Error saving ANAF credentials:', error);
+      toast.error('Eroare la salvarea credențialelor ANAF');
+    },
+  });
+};
+
+export const useDisconnectAnaf = () => {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      if (!profile?.dealership_id) throw new Error('No dealership');
+
+      const { error } = await supabase
+        .from('dealership_settings')
+        .update({
+          spv_token: null,
+          spv_token_saved_at: null,
+          spv_token_expires_at: null,
+          anaf_refresh_token: null,
+          anaf_token_type: 'manual',
+        } as Record<string, unknown>)
+        .eq('dealership_id', profile.dealership_id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['spv-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['dealership-settings'] });
+      toast.success('Deconectat de la ANAF SPV');
+    },
+    onError: (error) => {
+      console.error('Error disconnecting ANAF:', error);
+      toast.error('Eroare la deconectare');
+    },
+  });
+};
+
+export const useRefreshAnafToken = () => {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      if (!profile?.dealership_id) throw new Error('No dealership');
+
+      const { data, error } = await supabase.functions.invoke('anaf-proxy', {
+        body: {
+          action: 'refresh_token',
+          dealershipId: profile.dealership_id,
+        },
+      });
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['spv-settings'] });
+      toast.success('Token ANAF reînnoit cu succes');
+    },
+    onError: (error) => {
+      console.error('Error refreshing ANAF token:', error);
+      toast.error('Eroare la reînnoirea token-ului. Re-autentifică-te cu ANAF.');
     },
   });
 };

@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useCurrentBranch } from '@/components/layout/BranchSelector';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
@@ -48,12 +49,13 @@ const AGE_RANGE_DAYS: Record<string, { min: number; max: number }> = {
 
 export const useCars = (filters: CarsFilters = {}) => {
   const { profile } = useAuth();
+  const branchId = useCurrentBranch();
   const queryClient = useQueryClient();
   const dealershipId = profile?.dealership_id;
 
   const carsQuery = useQuery({
     placeholderData: keepPreviousData,
-    queryKey: ['cars', dealershipId, filters],
+    queryKey: ['cars', dealershipId, branchId, filters],
     queryFn: async () => {
       if (!dealershipId) return [];
 
@@ -65,6 +67,11 @@ export const useCars = (filters: CarsFilters = {}) => {
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
         .order('updated_at', { ascending: false, nullsFirst: false });
+
+      // Branch filtering (opt-in: only when a specific branch is selected)
+      if (branchId) {
+        query = query.eq('branch_id', branchId);
+      }
 
       // Apply status filter
       if (filters.status && filters.status.length > 0) {
@@ -161,6 +168,8 @@ export const useCars = (filters: CarsFilters = {}) => {
         ...carData,
         dealership_id: dealershipId,
         added_by: profile.id,
+        // Auto-set branch from current selection (null if "all branches")
+        branch_id: branchId || null,
       };
 
       const { data, error } = await supabase
