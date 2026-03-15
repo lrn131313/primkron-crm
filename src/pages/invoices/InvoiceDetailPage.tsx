@@ -41,7 +41,8 @@ const ANAF_FLOW: AnafStatus[] = ['draft', 'xml_generated', 'sent', 'accepted'];
 export default function InvoiceDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { data: invoice, isLoading, error } = useInvoice(id);
+  const isNewMode = id === 'new';
+  const { data: invoice, isLoading, error } = useInvoice(isNewMode ? undefined : id);
   const { updateInvoice } = useInvoices();
 
   const formatCurrency = (amount: number, currency = 'RON') =>
@@ -56,6 +57,22 @@ export default function InvoiceDetailPage() {
 
     updateInvoice.mutate({ id: invoice.id, anaf_status: nextStatus });
   };
+
+  if (isNewMode) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-muted-foreground">
+          Crearea facturilor din această pagină va fi disponibilă în curând.
+        </p>
+        <p className="text-sm text-muted-foreground mt-2">
+          Între timp, poți crea facturi din pagina unei vânzări.
+        </p>
+        <Button variant="outline" className="mt-4" onClick={() => navigate('/facturi')}>
+          Înapoi la facturi
+        </Button>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

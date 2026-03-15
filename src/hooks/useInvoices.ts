@@ -328,7 +328,7 @@ export function useInvoice(id: string | undefined) {
       if (error) throw error;
       return data as InvoiceWithLines;
     },
-    enabled: !!id && !!profile?.dealership_id,
+    enabled: !!id && id !== 'new' && !!profile?.dealership_id,
   });
 }
 
