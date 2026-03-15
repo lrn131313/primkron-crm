@@ -45,6 +45,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
 import { ServiceFormDialog } from '@/components/service/ServiceFormDialog';
 import { ServiceStatusBadge } from '@/components/service/ServiceStatusBadge';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
@@ -350,6 +351,26 @@ export function CarDetailPage({
 
   // Fetch activity log
   const { data: activityLog = [] } = useCarActivityLog(car.id);
+
+  // Check if car has an active sale
+  const { data: carSale } = useQuery({
+    queryKey: ['car-sale', car.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('sales')
+        .select(
+          'id, status, customer:customers!customer_id(first_name, last_name, company_name, customer_type)'
+        )
+        .eq('car_id', car.id)
+        .not('status', 'eq', 'cancelled')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!car.id,
+  });
 
   // Tasks for this car (only car-linked, no customer)
   const {
@@ -691,6 +712,50 @@ export function CarDetailPage({
                     <X className="h-4 w-4" />
                   </Button>
                 )}
+              </div>
+            )}
+
+            {/* Sale indicator */}
+            {carSale && (
+              <div
+                className={cn(
+                  'flex items-center gap-3 p-3 rounded-md border',
+                  carSale.status === 'delivered'
+                    ? 'border-green-200 bg-green-50 dark:bg-green-900/10 dark:border-green-800'
+                    : 'border-blue-200 bg-blue-50 dark:bg-blue-900/10 dark:border-blue-800'
+                )}
+              >
+                <DollarSign
+                  className={cn(
+                    'h-5 w-5 shrink-0',
+                    carSale.status === 'delivered' ? 'text-green-600' : 'text-blue-600'
+                  )}
+                />
+                <div className="flex items-center gap-2 flex-wrap text-sm flex-1">
+                  <span className="font-medium">Vânzare:</span>
+                  <SaleStatusBadge status={carSale.status} />
+                  {carSale.customer && (
+                    <>
+                      <span className="text-muted-foreground">—</span>
+                      <span>
+                        {carSale.customer.customer_type === 'business'
+                          ? carSale.customer.company_name ||
+                            [carSale.customer.first_name, carSale.customer.last_name]
+                              .filter(Boolean)
+                              .join(' ')
+                          : [carSale.customer.first_name, carSale.customer.last_name]
+                              .filter(Boolean)
+                              .join(' ')}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <Button variant="ghost" size="sm" className="h-7 shrink-0" asChild>
+                  <Link to={`/sales/${carSale.id}`}>
+                    <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
+                    Vezi vânzarea
+                  </Link>
+                </Button>
               </div>
             )}
 

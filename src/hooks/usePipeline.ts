@@ -80,6 +80,7 @@ export interface PipelineDeal {
     full_name: string;
     avatar_url: string | null;
   } | null;
+  sale: { id: string } | null;
 }
 
 export interface DealFormData {
@@ -118,7 +119,8 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
           *,
           customer:customers!inner(id, first_name, last_name, company_name, customer_type, deleted_at),
           car:cars(id, make, model, year, list_price),
-          assigned:profiles(id, full_name, avatar_url)
+          assigned:profiles(id, full_name, avatar_url),
+          sale:sales!sales_pipeline_deal_id_fkey(id)
         `)
         .eq('dealership_id', dealershipId)
         .is('customer.deleted_at', null)

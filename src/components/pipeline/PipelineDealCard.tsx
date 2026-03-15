@@ -132,7 +132,7 @@ export const PipelineDealCard = ({ deal, onDragStart, isDragging }: PipelineDeal
             className="text-[10px] border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-950 dark:text-green-400 w-fit cursor-pointer"
             onClick={(e) => {
               e.stopPropagation();
-              navigate('/sales');
+              navigate(deal.sale?.id ? `/sales/${deal.sale.id}` : '/sales');
             }}
           >
             <HandCoins className="h-3 w-3 mr-1" />

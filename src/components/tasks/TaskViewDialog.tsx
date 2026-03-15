@@ -5,11 +5,14 @@ import {
   Car,
   CircleDot,
   Flag,
+  HandCoins,
   type LucideIcon,
   Tag,
   User as UserIcon,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -75,6 +78,8 @@ function MetadataRow({
 }
 
 export function TaskViewDialog({ open, onOpenChange, task }: TaskViewDialogProps) {
+  const navigate = useNavigate();
+
   if (!task) return null;
 
   const status = statusConfig[task.status || ''] || statusConfig.pending;
@@ -155,6 +160,22 @@ export function TaskViewDialog({ open, onOpenChange, task }: TaskViewDialogProps
           <MetadataRow icon={Car} label="Mașină">
             {carLabel}
           </MetadataRow>
+
+          {task.related_sale_id && (
+            <MetadataRow icon={HandCoins} label="Vânzare">
+              <Button
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-sm font-medium"
+                onClick={() => {
+                  onOpenChange(false);
+                  navigate(`/sales/${task.related_sale_id}`);
+                }}
+              >
+                Vezi vânzarea
+              </Button>
+            </MetadataRow>
+          )}
         </div>
 
         <Separator />

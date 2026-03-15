@@ -10,6 +10,7 @@ const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string
   return format(d, fmt, { locale: ro });
 };
 
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Calendar,
@@ -48,6 +49,7 @@ import { CustomerContractsSection } from '@/components/customers/CustomerContrac
 import { CustomerEditForm } from '@/components/customers/CustomerEditForm';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
+import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
 import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
@@ -114,6 +116,7 @@ import { useCustomerNotes } from '@/hooks/useCustomerNotes';
 import { CUSTOMER_STATUSES, type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { TASK_PRIORITIES, TASK_TYPES, useTasks } from '@/hooks/useTasks';
+import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 
 const CustomerDetailsPage = () => {
@@ -209,6 +212,23 @@ const CustomerDetailsPage = () => {
     updateReservation,
   } = useCarReservations(id);
 
+  const { data: customerSales = [] } = useQuery({
+    queryKey: ['customer-sales', id],
+    queryFn: async () => {
+      if (!id) return [];
+      const { data, error } = await supabase
+        .from('sales')
+        .select(
+          'id, status, sale_price, remaining_amount, substatus, created_at, car:cars!car_id(make, model, year)'
+        )
+        .eq('customer_id', id)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!id,
+  });
+
   // Filter reserved cars for this customer
   const reservedCars = allCars.filter((c) => c.status === 'reserved' && c.sold_to === id);
 
@@ -219,8 +239,10 @@ const CustomerDetailsPage = () => {
   // Separate sales contracts from other documents
   const salesContracts = contracts.filter((c) => ['cvcs', 'cvc_cadru'].includes(c.document_type));
 
-  // KPI: total sales value
-  const totalSalesValue = salesContracts.reduce((sum, c) => sum + (c.sale_price || 0), 0);
+  // KPI: total sales value (contracts + sales table)
+  const totalContractsValue = salesContracts.reduce((sum, c) => sum + (c.sale_price || 0), 0);
+  const totalSalesTableValue = customerSales.reduce((sum, s) => sum + (s.sale_price || 0), 0);
+  const totalSalesValue = totalContractsValue + totalSalesTableValue;
 
   // KPI: open tasks count
   const openTasks = customerTasks.filter(
@@ -804,47 +826,103 @@ const CustomerDetailsPage = () => {
               <CardHeader className="shrink-0">
                 <CardTitle className="text-base">Vânzări & Mașini</CardTitle>
               </CardHeader>
-              <CardContent className="flex-1 overflow-auto">
-                {salesContracts.length === 0 ? (
-                  <EmptyTabState icon={CreditCard} message="Nicio vânzare pentru acest client." />
-                ) : (
-                  <div className="space-y-3">
-                    {salesContracts.map((contract) => (
-                      <div
-                        key={contract.id}
-                        className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-medium">{contract.contract_number}</span>
-                            <ContractTypeBadge type={contract.document_type} />
-                            <Badge variant="outline" className="text-xs">
-                              {contract.status}
-                            </Badge>
+              <CardContent className="flex-1 overflow-auto space-y-6">
+                {/* Sales from sales table */}
+                <div>
+                  <h4 className="text-sm font-semibold mb-3">Vânzări</h4>
+                  {customerSales.length === 0 ? (
+                    <EmptyTabState icon={CreditCard} message="Nicio vânzare pentru acest client." />
+                  ) : (
+                    <div className="space-y-3">
+                      {customerSales.map((sale) => {
+                        const financial =
+                          (sale.substatus as Record<string, string>)?.financial || 'unpaid';
+                        return (
+                          <div
+                            key={sale.id}
+                            className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors cursor-pointer"
+                            onClick={() => navigate(`/sales/${sale.id}`)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') navigate(`/sales/${sale.id}`);
+                            }}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {sale.car && (
+                                  <span className="text-sm font-medium">
+                                    {sale.car.make} {sale.car.model} ({sale.car.year})
+                                  </span>
+                                )}
+                                <SaleStatusBadge status={sale.status} />
+                                <FinancialBadge financial={financial} />
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <p className="text-sm font-medium">
+                                {new Intl.NumberFormat('ro-RO', {
+                                  style: 'currency',
+                                  currency: 'EUR',
+                                  minimumFractionDigits: 0,
+                                }).format(sale.sale_price || 0)}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {safeFormatDate(sale.created_at, 'dd MMM yyyy')}
+                              </p>
+                            </div>
                           </div>
-                          {contract.car && (
-                            <p className="text-sm text-muted-foreground mt-1">
-                              {contract.car.make} {contract.car.model} ({contract.car.year})
-                            </p>
-                          )}
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-sm font-medium">
-                            {new Intl.NumberFormat('ro-RO', {
-                              style: 'currency',
-                              currency: 'EUR',
-                              minimumFractionDigits: 0,
-                            }).format(contract.sale_price)}
-                          </p>
-                          {contract.signed_date && (
-                            <p className="text-xs text-muted-foreground">
-                              {safeFormatDate(contract.signed_date, 'dd MMM yyyy')}
-                            </p>
-                          )}
-                        </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Separator + Contracts section */}
+                {salesContracts.length > 0 && (
+                  <>
+                    <Separator />
+                    <div>
+                      <h4 className="text-sm font-semibold mb-3">Contracte</h4>
+                      <div className="space-y-3">
+                        {salesContracts.map((contract) => (
+                          <div
+                            key={contract.id}
+                            className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-medium">
+                                  {contract.contract_number}
+                                </span>
+                                <ContractTypeBadge type={contract.document_type} />
+                                <Badge variant="outline" className="text-xs">
+                                  {contract.status}
+                                </Badge>
+                              </div>
+                              {contract.car && (
+                                <p className="text-sm text-muted-foreground mt-1">
+                                  {contract.car.make} {contract.car.model} ({contract.car.year})
+                                </p>
+                              )}
+                            </div>
+                            <div className="text-right shrink-0">
+                              <p className="text-sm font-medium">
+                                {new Intl.NumberFormat('ro-RO', {
+                                  style: 'currency',
+                                  currency: 'EUR',
+                                  minimumFractionDigits: 0,
+                                }).format(contract.sale_price)}
+                              </p>
+                              {contract.signed_date && (
+                                <p className="text-xs text-muted-foreground">
+                                  {safeFormatDate(contract.signed_date, 'dd MMM yyyy')}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  </>
                 )}
               </CardContent>
             </Card>

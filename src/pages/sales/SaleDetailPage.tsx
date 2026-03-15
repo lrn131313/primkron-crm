@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { format } from 'date-fns';
+import { format, isPast } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
   ArrowLeft,
   Banknote,
   Building2,
+  Calendar,
   Car,
   CheckCircle2,
   Circle,
@@ -12,18 +13,23 @@ import {
   Copy,
   CreditCard,
   ExternalLink,
+  Eye,
   FileText,
+  Flag,
   Gauge,
   Hash,
   History,
+  ListTodo,
   Loader2,
   Mail,
   MapPin,
   Package,
   Phone,
+  Plus,
   Printer,
   Save,
   ShieldCheck,
+  Tag,
   Trash2,
   Truck,
   User as UserIcon,
@@ -40,6 +46,8 @@ import {
   PaymentViewEditDialog,
 } from '@/components/sales/PaymentViewEditDialog';
 import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
+import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
+import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -71,6 +79,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { PAYMENT_METHODS, useSalePayments } from '@/hooks/useSalePayments';
 import { useSalePdfGenerator } from '@/hooks/useSalePdfGenerator';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
+import { TASK_PRIORITIES, TASK_TYPES, type TaskWithRelations, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { cn } from '@/lib/utils';
@@ -120,8 +129,10 @@ export default function SaleDetailPage() {
     payment: any;
     mode: 'view' | 'edit';
   } | null>(null);
+  const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
+  const [viewTask, setViewTask] = useState<TaskWithRelations | null>(null);
 
-  const validTabs = ['sumar', 'plati', 'checklist', 'livrare', 'timeline'];
+  const validTabs = ['sumar', 'plati', 'checklist', 'taskuri', 'livrare', 'timeline'];
   const hashTab = location.hash.replace('#', '');
   const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
   const resolvedHash = hashTab === 'timeline' && isDesktop ? 'sumar' : hashTab;
@@ -156,6 +167,54 @@ export default function SaleDetailPage() {
 
   const { payments, addPayment, deletePayment } = useSalePayments(id);
   const generateProcesVerbal = useSalePdfGenerator();
+  const { addTask, updateTask } = useTasks();
+
+  const { data: saleTasks = [] } = useQuery({
+    queryKey: ['sale-tasks', id],
+    queryFn: async () => {
+      if (!id) return [];
+      const { data, error } = await supabase
+        .from('tasks')
+        .select('*, assigned_user:profiles!assigned_to(full_name)')
+        .eq('related_sale_id', id)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!id,
+  });
+
+  const handleTaskFormSubmit = async (formData: any) => {
+    try {
+      const assignees = Array.isArray(formData.assigned_to)
+        ? formData.assigned_to
+        : [formData.assigned_to];
+      for (const assignee of assignees) {
+        await addTask.mutateAsync({
+          title: formData.title,
+          description: formData.description || null,
+          task_type: formData.task_type,
+          priority: formData.priority,
+          status: formData.status || 'pending',
+          assigned_to: assignee,
+          due_date: formData.due_date?.toISOString() || null,
+          related_customer_id: sale?.customer?.id || null,
+          related_car_id: sale?.car?.id || null,
+          related_sale_id: id || null,
+          recurrence_type: formData.recurrence_type || 'none',
+          recurrence_interval: formData.recurrence_interval || 1,
+          recurrence_end_date: formData.recurrence_end_date?.toISOString() || null,
+        });
+      }
+      toast.success(
+        assignees.length > 1 ? `${assignees.length} task-uri create` : 'Task creat cu succes!'
+      );
+      setIsTaskFormOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['sale-tasks', id] });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Eroare la salvarea task-ului');
+    }
+  };
 
   // Update payment
   const updatePayment = useMutation({
@@ -173,6 +232,8 @@ export default function SaleDetailPage() {
           actionType: 'update',
           entityType: 'sale_payments',
           entityId: id,
+          customerId: sale?.customer?.id,
+          carId: sale?.car?.id,
           description: `Plată editată: ${Number(data.amount).toLocaleString('ro-RO')} RON`,
           metadata: { sale_id: id },
         });
@@ -511,6 +572,12 @@ export default function SaleDetailPage() {
                     Checklist
                   </span>
                 </SelectItem>
+                <SelectItem value="taskuri">
+                  <span className="flex items-center gap-2">
+                    <ListTodo className="h-4 w-4" />
+                    Task-uri
+                  </span>
+                </SelectItem>
                 <SelectItem value="livrare">
                   <span className="flex items-center gap-2">
                     <Truck className="h-4 w-4" />
@@ -540,6 +607,10 @@ export default function SaleDetailPage() {
             <TabsTrigger value="checklist" className="gap-1.5 px-3">
               <ClipboardList className="h-4 w-4" />
               Checklist
+            </TabsTrigger>
+            <TabsTrigger value="taskuri" className="gap-1.5 px-3">
+              <ListTodo className="h-4 w-4" />
+              Task-uri
             </TabsTrigger>
             <TabsTrigger value="livrare" className="gap-1.5 px-3">
               <Truck className="h-4 w-4" />
@@ -911,6 +982,8 @@ export default function SaleDetailPage() {
                                         actionType: 'delete',
                                         entityType: 'sale_payments',
                                         entityId: id,
+                                        customerId: sale?.customer?.id,
+                                        carId: sale?.car?.id,
                                         description: `Plată ștearsă: ${p.amount.toLocaleString('ro-RO')} RON`,
                                         metadata: { sale_id: id },
                                       });
@@ -995,6 +1068,122 @@ export default function SaleDetailPage() {
                     );
                   })}
                 </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Task-uri Tab */}
+          <TabsContent
+            value="taskuri"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <ListTodo className="h-4 w-4" />
+                    Task-uri ({saleTasks.length})
+                  </CardTitle>
+                  <Button size="sm" variant="outline" onClick={() => setIsTaskFormOpen(true)}>
+                    <Plus className="h-4 w-4 sm:mr-1" />
+                    <span className="hidden sm:inline">Adaugă Task</span>
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {saleTasks.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-8">
+                    Niciun task pentru această vânzare.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {saleTasks.map((task: any) => {
+                      const priorityInfo = TASK_PRIORITIES.find((p) => p.value === task.priority);
+                      const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
+                      const isOverdue =
+                        task.due_date &&
+                        task.status !== 'completed' &&
+                        task.status !== 'cancelled' &&
+                        isPast(new Date(task.due_date));
+                      const statusLabel =
+                        task.status === 'completed'
+                          ? 'Finalizat'
+                          : task.status === 'cancelled'
+                            ? 'Anulat'
+                            : 'În așteptare';
+                      const statusClass =
+                        task.status === 'completed'
+                          ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800'
+                          : task.status === 'cancelled'
+                            ? 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'
+                            : 'bg-muted text-muted-foreground border-muted';
+                      return (
+                        <div
+                          key={task.id}
+                          className="group flex items-center rounded-md border p-3 hover:bg-muted/50 cursor-pointer transition-colors"
+                          onClick={() => setViewTask(task)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') setViewTask(task);
+                          }}
+                          role="button"
+                          tabIndex={0}
+                        >
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-medium">{task.title}</span>
+                              <Badge
+                                variant="outline"
+                                className={`rounded-md text-[10px] px-1.5 py-0 ${statusClass}`}
+                              >
+                                {statusLabel}
+                              </Badge>
+                              {priorityInfo && (
+                                <Badge
+                                  variant="outline"
+                                  className="rounded-md text-[10px] px-1.5 py-0"
+                                >
+                                  <Flag className="h-2.5 w-2.5 mr-0.5" />
+                                  {priorityInfo.label}
+                                </Badge>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
+                              {task.assigned_user?.full_name && (
+                                <span className="flex items-center gap-1">
+                                  <UserIcon className="h-3 w-3" />
+                                  {task.assigned_user.full_name}
+                                </span>
+                              )}
+                              {task.due_date && (
+                                <span
+                                  className={cn(
+                                    'flex items-center gap-1',
+                                    isOverdue && 'text-red-600 font-semibold'
+                                  )}
+                                >
+                                  <Calendar className="h-3 w-3" />
+                                  {safeFormatDate(task.due_date, 'dd MMM yyyy')}
+                                  {isOverdue && (
+                                    <span className="text-[10px] bg-red-100 text-red-700 px-1 py-0.5 rounded-md dark:bg-red-950 dark:text-red-300">
+                                      Depășit
+                                    </span>
+                                  )}
+                                </span>
+                              )}
+                              {typeLabel && (
+                                <span className="flex items-center gap-1">
+                                  <Tag className="h-3 w-3" />
+                                  {typeLabel}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <Eye className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 shrink-0 ml-2" />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
@@ -1254,6 +1443,15 @@ export default function SaleDetailPage() {
                 Vezi client
               </Button>
             )}
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full justify-start gap-2"
+              onClick={() => setIsTaskFormOpen(true)}
+            >
+              <ListTodo className="h-4 w-4" />
+              Adaugă Task
+            </Button>
           </CardContent>
         </Card>
 
@@ -1311,6 +1509,25 @@ export default function SaleDetailPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Task Form Dialog */}
+      <TaskFormDialog
+        open={isTaskFormOpen}
+        onOpenChange={setIsTaskFormOpen}
+        onSubmit={handleTaskFormSubmit}
+        isSubmitting={addTask.isPending}
+        fixedCustomerId={sale?.customer?.id}
+        fixedCarId={sale?.car?.id}
+      />
+
+      {/* Task View Dialog */}
+      <TaskViewDialog
+        open={!!viewTask}
+        onOpenChange={(open) => {
+          if (!open) setViewTask(null);
+        }}
+        task={viewTask}
+      />
     </div>
   );
 }
