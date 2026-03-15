@@ -207,6 +207,7 @@ CREATE INDEX IF NOT EXISTS idx_test_drive_notes_test_drive_id
 -- ─────────────────────────────────────────────────────────────────────────────
 
 -- 8a. KPI RPC — now reads from test_drives
+DROP FUNCTION IF EXISTS public.get_test_drive_kpis(UUID);
 CREATE OR REPLACE FUNCTION public.get_test_drive_kpis(p_dealership_id UUID)
 RETURNS TABLE(
   total BIGINT,
@@ -231,6 +232,7 @@ AS $$
 $$;
 
 -- 8b. Search RPC — now reads from test_drives
+DROP FUNCTION IF EXISTS public.search_test_drives(UUID, TEXT, TEXT, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, INT, INT);
 CREATE OR REPLACE FUNCTION public.search_test_drives(
   p_dealership_id UUID,
   p_search TEXT DEFAULT NULL,

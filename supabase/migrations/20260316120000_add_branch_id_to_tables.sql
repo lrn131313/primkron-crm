@@ -36,6 +36,7 @@ ALTER TABLE public.service_orders
   ADD COLUMN IF NOT EXISTS branch_id UUID REFERENCES public.branches(id);
 CREATE INDEX IF NOT EXISTS idx_service_orders_branch_id ON public.service_orders(branch_id);
 
--- 8. communication_logs — already has branch_id from creation migration, skip
--- (just add the index if missing)
+-- 8. communication_logs
+ALTER TABLE public.communication_logs
+  ADD COLUMN IF NOT EXISTS branch_id UUID REFERENCES public.branches(id);
 CREATE INDEX IF NOT EXISTS idx_communication_logs_branch_id ON public.communication_logs(branch_id);
