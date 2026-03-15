@@ -1,21 +1,36 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
+  AlertTriangle,
   ArrowLeft,
   Building2,
   Calendar,
+  Check,
   CreditCard,
+  Download,
   FileCode2,
   FileText,
   Loader2,
   Send,
   User as UserIcon,
+  X,
 } from 'lucide-react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -27,16 +42,140 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import {
   type AnafStatus,
   getAnafStatusColor,
   getAnafStatusLabel,
   getInvoiceTypeLabel,
+  type InvoiceWithLines,
   useInvoice,
   useInvoices,
 } from '@/hooks/useInvoices';
+import { generateInvoiceXml, type InvoiceXmlData } from '@/lib/efactura/generateInvoiceXml';
+
+// ============================================================================
+// HELPERS
+// ============================================================================
 
 const ANAF_FLOW: AnafStatus[] = ['draft', 'xml_generated', 'sent', 'accepted'];
+
+const INVOICE_TYPE_CODE_MAP: Record<string, string> = {
+  standard: '380',
+  advance: '386',
+  storno: '381',
+  proforma: '325',
+};
+
+const PAYMENT_MEANS_CODE_MAP: Record<string, string> = {
+  transfer: '42',
+  cash: '10',
+  card: '48',
+  cec: '20',
+};
+
+function mapInvoiceToXmlData(invoice: InvoiceWithLines): InvoiceXmlData {
+  const lines = (invoice.invoice_lines || []).map((line) => ({
+    id: line.line_no,
+    description: line.description,
+    quantity: line.quantity,
+    unitCode: line.unit_code,
+    unitPrice: line.unit_price,
+    vatRate: line.vat_rate,
+    vatCategoryCode: line.vat_rate > 0 ? 'S' : 'E',
+    lineTotal: line.line_total,
+    vatAmount: line.vat_amount,
+    vin: line.vin || undefined,
+  }));
+
+  // Build VAT breakdown by grouping lines by vat_rate
+  const vatMap = new Map<number, { taxable: number; tax: number }>();
+  for (const line of invoice.invoice_lines || []) {
+    const existing = vatMap.get(line.vat_rate) || { taxable: 0, tax: 0 };
+    existing.taxable += line.line_total;
+    existing.tax += line.vat_amount;
+    vatMap.set(line.vat_rate, existing);
+  }
+
+  const vatBreakdown = Array.from(vatMap.entries()).map(([rate, amounts]) => ({
+    taxableAmount: amounts.taxable,
+    taxAmount: amounts.tax,
+    vatRate: rate,
+    vatCategoryCode: rate > 0 ? 'S' : 'E',
+  }));
+
+  const paymentMeansCode = invoice.payment_method
+    ? PAYMENT_MEANS_CODE_MAP[invoice.payment_method.toLowerCase()] || undefined
+    : undefined;
+
+  return {
+    invoiceNumber: invoice.invoice_number,
+    issueDate: invoice.issue_date,
+    dueDate: invoice.due_date || undefined,
+    currencyCode: invoice.currency,
+    invoiceTypeCode: INVOICE_TYPE_CODE_MAP[invoice.invoice_type] || '380',
+
+    supplier: {
+      name: invoice.supplier_name,
+      cui: invoice.supplier_cui,
+      regCom: invoice.supplier_reg_com || undefined,
+      address: invoice.supplier_address || '',
+      city: invoice.supplier_city || '',
+      county: invoice.supplier_county || '',
+      countryCode: 'RO',
+      phone: invoice.supplier_phone || undefined,
+      email: invoice.supplier_email || undefined,
+      iban: invoice.supplier_iban || undefined,
+      bank: invoice.supplier_bank || undefined,
+    },
+
+    customer: {
+      name: invoice.customer_name,
+      cui: invoice.customer_cui || undefined,
+      cnp: invoice.customer_cnp || undefined,
+      address: invoice.customer_address || undefined,
+      city: invoice.customer_city || undefined,
+      county: invoice.customer_county || undefined,
+      countryCode: 'RO',
+      phone: invoice.customer_phone || undefined,
+      email: invoice.customer_email || undefined,
+    },
+
+    lines,
+
+    totals: {
+      lineExtensionAmount: invoice.total_without_vat,
+      taxExclusiveAmount: invoice.total_without_vat,
+      taxInclusiveAmount: invoice.total_with_vat,
+      payableAmount: invoice.total_with_vat,
+    },
+
+    vatBreakdown,
+
+    paymentMeansCode,
+    paymentNote: invoice.payment_terms || undefined,
+    note: invoice.notes || undefined,
+  };
+}
+
+function buildXmlAndDownload(invoice: InvoiceWithLines) {
+  const xmlData = mapInvoiceToXmlData(invoice);
+  const xmlString = generateInvoiceXml(xmlData);
+  const blob = new Blob([xmlString], { type: 'application/xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `factura_${invoice.invoice_number}.xml`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  return xmlString;
+}
+
+// ============================================================================
+// COMPONENT
+// ============================================================================
 
 export default function InvoiceDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -45,18 +184,97 @@ export default function InvoiceDetailPage() {
   const { data: invoice, isLoading, error } = useInvoice(isNewMode ? undefined : id);
   const { updateInvoice } = useInvoices();
 
+  // Dialog states
+  const [sendDialogOpen, setSendDialogOpen] = useState(false);
+  const [markSentDialogOpen, setMarkSentDialogOpen] = useState(false);
+  const [markRejectedDialogOpen, setMarkRejectedDialogOpen] = useState(false);
+  const [indexIncarcare, setIndexIncarcare] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+
   const formatCurrency = (amount: number, currency = 'RON') =>
     new Intl.NumberFormat('ro-RO', { style: 'currency', currency }).format(amount);
 
-  const handleStatusAdvance = (nextStatus: AnafStatus) => {
+  // --- XML Generation ---
+  const handleGenerateXml = () => {
     if (!invoice) return;
-
-    if (nextStatus === 'xml_generated') {
-      toast.info('Generare XML — funcționalitate în curs de implementare.');
+    try {
+      buildXmlAndDownload(invoice);
+      updateInvoice.mutate({ id: invoice.id, anaf_status: 'xml_generated' });
+      toast.success('XML generat cu succes');
+    } catch (err) {
+      toast.error('Eroare la generarea XML-ului');
+      console.error(err);
     }
-
-    updateInvoice.mutate({ id: invoice.id, anaf_status: nextStatus });
   };
+
+  // --- XML Download ---
+  const handleDownloadXml = () => {
+    if (!invoice) return;
+    try {
+      buildXmlAndDownload(invoice);
+      toast.success('XML descărcat');
+    } catch (err) {
+      toast.error('Eroare la descărcarea XML-ului');
+      console.error(err);
+    }
+  };
+
+  // --- Mark as sent ---
+  const handleMarkSent = () => {
+    if (!invoice || !indexIncarcare.trim()) return;
+    updateInvoice.mutate(
+      {
+        id: invoice.id,
+        anaf_status: 'sent',
+        anaf_index_incarcare: indexIncarcare.trim(),
+        anaf_upload_time: new Date().toISOString(),
+      },
+      {
+        onSuccess: () => {
+          setMarkSentDialogOpen(false);
+          setIndexIncarcare('');
+          toast.success('Factura a fost marcată ca trimisă la ANAF');
+        },
+      }
+    );
+  };
+
+  // --- Mark as accepted ---
+  const handleMarkAccepted = () => {
+    if (!invoice) return;
+    updateInvoice.mutate({
+      id: invoice.id,
+      anaf_status: 'accepted',
+    });
+  };
+
+  // --- Mark as rejected ---
+  const handleMarkRejected = () => {
+    if (!invoice || !errorMessage.trim()) return;
+    updateInvoice.mutate(
+      {
+        id: invoice.id,
+        anaf_status: 'rejected',
+        anaf_error_message: errorMessage.trim(),
+      },
+      {
+        onSuccess: () => {
+          setMarkRejectedDialogOpen(false);
+          setErrorMessage('');
+          toast.success('Factura a fost marcată ca respinsă');
+        },
+      }
+    );
+  };
+
+  // --- Status helpers ---
+  const statusIndex = invoice ? ANAF_FLOW.indexOf(invoice.anaf_status as AnafStatus) : -1;
+  const isRejected = invoice?.anaf_status === 'rejected' || invoice?.anaf_status === 'error';
+  const isXmlReady = statusIndex >= ANAF_FLOW.indexOf('xml_generated') || isRejected;
+
+  // ========================================================================
+  // RENDER GUARDS
+  // ========================================================================
 
   if (isNewMode) {
     return (
@@ -93,8 +311,6 @@ export default function InvoiceDetailPage() {
       </div>
     );
   }
-
-  const currentStatusIndex = ANAF_FLOW.indexOf(invoice.anaf_status as AnafStatus);
 
   const lines = invoice.invoice_lines || [];
 
@@ -288,7 +504,7 @@ export default function InvoiceDetailPage() {
 
         {/* Sidebar */}
         <div className="space-y-4">
-          {/* ANAF Status */}
+          {/* ANAF Status & Timeline */}
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base flex items-center gap-2">
@@ -298,48 +514,87 @@ export default function InvoiceDetailPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Status timeline */}
-              <div className="space-y-2">
+              <div className="relative space-y-0">
                 {ANAF_FLOW.map((status, i) => {
                   const isCurrent = invoice.anaf_status === status;
-                  const isDone = currentStatusIndex > i;
+                  const isDone = statusIndex > i;
+                  const isLast = i === ANAF_FLOW.length - 1;
+
+                  // Special: show rejected as a branch from "sent"
+                  const showRejectedBranch = status === 'sent' && isRejected && statusIndex === -1;
+
+                  let dotColor = 'bg-muted-foreground/20';
+                  if (isDone) dotColor = 'bg-green-500';
+                  if (isCurrent) dotColor = 'bg-primary ring-2 ring-primary/30';
+
                   return (
-                    <div key={status} className="flex items-center gap-2">
-                      <div
-                        className={`h-2.5 w-2.5 rounded-full shrink-0 ${
-                          isCurrent
-                            ? 'bg-primary ring-2 ring-primary/30'
-                            : isDone
-                              ? 'bg-green-500'
-                              : 'bg-muted-foreground/20'
-                        }`}
-                      />
-                      <span
-                        className={`text-sm ${
-                          isCurrent
-                            ? 'font-medium'
-                            : isDone
-                              ? 'text-muted-foreground'
-                              : 'text-muted-foreground/60'
-                        }`}
-                      >
-                        {getAnafStatusLabel(status)}
-                      </span>
+                    <div key={status}>
+                      <div className="flex items-start gap-3 relative">
+                        {/* Vertical line */}
+                        {!isLast && (
+                          <div className="absolute left-[5px] top-[14px] w-[1px] h-[calc(100%+4px)] bg-border" />
+                        )}
+                        {/* Dot */}
+                        <div
+                          className={`h-[11px] w-[11px] rounded-full shrink-0 mt-[3px] relative z-10 ${dotColor}`}
+                        />
+                        {/* Label */}
+                        <span
+                          className={`text-sm pb-3 ${
+                            isCurrent
+                              ? 'font-medium'
+                              : isDone
+                                ? 'text-muted-foreground'
+                                : 'text-muted-foreground/60'
+                          }`}
+                        >
+                          {getAnafStatusLabel(status)}
+                          {isDone && status === 'xml_generated' && (
+                            <Check className="inline-block h-3 w-3 ml-1 text-green-500" />
+                          )}
+                          {isDone && status === 'sent' && (
+                            <Check className="inline-block h-3 w-3 ml-1 text-green-500" />
+                          )}
+                        </span>
+                      </div>
+
+                      {/* Rejected branch */}
+                      {showRejectedBranch && (
+                        <div className="flex items-start gap-3 ml-6 relative">
+                          <div className="h-[11px] w-[11px] rounded-full shrink-0 mt-[3px] bg-red-500 ring-2 ring-red-500/30" />
+                          <span className="text-sm font-medium text-red-600 pb-3">
+                            {getAnafStatusLabel(invoice.anaf_status)}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
+
+                {/* Rejected/Error as final state when applicable (not in ANAF_FLOW) */}
+                {isRejected &&
+                  statusIndex === -1 &&
+                  !ANAF_FLOW.includes(invoice.anaf_status as AnafStatus) && (
+                    <div className="flex items-start gap-3">
+                      <div className="h-[11px] w-[11px] rounded-full shrink-0 mt-[3px] bg-red-500 ring-2 ring-red-500/30" />
+                      <span className="text-sm font-medium text-red-600">
+                        {getAnafStatusLabel(invoice.anaf_status)}
+                      </span>
+                    </div>
+                  )}
               </div>
 
               {/* Error/rejected info */}
-              {(invoice.anaf_status === 'rejected' || invoice.anaf_status === 'error') &&
-                invoice.anaf_error_message && (
-                  <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                    {invoice.anaf_error_message}
-                  </div>
-                )}
+              {isRejected && invoice.anaf_error_message && (
+                <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>{invoice.anaf_error_message}</span>
+                </div>
+              )}
 
               {invoice.anaf_index_incarcare && (
                 <p className="text-xs text-muted-foreground">
-                  Index încărcare: {invoice.anaf_index_incarcare}
+                  Index încărcare: <span className="font-mono">{invoice.anaf_index_incarcare}</span>
                 </p>
               )}
 
@@ -347,15 +602,13 @@ export default function InvoiceDetailPage() {
 
               {/* Action buttons */}
               <div className="space-y-2">
+                {/* Generate XML — only in draft */}
                 {invoice.anaf_status === 'draft' && (
                   <Button
                     variant="outline"
                     size="sm"
                     className="w-full justify-start gap-2"
-                    onClick={() => {
-                      toast.info('Generare XML — funcționalitate în curs de implementare.');
-                      handleStatusAdvance('xml_generated');
-                    }}
+                    onClick={handleGenerateXml}
                     disabled={updateInvoice.isPending}
                   >
                     {updateInvoice.isPending ? (
@@ -366,36 +619,82 @@ export default function InvoiceDetailPage() {
                     Generare XML
                   </Button>
                 )}
+
+                {/* Download XML — available once XML was generated */}
+                {isXmlReady && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full justify-start gap-2"
+                    onClick={handleDownloadXml}
+                  >
+                    <Download className="h-4 w-4" />
+                    Descarcă XML
+                  </Button>
+                )}
+
+                {/* Send to ANAF — available when xml_generated */}
                 {invoice.anaf_status === 'xml_generated' && (
                   <Button
                     variant="outline"
                     size="sm"
                     className="w-full justify-start gap-2"
-                    onClick={() => handleStatusAdvance('sent')}
+                    onClick={() => setSendDialogOpen(true)}
                     disabled={updateInvoice.isPending}
                   >
-                    {updateInvoice.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Send className="h-4 w-4" />
-                    )}
+                    <Send className="h-4 w-4" />
                     Trimite la ANAF
                   </Button>
                 )}
+
+                <Separator />
+
+                {/* Manual status controls */}
+                <p className="text-xs text-muted-foreground font-medium">Control manual status</p>
+
+                {/* Mark as sent — when xml_generated */}
+                {invoice.anaf_status === 'xml_generated' && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full justify-start gap-2"
+                    onClick={() => setMarkSentDialogOpen(true)}
+                    disabled={updateInvoice.isPending}
+                  >
+                    <Send className="h-4 w-4" />
+                    Marchează ca trimis
+                  </Button>
+                )}
+
+                {/* Mark as accepted — when sent */}
                 {invoice.anaf_status === 'sent' && (
                   <Button
                     variant="outline"
                     size="sm"
                     className="w-full justify-start gap-2 text-green-600 hover:text-green-700 hover:bg-green-50"
-                    onClick={() => handleStatusAdvance('accepted')}
+                    onClick={handleMarkAccepted}
                     disabled={updateInvoice.isPending}
                   >
                     {updateInvoice.isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <FileText className="h-4 w-4" />
+                      <Check className="h-4 w-4" />
                     )}
-                    Marchează acceptat
+                    Marchează ca acceptat
+                  </Button>
+                )}
+
+                {/* Mark as rejected — when sent */}
+                {invoice.anaf_status === 'sent' && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full justify-start gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                    onClick={() => setMarkRejectedDialogOpen(true)}
+                    disabled={updateInvoice.isPending}
+                  >
+                    <X className="h-4 w-4" />
+                    Marchează ca respins
                   </Button>
                 )}
               </div>
@@ -485,6 +784,131 @@ export default function InvoiceDetailPage() {
           )}
         </div>
       </div>
+
+      {/* ================================================================ */}
+      {/* DIALOGS                                                          */}
+      {/* ================================================================ */}
+
+      {/* Send to ANAF dialog (MVP placeholder) */}
+      <Dialog open={sendDialogOpen} onOpenChange={setSendDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Trimite la ANAF</DialogTitle>
+            <DialogDescription>
+              Trimiterea automată la ANAF necesită configurarea unei Edge Function cu certificat
+              digital. Între timp, poți descărca XML-ul și îl poți încărca manual în{' '}
+              <a
+                href="https://www.anaf.ro/anaf/internet/ANAF/servicii_online/e_factura"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary underline"
+              >
+                portalul e-Factura ANAF
+              </a>
+              .
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <Button
+              variant="outline"
+              className="w-full gap-2"
+              onClick={() => {
+                handleDownloadXml();
+                setSendDialogOpen(false);
+              }}
+            >
+              <Download className="h-4 w-4" />
+              Descarcă XML pentru upload manual
+            </Button>
+            <Button
+              variant="default"
+              className="w-full gap-2"
+              onClick={() => {
+                setSendDialogOpen(false);
+                setMarkSentDialogOpen(true);
+              }}
+            >
+              <Check className="h-4 w-4" />
+              Marchează ca trimis
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setSendDialogOpen(false)}>
+              Anulează
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Mark as sent dialog — enter index incarcare */}
+      <Dialog open={markSentDialogOpen} onOpenChange={setMarkSentDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Marchează ca trimis la ANAF</DialogTitle>
+            <DialogDescription>
+              Introdu indexul de încărcare primit de la ANAF după upload-ul manual.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <Label htmlFor="index-incarcare">Index încărcare ANAF</Label>
+              <Input
+                id="index-incarcare"
+                placeholder="Ex: 5012345678"
+                value={indexIncarcare}
+                onChange={(e) => setIndexIncarcare(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setMarkSentDialogOpen(false)}>
+              Anulează
+            </Button>
+            <Button
+              onClick={handleMarkSent}
+              disabled={!indexIncarcare.trim() || updateInvoice.isPending}
+            >
+              {updateInvoice.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              Confirmă
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Mark as rejected dialog — enter error message */}
+      <Dialog open={markRejectedDialogOpen} onOpenChange={setMarkRejectedDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Marchează ca respins</DialogTitle>
+            <DialogDescription>Introdu mesajul de eroare primit de la ANAF.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <Label htmlFor="error-message">Mesaj eroare ANAF</Label>
+              <Textarea
+                id="error-message"
+                placeholder="Descriere eroare..."
+                value={errorMessage}
+                onChange={(e) => setErrorMessage(e.target.value)}
+                rows={3}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setMarkRejectedDialogOpen(false)}>
+              Anulează
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleMarkRejected}
+              disabled={!errorMessage.trim() || updateInvoice.isPending}
+            >
+              {updateInvoice.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              Marchează ca respins
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -12,9 +12,9 @@ export const PAYMENT_METHODS = [
   { value: 'bank_transfer', label: 'Transfer bancar' },
   { value: 'financing', label: 'Finanțare bancară' },
   { value: 'leasing', label: 'Leasing' },
-  { value: 'ifn', label: 'IFN (finanțare nebancară)' },
+  { value: 'ifn', label: 'IFN' },
   { value: 'card', label: 'Card' },
-  { value: 'buy_back', label: 'Buy-Back (trade-in)' },
+  { value: 'buy_back', label: 'Buy-Back' },
 ] as const;
 
 export function useSalePayments(saleId: string | undefined) {

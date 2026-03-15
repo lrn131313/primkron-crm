@@ -1,10 +1,11 @@
-import { Building2, FileText, MapPin, Palette, User, Users, Zap } from 'lucide-react';
+import { Building2, FileText, MapPin, Palette, Receipt, User, Users, Zap } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { AutomationRulesTab } from '@/components/settings/AutomationRulesTab';
 import { BranchesTab } from '@/components/settings/BranchesTab';
 import { BrandingTab } from '@/components/settings/BrandingTab';
 import { CompanyInfoTab } from '@/components/settings/CompanyInfoTab';
 import { DocumentSeriesTab } from '@/components/settings/DocumentSeriesTab';
+import { EfacturaSettingsTab } from '@/components/settings/EfacturaSettingsTab';
 import { ProfileTab } from '@/components/settings/ProfileTab';
 import { TeamTab } from '@/components/settings/TeamTab';
 import {
@@ -24,6 +25,7 @@ const OWNER_TABS = [
   { value: 'series', label: 'Serii', icon: FileText },
   { value: 'branches', label: 'Puncte de lucru', icon: MapPin },
   { value: 'automations', label: 'Automatizări', icon: Zap },
+  { value: 'efactura', label: 'e-Factura', icon: Receipt },
 ];
 
 const PROFILE_TAB = { value: 'profile', label: 'Profil', icon: User };
@@ -115,6 +117,10 @@ const SettingsIndex = () => {
 
             <TabsContent value="automations" className="data-[state=inactive]:hidden">
               <AutomationRulesTab />
+            </TabsContent>
+
+            <TabsContent value="efactura" className="data-[state=inactive]:hidden">
+              <EfacturaSettingsTab />
             </TabsContent>
           </>
         )}
