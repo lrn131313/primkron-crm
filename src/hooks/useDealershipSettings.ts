@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { validateFileMagicBytes } from '@/lib/fileValidation';
 
 export interface DealershipInfo {
   id: string;
@@ -196,6 +197,14 @@ export const useUploadBrandingImage = () => {
       type: 'logo' | 'signature';
       dealershipId: string;
     }) => {
+      // Validate magic bytes before upload
+      const isValidFile = await validateFileMagicBytes(file);
+      if (!isValidFile) {
+        throw new Error(
+          'Fișierul nu corespunde tipului declarat. Verifică fișierul și încearcă din nou.'
+        );
+      }
+
       const fileExt = file.name.split('.').pop();
       const fileName = `${dealershipId}/${type}.${fileExt}`;
 

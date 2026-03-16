@@ -1076,6 +1076,8 @@ export default function ServiceDetailPage() {
                             onKeyDown={(e) => {
                               if (e.key === 'Enter' || e.key === ' ') setViewTask(task);
                             }}
+                            role="button"
+                            tabIndex={0}
                           >
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 flex-wrap">

@@ -1061,6 +1061,8 @@ export default function SaleDetailPage() {
                             onKeyDown={(e) => {
                               if (e.key === 'Enter' || e.key === ' ') navigate(`/service/${so.id}`);
                             }}
+                            role="button"
+                            tabIndex={0}
                           >
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2">
@@ -1124,6 +1126,8 @@ export default function SaleDetailPage() {
                               if (e.key === 'Enter' || e.key === ' ')
                                 navigate(`/test-drives/${td.id}`);
                             }}
+                            role="button"
+                            tabIndex={0}
                           >
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2">

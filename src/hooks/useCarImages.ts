@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
+import { validateFileMagicBytes } from '@/lib/fileValidation';
 
 export type CarImage = Database['public']['Tables']['car_images']['Row'];
 export type CarImageInsert = Database['public']['Tables']['car_images']['Insert'];
@@ -104,6 +105,14 @@ export const useCarImages = ({ carId, dealershipId }: UseCarImagesOptions) => {
 
     try {
       for (const pendingImg of pendingImages) {
+        // Validate magic bytes before upload
+        const isValid = await validateFileMagicBytes(pendingImg.file);
+        if (!isValid) {
+          console.error('Invalid file magic bytes:', pendingImg.file.name);
+          failedCount++;
+          continue;
+        }
+
         // Generate unique filename
         const fileExt = pendingImg.file.name.split('.').pop()?.toLowerCase() || 'jpg';
         const fileName = `${dealershipId}/${targetCarId}/${crypto.randomUUID()}.${fileExt}`;

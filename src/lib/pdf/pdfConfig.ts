@@ -1,3 +1,7 @@
+// TODO: Audit #32 — For production legal documents, consider moving PDF generation
+// to a server-side Edge Function with Puppeteer for byte-identical output.
+// Current client-side generation (pdfmake) works but may produce slightly different
+// output across browsers/devices due to font rendering differences.
 import pdfMake from 'pdfmake/build/pdfmake';
 import pdfFonts from 'pdfmake/build/vfs_fonts';
 

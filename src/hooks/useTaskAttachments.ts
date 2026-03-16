@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { validateFileMagicBytes } from '@/lib/fileValidation';
 import { useAuth } from './useAuth';
 
 export interface TaskAttachment {
@@ -41,6 +42,14 @@ export function useTaskAttachments(taskId: string | null) {
   const uploadAttachment = useMutation({
     mutationFn: async (file: File) => {
       if (!profile?.dealership_id || !profile?.id || !taskId) throw new Error('Date invalide');
+
+      // Validate magic bytes before upload
+      const isValidFile = await validateFileMagicBytes(file);
+      if (!isValidFile) {
+        throw new Error(
+          'Fișierul nu corespunde tipului declarat. Verifică fișierul și încearcă din nou.'
+        );
+      }
 
       // Upload to storage
       const fileExt = file.name.split('.').pop();

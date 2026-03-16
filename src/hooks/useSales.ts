@@ -244,16 +244,32 @@ export function useSales(filters: SalesFilters = {}) {
   });
 
   const updateSale = useMutation({
-    mutationFn: async ({ id, ...updates }: SaleUpdate & { id: string }) => {
+    mutationFn: async ({
+      id,
+      version,
+      ...updates
+    }: SaleUpdate & { id: string; version?: number }) => {
       if (!profile?.dealership_id) throw new Error('Dealership invalid');
+
+      // Optimistic locking: bump version if provided
+      const payload = version != null ? { ...updates, version: version + 1 } : updates;
+
       const { data, error } = await supabase
         .from('sales')
-        .update(updates)
+        .update(payload)
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id)
         .select()
         .single();
-      if (error) throw error;
+      if (error) {
+        // Translate optimistic lock error
+        if (error.message?.includes('Conflict: sale was modified')) {
+          throw new Error(
+            'Vânzarea a fost modificată de alt utilizator. Reîncarcă pagina și încearcă din nou.'
+          );
+        }
+        throw error;
+      }
       return data;
     },
     onSuccess: (data) => {

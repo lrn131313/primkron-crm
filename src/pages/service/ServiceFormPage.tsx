@@ -5,6 +5,7 @@ import type { PendingPhoto } from '@/components/service/ServicePhotoUpload';
 import { useAuth } from '@/hooks/useAuth';
 import { type ServiceOrderWithRelations, useServiceOrders } from '@/hooks/useServiceOrders';
 import { supabase } from '@/integrations/supabase/client';
+import { validateFileMagicBytes } from '@/lib/fileValidation';
 
 const ALLOWED_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp']);
 
@@ -22,6 +23,13 @@ async function uploadPendingPhotos(
       try {
         const ext = (photo.file.name.split('.').pop() || 'jpg').toLowerCase();
         if (!ALLOWED_EXTENSIONS.has(ext)) {
+          failed++;
+          continue;
+        }
+
+        // Validate magic bytes
+        const isValidFile = await validateFileMagicBytes(photo.file);
+        if (!isValidFile) {
           failed++;
           continue;
         }

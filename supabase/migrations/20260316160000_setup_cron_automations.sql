@@ -97,3 +97,30 @@ BEGIN
     RAISE WARNING 'Vault secrets (project_url, service_role_key) not found — skipping cron job setup. Add secrets via SQL Editor and re-run.';
   END IF;
 END $$;
+
+-- =============================================================================
+-- Audit #13 — pg_cron Monitoring Notes
+-- =============================================================================
+-- The cron jobs above are monitored via two mechanisms:
+--
+-- 1. Dashboard KPI card "Ultima Automatizare" (StatsCards.tsx) reads
+--    dealership_settings.automations_last_run_at — updated by the
+--    run-automations Edge Function on every successful run.
+--
+-- 2. pg_cron execution history is available in cron.job_run_details:
+--
+--    SELECT jobid, job_name, status, return_message, start_time, end_time
+--    FROM cron.job_run_details
+--    ORDER BY start_time DESC
+--    LIMIT 20;
+--
+-- 3. To check if jobs are registered:
+--
+--    SELECT jobid, schedule, command, jobname
+--    FROM cron.job
+--    WHERE jobname IN ('daily-run-automations', 'daily-sync-spv-inbox');
+--
+-- 4. Failed runs: the Edge Function writes errors to
+--    automation_rules.last_run_error and dealership_settings.automations_last_run_result.
+--    If automations_last_run_at stops updating, the dashboard card shows stale date.
+-- =============================================================================

@@ -36,13 +36,18 @@ BEGIN
   END IF;
 END $$;
 
-ALTER TABLE public.customers
-  ADD CONSTRAINT customers_lead_source_check
-  CHECK (lead_source IS NULL OR lead_source IN (
-    'Showroom', 'Online', 'Referral', 'Facebook', 'Instagram',
-    'OLX', 'Autovit', 'Mobile.de', 'Walk-in',
-    'Phone', 'phone', 'Email', 'Altele'
-  ));
+DO $$
+BEGIN
+  ALTER TABLE public.customers
+    ADD CONSTRAINT customers_lead_source_check
+    CHECK (lead_source IS NULL OR lead_source IN (
+      'Showroom', 'Online', 'Referral', 'Facebook', 'Instagram',
+      'OLX', 'Autovit', 'Mobile.de', 'Walk-in',
+      'Phone', 'phone', 'Email', 'Altele'
+    ));
+EXCEPTION WHEN duplicate_object THEN
+  RAISE NOTICE 'customers_lead_source_check already exists — skipping';
+END $$;
 
 -- ---------------------------------------------------------------------------
 -- #25 — task_type conflicting allowed values across migrations
@@ -64,9 +69,14 @@ BEGIN
   END LOOP;
 END $$;
 
-ALTER TABLE public.tasks
-  ADD CONSTRAINT tasks_task_type_check
-  CHECK (task_type IN ('contact', 'documentation', 'delivery', 'other'));
+DO $$
+BEGIN
+  ALTER TABLE public.tasks
+    ADD CONSTRAINT tasks_task_type_check
+    CHECK (task_type IN ('contact', 'documentation', 'delivery', 'other'));
+EXCEPTION WHEN duplicate_object THEN
+  RAISE NOTICE 'tasks_task_type_check already exists — skipping';
+END $$;
 
 -- Drop old ENUM type if it exists
 DO $$
@@ -83,8 +93,22 @@ END $$;
 -- ---------------------------------------------------------------------------
 -- #26 — Missing composite unique index customers(dealership_id, cnp_cui)
 -- Prevents duplicate CNP/CUI within the same dealership.
--- Excludes NULL and empty string values.
+-- First: deduplicate existing data (append _dup_N to duplicates, keep oldest).
+-- Then: create partial unique index excluding NULL and empty strings.
 -- ---------------------------------------------------------------------------
+-- Deduplicate: keep oldest record per (dealership_id, cnp_cui), NULL out duplicates
+-- (setting to NULL avoids CNP validation trigger and removes from unique index)
+UPDATE public.customers c
+SET cnp_cui = NULL
+FROM (
+  SELECT id, ROW_NUMBER() OVER (
+    PARTITION BY dealership_id, cnp_cui ORDER BY created_at ASC
+  ) AS rn
+  FROM public.customers
+  WHERE cnp_cui IS NOT NULL AND TRIM(cnp_cui) != ''
+) ranked
+WHERE c.id = ranked.id AND ranked.rn > 1;
+
 CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_dealership_cnp
   ON public.customers(dealership_id, cnp_cui)
   WHERE cnp_cui IS NOT NULL AND NULLIF(TRIM(cnp_cui), '') IS NOT NULL;

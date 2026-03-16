@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { validateFileMagicBytes } from '@/lib/fileValidation';
 import { useAuth } from './useAuth';
 
 interface ProfileUpdate {
@@ -54,6 +55,14 @@ export function useUploadAvatar() {
     mutationFn: async (file: File) => {
       if (!profile?.id || !profile?.dealership_id) {
         throw new Error('Nu ești autentificat');
+      }
+
+      // Validate magic bytes before upload
+      const isValidFile = await validateFileMagicBytes(file);
+      if (!isValidFile) {
+        throw new Error(
+          'Fișierul nu corespunde tipului declarat. Verifică fișierul și încearcă din nou.'
+        );
       }
 
       const fileExt = file.name.split('.').pop();

@@ -2161,9 +2161,11 @@ export function CarDetailPage({
                         disabled={updateTask.isPending}
                         onClick={async () => {
                           const ids = Array.from(selectedTaskIds);
-                          for (const tid of ids) {
-                            await updateTask.mutateAsync({ id: tid, status: 'completed' });
-                          }
+                          await Promise.all(
+                            ids.map((tid) =>
+                              updateTask.mutateAsync({ id: tid, status: 'completed' })
+                            )
+                          );
                           toast.success(`${ids.length} task-uri finalizate!`);
                           setSelectedTaskIds(new Set());
                         }}
@@ -2179,9 +2181,7 @@ export function CarDetailPage({
                         onClick={async () => {
                           if (!window.confirm(`Ștergi ${selectedTaskIds.size} task-uri?`)) return;
                           const ids = Array.from(selectedTaskIds);
-                          for (const tid of ids) {
-                            await deleteTask.mutateAsync(tid);
-                          }
+                          await Promise.all(ids.map((tid) => deleteTask.mutateAsync(tid)));
                           toast.success(`${ids.length} task-uri șterse!`);
                           setSelectedTaskIds(new Set());
                         }}

@@ -241,10 +241,11 @@ const CustomerDetailsPage = () => {
       if (!id) return 0;
       const { data, error } = await supabase
         .from('service_orders')
-        .select('total_amount')
-        .eq('customer_id', id);
+        .select('total_amount.sum()')
+        .eq('customer_id', id)
+        .single();
       if (error) return 0;
-      return (data || []).reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
+      return Number((data as Record<string, unknown>)?.sum ?? 0);
     },
     enabled: !!id,
   });
@@ -978,6 +979,8 @@ const CustomerDetailsPage = () => {
                             onKeyDown={(e) => {
                               if (e.key === 'Enter' || e.key === ' ') navigate(`/sales/${sale.id}`);
                             }}
+                            role="button"
+                            tabIndex={0}
                           >
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 flex-wrap">
@@ -1086,6 +1089,8 @@ const CustomerDetailsPage = () => {
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') navigate(`/cars/${car.id}`);
                         }}
+                        role="button"
+                        tabIndex={0}
                       >
                         {car.primary_image_url ? (
                           <img
@@ -1590,6 +1595,8 @@ const CustomerDetailsPage = () => {
                             if (e.key === 'Enter' || e.key === ' ')
                               navigate(`/service/${order.id}`);
                           }}
+                          role="button"
+                          tabIndex={0}
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
@@ -1658,6 +1665,8 @@ const CustomerDetailsPage = () => {
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') navigate(`/facturi/${inv.id}`);
                           }}
+                          role="button"
+                          tabIndex={0}
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
@@ -1732,14 +1741,16 @@ const CustomerDetailsPage = () => {
                           return;
                         const ids = Array.from(selectedCancelCarIds);
                         try {
-                          for (const carId of ids) {
-                            await releaseReservation.mutateAsync({
-                              car_id: carId,
-                              customer_id: id!,
-                              reason: 'cancelled',
-                            });
-                            await updateCar({ id: carId, status: 'available', sold_to: null });
-                          }
+                          await Promise.all(
+                            ids.map(async (carId) => {
+                              await releaseReservation.mutateAsync({
+                                car_id: carId,
+                                customer_id: id!,
+                                reason: 'cancelled',
+                              });
+                              await updateCar({ id: carId, status: 'available', sold_to: null });
+                            })
+                          );
                           toast.success(
                             ids.length === 1
                               ? 'Rezervare anulată!'
@@ -1950,7 +1961,17 @@ const CustomerDetailsPage = () => {
               </Card>
             </div>
 
-            {/* Reservation detail/edit dialog */}
+            {/*
+             * Reservation detail/edit dialog
+             *
+             * Audit #9 — Verified behavior (not a bug):
+             * - The car dropdown (editCarId) shows ALL available/reserved cars from the
+             *   dealership (via useCars), not just this customer's cars. This is intentional:
+             *   the user may want to reassign the reservation to a different car.
+             * - There is no customer reassignment dropdown because we are already on the
+             *   customer's detail page — the reservation is implicitly tied to this customer
+             *   (id). The only toggle is "general" (no customer) vs "per client" (this customer).
+             */}
             <Dialog
               open={!!viewingRes}
               onOpenChange={(open) => {
@@ -2442,9 +2463,11 @@ const CustomerDetailsPage = () => {
                         disabled={updateTask.isPending}
                         onClick={async () => {
                           const ids = Array.from(selectedTaskIds);
-                          for (const tid of ids) {
-                            await updateTask.mutateAsync({ id: tid, status: 'completed' });
-                          }
+                          await Promise.all(
+                            ids.map((tid) =>
+                              updateTask.mutateAsync({ id: tid, status: 'completed' })
+                            )
+                          );
                           toast.success(`${ids.length} task-uri finalizate!`);
                           setSelectedTaskIds(new Set());
                         }}
@@ -2460,9 +2483,7 @@ const CustomerDetailsPage = () => {
                         onClick={async () => {
                           if (!window.confirm(`Ștergi ${selectedTaskIds.size} task-uri?`)) return;
                           const ids = Array.from(selectedTaskIds);
-                          for (const tid of ids) {
-                            await deleteTask.mutateAsync(tid);
-                          }
+                          await Promise.all(ids.map((tid) => deleteTask.mutateAsync(tid)));
                           toast.success(`${ids.length} task-uri șterse!`);
                           setSelectedTaskIds(new Set());
                         }}
@@ -3027,14 +3048,16 @@ const CustomerDetailsPage = () => {
               onClick={async () => {
                 const ids = Array.from(selectedReserveCarIds);
                 try {
-                  for (const carId of ids) {
-                    await updateCar({ id: carId, status: 'reserved', sold_to: id });
-                    await createReservation.mutateAsync({
-                      car_id: carId,
-                      customer_id: id!,
-                      reserved_by: profile?.id,
-                    });
-                  }
+                  await Promise.all(
+                    ids.map(async (carId) => {
+                      await updateCar({ id: carId, status: 'reserved', sold_to: id });
+                      await createReservation.mutateAsync({
+                        car_id: carId,
+                        customer_id: id!,
+                        reserved_by: profile?.id,
+                      });
+                    })
+                  );
                   toast.success(
                     ids.length === 1
                       ? 'Mașină rezervată cu succes!'

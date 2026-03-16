@@ -5,6 +5,22 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
 
+/**
+ * GDPR / Data Protection Notice — Audit #31
+ *
+ * The `customers` table stores personal data including CNP (Cod Numeric Personal).
+ *
+ * - CNP is stored for **legal compliance**: Romanian law requires CNP on invoices
+ *   (facturi fiscale), sale contracts (CVCS), and vehicle registration documents.
+ * - Lawful basis: **legitimate interest** (Art. 6(1)(f) GDPR) and **contractual
+ *   necessity** (Art. 6(1)(b) GDPR) — processing is necessary to perform the
+ *   vehicle sale contract and comply with fiscal/legal obligations.
+ * - Right to erasure (Art. 17): customer deletion (soft-delete via `deleted_at`)
+ *   removes all personal data from active queries. Hard deletion is available
+ *   upon explicit request and removes CNP and all associated personal data.
+ * - Retention: personal data is retained for the legally mandated period
+ *   (10 years for fiscal documents per Romanian fiscal code).
+ */
 export type Customer = Database['public']['Tables']['customers']['Row'];
 export type CustomerInsert = Database['public']['Tables']['customers']['Insert'];
 export type CustomerUpdate = Database['public']['Tables']['customers']['Update'];
