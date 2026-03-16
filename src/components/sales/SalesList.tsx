@@ -1,5 +1,6 @@
 import { Copy, Eye, HandCoins, Pencil } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -99,21 +100,30 @@ export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: 
       {/* Mobile & Tablet: Card view */}
       <div className="grid gap-3 lg:hidden">
         {paginatedSales.map((sale) => (
-          <Card
-            key={sale.id}
-            className="p-4 cursor-pointer hover:bg-muted/50 transition-colors"
-            onClick={() => onView(sale)}
-          >
+          <Card key={sale.id} className="p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0 space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-medium truncate">{getCustomerName(sale)}</span>
+                  {sale.customer ? (
+                    <Link
+                      to={`/customers/${sale.customer.id}`}
+                      className="font-medium truncate hover:underline text-primary"
+                    >
+                      {getCustomerName(sale)}
+                    </Link>
+                  ) : (
+                    <span className="font-medium truncate">—</span>
+                  )}
                   <SaleStatusBadge status={sale.status} />
                 </div>
                 <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-                  <span className="truncate">
-                    {getCarLabel(sale)} · {sale.car?.stock_number || ''}
-                  </span>
+                  {sale.car ? (
+                    <Link to={`/cars/${sale.car.id}`} className="truncate hover:underline">
+                      {getCarLabel(sale)} · {sale.car?.stock_number || ''}
+                    </Link>
+                  ) : (
+                    <span className="truncate">—</span>
+                  )}
                   {sale.customer?.phone && <span>{sale.customer.phone}</span>}
                 </div>
                 <div className="flex items-center gap-2">
@@ -127,10 +137,7 @@ export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: 
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 shrink-0"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onView(sale);
-                }}
+                onClick={() => onView(sale)}
               >
                 <Eye className="h-4 w-4 text-muted-foreground" />
               </Button>
@@ -169,13 +176,18 @@ export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: 
           </TableHeader>
           <TableBody>
             {paginatedSales.map((sale) => (
-              <TableRow
-                key={sale.id}
-                className={cn('bg-white dark:bg-background hover:bg-muted/50 cursor-pointer')}
-                onClick={() => onView(sale)}
-              >
+              <TableRow key={sale.id} className="bg-white dark:bg-background hover:bg-muted/30">
                 <TableCell className="font-medium truncate">
-                  <span className="cursor-pointer hover:underline">{getCustomerName(sale)}</span>
+                  {sale.customer ? (
+                    <Link
+                      to={`/customers/${sale.customer.id}`}
+                      className="hover:underline text-primary"
+                    >
+                      {getCustomerName(sale)}
+                    </Link>
+                  ) : (
+                    <span>—</span>
+                  )}
                   <div className="text-xs text-muted-foreground font-normal truncate">
                     {sale.customer?.phone || ''}
                   </div>
@@ -186,7 +198,16 @@ export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: 
                   )}
                 </TableCell>
                 <TableCell className="truncate">
-                  <span className="text-sm">{getCarLabel(sale)}</span>
+                  {sale.car ? (
+                    <Link
+                      to={`/cars/${sale.car.id}`}
+                      className="text-sm hover:underline text-primary"
+                    >
+                      {getCarLabel(sale)}
+                    </Link>
+                  ) : (
+                    <span className="text-sm">—</span>
+                  )}
                   <div className="text-xs text-muted-foreground truncate">
                     {sale.car?.stock_number || ''}
                   </div>
@@ -194,8 +215,7 @@ export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: 
                     <button
                       type="button"
                       className="text-xs text-muted-foreground truncate hover:text-foreground transition-colors flex items-center gap-1 text-left group"
-                      onClick={(e) => {
-                        e.stopPropagation();
+                      onClick={() => {
                         navigator.clipboard.writeText(sale.car?.vin || '');
                         toast.success('VIN copiat');
                       }}
@@ -239,7 +259,7 @@ export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: 
                 </TableCell>
                 <TableCell>
                   {onStatusChange ? (
-                    <div onClick={(e) => e.stopPropagation()}>
+                    <div>
                       <Select
                         value={sale.status}
                         onValueChange={(val) => onStatusChange(sale, val)}
@@ -273,10 +293,7 @@ export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: 
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onView(sale);
-                      }}
+                      onClick={() => onView(sale)}
                       title="Detalii"
                       aria-label="Detalii vânzare"
                     >
@@ -287,10 +304,7 @@ export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: 
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onEdit(sale);
-                        }}
+                        onClick={() => onEdit(sale)}
                         title="Editează"
                         aria-label="Editează vânzare"
                       >
