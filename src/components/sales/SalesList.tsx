@@ -142,16 +142,17 @@ export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: 
       {/* Desktop: Table view */}
       <div className="hidden lg:block rounded-md border overflow-auto flex-1 min-h-[50vh] bg-white dark:bg-background">
         <Table className="table-fixed w-full">
+          {/* eslint-disable-next-line react/no-unknown-property */}
           <colgroup>
-            <col style={{ width: '16%' }} /> {/* Client */}
-            <col style={{ width: '18%' }} /> {/* Mașină */}
-            <col style={{ width: '10%' }} /> {/* Agent */}
-            <col style={{ width: '8%' }} /> {/* Data */}
-            <col style={{ width: '8%' }} /> {/* Plată */}
-            <col style={{ width: '8%' }} /> {/* Sumă */}
-            <col style={{ width: '8%' }} /> {/* Rest */}
-            <col style={{ width: '16%' }} /> {/* Status */}
-            <col style={{ width: '8%' }} /> {/* Acțiuni */}
+            <col style={{ width: '16%' }} />
+            <col style={{ width: '18%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '8%' }} />
+            <col style={{ width: '8%' }} />
+            <col style={{ width: '8%' }} />
+            <col style={{ width: '8%' }} />
+            <col style={{ width: '16%' }} />
+            <col style={{ width: '8%' }} />
           </colgroup>
           <TableHeader className="sticky top-0 z-10 bg-muted/40 dark:bg-muted/40">
             <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">

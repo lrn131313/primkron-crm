@@ -315,16 +315,28 @@ export default function InvoiceDetailPage() {
 
   if (isNewMode) {
     return (
-      <div className="p-8 text-center">
-        <p className="text-muted-foreground">
-          Crearea facturilor din această pagină va fi disponibilă în curând.
+      <div className="p-8 text-center max-w-md mx-auto space-y-4">
+        <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center">
+          <FileText className="h-6 w-6 text-muted-foreground" />
+        </div>
+        <div>
+          <p className="text-base font-medium">Configurare necesară</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Pentru a crea facturi, configurează mai întâi datele companiei (CUI, serie factură,
+            adresă) din pagina de setări.
+          </p>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-2 justify-center">
+          <Button variant="default" onClick={() => navigate('/settings#company')}>
+            Mergi la Setări
+          </Button>
+          <Button variant="outline" onClick={() => navigate('/facturi')}>
+            Înapoi la facturi
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Poți crea facturi și din pagina unei vânzări, după configurare.
         </p>
-        <p className="text-sm text-muted-foreground mt-2">
-          Între timp, poți crea facturi din pagina unei vânzări.
-        </p>
-        <Button variant="outline" className="mt-4" onClick={() => navigate('/facturi')}>
-          Înapoi la facturi
-        </Button>
       </div>
     );
   }
