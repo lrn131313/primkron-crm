@@ -298,10 +298,13 @@ export function FullCalendarView({
     const targetView = VIEW_MAP[view];
     if (api.view.type !== targetView) {
       skipDatesSetRef.current = true;
-      api.changeView(targetView, currentDate);
-      setTimeout(() => {
-        skipDatesSetRef.current = false;
-      }, 300);
+      // Defer changeView to avoid flushSync during React commit phase
+      queueMicrotask(() => {
+        api.changeView(targetView, currentDate);
+        setTimeout(() => {
+          skipDatesSetRef.current = false;
+        }, 300);
+      });
     }
   }, [view, currentDate]);
 
