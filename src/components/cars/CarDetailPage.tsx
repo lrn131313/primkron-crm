@@ -339,6 +339,7 @@ export function CarDetailPage({
     'specs',
     'equipment',
     'financials',
+    'prices',
     'documents',
     'tasks',
     'service',
@@ -353,6 +354,26 @@ export function CarDetailPage({
   const [activeTab, setActiveTab] = useState(
     validTabs.includes(resolvedHash) ? resolvedHash : 'gallery'
   );
+
+  // Fetch price history
+  const { data: priceHistory = [] } = useQuery({
+    queryKey: ['car-price-history', car.id],
+    queryFn: async () => {
+      try {
+        const { data, error } = await supabase
+          .from('car_price_history' as any)
+          .select('id, old_price, new_price, price_field, changed_at, changed_by')
+          .eq('car_id', car.id)
+          .order('changed_at', { ascending: false });
+        if (error) return [];
+        return data || [];
+      } catch {
+        return [];
+      }
+    },
+    enabled: !!car.id,
+    retry: false,
+  });
 
   // Fetch activity log
   const { data: activityLog = [] } = useCarActivityLog(car.id);
@@ -1047,6 +1068,10 @@ export function CarDetailPage({
             <TabsTrigger value="financials" className="gap-1.5 px-3">
               <DollarSign className="h-4 w-4" />
               Financiar
+            </TabsTrigger>
+            <TabsTrigger value="prices" className="gap-1.5 px-3">
+              <DollarSign className="h-4 w-4" />
+              Istoric Prețuri ({priceHistory.length})
             </TabsTrigger>
             <TabsTrigger value="documents" className="gap-1.5 px-3">
               <FileText className="h-4 w-4" />
@@ -1896,6 +1921,64 @@ export function CarDetailPage({
                 )}
               </div>
             </div>
+          </TabsContent>
+
+          {/* Tab: Istoric Prețuri */}
+          <TabsContent
+            value="prices"
+            className="flex-1 min-h-0 flex flex-col mt-4 data-[state=inactive]:hidden"
+          >
+            <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              <CardHeader className="shrink-0">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <DollarSign className="h-4 w-4" />
+                  Istoric Modificări Preț
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex-1 overflow-auto">
+                {priceHistory.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">
+                    Nicio modificare de preț înregistrată.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {priceHistory.map((entry: any) => (
+                      <div
+                        key={entry.id}
+                        className="flex items-center justify-between gap-3 rounded-md border p-3"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-muted-foreground line-through">
+                              {formatCurrency(entry.old_price)}
+                            </span>
+                            <span className="text-sm">→</span>
+                            <span className="text-sm font-medium">
+                              {formatCurrency(entry.new_price)}
+                            </span>
+                            {entry.old_price && entry.new_price && (
+                              <Badge
+                                variant="outline"
+                                className={`text-xs ${entry.new_price > entry.old_price ? 'text-red-600' : 'text-green-600'}`}
+                              >
+                                {entry.new_price > entry.old_price ? '+' : ''}
+                                {Math.round(
+                                  ((entry.new_price - entry.old_price) / entry.old_price) * 100
+                                )}
+                                %
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-xs text-muted-foreground shrink-0">
+                          {format(new Date(entry.changed_at), 'dd MMM yyyy, HH:mm', { locale: ro })}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
           {/* Tab 3: Documente */}

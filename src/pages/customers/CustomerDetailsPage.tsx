@@ -140,6 +140,7 @@ const CustomerDetailsPage = () => {
   const validTabs = [
     'info',
     'sales',
+    'masini',
     'contracts',
     'testdrives',
     'reserved',
@@ -238,6 +239,75 @@ const CustomerDetailsPage = () => {
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data || [];
+    },
+    enabled: !!id,
+  });
+
+  const { data: customerServiceTotal = 0 } = useQuery({
+    queryKey: ['customer-service-total', id],
+    queryFn: async () => {
+      if (!id) return 0;
+      const { data, error } = await supabase
+        .from('service_orders')
+        .select('total_amount')
+        .eq('customer_id', id);
+      if (error) return 0;
+      return (data || []).reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
+    },
+    enabled: !!id,
+  });
+
+  const { data: customerCarsUnified = [] } = useQuery({
+    queryKey: ['customer-cars-unified', id],
+    queryFn: async () => {
+      if (!id) return [];
+
+      // Fetch from 3 sources in parallel
+      const [salesRes, tdRes, resRes] = await Promise.all([
+        supabase
+          .from('sales')
+          .select(
+            'car_id, status, car:cars!car_id(id, make, model, year, vin, stock_number, primary_image_url, status)'
+          )
+          .eq('customer_id', id)
+          .neq('status', 'cancelled'),
+        supabase
+          .from('test_drives' as any)
+          .select(
+            'car_id, status, car:cars!test_drives_car_id_fkey(id, make, model, year, vin, stock_number, primary_image_url, status)'
+          )
+          .eq('customer_id', id),
+        supabase
+          .from('car_reservations')
+          .select(
+            'car_id, status, car:cars!car_reservations_car_id_fkey(id, make, model, year, vin, stock_number, primary_image_url, status)'
+          )
+          .eq('customer_id', id)
+          .eq('status', 'active'),
+      ]);
+
+      const carMap = new Map<string, { car: any; relations: string[] }>();
+
+      for (const sale of salesRes.data || []) {
+        if (!sale.car) continue;
+        const existing = carMap.get(sale.car.id) || { car: sale.car, relations: [] };
+        existing.relations.push(sale.status === 'delivered' ? 'Cumpărată' : 'În vânzare');
+        carMap.set(sale.car.id, existing);
+      }
+      for (const td of tdRes.data || []) {
+        if (!td.car) continue;
+        const existing = carMap.get(td.car.id) || { car: td.car, relations: [] };
+        if (!existing.relations.includes('Test Drive')) existing.relations.push('Test Drive');
+        carMap.set(td.car.id, existing);
+      }
+      for (const res of resRes.data || []) {
+        if (!res.car) continue;
+        const existing = carMap.get(res.car.id) || { car: res.car, relations: [] };
+        if (!existing.relations.includes('Rezervată')) existing.relations.push('Rezervată');
+        carMap.set(res.car.id, existing);
+      }
+
+      return Array.from(carMap.values());
     },
     enabled: !!id,
   });
@@ -539,12 +609,39 @@ const CustomerDetailsPage = () => {
             </div>
 
             {/* Mini KPIs */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-6">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mt-6">
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
                 <p className="text-lg font-bold">
-                  {totalSalesValue > 0 ? `${totalSalesValue.toLocaleString('ro-RO')} €` : '0 €'}
+                  {new Intl.NumberFormat('ro-RO', {
+                    style: 'currency',
+                    currency: 'EUR',
+                    minimumFractionDigits: 0,
+                  }).format(totalSalesValue)}
                 </p>
-                <p className="text-xs text-muted-foreground">Valoare totală</p>
+                <p className="text-xs text-muted-foreground">Vânzări</p>
+              </div>
+              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
+                <p className="text-lg font-bold">
+                  {new Intl.NumberFormat('ro-RO', {
+                    style: 'currency',
+                    currency: 'RON',
+                    minimumFractionDigits: 0,
+                  }).format(customerServiceTotal)}
+                </p>
+                <p className="text-xs text-muted-foreground">Service</p>
+              </div>
+              <div className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-center">
+                <p className="text-lg font-bold text-primary">
+                  {new Intl.NumberFormat('ro-RO', {
+                    style: 'currency',
+                    currency: 'EUR',
+                    minimumFractionDigits: 0,
+                  }).format(totalSalesValue)}
+                  {customerServiceTotal > 0
+                    ? ` + ${new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON', minimumFractionDigits: 0 }).format(customerServiceTotal)}`
+                    : ''}
+                </p>
+                <p className="text-xs text-muted-foreground">Valoare Client</p>
               </div>
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
                 <p className="text-lg font-bold">{customerTestDrives.length}</p>
@@ -598,6 +695,12 @@ const CustomerDetailsPage = () => {
                   <span className="flex items-center gap-2">
                     <CreditCard className="h-4 w-4" />
                     Vânzări
+                  </span>
+                </SelectItem>
+                <SelectItem value="masini">
+                  <span className="flex items-center gap-2">
+                    <Car className="h-4 w-4" />
+                    Mașini ({customerCarsUnified.length})
                   </span>
                 </SelectItem>
                 <SelectItem value="contracts">
@@ -666,6 +769,10 @@ const CustomerDetailsPage = () => {
             <TabsTrigger value="sales" className="gap-1.5 px-3">
               <CreditCard className="h-4 w-4" />
               Vânzări
+            </TabsTrigger>
+            <TabsTrigger value="masini" className="gap-1.5 px-3">
+              <Car className="h-4 w-4" />
+              Mașini ({customerCarsUnified.length})
             </TabsTrigger>
             <TabsTrigger value="contracts" className="gap-1.5 px-3">
               <FileText className="h-4 w-4" />
@@ -966,6 +1073,68 @@ const CustomerDetailsPage = () => {
                       </div>
                     </div>
                   </>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Mașini (Unified Cars) Tab */}
+          <TabsContent
+            value="masini"
+            className="flex-1 min-h-0 flex flex-col overflow-hidden data-[state=inactive]:hidden"
+          >
+            <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              <CardHeader className="shrink-0">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Car className="h-4 w-4" />
+                  Toate Mașinile ({customerCarsUnified.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex-1 overflow-auto">
+                {customerCarsUnified.length === 0 ? (
+                  <EmptyTabState icon={Car} message="Nicio mașină asociată acestui client." />
+                ) : (
+                  <div className="space-y-3">
+                    {customerCarsUnified.map(({ car, relations }) => (
+                      <div
+                        key={car.id}
+                        className="flex items-center gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors cursor-pointer"
+                        onClick={() => navigate(`/cars/${car.id}`)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') navigate(`/cars/${car.id}`);
+                        }}
+                      >
+                        {car.primary_image_url ? (
+                          <img
+                            src={car.primary_image_url}
+                            alt={`${car.make} ${car.model}`}
+                            className="w-14 h-10 rounded-md object-cover shrink-0 border"
+                          />
+                        ) : (
+                          <div className="w-14 h-10 rounded-md bg-muted flex items-center justify-center shrink-0 border">
+                            <Car className="h-4 w-4 text-muted-foreground" />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium">
+                            {car.make} {car.model} {car.year ? `(${car.year})` : ''}
+                          </p>
+                          <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                            {relations.map((rel) => (
+                              <Badge key={rel} variant="outline" className="text-xs">
+                                {rel}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                        {car.vin && (
+                          <p className="text-xs text-muted-foreground font-mono hidden sm:block">
+                            {car.vin.slice(-6)}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 )}
               </CardContent>
             </Card>

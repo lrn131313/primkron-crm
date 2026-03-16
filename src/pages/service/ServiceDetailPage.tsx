@@ -25,6 +25,7 @@ import {
   Plus,
   ShieldCheck,
   StickyNote,
+  Target,
   Trash2,
   User as UserIcon,
   Wrench,
@@ -384,6 +385,30 @@ export default function ServiceDetailPage() {
                     onClick={() => navigate(`/sales/${linkedSale.id}`)}
                   >
                     Vezi vânzarea
+                    <ExternalLink className="h-3.5 w-3.5 ml-1" />
+                  </Button>
+                </div>
+              )}
+
+              {/* Equity mining — high-cost service */}
+              {!linkedSale && order.total_amount >= 2000 && order.status !== 'cancelled' && (
+                <div className="flex items-center justify-between gap-2 text-sm text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 rounded-md px-3 py-1.5 border border-amber-200 dark:border-amber-800">
+                  <span className="flex items-center gap-2">
+                    <Target className="h-4 w-4 shrink-0" />
+                    Cost ridicat ({new Intl.NumberFormat('ro-RO').format(order.total_amount)}{' '}
+                    {order.currency || 'RON'}) — oportunitate de vânzare?
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100 hover:bg-amber-100 dark:hover:bg-amber-900/40 px-2"
+                    onClick={() =>
+                      navigate(
+                        `/pipeline/deals/new?car_id=${order.car_id}${order.customer_id ? `&customer_id=${order.customer_id}` : ''}`
+                      )
+                    }
+                  >
+                    Crează lead
                     <ExternalLink className="h-3.5 w-3.5 ml-1" />
                   </Button>
                 </div>
