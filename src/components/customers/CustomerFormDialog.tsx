@@ -302,9 +302,9 @@ export const CustomerFormDialog = ({
         apartment: customer.apartment || '',
         postal_code: customer.postal_code || '',
         country: customer.country || 'Romania',
-        driving_license_number: (customer as any).driving_license_number || '',
-        birth_date: (customer as any).birth_date || '',
-        gdpr_consent: (customer as any).gdpr_consent || false,
+        driving_license_number: customer.driving_license_number || '',
+        birth_date: customer.birth_date || '',
+        gdpr_consent: customer.gdpr_consent || false,
         lead_status: customer.lead_status || 'nou',
         lead_source: customer.lead_source || '',
         notes: '',
@@ -409,7 +409,7 @@ export const CustomerFormDialog = ({
       lead_status: data.lead_status || 'nou',
       lead_source: data.lead_source || null,
       notes: data.notes?.trim() ? data.notes.trim() : customer?.notes || null,
-    } as any;
+    } as Omit<CustomerInsert, 'dealership_id' | 'added_by'>;
 
     if (data.customer_type === 'individual') {
       submitData.first_name = data.first_name || null;

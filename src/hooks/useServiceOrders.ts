@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
@@ -272,18 +273,21 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
   });
 
   // ---- KPIs ----
-  const kpis = {
-    inProgress: orders.filter((o) => o.status === 'in_service').length,
-    scheduled: orders.filter((o) => o.status === 'scheduled').length,
-    completed: orders.filter((o) => o.status === 'completed').length,
-    totalValue: orders
-      .filter((o) => {
-        const d = new Date(o.reception_date);
-        const now = new Date();
-        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-      })
-      .reduce((sum, o) => sum + Number(o.total_amount || 0), 0),
-  };
+  const kpis = useMemo(
+    () => ({
+      inProgress: orders.filter((o) => o.status === 'in_service').length,
+      scheduled: orders.filter((o) => o.status === 'scheduled').length,
+      completed: orders.filter((o) => o.status === 'completed').length,
+      totalValue: orders
+        .filter((o) => {
+          const d = new Date(o.reception_date);
+          const now = new Date();
+          return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        })
+        .reduce((sum, o) => sum + Number(o.total_amount || 0), 0),
+    }),
+    [orders]
+  );
 
   // ---- ADD ORDER ----
   const addOrder = useMutation({
@@ -485,7 +489,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
     mutationFn: async ({ id, status }: { id: string; status: ServiceOrderStatus }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      const updates: any = { status };
+      const updates: { status: ServiceOrderStatus; completed_at?: string } = { status };
       if (status === 'completed') {
         updates.completed_at = new Date().toISOString();
       }

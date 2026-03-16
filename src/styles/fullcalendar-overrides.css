@@ -311,9 +311,10 @@
    eventDidMount sets --day-col-left and data-day-col on each harness.
    CSS !important beats FC's inline left/right (which have no !important). */
 .fc .fc-timeGridDay-view .fc-timegrid-event-harness[data-day-col] {
-  left: var(--day-col-left, 0px);
-  right: auto;
-  width: 225px;
+  left: var(--day-col-left, 0px) !important;
+  right: auto !important;
+  width: 225px !important;
+  margin-right: 0 !important;
 }
 
 /* Force side-by-side layout for overlapping events */

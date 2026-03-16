@@ -279,7 +279,10 @@ Deno.serve(async (req) => {
     });
 
     if (logError) {
-      console.error('Activity log error:', logError);
+      console.warn(
+        `[create-agent] Activity log insert failed for agent_created (entity=${newUserId}):`,
+        logError.message || logError
+      );
       // Don't fail the request if logging fails
     }
 

@@ -88,29 +88,15 @@ import {
   useCommunicationLogs,
 } from '@/hooks/useCommunicationLogs';
 import { CONTRACT_STATUSES, getContractTypeInfo } from '@/hooks/useContracts';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { PAYMENT_METHODS, useSalePayments } from '@/hooks/useSalePayments';
 import { useSalePdfGenerator } from '@/hooks/useSalePdfGenerator';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 import { TASK_PRIORITIES, TASK_TYPES, type TaskWithRelations, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { translateDbError } from '@/lib/translateDbError';
 import { cn, safeFormatDate } from '@/lib/utils';
-
-const translateDbError = (msg: string): string => {
-  const map: Record<string, string> = {
-    'PDI not completed': 'PDI (inspecția pre-livrare) nu este finalizată',
-    'Detailing not completed': 'Detailing-ul nu este finalizat',
-    'RCA not issued': 'RCA nu a fost emisă',
-    'Invoice not issued': 'Factura nu a fost emisă',
-    'Plates not done': 'Numerele nu au fost înmatriculate',
-    'Handover not signed': 'Procesul verbal nu a fost semnat',
-    'Payment not complete': 'Plata nu este completă',
-  };
-  for (const [en, ro] of Object.entries(map)) {
-    if (msg.includes(en)) return ro;
-  }
-  return msg;
-};
 
 const CHECKLIST_ITEMS = [
   { key: 'pdi_done', label: 'PDI (Pre-Delivery Inspection)' },
@@ -149,7 +135,7 @@ export default function SaleDetailPage() {
 
   const validTabs = ['sumar', 'plati', 'checklist', 'taskuri', 'livrare', 'timeline'];
   const hashTab = location.hash.replace('#', '');
-  const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
   const resolvedHash = hashTab === 'timeline' && isDesktop ? 'sumar' : hashTab;
   const activeTab = validTabs.includes(resolvedHash) ? resolvedHash : 'sumar';
   const changeTab = (val: string) => navigate(`#${val}`, { replace: true });
@@ -197,7 +183,7 @@ export default function SaleDetailPage() {
       if (error) throw error;
       return data || [];
     },
-    enabled: !!id,
+    enabled: !!id && activeTab === 'taskuri',
   });
 
   const { data: saleServiceOrders = [] } = useQuery({
@@ -758,11 +744,11 @@ export default function SaleDetailPage() {
                       </a>
                     </p>
                   )}
-                  {(sale.customer as any)?.city && (
+                  {sale.customer?.city && (
                     <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                       <MapPin className="h-3 w-3 shrink-0" />
-                      {(sale.customer as any).city}
-                      {(sale.customer as any)?.county ? `, ${(sale.customer as any).county}` : ''}
+                      {sale.customer.city}
+                      {sale.customer?.county ? `, ${sale.customer.county}` : ''}
                     </p>
                   )}
                   {sale.customer?.lead_status && (

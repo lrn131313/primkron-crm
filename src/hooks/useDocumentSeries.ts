@@ -27,6 +27,7 @@ export const useDocumentSeries = () => {
 
   return useQuery({
     queryKey: ['document-series', profile?.dealership_id],
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       if (!profile?.dealership_id) return [];
 

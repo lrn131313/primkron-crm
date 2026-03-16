@@ -105,6 +105,7 @@ import { useCarReservationsByCar } from '@/hooks/useCarReservations';
 import type { Car } from '@/hooks/useCars';
 import type { ActivityLogEntry } from '@/hooks/useCustomerActivityLog';
 import { useCustomers } from '@/hooks/useCustomers';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { PIPELINE_STAGES } from '@/hooks/usePipeline';
 import { type ServiceOrderWithRelations, useServiceOrders } from '@/hooks/useServiceOrders';
 import { TASK_PRIORITIES, TASK_TYPES, type TaskWithRelations, useTasks } from '@/hooks/useTasks';
@@ -342,7 +343,7 @@ export function CarDetailPage({
     'activity',
   ];
   const hashTab = location.hash.replace('#', '');
-  const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
   const resolvedHash = hashTab === 'activity' && isDesktop ? 'gallery' : hashTab;
   const activeTab = validTabs.includes(resolvedHash) ? resolvedHash : 'gallery';
   const changeTab = (val: string) => navigate(`#${val}`, { replace: true });
@@ -353,7 +354,8 @@ export function CarDetailPage({
     queryFn: async () => {
       try {
         const { data, error } = await supabase
-          .from('car_price_history' as any)
+          // Table not yet in generated types — will be added after migration is applied
+          .from('car_price_history' as 'cars')
           .select('id, old_price, new_price, price_field, changed_at, changed_by')
           .eq('car_id', car.id)
           .order('changed_at', { ascending: false });
@@ -363,7 +365,7 @@ export function CarDetailPage({
         return [];
       }
     },
-    enabled: !!car.id,
+    enabled: !!car.id && activeTab === 'prices',
     retry: false,
   });
 

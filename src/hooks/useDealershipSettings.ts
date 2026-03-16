@@ -39,6 +39,7 @@ export const useDealershipInfo = () => {
 
   return useQuery({
     queryKey: ['dealership', profile?.dealership_id],
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       if (!profile?.dealership_id) return null;
 
@@ -62,6 +63,7 @@ export const useDealershipSettings = () => {
 
   return useQuery({
     queryKey: ['dealership-settings', profile?.dealership_id],
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       if (!profile?.dealership_id) return null;
 

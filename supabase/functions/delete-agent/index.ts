@@ -1,10 +1,20 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-};
+const ALLOWED_ORIGINS = [
+  'https://primkron.ro',
+  'https://www.primkron.ro',
+  'http://localhost:8080',
+  'http://localhost:5173',
+];
+
+function getCorsHeaders(req?: Request) {
+  const origin = req?.headers.get('Origin') || '';
+  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  };
+}
 
 interface DeleteAgentRequest {
   user_id: string;
@@ -13,7 +23,7 @@ interface DeleteAgentRequest {
 Deno.serve(async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response('ok', { headers: getCorsHeaders(req) });
   }
 
   try {
@@ -22,7 +32,7 @@ Deno.serve(async (req) => {
     if (!authHeader?.startsWith('Bearer ')) {
       return new Response(JSON.stringify({ error: 'Nu ești autorizat' }), {
         status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -43,7 +53,7 @@ Deno.serve(async (req) => {
       console.error('Auth error:', claimsError);
       return new Response(JSON.stringify({ error: 'Token invalid' }), {
         status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -64,7 +74,7 @@ Deno.serve(async (req) => {
       console.error('Role fetch error:', roleError);
       return new Response(JSON.stringify({ error: 'Nu s-a putut verifica rolul' }), {
         status: 403,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -80,7 +90,7 @@ Deno.serve(async (req) => {
     if (callerRole.role !== 'owner' && callerRole.role !== 'saas_admin') {
       return new Response(JSON.stringify({ error: 'Doar proprietarii pot șterge agenți' }), {
         status: 403,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -95,7 +105,7 @@ Deno.serve(async (req) => {
       console.error('Caller profile fetch error:', callerProfileError);
       return new Response(JSON.stringify({ error: 'Nu s-a găsit profilul utilizatorului' }), {
         status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -103,7 +113,7 @@ Deno.serve(async (req) => {
     if (callerRole.role === 'owner' && !callerProfile?.dealership_id) {
       return new Response(JSON.stringify({ error: 'Nu s-a găsit dealership-ul' }), {
         status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -114,7 +124,7 @@ Deno.serve(async (req) => {
     if (!targetUserId) {
       return new Response(JSON.stringify({ error: 'ID utilizator obligatoriu' }), {
         status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -129,7 +139,7 @@ Deno.serve(async (req) => {
       console.error('Target profile fetch error:', targetProfileError);
       return new Response(JSON.stringify({ error: 'Utilizatorul nu a fost găsit' }), {
         status: 404,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -143,7 +153,7 @@ Deno.serve(async (req) => {
       console.error('Target role fetch error:', targetRoleError);
       return new Response(JSON.stringify({ error: 'Nu s-a putut verifica rolul utilizatorului' }), {
         status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -153,7 +163,7 @@ Deno.serve(async (req) => {
     if (targetRoleNames.includes('owner') || targetRoleNames.includes('saas_admin')) {
       return new Response(
         JSON.stringify({ error: 'Nu poți șterge proprietari sau administratori' }),
-        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 403, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -164,7 +174,7 @@ Deno.serve(async (req) => {
     ) {
       return new Response(JSON.stringify({ error: 'Nu poți șterge agenți din alt dealership' }), {
         status: 403,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
     // saas_admin can delete agents from any dealership
@@ -183,7 +193,7 @@ Deno.serve(async (req) => {
       console.error('Delete user error:', deleteError);
       return new Response(JSON.stringify({ error: `Eroare la ștergere: ${deleteError.message}` }), {
         status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -204,7 +214,10 @@ Deno.serve(async (req) => {
     });
 
     if (logError) {
-      console.error('Activity log error:', logError);
+      console.warn(
+        `[delete-agent] Activity log insert failed for agent_deleted (entity=${targetUserId}):`,
+        logError.message || logError
+      );
       // Don't fail the request if logging fails
     }
 
@@ -215,13 +228,13 @@ Deno.serve(async (req) => {
         success: true,
         message: 'Agent șters cu succes',
       }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: 200, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
     );
   } catch (error) {
     console.error('Unexpected error:', error);
     return new Response(JSON.stringify({ error: 'Eroare internă a serverului' }), {
       status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
     });
   }
 });

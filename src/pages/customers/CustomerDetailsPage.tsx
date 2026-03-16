@@ -110,6 +110,7 @@ import { useCustomerActivityLog } from '@/hooks/useCustomerActivityLog';
 import { useCustomerNotes } from '@/hooks/useCustomerNotes';
 import { CUSTOMER_STATUSES, type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
 import { ANAF_STATUSES, useInvoicesByCustomer } from '@/hooks/useInvoices';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { SERVICE_STATUSES, useServiceOrders } from '@/hooks/useServiceOrders';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { TASK_PRIORITIES, TASK_TYPES, useTasks } from '@/hooks/useTasks';
@@ -144,7 +145,7 @@ const CustomerDetailsPage = () => {
     'activity',
   ];
   const hashTab = location.hash.replace('#', '');
-  const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
   const resolvedHash = hashTab === 'activity' && isDesktop ? 'info' : hashTab;
   const activeTab = validTabs.includes(resolvedHash) ? resolvedHash : 'info';
   const changeTab = (val: string) => navigate(`#${val}`, { replace: true });
@@ -154,7 +155,7 @@ const CustomerDetailsPage = () => {
   useEffect(() => {
     if (location.pathname.endsWith('/edit')) {
       setIsEditingRaw(true);
-    } else if ((location.state as any)?.edit) {
+    } else if ((location.state as Record<string, unknown> | null)?.edit) {
       setIsEditingRaw(true);
       navigate(`/customers/${id}/edit`, { replace: true });
     } else {
@@ -863,13 +864,10 @@ const CustomerDetailsPage = () => {
                             : null
                         }
                       />
-                      <InfoRow
-                        label="Nr. Permis"
-                        value={(customer as any).driving_license_number}
-                      />
+                      <InfoRow label="Nr. Permis" value={customer.driving_license_number} />
                       <InfoRow
                         label="Data Naștere"
-                        value={safeFormatDate((customer as any).birth_date, 'dd MMMM yyyy')}
+                        value={safeFormatDate(customer.birth_date, 'dd MMMM yyyy')}
                       />
                     </>
                   ) : (
@@ -918,7 +916,7 @@ const CustomerDetailsPage = () => {
                 <CardContent className="space-y-0">
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Acord GDPR</span>
-                    {(customer as any).gdpr_consent ? (
+                    {customer.gdpr_consent ? (
                       <Badge className="bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800">
                         <Shield className="h-3 w-3 mr-1" />
                         Da
@@ -930,13 +928,10 @@ const CustomerDetailsPage = () => {
                       </Badge>
                     )}
                   </div>
-                  {(customer as any).gdpr_consent_date && (
+                  {customer.gdpr_consent_date && (
                     <InfoRow
                       label="Data acord"
-                      value={safeFormatDate(
-                        (customer as any).gdpr_consent_date,
-                        'dd MMM yyyy, HH:mm'
-                      )}
+                      value={safeFormatDate(customer.gdpr_consent_date, 'dd MMM yyyy, HH:mm')}
                     />
                   )}
                   <Separator />

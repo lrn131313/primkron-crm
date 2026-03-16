@@ -592,20 +592,20 @@ export function CarFormDialog({
         num_keys: car.num_keys ?? 2,
         seats: car.seats ?? null,
         fabrication_date: car.fabrication_date || '',
-        purchaser: (car as any).purchaser || '',
-        certificat_autenticitate_seria: (car as any).certificat_autenticitate_seria || '',
-        certificat_autenticitate_numar: (car as any).certificat_autenticitate_numar || '',
-        inspection_passed: (car as any).inspection_passed || false,
-        inspection_date: (car as any).inspection_date || null,
-        inspection_notes: (car as any).inspection_notes || '',
-        accident_details: (car as any).accident_details || '',
-        flood_damaged: (car as any).flood_damaged || false,
-        frame_damage: (car as any).frame_damage || false,
-        financing_available: (car as any).financing_available || false,
-        trade_in_value: (car as any).trade_in_value ?? null,
-        market_value_estimated: (car as any).market_value_estimated ?? null,
-        featured: (car as any).featured || false,
-        featured_until: (car as any).featured_until || null,
+        purchaser: car.purchaser || '',
+        certificat_autenticitate_seria: car.certificat_autenticitate_seria || '',
+        certificat_autenticitate_numar: car.certificat_autenticitate_numar || '',
+        inspection_passed: car.inspection_passed || false,
+        inspection_date: car.inspection_date || null,
+        inspection_notes: car.inspection_notes || '',
+        accident_details: car.accident_details || '',
+        flood_damaged: car.flood_damaged || false,
+        frame_damage: car.frame_damage || false,
+        financing_available: car.financing_available || false,
+        trade_in_value: car.trade_in_value ?? null,
+        market_value_estimated: car.market_value_estimated ?? null,
+        featured: car.featured || false,
+        featured_until: car.featured_until || null,
         itp_expiry_date: car.itp_expiry_date || null,
         itp_certificate_number: car.itp_certificate_number || '',
         rca_expiry_date: car.rca_expiry_date || null,
@@ -790,7 +790,8 @@ export function CarFormDialog({
         'cost_other_3',
       ] as const;
       costFields.forEach((field) => {
-        (data as any)[field] = Math.round(((data as any)[field] || 0) * rate * 100) / 100;
+        const key = field as keyof typeof data;
+        (data[key] as number) = Math.round(((data[key] as number) || 0) * rate * 100) / 100;
       });
       // Also convert sale fields
       data.list_price = data.list_price ? Math.round(data.list_price * rate * 100) / 100 : 0;
@@ -799,15 +800,15 @@ export function CarFormDialog({
 
     // IMPORTANT: Do NOT set total_cost - it's a GENERATED ALWAYS column in PostgreSQL
     // The database calculates it automatically from: price_ron + all costs
-    delete (data as any).total_cost;
+    delete (data as Record<string, unknown>).total_cost;
 
     // Convert empty date strings to null (PostgreSQL rejects '' on date columns)
     if (!data.itp_expiry_date) data.itp_expiry_date = null;
     if (!data.rca_expiry_date) data.rca_expiry_date = null;
     if (!data.invoice_date) data.invoice_date = null;
     if (!data.warranty_date) data.warranty_date = null;
-    if (!data.fabrication_date) (data as any).fabrication_date = null;
-    if (!data.first_registration_date) (data as any).first_registration_date = null;
+    if (!data.fabrication_date) data.fabrication_date = null;
+    if (!data.first_registration_date) data.first_registration_date = null;
 
     // Merge equipment checkboxes/selects with custom features text into a single array
     const featuresArray = mergeFeatures(selectedEquipment, customFeaturesText);
@@ -819,7 +820,7 @@ export function CarFormDialog({
     };
 
     // 1. Save the car and get the ID
-    const carId = await onSubmit(submitData as any);
+    const carId = await onSubmit(submitData as Parameters<typeof onSubmit>[0]);
 
     // If car save failed, don't proceed
     if (!carId) return;
@@ -885,7 +886,7 @@ export function CarFormDialog({
               list_price: 'Preț Vânzare',
               vehicle_condition: 'Condiție',
             };
-            return `${fieldLabels[field] || field}: ${(error as any)?.message || 'obligatoriu'}`;
+            return `${fieldLabels[field] || field}: ${(error as { message?: string })?.message || 'obligatoriu'}`;
           });
           toast.error(
             errorMessages.slice(0, 3).join('. ') +

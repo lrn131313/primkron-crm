@@ -29,6 +29,7 @@ export function useTeamMembers(includeInactive = false) {
     refetch,
   } = useQuery({
     queryKey: ['team-members', profile?.dealership_id, includeInactive],
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       if (!profile?.dealership_id) return [];
 

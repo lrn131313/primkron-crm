@@ -47,6 +47,15 @@ import {
 } from '@/hooks/useCalendarEvents';
 import { cn } from '@/lib/utils';
 
+/** Extended props for "+X mai mult" pseudo-events in week/day views */
+interface MoreEventProps {
+  type: 'more';
+  date: Date;
+  _moreDay: Date;
+  _moreHour: number;
+  _dayColumn?: number;
+}
+
 // Hex colors matching Tailwind classes used in EVENT_COLORS
 const TYPE_HEX_COLORS: Record<CalendarEventType, string> = {
   test_drive: '#3b82f6',
@@ -183,7 +192,7 @@ export function FullCalendarView({
             start: moreStart,
             end: moreEnd,
             extendedProps: {
-              type: 'more' as any,
+              type: 'more',
               date: hourStart,
               _moreDay: hourStart,
               _moreHour: hourStart.getHours(),
@@ -330,10 +339,11 @@ export function FullCalendarView({
       if (popoverClose) popoverClose.click();
 
       // "+X mai mult" pseudo-event → open hour-slot popover (week) or day popup (month)
-      if ((calEvent as any).type === 'more' && (calEvent as any)._moreDay) {
-        const moreDay = new Date((calEvent as any)._moreDay);
-        if ((calEvent as any)._moreHour !== undefined) {
-          const hour = (calEvent as any)._moreHour as number;
+      const moreProps = calEvent as unknown as MoreEventProps;
+      if (moreProps.type === 'more' && moreProps._moreDay) {
+        const moreDay = new Date(moreProps._moreDay);
+        if (moreProps._moreHour !== undefined) {
+          const hour = moreProps._moreHour;
           const eventEl = info.el;
           const isInDayView = info.view.type === 'timeGridDay';
 
@@ -483,7 +493,7 @@ export function FullCalendarView({
       const isDay = arg.view.type === 'timeGridDay';
 
       // Week view: "+X mai mult" pseudo-event (check BEFORE accessing type colors)
-      if (isWeek && (event as any).type === 'more') {
+      if (isWeek && (event as unknown as MoreEventProps).type === 'more') {
         return (
           <div className="text-xs text-muted-foreground cursor-pointer hover:text-foreground px-2 py-0.5 font-medium">
             {arg.event.title}
@@ -500,7 +510,7 @@ export function FullCalendarView({
       // Callback ref tags the parent harness with column data so CSS !important
       // overrides FC's inline positioning — runs on every render, not just mount.
       if (isDay) {
-        const col = (event as any)._dayColumn ?? 0;
+        const col = (event as unknown as MoreEventProps)._dayColumn ?? 0;
         const startTime = format(event.date, 'HH:mm');
         return (
           <div
@@ -608,7 +618,7 @@ export function FullCalendarView({
             selectable={false}
             dayMaxEvents={3}
             moreLinkText={(n) => `+ ${n} mai mult`}
-            slotEventOverlap={false}
+            slotEventOverlap={view === 'day'}
             events={fcEvents}
             eventContent={renderEventContent}
             dayCellContent={renderDayCellContent}

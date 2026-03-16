@@ -12,22 +12,7 @@ import {
   useSales,
 } from '@/hooks/useSales';
 import { supabase } from '@/integrations/supabase/client';
-
-const translateDbError = (msg: string): string => {
-  const map: Record<string, string> = {
-    'PDI not completed': 'PDI (inspecția pre-livrare) nu este finalizată',
-    'Detailing not completed': 'Detailing-ul nu este finalizat',
-    'RCA not issued': 'RCA nu a fost emisă',
-    'Invoice not issued': 'Factura nu a fost emisă',
-    'Plates not done': 'Numerele nu au fost înmatriculate',
-    'Handover not signed': 'Procesul verbal nu a fost semnat',
-    'Payment not complete': 'Plata nu este completă',
-  };
-  for (const [en, ro] of Object.entries(map)) {
-    if (msg.includes(en)) return ro;
-  }
-  return msg;
-};
+import { translateDbError } from '@/lib/translateDbError';
 
 export default function SalesIndex() {
   const navigate = useNavigate();

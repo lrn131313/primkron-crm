@@ -237,9 +237,9 @@ export const CustomerEditForm = ({
         apartment: customer.apartment || '',
         postal_code: customer.postal_code || '',
         country: customer.country || 'Romania',
-        driving_license_number: (customer as any).driving_license_number || '',
-        birth_date: ((customer as any).birth_date || '').split('T')[0],
-        gdpr_consent: (customer as any).gdpr_consent || false,
+        driving_license_number: customer.driving_license_number || '',
+        birth_date: (customer.birth_date || '').split('T')[0],
+        gdpr_consent: customer.gdpr_consent || false,
         lead_status: customer.lead_status || 'nou',
         lead_source: customer.lead_source || '',
         notes: '',
@@ -306,12 +306,12 @@ export const CustomerEditForm = ({
       birth_date: data.birth_date || null,
       gdpr_consent: data.gdpr_consent,
       gdpr_consent_date: data.gdpr_consent
-        ? (customer as any)?.gdpr_consent_date || new Date().toISOString()
+        ? customer?.gdpr_consent_date || new Date().toISOString()
         : null,
       lead_status: data.lead_status || 'nou',
       lead_source: data.lead_source || null,
       notes: customer?.notes || null,
-    } as any;
+    } as Omit<CustomerInsert, 'dealership_id' | 'added_by'>;
 
     // Insert note text as a new customer_note (don't overwrite customers.notes)
     if (data.notes?.trim() && customer?.id) {
@@ -1016,11 +1016,8 @@ export const CustomerEditForm = ({
                             {gdprConsent && (
                               <p className="text-xs text-green-600 dark:text-green-400 font-medium">
                                 Acord dat la:{' '}
-                                {(customer as any)?.gdpr_consent_date
-                                  ? safeFormatDate(
-                                      (customer as any).gdpr_consent_date,
-                                      'dd MMMM yyyy'
-                                    )
+                                {customer?.gdpr_consent_date
+                                  ? safeFormatDate(customer.gdpr_consent_date, 'dd MMMM yyyy')
                                   : safeFormatDate(new Date().toISOString(), 'dd MMMM yyyy')}
                               </p>
                             )}

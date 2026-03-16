@@ -2,7 +2,7 @@ import pdfMake from 'pdfmake/build/pdfmake';
 import pdfFonts from 'pdfmake/build/vfs_fonts';
 
 // pdfmake v0.3.x exports fonts directly as top-level keys
-(pdfMake as any).vfs = pdfFonts;
+(pdfMake as unknown as { vfs: typeof pdfFonts }).vfs = pdfFonts;
 
 pdfMake.fonts = {
   Roboto: {

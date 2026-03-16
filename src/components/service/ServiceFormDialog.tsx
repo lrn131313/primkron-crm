@@ -41,8 +41,10 @@ import {
   SERVICE_STATUSES,
   type ServiceItemInsert,
   type ServiceOrderInsert,
+  type ServiceOrderStatus,
   type ServiceOrderWithRelations,
   type ServicePartInsert,
+  type ServicePriority,
 } from '@/hooks/useServiceOrders';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
@@ -123,8 +125,8 @@ export function ServiceFormDialog({
   const [carId, setCarId] = useState('');
   const [carSearchOpen, setCarSearchOpen] = useState(false);
   const [mechanicText, setMechanicText] = useState('');
-  const [status, setStatus] = useState('scheduled');
-  const [priority, setPriority] = useState('normal');
+  const [status, setStatus] = useState<ServiceOrderStatus>('scheduled');
+  const [priority, setPriority] = useState<ServicePriority>('normal');
   const [receptionDate, setReceptionDate] = useState('');
   const [estimatedCompletion, setEstimatedCompletion] = useState('');
   const [kmAtReception, setKmAtReception] = useState('');
@@ -256,7 +258,7 @@ export function ServiceFormDialog({
   const _grandTotal = laborSubtotal + partsSubtotal;
 
   // ---- Item handlers ----
-  const updateItem = (index: number, field: keyof ServiceItemInsert, value: any) => {
+  const updateItem = (index: number, field: keyof ServiceItemInsert, value: string | number) => {
     setItems((prev) => {
       const updated = [...prev];
       const item = { ...updated[index], [field]: value };
@@ -306,8 +308,8 @@ export function ServiceFormDialog({
     onSubmit({
       car_id: carId,
       mechanic_text: mechanicText || null,
-      status: status as any,
-      priority: priority as any,
+      status,
+      priority,
       reception_date: receptionDate,
       estimated_completion: estimatedCompletion || null,
       km_at_reception: kmAtReception ? Number(kmAtReception) : null,

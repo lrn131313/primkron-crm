@@ -103,6 +103,7 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
   const customersQuery = useQuery({
     placeholderData: keepPreviousData,
     queryKey: ['customers', dealershipId, filters],
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       if (!dealershipId) return [];
 
@@ -204,8 +205,8 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
         }
       }
     },
-    onError: (error: Error) => {
-      toast.error(`Eroare: ${error.message}`);
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut adăuga clientul.');
     },
   });
 
@@ -241,8 +242,8 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.id] });
       }
     },
-    onError: (error: Error) => {
-      toast.error(`Eroare: ${error.message}`);
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut actualiza clientul.');
     },
   });
 
@@ -264,8 +265,8 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
       queryClient.invalidateQueries({ queryKey: ['contracts'] });
       queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
     },
-    onError: (error: Error) => {
-      toast.error(`Eroare: ${error.message}`);
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut șterge clientul.');
     },
   });
 

@@ -56,6 +56,7 @@ export const useCars = (filters: CarsFilters = {}) => {
   const carsQuery = useQuery({
     placeholderData: keepPreviousData,
     queryKey: ['cars', dealershipId, branchId, filters],
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       if (!dealershipId) return [];
 
@@ -174,7 +175,7 @@ export const useCars = (filters: CarsFilters = {}) => {
 
       const { data, error } = await supabase
         .from('cars')
-        .insert(insertData as any)
+        .insert(insertData as CarInsert)
         .select()
         .single();
 
@@ -218,8 +219,8 @@ export const useCars = (filters: CarsFilters = {}) => {
         }
       }
     },
-    onError: (error: Error) => {
-      toast.error(`Eroare: ${error.message}`);
+    onError: (error) => {
+      toast.error(error.message || 'Eroare la operația pe mașină.');
     },
   });
 
@@ -319,8 +320,8 @@ export const useCars = (filters: CarsFilters = {}) => {
       // Invalidate car activity log AFTER all logActivity calls complete
       queryClient.invalidateQueries({ queryKey: ['car-activity-log', car.id] });
     },
-    onError: (error: Error) => {
-      toast.error(`Eroare: ${error.message}`);
+    onError: (error) => {
+      toast.error(error.message || 'Eroare la operația pe mașină.');
     },
   });
 
@@ -343,8 +344,8 @@ export const useCars = (filters: CarsFilters = {}) => {
       queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
       queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
     },
-    onError: (error: Error) => {
-      toast.error(`Eroare: ${error.message}`);
+    onError: (error) => {
+      toast.error(error.message || 'Eroare la operația pe mașină.');
     },
   });
 

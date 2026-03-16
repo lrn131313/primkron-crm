@@ -7,6 +7,7 @@ import { OnboardingProvider } from '@/components/auth/OnboardingProvider';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { ProtectedLayout } from '@/components/layout/ProtectedLayout';
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { Toaster as Sonner } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { CompareProvider } from '@/contexts/CompareContext';
@@ -132,35 +133,91 @@ const App = () => (
                       <Route path="/dashboard" element={<Dashboard />} />
                       <Route path="/cars" element={<CarsIndex />} />
                       <Route path="/cars/new" element={<CarFormPage />} />
-                      <Route path="/cars/:id" element={<CarDetailPageRoute />} />
+                      <Route
+                        path="/cars/:id"
+                        element={
+                          <ErrorBoundary>
+                            <CarDetailPageRoute />
+                          </ErrorBoundary>
+                        }
+                      />
                       <Route path="/cars/:id/edit" element={<CarFormPage />} />
                       <Route path="/customers" element={<CustomersIndex />} />
                       <Route path="/customers/new" element={<CustomerFormPage />} />
-                      <Route path="/customers/:id" element={<CustomerDetailsPage />} />
+                      <Route
+                        path="/customers/:id"
+                        element={
+                          <ErrorBoundary>
+                            <CustomerDetailsPage />
+                          </ErrorBoundary>
+                        }
+                      />
                       <Route path="/customers/:id/edit" element={<CustomerDetailsPage />} />
                       <Route path="/tasks" element={<TasksIndex />} />
                       <Route path="/tasks/new" element={<TaskFormPage />} />
                       <Route path="/tasks/:id/edit" element={<TaskFormPage />} />
-                      <Route path="/tasks/:id" element={<TaskDetailPage />} />
+                      <Route
+                        path="/tasks/:id"
+                        element={
+                          <ErrorBoundary>
+                            <TaskDetailPage />
+                          </ErrorBoundary>
+                        }
+                      />
                       <Route path="/pipeline" element={<PipelineIndex />} />
                       <Route path="/pipeline/deals/new" element={<DealFormPage />} />
                       <Route path="/pipeline/deals/:id/edit" element={<DealFormPage />} />
-                      <Route path="/pipeline/deals/:id" element={<DealDetailPageRoute />} />
+                      <Route
+                        path="/pipeline/deals/:id"
+                        element={
+                          <ErrorBoundary>
+                            <DealDetailPageRoute />
+                          </ErrorBoundary>
+                        }
+                      />
                       <Route path="/test-drives/new" element={<TestDriveFormPage />} />
                       <Route path="/test-drives/:id/edit" element={<TestDriveFormPage />} />
-                      <Route path="/test-drives/:id" element={<TestDriveDetailPage />} />
+                      <Route
+                        path="/test-drives/:id"
+                        element={
+                          <ErrorBoundary>
+                            <TestDriveDetailPage />
+                          </ErrorBoundary>
+                        }
+                      />
                       <Route path="/test-drives" element={<TestDrivesIndex />} />
                       <Route path="/documente" element={<ContractsIndex />} />
                       <Route path="/compare" element={<CompareIndex />} />
                       <Route path="/reports" element={<ReportsIndex />} />
                       <Route path="/sales-reports" element={<SalesReportsPage />} />
                       <Route path="/sales" element={<SalesIndex />} />
-                      <Route path="/sales/:id" element={<SaleDetailPage />} />
+                      <Route
+                        path="/sales/:id"
+                        element={
+                          <ErrorBoundary>
+                            <SaleDetailPage />
+                          </ErrorBoundary>
+                        }
+                      />
                       <Route path="/facturi" element={<InvoicesPage />} />
-                      <Route path="/facturi/:id" element={<InvoiceDetailPage />} />
+                      <Route
+                        path="/facturi/:id"
+                        element={
+                          <ErrorBoundary>
+                            <InvoiceDetailPage />
+                          </ErrorBoundary>
+                        }
+                      />
                       <Route path="/service" element={<ServiceIndex />} />
                       <Route path="/service/new" element={<ServiceFormPage />} />
-                      <Route path="/service/:id" element={<ServiceDetailPage />} />
+                      <Route
+                        path="/service/:id"
+                        element={
+                          <ErrorBoundary>
+                            <ServiceDetailPage />
+                          </ErrorBoundary>
+                        }
+                      />
                       <Route path="/service/:id/edit" element={<ServiceFormPage />} />
                       <Route path="/alerte" element={<AlertsPage />} />
                       <Route path="/calendar" element={<CalendarTestIndex />} />

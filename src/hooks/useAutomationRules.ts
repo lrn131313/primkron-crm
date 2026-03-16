@@ -75,7 +75,7 @@ export function useAutomationRules() {
           ...rule,
           dealership_id: profile.dealership_id,
           created_by: profile.id,
-        } as any)
+        } as unknown as Record<string, unknown>)
         .select()
         .single();
       if (error) throw error;
@@ -85,8 +85,8 @@ export function useAutomationRules() {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY] });
       toast.success('Regula a fost creată.');
     },
-    onError: () => {
-      toast.error('Nu s-a putut crea regula.');
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut crea regula.');
     },
   });
 
@@ -94,7 +94,7 @@ export function useAutomationRules() {
     mutationFn: async ({ id, ...updates }: Partial<AutomationRule> & { id: string }) => {
       const { error } = await supabase
         .from('automation_rules')
-        .update(updates as any)
+        .update(updates as unknown as Record<string, unknown>)
         .eq('id', id);
       if (error) throw error;
     },
@@ -102,8 +102,8 @@ export function useAutomationRules() {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY] });
       toast.success('Regula a fost actualizată.');
     },
-    onError: () => {
-      toast.error('Nu s-a putut actualiza regula.');
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut actualiza regula.');
     },
   });
 
@@ -111,7 +111,7 @@ export function useAutomationRules() {
     mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
       const { error } = await supabase
         .from('automation_rules')
-        .update({ is_active } as any)
+        .update({ is_active } as unknown as Record<string, unknown>)
         .eq('id', id);
       if (error) throw error;
     },
@@ -119,8 +119,8 @@ export function useAutomationRules() {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY] });
       toast.success(variables.is_active ? 'Regula a fost activată.' : 'Regula a fost dezactivată.');
     },
-    onError: () => {
-      toast.error('Nu s-a putut schimba starea regulii.');
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut schimba starea regulii.');
     },
   });
 
@@ -133,8 +133,8 @@ export function useAutomationRules() {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY] });
       toast.success('Regula a fost ștearsă.');
     },
-    onError: () => {
-      toast.error('Nu s-a putut șterge regula.');
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut șterge regula.');
     },
   });
 

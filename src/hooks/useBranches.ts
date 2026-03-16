@@ -35,6 +35,7 @@ export const useBranches = () => {
 
   return useQuery({
     queryKey: ['branches', profile?.dealership_id],
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       if (!profile?.dealership_id) return [];
 

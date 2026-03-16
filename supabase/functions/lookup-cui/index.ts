@@ -1,9 +1,20 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+const ALLOWED_ORIGINS = [
+  'https://primkron.ro',
+  'https://www.primkron.ro',
+  'http://localhost:8080',
+  'http://localhost:5173',
+];
+
+function getCorsHeaders(req?: Request) {
+  const origin = req?.headers.get('Origin') || '';
+  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  };
+}
 
 // Map ANAF county names to standard Romanian county names
 const COUNTY_MAP: Record<string, string> = {
@@ -251,17 +262,43 @@ async function saveCache(cui: string, result: Record<string, unknown>): Promise<
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response('ok', { headers: getCorsHeaders(req) });
   }
 
   try {
+    // Validate authorization — caller must be authenticated
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(JSON.stringify({ error: 'Nu ești autorizat' }), {
+        status: 401,
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+      });
+    }
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+
+    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const token = authHeader.replace('Bearer ', '');
+    const { data: userData, error: authError } = await userClient.auth.getUser(token);
+
+    if (authError || !userData?.user) {
+      return new Response(JSON.stringify({ error: 'Token invalid' }), {
+        status: 401,
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+      });
+    }
+
     const body = await req.json();
 
     // Warm-up ping: respond instantly without any DB/API calls
     if (body.ping) {
       return new Response(JSON.stringify({ pong: true, ts: Date.now() }), {
         status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -275,7 +312,11 @@ Deno.serve(async (req) => {
         JSON.stringify({ error: 'Prea multe cereri. Te rugăm să aștepți un minut.' }),
         {
           status: 429,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' },
+          headers: {
+            ...getCorsHeaders(req),
+            'Content-Type': 'application/json',
+            'Retry-After': '60',
+          },
         }
       );
     }
@@ -285,7 +326,7 @@ Deno.serve(async (req) => {
     if (!cui) {
       return new Response(JSON.stringify({ error: 'CUI este obligatoriu' }), {
         status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -295,7 +336,7 @@ Deno.serve(async (req) => {
     if (!/^\d{6,10}$/.test(cleanCui)) {
       return new Response(
         JSON.stringify({ error: 'CUI invalid. Trebuie să conțină 6-10 cifre.' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -305,7 +346,7 @@ Deno.serve(async (req) => {
       console.log(`Cache HIT for CUI ${cleanCui}`);
       return new Response(JSON.stringify({ ...cached, source: `${cached.source}_cached` }), {
         status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -388,7 +429,7 @@ Deno.serve(async (req) => {
         saveCache(cleanCui, parsed); // fire-and-forget
         return new Response(JSON.stringify(parsed), {
           status: 200,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
         });
       }
     }
@@ -398,7 +439,7 @@ Deno.serve(async (req) => {
       saveCache(cleanCui, onrcData); // fire-and-forget
       return new Response(JSON.stringify(onrcData), {
         status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -410,7 +451,7 @@ Deno.serve(async (req) => {
         saveCache(cleanCui, listaFirmeData);
         return new Response(JSON.stringify(listaFirmeData), {
           status: 200,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
         });
       }
     }
@@ -419,7 +460,7 @@ Deno.serve(async (req) => {
     if (anafRaw) {
       return new Response(JSON.stringify({ found: false, error: 'CUI-ul nu a fost găsit.' }), {
         status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -429,12 +470,12 @@ Deno.serve(async (req) => {
         found: false,
         error: 'Serviciul nu este disponibil. Te rugăm să completezi manual.',
       }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: 200, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
     );
   } catch (_error) {
     return new Response(JSON.stringify({ error: 'Eroare la verificarea CUI-ului.' }), {
       status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
     });
   }
 });
