@@ -3695,7 +3695,9 @@ export function CarDetailPage({
                 });
               }
               toast.success(
-                assignees.length > 1 ? `${assignees.length} task-uri create` : 'Task creat'
+                assignees.length > 1
+                  ? `${assignees.length} task-uri au fost create`
+                  : 'Task creat cu succes'
               );
             }
             setEditingTask(null);

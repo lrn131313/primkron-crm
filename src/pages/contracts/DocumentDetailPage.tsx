@@ -62,6 +62,84 @@ import { usePdfGenerator, usePdfPreview } from '@/hooks/usePdfGenerator';
 import { supabase } from '@/integrations/supabase/client';
 import { cn, safeFormatDate } from '@/lib/utils';
 
+// --- Extended types for detail view (useContract fetches more fields than the list view) ---
+
+interface ContractDetailCustomer {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  company_name: string | null;
+  customer_type: string;
+  email: string;
+  phone: string;
+  city: string | null;
+  county: string | null;
+  street: string | null;
+  street_number: string | null;
+  building: string | null;
+  staircase: string | null;
+  floor: string | null;
+  apartment: string | null;
+  postal_code: string | null;
+  cnp_cui: string | null;
+  id_series: string | null;
+  id_number: string | null;
+  reg_commerce: string | null;
+  representative_name: string | null;
+  iban: string | null;
+  bank: string | null;
+}
+
+interface ContractDetailCar {
+  id: string;
+  make: string;
+  model: string;
+  year: number;
+  vin: string;
+  stock_number: string;
+  color_exterior: string | null;
+  color_type: string | null;
+  engine: string | null;
+  transmission: string | null;
+  mileage: number | null;
+  list_price: number | null;
+  horsepower: number | null;
+  drivetrain: string | null;
+  fuel_type: string | null;
+  body_type: string | null;
+  engine_serial: string | null;
+  engine_capacity_cc: number | null;
+  emission_standard: string | null;
+  co2_emissions: number | null;
+  civ_series: string | null;
+  features: string[] | null;
+  num_keys: number | null;
+  trim: string | null;
+  doors: number | null;
+  generation: string | null;
+  fabrication_date: string | null;
+  vat_deductible: boolean | null;
+  registered_in_romania: boolean | null;
+  certificat_autenticitate_seria: string | null;
+  certificat_autenticitate_numar: string | null;
+}
+
+interface ContractDetail {
+  test_drive_duration: number | null;
+  test_drive_km_start: number | null;
+  test_drive_km_end: number | null;
+  assigned_agent_id: string | null;
+  customer?: ContractDetailCustomer;
+  car?: ContractDetailCar;
+  contract_data: Record<string, unknown> | null;
+}
+
+interface RelatedSaleCar {
+  make: string;
+  model: string;
+  year: number;
+}
+
 // --- Helper Components ---
 
 const InfoRow = ({
@@ -101,6 +179,8 @@ const NEXT_DOCUMENT_MAP: Partial<Record<ContractType, { type: ContractType; labe
   cvcs: { type: 'pvr', label: 'Proces Verbal Predare-Primire' },
   cvc_cadru: { type: 'pvr', label: 'Proces Verbal Predare-Primire' },
   pvr: { type: 'ditl_inreg', label: 'Luare în Evidență DITL' },
+  ditl_inreg: { type: 'ditl_scot', label: 'Scoatere din Evidență Fiscală' },
+  test_drive: { type: 'oferta', label: 'Ofertă Auto Rulat' },
 };
 
 // --- Payment method labels ---
@@ -254,9 +334,9 @@ const DocumentDetailPage = () => {
   const hasPdf = !!contract.pdf_url;
   const nextDoc = NEXT_DOCUMENT_MAP[contract.document_type];
   const filteredRelated = relatedDocs.filter((d) => d.id !== contract.id);
-  const daysSinceCreation = Math.floor(
-    (Date.now() - new Date(contract.created_at).getTime()) / (1000 * 60 * 60 * 24)
-  );
+  const daysSinceCreation = contract.created_at
+    ? Math.floor((Date.now() - new Date(contract.created_at).getTime()) / (1000 * 60 * 60 * 24))
+    : 0;
 
   const getCustomerName = () => {
     if (!contract.customer) return '—';
@@ -273,7 +353,8 @@ const DocumentDetailPage = () => {
     return `${contract.car.make} ${contract.car.model} (${contract.car.year})`;
   };
 
-  const formatCurrency = (value: number, currency = 'EUR') => {
+  const formatCurrency = (value: number | null | undefined, currency = 'EUR') => {
+    if (value == null) return '—';
     return new Intl.NumberFormat('ro-RO', {
       style: 'currency',
       currency,
@@ -598,10 +679,10 @@ const DocumentDetailPage = () => {
                         contract.customer.company_name && (
                           <InfoRow label="Firmă" value={contract.customer.company_name} />
                         )}
-                      {(contract.customer as Record<string, unknown>).cnp_cui && (
+                      {(contract.customer as ContractDetailCustomer).cnp_cui && (
                         <InfoRow
                           label={contract.customer.customer_type === 'business' ? 'CUI' : 'CNP'}
-                          value={(contract.customer as Record<string, unknown>).cnp_cui as string}
+                          value={(contract.customer as ContractDetailCustomer).cnp_cui as string}
                           mono
                         />
                       )}
@@ -635,34 +716,34 @@ const DocumentDetailPage = () => {
                     />
                     <InfoRow label="VIN" value={contract.car.vin} mono />
                     <InfoRow label="Nr. Stoc" value={contract.car.stock_number} mono />
-                    {(contract.car as Record<string, unknown>).mileage && (
+                    {(contract.car as ContractDetailCar).mileage && (
                       <InfoRow
                         label="Km"
-                        value={`${Number((contract.car as Record<string, unknown>).mileage).toLocaleString('ro-RO')} km`}
+                        value={`${Number((contract.car as ContractDetailCar).mileage).toLocaleString('ro-RO')} km`}
                       />
                     )}
-                    {(contract.car as Record<string, unknown>).fuel_type && (
+                    {(contract.car as ContractDetailCar).fuel_type && (
                       <InfoRow
                         label="Combustibil"
-                        value={(contract.car as Record<string, unknown>).fuel_type as string}
+                        value={(contract.car as ContractDetailCar).fuel_type as string}
                       />
                     )}
-                    {(contract.car as Record<string, unknown>).engine && (
+                    {(contract.car as ContractDetailCar).engine && (
                       <InfoRow
                         label="Motor"
-                        value={(contract.car as Record<string, unknown>).engine as string}
+                        value={(contract.car as ContractDetailCar).engine as string}
                       />
                     )}
-                    {(contract.car as Record<string, unknown>).transmission && (
+                    {(contract.car as ContractDetailCar).transmission && (
                       <InfoRow
                         label="Transmisie"
-                        value={(contract.car as Record<string, unknown>).transmission as string}
+                        value={(contract.car as ContractDetailCar).transmission as string}
                       />
                     )}
-                    {(contract.car as Record<string, unknown>).color_exterior && (
+                    {(contract.car as ContractDetailCar).color_exterior && (
                       <InfoRow
                         label="Culoare"
-                        value={(contract.car as Record<string, unknown>).color_exterior as string}
+                        value={(contract.car as ContractDetailCar).color_exterior as string}
                       />
                     )}
                   </CardContent>
@@ -697,11 +778,8 @@ const DocumentDetailPage = () => {
                         value={PAYMENT_LABELS[contract.payment_method] || contract.payment_method}
                       />
                     )}
-                    {(contract.contract_data as Record<string, unknown>)?.discount && (
-                      <InfoRow
-                        label="Discount"
-                        value={`${(contract.contract_data as Record<string, unknown>).discount} €`}
-                      />
+                    {contract.contract_data?.discount && (
+                      <InfoRow label="Discount" value={`${contract.contract_data.discount} €`} />
                     )}
                   </CardContent>
                 </Card>
@@ -723,25 +801,25 @@ const DocumentDetailPage = () => {
                         value={safeFormatDate(contract.test_drive_date, 'dd MMMM yyyy, HH:mm')}
                       />
                     )}
-                    {(contract as Record<string, unknown>).test_drive_duration && (
+                    {(contract as unknown as ContractDetail).test_drive_duration && (
                       <InfoRow
                         label="Durată"
-                        value={`${(contract as Record<string, unknown>).test_drive_duration} minute`}
+                        value={`${(contract as unknown as ContractDetail).test_drive_duration} minute`}
                       />
                     )}
                     {contract.test_drive_route && (
                       <InfoRow label="Traseu" value={contract.test_drive_route} />
                     )}
-                    {(contract as Record<string, unknown>).test_drive_km_start && (
+                    {(contract as unknown as ContractDetail).test_drive_km_start && (
                       <InfoRow
                         label="Km la plecare"
-                        value={`${Number((contract as Record<string, unknown>).test_drive_km_start).toLocaleString('ro-RO')} km`}
+                        value={`${Number((contract as unknown as ContractDetail).test_drive_km_start).toLocaleString('ro-RO')} km`}
                       />
                     )}
-                    {(contract as Record<string, unknown>).test_drive_km_end && (
+                    {(contract as unknown as ContractDetail).test_drive_km_end && (
                       <InfoRow
                         label="Km la sosire"
-                        value={`${Number((contract as Record<string, unknown>).test_drive_km_end).toLocaleString('ro-RO')} km`}
+                        value={`${Number((contract as unknown as ContractDetail).test_drive_km_end).toLocaleString('ro-RO')} km`}
                       />
                     )}
                   </CardContent>
@@ -932,9 +1010,9 @@ const DocumentDetailPage = () => {
                             <div className="flex items-center gap-2 flex-wrap">
                               {sale.car && (
                                 <span className="text-sm font-medium">
-                                  {(sale.car as Record<string, unknown>).make}{' '}
-                                  {(sale.car as Record<string, unknown>).model} (
-                                  {(sale.car as Record<string, unknown>).year})
+                                  {(sale.car as RelatedSaleCar).make}{' '}
+                                  {(sale.car as RelatedSaleCar).model} (
+                                  {(sale.car as RelatedSaleCar).year})
                                 </span>
                               )}
                               <Badge variant="outline" className="text-xs rounded-md">

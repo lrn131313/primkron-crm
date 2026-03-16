@@ -451,42 +451,139 @@ export const useUpdateContract = () => {
       if (error) throw error;
 
       // When contract is signed, sync car + pipeline + customer
+      // Uses sequential operations with rollback on failure to avoid partial updates
       if (input.status === 'signed') {
-        // Mark car as sold
-        if (data.car_id) {
-          const { error: carError } = await supabase
-            .from('cars')
-            .update({
-              status: 'sold',
-              sold_at: new Date().toISOString(),
-              sold_to: data.customer_id || null,
-            })
-            .eq('id', data.car_id);
+        const rollbackSteps: (() => Promise<void>)[] = [];
 
-          if (carError) {
-            console.error('Failed to update car status:', carError);
-            toast.error('Contractul a fost semnat, dar statusul mașinii nu a putut fi actualizat.');
+        try {
+          // Step 1: Mark car as sold
+          if (data.car_id) {
+            // Fetch current car status for potential rollback
+            const { data: prevCar } = await supabase
+              .from('cars')
+              .select('status, sold_at, sold_to')
+              .eq('id', data.car_id)
+              .single();
+
+            const { error: carError } = await supabase
+              .from('cars')
+              .update({
+                status: 'sold',
+                sold_at: new Date().toISOString(),
+                sold_to: data.customer_id || null,
+              })
+              .eq('id', data.car_id);
+
+            if (carError) {
+              throw new Error(`Statusul mașinii nu a putut fi actualizat: ${carError.message}`);
+            }
+
+            // Register rollback for car status
+            rollbackSteps.push(async () => {
+              await supabase
+                .from('cars')
+                .update({
+                  status: prevCar?.status ?? 'available',
+                  sold_at: prevCar?.sold_at ?? null,
+                  sold_to: prevCar?.sold_to ?? null,
+                })
+                .eq('id', data.car_id!);
+            });
           }
-        }
 
-        // Sync pipeline deal → castigat
-        if (data.customer_id && data.dealership_id) {
-          await supabase
-            .from('sales_pipeline')
-            .update({
-              stage: 'castigat',
-              stage_changed_at: new Date().toISOString(),
-              closed_date: new Date().toISOString().split('T')[0],
-            })
-            .eq('customer_id', data.customer_id)
-            .eq('dealership_id', data.dealership_id)
-            .is('closed_date', null);
+          // Step 2: Sync pipeline deal → castigat (filter by car_id to target the specific deal)
+          if (data.customer_id && data.dealership_id) {
+            let pipelineQuery = supabase
+              .from('sales_pipeline')
+              .select('id, stage, closed_date, probability_percentage')
+              .eq('customer_id', data.customer_id)
+              .eq('dealership_id', data.dealership_id)
+              .is('closed_date', null);
 
-          // Sync customer lead_status → client (contract signed = customer)
+            // Filter by car_id to target the specific deal, not all deals for this customer
+            if (data.car_id) {
+              pipelineQuery = pipelineQuery.eq('car_id', data.car_id);
+            }
+
+            const { data: matchingDeals } = await pipelineQuery;
+
+            if (matchingDeals && matchingDeals.length > 0) {
+              const dealIds = matchingDeals.map((d) => d.id);
+              const { error: pipelineError } = await supabase
+                .from('sales_pipeline')
+                .update({
+                  stage: 'castigat',
+                  probability_percentage: 100,
+                  stage_changed_at: new Date().toISOString(),
+                  closed_date: new Date().toISOString().split('T')[0],
+                })
+                .in('id', dealIds);
+
+              if (pipelineError) {
+                throw new Error(`Pipeline-ul nu a putut fi actualizat: ${pipelineError.message}`);
+              }
+
+              // Register rollback for pipeline deals
+              rollbackSteps.push(async () => {
+                for (const deal of matchingDeals) {
+                  await supabase
+                    .from('sales_pipeline')
+                    .update({
+                      stage: deal.stage,
+                      closed_date: deal.closed_date,
+                      probability_percentage: deal.probability_percentage,
+                    })
+                    .eq('id', deal.id);
+                }
+              });
+            }
+
+            // Step 3: Sync customer lead_status → client
+            const { data: prevCustomer } = await supabase
+              .from('customers')
+              .select('lead_status')
+              .eq('id', data.customer_id)
+              .single();
+
+            const { error: customerError } = await supabase
+              .from('customers')
+              .update({ lead_status: 'client' })
+              .eq('id', data.customer_id);
+
+            if (customerError) {
+              throw new Error(
+                `Statusul clientului nu a putut fi actualizat: ${customerError.message}`
+              );
+            }
+
+            rollbackSteps.push(async () => {
+              await supabase
+                .from('customers')
+                .update({ lead_status: prevCustomer?.lead_status ?? 'nou' })
+                .eq('id', data.customer_id!);
+            });
+          }
+        } catch (syncError) {
+          // Rollback all previous successful steps in reverse order
+          for (let i = rollbackSteps.length - 1; i >= 0; i--) {
+            try {
+              await rollbackSteps[i]();
+            } catch (rollbackErr) {
+              console.error('Rollback step failed:', rollbackErr);
+            }
+          }
+
+          // Revert the contract status back from 'signed'
           await supabase
-            .from('customers')
-            .update({ lead_status: 'client' })
-            .eq('id', data.customer_id);
+            .from('contracts')
+            .update({ status: 'generated', signed_date: null })
+            .eq('id', id);
+
+          throw new Error(
+            syncError instanceof Error
+              ? `Semnarea contractului a eșuat: ${syncError.message}`
+              : 'Semnarea contractului a eșuat. Toate modificările au fost anulate.'
+          );
         }
       }
 

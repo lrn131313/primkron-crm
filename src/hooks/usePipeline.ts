@@ -220,16 +220,17 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
         });
         // Also insert note into deal_notes table so it appears in the Notițe tab
         if (data.notes?.trim()) {
-          try {
-            await supabase.from('deal_notes').insert({
-              deal_id: data.id,
-              dealership_id: dealershipId,
-              created_by: profile.id,
-              content: data.notes.trim(),
-            });
+          const { error: noteError } = await supabase.from('deal_notes').insert({
+            deal_id: data.id,
+            dealership_id: dealershipId,
+            created_by: profile.id,
+            content: data.notes.trim(),
+          });
+          if (noteError) {
+            console.error('Failed to insert deal note:', noteError);
+            toast.error('Eroare la salvarea notelor');
+          } else {
             queryClient.invalidateQueries({ queryKey: ['deal-notes', data.id] });
-          } catch (e) {
-            console.error('Failed to insert deal note:', e);
           }
         }
       }
@@ -246,18 +247,59 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
   });
 
   const updateDeal = useMutation({
-    mutationFn: async ({ id, ...dealData }: DealFormData & { id: string }) => {
+    mutationFn: async ({
+      id,
+      updated_at: passedUpdatedAt,
+      ...dealData
+    }: DealFormData & { id: string; updated_at?: string | null }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      const { data, error } = await supabase
+      // Fetch current deal for stage transition logic + optimistic locking
+      const { data: currentDeal } = await supabase
+        .from('sales_pipeline')
+        .select('stage, closed_date, updated_at')
+        .eq('id', id)
+        .single();
+
+      const lockUpdatedAt = passedUpdatedAt || currentDeal?.updated_at;
+
+      // Apply stage transition logic when stage is being changed
+      if (dealData.stage) {
+        const stageInfo = PIPELINE_STAGES.find((s) => s.value === dealData.stage);
+        const isClosed = dealData.stage === 'castigat' || dealData.stage === 'pierdut';
+
+        dealData.probability_percentage = stageInfo?.probability ?? dealData.probability_percentage;
+
+        if (currentDeal && currentDeal.stage !== dealData.stage) {
+          const updatePayload = dealData as Record<string, unknown>;
+          updatePayload.stage_changed_at = new Date().toISOString();
+
+          if (isClosed) {
+            updatePayload.closed_date = new Date().toISOString().split('T')[0];
+          } else if (currentDeal.closed_date) {
+            updatePayload.closed_date = null;
+          }
+        }
+      }
+
+      let query = supabase
         .from('sales_pipeline')
         .update(dealData)
         .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .select()
-        .single();
+        .eq('dealership_id', dealershipId);
 
-      if (error) throw error;
+      if (lockUpdatedAt) {
+        query = query.eq('updated_at', lockUpdatedAt);
+      }
+
+      const { data, error } = await query.select().single();
+
+      if (error) {
+        if (error.code === 'PGRST116') {
+          throw new Error('Deal-ul a fost modificat de altcineva. Te rugăm să reîncarci pagina.');
+        }
+        throw error;
+      }
       return data;
     },
     onSuccess: async (data) => {
@@ -287,15 +329,65 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
   });
 
   const updateStage = useMutation({
-    mutationFn: async ({ id, stage }: { id: string; stage: string }) => {
+    mutationFn: async ({
+      id,
+      stage,
+      updated_at: passedUpdatedAt,
+    }: {
+      id: string;
+      stage: string;
+      updated_at?: string | null;
+    }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      // Fetch previous stage for logging
+      // Fetch previous stage + updated_at for optimistic locking
       const { data: prevDeal } = await supabase
         .from('sales_pipeline')
-        .select('stage')
+        .select('stage, customer_id, car_id, updated_at')
         .eq('id', id)
         .single();
+
+      const lockUpdatedAt = passedUpdatedAt || prevDeal?.updated_at;
+
+      // Prevent moving a won deal back if it has a linked sale or signed contract
+      if (prevDeal?.stage === 'castigat' && stage !== 'castigat' && stage !== 'pierdut') {
+        // Check for linked sale
+        const { data: linkedSale } = await supabase
+          .from('sales')
+          .select('id')
+          .eq('pipeline_deal_id', id)
+          .limit(1)
+          .maybeSingle();
+
+        if (linkedSale) {
+          throw new Error(
+            'Acest deal are o vânzare înregistrată. Ștergeți vânzarea înainte de a muta deal-ul înapoi.'
+          );
+        }
+
+        // Check for signed contracts linked to the same customer + car
+        if (prevDeal.customer_id) {
+          let contractQuery = supabase
+            .from('contracts')
+            .select('id')
+            .eq('customer_id', prevDeal.customer_id)
+            .eq('dealership_id', dealershipId)
+            .eq('status', 'signed')
+            .limit(1);
+
+          if (prevDeal.car_id) {
+            contractQuery = contractQuery.eq('car_id', prevDeal.car_id);
+          }
+
+          const { data: signedContract } = await contractQuery.maybeSingle();
+
+          if (signedContract) {
+            throw new Error(
+              'Acest deal are un contract semnat. Anulați contractul înainte de a muta deal-ul înapoi.'
+            );
+          }
+        }
+      }
 
       const stageInfo = PIPELINE_STAGES.find((s) => s.value === stage);
       const isClosed = stage === 'castigat' || stage === 'pierdut';
@@ -310,17 +402,31 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
         updateData.closed_date = new Date().toISOString().split('T')[0];
       } else {
         updateData.closed_date = null;
+        // Clear loss_reason and loss_details when reopening from 'pierdut'
+        if (prevDeal?.stage === 'pierdut') {
+          updateData.loss_reason = null;
+          updateData.loss_details = null;
+        }
       }
 
-      const { data, error } = await supabase
+      let query = supabase
         .from('sales_pipeline')
         .update(updateData)
         .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .select()
-        .single();
+        .eq('dealership_id', dealershipId);
 
-      if (error) throw error;
+      if (lockUpdatedAt) {
+        query = query.eq('updated_at', lockUpdatedAt);
+      }
+
+      const { data, error } = await query.select().single();
+
+      if (error) {
+        if (error.code === 'PGRST116') {
+          throw new Error('Deal-ul a fost modificat de altcineva. Te rugăm să reîncarci pagina.');
+        }
+        throw error;
+      }
       return { ...data, prevStage: prevDeal?.stage };
     },
     onSuccess: async (data) => {
@@ -362,6 +468,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
         .from('sales_pipeline')
         .select('deal_name, customer_id, car_id')
         .eq('id', id)
+        .eq('dealership_id', dealershipId)
         .maybeSingle();
 
       const { error } = await supabase

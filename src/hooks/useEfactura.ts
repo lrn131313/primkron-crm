@@ -241,6 +241,8 @@ export const useDisconnectAnaf = () => {
           spv_token_expires_at: null,
           anaf_refresh_token: null,
           anaf_token_type: 'manual',
+          anaf_client_id: null,
+          anaf_client_secret: null,
         } as Record<string, unknown>)
         .eq('dealership_id', profile.dealership_id);
 

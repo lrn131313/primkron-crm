@@ -235,6 +235,7 @@ export const useCars = (filters: CarsFilters = {}) => {
             queryClient.invalidateQueries({ queryKey: ['car-notes', data.id] });
           } catch (e) {
             console.error('Failed to insert car note:', e);
+            toast.error('Eroare la salvarea notelor');
           }
         }
       }
@@ -245,28 +246,49 @@ export const useCars = (filters: CarsFilters = {}) => {
   });
 
   const updateCarMutation = useMutation({
-    mutationFn: async ({ id, ...updates }: CarUpdate & { id: string }) => {
+    mutationFn: async ({
+      id,
+      ...updates
+    }: CarUpdate & { id: string; updated_at?: string | null }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      // Fetch previous status for reservation change detection
+      // Fetch previous status for reservation change detection + updated_at for optimistic locking
       const { data: prevCar } = await supabase
         .from('cars')
-        .select('status, make, model, sold_to')
+        .select('status, make, model, sold_to, updated_at')
         .eq('id', id)
         .single();
 
-      // Strip total_cost — it's a GENERATED column in PostgreSQL
-      const { total_cost: _tc, ...safeUpdates } = updates as Record<string, unknown>;
+      // Strip total_cost (GENERATED column) and updated_at (used for locking, not for update payload)
+      const {
+        total_cost: _tc,
+        updated_at: passedUpdatedAt,
+        ...safeUpdates
+      } = updates as Record<string, unknown>;
 
-      const { data, error } = await supabase
+      // Use caller-provided updated_at (from when data was loaded) or fall back to freshly fetched value
+      const lockUpdatedAt = (passedUpdatedAt as string | null) || prevCar?.updated_at;
+
+      let query = supabase
         .from('cars')
         .update(safeUpdates)
         .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .select()
-        .single();
+        .eq('dealership_id', dealershipId);
 
-      if (error) throw error;
+      // Optimistic locking: only update if row hasn't changed since it was loaded
+      if (lockUpdatedAt) {
+        query = query.eq('updated_at', lockUpdatedAt);
+      }
+
+      const { data, error } = await query.select().single();
+
+      if (error) {
+        // PGRST116 = no rows returned by .single() → row was modified by another user
+        if (error.code === 'PGRST116') {
+          throw new Error('Mașina a fost modificată de altcineva. Te rugăm să reîncarci pagina.');
+        }
+        throw error;
+      }
       return { car: data, prevStatus: prevCar?.status, prevSoldTo: prevCar?.sold_to };
     },
     onSuccess: async (result) => {

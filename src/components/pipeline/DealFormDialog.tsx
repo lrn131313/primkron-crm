@@ -122,6 +122,15 @@ export const DealFormDialog = ({
   });
 
   useEffect(() => {
+    if (!open) {
+      // Reset form on close to prevent stale data when reopening
+      form.reset();
+      setNewNoteText('');
+      setEditingNoteId(null);
+      setEditingNoteContent('');
+      return;
+    }
+
     if (deal) {
       form.reset({
         customer_id: deal.customer_id,
@@ -150,7 +159,7 @@ export const DealFormDialog = ({
         follow_up_date: null,
       });
     }
-  }, [deal, defaultStage, form, teamMembers]);
+  }, [open, deal, defaultStage, form, teamMembers]);
 
   const handleSubmit = (values: DealFormValues) => {
     // Auto-generate deal_name from customer + car

@@ -313,6 +313,9 @@ export const CustomerFormDialog = ({
       } else {
         setCuiPhase('form');
       }
+    } else {
+      // Reset form on close to prevent stale data when reopening
+      form.reset();
     }
   }, [open, customer, form]);
 

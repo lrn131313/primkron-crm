@@ -122,7 +122,7 @@ export function AddPaymentDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="payment">Plată</SelectItem>
-                  <SelectItem value="refund">Refund</SelectItem>
+                  <SelectItem value="refund">Rambursare</SelectItem>
                 </SelectContent>
               </Select>
             </div>

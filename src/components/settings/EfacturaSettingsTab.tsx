@@ -6,7 +6,6 @@ import {
   Loader2,
   LogOut,
   RefreshCw,
-  Save,
   ShieldCheck,
   Wifi,
 } from 'lucide-react';
@@ -45,25 +44,6 @@ export function EfacturaSettingsTab() {
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
 
-  // Track whether credentials are already saved in DB
-  const _hasSavedClientId = !!spvSettings?.anaf_client_id;
-  const _hasSavedClientSecret = !!spvSettings?.anaf_client_secret;
-  const [isEditingCredentials, setIsEditingCredentials] = useState(false);
-
-  // Mask saved values — never populate actual secrets into state
-  const maskedValue = (val: string | null | undefined) =>
-    val ? '•'.repeat(Math.min(val.length, 20)) : '';
-
-  // Only populate if editing mode is active (user clicked "Editează")
-  useEffect(() => {
-    if (isEditingCredentials && spvSettings?.anaf_client_id) {
-      setClientId(spvSettings.anaf_client_id);
-    }
-    if (isEditingCredentials && spvSettings?.anaf_client_secret) {
-      setClientSecret(spvSettings.anaf_client_secret);
-    }
-  }, [isEditingCredentials, spvSettings?.anaf_client_id, spvSettings?.anaf_client_secret]);
-
   // Check for OAuth callback result in URL hash
   useEffect(() => {
     const hash = window.location.hash;
@@ -87,7 +67,6 @@ export function EfacturaSettingsTab() {
     !!spvSettings?.spv_token_expires_at && new Date(spvSettings.spv_token_expires_at) <= new Date();
 
   const isOAuth2 = spvSettings?.anaf_token_type === 'oauth2';
-  const hasCredentials = !!spvSettings?.anaf_client_id && !!spvSettings?.anaf_client_secret;
 
   const handleSaveToken = () => {
     if (!token.trim()) {
@@ -98,27 +77,26 @@ export function EfacturaSettingsTab() {
     setToken('');
   };
 
-  const handleSaveCredentials = () => {
-    if (!clientId.trim() || !clientSecret.trim()) {
-      toast.error('Completează Client ID și Client Secret');
-      return;
-    }
-    saveCredentials.mutate({
-      clientId: clientId.trim(),
-      clientSecret: clientSecret.trim(),
-    });
-  };
+  const handleConnectOAuth = async () => {
+    const id = clientId.trim();
+    const secret = clientSecret.trim();
 
-  const handleStartOAuth = async () => {
-    if (!hasCredentials && (!clientId.trim() || !clientSecret.trim())) {
-      toast.error('Salvează mai întâi Client ID și Client Secret');
+    if (!id || !secret) {
+      toast.error('Completează Client ID și Client Secret');
       return;
     }
 
     try {
-      const effectiveClientId = clientId.trim() || spvSettings?.anaf_client_id;
+      // Save credentials first, then start OAuth
+      await new Promise<void>((resolve, reject) => {
+        saveCredentials.mutate(
+          { clientId: id, clientSecret: secret },
+          { onSuccess: () => resolve(), onError: (err) => reject(err) }
+        );
+      });
+
       const { data, error } = await supabase.functions.invoke('anaf-oauth-init', {
-        body: { clientId: effectiveClientId },
+        body: { clientId: id },
       });
 
       if (error || data?.error) {
@@ -275,135 +253,65 @@ export function EfacturaSettingsTab() {
         </CardContent>
       </Card>
 
-      {/* OAuth2 Connect Card */}
-      <Card>
-        <CardHeader className="shrink-0 pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Key className="h-5 w-5" />
-            Conectare automată (OAuth2)
-          </CardTitle>
-          <CardDescription>
-            Configurează credențialele OAuth2 pentru conectare automată cu ANAF SPV. Obții Client ID
-            și Client Secret din{' '}
-            <a
-              href="https://www.anaf.ro/anaf/internet/ANAF/servicii_online/spv"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary underline underline-offset-2"
+      {/* OAuth2 Connect Card — only show when not connected */}
+      {!isConnected && !isExpired && (
+        <Card>
+          <CardHeader className="shrink-0 pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Key className="h-5 w-5" />
+              Conectare automată (OAuth2)
+            </CardTitle>
+            <CardDescription>
+              Introdu credențialele OAuth2 și apasă Conectare. Obții Client ID și Client Secret din{' '}
+              <a
+                href="https://www.anaf.ro/anaf/internet/ANAF/servicii_online/spv"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary underline underline-offset-2"
+              >
+                portalul SPV ANAF
+              </a>
+              .
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="anaf-client-id">Client ID</Label>
+              <Input
+                id="anaf-client-id"
+                value={clientId}
+                onChange={(e) => setClientId(e.target.value)}
+                placeholder="Client ID de la ANAF..."
+                className="font-mono text-sm"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="anaf-client-secret">Client Secret</Label>
+              <Input
+                id="anaf-client-secret"
+                type="password"
+                value={clientSecret}
+                onChange={(e) => setClientSecret(e.target.value)}
+                placeholder="Client Secret de la ANAF..."
+                className="font-mono text-sm"
+              />
+            </div>
+
+            <Button
+              onClick={handleConnectOAuth}
+              disabled={!clientId.trim() || !clientSecret.trim() || saveCredentials.isPending}
             >
-              portalul SPV ANAF
-            </a>
-            .
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Saved state — show masked values */}
-          {hasCredentials && !isEditingCredentials ? (
-            <>
-              <div className="space-y-2">
-                <Label>Client ID</Label>
-                <div className="flex items-center gap-2 rounded-md border bg-muted/50 px-3 py-2">
-                  <span className="font-mono text-sm text-muted-foreground tracking-wider">
-                    {maskedValue(spvSettings?.anaf_client_id)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Client Secret</Label>
-                <div className="flex items-center gap-2 rounded-md border bg-muted/50 px-3 py-2">
-                  <span className="font-mono text-sm text-muted-foreground tracking-wider">
-                    {maskedValue(spvSettings?.anaf_client_secret)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex gap-2 flex-wrap">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setIsEditingCredentials(true);
-                  }}
-                >
-                  <Key className="h-4 w-4 mr-1.5" />
-                  Schimbă credențiale
-                </Button>
-
-                <Button onClick={handleStartOAuth}>
-                  <ExternalLink className="h-4 w-4 mr-1.5" />
-                  Conectare cu ANAF SPV
-                </Button>
-              </div>
-            </>
-          ) : (
-            <>
-              {/* Edit/Create state — show input fields */}
-              <div className="space-y-2">
-                <Label htmlFor="anaf-client-id">Client ID</Label>
-                <Input
-                  id="anaf-client-id"
-                  value={clientId}
-                  onChange={(e) => setClientId(e.target.value)}
-                  placeholder="Client ID de la ANAF..."
-                  className="font-mono text-sm"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="anaf-client-secret">Client Secret</Label>
-                <Input
-                  id="anaf-client-secret"
-                  type="password"
-                  value={clientSecret}
-                  onChange={(e) => setClientSecret(e.target.value)}
-                  placeholder="Client Secret de la ANAF..."
-                  className="font-mono text-sm"
-                />
-              </div>
-
-              <div className="flex gap-2 flex-wrap">
-                {isEditingCredentials && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setIsEditingCredentials(false);
-                      setClientId('');
-                      setClientSecret('');
-                    }}
-                  >
-                    Anulează
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    handleSaveCredentials();
-                    setIsEditingCredentials(false);
-                  }}
-                  disabled={!clientId.trim() || !clientSecret.trim() || saveCredentials.isPending}
-                >
-                  {saveCredentials.isPending ? (
-                    <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-                  ) : (
-                    <Save className="h-4 w-4 mr-1.5" />
-                  )}
-                  Salvează credențiale
-                </Button>
-
-                <Button
-                  onClick={handleStartOAuth}
-                  disabled={!hasCredentials && (!clientId.trim() || !clientSecret.trim())}
-                >
-                  <ExternalLink className="h-4 w-4 mr-1.5" />
-                  Conectare cu ANAF SPV
-                </Button>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+              {saveCredentials.isPending ? (
+                <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+              ) : (
+                <ExternalLink className="h-4 w-4 mr-1.5" />
+              )}
+              {saveCredentials.isPending ? 'Se conectează...' : 'Conectare'}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <Separator />
 

@@ -218,6 +218,7 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
           queryClient.invalidateQueries({ queryKey: ['customer-notes', data.id] });
         } catch (e) {
           console.error('Failed to insert customer note:', e);
+          toast.error('Eroare la salvarea notelor');
         }
       }
     },

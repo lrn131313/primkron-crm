@@ -1005,10 +1005,10 @@ export default function SaleDetailPage() {
                           <div
                             key={contract.id}
                             className="flex items-center justify-between p-2.5 rounded-md border hover:bg-muted/50 cursor-pointer transition-colors"
-                            onClick={() => navigate(`/documente?contractId=${contract.id}`)}
+                            onClick={() => navigate(`/documente/${contract.id}`)}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter' || e.key === ' ')
-                                navigate(`/documente?contractId=${contract.id}`);
+                                navigate(`/documente/${contract.id}`);
                             }}
                             tabIndex={0}
                             role="button"

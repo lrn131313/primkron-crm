@@ -14,7 +14,7 @@ import {
   Target,
   Users,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Command,
@@ -121,14 +121,16 @@ export function GlobalSearch() {
     return () => document.removeEventListener('keydown', down);
   }, []);
 
+  const searchRequestId = useRef(0);
+
   // Detect category prefix
-  const parseQuery = (q: string): { prefix: string | null; term: string } => {
-    const prefixMatch = q.match(/^([cmdt]):(.+)/i);
+  const parseQuery = useCallback((q: string): { prefix: string | null; term: string } => {
+    const prefixMatch = q.match(/^([cmdtm]):(.+)/i);
     if (prefixMatch) {
       return { prefix: prefixMatch[1].toLowerCase(), term: prefixMatch[2].trim() };
     }
     return { prefix: null, term: q };
-  };
+  }, []);
 
   // Search DB when query changes
   const search = useCallback(
@@ -142,6 +144,7 @@ export function GlobalSearch() {
       }
 
       setIsSearching(true);
+      const currentRequestId = ++searchRequestId.current;
       const { prefix, term } = parseQuery(q);
 
       const normalize = (s: string) =>
@@ -152,7 +155,7 @@ export function GlobalSearch() {
       const _normalizedTerm = normalize(term);
 
       // Sanitize for PostgREST .or() filters — escape special chars
-      const sanitize = (s: string) => s.replace(/[%,()\\*"]/g, '');
+      const sanitize = (s: string) => s.replace(/[%,()\\*"_]/g, '');
       const safeTerm = sanitize(term);
       const ilikeTerm = `%${safeTerm}%`;
 
@@ -160,6 +163,15 @@ export function GlobalSearch() {
       const tokens = normalize(term)
         .split(/\s+/)
         .filter((t) => t.length >= 2);
+
+      if (tokens.length === 0) {
+        setCars([]);
+        setCustomers([]);
+        setLeads([]);
+        setDocuments([]);
+        setIsSearching(false);
+        return;
+      }
 
       const shouldSearchCars = !prefix || prefix === 'm';
       const shouldSearchCustomers = !prefix || prefix === 'c';
@@ -216,6 +228,7 @@ export function GlobalSearch() {
               })
               .slice(0, 5);
 
+            if (currentRequestId !== searchRequestId.current) return;
             setCars(
               filtered.map((c) => {
                 const price = c.list_price
@@ -267,6 +280,7 @@ export function GlobalSearch() {
               })
               .slice(0, 5);
 
+            if (currentRequestId !== searchRequestId.current) return;
             setCustomers(
               filtered.map((c) => {
                 const name =
@@ -304,6 +318,7 @@ export function GlobalSearch() {
               .ilike('deal_name', ilikeTerm)
               .limit(5);
 
+            if (currentRequestId !== searchRequestId.current) return;
             setLeads(
               (data || []).map((l: Record<string, unknown>) => {
                 const customer = l.customer as {
@@ -383,6 +398,7 @@ export function GlobalSearch() {
               })
               .slice(0, 5);
 
+            if (currentRequestId !== searchRequestId.current) return;
             setDocuments(
               filtered.map((d) => {
                 const customer = d.customer as Record<string, unknown> | null;
@@ -408,6 +424,7 @@ export function GlobalSearch() {
       }
 
       await Promise.all(promises);
+      if (currentRequestId !== searchRequestId.current) return;
       setIsSearching(false);
     },
     [dealershipId, parseQuery]
