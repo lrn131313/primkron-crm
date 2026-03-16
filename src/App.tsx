@@ -18,7 +18,9 @@ import CarDetailPageRoute from './pages/cars/CarDetailPageRoute';
 import CarFormPage from './pages/cars/CarFormPage';
 import CarsIndex from './pages/cars/CarsIndex';
 import CompareIndex from './pages/compare/CompareIndex';
-import ContractsIndex from './pages/contracts/ContractsIndex';
+import DocumentsGeneratorPage from './pages/contracts/DocumentsGeneratorPage';
+import DocumentsLayout from './pages/contracts/DocumentsLayout';
+import DocumentsListPage from './pages/contracts/DocumentsListPage';
 import CustomerDetailsPage from './pages/customers/CustomerDetailsPage';
 import CustomerFormPage from './pages/customers/CustomerFormPage';
 import CustomersIndex from './pages/customers/CustomersIndex';
@@ -186,7 +188,11 @@ const App = () => (
                         }
                       />
                       <Route path="/test-drives" element={<TestDrivesIndex />} />
-                      <Route path="/documente" element={<ContractsIndex />} />
+                      <Route path="/documente" element={<DocumentsLayout />}>
+                        <Route index element={<Navigate to="/documente/lista" replace />} />
+                        <Route path="lista" element={<DocumentsListPage />} />
+                        <Route path="generator" element={<DocumentsGeneratorPage />} />
+                      </Route>
                       <Route path="/compare" element={<CompareIndex />} />
                       <Route path="/reports" element={<ReportsIndex />} />
                       <Route path="/sales-reports" element={<SalesReportsPage />} />

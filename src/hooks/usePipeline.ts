@@ -67,6 +67,8 @@ export interface PipelineDeal {
     last_name: string | null;
     company_name: string | null;
     customer_type: string;
+    phone: string | null;
+    email: string | null;
   } | null;
   car: {
     id: string;
@@ -117,7 +119,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
         .from('sales_pipeline')
         .select(`
           *,
-          customer:customers!inner(id, first_name, last_name, company_name, customer_type, deleted_at),
+          customer:customers!inner(id, first_name, last_name, company_name, customer_type, phone, email, deleted_at),
           car:cars(id, make, model, year, list_price),
           assigned:profiles(id, full_name, avatar_url),
           sale:sales!sales_pipeline_deal_id_fkey(id)

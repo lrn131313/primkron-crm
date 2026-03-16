@@ -73,7 +73,8 @@ export const AppSidebar = () => {
   const { role } = useAuth();
   const collapsed = state === 'collapsed';
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) =>
+    location.pathname === path || location.pathname.startsWith(`${path}/`);
 
   const handleNavClick = (e: React.MouseEvent) => {
     e.stopPropagation();

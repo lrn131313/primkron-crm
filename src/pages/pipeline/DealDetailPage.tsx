@@ -4,12 +4,16 @@ import {
   CalendarClock,
   Car,
   Check,
+  CheckCircle2,
   Clock,
   ExternalLink,
   Handshake,
   History,
+  ListTodo,
   MessageSquare,
   Pencil,
+  Phone,
+  Plus,
   StickyNote,
   Target,
   Trash2,
@@ -18,9 +22,12 @@ import {
   X,
 } from 'lucide-react';
 import { Fragment, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import { PipelineStageBadge } from '@/components/pipeline/PipelineStageBadge';
+import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
+import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -56,6 +63,7 @@ import {
   type PipelineDeal,
   usePipeline,
 } from '@/hooks/usePipeline';
+import { TASK_PRIORITIES, TASK_TYPES, type TaskWithRelations, useTasks } from '@/hooks/useTasks';
 import { cn, safeFormatDate } from '@/lib/utils';
 
 const EmptyState = ({ icon: Icon, message }: { icon: React.ElementType; message: string }) => (
@@ -65,16 +73,37 @@ const EmptyState = ({ icon: Icon, message }: { icon: React.ElementType; message:
   </div>
 );
 
+/**
+ * Returns whether a deal's follow-up date is overdue (open deal + past date).
+ */
+function isFollowUpOverdue(stage: string | null, followUpDate: string | null): boolean {
+  if (!followUpDate) return false;
+  const isOpen = stage !== 'castigat' && stage !== 'pierdut';
+  const fDate = new Date(followUpDate);
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  return isOpen && fDate < now;
+}
+
+const VALID_TABS = ['info', 'notes', 'tasks', 'comunicare', 'activity'];
+
 const DealDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { profile } = useAuth();
 
-  const [activeTab, setActiveTab] = useState('info');
+  // Hash-based tab navigation
+  const hashTab = location.hash.replace('#', '');
+  const activeTab = VALID_TABS.includes(hashTab) ? hashTab : 'info';
+  const changeTab = (val: string) => navigate(`#${val}`, { replace: true });
+
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [newNote, setNewNote] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
+  const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
+  const [viewTask, setViewTask] = useState<TaskWithRelations | null>(null);
 
   const { deals, isLoading, updateStage, deleteDeal } = usePipeline({ showClosed: true });
   const deal = deals.find((d) => d.id === id) || null;
@@ -87,6 +116,15 @@ const DealDetailPage = () => {
     deleteNote,
   } = useDealNotes(id || null);
   const { data: activityLog = [] } = useDealActivityLog(id);
+
+  const {
+    tasks: dealTasks,
+    addTask,
+    updateTask,
+  } = useTasks({
+    customerId: deal?.customer_id,
+    carId: deal?.car_id,
+  });
 
   const handleDelete = async () => {
     if (!deal) return;
@@ -152,6 +190,7 @@ const DealDetailPage = () => {
   };
 
   const weightedValue = (deal.expected_price || 0) * ((deal.probability_percentage || 0) / 100);
+  const activeTasks = dealTasks.filter((t) => t.status !== 'completed' && t.status !== 'cancelled');
 
   return (
     <div className="flex gap-6 lg:h-[calc(100vh-100px)]">
@@ -220,24 +259,23 @@ const DealDetailPage = () => {
               <div className="flex flex-col gap-1 text-sm text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <UserIcon className="h-3.5 w-3.5 shrink-0" />
-                  <button
-                    type="button"
-                    className="hover:underline text-left"
-                    onClick={() => deal.customer && navigate(`/customers/${deal.customer.id}`)}
-                  >
-                    {getCustomerName(deal)}
-                  </button>
+                  {deal.customer ? (
+                    <Link
+                      to={`/customers/${deal.customer.id}`}
+                      className="hover:underline text-left"
+                    >
+                      {getCustomerName(deal)}
+                    </Link>
+                  ) : (
+                    <span>{getCustomerName(deal)}</span>
+                  )}
                 </span>
                 {deal.car && (
                   <span className="flex items-center gap-1.5">
                     <Car className="h-3.5 w-3.5 shrink-0" />
-                    <button
-                      type="button"
-                      className="hover:underline text-left"
-                      onClick={() => deal.car && navigate(`/cars/${deal.car.id}`)}
-                    >
+                    <Link to={`/cars/${deal.car.id}`} className="hover:underline text-left">
                       {getCarInfo(deal)}
-                    </button>
+                    </Link>
                   </span>
                 )}
                 {deal.assigned && (
@@ -263,11 +301,7 @@ const DealDetailPage = () => {
                 )}
                 {deal.follow_up_date &&
                   (() => {
-                    const isOpen = deal.stage !== 'castigat' && deal.stage !== 'pierdut';
-                    const fDate = new Date(deal.follow_up_date);
-                    const now = new Date();
-                    now.setHours(0, 0, 0, 0);
-                    const overdue = isOpen && fDate < now;
+                    const overdue = isFollowUpOverdue(deal.stage, deal.follow_up_date);
                     return (
                       <span
                         className={
@@ -305,7 +339,11 @@ const DealDetailPage = () => {
                 <p className="text-xs text-muted-foreground">Valoare ponderată</p>
               </div>
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">{dealNotes?.length || 0}</p>
+                {notesLoading ? (
+                  <Skeleton className="h-7 w-8 mx-auto" />
+                ) : (
+                  <p className="text-lg font-bold">{dealNotes?.length || 0}</p>
+                )}
                 <p className="text-xs text-muted-foreground">Notițe</p>
               </div>
             </div>
@@ -315,12 +353,12 @@ const DealDetailPage = () => {
         {/* Tabs */}
         <Tabs
           value={activeTab}
-          onValueChange={setActiveTab}
+          onValueChange={changeTab}
           className="w-full flex-1 min-h-0 min-w-0 flex flex-col"
         >
           {/* Mobile: dropdown */}
           <div className="sm:hidden shrink-0">
-            <Select value={activeTab} onValueChange={setActiveTab}>
+            <Select value={activeTab} onValueChange={changeTab}>
               <SelectTrigger className="w-full h-9">
                 <SelectValue />
               </SelectTrigger>
@@ -337,6 +375,20 @@ const DealDetailPage = () => {
                     Note
                   </span>
                 </SelectItem>
+                <SelectItem value="tasks">
+                  <span className="flex items-center gap-2">
+                    <ListTodo className="h-4 w-4" />
+                    Taskuri ({activeTasks.length})
+                  </span>
+                </SelectItem>
+                {deal.customer_id && (
+                  <SelectItem value="comunicare">
+                    <span className="flex items-center gap-2">
+                      <Phone className="h-4 w-4" />
+                      Comunicare
+                    </span>
+                  </SelectItem>
+                )}
                 <SelectItem value="activity" className="lg:hidden">
                   <span className="flex items-center gap-2">
                     <History className="h-4 w-4" />
@@ -356,6 +408,16 @@ const DealDetailPage = () => {
               <MessageSquare className="h-4 w-4" />
               Note
             </TabsTrigger>
+            <TabsTrigger value="tasks" className="gap-1.5 px-3">
+              <ListTodo className="h-4 w-4" />
+              Taskuri ({activeTasks.length})
+            </TabsTrigger>
+            {deal.customer_id && (
+              <TabsTrigger value="comunicare" className="gap-1.5 px-3">
+                <Phone className="h-4 w-4" />
+                Comunicare
+              </TabsTrigger>
+            )}
             <TabsTrigger value="activity" className="gap-1.5 px-3 lg:hidden">
               <History className="h-4 w-4" />
               Activitate
@@ -424,14 +486,11 @@ const DealDetailPage = () => {
                       <div className="rounded-md border p-3 space-y-1">
                         <div className="flex items-center justify-between">
                           <p className="text-sm font-medium">{getCustomerName(deal)}</p>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7"
-                            onClick={() => navigate(`/customers/${deal.customer?.id}`)}
-                          >
-                            <ExternalLink className="h-3 w-3 mr-1" />
-                            Vezi
+                          <Button variant="ghost" size="sm" className="h-7" asChild>
+                            <Link to={`/customers/${deal.customer.id}`}>
+                              <ExternalLink className="h-3 w-3 mr-1" />
+                              Vezi
+                            </Link>
                           </Button>
                         </div>
                         <p className="text-xs text-muted-foreground capitalize">
@@ -453,14 +512,11 @@ const DealDetailPage = () => {
                       <div className="rounded-md border p-3 space-y-1">
                         <div className="flex items-center justify-between">
                           <p className="text-sm font-medium">{getCarInfo(deal)}</p>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7"
-                            onClick={() => navigate(`/cars/${deal.car?.id}`)}
-                          >
-                            <ExternalLink className="h-3 w-3 mr-1" />
-                            Vezi
+                          <Button variant="ghost" size="sm" className="h-7" asChild>
+                            <Link to={`/cars/${deal.car.id}`}>
+                              <ExternalLink className="h-3 w-3 mr-1" />
+                              Vezi
+                            </Link>
                           </Button>
                         </div>
                         <p className="text-xs text-muted-foreground">
@@ -533,11 +589,7 @@ const DealDetailPage = () => {
                   )}
                   {deal.follow_up_date &&
                     (() => {
-                      const isOpen = deal.stage !== 'castigat' && deal.stage !== 'pierdut';
-                      const followUpDate = new Date(deal.follow_up_date);
-                      const today = new Date();
-                      today.setHours(0, 0, 0, 0);
-                      const isOverdue = isOpen && followUpDate < today;
+                      const overdue = isFollowUpOverdue(deal.stage, deal.follow_up_date);
                       return (
                         <div className="space-y-1">
                           <p className="text-xs text-muted-foreground font-medium">
@@ -546,12 +598,12 @@ const DealDetailPage = () => {
                           <p
                             className={cn(
                               'text-sm flex items-center gap-1.5',
-                              isOverdue && 'text-orange-600 dark:text-orange-400'
+                              overdue && 'text-orange-600 dark:text-orange-400'
                             )}
                           >
                             <CalendarClock className="h-3.5 w-3.5" />
                             {safeFormatDate(deal.follow_up_date, 'dd MMM yyyy') || '—'}
-                            {isOverdue && <span className="text-xs font-medium">(restant)</span>}
+                            {overdue && <span className="text-xs font-medium">(restant)</span>}
                           </p>
                         </div>
                       );
@@ -743,6 +795,105 @@ const DealDetailPage = () => {
             </Card>
           </TabsContent>
 
+          {/* Tasks Tab */}
+          <TabsContent
+            value="tasks"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <ListTodo className="h-4 w-4" />
+                    Taskuri
+                  </CardTitle>
+                  <Button size="sm" variant="outline" onClick={() => setIsTaskFormOpen(true)}>
+                    <Plus className="h-4 w-4 mr-1" />
+                    Adaugă task
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {activeTasks.length === 0 ? (
+                  <EmptyState icon={ListTodo} message="Niciun task pentru acest lead." />
+                ) : (
+                  <div className="space-y-2">
+                    {activeTasks.map((task) => {
+                      const priorityInfo = TASK_PRIORITIES.find((p) => p.value === task.priority);
+                      const typeLabel = TASK_TYPES.find((tp) => tp.value === task.task_type)?.label;
+                      return (
+                        <button
+                          key={task.id}
+                          type="button"
+                          className="flex w-full items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors cursor-pointer text-left"
+                          onClick={() => setViewTask(task)}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-medium">{task.title}</span>
+                              {typeLabel && (
+                                <Badge variant="outline" className="text-xs">
+                                  {typeLabel}
+                                </Badge>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
+                              {task.due_date && (
+                                <span className="flex items-center gap-1">
+                                  <Calendar className="h-3 w-3" />
+                                  {safeFormatDate(task.due_date, 'dd MMM yyyy')}
+                                </span>
+                              )}
+                              {task.assigned_profile && (
+                                <span className="flex items-center gap-1">
+                                  <UserIcon className="h-3 w-3" />
+                                  {task.assigned_profile.full_name}
+                                </span>
+                              )}
+                            </div>
+                            {task.description && (
+                              <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
+                                {task.description}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {priorityInfo && (
+                              <Badge variant="outline" className="text-xs">
+                                {priorityInfo.label}
+                              </Badge>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 w-7 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                updateTask.mutate({ id: task.id, status: 'completed' });
+                              }}
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Communication Tab */}
+          {deal.customer_id && (
+            <TabsContent
+              value="comunicare"
+              className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+            >
+              <CustomerCommunicationTab customerId={deal.customer_id} />
+            </TabsContent>
+          )}
+
           {/* Activity Tab (mobile/tablet only) */}
           <TabsContent
             value="activity"
@@ -787,25 +938,19 @@ const DealDetailPage = () => {
               Editează lead
             </Button>
             {deal.customer && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-start"
-                onClick={() => navigate(`/customers/${deal.customer?.id}`)}
-              >
-                <UserIcon className="h-4 w-4 mr-2" />
-                Vezi client
+              <Button variant="outline" size="sm" className="w-full justify-start" asChild>
+                <Link to={`/customers/${deal.customer.id}`}>
+                  <UserIcon className="h-4 w-4 mr-2" />
+                  Vezi client
+                </Link>
               </Button>
             )}
             {deal.car && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-start"
-                onClick={() => navigate(`/cars/${deal.car?.id}`)}
-              >
-                <Car className="h-4 w-4 mr-2" />
-                Vezi mașină
+              <Button variant="outline" size="sm" className="w-full justify-start" asChild>
+                <Link to={`/cars/${deal.car.id}`}>
+                  <Car className="h-4 w-4 mr-2" />
+                  Vezi mașină
+                </Link>
               </Button>
             )}
           </CardContent>
@@ -852,6 +997,34 @@ const DealDetailPage = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Task Form Dialog */}
+      {isTaskFormOpen && (
+        <TaskFormDialog
+          open={isTaskFormOpen}
+          onOpenChange={setIsTaskFormOpen}
+          onSubmit={async (formData) => {
+            await addTask.mutateAsync({
+              ...formData,
+              related_customer_id: deal.customer_id,
+              related_car_id: deal.car_id,
+              assigned_to: formData.assigned_to,
+            });
+            setIsTaskFormOpen(false);
+          }}
+          fixedCustomerId={deal.customer_id}
+          fixedCarId={deal.car_id}
+        />
+      )}
+
+      {/* Task View Dialog */}
+      {viewTask && (
+        <TaskViewDialog
+          task={viewTask}
+          open={!!viewTask}
+          onOpenChange={(open) => !open && setViewTask(null)}
+        />
+      )}
     </div>
   );
 };
