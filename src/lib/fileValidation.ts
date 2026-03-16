@@ -5,11 +5,24 @@ const MAGIC_BYTES: Record<string, number[][]> = {
   'application/pdf': [[0x25, 0x50, 0x44, 0x46]],
 };
 
+async function readBlobAsArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
+  if (typeof blob.arrayBuffer === 'function') {
+    return blob.arrayBuffer();
+  }
+  // Fallback for environments where Blob.arrayBuffer() is not available (e.g., jsdom)
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
 export async function validateFileMagicBytes(file: File): Promise<boolean> {
   const allowedTypes = Object.keys(MAGIC_BYTES);
-  if (!allowedTypes.includes(file.type)) return true; // unknown type, skip validation
+  if (!allowedTypes.includes(file.type)) return true;
 
-  const buffer = await file.slice(0, 8).arrayBuffer();
+  const buffer = await readBlobAsArrayBuffer(file.slice(0, 8));
   const bytes = new Uint8Array(buffer);
   const signatures = MAGIC_BYTES[file.type];
 
