@@ -822,11 +822,18 @@ const DealDetailPage = () => {
                       const priorityInfo = TASK_PRIORITIES.find((p) => p.value === task.priority);
                       const typeLabel = TASK_TYPES.find((tp) => tp.value === task.task_type)?.label;
                       return (
-                        <button
+                        <div
                           key={task.id}
-                          type="button"
+                          role="button"
+                          tabIndex={0}
                           className="flex w-full items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors cursor-pointer text-left"
                           onClick={() => setViewTask(task)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setViewTask(task);
+                            }
+                          }}
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
@@ -875,7 +882,7 @@ const DealDetailPage = () => {
                               <CheckCircle2 className="h-4 w-4" />
                             </Button>
                           </div>
-                        </button>
+                        </div>
                       );
                     })}
                   </div>
