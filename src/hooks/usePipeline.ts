@@ -327,6 +327,8 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       if (dealershipId && profile?.id) {
         const oldStage = data.prevStage || 'necunoscut';
         const newStage = data.stage || 'necunoscut';
+        const oldLabel = PIPELINE_STAGES.find((s) => s.value === oldStage)?.label || oldStage;
+        const newLabel = PIPELINE_STAGES.find((s) => s.value === newStage)?.label || newStage;
         await logActivity({
           dealershipId,
           userId: profile.id,
@@ -336,7 +338,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
           entityId: data.id,
           customerId: data.customer_id || undefined,
           carId: data.car_id || undefined,
-          description: `Deal: ${oldStage} → ${newStage}`,
+          description: `Deal: ${oldLabel} → ${newLabel}`,
           metadata: { old_stage: oldStage, new_stage: newStage },
         });
       }
