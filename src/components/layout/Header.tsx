@@ -17,8 +17,8 @@ import {
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import logoDark from '@/assets/logos/logo-primkron-dark.jpeg';
-import logoLight from '@/assets/logos/logo-primkron-light.jpeg';
+import logoDark from '@/assets/logos/logo-primkron-alb.svg';
+import logoLight from '@/assets/logos/logo-primkron-negru.svg';
 import { BranchSelector } from '@/components/layout/BranchSelector';
 import { GlobalSearch } from '@/components/layout/GlobalSearch';
 import { NotificationsPopover } from '@/components/notifications/NotificationsPopover';
@@ -103,7 +103,7 @@ export const Header = () => {
         <img
           src={resolvedTheme === 'dark' ? logoDark : logoLight}
           alt="PrimKron"
-          className="h-10 w-10 md:h-11 md:w-11 rounded-md object-cover"
+          className="h-8 md:h-9 w-auto object-contain"
         />
 
         {/* Separator vizual + Dealership info - hidden on small mobile */}
