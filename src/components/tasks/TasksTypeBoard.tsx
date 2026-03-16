@@ -72,8 +72,8 @@ export function TasksTypeBoard({ tasks, isLoading, onViewDetails, onEdit }: Task
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {Array.from({ length: 4 }).map((_, i) => (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="flex flex-col rounded-md border bg-muted/20">
             <div className="flex items-center justify-between px-3 py-2.5 border-b">
               <Skeleton className="h-4 w-20" />
@@ -367,7 +367,7 @@ export function TasksTypeBoard({ tasks, isLoading, onViewDetails, onEdit }: Task
       </div>
 
       {/* Desktop: equal-width grid */}
-      <div className="hidden lg:grid lg:grid-cols-4 gap-4">
+      <div className="hidden lg:grid lg:grid-cols-5 gap-4">
         {columns.map((column) => {
           const overdueCount = column.tasks.filter((t) => {
             if (!t.due_date) return false;
