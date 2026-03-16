@@ -48,7 +48,7 @@ import { useCars } from '@/hooks/useCars';
 import { useCustomers } from '@/hooks/useCustomers';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { type TestDriveNote, useTestDriveNotes } from '@/hooks/useTestDriveNotes';
-import { cn } from '@/lib/utils';
+import { cn, safeFormatDate } from '@/lib/utils';
 
 const formSchema = z
   .object({
@@ -985,13 +985,6 @@ const TestDriveFormPage = () => {
 };
 
 export default TestDriveFormPage;
-
-const safeFormatDate = (d: string | null, fmt: string) => {
-  if (!d) return '';
-  const dt = new Date(d);
-  if (Number.isNaN(dt.getTime())) return '';
-  return format(dt, fmt, { locale: ro });
-};
 
 function FormNoteCard({
   note,

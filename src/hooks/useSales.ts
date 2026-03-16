@@ -275,8 +275,11 @@ export function useSales(filters: SalesFilters = {}) {
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut actualiza vânzarea.');
     },
-    onSettled: () => {
+    onSettled: (data) => {
       queryClient.invalidateQueries({ queryKey: ['sales'] });
+      if (data) {
+        queryClient.invalidateQueries({ queryKey: ['sale', data.id] });
+      }
     },
   });
 

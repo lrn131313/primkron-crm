@@ -1,16 +1,6 @@
 import { format, formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import { Calendar, Car, Clock, Euro, Pencil, Percent, Trash2, User } from 'lucide-react';
-
-const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
-  if (!dateStr) return null;
-  try {
-    return format(new Date(dateStr), fmt, { locale: ro });
-  } catch {
-    return null;
-  }
-};
-
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,6 +18,7 @@ import {
   PIPELINE_STAGES,
   type PipelineDeal,
 } from '@/hooks/usePipeline';
+import { safeFormatDate } from '@/lib/utils';
 import { PipelineStageBadge } from './PipelineStageBadge';
 
 const STAGE_COLORS: Record<string, string> = {

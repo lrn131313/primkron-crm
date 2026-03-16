@@ -1,6 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { format } from 'date-fns';
-import { ro } from 'date-fns/locale';
 import { ArrowLeft, Check, ChevronsUpDown, Pencil, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -50,14 +48,7 @@ import {
   type PipelineDeal,
 } from '@/hooks/usePipeline';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
-import { cn } from '@/lib/utils';
-
-const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
-  if (!dateStr) return null;
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return null;
-  return format(d, fmt, { locale: ro });
-};
+import { cn, safeFormatDate } from '@/lib/utils';
 
 const dealSchema = z.object({
   customer_id: z.string().min(1, 'Clientul este obligatoriu'),

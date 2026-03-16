@@ -100,19 +100,24 @@ export function useReceivedInvoices() {
 
         const customerMap: Record<string, MatchedCustomer> = {};
         if (senderCuis.length > 0) {
-          const { data: customers } = await supabase
-            .from('customers')
-            .select('id, first_name, last_name, company_name, customer_type, cnp_cui')
-            .eq('dealership_id', profile.dealership_id)
-            .in('cnp_cui', senderCuis);
+          // Batch .in() queries to avoid PostgREST URL length limits (~1000 items)
+          const BATCH_SIZE = 200;
+          for (let i = 0; i < senderCuis.length; i += BATCH_SIZE) {
+            const batch = senderCuis.slice(i, i + BATCH_SIZE);
+            const { data: customers } = await supabase
+              .from('customers')
+              .select('id, first_name, last_name, company_name, customer_type, cnp_cui')
+              .eq('dealership_id', profile.dealership_id)
+              .in('cnp_cui', batch);
 
-          for (const c of customers || []) {
-            if (c.cnp_cui) {
-              const name =
-                c.customer_type === 'business'
-                  ? c.company_name || `${c.first_name} ${c.last_name}`
-                  : `${c.first_name} ${c.last_name}`;
-              customerMap[c.cnp_cui] = { id: c.id, name: name.trim() };
+            for (const c of customers || []) {
+              if (c.cnp_cui) {
+                const name =
+                  c.customer_type === 'business'
+                    ? c.company_name || `${c.first_name} ${c.last_name}`
+                    : `${c.first_name} ${c.last_name}`;
+                customerMap[c.cnp_cui] = { id: c.id, name: name.trim() };
+              }
             }
           }
         }
@@ -258,7 +263,7 @@ export function useDownloadReceivedInvoice() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 200);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
 
       // Update status to downloaded
       await supabase

@@ -22,7 +22,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
-import { cn } from '@/lib/utils';
+import { cn, safeFormatDate } from '@/lib/utils';
 import { ServiceActionsDropdown } from './ServiceActionsDropdown';
 
 const SERVICE_STATUS_OPTIONS = [
@@ -70,13 +70,6 @@ const formatTotal = (amount: number, currency: string = 'RON') => {
     );
   }
   return formatters.get(currency)?.format(amount);
-};
-
-const safeFormatDate = (date?: string | null, fmt: string = 'dd MMM yyyy') => {
-  if (!date) return '—';
-  const d = new Date(date);
-  if (Number.isNaN(d.getTime())) return '—';
-  return format(d, fmt, { locale: ro });
 };
 
 const getCarName = (car: ServiceOrderWithRelations['car']) => {
@@ -189,7 +182,7 @@ export function ServiceList({
             Number(order.total_amount || 0),
             order.currency || 'RON'
           );
-          const formattedDate = safeFormatDate(order.reception_date);
+          const formattedDate = safeFormatDate(order.reception_date, 'dd MMM yyyy');
 
           return (
             <Card
@@ -351,7 +344,7 @@ export function ServiceList({
                     </div>
                   </TableCell>
                   <TableCell className="text-muted-foreground text-sm">
-                    {safeFormatDate(order.reception_date)}
+                    {safeFormatDate(order.reception_date, 'dd MMM yyyy')}
                   </TableCell>
                   <TableCell
                     className="text-muted-foreground text-sm truncate"

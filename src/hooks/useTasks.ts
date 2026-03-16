@@ -501,6 +501,7 @@ export function useTasks(filters: TasksFilters = {}) {
     },
     onSuccess: (_, { ids }) => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
       toast.success(`${ids.length} task-uri reasignate.`);
     },
     onError: (error) => {

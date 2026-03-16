@@ -39,7 +39,7 @@ import {
 } from '@/components/ui/table';
 import { CONTRACT_STATUSES, type Contract, type ContractStatus } from '@/hooks/useContracts';
 import { usePdfGenerator } from '@/hooks/usePdfGenerator';
-import { cn } from '@/lib/utils';
+import { cn, safeFormatDate } from '@/lib/utils';
 import { ContractStatusBadge } from './ContractStatusBadge';
 import { ContractTypeBadge } from './ContractTypeBadge';
 
@@ -55,17 +55,6 @@ const isSafeUrl = (url: string): boolean => {
 };
 
 const ITEMS_PER_PAGE = 20;
-
-const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
-  if (!dateStr) return null;
-  try {
-    const d = new Date(dateStr);
-    if (Number.isNaN(d.getTime())) return null;
-    return format(d, fmt, { locale: ro });
-  } catch {
-    return null;
-  }
-};
 
 const PAYMENT_LABELS: Record<string, string> = {
   cash: 'Numerar',

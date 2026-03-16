@@ -1,13 +1,3 @@
-import { format } from 'date-fns';
-import { ro } from 'date-fns/locale';
-
-const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
-  if (!dateStr) return null;
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return null;
-  return format(d, fmt, { locale: ro });
-};
-
 import {
   Calendar,
   CheckSquare,
@@ -35,6 +25,7 @@ import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import type { Contract } from '@/hooks/useContracts';
 import { CUSTOMER_STATUSES, type Customer } from '@/hooks/useCustomers';
+import { safeFormatDate } from '@/lib/utils';
 import { CustomerContractsSection } from './CustomerContractsSection';
 import { CustomerTypeBadge } from './CustomerTypeBadge';
 import { LeadStatusBadge } from './LeadStatusBadge';

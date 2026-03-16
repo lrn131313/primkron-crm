@@ -125,7 +125,8 @@ export function useSaveEtransportData() {
           etransport_data: data,
           etransport_status: 'draft',
         } as Record<string, unknown>)
-        .eq('id', saleId);
+        .eq('id', saleId)
+        .eq('dealership_id', profile?.dealership_id);
 
       if (error) throw error;
     },
@@ -204,7 +205,11 @@ export function useSendEtransportDeclaration() {
         updateData.etransport_status = 'confirmed';
       }
 
-      const { error: updateErr } = await supabase.from('sales').update(updateData).eq('id', saleId);
+      const { error: updateErr } = await supabase
+        .from('sales')
+        .update(updateData)
+        .eq('id', saleId)
+        .eq('dealership_id', profile.dealership_id);
 
       if (updateErr) throw updateErr;
 
@@ -278,7 +283,8 @@ export function useCheckEtransportStatus() {
         const { error: updateErr } = await supabase
           .from('sales')
           .update(updateData)
-          .eq('id', saleId);
+          .eq('id', saleId)
+          .eq('dealership_id', profile.dealership_id);
         if (updateErr) throw updateErr;
       }
 

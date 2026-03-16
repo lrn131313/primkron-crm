@@ -110,7 +110,7 @@ import { type ServiceOrderWithRelations, useServiceOrders } from '@/hooks/useSer
 import { TASK_PRIORITIES, TASK_TYPES, type TaskWithRelations, useTasks } from '@/hooks/useTasks';
 import { useTestDrivesByCar } from '@/hooks/useTestDrives';
 import { supabase } from '@/integrations/supabase/client';
-import { cn } from '@/lib/utils';
+import { cn, safeFormatDate } from '@/lib/utils';
 import { CustomerTypeBadge } from '../customers/CustomerTypeBadge';
 import { CarStatusBadge } from './CarStatusBadge';
 import { ItpRcaAlerts } from './ItpRcaBadge';
@@ -161,13 +161,6 @@ function calculateDaysInInventory(createdAt: string | null): number {
   const now = new Date();
   return Math.ceil(Math.abs(now.getTime() - created.getTime()) / (1000 * 60 * 60 * 24));
 }
-
-const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
-  if (!dateStr) return null;
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return null;
-  return format(d, fmt, { locale: ro });
-};
 
 const DetailRow = ({
   label,
@@ -351,9 +344,8 @@ export function CarDetailPage({
   const hashTab = location.hash.replace('#', '');
   const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
   const resolvedHash = hashTab === 'activity' && isDesktop ? 'gallery' : hashTab;
-  const [activeTab, setActiveTab] = useState(
-    validTabs.includes(resolvedHash) ? resolvedHash : 'gallery'
-  );
+  const activeTab = validTabs.includes(resolvedHash) ? resolvedHash : 'gallery';
+  const changeTab = (val: string) => navigate(`#${val}`, { replace: true });
 
   // Fetch price history
   const { data: priceHistory = [] } = useQuery({
@@ -963,10 +955,7 @@ export function CarDetailPage({
         {/* 3. Tabs */}
         <Tabs
           value={activeTab}
-          onValueChange={(val) => {
-            setActiveTab(val);
-            window.history.replaceState(null, '', `${location.pathname}#${val}`);
-          }}
+          onValueChange={changeTab}
           className="flex-1 min-h-0 min-w-0 w-full flex flex-col"
         >
           {/* Mobile: dropdown */}

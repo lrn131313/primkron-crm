@@ -23,19 +23,9 @@ import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { type Contract, getContractTypeInfo } from '@/hooks/useContracts';
 import { usePdfGenerator, usePdfPreview } from '@/hooks/usePdfGenerator';
+import { safeFormatDate } from '@/lib/utils';
 import { ContractStatusBadge } from './ContractStatusBadge';
 import { ContractTypeBadge } from './ContractTypeBadge';
-
-const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
-  if (!dateStr) return null;
-  try {
-    const d = new Date(dateStr);
-    if (Number.isNaN(d.getTime())) return null;
-    return format(d, fmt, { locale: ro });
-  } catch {
-    return null;
-  }
-};
 
 interface ContractDetailsSheetProps {
   contract: Contract | null;

@@ -50,6 +50,7 @@ import {
   STATUSES,
   useCommunicationLogs,
 } from '@/hooks/useCommunicationLogs';
+import { safeFormatDate } from '@/lib/utils';
 
 // --- Channel icon map ---
 
@@ -77,15 +78,6 @@ const STATUS_COLORS: Record<CommStatus, string> = {
   cancelled:
     'bg-gray-100 text-gray-500 border-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:border-gray-800',
 };
-
-// --- Safe format ---
-
-function safeFormatDate(dateStr: string | null | undefined, fmt: string): string | null {
-  if (!dateStr) return null;
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return null;
-  return format(d, fmt, { locale: ro });
-}
 
 // --- Props ---
 

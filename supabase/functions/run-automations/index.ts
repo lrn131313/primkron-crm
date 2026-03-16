@@ -1,9 +1,20 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+const ALLOWED_ORIGINS = [
+  'https://primkron.ro',
+  'https://www.primkron.ro',
+  'http://localhost:8080',
+  'http://localhost:5173',
+];
+
+function getCorsHeaders(req?: Request) {
+  const origin = req?.headers.get('Origin') || '';
+  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  };
+}
 
 interface AutomationRule {
   id: string;
@@ -40,7 +51,7 @@ function addDays(date: Date, days: number): string {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response('ok', { headers: getCorsHeaders(req) });
   }
 
   try {
@@ -49,7 +60,7 @@ Deno.serve(async (req) => {
     if (!authHeader?.startsWith('Bearer ')) {
       return new Response(JSON.stringify({ error: 'Nu ești autorizat' }), {
         status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -92,7 +103,7 @@ Deno.serve(async (req) => {
       if (claimsError || !claimsData?.user) {
         return new Response(JSON.stringify({ error: 'Token invalid' }), {
           status: 401,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
         });
       }
 
@@ -107,7 +118,7 @@ Deno.serve(async (req) => {
       if (roleError || !callerRoles?.length) {
         return new Response(JSON.stringify({ error: 'Nu s-a putut verifica rolul' }), {
           status: 403,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
         });
       }
 
@@ -115,7 +126,7 @@ Deno.serve(async (req) => {
       if (!roleNames.includes('owner') && !roleNames.includes('saas_admin')) {
         return new Response(JSON.stringify({ error: 'Doar proprietarii pot rula automațiunile' }), {
           status: 403,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
         });
       }
 
@@ -129,7 +140,7 @@ Deno.serve(async (req) => {
       if (!callerProfile?.dealership_id) {
         return new Response(JSON.stringify({ error: 'Nu s-a găsit dealership-ul' }), {
           status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
         });
       }
 
@@ -150,7 +161,7 @@ Deno.serve(async (req) => {
       console.error('Failed to fetch rules:', rulesError);
       return new Response(JSON.stringify({ error: 'Nu s-au putut citi regulile' }), {
         status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -163,7 +174,7 @@ Deno.serve(async (req) => {
         }),
         {
           status: 200,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
         }
       );
     }
@@ -209,26 +220,6 @@ Deno.serve(async (req) => {
         }
 
         for (const match of matches) {
-          // Check for duplicate: existing pending task with same title for same entity
-          const duplicateQuery = admin
-            .from('tasks')
-            .select('id')
-            .eq('dealership_id', ruleDealershipId)
-            .eq('title', match.title)
-            .in('status', ['pending', 'overdue']);
-
-          if (match.customer_id) {
-            duplicateQuery.eq('related_customer_id', match.customer_id);
-          }
-          if (match.car_id) {
-            duplicateQuery.eq('related_car_id', match.car_id);
-          }
-
-          const { data: existing } = await duplicateQuery.limit(1);
-          if (existing && existing.length > 0) {
-            continue; // Skip duplicate
-          }
-
           // Determine who to assign
           const assignTo = match.agent_id ?? ownerId;
 
@@ -241,6 +232,8 @@ Deno.serve(async (req) => {
             urgent: 'high',
           };
 
+          // Insert with conflict handling via idx_tasks_dedup_pending unique index
+          // If a duplicate pending/overdue task exists, the DB constraint silently rejects it
           const { error: insertError } = await admin.from('tasks').insert({
             dealership_id: ruleDealershipId,
             title: match.title,
@@ -256,6 +249,10 @@ Deno.serve(async (req) => {
           });
 
           if (insertError) {
+            // 23505 = unique_violation — expected for duplicates, skip silently
+            if (insertError.code === '23505') {
+              continue;
+            }
             console.error(`Task insert error for rule ${rule.name}:`, insertError);
             errors.push(`${rule.name}: ${insertError.message}`);
             perDealershipCounts.get(ruleDealershipId)!.errors++;
@@ -294,14 +291,14 @@ Deno.serve(async (req) => {
       }),
       {
         status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       }
     );
   } catch (error) {
     console.error('Unexpected error:', error);
     return new Response(JSON.stringify({ error: 'Eroare internă a serverului' }), {
       status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
     });
   }
 });
@@ -507,11 +504,18 @@ async function findCustomerBirthday(
   dealershipId: string,
   now: Date
 ): Promise<MatchedEntity[]> {
-  // Calculate the target date (today + due_in_days ahead)
-  const targetDate = new Date(now);
-  targetDate.setDate(targetDate.getDate() + Math.abs(rule.due_in_days));
-  const targetMonth = targetDate.getMonth() + 1; // 1-based
-  const targetDay = targetDate.getDate();
+  // Calculate the target date in Romania timezone (Europe/Bucharest)
+  // Edge Functions run in UTC, so we must offset to local dealership time
+  const roFormatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Bucharest',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const offsetNow = new Date(roFormatter.format(now));
+  offsetNow.setDate(offsetNow.getDate() + Math.abs(rule.due_in_days));
+  const targetMonth = offsetNow.getMonth() + 1; // 1-based
+  const targetDay = offsetNow.getDate();
 
   // We need to use an RPC or raw filter since supabase-js doesn't support
   // EXTRACT. Use a workaround: fetch all customers with birth_date set and
@@ -532,8 +536,11 @@ async function findCustomerBirthday(
   return (
     (data ?? [])
       .filter((row: any) => {
-        const bd = new Date(row.birth_date);
-        return bd.getMonth() + 1 === targetMonth && bd.getDate() === targetDay;
+        // Parse date string directly to avoid timezone shifts from new Date()
+        const parts = String(row.birth_date).split('-');
+        const bdMonth = Number(parts[1]);
+        const bdDay = Number(parts[2]);
+        return bdMonth === targetMonth && bdDay === targetDay;
       })
       // deno-lint-ignore no-explicit-any
       .map((row: any) => {
@@ -566,7 +573,7 @@ function formatCustomerName(
   } | null
 ): string {
   if (!customer) return 'Client necunoscut';
-  if (customer.customer_type === 'company' && customer.company_name) {
+  if (customer.customer_type === 'business' && customer.company_name) {
     return customer.company_name;
   }
   return [customer.first_name, customer.last_name].filter(Boolean).join(' ') || 'Client necunoscut';

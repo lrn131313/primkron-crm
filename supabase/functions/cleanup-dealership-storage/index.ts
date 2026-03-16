@@ -1,9 +1,20 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+const ALLOWED_ORIGINS = [
+  'https://primkron.ro',
+  'https://www.primkron.ro',
+  'http://localhost:8080',
+  'http://localhost:5173',
+];
+
+function getCorsHeaders(req?: Request) {
+  const origin = req?.headers.get('Origin') || '';
+  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  };
+}
 
 interface WebhookPayload {
   type: 'DELETE';
@@ -24,7 +35,7 @@ interface PendingUserDeletion {
 Deno.serve(async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response('ok', { headers: getCorsHeaders(req) });
   }
 
   try {
@@ -34,7 +45,7 @@ Deno.serve(async (req) => {
       console.error('WEBHOOK_SECRET not configured — refusing to process request');
       return new Response(
         JSON.stringify({ error: 'Server misconfigured: WEBHOOK_SECRET not set' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -48,7 +59,7 @@ Deno.serve(async (req) => {
         console.error('Unauthorized webhook call');
         return new Response(JSON.stringify({ error: 'Unauthorized' }), {
           status: 401,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
         });
       }
     }
@@ -71,7 +82,7 @@ Deno.serve(async (req) => {
       console.log('Ignoring non-delete or non-dealership event');
       return new Response(JSON.stringify({ success: true, message: 'Event ignored' }), {
         status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -80,7 +91,7 @@ Deno.serve(async (req) => {
       console.error('No dealership ID in payload');
       return new Response(JSON.stringify({ error: 'Missing dealership ID' }), {
         status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -89,46 +100,35 @@ Deno.serve(async (req) => {
     // List all files in the dealership folder
     const _folderPath = `${dealershipId}/`;
 
-    // First, list files in the main dealership folder and subfolders
-    const foldersToClean = [
-      `${dealershipId}/`, // Root dealership folder
-      `${dealershipId}/avatars/`, // User avatars
-      `${dealershipId}/cars/`, // Car images
-      `${dealershipId}/documents/`, // Documents
-      `${dealershipId}/logos/`, // Dealership logos
-    ];
-
     let totalDeleted = 0;
     const errors: string[] = [];
 
-    for (const folder of foldersToClean) {
+    // Recursively list and delete all files under a folder
+    async function cleanFolder(folderPath: string) {
       try {
-        // List files in folder
-        const { data: files, error: listError } = await adminClient.storage
+        const { data: items, error: listError } = await adminClient.storage
           .from('dealership_assets')
-          .list(folder.slice(0, -1)); // Remove trailing slash for list()
+          .list(folderPath);
 
         if (listError) {
-          console.error(`Error listing files in ${folder}:`, listError);
-          errors.push(`List error in ${folder}: ${listError.message}`);
-          continue;
+          console.error(`Error listing ${folderPath}:`, listError);
+          errors.push(`List error in ${folderPath}: ${listError.message}`);
+          return;
         }
 
-        if (!files || files.length === 0) {
-          console.log(`No files found in ${folder}`);
-          continue;
+        if (!items || items.length === 0) return;
+
+        const filePaths: string[] = [];
+        for (const item of items) {
+          if (item.name === '.emptyFolderPlaceholder') continue;
+
+          // If item has no metadata.mimetype, it's likely a folder — recurse
+          if (!item.metadata?.mimetype) {
+            await cleanFolder(`${folderPath}/${item.name}`);
+          } else {
+            filePaths.push(`${folderPath}/${item.name}`);
+          }
         }
-
-        // Filter out empty folder placeholders and build file paths
-        const filePaths = files
-          .filter((file) => file.name !== '.emptyFolderPlaceholder')
-          .map((file) => `${folder}${file.name}`);
-
-        if (filePaths.length === 0) {
-          continue;
-        }
-
-        console.log(`Deleting ${filePaths.length} files from ${folder}`);
 
         // Delete files in batches of 100
         for (let i = 0; i < filePaths.length; i += 100) {
@@ -138,17 +138,20 @@ Deno.serve(async (req) => {
             .remove(batch);
 
           if (deleteError) {
-            console.error(`Error deleting batch in ${folder}:`, deleteError);
-            errors.push(`Delete error in ${folder}: ${deleteError.message}`);
+            console.error(`Error deleting batch in ${folderPath}:`, deleteError);
+            errors.push(`Delete error in ${folderPath}: ${deleteError.message}`);
           } else {
             totalDeleted += batch.length;
           }
         }
       } catch (err) {
-        console.error(`Unexpected error processing ${folder}:`, err);
-        errors.push(`Unexpected error in ${folder}: ${err}`);
+        console.error(`Unexpected error processing ${folderPath}:`, err);
+        errors.push(`Unexpected error in ${folderPath}: ${err}`);
       }
     }
+
+    // Recursively clean all files under the dealership folder
+    await cleanFolder(dealershipId);
 
     console.log(
       `Storage cleanup complete. Deleted ${totalDeleted} files. Errors: ${errors.length}`
@@ -173,6 +176,23 @@ Deno.serve(async (req) => {
 
         for (const pending of pendingDeletions) {
           try {
+            // Check if user belongs to another dealership before deleting
+            const { data: otherProfiles } = await adminClient
+              .from('profiles')
+              .select('id')
+              .eq('id', pending.user_id)
+              .neq('dealership_id', dealershipId)
+              .limit(1);
+
+            if (otherProfiles && otherProfiles.length > 0) {
+              console.log(
+                `User ${pending.user_id} belongs to other dealerships — skipping auth deletion`
+              );
+              // Only remove the queue entry, don't delete the user
+              await adminClient.from('pending_user_deletions').delete().eq('id', pending.id);
+              continue;
+            }
+
             // Delete user from auth.users
             const { error: deleteUserError } = await adminClient.auth.admin.deleteUser(
               pending.user_id
@@ -181,12 +201,14 @@ Deno.serve(async (req) => {
             if (deleteUserError) {
               console.error(`Error deleting user ${pending.user_id}:`, deleteUserError);
               userErrors.push(`Delete user ${pending.user_id}: ${deleteUserError.message}`);
-            } else {
-              deletedUsers++;
-              console.log(`Deleted user: ${pending.user_id}`);
+              // Don't remove queue entry on failure — allow retry
+              continue;
             }
 
-            // Remove from pending_user_deletions table
+            deletedUsers++;
+            console.log(`Deleted user: ${pending.user_id}`);
+
+            // Only remove from queue AFTER successful deletion
             await adminClient.from('pending_user_deletions').delete().eq('id', pending.id);
           } catch (userErr) {
             console.error(`Unexpected error deleting user ${pending.user_id}:`, userErr);
@@ -212,13 +234,13 @@ Deno.serve(async (req) => {
         errors: errors.length > 0 ? errors : undefined,
         userErrors: userErrors.length > 0 ? userErrors : undefined,
       }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: 200, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
     );
   } catch (error) {
     console.error('Unexpected error:', error);
     return new Response(
       JSON.stringify({ error: 'Internal server error', details: String(error) }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
     );
   }
 });

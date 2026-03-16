@@ -90,7 +90,7 @@ DROP TRIGGER IF EXISTS trg_pipeline_won_to_sale ON public.sales_pipeline;
 CREATE TRIGGER trg_pipeline_won_to_sale
   AFTER UPDATE ON public.sales_pipeline
   FOR EACH ROW
-  WHEN (NEW.stage = 'castigat' AND OLD.stage IS DISTINCT FROM 'castigat')
+  WHEN (NEW.stage = 'closed_won' AND OLD.stage IS DISTINCT FROM 'closed_won')
   EXECUTE FUNCTION public.fn_pipeline_won_to_sale();
 
 

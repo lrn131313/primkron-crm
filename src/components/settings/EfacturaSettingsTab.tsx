@@ -22,7 +22,6 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
-import { useAuth } from '@/hooks/useAuth';
 import {
   useDisconnectAnaf,
   useRefreshAnafToken,
@@ -30,16 +29,9 @@ import {
   useSaveSpvToken,
   useSpvSettings,
 } from '@/hooks/useEfactura';
-
-const ANAF_AUTHORIZE_URL = 'https://logincert.anaf.ro/anaf-oauth2/v1/authorize';
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
-
-function getOAuthRedirectUri(): string {
-  return `${SUPABASE_URL}/functions/v1/anaf-oauth-callback`;
-}
+import { supabase } from '@/integrations/supabase/client';
 
 export function EfacturaSettingsTab() {
-  const { profile } = useAuth();
   const { data: spvSettings, isLoading } = useSpvSettings();
   const saveToken = useSaveSpvToken();
   const saveCredentials = useSaveAnafCredentials();
@@ -111,31 +103,27 @@ export function EfacturaSettingsTab() {
     });
   };
 
-  const handleStartOAuth = () => {
+  const handleStartOAuth = async () => {
     if (!hasCredentials && (!clientId.trim() || !clientSecret.trim())) {
       toast.error('Salvează mai întâi Client ID și Client Secret');
       return;
     }
 
-    const dealershipId = profile?.dealership_id;
-    const userId = profile?.id;
-    if (!dealershipId || !userId) {
-      toast.error('Sesiune invalidă. Re-autentifică-te.');
-      return;
+    try {
+      const effectiveClientId = clientId.trim() || spvSettings?.anaf_client_id;
+      const { data, error } = await supabase.functions.invoke('anaf-oauth-init', {
+        body: { clientId: effectiveClientId },
+      });
+
+      if (error || data?.error) {
+        toast.error(data?.error || 'Eroare la inițializarea OAuth');
+        return;
+      }
+
+      window.location.href = data.authorizeUrl;
+    } catch {
+      toast.error('Eroare la conectarea cu ANAF');
     }
-
-    const redirectUri = getOAuthRedirectUri();
-    const effectiveClientId = clientId.trim() || spvSettings?.anaf_client_id;
-    const state = `${dealershipId}:${userId}`;
-
-    const authorizeUrl = new URL(ANAF_AUTHORIZE_URL);
-    authorizeUrl.searchParams.set('response_type', 'code');
-    authorizeUrl.searchParams.set('client_id', effectiveClientId || '');
-    authorizeUrl.searchParams.set('redirect_uri', redirectUri);
-    authorizeUrl.searchParams.set('token_content_type', 'jwt');
-    authorizeUrl.searchParams.set('state', state);
-
-    window.location.href = authorizeUrl.toString();
   };
 
   const handleDisconnect = () => {

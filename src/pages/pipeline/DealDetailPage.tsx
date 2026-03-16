@@ -1,5 +1,3 @@
-import { format } from 'date-fns';
-import { ro } from 'date-fns/locale';
 import {
   ArrowLeft,
   Calendar,
@@ -58,14 +56,7 @@ import {
   type PipelineDeal,
   usePipeline,
 } from '@/hooks/usePipeline';
-import { cn } from '@/lib/utils';
-
-const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
-  if (!dateStr) return null;
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return null;
-  return format(d, fmt, { locale: ro });
-};
+import { cn, safeFormatDate } from '@/lib/utils';
 
 const EmptyState = ({ icon: Icon, message }: { icon: React.ElementType; message: string }) => (
   <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">

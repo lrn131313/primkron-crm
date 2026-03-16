@@ -1,6 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { format } from 'date-fns';
-import { ro } from 'date-fns/locale';
 import {
   ArrowLeft,
   Check,
@@ -15,13 +13,6 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-
-const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
-  if (!dateStr) return null;
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return null;
-  return format(d, fmt, { locale: ro });
-};
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -67,7 +58,7 @@ import {
   ROMANIAN_COUNTIES,
 } from '@/hooks/useCustomers';
 import { checkCuiOnAnaf, validateCuiFormat } from '@/lib/efactura/validateCui';
-import { cn } from '@/lib/utils';
+import { cn, safeFormatDate } from '@/lib/utils';
 
 // Romanian phone validation: 10 digits, starts with 07, 02, 03, or +40
 const romanianPhoneRegex = /^(\+40|0)(2|3|7)\d{8}$/;

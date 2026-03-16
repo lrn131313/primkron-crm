@@ -94,7 +94,7 @@ import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 import { TASK_PRIORITIES, TASK_TYPES, type TaskWithRelations, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
-import { cn } from '@/lib/utils';
+import { cn, safeFormatDate } from '@/lib/utils';
 
 const translateDbError = (msg: string): string => {
   const map: Record<string, string> = {
@@ -110,13 +110,6 @@ const translateDbError = (msg: string): string => {
     if (msg.includes(en)) return ro;
   }
   return msg;
-};
-
-const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
-  if (!dateStr) return null;
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return null;
-  return format(d, fmt, { locale: ro });
 };
 
 const CHECKLIST_ITEMS = [
@@ -158,9 +151,8 @@ export default function SaleDetailPage() {
   const hashTab = location.hash.replace('#', '');
   const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
   const resolvedHash = hashTab === 'timeline' && isDesktop ? 'sumar' : hashTab;
-  const [activeTab, setActiveTab] = useState(
-    validTabs.includes(resolvedHash) ? resolvedHash : 'sumar'
-  );
+  const activeTab = validTabs.includes(resolvedHash) ? resolvedHash : 'sumar';
+  const changeTab = (val: string) => navigate(`#${val}`, { replace: true });
 
   const {
     data: sale,
@@ -608,10 +600,7 @@ export default function SaleDetailPage() {
         {/* Tabs */}
         <Tabs
           value={activeTab}
-          onValueChange={(val) => {
-            setActiveTab(val);
-            navigate(`#${val}`, { replace: true });
-          }}
+          onValueChange={changeTab}
           className="w-full flex-1 min-h-0 min-w-0 flex flex-col"
         >
           {/* Mobile: dropdown */}

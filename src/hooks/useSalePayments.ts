@@ -26,7 +26,7 @@ export function useSalePayments(saleId: string | undefined) {
     isLoading,
     error,
   } = useQuery({
-    queryKey: ['sale-payments', saleId],
+    queryKey: ['sale-payments', profile?.dealership_id, saleId],
     queryFn: async () => {
       if (!saleId) return [];
       const { data, error } = await supabase
@@ -62,7 +62,7 @@ export function useSalePayments(saleId: string | undefined) {
     },
     onSuccess: () => {
       toast.success('Plată înregistrată.');
-      queryClient.invalidateQueries({ queryKey: ['sale-payments', saleId] });
+      queryClient.invalidateQueries({ queryKey: ['sale-payments'] });
       queryClient.invalidateQueries({ queryKey: ['sale', saleId] });
       queryClient.invalidateQueries({ queryKey: ['sales'] });
     },
@@ -78,7 +78,7 @@ export function useSalePayments(saleId: string | undefined) {
     },
     onSuccess: () => {
       toast.success('Plată ștearsă.');
-      queryClient.invalidateQueries({ queryKey: ['sale-payments', saleId] });
+      queryClient.invalidateQueries({ queryKey: ['sale-payments'] });
       queryClient.invalidateQueries({ queryKey: ['sale', saleId] });
       queryClient.invalidateQueries({ queryKey: ['sales'] });
     },

@@ -7,16 +7,29 @@ const ANAF_ETRANSPORT_PROD = 'https://api.anaf.ro/prod/ETRANSPORT/ws/v1';
 const ANAF_ETRANSPORT_TEST = 'https://webserviceapl.anaf.ro/test/ETRANSPORT/ws/v1';
 const ANAF_TOKEN_URL = 'https://logincert.anaf.ro/anaf-oauth2/v1/token';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+const ALLOWED_ORIGINS = [
+  'https://primkron.ro',
+  'https://www.primkron.ro',
+  'http://localhost:8080',
+  'http://localhost:5173',
+];
 
-function jsonResponse(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
+function getCorsHeaders(req?: Request) {
+  const origin = req?.headers.get('Origin') || '';
+  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  };
+}
+
+// jsonResponse is created per-request to capture the correct req for CORS
+function createJsonResponse(req: Request) {
+  return (data: unknown, status = 200) =>
+    new Response(JSON.stringify(data), {
+      status,
+      headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+    });
 }
 
 /**
@@ -83,8 +96,10 @@ async function getSpvToken(
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response('ok', { headers: getCorsHeaders(req) });
   }
+
+  const jsonResponse = createJsonResponse(req);
 
   try {
     const body = await req.json();
@@ -125,9 +140,14 @@ serve(async (req) => {
     const { cui, xml, indexIncarcare, idDescarcare, token, testMode, dealershipId, zile, filtru } =
       body;
 
-    // Ownership check: non-cron callers can only access their own dealership
-    if (!isCronCall && dealershipId && userDealershipId && dealershipId !== userDealershipId) {
-      return jsonResponse({ error: 'Forbidden: dealership mismatch' }, 403);
+    // Ownership check: non-cron callers MUST have a valid dealership
+    if (!isCronCall) {
+      if (!userDealershipId) {
+        return jsonResponse({ error: 'User has no dealership assigned' }, 403);
+      }
+      if (dealershipId && dealershipId !== userDealershipId) {
+        return jsonResponse({ error: 'Forbidden: dealership mismatch' }, 403);
+      }
     }
     const efacturaBase = testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
     const etransportBase = testMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
@@ -255,7 +275,7 @@ serve(async (req) => {
         const blob = await response.arrayBuffer();
         return new Response(blob, {
           headers: {
-            ...corsHeaders,
+            ...getCorsHeaders(req),
             'Content-Type': 'application/zip',
             'Content-Disposition': `attachment; filename="anaf_response_${idDescarcare}.zip"`,
           },

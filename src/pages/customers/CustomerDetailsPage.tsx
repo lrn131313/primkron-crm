@@ -1,16 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { useEffect, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
-
-const safeFormatDate = (dateStr: string | null | undefined, fmt: string): string | null => {
-  if (!dateStr) return null;
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return null;
-  return format(d, fmt, { locale: ro });
-};
-
-import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Calendar,
@@ -45,6 +35,8 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
@@ -122,7 +114,7 @@ import { SERVICE_STATUSES, useServiceOrders } from '@/hooks/useServiceOrders';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { TASK_PRIORITIES, TASK_TYPES, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
-import { cn } from '@/lib/utils';
+import { cn, safeFormatDate } from '@/lib/utils';
 
 const CustomerDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -154,9 +146,8 @@ const CustomerDetailsPage = () => {
   const hashTab = location.hash.replace('#', '');
   const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
   const resolvedHash = hashTab === 'activity' && isDesktop ? 'info' : hashTab;
-  const [activeTab, setActiveTab] = useState(
-    validTabs.includes(resolvedHash) ? resolvedHash : 'info'
-  );
+  const activeTab = validTabs.includes(resolvedHash) ? resolvedHash : 'info';
+  const changeTab = (val: string) => navigate(`#${val}`, { replace: true });
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   // Detect edit mode from URL path or navigation state
@@ -666,10 +657,7 @@ const CustomerDetailsPage = () => {
         {/* Tabs */}
         <Tabs
           value={activeTab}
-          onValueChange={(val) => {
-            setActiveTab(val);
-            navigate(`#${val}`, { replace: true });
-          }}
+          onValueChange={changeTab}
           className="w-full flex-1 min-h-0 min-w-0 flex flex-col"
         >
           {/* Mobile: dropdown */}

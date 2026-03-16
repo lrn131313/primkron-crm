@@ -1,7 +1,48 @@
+import { encode as hexEncode } from 'https://deno.land/std@0.168.0/encoding/hex.ts';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const ANAF_TOKEN_URL = 'https://logincert.anaf.ro/anaf-oauth2/v1/token';
+
+/**
+ * Verify HMAC-signed OAuth state to prevent CSRF.
+ * State format: "dealership_id:user_id:timestamp:signature"
+ * Signature = HMAC-SHA256(dealership_id:user_id:timestamp, secret)
+ */
+async function verifyOAuthState(
+  state: string,
+  secret: string
+): Promise<{ dealershipId: string; userId: string } | null> {
+  const parts = state.split(':');
+  if (parts.length < 4) return null;
+
+  const signature = parts.pop()!;
+  const timestamp = parts.pop()!;
+  const userId = parts.pop()!;
+  const dealershipId = parts.join(':'); // dealership_id could theoretically contain colons (UUIDs don't, but be safe)
+
+  if (!dealershipId || !userId || !timestamp || !signature) return null;
+
+  // Reject states older than 10 minutes
+  const stateAge = Date.now() - Number(timestamp);
+  if (Number.isNaN(stateAge) || stateAge > 10 * 60 * 1000 || stateAge < 0) return null;
+
+  // Verify HMAC signature
+  const payload = `${dealershipId}:${userId}:${timestamp}`;
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  const expectedSig = new TextDecoder().decode(hexEncode(new Uint8Array(sig)));
+
+  if (signature !== expectedSig) return null;
+
+  return { dealershipId, userId };
+}
 
 /**
  * ANAF OAuth2 Callback Edge Function
@@ -38,17 +79,41 @@ serve(async (req: Request) => {
       return redirectWithError('Lipsă parametru state (sesiune invalidă)');
     }
 
-    // Parse state — format: "dealership_id:user_id"
-    const [dealershipId, userId] = state.split(':');
-    if (!dealershipId || !userId) {
-      return redirectWithError('Parametru state invalid');
+    // Verify HMAC-signed state (CSRF protection)
+    const hmacSecret =
+      Deno.env.get('OAUTH_STATE_SECRET') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!hmacSecret) {
+      console.error(
+        'OAUTH_STATE_SECRET and SUPABASE_SERVICE_ROLE_KEY both missing — cannot verify state'
+      );
+      return redirectWithError('Eroare de configurare server. Contactează administratorul.');
     }
+    const verified = await verifyOAuthState(state, hmacSecret);
+
+    if (!verified) {
+      console.error('OAuth state verification failed — possible CSRF attempt');
+      return redirectWithError('Sesiune OAuth invalidă sau expirată. Încearcă din nou.');
+    }
+
+    const { dealershipId, userId } = verified;
 
     // Use service role to write tokens (user auth is not available in redirect)
     const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
+
+    // Verify the user belongs to this dealership (defense in depth)
+    const { data: userProfile } = await supabaseAdmin
+      .from('profiles')
+      .select('dealership_id')
+      .eq('id', userId)
+      .single();
+
+    if (!userProfile || userProfile.dealership_id !== dealershipId) {
+      console.error(`User ${userId} does not belong to dealership ${dealershipId}`);
+      return redirectWithError('Nu ai acces la acest dealership.');
+    }
 
     // Fetch stored client_id and client_secret from dealership_settings
     const { data: settings, error: settingsError } = await supabaseAdmin
