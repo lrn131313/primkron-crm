@@ -64,7 +64,7 @@ export function CustomerActionsDropdown({
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            navigate('/documente');
+            navigate('/documente/generator');
           }}
         >
           <FilePlus className="h-4 w-4 mr-2" />

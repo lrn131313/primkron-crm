@@ -116,7 +116,7 @@ const CommandList = React.forwardRef<
     <CommandPrimitive.List
       ref={ref}
       className={cn(
-        'max-h-[min(300px,var(--radix-popover-content-available-height,300px))] overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y',
+        'max-h-[min(400px,var(--radix-popover-content-available-height,400px))] overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y',
         className
       )}
       onWheel={handleWheel}

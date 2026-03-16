@@ -2,8 +2,6 @@ import {
   AlertCircle,
   CheckCircle2,
   ExternalLink,
-  Eye,
-  EyeOff,
   Key,
   Loader2,
   LogOut,
@@ -28,6 +26,7 @@ import {
   useSaveAnafCredentials,
   useSaveSpvToken,
   useSpvSettings,
+  useTestAnafConnection,
 } from '@/hooks/useEfactura';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -37,25 +36,33 @@ export function EfacturaSettingsTab() {
   const saveCredentials = useSaveAnafCredentials();
   const disconnectAnaf = useDisconnectAnaf();
   const refreshToken = useRefreshAnafToken();
+  const testConnection = useTestAnafConnection();
 
   const [token, setToken] = useState('');
-  const [showToken, setShowToken] = useState(false);
   const [testMode, setTestMode] = useState(true);
 
   // OAuth2 credential fields
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
-  const [showSecret, setShowSecret] = useState(false);
 
-  // Populate saved credentials when data loads
+  // Track whether credentials are already saved in DB
+  const _hasSavedClientId = !!spvSettings?.anaf_client_id;
+  const _hasSavedClientSecret = !!spvSettings?.anaf_client_secret;
+  const [isEditingCredentials, setIsEditingCredentials] = useState(false);
+
+  // Mask saved values — never populate actual secrets into state
+  const maskedValue = (val: string | null | undefined) =>
+    val ? '•'.repeat(Math.min(val.length, 20)) : '';
+
+  // Only populate if editing mode is active (user clicked "Editează")
   useEffect(() => {
-    if (spvSettings?.anaf_client_id) {
+    if (isEditingCredentials && spvSettings?.anaf_client_id) {
       setClientId(spvSettings.anaf_client_id);
     }
-    if (spvSettings?.anaf_client_secret) {
+    if (isEditingCredentials && spvSettings?.anaf_client_secret) {
       setClientSecret(spvSettings.anaf_client_secret);
     }
-  }, [spvSettings?.anaf_client_id, spvSettings?.anaf_client_secret]);
+  }, [isEditingCredentials, spvSettings?.anaf_client_id, spvSettings?.anaf_client_secret]);
 
   // Check for OAuth callback result in URL hash
   useEffect(() => {
@@ -89,7 +96,6 @@ export function EfacturaSettingsTab() {
     }
     saveToken.mutate({ token: token.trim(), testMode });
     setToken('');
-    setShowToken(false);
   };
 
   const handleSaveCredentials = () => {
@@ -135,9 +141,7 @@ export function EfacturaSettingsTab() {
   };
 
   const handleTestConnection = () => {
-    toast.info(
-      'Testarea conexiunii necesită un proxy server (Edge Function). Funcționalitate în dezvoltare.'
-    );
+    testConnection.mutate();
   };
 
   if (isLoading) {
@@ -222,8 +226,17 @@ export function EfacturaSettingsTab() {
 
           <div className="mt-3 flex gap-2 flex-wrap">
             {isConnected && (
-              <Button variant="outline" size="sm" onClick={handleTestConnection}>
-                <Wifi className="h-4 w-4 mr-1.5" />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleTestConnection}
+                disabled={testConnection.isPending}
+              >
+                {testConnection.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                ) : (
+                  <Wifi className="h-4 w-4 mr-1.5" />
+                )}
                 Testează conexiunea
               </Button>
             )}
@@ -284,66 +297,111 @@ export function EfacturaSettingsTab() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="anaf-client-id">Client ID</Label>
-            <Input
-              id="anaf-client-id"
-              value={clientId}
-              onChange={(e) => setClientId(e.target.value)}
-              placeholder="Client ID de la ANAF..."
-              className="font-mono text-sm"
-            />
-          </div>
+          {/* Saved state — show masked values */}
+          {hasCredentials && !isEditingCredentials ? (
+            <>
+              <div className="space-y-2">
+                <Label>Client ID</Label>
+                <div className="flex items-center gap-2 rounded-md border bg-muted/50 px-3 py-2">
+                  <span className="font-mono text-sm text-muted-foreground tracking-wider">
+                    {maskedValue(spvSettings?.anaf_client_id)}
+                  </span>
+                </div>
+              </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="anaf-client-secret">Client Secret</Label>
-            <div className="relative">
-              <Input
-                id="anaf-client-secret"
-                type={showSecret ? 'text' : 'password'}
-                value={clientSecret}
-                onChange={(e) => setClientSecret(e.target.value)}
-                placeholder="Client Secret de la ANAF..."
-                className="pr-10 font-mono text-sm"
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
-                onClick={() => setShowSecret(!showSecret)}
-              >
-                {showSecret ? (
-                  <EyeOff className="h-4 w-4 text-muted-foreground" />
-                ) : (
-                  <Eye className="h-4 w-4 text-muted-foreground" />
+              <div className="space-y-2">
+                <Label>Client Secret</Label>
+                <div className="flex items-center gap-2 rounded-md border bg-muted/50 px-3 py-2">
+                  <span className="font-mono text-sm text-muted-foreground tracking-wider">
+                    {maskedValue(spvSettings?.anaf_client_secret)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex gap-2 flex-wrap">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setIsEditingCredentials(true);
+                  }}
+                >
+                  <Key className="h-4 w-4 mr-1.5" />
+                  Schimbă credențiale
+                </Button>
+
+                <Button onClick={handleStartOAuth}>
+                  <ExternalLink className="h-4 w-4 mr-1.5" />
+                  Conectare cu ANAF SPV
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Edit/Create state — show input fields */}
+              <div className="space-y-2">
+                <Label htmlFor="anaf-client-id">Client ID</Label>
+                <Input
+                  id="anaf-client-id"
+                  value={clientId}
+                  onChange={(e) => setClientId(e.target.value)}
+                  placeholder="Client ID de la ANAF..."
+                  className="font-mono text-sm"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="anaf-client-secret">Client Secret</Label>
+                <Input
+                  id="anaf-client-secret"
+                  type="password"
+                  value={clientSecret}
+                  onChange={(e) => setClientSecret(e.target.value)}
+                  placeholder="Client Secret de la ANAF..."
+                  className="font-mono text-sm"
+                />
+              </div>
+
+              <div className="flex gap-2 flex-wrap">
+                {isEditingCredentials && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setIsEditingCredentials(false);
+                      setClientId('');
+                      setClientSecret('');
+                    }}
+                  >
+                    Anulează
+                  </Button>
                 )}
-              </Button>
-            </div>
-          </div>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    handleSaveCredentials();
+                    setIsEditingCredentials(false);
+                  }}
+                  disabled={!clientId.trim() || !clientSecret.trim() || saveCredentials.isPending}
+                >
+                  {saveCredentials.isPending ? (
+                    <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4 mr-1.5" />
+                  )}
+                  Salvează credențiale
+                </Button>
 
-          <div className="flex gap-2 flex-wrap">
-            <Button
-              variant="outline"
-              onClick={handleSaveCredentials}
-              disabled={!clientId.trim() || !clientSecret.trim() || saveCredentials.isPending}
-            >
-              {saveCredentials.isPending ? (
-                <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4 mr-1.5" />
-              )}
-              Salvează credențiale
-            </Button>
-
-            <Button
-              onClick={handleStartOAuth}
-              disabled={!hasCredentials && (!clientId.trim() || !clientSecret.trim())}
-            >
-              <ExternalLink className="h-4 w-4 mr-1.5" />
-              Conectare cu ANAF SPV
-            </Button>
-          </div>
+                <Button
+                  onClick={handleStartOAuth}
+                  disabled={!hasCredentials && (!clientId.trim() || !clientSecret.trim())}
+                >
+                  <ExternalLink className="h-4 w-4 mr-1.5" />
+                  Conectare cu ANAF SPV
+                </Button>
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
 
@@ -369,31 +427,39 @@ export function EfacturaSettingsTab() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="spv-token">Token SPV</Label>
-            <div className="relative">
-              <Input
-                id="spv-token"
-                type={showToken ? 'text' : 'password'}
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                placeholder="Lipește tokenul OAuth2 de la ANAF..."
-                className="pr-10 font-mono text-sm"
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
-                onClick={() => setShowToken(!showToken)}
-              >
-                {showToken ? (
-                  <EyeOff className="h-4 w-4 text-muted-foreground" />
-                ) : (
-                  <Eye className="h-4 w-4 text-muted-foreground" />
-                )}
-              </Button>
+          {/* Show saved token state or input */}
+          {isConnected && !token ? (
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <Label>Token SPV</Label>
+                <div className="flex items-center gap-2 rounded-md border bg-muted/50 px-3 py-2">
+                  <span className="font-mono text-sm text-muted-foreground tracking-wider">
+                    {'•'.repeat(20)}
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className="ml-auto bg-green-50 text-green-700 border-green-200 text-xs"
+                  >
+                    Salvat
+                  </Badge>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Introdu un token nou mai jos pentru a-l înlocui pe cel existent.
+              </p>
             </div>
+          ) : null}
+
+          <div className="space-y-2">
+            <Label htmlFor="spv-token">{isConnected ? 'Token nou' : 'Token SPV'}</Label>
+            <Input
+              id="spv-token"
+              type="password"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              placeholder="Lipește tokenul OAuth2 de la ANAF..."
+              className="font-mono text-sm"
+            />
           </div>
 
           <div className="flex items-center gap-3">
@@ -407,9 +473,13 @@ export function EfacturaSettingsTab() {
             {saveToken.isPending ? (
               <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
             ) : (
-              <Save className="h-4 w-4 mr-1.5" />
+              <Wifi className="h-4 w-4 mr-1.5" />
             )}
-            Salvează token
+            {saveToken.isPending
+              ? 'Se verifică...'
+              : isConnected
+                ? 'Actualizează token'
+                : 'Conectează'}
           </Button>
         </CardContent>
       </Card>

@@ -176,8 +176,10 @@ export function StockStatusChart() {
                     className="h-3 w-3 rounded-sm shrink-0"
                     style={{ backgroundColor: config?.color || '#94a3b8' }}
                   />
-                  <span className="text-muted-foreground">{config?.label || entry.status}</span>
-                  <span className="font-semibold tabular-nums ml-1">
+                  <span className="text-muted-foreground min-w-[100px]">
+                    {config?.label || entry.status}
+                  </span>
+                  <span className="font-semibold tabular-nums text-right min-w-[60px]">
                     {entry.count} ({pct}%)
                   </span>
                 </div>

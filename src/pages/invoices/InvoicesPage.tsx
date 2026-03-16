@@ -9,6 +9,7 @@ import {
   Loader2,
   Plus,
   RefreshCw,
+  Settings,
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -221,7 +222,13 @@ function ReceivedInvoicesTab() {
 export default function InvoicesPage() {
   const navigate = useNavigate();
   const { invoices, isLoading, deleteInvoice } = useInvoices();
+  const { data: spvSettings, isLoading: spvLoading } = useSpvSettings();
   const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const isConnected =
+    !!spvSettings?.spv_token &&
+    !!spvSettings.spv_token_expires_at &&
+    new Date(spvSettings.spv_token_expires_at) > new Date();
 
   const handleDelete = async () => {
     if (deleteId) {
@@ -233,11 +240,30 @@ export default function InvoicesPage() {
   const formatCurrency = (amount: number, currency = 'RON') =>
     new Intl.NumberFormat('ro-RO', { style: 'currency', currency }).format(amount);
 
-  if (isLoading) {
+  if (isLoading || spvLoading) {
     return (
       <div className="space-y-4">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (!isConnected) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 text-center">
+        <div className="p-4 bg-muted/50 rounded-full mb-6">
+          <CloudOff className="h-12 w-12 text-muted-foreground/50" />
+        </div>
+        <h2 className="text-xl font-semibold mb-2">e-Factura nu este conectat</h2>
+        <p className="text-sm text-muted-foreground max-w-md mb-6">
+          Pentru a folosi secțiunea de facturi, conectează-te mai întâi la ANAF SPV din setările
+          e-Factura. Poți folosi un token manual sau conectarea automată OAuth2.
+        </p>
+        <Button onClick={() => navigate('/settings?tab=efactura')} className="gap-2">
+          <Settings className="h-4 w-4" />
+          Mergi la Setări e-Factura
+        </Button>
       </div>
     );
   }

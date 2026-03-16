@@ -26,7 +26,7 @@ export const TasksKpiCards = ({ tasks }: TasksKpiCardsProps) => {
       bg: 'bg-primary/10',
     },
     {
-      label: 'In Asteptare',
+      label: 'În Așteptare',
       value: pending,
       icon: Clock,
       color: 'text-amber-600 dark:text-amber-400',
@@ -47,14 +47,14 @@ export const TasksKpiCards = ({ tasks }: TasksKpiCardsProps) => {
       bg: 'bg-red-100 dark:bg-red-900/30',
     },
     {
-      label: 'Prioritate Ridicata',
+      label: 'Prioritate Ridicată',
       value: highPriority,
       icon: AlertTriangle,
       color: 'text-orange-600 dark:text-orange-400',
       bg: 'bg-orange-100 dark:bg-orange-900/30',
     },
     {
-      label: 'Intarziate',
+      label: 'Întârziate',
       value: overdue,
       icon: CalendarClock,
       color: 'text-purple-600 dark:text-purple-400',

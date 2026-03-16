@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ContractDetailsSheet } from '@/components/contracts/ContractDetailsSheet';
 import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
@@ -29,6 +30,7 @@ import {
 import { exportToCSV } from '@/lib/reportExport';
 
 export default function DocumentsListPage() {
+  const navigate = useNavigate();
   const [filters, setFilters] = useState<ContractFilters>({});
   const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
@@ -72,8 +74,7 @@ export default function DocumentsListPage() {
   }, [contracts, filters.search]);
 
   const handleView = (contract: Contract) => {
-    setSelectedContract(contract);
-    setIsDetailsOpen(true);
+    navigate(`/documente/${contract.id}`);
   };
 
   const handleDetails = (contract: Contract) => {

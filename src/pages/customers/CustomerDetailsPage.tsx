@@ -1142,7 +1142,7 @@ const CustomerDetailsPage = () => {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => navigate(`/documente?customerId=${id}`)}
+                  onClick={() => navigate(`/documente/generator?customerId=${id}`)}
                 >
                   <Plus className="h-4 w-4 sm:mr-1" />
                   <span className="hidden sm:inline">Adaugă document</span>
@@ -2847,7 +2847,7 @@ const CustomerDetailsPage = () => {
               variant="outline"
               size="sm"
               className="w-full justify-start"
-              onClick={() => navigate(`/documente?customerId=${id}`)}
+              onClick={() => navigate(`/documente/generator?customerId=${id}`)}
             >
               <FileText className="h-4 w-4 mr-2" />
               Generare Document

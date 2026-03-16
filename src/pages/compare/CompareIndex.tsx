@@ -417,11 +417,15 @@ const CarSelectorCard = ({
                         <span className="font-medium truncate">{getCarLabel(car)}</span>
                         <span className="text-xs text-muted-foreground">
                           {car.stock_number} •{' '}
-                          {car.status === 'available'
-                            ? 'Disponibil'
-                            : car.status === 'reserved'
-                              ? 'Rezervat'
-                              : car.status}
+                          {{
+                            available: 'Disponibil',
+                            reserved: 'Rezervat',
+                            sold: 'Vândut',
+                            in_transit: 'Pe drum',
+                            in_compliance: 'Conformizare',
+                            sold_pending: 'Vânzare în curs',
+                            pending_documents: 'Documente lipsă',
+                          }[car.status || ''] || car.status}
                         </span>
                       </div>
                     </CommandItem>

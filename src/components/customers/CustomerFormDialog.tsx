@@ -1,16 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  ArrowLeft,
-  Check,
-  CheckCircle2,
-  ChevronsUpDown,
-  Loader2,
-  Pencil,
-  Trash2,
-  X,
-  XCircle,
-} from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { ArrowLeft, Check, ChevronsUpDown, Loader2, Pencil, Search, Trash2, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -57,7 +47,8 @@ import {
   LEAD_SOURCES,
   ROMANIAN_COUNTIES,
 } from '@/hooks/useCustomers';
-import { checkCuiOnAnaf, validateCuiFormat } from '@/lib/efactura/validateCui';
+import { supabase } from '@/integrations/supabase/client';
+import { validateCuiFormat } from '@/lib/efactura/validateCui';
 import { cn, safeFormatDate } from '@/lib/utils';
 
 // Romanian phone validation: 10 digits, starts with 07, 02, 03, or +40
@@ -202,6 +193,12 @@ export const CustomerFormDialog = ({
   const [cuiCheckStatus, setCuiCheckStatus] = useState<'idle' | 'loading' | 'valid' | 'invalid'>(
     'idle'
   );
+  // 2-phase CUI lookup for new business customers
+  const [cuiPhase, setCuiPhase] = useState<'cui' | 'form'>('form');
+  const [cuiInput, setCuiInput] = useState('');
+  // Separate storage for CNP (individual) vs CUI (business) so toggling doesn't mix them
+  const savedCnpRef = useRef('');
+  const savedCuiRef = useRef('');
 
   const form = useForm<CustomerFormData>({
     resolver: zodResolver(customerFormSchema),
@@ -240,28 +237,63 @@ export const CustomerFormDialog = ({
     },
   });
 
-  const handleCheckCui = useCallback(async () => {
+  const handleCheckCui = useCallback(async (): Promise<boolean> => {
     const cuiValue = form.getValues('cnp_cui') || '';
     if (!validateCuiFormat(cuiValue)) {
       setCuiCheckStatus('invalid');
-      return;
+      return false;
     }
     setCuiCheckStatus('loading');
     try {
-      const result = await checkCuiOnAnaf(cuiValue);
-      if (result.valid) {
-        setCuiCheckStatus('valid');
-        if (result.name) {
-          form.setValue('company_name', result.name, { shouldDirty: true });
-        }
-        if (result.address) {
-          form.setValue('street', result.address, { shouldDirty: true });
-        }
-      } else {
+      const { data, error } = await supabase.functions.invoke('lookup-cui', {
+        body: { cui: cuiValue },
+      });
+
+      if (error || !data?.found) {
         setCuiCheckStatus('invalid');
+        return false;
       }
+
+      setCuiCheckStatus('valid');
+      if (data.company_name) {
+        form.setValue('company_name', data.company_name, { shouldDirty: true });
+      }
+      if (data.cui) {
+        form.setValue('cnp_cui', data.cui, { shouldDirty: true });
+      }
+      if (data.reg_commerce) {
+        form.setValue('reg_commerce', data.reg_commerce, { shouldDirty: true });
+      }
+      if (data.vat_payer !== undefined) {
+        form.setValue('vat_payer', data.vat_payer, { shouldDirty: true });
+      }
+      if (data.address) {
+        form.setValue('street', data.address, { shouldDirty: true });
+      }
+      if (data.city) {
+        form.setValue('city', data.city, { shouldDirty: true });
+      }
+      if (data.county) {
+        const matched = ROMANIAN_COUNTIES.find(
+          (c) => c.toLowerCase() === data.county.toLowerCase()
+        );
+        if (matched) {
+          form.setValue('county', matched, { shouldDirty: true });
+        }
+      }
+      if (data.postal_code) {
+        form.setValue('postal_code', data.postal_code, { shouldDirty: true });
+      }
+      if (data.phone && data.phone.length >= 10) {
+        form.setValue('phone', data.phone, { shouldDirty: true });
+      }
+      if (data.email) {
+        form.setValue('email', data.email, { shouldDirty: true });
+      }
+      return true;
     } catch {
       setCuiCheckStatus('invalid');
+      return false;
     }
   }, [form]);
 
@@ -271,8 +303,18 @@ export const CustomerFormDialog = ({
   useEffect(() => {
     if (open) {
       setActiveTab('main');
+      setCuiCheckStatus('idle');
+      setCuiInput('');
+      savedCnpRef.current = '';
+      savedCuiRef.current = '';
+      // New business customer → start with CUI phase; edit mode → skip to form
+      if (!customer && form.getValues('customer_type') === 'business') {
+        setCuiPhase('cui');
+      } else {
+        setCuiPhase('form');
+      }
     }
-  }, [open]);
+  }, [open, customer, form]);
 
   useEffect(() => {
     if (customer) {
@@ -454,7 +496,33 @@ export const CustomerFormDialog = ({
             <FormItem>
               <FormControl>
                 <RadioGroup
-                  onValueChange={field.onChange}
+                  onValueChange={(val) => {
+                    const prevType = field.value;
+                    field.onChange(val);
+
+                    // Save cnp_cui to the correct backup before switching
+                    const currentCnpCui = form.getValues('cnp_cui') || '';
+                    if (prevType === 'individual') {
+                      savedCnpRef.current = currentCnpCui;
+                    } else {
+                      savedCuiRef.current = currentCnpCui;
+                    }
+
+                    // Restore the other type's value
+                    if (val === 'individual') {
+                      form.setValue('cnp_cui', savedCnpRef.current);
+                    } else {
+                      form.setValue('cnp_cui', savedCuiRef.current);
+                    }
+
+                    // Only show CUI phase if switching to business on a NEW customer
+                    // AND no CUI has been filled yet
+                    if (val === 'business' && !customer && !savedCuiRef.current) {
+                      setCuiPhase('cui');
+                    } else {
+                      setCuiPhase('form');
+                    }
+                  }}
                   value={field.value}
                   className="flex gap-4"
                 >
@@ -472,849 +540,883 @@ export const CustomerFormDialog = ({
           )}
         />
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="main">Date Principale</TabsTrigger>
-            <TabsTrigger value="address">Adresă</TabsTrigger>
-            <TabsTrigger value="lead">Lead Info</TabsTrigger>
-          </TabsList>
+        {/* CUI Lookup Phase for new business customers */}
+        {cuiPhase === 'cui' && customerType === 'business' && !customer ? (
+          <div className="space-y-6 py-4">
+            <div className="text-center space-y-2">
+              <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+                <Search className="h-6 w-6 text-primary" />
+              </div>
+              <h3 className="text-lg font-semibold">Introdu CUI-ul firmei</h3>
+              <p className="text-sm text-muted-foreground">
+                Completăm automat datele firmei din baza ANAF
+              </p>
+            </div>
 
-          {/* Main Data Tab */}
-          <TabsContent value="main" className="space-y-4 mt-4">
-            {customerType === 'individual' ? (
-              <>
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="first_name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Prenume *</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Ion" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="last_name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Nume *</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Popescu" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email *</FormLabel>
-                        <FormControl>
-                          <Input {...field} type="email" placeholder="contact@email.com" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="phone"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Telefon *</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="0740123456" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <FormField
-                  control={form.control}
-                  name="cnp_cui"
-                  render={({ field }) => (
-                    <FormItem>
-                      <div className="flex justify-between">
-                        <FormLabel>CNP</FormLabel>
-                        <span
-                          className={`text-xs ${field.value?.length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}
-                        >
-                          {field.value?.length || 0}/13
-                        </span>
-                      </div>
-                      <FormControl>
-                        <Input {...field} placeholder="1850612123456" maxLength={13} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="id_series"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Serie CI</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="CJ" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="id_number"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Număr CI</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="123456" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="driving_license_number"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Nr. Permis Auto</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="B-123456" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="birth_date"
-                    render={({ field }) => (
-                      <FormItem className="min-w-0 overflow-hidden">
-                        <FormLabel>Data Naștere</FormLabel>
-                        <FormControl>
-                          <DatePicker
-                            value={field.value}
-                            onChange={field.onChange}
-                            placeholder="Selectează data"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="bank"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Bancă</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="BCR" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="iban"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>IBAN</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="RO49AAAA1B31007593840000" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </>
-            ) : (
-              <>
-                <FormField
-                  control={form.control}
-                  name="company_name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Denumire Firmă *</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="Auto Service SRL" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email *</FormLabel>
-                        <FormControl>
-                          <Input {...field} type="email" placeholder="office@firma.ro" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="phone"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Telefon *</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="0740123456" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-3">
+              <Label htmlFor="cui_lookup">CUI (Cod Unic de Identificare)</Label>
+              <Input
+                id="cui_lookup"
+                placeholder="RO12345678 sau 12345678"
+                value={cuiInput}
+                onChange={(e) => setCuiInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && cuiCheckStatus !== 'loading') {
+                    e.preventDefault();
+                    if (cuiInput.trim()) {
+                      form.setValue('cnp_cui', cuiInput.trim());
+                      handleCheckCui().then((found) => setCuiPhase(found ? 'form' : 'cui'));
+                    }
+                  }
+                }}
+                disabled={cuiCheckStatus === 'loading'}
+                className="text-center text-lg h-12"
+                autoFocus
+              />
+            </div>
+
+            <Button
+              type="button"
+              className="w-full h-11"
+              disabled={cuiCheckStatus === 'loading' || !cuiInput.trim()}
+              onClick={() => {
+                form.setValue('cnp_cui', cuiInput.trim());
+                handleCheckCui().then((found) => setCuiPhase(found ? 'form' : 'cui'));
+              }}
+            >
+              {cuiCheckStatus === 'loading' ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Se verifică...
+                </>
+              ) : (
+                <>
+                  <Search className="mr-2 h-4 w-4" />
+                  Verifică și completează automat
+                </>
+              )}
+            </Button>
+
+            <button
+              type="button"
+              onClick={() => setCuiPhase('form')}
+              className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Completează manual →
+            </button>
+          </div>
+        ) : (
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="main">Date Principale</TabsTrigger>
+              <TabsTrigger value="address">Adresă</TabsTrigger>
+              <TabsTrigger value="lead">Lead Info</TabsTrigger>
+            </TabsList>
+
+            {/* Main Data Tab */}
+            <TabsContent value="main" className="space-y-4 mt-4">
+              {customerType === 'individual' ? (
+                <>
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="first_name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Prenume *</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Ion" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="last_name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Nume *</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Popescu" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email *</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="email" placeholder="contact@email.com" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="phone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Telefon *</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="0740123456" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                   <FormField
                     control={form.control}
                     name="cnp_cui"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>CUI *</FormLabel>
-                        <div className="flex gap-2">
-                          <FormControl>
-                            <Input
-                              {...field}
-                              placeholder="RO12345678"
-                              onChange={(e) => {
-                                field.onChange(e);
-                                setCuiCheckStatus('idle');
-                              }}
-                            />
-                          </FormControl>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="shrink-0 gap-1.5 h-9"
-                            disabled={cuiCheckStatus === 'loading' || !field.value}
-                            onClick={handleCheckCui}
+                        <div className="flex justify-between">
+                          <FormLabel>CNP</FormLabel>
+                          <span
+                            className={`text-xs ${field.value?.length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}
                           >
-                            {cuiCheckStatus === 'loading' && (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            )}
-                            {cuiCheckStatus === 'valid' && (
-                              <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
-                            )}
-                            {cuiCheckStatus === 'invalid' && (
-                              <XCircle className="h-3.5 w-3.5 text-red-600" />
-                            )}
-                            {cuiCheckStatus === 'idle' && <Check className="h-3.5 w-3.5" />}
-                            Verifică
-                          </Button>
+                            {field.value?.length || 0}/13
+                          </span>
                         </div>
-                        {cuiCheckStatus === 'valid' && (
-                          <p className="text-xs text-green-600 mt-1">
-                            CUI valid - datele au fost completate automat.
-                          </p>
-                        )}
-                        {cuiCheckStatus === 'invalid' && (
-                          <p className="text-xs text-red-600 mt-1">
-                            CUI invalid sau inexistent în baza ANAF.
-                          </p>
-                        )}
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="reg_commerce"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Nr. Reg. Comerțului</FormLabel>
                         <FormControl>
-                          <Input {...field} placeholder="J40/1234/2026" />
+                          <Input {...field} placeholder="1850612123456" maxLength={13} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="id_series"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Serie CI</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="CJ" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="id_number"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Număr CI</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="123456" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="driving_license_number"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Nr. Permis Auto</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="B-123456" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="birth_date"
+                      render={({ field }) => (
+                        <FormItem className="min-w-0 overflow-hidden">
+                          <FormLabel>Data Naștere</FormLabel>
+                          <FormControl>
+                            <DatePicker
+                              value={field.value}
+                              onChange={field.onChange}
+                              placeholder="Selectează data"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="bank"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Bancă</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="BCR" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="iban"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>IBAN</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="RO49AAAA1B31007593840000" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <FormField
+                    control={form.control}
+                    name="company_name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Denumire Firmă *</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Auto Service SRL" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email *</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="email" placeholder="office@firma.ro" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="phone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Telefon *</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="0740123456" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="cnp_cui"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>CUI *</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="RO12345678" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="reg_commerce"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Nr. Reg. Comerțului</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="J40/1234/2026" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <FormField
+                    control={form.control}
+                    name="vat_payer"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4 bg-background">
+                        <FormControl>
+                          <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                        </FormControl>
+                        <FormLabel className="font-medium leading-none cursor-pointer select-none">
+                          Plătitor TVA
+                        </FormLabel>
+                      </FormItem>
+                    )}
+                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="bank"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Bancă</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="BCR" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="iban"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>IBAN</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="RO49AAAA1B31007593840000" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <p className="text-xs font-medium text-muted-foreground pt-2 border-t">
+                    Reprezentant Legal
+                  </p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="representative_name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Nume</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Ion Popescu" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="representative_position"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Funcție</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Administrator" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <p className="text-xs font-medium text-muted-foreground pt-2 border-t">
+                    Persoană de Contact
+                  </p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="first_name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Prenume</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Alexandru" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="last_name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Nume</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Marin" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </>
+              )}
+
+              <FormField
+                control={form.control}
+                name="lead_status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Status Lead</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selectează status" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {CUSTOMER_STATUSES.map((status) => (
+                          <SelectItem key={status.value} value={status.value}>
+                            {status.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </TabsContent>
+
+            {/* Address Tab */}
+            <TabsContent value="address" className="space-y-4 mt-4">
+              <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
-                  name="vat_payer"
+                  name="city"
                   render={({ field }) => (
-                    <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4 bg-background">
+                    <FormItem>
+                      <FormLabel>Oraș *</FormLabel>
                       <FormControl>
-                        <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                        <Input {...field} placeholder="Cluj-Napoca" />
                       </FormControl>
-                      <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                        Plătitor TVA
-                      </FormLabel>
+                      <FormMessage />
                     </FormItem>
                   )}
                 />
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="bank"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Bancă</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="BCR" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="iban"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>IBAN</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="RO49AAAA1B31007593840000" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <p className="text-xs font-medium text-muted-foreground pt-2 border-t">
-                  Reprezentant Legal
-                </p>
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="representative_name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Nume</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Ion Popescu" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="representative_position"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Funcție</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Administrator" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <p className="text-xs font-medium text-muted-foreground pt-2 border-t">
-                  Persoană de Contact
-                </p>
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="first_name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Prenume</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Alexandru" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="last_name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Nume</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Marin" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </>
-            )}
+                <FormField
+                  control={form.control}
+                  name="county"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Județ *</FormLabel>
+                      <Popover open={countyOpen} onOpenChange={setCountyOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              role="combobox"
+                              className={cn(
+                                'w-full h-10 justify-between font-normal',
+                                !field.value && 'text-muted-foreground'
+                              )}
+                            >
+                              {field.value || 'Selectează județ'}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent
+                          className="w-[--radix-popover-trigger-width] p-0"
+                          align="start"
+                        >
+                          <Command>
+                            <CommandInput placeholder="Caută județ..." />
+                            <CommandList>
+                              <CommandEmpty>Nu s-a găsit.</CommandEmpty>
+                              <CommandGroup>
+                                {ROMANIAN_COUNTIES.map((county) => (
+                                  <CommandItem
+                                    key={county}
+                                    value={county}
+                                    onSelect={() => {
+                                      field.onChange(county);
+                                      setCountyOpen(false);
+                                    }}
+                                  >
+                                    <Check
+                                      className={cn(
+                                        'mr-2 h-4 w-4',
+                                        field.value === county ? 'opacity-100' : 'opacity-0'
+                                      )}
+                                    />
+                                    {county}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <FormField
+                  control={form.control}
+                  name="street"
+                  render={({ field }) => (
+                    <FormItem className="col-span-2 sm:col-span-3">
+                      <FormLabel>Stradă</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Strada Principală" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="street_number"
+                  render={({ field }) => (
+                    <FormItem className="col-span-2 sm:col-span-1">
+                      <FormLabel>Număr</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="10" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <FormField
+                  control={form.control}
+                  name="building"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Bloc</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="A1" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="staircase"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Scara</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="B" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="floor"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Etaj</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="3" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="apartment"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Apartament</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="12" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="postal_code"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Cod Poștal</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="400001" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="country"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Țară</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Romania" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </TabsContent>
 
-            <FormField
-              control={form.control}
-              name="lead_status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Status Lead</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selectează status" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {CUSTOMER_STATUSES.map((status) => (
-                        <SelectItem key={status.value} value={status.value}>
-                          {status.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </TabsContent>
-
-          {/* Address Tab */}
-          <TabsContent value="address" className="space-y-4 mt-4">
-            <div className="grid grid-cols-2 gap-4">
+            {/* Lead Info Tab */}
+            <TabsContent value="lead" className="space-y-4 mt-4">
               <FormField
                 control={form.control}
-                name="city"
+                name="lead_source"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Oraș *</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="Cluj-Napoca" />
-                    </FormControl>
+                    <FormLabel>Sursă Lead</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selectează sursa" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {LEAD_SOURCES.map((source) => (
+                          <SelectItem key={source} value={source}>
+                            {source}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+              {/* GDPR Consent */}
               <FormField
                 control={form.control}
-                name="county"
+                name="gdpr_consent"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Județ *</FormLabel>
-                    <Popover open={countyOpen} onOpenChange={setCountyOpen}>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            role="combobox"
-                            className={cn(
-                              'w-full h-10 justify-between font-normal',
-                              !field.value && 'text-muted-foreground'
-                            )}
-                          >
-                            {field.value || 'Selectează județ'}
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent
-                        className="w-[--radix-popover-trigger-width] p-0"
-                        align="start"
-                      >
-                        <Command>
-                          <CommandInput placeholder="Caută județ..." />
-                          <CommandList>
-                            <CommandEmpty>Nu s-a găsit.</CommandEmpty>
-                            <CommandGroup>
-                              {ROMANIAN_COUNTIES.map((county) => (
-                                <CommandItem
-                                  key={county}
-                                  value={county}
-                                  onSelect={() => {
-                                    field.onChange(county);
-                                    setCountyOpen(false);
-                                  }}
-                                >
-                                  <Check
-                                    className={cn(
-                                      'mr-2 h-4 w-4',
-                                      field.value === county ? 'opacity-100' : 'opacity-0'
-                                    )}
-                                  />
-                                  {county}
-                                </CommandItem>
-                              ))}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <FormField
-                control={form.control}
-                name="street"
-                render={({ field }) => (
-                  <FormItem className="col-span-2 sm:col-span-3">
-                    <FormLabel>Stradă</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="Strada Principală" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="street_number"
-                render={({ field }) => (
-                  <FormItem className="col-span-2 sm:col-span-1">
-                    <FormLabel>Număr</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="10" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <FormField
-                control={form.control}
-                name="building"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Bloc</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="A1" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="staircase"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Scara</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="B" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="floor"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Etaj</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="3" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="apartment"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Apartament</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="12" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="postal_code"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Cod Poștal</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="400001" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="country"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Țară</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="Romania" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </TabsContent>
-
-          {/* Lead Info Tab */}
-          <TabsContent value="lead" className="space-y-4 mt-4">
-            <FormField
-              control={form.control}
-              name="lead_source"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Sursă Lead</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selectează sursa" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {LEAD_SOURCES.map((source) => (
-                        <SelectItem key={source} value={source}>
-                          {source}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            {/* GDPR Consent */}
-            <FormField
-              control={form.control}
-              name="gdpr_consent"
-              render={({ field }) => (
-                <FormItem>
-                  <label
-                    className={`block rounded-md border p-4 cursor-pointer transition-colors bg-white dark:bg-background ${gdprConsent ? 'border-green-500 dark:border-green-700' : 'border-border hover:bg-gray-50 dark:hover:bg-muted/50'}`}
-                  >
-                    <div className="flex items-start space-x-3">
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                        className="mt-0.5"
-                      />
-                      <div className="space-y-1">
-                        <span className="text-sm font-medium leading-tight">Acord GDPR</span>
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                          Clientul și-a exprimat acordul pentru prelucrarea datelor cu caracter
-                          personal în conformitate cu Regulamentul (UE) 2016/679 (GDPR). Datele vor
-                          fi utilizate exclusiv în scopul gestionării relației comerciale.
-                        </p>
-                        {gdprConsent && (
-                          <p className="text-xs text-green-600 dark:text-green-400 font-medium">
-                            Acord dat la: {safeFormatDate(new Date().toISOString(), 'dd MMMM yyyy')}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </label>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <Separator />
-
-            {/* Notițe */}
-            <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
-              NOTIȚE
-            </h4>
-
-            {customer?.id ? (
-              <>
-                {/* Add note form */}
-                <div className="space-y-2">
-                  <Textarea
-                    value={newNoteText}
-                    onChange={(e) => setNewNoteText(e.target.value)}
-                    placeholder="Scrie o notă nouă pentru acest client..."
-                    rows={3}
-                  />
-                  <div className="flex justify-end">
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={!newNoteText.trim() || addNote.isPending}
-                      onClick={() => {
-                        if (!newNoteText.trim()) return;
-                        addNote.mutate(newNoteText.trim(), {
-                          onSuccess: () => setNewNoteText(''),
-                        });
-                      }}
+                    <label
+                      className={`block rounded-md border p-4 cursor-pointer transition-colors bg-white dark:bg-background ${gdprConsent ? 'border-green-500 dark:border-green-700' : 'border-border hover:bg-gray-50 dark:hover:bg-muted/50'}`}
                     >
-                      {addNote.isPending ? 'Se adaugă...' : 'Adaugă notă'}
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Existing notes as cards */}
-                {notesLoading ? (
-                  <div className="space-y-2">
-                    <div className="h-12 rounded-md bg-muted animate-pulse" />
-                    <div className="h-12 rounded-md bg-muted animate-pulse" />
-                  </div>
-                ) : customerNotes.length > 0 ? (
-                  <div className="space-y-3">
-                    {customerNotes.map((note) => (
-                      <div
-                        key={note.id}
-                        className="rounded-md border p-3 space-y-2 bg-white dark:bg-background"
-                      >
-                        {editingNoteId === note.id ? (
-                          <div className="space-y-2">
-                            <Textarea
-                              value={editingNoteContent}
-                              onChange={(e) => setEditingNoteContent(e.target.value)}
-                              rows={3}
-                            />
-                            <div className="flex gap-2 justify-end">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="h-7"
-                                onClick={() => setEditingNoteId(null)}
-                              >
-                                <X className="h-3 w-3 mr-1" />
-                                Anulează
-                              </Button>
-                              <Button
-                                type="button"
-                                size="sm"
-                                className="h-7"
-                                disabled={!editingNoteContent.trim() || updateNote.isPending}
-                                onClick={() => {
-                                  updateNote.mutate(
-                                    { noteId: note.id, content: editingNoteContent.trim() },
-                                    { onSuccess: () => setEditingNoteId(null) }
-                                  );
-                                }}
-                              >
-                                <Check className="h-3 w-3 mr-1" />
-                                {updateNote.isPending ? 'Se salvează...' : 'Salvează'}
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <p className="text-sm whitespace-pre-line">{note.content}</p>
-                        )}
-                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                          <span>
-                            {note.author?.full_name || 'Necunoscut'} &middot;{' '}
-                            {safeFormatDate(note.created_at, 'dd MMM yyyy, HH:mm') || ''}
-                            {note.updated_at && note.updated_at !== note.created_at && ' (editat)'}
-                          </span>
-                          {note.created_by === profile?.id && editingNoteId !== note.id && (
-                            <div className="flex gap-1">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-2"
-                                onClick={() => {
-                                  setEditingNoteId(note.id);
-                                  setEditingNoteContent(note.content);
-                                }}
-                              >
-                                <Pencil className="h-3 w-3 mr-1" />
-                                Editează
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-2 text-destructive hover:text-destructive"
-                                onClick={() => deleteNote.mutate(note.id)}
-                                disabled={deleteNote.isPending}
-                              >
-                                <Trash2 className="h-3 w-3 mr-1" />
-                                Șterge
-                              </Button>
-                            </div>
+                      <div className="flex items-start space-x-3">
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          className="mt-0.5"
+                        />
+                        <div className="space-y-1">
+                          <span className="text-sm font-medium leading-tight">Acord GDPR</span>
+                          <p className="text-xs text-muted-foreground leading-relaxed">
+                            Clientul și-a exprimat acordul pentru prelucrarea datelor cu caracter
+                            personal în conformitate cu Regulamentul (UE) 2016/679 (GDPR). Datele
+                            vor fi utilizate exclusiv în scopul gestionării relației comerciale.
+                          </p>
+                          {gdprConsent && (
+                            <p className="text-xs text-green-600 dark:text-green-400 font-medium">
+                              Acord dat la:{' '}
+                              {safeFormatDate(new Date().toISOString(), 'dd MMMM yyyy')}
+                            </p>
                           )}
                         </div>
                       </div>
-                    ))}
-                  </div>
-                ) : null}
-              </>
-            ) : (
-              <FormField
-                control={form.control}
-                name="notes"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Notă inițială</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        placeholder="Scrie o notă pentru acest client..."
-                        rows={3}
-                      />
-                    </FormControl>
+                    </label>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            )}
-          </TabsContent>
-        </Tabs>
 
-        <div className="flex justify-between pt-4 border-t">
-          <div>
-            {activeTab !== 'main' && (
-              <Button type="button" variant="outline" onClick={handleBack}>
-                Înapoi
+              <Separator />
+
+              {/* Notițe */}
+              <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
+                NOTIȚE
+              </h4>
+
+              {customer?.id ? (
+                <>
+                  {/* Add note form */}
+                  <div className="space-y-2">
+                    <Textarea
+                      value={newNoteText}
+                      onChange={(e) => setNewNoteText(e.target.value)}
+                      placeholder="Scrie o notă nouă pentru acest client..."
+                      rows={3}
+                    />
+                    <div className="flex justify-end">
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={!newNoteText.trim() || addNote.isPending}
+                        onClick={() => {
+                          if (!newNoteText.trim()) return;
+                          addNote.mutate(newNoteText.trim(), {
+                            onSuccess: () => setNewNoteText(''),
+                          });
+                        }}
+                      >
+                        {addNote.isPending ? 'Se adaugă...' : 'Adaugă notă'}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Existing notes as cards */}
+                  {notesLoading ? (
+                    <div className="space-y-2">
+                      <div className="h-12 rounded-md bg-muted animate-pulse" />
+                      <div className="h-12 rounded-md bg-muted animate-pulse" />
+                    </div>
+                  ) : customerNotes.length > 0 ? (
+                    <div className="space-y-3">
+                      {customerNotes.map((note) => (
+                        <div
+                          key={note.id}
+                          className="rounded-md border p-3 space-y-2 bg-white dark:bg-background"
+                        >
+                          {editingNoteId === note.id ? (
+                            <div className="space-y-2">
+                              <Textarea
+                                value={editingNoteContent}
+                                onChange={(e) => setEditingNoteContent(e.target.value)}
+                                rows={3}
+                              />
+                              <div className="flex gap-2 justify-end">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7"
+                                  onClick={() => setEditingNoteId(null)}
+                                >
+                                  <X className="h-3 w-3 mr-1" />
+                                  Anulează
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  className="h-7"
+                                  disabled={!editingNoteContent.trim() || updateNote.isPending}
+                                  onClick={() => {
+                                    updateNote.mutate(
+                                      { noteId: note.id, content: editingNoteContent.trim() },
+                                      { onSuccess: () => setEditingNoteId(null) }
+                                    );
+                                  }}
+                                >
+                                  <Check className="h-3 w-3 mr-1" />
+                                  {updateNote.isPending ? 'Se salvează...' : 'Salvează'}
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="text-sm whitespace-pre-line">{note.content}</p>
+                          )}
+                          <div className="flex items-center justify-between text-xs text-muted-foreground">
+                            <span>
+                              {note.author?.full_name || 'Necunoscut'} &middot;{' '}
+                              {safeFormatDate(note.created_at, 'dd MMM yyyy, HH:mm') || ''}
+                              {note.updated_at &&
+                                note.updated_at !== note.created_at &&
+                                ' (editat)'}
+                            </span>
+                            {note.created_by === profile?.id && editingNoteId !== note.id && (
+                              <div className="flex gap-1">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-6 px-2"
+                                  onClick={() => {
+                                    setEditingNoteId(note.id);
+                                    setEditingNoteContent(note.content);
+                                  }}
+                                >
+                                  <Pencil className="h-3 w-3 mr-1" />
+                                  Editează
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-6 px-2 text-destructive hover:text-destructive"
+                                  onClick={() => deleteNote.mutate(note.id)}
+                                  disabled={deleteNote.isPending}
+                                >
+                                  <Trash2 className="h-3 w-3 mr-1" />
+                                  Șterge
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </>
+              ) : (
+                <FormField
+                  control={form.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Notă inițială</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          {...field}
+                          placeholder="Scrie o notă pentru acest client..."
+                          rows={3}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+            </TabsContent>
+          </Tabs>
+        )}
+
+        {/* Action buttons — only show when in form phase */}
+        {(cuiPhase === 'form' || customerType !== 'business' || !!customer) && (
+          <div className="flex justify-between pt-4 border-t">
+            <div>
+              {activeTab !== 'main' && (
+                <Button type="button" variant="outline" onClick={handleBack}>
+                  Înapoi
+                </Button>
+              )}
+            </div>
+            <div className="flex gap-3">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Anulează
               </Button>
-            )}
+              {activeTab === 'lead' ? (
+                <Button
+                  key="submit-btn"
+                  type="button"
+                  onClick={form.handleSubmit(handleSubmit)}
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? 'Se salvează...' : customer ? 'Salvează' : 'Adaugă Client'}
+                </Button>
+              ) : (
+                <Button key="continue-btn" type="button" onClick={handleContinue}>
+                  Continuă
+                </Button>
+              )}
+            </div>
           </div>
-          <div className="flex gap-3">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Anulează
-            </Button>
-            {activeTab === 'lead' ? (
-              <Button
-                key="submit-btn"
-                type="button"
-                onClick={form.handleSubmit(handleSubmit)}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? 'Se salvează...' : customer ? 'Salvează' : 'Adaugă Client'}
-              </Button>
-            ) : (
-              <Button key="continue-btn" type="button" onClick={handleContinue}>
-                Continuă
-              </Button>
-            )}
-          </div>
-        </div>
+        )}
       </form>
     </Form>
   );

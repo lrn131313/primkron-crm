@@ -89,6 +89,8 @@ async function getSpvToken(
 
       return { token: tokenData.access_token, testMode: settings.spv_test_mode ?? true };
     }
+    // Refresh failed — don't return stale expired token
+    return null;
   }
 
   return { token: settings.spv_token, testMode: settings.spv_test_mode ?? true };
@@ -403,27 +405,26 @@ serve(async (req) => {
               continue;
             }
 
-            // Upsert each message into received_invoices
-            for (const msg of messageList) {
-              const { error: upsertErr } = await supabaseAdmin.from('received_invoices').upsert(
-                {
-                  dealership_id: dId,
-                  anaf_message_id: String(msg.id),
-                  anaf_upload_index: msg.id_solicitare ? String(msg.id_solicitare) : null,
-                  message_type: msg.tip || 'FACTURA PRIMITA',
-                  message_details: msg.detalii || null,
-                  sender_cui: msg.cif_emitent ? String(msg.cif_emitent) : null,
-                  receiver_cui: msg.cif_beneficiar ? String(msg.cif_beneficiar) : null,
-                  anaf_created_at: msg.data_creare || null,
-                },
-                { onConflict: 'dealership_id,anaf_message_id' }
-              );
+            // Bulk upsert all messages into received_invoices
+            const records = messageList.map((msg: Record<string, unknown>) => ({
+              dealership_id: dId,
+              anaf_message_id: String(msg.id),
+              anaf_upload_index: msg.id_solicitare ? String(msg.id_solicitare) : null,
+              message_type: (msg.tip as string) || 'FACTURA PRIMITA',
+              message_details: (msg.detalii as string) || null,
+              sender_cui: msg.cif_emitent ? String(msg.cif_emitent) : null,
+              receiver_cui: msg.cif_beneficiar ? String(msg.cif_beneficiar) : null,
+              anaf_created_at: (msg.data_creare as string) || null,
+            }));
 
-              if (upsertErr) {
-                errors.push(`Upsert error for msg ${msg.id}: ${upsertErr.message}`);
-              } else {
-                synced++;
-              }
+            const { error: upsertErr } = await supabaseAdmin
+              .from('received_invoices')
+              .upsert(records, { onConflict: 'dealership_id,anaf_message_id' });
+
+            if (upsertErr) {
+              errors.push(`Bulk upsert error: ${upsertErr.message}`);
+            } else {
+              synced = records.length;
             }
 
             // Update last sync time
@@ -517,6 +518,71 @@ serve(async (req) => {
           headers: { Authorization: `Bearer ${spvToken}` },
         });
         result = await response.json();
+        break;
+      }
+
+      // ================================================================
+      // Test connection: lightweight check using listaMesajeFactura
+      // ================================================================
+      case 'test_connection': {
+        if (!dealershipId) return jsonResponse({ error: 'dealershipId required' }, 400);
+
+        const creds = await getSpvToken(supabaseAdmin, dealershipId);
+        if (!creds) {
+          return jsonResponse({ error: 'Token SPV nu este configurat.', connected: false });
+        }
+
+        // Get CUI from dealership
+        const { data: dealershipData, error: dealershipErr } = await supabaseAdmin
+          .from('dealerships')
+          .select('cui')
+          .eq('id', dealershipId)
+          .single();
+
+        if (dealershipErr) {
+          return jsonResponse({
+            error: 'Eroare la verificarea dealership-ului.',
+            connected: false,
+          });
+        }
+        if (!dealershipData?.cui) {
+          return jsonResponse({
+            error: 'CUI necompletat în setările firmei. Mergi la Setări → Firmă.',
+            connected: false,
+          });
+        }
+
+        // Use ANAF's dedicated TestOauth endpoint — lightweight token validation
+        const testUrl = 'https://api.anaf.ro/TestOauth/jaxrs/hello?name=PrimkronCRM';
+
+        const testResponse = await fetch(testUrl, {
+          headers: { Authorization: `Bearer ${creds.token}` },
+        });
+
+        if (!testResponse.ok) {
+          const errText = await testResponse.text().catch(() => '');
+          const friendlyErrors: Record<number, string> = {
+            401: 'Token SPV invalid sau expirat. Generează un token nou din portalul ANAF. Dacă problema persistă, contactează suportul Primkron.',
+            403: 'Acces interzis. Verifică permisiunile aplicației în portalul SPV. Dacă tokenul e corect, contactează suportul Primkron.',
+            429: 'Prea multe cereri către ANAF. Încearcă din nou în câteva minute.',
+            500: 'Serverul ANAF nu răspunde momentan. Încearcă mai târziu.',
+            503: 'Serviciul ANAF e temporar indisponibil. Încearcă mai târziu.',
+          };
+          return jsonResponse({
+            connected: false,
+            error:
+              friendlyErrors[testResponse.status] || `Eroare ANAF (cod ${testResponse.status})`,
+            details: errText,
+            testMode: creds.testMode,
+          });
+        }
+
+        // TestOauth returns 200 with text body if token is valid
+        result = {
+          connected: true,
+          testMode: creds.testMode,
+          cui: dealershipData.cui,
+        };
         break;
       }
 

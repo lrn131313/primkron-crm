@@ -409,6 +409,7 @@ export const useCreateContract = () => {
             : `Document creat: ${data.contract_number}`,
         });
       }
+      queryClient.invalidateQueries({ queryKey: ['document-activity-log', data.id] });
       if (data.customer_id) {
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.customer_id] });
       }
@@ -512,6 +513,7 @@ export const useUpdateContract = () => {
         toast.success('Document actualizat cu succes');
       }
       if (profile?.dealership_id && user?.id) {
+        const statusLabel = variables.status ? getContractStatusInfo(variables.status).label : null;
         await logActivity({
           dealershipId: profile.dealership_id,
           userId: user.id,
@@ -523,9 +525,12 @@ export const useUpdateContract = () => {
           carId: data.car_id || undefined,
           description: isSigned
             ? `Contract semnat: ${data.contract_number}`
-            : `Document actualizat: ${data.contract_number}`,
+            : statusLabel
+              ? `Status schimbat → ${statusLabel}: ${data.contract_number}`
+              : `Document actualizat: ${data.contract_number}`,
         });
       }
+      queryClient.invalidateQueries({ queryKey: ['document-activity-log', data.id] });
       if (data.customer_id) {
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.customer_id] });
       }

@@ -979,7 +979,9 @@ export default function SaleDetailPage() {
                       size="sm"
                       className="h-7 gap-1.5 text-xs"
                       onClick={() =>
-                        navigate(`/documente?customerId=${sale.customer?.id}&carId=${sale.car?.id}`)
+                        navigate(
+                          `/documente/generator?customerId=${sale.customer?.id}&carId=${sale.car?.id}`
+                        )
                       }
                     >
                       <Plus className="h-3 w-3" />

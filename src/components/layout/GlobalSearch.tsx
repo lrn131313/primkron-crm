@@ -1,9 +1,13 @@
 import {
   BarChart3,
+  Calendar,
   Car,
   ClipboardList,
+  CreditCard,
   FileText,
   LayoutDashboard,
+  Mail,
+  Phone,
   Route,
   Search,
   Settings,
@@ -29,6 +33,7 @@ interface SearchResult {
   id: string;
   label: string;
   description: string;
+  secondaryInfo?: string;
   href: string;
   icon: typeof Car;
 }
@@ -41,9 +46,57 @@ const PAGES = [
   { label: 'Test Drive-uri', href: '/test-drives', icon: Route },
   { label: 'Pipeline', href: '/pipeline', icon: BarChart3 },
   { label: 'Task-uri', href: '/tasks', icon: ClipboardList },
+  { label: 'Calendar', href: '/calendar', icon: Calendar },
+  { label: 'Vânzări', href: '/sales', icon: CreditCard },
   { label: 'Rapoarte', href: '/reports', icon: BarChart3 },
   { label: 'Setări', href: '/settings', icon: Settings },
 ];
+
+const _QUICK_ACTIONS = [
+  { label: 'Client nou', href: '/customers/new', icon: Users },
+  { label: 'Mașină nouă', href: '/cars/new', icon: Car },
+  { label: 'Deal nou', href: '/pipeline?action=new', icon: Target },
+  { label: 'Document nou', href: '/documente/lista?action=new', icon: FileText },
+  { label: 'Task nou', href: '/tasks?action=new', icon: ClipboardList },
+];
+
+const STAGE_LABELS: Record<string, string> = {
+  new: 'Nou',
+  nou: 'Nou',
+  contact_initial: 'Contact Inițial',
+  contacted: 'Contactat',
+  oferta_trimisa: 'Ofertă Trimisă',
+  negotiation: 'Negociere',
+  negociere: 'Negociere',
+  test_drive: 'Test Drive',
+  oferta_acceptata: 'Ofertă Acceptată',
+  finantare: 'Finanțare',
+  documente: 'Documente',
+  castigat: 'Câștigat',
+  closed_won: 'Câștigat',
+  won: 'Câștigat',
+  pierdut: 'Pierdut',
+  closed_lost: 'Pierdut',
+  lost: 'Pierdut',
+};
+
+const CAR_STATUS_LABELS: Record<string, string> = {
+  available: 'Disponibil',
+  reserved: 'Rezervat',
+  sold: 'Vândut',
+  sold_pending: 'Vânzare în curs',
+  in_transit: 'În tranzit',
+  in_compliance: 'Conformizare',
+};
+
+const CONTRACT_STATUS_LABELS: Record<string, string> = {
+  draft: 'Draft',
+  generated: 'Generat',
+  in_progress: 'În desfășurare',
+  signed: 'Semnat',
+  no_show: 'Neprezentare',
+  cancelled: 'Anulat',
+};
 
 export function GlobalSearch() {
   const [open, setOpen] = useState(false);
@@ -51,6 +104,7 @@ export function GlobalSearch() {
   const [cars, setCars] = useState<SearchResult[]>([]);
   const [customers, setCustomers] = useState<SearchResult[]>([]);
   const [leads, setLeads] = useState<SearchResult[]>([]);
+  const [documents, setDocuments] = useState<SearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const { dealershipId } = useAuth();
   const navigate = useNavigate();
@@ -67,6 +121,15 @@ export function GlobalSearch() {
     return () => document.removeEventListener('keydown', down);
   }, []);
 
+  // Detect category prefix
+  const parseQuery = (q: string): { prefix: string | null; term: string } => {
+    const prefixMatch = q.match(/^([cmdt]):(.+)/i);
+    if (prefixMatch) {
+      return { prefix: prefixMatch[1].toLowerCase(), term: prefixMatch[2].trim() };
+    }
+    return { prefix: null, term: q };
+  };
+
   // Search DB when query changes
   const search = useCallback(
     async (q: string) => {
@@ -74,99 +137,280 @@ export function GlobalSearch() {
         setCars([]);
         setCustomers([]);
         setLeads([]);
+        setDocuments([]);
         return;
       }
 
       setIsSearching(true);
+      const { prefix, term } = parseQuery(q);
+
       const normalize = (s: string) =>
         s
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '')
           .toLowerCase();
-      const term = normalize(q);
+      const _normalizedTerm = normalize(term);
 
-      const [carsRes, customersRes, leadsRes] = await Promise.all([
-        supabase
-          .from('cars')
-          .select('id, make, model, year, stock_number, status, vin')
-          .eq('dealership_id', dealershipId)
-          .is('deleted_at', null)
-          .limit(100),
-        supabase
-          .from('customers')
-          .select('id, first_name, last_name, company_name, customer_type, phone, city')
-          .eq('dealership_id', dealershipId)
-          .is('deleted_at', null)
-          .limit(100),
-        supabase
-          .from('sales_pipeline')
-          .select('id, deal_name, stage, expected_price, customers(first_name, last_name)')
-          .eq('dealership_id', dealershipId)
-          .limit(100),
-      ]);
+      // Sanitize for PostgREST .or() filters — escape special chars
+      const sanitize = (s: string) => s.replace(/[%,()\\*"]/g, '');
+      const safeTerm = sanitize(term);
+      const ilikeTerm = `%${safeTerm}%`;
 
-      const carsFiltered = (carsRes.data || [])
-        .filter((c) =>
-          normalize(`${c.make} ${c.model} ${c.year} ${c.stock_number} ${c.vin || ''}`).includes(
-            term
-          )
-        )
-        .slice(0, 5);
-      const customersFiltered = (customersRes.data || [])
-        .filter((c) =>
-          normalize(
-            `${c.first_name || ''} ${c.last_name || ''} ${c.company_name || ''} ${c.phone || ''} ${c.city || ''}`
-          ).includes(term)
-        )
-        .slice(0, 5);
-      const leadsFiltered = (leadsRes.data || [])
-        .filter((l: any) => normalize(l.deal_name || '').includes(term))
-        .slice(0, 5);
+      // Token splitting for multi-field smart search
+      const tokens = normalize(term)
+        .split(/\s+/)
+        .filter((t) => t.length >= 2);
 
-      setCars(
-        carsFiltered.map((c) => ({
-          id: c.id,
-          label: `${c.make} ${c.model} ${c.year}`,
-          description: `#${c.stock_number} · ${c.status === 'available' ? 'Disponibil' : c.status === 'reserved' ? 'Rezervat' : c.status === 'sold' ? 'Vândut' : c.status}`,
-          href: `/cars/${c.id}`,
-          icon: Car,
-        }))
-      );
+      const shouldSearchCars = !prefix || prefix === 'm';
+      const shouldSearchCustomers = !prefix || prefix === 'c';
+      const shouldSearchLeads = !prefix || prefix === 'd';
+      const shouldSearchDocs = !prefix || prefix === 't';
 
-      setCustomers(
-        customersFiltered.map((c) => ({
-          id: c.id,
-          label:
-            c.customer_type === 'business' && c.company_name
-              ? c.company_name
-              : [c.first_name, c.last_name].filter(Boolean).join(' ') || 'Client',
-          description: c.customer_type === 'business' ? 'PJ' : 'PF',
-          href: `/customers/${c.id}`,
-          icon: Users,
-        }))
-      );
+      const promises: Promise<void>[] = [];
 
-      const STAGE_LABELS: Record<string, string> = {
-        new: 'Nou',
-        contacted: 'Contactat',
-        negotiation: 'Negociere',
-        won: 'Câștigat',
-        lost: 'Pierdut',
-      };
+      // Cars search — smart multi-token search across all fields
+      // e.g. "kia verde" → token ["kia", "verde"] → match make=Kia AND color_exterior=Verde
+      if (shouldSearchCars) {
+        promises.push(
+          (async () => {
+            // Fetch broader set, filter client-side with token matching
+            // For small inventories (15-500 cars) this is fast and avoids complex SQL
+            const { data } = await supabase
+              .from('cars')
+              .select(
+                'id, make, model, year, stock_number, status, vin, list_price, mileage, color_exterior, color_type, fuel_type, body_type, transmission, engine, horsepower, trim'
+              )
+              .eq('dealership_id', dealershipId)
+              .is('deleted_at', null)
+              .limit(500);
 
-      setLeads(
-        leadsFiltered.map((l: any) => ({
-          id: l.id,
-          label: l.deal_name,
-          description: `${STAGE_LABELS[l.stage] || l.stage}${l.customers ? ` · ${[l.customers.first_name, l.customers.last_name].filter(Boolean).join(' ')}` : ''}`,
-          href: `/pipeline/deals/${l.id}`,
-          icon: Target,
-        }))
-      );
+            // Split query into tokens, each must match at least one field
+            const tokens = normalize(term)
+              .split(/\s+/)
+              .filter((t) => t.length >= 2);
 
+            const filtered = (data || [])
+              .filter((car) => {
+                // Build searchable string from all relevant fields
+                const searchStr = normalize(
+                  [
+                    car.make,
+                    car.model,
+                    car.year,
+                    car.stock_number,
+                    car.vin,
+                    car.color_exterior,
+                    car.color_type,
+                    car.fuel_type,
+                    car.body_type,
+                    car.transmission,
+                    car.engine,
+                    car.trim,
+                    car.horsepower ? `${car.horsepower}cp` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+                );
+                // Every token must appear somewhere in the combined string
+                return tokens.every((token) => searchStr.includes(token));
+              })
+              .slice(0, 5);
+
+            setCars(
+              filtered.map((c) => {
+                const price = c.list_price
+                  ? new Intl.NumberFormat('ro-RO', {
+                      style: 'currency',
+                      currency: 'EUR',
+                      minimumFractionDigits: 0,
+                    }).format(c.list_price)
+                  : null;
+                const km = c.mileage ? `${Number(c.mileage).toLocaleString('ro-RO')} km` : null;
+                const colorInfo = c.color_exterior || null;
+                return {
+                  id: c.id,
+                  label: `${c.make} ${c.model} (${c.year})`,
+                  description: `#${c.stock_number || '—'} · ${CAR_STATUS_LABELS[c.status] || c.status}${colorInfo ? ` · ${colorInfo}` : ''}`,
+                  secondaryInfo: [price, km].filter(Boolean).join(' · ') || undefined,
+                  href: `/cars/${c.id}`,
+                  icon: Car,
+                };
+              })
+            );
+          })()
+        );
+      } else {
+        setCars([]);
+      }
+
+      // Customers search — smart token matching across all fields
+      if (shouldSearchCustomers) {
+        promises.push(
+          (async () => {
+            const { data } = await supabase
+              .from('customers')
+              .select(
+                'id, first_name, last_name, company_name, customer_type, phone, email, city, lead_status, cnp_cui'
+              )
+              .eq('dealership_id', dealershipId)
+              .is('deleted_at', null)
+              .limit(200);
+
+            const filtered = (data || [])
+              .filter((c) => {
+                const searchStr = normalize(
+                  [c.first_name, c.last_name, c.company_name, c.phone, c.email, c.city, c.cnp_cui]
+                    .filter(Boolean)
+                    .join(' ')
+                );
+                return tokens.every((token) => searchStr.includes(token));
+              })
+              .slice(0, 5);
+
+            setCustomers(
+              filtered.map((c) => {
+                const name =
+                  c.customer_type === 'business' && c.company_name
+                    ? c.company_name
+                    : [c.first_name, c.last_name].filter(Boolean).join(' ') || 'Client';
+                const typeBadge = c.customer_type === 'business' ? 'PJ' : 'PF';
+                const contactInfo = [c.phone, c.email].filter(Boolean).join(' · ');
+                return {
+                  id: c.id,
+                  label: name,
+                  description: `${typeBadge}${c.city ? ` · ${c.city}` : ''}`,
+                  secondaryInfo: contactInfo || undefined,
+                  href: `/customers/${c.id}`,
+                  icon: Users,
+                };
+              })
+            );
+          })()
+        );
+      } else {
+        setCustomers([]);
+      }
+
+      // Pipeline/Deals search
+      if (shouldSearchLeads) {
+        promises.push(
+          (async () => {
+            const { data } = await supabase
+              .from('sales_pipeline')
+              .select(
+                'id, deal_name, stage, expected_price, customer:customers!sales_pipeline_customer_id_fkey(first_name, last_name)'
+              )
+              .eq('dealership_id', dealershipId)
+              .ilike('deal_name', ilikeTerm)
+              .limit(5);
+
+            setLeads(
+              (data || []).map((l: Record<string, unknown>) => {
+                const customer = l.customer as {
+                  first_name?: string;
+                  last_name?: string;
+                } | null;
+                const customerName = customer
+                  ? [customer.first_name, customer.last_name].filter(Boolean).join(' ')
+                  : '';
+                const price = l.expected_price
+                  ? new Intl.NumberFormat('ro-RO', {
+                      style: 'currency',
+                      currency: 'EUR',
+                      minimumFractionDigits: 0,
+                    }).format(l.expected_price as number)
+                  : null;
+                return {
+                  id: l.id as string,
+                  label: l.deal_name as string,
+                  description: `${STAGE_LABELS[(l.stage as string)] || l.stage}${customerName ? ` · ${customerName}` : ''}`,
+                  secondaryInfo: price || undefined,
+                  href: `/pipeline/deals/${l.id}`,
+                  icon: Target,
+                };
+              })
+            );
+          })()
+        );
+      } else {
+        setLeads([]);
+      }
+
+      // Documents search — smart token matching across contract number + customer name + type
+      if (shouldSearchDocs) {
+        promises.push(
+          (async () => {
+            const { data } = await supabase
+              .from('contracts')
+              .select(
+                'id, contract_number, document_number, document_type, status, sale_price, customer:customers!contracts_customer_id_fkey(first_name, last_name, company_name, customer_type)'
+              )
+              .eq('dealership_id', dealershipId)
+              .limit(300);
+
+            const TYPE_LABELS: Record<string, string> = {
+              cvcs: 'CVC Standard',
+              cvc_cadru: 'Contract Cadru',
+              test_drive: 'Test Drive',
+              oferta: 'Ofertă',
+              pvr: 'PVR',
+              anexa_spec: 'Anexă Spec.',
+              ditl_inreg: 'DITL Înreg.',
+              ditl_scot: 'DITL Scot.',
+              atestare: 'Atestare',
+            };
+
+            const filtered = (data || [])
+              .filter((d) => {
+                const customer = d.customer as Record<string, unknown> | null;
+                const customerName = customer
+                  ? `${customer.first_name || ''} ${customer.last_name || ''} ${customer.company_name || ''}`
+                  : '';
+                const searchStr = normalize(
+                  [
+                    d.contract_number,
+                    d.document_number,
+                    d.document_type,
+                    TYPE_LABELS[d.document_type] || '',
+                    d.status,
+                    CONTRACT_STATUS_LABELS[d.status] || '',
+                    customerName,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+                );
+                return tokens.every((token) => searchStr.includes(token));
+              })
+              .slice(0, 5);
+
+            setDocuments(
+              filtered.map((d) => {
+                const customer = d.customer as Record<string, unknown> | null;
+                const customerName = customer
+                  ? customer.customer_type === 'business'
+                    ? (customer.company_name as string) || '—'
+                    : [customer.first_name, customer.last_name].filter(Boolean).join(' ') || '—'
+                  : '';
+                return {
+                  id: d.id,
+                  label: d.contract_number,
+                  description: `${TYPE_LABELS[d.document_type] || d.document_type} · ${CONTRACT_STATUS_LABELS[d.status] || d.status}`,
+                  secondaryInfo: customerName || undefined,
+                  href: `/documente/${d.id}`,
+                  icon: FileText,
+                };
+              })
+            );
+          })()
+        );
+      } else {
+        setDocuments([]);
+      }
+
+      await Promise.all(promises);
       setIsSearching(false);
     },
-    [dealershipId]
+    [dealershipId, parseQuery]
   );
 
   useEffect(() => {
@@ -181,17 +425,21 @@ export function GlobalSearch() {
   };
 
   // Filter pages by query
+  const normalize = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  const { term: searchTerm } = parseQuery(query);
   const filteredPages =
-    query.length > 0
-      ? PAGES.filter((p) => {
-          const normalize = (s: string) =>
-            s
-              .normalize('NFD')
-              .replace(/[\u0300-\u036f]/g, '')
-              .toLowerCase();
-          return normalize(p.label).includes(normalize(query));
-        })
+    searchTerm.length > 0
+      ? PAGES.filter((p) => normalize(p.label).includes(normalize(searchTerm)))
       : PAGES;
+
+  const hasResults =
+    cars.length > 0 || customers.length > 0 || leads.length > 0 || documents.length > 0;
+  const _showQuickActions = query.length === 0;
+  const { prefix } = parseQuery(query);
 
   return (
     <>
@@ -201,7 +449,7 @@ export function GlobalSearch() {
       >
         <Search className="h-4 w-4" />
         <span>Caută...</span>
-        <kbd className="pointer-events-none ml-4 hidden select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex">
+        <kbd className="pointer-events-none ml-auto hidden select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex">
           <span className="text-xs">Ctrl</span>K
         </kbd>
       </button>
@@ -216,31 +464,43 @@ export function GlobalSearch() {
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="overflow-hidden p-0 shadow-lg">
+        <DialogContent className="overflow-hidden p-0 shadow-lg sm:max-w-[600px]">
           <Command
             shouldFilter={false}
             className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
           >
             <CommandInput
-              placeholder="Caută mașini, clienți, lead-uri..."
+              placeholder="Caută mașini, clienți, documente, lead-uri..."
               value={query}
               onValueChange={setQuery}
             />
             {!query && (
               <p className="px-4 pb-2 text-xs text-muted-foreground">
-                Scrie pentru a căuta în toate categoriile
+                Prefixe: <kbd className="rounded bg-muted px-1 font-mono text-[10px]">m:</kbd>{' '}
+                mașini, <kbd className="rounded bg-muted px-1 font-mono text-[10px]">c:</kbd>{' '}
+                clienți, <kbd className="rounded bg-muted px-1 font-mono text-[10px]">d:</kbd>{' '}
+                deal-uri, <kbd className="rounded bg-muted px-1 font-mono text-[10px]">t:</kbd>{' '}
+                documente
               </p>
             )}
             <CommandList>
               <CommandEmpty>{isSearching ? 'Se caută...' : 'Niciun rezultat găsit.'}</CommandEmpty>
 
+              {/* Cars results */}
               {cars.length > 0 && (
-                <CommandGroup heading="Mașini">
+                <CommandGroup heading={`Mașini${prefix === 'm' ? ' (filtrat)' : ''}`}>
                   {cars.map((car) => (
                     <CommandItem key={car.id} onSelect={() => handleSelect(car.href)}>
-                      <Car className="mr-2 h-4 w-4 text-muted-foreground" />
-                      <div className="flex flex-col">
-                        <span>{car.label}</span>
+                      <Car className="mr-2 h-4 w-4 text-muted-foreground shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate">{car.label}</span>
+                          {car.secondaryInfo && (
+                            <span className="text-xs text-muted-foreground shrink-0">
+                              {car.secondaryInfo}
+                            </span>
+                          )}
+                        </div>
                         <span className="text-xs text-muted-foreground">{car.description}</span>
                       </div>
                     </CommandItem>
@@ -248,16 +508,31 @@ export function GlobalSearch() {
                 </CommandGroup>
               )}
 
+              {/* Customer results */}
               {customers.length > 0 && (
                 <>
-                  <CommandSeparator />
-                  <CommandGroup heading="Clienți">
+                  {cars.length > 0 && <CommandSeparator />}
+                  <CommandGroup heading={`Clienți${prefix === 'c' ? ' (filtrat)' : ''}`}>
                     {customers.map((c) => (
                       <CommandItem key={c.id} onSelect={() => handleSelect(c.href)}>
-                        <Users className="mr-2 h-4 w-4 text-muted-foreground" />
-                        <div className="flex flex-col">
-                          <span>{c.label}</span>
-                          <span className="text-xs text-muted-foreground">{c.description}</span>
+                        <Users className="mr-2 h-4 w-4 text-muted-foreground shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate">{c.label}</span>
+                            <span className="text-xs text-muted-foreground shrink-0">
+                              {c.description}
+                            </span>
+                          </div>
+                          {c.secondaryInfo && (
+                            <span className="text-xs text-muted-foreground flex items-center gap-1">
+                              {c.secondaryInfo.includes('@') ? (
+                                <Mail className="h-3 w-3 inline" />
+                              ) : (
+                                <Phone className="h-3 w-3 inline" />
+                              )}
+                              {c.secondaryInfo}
+                            </span>
+                          )}
                         </div>
                       </CommandItem>
                     ))}
@@ -265,15 +540,50 @@ export function GlobalSearch() {
                 </>
               )}
 
+              {/* Documents results */}
+              {documents.length > 0 && (
+                <>
+                  {(cars.length > 0 || customers.length > 0) && <CommandSeparator />}
+                  <CommandGroup heading={`Documente${prefix === 't' ? ' (filtrat)' : ''}`}>
+                    {documents.map((d) => (
+                      <CommandItem key={d.id} onSelect={() => handleSelect(d.href)}>
+                        <FileText className="mr-2 h-4 w-4 text-muted-foreground shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate font-mono text-sm">{d.label}</span>
+                            {d.secondaryInfo && (
+                              <span className="text-xs text-muted-foreground shrink-0 truncate max-w-[120px]">
+                                {d.secondaryInfo}
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-xs text-muted-foreground">{d.description}</span>
+                        </div>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </>
+              )}
+
+              {/* Leads results */}
               {leads.length > 0 && (
                 <>
-                  <CommandSeparator />
-                  <CommandGroup heading="Lead-uri">
+                  {(cars.length > 0 || customers.length > 0 || documents.length > 0) && (
+                    <CommandSeparator />
+                  )}
+                  <CommandGroup heading={`Deal-uri${prefix === 'd' ? ' (filtrat)' : ''}`}>
                     {leads.map((l) => (
                       <CommandItem key={l.id} onSelect={() => handleSelect(l.href)}>
-                        <Target className="mr-2 h-4 w-4 text-muted-foreground" />
-                        <div className="flex flex-col">
-                          <span>{l.label}</span>
+                        <Target className="mr-2 h-4 w-4 text-muted-foreground shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate">{l.label}</span>
+                            {l.secondaryInfo && (
+                              <span className="text-xs text-muted-foreground shrink-0">
+                                {l.secondaryInfo}
+                              </span>
+                            )}
+                          </div>
                           <span className="text-xs text-muted-foreground">{l.description}</span>
                         </div>
                       </CommandItem>
@@ -282,15 +592,20 @@ export function GlobalSearch() {
                 </>
               )}
 
-              <CommandSeparator />
-              <CommandGroup heading="Pagini">
-                {filteredPages.map((page) => (
-                  <CommandItem key={page.href} onSelect={() => handleSelect(page.href)}>
-                    <page.icon className="mr-2 h-4 w-4 text-muted-foreground" />
-                    <span>{page.label}</span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
+              {/* Pages — always show */}
+              {filteredPages.length > 0 && (
+                <>
+                  {hasResults && <CommandSeparator />}
+                  <CommandGroup heading="Pagini">
+                    {filteredPages.map((page) => (
+                      <CommandItem key={page.href} onSelect={() => handleSelect(page.href)}>
+                        <page.icon className="mr-2 h-4 w-4 text-muted-foreground" />
+                        <span>{page.label}</span>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </>
+              )}
             </CommandList>
           </Command>
         </DialogContent>

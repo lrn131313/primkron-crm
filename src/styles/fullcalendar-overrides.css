@@ -239,7 +239,7 @@
   border: none;
   border-radius: calc(var(--radius) - 2px);
   padding: 0;
-  margin: 1px 2px;
+  margin: 2px 4px;
   font-size: 0.8rem;
   font-weight: 500;
   line-height: 1.4;
@@ -320,6 +320,16 @@
 /* Force side-by-side layout for overlapping events */
 .fc .fc-timegrid-event-harness {
   margin-right: 2px;
+}
+
+/* Week view: extra padding so pills don't touch grid lines */
+.fc .fc-timeGridWeek-view .fc-timegrid-event-harness {
+  padding: 3px 4px;
+}
+
+/* Week view: space between top of slot and first pill */
+.fc .fc-timeGridWeek-view .fc-timegrid-col-events {
+  margin-top: 4px;
 }
 
 /* ============================================

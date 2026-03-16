@@ -240,7 +240,7 @@ const TasksIndex = () => {
         <div>
           <h1 className="text-xl sm:text-2xl font-bold">Task-uri</h1>
           <p className="text-sm text-muted-foreground">
-            Gestioneaza sarcinile tale si ale echipei.
+            Gestionează sarcinile tale și ale echipei.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -285,7 +285,7 @@ const TasksIndex = () => {
           </div>
           <Button className="w-full sm:w-auto" onClick={() => handleOpenForm()}>
             <Plus className="mr-2 h-4 w-4" />
-            Adauga Task
+            Adaugă Task
           </Button>
         </div>
       </div>

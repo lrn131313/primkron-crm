@@ -327,7 +327,7 @@ export const StatsCards = () => {
           })
         : '—',
       label: 'Ultima Automatizare',
-      description: stats?.cronLastRun ? 'pg_cron activ' : 'nicio rulare',
+      description: stats?.cronLastRun ? 'Sincronizare automată activă' : 'Nicio rulare',
       icon: Clock,
       color: 'text-violet-600',
       bgColor: 'bg-violet-100 dark:bg-violet-950',
@@ -353,7 +353,7 @@ export const StatsCards = () => {
   }
 
   return (
-    <div className="grid gap-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-8">
+    <div className="grid gap-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
       {cards.map((card) => (
         <Card
           key={card.label}

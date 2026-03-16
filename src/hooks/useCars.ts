@@ -125,20 +125,40 @@ export const useCars = (filters: CarsFilters = {}) => {
         });
       }
 
-      // Apply search filter client-side (diacritic-insensitive)
+      // Apply search filter client-side (diacritic-insensitive, multi-token)
+      // e.g. "kia verde" → tokens ["kia", "verde"] → match make=Kia AND color_exterior=Verde
       if (filters.search?.trim()) {
         const normalize = (s: string) =>
           s
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
             .toLowerCase();
-        const term = normalize(filters.search.trim());
-        result = result.filter((car) => {
-          const fields = [car.make, car.model, car.vin, car.stock_number, car.trim].filter(
-            Boolean
-          ) as string[];
-          return fields.some((f) => normalize(f).includes(term));
-        });
+        const tokens = normalize(filters.search.trim())
+          .split(/\s+/)
+          .filter((t) => t.length >= 2);
+
+        if (tokens.length > 0) {
+          result = result.filter((car) => {
+            const searchStr = normalize(
+              [
+                car.make,
+                car.model,
+                car.year,
+                car.color_exterior,
+                car.fuel_type,
+                car.body_type,
+                car.transmission,
+                car.engine,
+                car.trim,
+                car.stock_number,
+                car.vin,
+              ]
+                .filter(Boolean)
+                .join(' ')
+            );
+            return tokens.every((token) => searchStr.includes(token));
+          });
+        }
       }
 
       // Sortare: mașinile vândute apar ultimele

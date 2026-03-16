@@ -54,11 +54,11 @@ export const useSaveSpvToken = () => {
     mutationFn: async ({ token, testMode }: { token: string; testMode: boolean }) => {
       if (!profile?.dealership_id) throw new Error('No dealership');
 
+      // First save the token
       const now = new Date();
       const expiresAt = new Date(now);
       expiresAt.setDate(expiresAt.getDate() + 90);
 
-      // Check if settings row exists
       const { data: existing } = await supabase
         .from('dealership_settings')
         .select('id')
@@ -70,6 +70,8 @@ export const useSaveSpvToken = () => {
         spv_token_saved_at: now.toISOString(),
         spv_token_expires_at: expiresAt.toISOString(),
         spv_test_mode: testMode,
+        anaf_token_type: 'manual',
+        anaf_refresh_token: null,
       } as Record<string, unknown>;
 
       if (existing) {
@@ -87,11 +89,44 @@ export const useSaveSpvToken = () => {
         ]);
         if (error) throw error;
       }
+
+      // Test the token before confirming
+      const { data: testResult, error: testError } = await supabase.functions.invoke('anaf-proxy', {
+        body: {
+          action: 'test_connection',
+          dealershipId: profile.dealership_id,
+        },
+      });
+
+      const isValid = !testError && testResult?.connected === true;
+
+      if (!isValid) {
+        // Token invalid — revert: clear token so it doesn't show as connected
+        await supabase
+          .from('dealership_settings')
+          .update({
+            spv_token: null,
+            spv_token_saved_at: null,
+            spv_token_expires_at: null,
+          } as Record<string, unknown>)
+          .eq('dealership_id', profile.dealership_id);
+
+        return { saved: false, valid: false, error: testResult?.error || 'Token invalid' };
+      }
+
+      return { saved: true, valid: true };
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['spv-settings'] });
       queryClient.invalidateQueries({ queryKey: ['dealership-settings'] });
-      toast.success('Token SPV salvat cu succes');
+      if (result?.valid) {
+        toast.success('Conectat cu succes la ANAF SPV!');
+      } else {
+        toast.error(
+          'Token invalid — nu a fost salvat. Generează un token valid din portalul ANAF.',
+          { duration: 8000 }
+        );
+      }
     },
     onError: (error) => {
       console.error('Error saving SPV token:', error);
@@ -146,6 +181,46 @@ export const useSaveAnafCredentials = () => {
     onError: (error) => {
       console.error('Error saving ANAF credentials:', error);
       toast.error('Eroare la salvarea credențialelor ANAF');
+    },
+  });
+};
+
+export const useTestAnafConnection = () => {
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async () => {
+      if (!profile?.dealership_id) throw new Error('No dealership');
+
+      const { data, error } = await supabase.functions.invoke('anaf-proxy', {
+        body: {
+          action: 'test_connection',
+          dealershipId: profile.dealership_id,
+        },
+      });
+
+      if (error) throw error;
+      return data as {
+        connected: boolean;
+        error?: string;
+        details?: string;
+        testMode?: boolean;
+        messageCount?: number;
+        cui?: string;
+      };
+    },
+    onSuccess: (data) => {
+      if (data.connected) {
+        toast.success(
+          `Conexiune reușită! ${data.testMode ? '(mod test)' : '(producție)'} — CUI: ${data.cui}`
+        );
+      } else {
+        toast.error(data.error || 'Conexiune eșuată');
+      }
+    },
+    onError: (error) => {
+      console.error('Error testing ANAF connection:', error);
+      toast.error('Eroare la testarea conexiunii');
     },
   });
 };

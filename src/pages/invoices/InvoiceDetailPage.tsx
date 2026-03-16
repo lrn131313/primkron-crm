@@ -44,6 +44,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { useAuth } from '@/hooks/useAuth';
 import { useDealershipInfo } from '@/hooks/useDealershipSettings';
 import { useDownloadStoredXml, useStoreAuditXml } from '@/hooks/useEfactura';
 import {
@@ -184,6 +185,8 @@ function buildXmlAndDownload(invoice: InvoiceWithLines) {
 export default function InvoiceDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { role } = useAuth();
+  const isOwner = role === 'owner' || role === 'saas_admin';
   const isNewMode = id === 'new';
   const { data: invoice, isLoading, error } = useInvoice(isNewMode ? undefined : id);
   const { updateInvoice } = useInvoices();
@@ -322,21 +325,26 @@ export default function InvoiceDetailPage() {
         <div>
           <p className="text-base font-medium">Configurare necesară</p>
           <p className="text-sm text-muted-foreground mt-1">
-            Pentru a crea facturi, configurează mai întâi datele companiei (CUI, serie factură,
-            adresă) din pagina de setări.
+            {isOwner
+              ? 'Pentru a crea facturi, configurează mai întâi datele companiei (CUI, serie factură, adresă) și conectează-te la ANAF SPV din pagina de setări.'
+              : 'Pentru a crea facturi, proprietarul dealership-ului trebuie să configureze datele companiei și conexiunea la ANAF SPV din setări. Contactează managerul sau proprietarul.'}
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 justify-center">
-          <Button variant="default" onClick={() => navigate('/settings#company')}>
-            Mergi la Setări
-          </Button>
+          {isOwner && (
+            <Button variant="default" onClick={() => navigate('/settings?tab=efactura')}>
+              Mergi la Setări e-Factura
+            </Button>
+          )}
           <Button variant="outline" onClick={() => navigate('/facturi')}>
             Înapoi la facturi
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Poți crea facturi și din pagina unei vânzări, după configurare.
-        </p>
+        {isOwner && (
+          <p className="text-xs text-muted-foreground">
+            Poți crea facturi și din pagina unei vânzări, după configurare.
+          </p>
+        )}
       </div>
     );
   }

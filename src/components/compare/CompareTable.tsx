@@ -72,10 +72,7 @@ const FeatureRow = ({ feature, cars }: { feature: string; cars: Car[] }) => {
             ) : (
               <>
                 <span className="sr-only">Nu</span>
-                <XIcon
-                  aria-hidden="true"
-                  className="h-4 w-4 text-red-400 dark:text-red-500 opacity-40"
-                />
+                <XIcon aria-hidden="true" className="h-4 w-4 text-red-500 dark:text-red-400" />
               </>
             )}
           </div>
@@ -182,20 +179,7 @@ export const CompareTable = ({ cars, clientMode, showOnlyDifferences }: CompareT
                   </th>
                   {cars.map((car) => (
                     <th key={car.id} scope="col" className="min-w-[220px] p-4 text-center">
-                      <div className="flex flex-col items-center gap-2">
-                        {car.primary_image_url ? (
-                          <div className="h-28 w-28 rounded-md overflow-hidden print:h-20 print:w-20">
-                            <img
-                              src={car.primary_image_url}
-                              alt=""
-                              className="h-full w-full object-cover object-center"
-                            />
-                          </div>
-                        ) : (
-                          <div className="flex h-28 w-28 items-center justify-center rounded-md bg-muted print:h-20 print:w-20">
-                            <span className="text-xs text-muted-foreground">Fără imagine</span>
-                          </div>
-                        )}
+                      <div className="flex flex-col items-center gap-1">
                         <div className="font-semibold">
                           {car.make} {car.model}
                         </div>
