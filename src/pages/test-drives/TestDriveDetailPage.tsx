@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { addMinutes, format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
@@ -8,6 +9,7 @@ import {
   Calendar,
   Car,
   Check,
+  CheckCircle2,
   ClipboardCheck,
   Clock,
   Copy,
@@ -15,13 +17,16 @@ import {
   ExternalLink,
   FileText,
   Gauge,
+  HandCoins,
   Hash,
+  ListTodo,
   Loader2,
   Mail,
   MapPin,
   MessageSquare,
   Pencil,
   Phone,
+  Plus,
   Printer,
   RefreshCw,
   ShieldCheck,
@@ -38,6 +43,8 @@ import { toast } from 'sonner';
 import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { CustomerStatusBadge } from '@/components/customers/LeadStatusBadge';
+import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
+import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
 import { TestDriveActivityLog } from '@/components/test-drives/TestDriveActivityLog';
 import { TestDriveChecklistCard } from '@/components/test-drives/TestDriveChecklist';
 import { TestDriveDocumentsCard } from '@/components/test-drives/TestDriveDocuments';
@@ -85,18 +92,21 @@ import {
   useUpdateTestDriveStatus,
 } from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
+import { TASK_PRIORITIES, TASK_TYPES, type TaskWithRelations, useTasks } from '@/hooks/useTasks';
 import { parseChecklist, useLogTestDriveActivity } from '@/hooks/useTestDriveExtras';
 import { type TestDriveNote, useTestDriveNotes } from '@/hooks/useTestDriveNotes';
+import { supabase } from '@/integrations/supabase/client';
 
 const EMPTY = '—';
 
-const VALID_TABS = ['overview', 'checklist', 'notes', 'documents', 'activity'];
+const VALID_TABS = ['overview', 'checklist', 'notes', 'documents', 'tasks', 'activity'];
 
 const TAB_LABELS: Record<string, string> = {
   overview: 'Sumar',
   checklist: 'Verificări',
   notes: 'Note & Feedback',
   documents: 'Documente',
+  tasks: 'Task-uri',
   activity: 'Activitate',
 };
 
@@ -208,6 +218,26 @@ export default function TestDriveDetailPage() {
   const createTestDriveMutation = useCreateTestDrive();
   const { profile } = useAuth();
 
+  // Check if a sale exists for same customer + car
+  const { data: linkedSale } = useQuery({
+    queryKey: ['td-linked-sale', td?.customer_id, td?.car_id],
+    queryFn: async () => {
+      if (!td?.customer_id || !td?.car_id) return null;
+      const { data, error } = await supabase
+        .from('sales')
+        .select('id, status')
+        .eq('customer_id', td.customer_id)
+        .eq('car_id', td.car_id)
+        .neq('status', 'cancelled')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!td?.customer_id && !!td?.car_id,
+  });
+
   // Notes & Feedback hooks
   const {
     notes: internalNotes,
@@ -235,6 +265,17 @@ export default function TestDriveDetailPage() {
   const [editingNoteContent, setEditingNoteContent] = useState('');
   const [editingFeedbackId, setEditingFeedbackId] = useState<string | null>(null);
   const [editingFeedbackContent, setEditingFeedbackContent] = useState('');
+  const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
+  const [viewTask, setViewTask] = useState<TaskWithRelations | null>(null);
+
+  const {
+    tasks: tdTasks,
+    addTask,
+    updateTask,
+  } = useTasks({
+    customerId: td?.customer_id,
+    carId: td?.car_id,
+  });
 
   // Tab state derived from URL hash (single source of truth)
   const hashTab = location.hash.replace('#', '');
@@ -596,6 +637,10 @@ export default function TestDriveDetailPage() {
             <TabsTrigger value="documents" className="gap-1.5 px-3">
               <FileText className="h-4 w-4" /> Documente
             </TabsTrigger>
+            <TabsTrigger value="tasks" className="gap-1.5 px-3">
+              <ListTodo className="h-4 w-4" /> Task-uri (
+              {tdTasks.filter((t) => t.status !== 'completed' && t.status !== 'cancelled').length})
+            </TabsTrigger>
             <TabsTrigger value="activity" className="gap-1.5 px-3 lg:hidden">
               <Clock className="h-4 w-4" /> Activitate
             </TabsTrigger>
@@ -607,6 +652,24 @@ export default function TestDriveDetailPage() {
             className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
           >
             <div className="space-y-4">
+              {/* Sale back-link banner */}
+              {linkedSale && (
+                <div className="flex items-center justify-between gap-2 text-sm text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 rounded-md px-3 py-1.5 border border-emerald-200 dark:border-emerald-800">
+                  <span className="flex items-center gap-2">
+                    <HandCoins className="h-4 w-4 shrink-0" />
+                    Acest client a cumpărat această mașină
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-100 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 px-2"
+                    onClick={() => navigate(`/sales/${linkedSale.id}`)}
+                  >
+                    Vezi vânzarea
+                    <ExternalLink className="h-3.5 w-3.5 ml-1" />
+                  </Button>
+                </div>
+              )}
               {/* Client + Car enriched cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Client Card */}
@@ -1087,6 +1150,88 @@ export default function TestDriveDetailPage() {
             </div>
           </TabsContent>
 
+          {/* ─── TAB: Task-uri ─── */}
+          <TabsContent
+            value="tasks"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <ListTodo className="h-4 w-4" />
+                    Task-uri
+                  </CardTitle>
+                  <Button size="sm" variant="outline" onClick={() => setIsTaskFormOpen(true)}>
+                    <Plus className="h-4 w-4 mr-1" />
+                    Adaugă task
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {tdTasks.filter((t) => t.status !== 'completed' && t.status !== 'cancelled')
+                  .length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-6">
+                    Niciun task activ.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {tdTasks
+                      .filter((t) => t.status !== 'completed' && t.status !== 'cancelled')
+                      .map((task) => {
+                        const priorityInfo = TASK_PRIORITIES.find((p) => p.value === task.priority);
+                        const typeLabel = TASK_TYPES.find(
+                          (tp) => tp.value === task.task_type
+                        )?.label;
+                        return (
+                          <button
+                            key={task.id}
+                            type="button"
+                            className="flex w-full items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors cursor-pointer text-left"
+                            onClick={() => setViewTask(task)}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-medium">{task.title}</span>
+                                {typeLabel && (
+                                  <Badge variant="outline" className="text-xs">
+                                    {typeLabel}
+                                  </Badge>
+                                )}
+                              </div>
+                              {task.description && (
+                                <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
+                                  {task.description}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {priorityInfo && (
+                                <Badge variant="outline" className="text-xs">
+                                  {priorityInfo.label}
+                                </Badge>
+                              )}
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 w-7 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  updateTask.mutate({ id: task.id, status: 'completed' });
+                                }}
+                              >
+                                <CheckCircle2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </button>
+                        );
+                      })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           {/* ─── TAB: Activitate ─── */}
           <TabsContent
             value="activity"
@@ -1340,6 +1485,33 @@ export default function TestDriveDetailPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {isTaskFormOpen && (
+        <TaskFormDialog
+          open={isTaskFormOpen}
+          onOpenChange={setIsTaskFormOpen}
+          onSubmit={async (formData) => {
+            await addTask.mutateAsync({
+              ...formData,
+              related_customer_id: td.customer_id,
+              related_car_id: td.car_id,
+              assigned_to: formData.assigned_to,
+              due_date: formData.due_date?.toISOString() || null,
+            });
+            setIsTaskFormOpen(false);
+          }}
+          fixedCustomerId={td.customer_id}
+          fixedCarId={td.car_id}
+        />
+      )}
+
+      {viewTask && (
+        <TaskViewDialog
+          task={viewTask}
+          open={!!viewTask}
+          onOpenChange={(open) => !open && setViewTask(null)}
+        />
+      )}
     </div>
   );
 }

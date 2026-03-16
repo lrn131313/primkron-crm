@@ -87,7 +87,7 @@ function useSalesRaw() {
           .select('id, sale_id, amount, payment_method, type, payment_date')
           .eq('dealership_id', profile.dealership_id),
         supabase
-          .from('pipeline_deals')
+          .from('sales_pipeline')
           .select('id', { count: 'exact', head: true })
           .eq('dealership_id', profile.dealership_id),
       ]);

@@ -19,7 +19,17 @@ export interface SalesFilters {
   dateTo?: string;
 }
 
-export interface SaleWithRelations extends Sale {
+// e-Transport fields (added by migration 20260316140000, not yet in generated types)
+export interface SaleEtransportFields {
+  etransport_uit: string | null;
+  etransport_status: string | null;
+  etransport_upload_id: string | null;
+  etransport_error: string | null;
+  etransport_sent_at: string | null;
+  etransport_data: Record<string, unknown> | null;
+}
+
+export interface SaleWithRelations extends Sale, Partial<SaleEtransportFields> {
   customer: {
     id: string;
     first_name: string | null;

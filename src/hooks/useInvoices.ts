@@ -375,7 +375,7 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
 
   // Build customer name
   const customerName = customer
-    ? customer.customer_type === 'company'
+    ? customer.customer_type === 'business'
       ? (customer.company_name as string) || ''
       : [customer.first_name, customer.last_name].filter(Boolean).join(' ')
     : '';
@@ -429,4 +429,26 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
   };
 
   return { invoiceData, lines: [line] };
+}
+
+export function useInvoicesByCustomer(customerId: string | undefined) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ['invoices-by-customer', customerId, profile?.dealership_id],
+    queryFn: async () => {
+      if (!customerId || !profile?.dealership_id) return [];
+
+      const { data, error } = await supabase
+        .from('invoices')
+        .select('*')
+        .eq('dealership_id', profile.dealership_id)
+        .eq('customer_id', customerId)
+        .order('issue_date', { ascending: false });
+
+      if (error) throw error;
+      return (data || []) as Invoice[];
+    },
+    enabled: !!customerId && !!profile?.dealership_id,
+  });
 }

@@ -1,0 +1,343 @@
+import { Loader2, RefreshCw, Send, Truck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { useDealershipInfo } from '@/hooks/useDealershipSettings';
+import {
+  ETRANSPORT_STATUS_COLORS,
+  ETRANSPORT_STATUS_LABELS,
+  type EtransportData,
+  SCOP_OPERATIUNE_OPTIONS,
+  TIP_OPERATIUNE_OPTIONS,
+  useCheckEtransportStatus,
+  useSaveEtransportData,
+  useSendEtransportDeclaration,
+} from '@/hooks/useEtransport';
+
+interface EtransportCardProps {
+  saleId: string;
+  salePrice: number;
+  carMake?: string;
+  carModel?: string;
+  carVin?: string;
+  etransportStatus: string;
+  etransportUit: string | null;
+  etransportUploadId: string | null;
+  etransportData: EtransportData | null;
+  deliveryAddress?: string;
+  disabled?: boolean;
+}
+
+const EMPTY_DATA: EtransportData = {
+  nr_vehicul: '',
+  nr_remorca: '',
+  loc_start_addr: '',
+  loc_start_city: '',
+  loc_start_county: '',
+  loc_end_addr: '',
+  loc_end_city: '',
+  loc_end_county: '',
+  data_transport: new Date().toISOString().split('T')[0],
+  greutate_bruta: 1500,
+  scop_operatiune: '101',
+  tip_operatiune: '20',
+  cod_nc: '8703',
+};
+
+export function EtransportCard({
+  saleId,
+  salePrice,
+  carMake,
+  carModel,
+  carVin,
+  etransportStatus,
+  etransportUit,
+  etransportUploadId,
+  etransportData,
+  deliveryAddress,
+  disabled,
+}: EtransportCardProps) {
+  const saveData = useSaveEtransportData();
+  const sendDeclaration = useSendEtransportDeclaration();
+  const checkStatus = useCheckEtransportStatus();
+  const { data: dealership } = useDealershipInfo();
+
+  const supplierCui = dealership?.cui || '';
+  const supplierName = dealership?.company_name || '';
+
+  const [form, setForm] = useState<EtransportData>(() => ({
+    ...EMPTY_DATA,
+    ...etransportData,
+    loc_end_addr: etransportData?.loc_end_addr || deliveryAddress || '',
+  }));
+
+  // Sync form with upstream data changes (e.g., after React Query refetch)
+  useEffect(() => {
+    if (etransportData) {
+      setForm((prev) => ({ ...prev, ...etransportData }));
+    }
+  }, [etransportData]);
+  const [expanded, setExpanded] = useState(
+    etransportStatus !== 'not_required' && etransportStatus !== 'confirmed'
+  );
+
+  const needsTransport = salePrice > 10000;
+  const statusLabel = ETRANSPORT_STATUS_LABELS[etransportStatus] || etransportStatus;
+  const statusColor = ETRANSPORT_STATUS_COLORS[etransportStatus] || '';
+
+  const handleSave = () => {
+    saveData.mutate({ saleId, data: form });
+  };
+
+  const handleSend = () => {
+    sendDeclaration.mutate({
+      saleId,
+      data: form,
+      sale: { sale_price: salePrice, car_make: carMake, car_model: carModel, car_vin: carVin },
+      supplier: { cui: supplierCui, name: supplierName },
+    });
+  };
+
+  const handleCheckStatus = () => {
+    if (etransportUploadId) {
+      checkStatus.mutate({ saleId, uploadId: etransportUploadId });
+    }
+  };
+
+  const updateField = (field: keyof EtransportData, value: string | number) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Truck className="h-4 w-4" />
+            e-Transport ANAF
+          </CardTitle>
+          <div className="flex items-center gap-2">
+            {etransportUit && (
+              <Badge className="bg-green-100 text-green-700 border-green-200 font-mono">
+                UIT: {etransportUit}
+              </Badge>
+            )}
+            <Badge variant="outline" className={statusColor}>
+              {statusLabel}
+            </Badge>
+          </div>
+        </div>
+        {needsTransport && etransportStatus === 'not_required' && (
+          <p className="text-xs text-amber-600 mt-1">
+            Vânzare &gt;10.000 RON — poate necesita declarație e-Transport dacă livrarea se face cu
+            transport rutier.
+          </p>
+        )}
+      </CardHeader>
+
+      {expanded && (
+        <CardContent className="space-y-4">
+          {/* Vehicle transport */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs">Nr. vehicul transport</Label>
+              <Input
+                placeholder="ex: B-123-ABC"
+                value={form.nr_vehicul}
+                onChange={(e) => updateField('nr_vehicul', e.target.value)}
+                disabled={disabled || etransportStatus === 'confirmed'}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Nr. remorcă (opțional)</Label>
+              <Input
+                placeholder="ex: B-456-DEF"
+                value={form.nr_remorca || ''}
+                onChange={(e) => updateField('nr_remorca', e.target.value)}
+                disabled={disabled || etransportStatus === 'confirmed'}
+              />
+            </div>
+          </div>
+
+          {/* Start location */}
+          <div>
+            <p className="text-xs font-medium text-muted-foreground mb-2">Loc start traseu</p>
+            <div className="grid grid-cols-3 gap-2">
+              <Input
+                placeholder="Adresă"
+                value={form.loc_start_addr}
+                onChange={(e) => updateField('loc_start_addr', e.target.value)}
+                disabled={disabled || etransportStatus === 'confirmed'}
+              />
+              <Input
+                placeholder="Localitate"
+                value={form.loc_start_city}
+                onChange={(e) => updateField('loc_start_city', e.target.value)}
+                disabled={disabled || etransportStatus === 'confirmed'}
+              />
+              <Input
+                placeholder="Județ"
+                value={form.loc_start_county}
+                onChange={(e) => updateField('loc_start_county', e.target.value)}
+                disabled={disabled || etransportStatus === 'confirmed'}
+              />
+            </div>
+          </div>
+
+          {/* End location */}
+          <div>
+            <p className="text-xs font-medium text-muted-foreground mb-2">Loc final traseu</p>
+            <div className="grid grid-cols-3 gap-2">
+              <Input
+                placeholder="Adresă"
+                value={form.loc_end_addr}
+                onChange={(e) => updateField('loc_end_addr', e.target.value)}
+                disabled={disabled || etransportStatus === 'confirmed'}
+              />
+              <Input
+                placeholder="Localitate"
+                value={form.loc_end_city}
+                onChange={(e) => updateField('loc_end_city', e.target.value)}
+                disabled={disabled || etransportStatus === 'confirmed'}
+              />
+              <Input
+                placeholder="Județ"
+                value={form.loc_end_county}
+                onChange={(e) => updateField('loc_end_county', e.target.value)}
+                disabled={disabled || etransportStatus === 'confirmed'}
+              />
+            </div>
+          </div>
+
+          {/* Transport details */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs">Data transport</Label>
+              <Input
+                type="date"
+                value={form.data_transport}
+                onChange={(e) => updateField('data_transport', e.target.value)}
+                disabled={disabled || etransportStatus === 'confirmed'}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Greutate brută (kg)</Label>
+              <Input
+                type="number"
+                value={form.greutate_bruta}
+                onChange={(e) => updateField('greutate_bruta', Number(e.target.value))}
+                disabled={disabled || etransportStatus === 'confirmed'}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs">Scop operațiune</Label>
+              <Select
+                value={form.scop_operatiune}
+                onValueChange={(v) => updateField('scop_operatiune', v)}
+                disabled={disabled || etransportStatus === 'confirmed'}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SCOP_OPERATIUNE_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Tip operațiune</Label>
+              <Select
+                value={form.tip_operatiune}
+                onValueChange={(v) => updateField('tip_operatiune', v)}
+                disabled={disabled || etransportStatus === 'confirmed'}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TIP_OPERATIUNE_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* Actions */}
+          {etransportStatus !== 'confirmed' && !disabled && (
+            <div className="flex gap-2 pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleSave}
+                disabled={saveData.isPending || !form.nr_vehicul}
+              >
+                {saveData.isPending ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : null}
+                Salvează ciornă
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleSend}
+                disabled={
+                  sendDeclaration.isPending ||
+                  !form.nr_vehicul ||
+                  !form.loc_start_addr ||
+                  !form.loc_end_addr
+                }
+              >
+                {sendDeclaration.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4 mr-1" />
+                )}
+                Trimite la ANAF
+              </Button>
+              {etransportStatus === 'sent' && etransportUploadId && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCheckStatus}
+                  disabled={checkStatus.isPending}
+                >
+                  {checkStatus.isPending ? (
+                    <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4 mr-1" />
+                  )}
+                  Verifică status
+                </Button>
+              )}
+            </div>
+          )}
+        </CardContent>
+      )}
+
+      {!expanded && (
+        <CardContent className="pt-0">
+          <Button variant="ghost" size="sm" className="text-xs" onClick={() => setExpanded(true)}>
+            {etransportStatus === 'not_required' ? 'Creează declarație' : 'Editează declarație'}
+          </Button>
+        </CardContent>
+      )}
+    </Card>
+  );
+}

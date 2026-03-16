@@ -738,6 +738,9 @@ export const ContractFormDialog = ({
                               value={field.value ? new Date(field.value) : undefined}
                               onChange={(date) => field.onChange(date?.toISOString() || '')}
                               placeholder="Selectează data și ora"
+                              minHour={6}
+                              maxHour={21}
+                              maxMinute={30}
                             />
                           </FormControl>
                           <FormMessage />

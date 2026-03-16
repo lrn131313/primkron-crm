@@ -8,6 +8,8 @@ import {
   Camera,
   Car,
   Check,
+  CheckCircle2,
+  ClipboardList,
   Copy,
   CreditCard,
   ExternalLink,
@@ -16,10 +18,15 @@ import {
   HandCoins,
   Hash,
   Loader2,
+  Mail,
+  MessageSquare,
   Pencil,
+  Phone,
+  Plus,
   ShieldCheck,
   StickyNote,
   Trash2,
+  User as UserIcon,
   Wrench,
   X,
 } from 'lucide-react';
@@ -29,6 +36,8 @@ import { toast } from 'sonner';
 import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
 import { ServicePhotosTab } from '@/components/service/ServicePhotosTab';
 import { ServiceStatusBadge } from '@/components/service/ServiceStatusBadge';
+import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
+import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -63,6 +72,11 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
+import {
+  CHANNEL_LABELS,
+  DIRECTION_LABELS,
+  useCommunicationLogs,
+} from '@/hooks/useCommunicationLogs';
 import { useServiceNotes } from '@/hooks/useServiceNotes';
 import {
   SERVICE_PRIORITIES,
@@ -71,6 +85,7 @@ import {
   useServiceOrderById,
   useServiceOrders,
 } from '@/hooks/useServiceOrders';
+import { TASK_PRIORITIES, TASK_TYPES, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 
 const EMPTY = '—';
@@ -128,12 +143,14 @@ const fuelLabel = (f: string | null) => {
   return map[f.toLowerCase()] || f;
 };
 
-const VALID_TABS = ['overview', 'items', 'photos', 'notes'];
+const VALID_TABS = ['overview', 'items', 'photos', 'notes', 'tasks', 'communication'];
 const TAB_LABELS: Record<string, string> = {
   overview: 'Sumar',
   items: 'Lucrări & Piese',
   photos: 'Fotografii',
   notes: 'Note',
+  tasks: 'Task-uri',
+  communication: 'Comunicare',
 };
 
 export default function ServiceDetailPage() {
@@ -147,6 +164,8 @@ export default function ServiceDetailPage() {
   const [newNote, setNewNote] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
+  const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
+  const [viewTask, setViewTask] = useState<any>(null);
 
   const { profile } = useAuth();
   const {
@@ -156,6 +175,16 @@ export default function ServiceDetailPage() {
     updateNote,
     deleteNote,
   } = useServiceNotes(id || null);
+
+  const {
+    tasks: serviceTasks,
+    addTask,
+    updateTask,
+  } = useTasks({
+    carId: order?.car_id,
+  });
+
+  const { logs: commLogs } = useCommunicationLogs(order?.customer_id ?? null);
 
   // Check if the car has an active sale
   const { data: linkedSale } = useQuery({
@@ -466,6 +495,17 @@ export default function ServiceDetailPage() {
             <TabsTrigger value="notes" className="gap-1.5 px-3">
               <StickyNote className="h-4 w-4" /> Note
             </TabsTrigger>
+            <TabsTrigger value="tasks" className="gap-1.5 px-3">
+              <ClipboardList className="h-4 w-4" /> Task-uri (
+              {
+                serviceTasks.filter((t) => t.status !== 'completed' && t.status !== 'cancelled')
+                  .length
+              }
+              )
+            </TabsTrigger>
+            <TabsTrigger value="communication" className="gap-1.5 px-3">
+              <MessageSquare className="h-4 w-4" /> Comunicare ({commLogs.length})
+            </TabsTrigger>
           </TabsList>
 
           {/* ─── TAB: Sumar ─── */}
@@ -688,6 +728,43 @@ export default function ServiceDetailPage() {
                   </CardHeader>
                   <CardContent>
                     <p className="font-semibold text-sm">{order.mechanic_text}</p>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Customer Card */}
+              {order.customer && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base flex items-center justify-between">
+                      <span className="flex items-center gap-2">
+                        <UserIcon className="h-4 w-4" /> Client
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => navigate(`/customers/${order.customer?.id}`)}
+                        aria-label="Deschide detalii client"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </Button>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-1.5">
+                    <p className="font-semibold text-sm">
+                      {order.customer.customer_type === 'business'
+                        ? order.customer.company_name
+                        : `${order.customer.first_name || ''} ${order.customer.last_name || ''}`}
+                    </p>
+                    {order.customer.phone && (
+                      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                        <Phone className="h-3 w-3 shrink-0" />
+                        <a href={`tel:${order.customer.phone}`} className="hover:underline">
+                          {order.customer.phone}
+                        </a>
+                      </p>
+                    )}
                   </CardContent>
                 </Card>
               )}
@@ -934,6 +1011,140 @@ export default function ServiceDetailPage() {
               </CardContent>
             </Card>
           </TabsContent>
+
+          {/* ─── TAB: Task-uri ─── */}
+          <TabsContent
+            value="tasks"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <ClipboardList className="h-4 w-4" />
+                    Task-uri
+                  </CardTitle>
+                  <Button size="sm" variant="outline" onClick={() => setIsTaskFormOpen(true)}>
+                    <Plus className="h-4 w-4 mr-1" />
+                    Adaugă task
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {serviceTasks.filter((t) => t.status !== 'completed' && t.status !== 'cancelled')
+                  .length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-6">
+                    Niciun task activ pentru această mașină.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {serviceTasks
+                      .filter((t) => t.status !== 'completed' && t.status !== 'cancelled')
+                      .map((task) => {
+                        const priorityInfo = TASK_PRIORITIES.find((p) => p.value === task.priority);
+                        const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
+                        return (
+                          <div
+                            key={task.id}
+                            className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors cursor-pointer"
+                            onClick={() => setViewTask(task)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') setViewTask(task);
+                            }}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-medium">{task.title}</span>
+                                {typeLabel && (
+                                  <Badge variant="outline" className="text-xs">
+                                    {typeLabel}
+                                  </Badge>
+                                )}
+                              </div>
+                              {task.description && (
+                                <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
+                                  {task.description}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {priorityInfo && (
+                                <Badge variant="outline" className="text-xs">
+                                  {priorityInfo.label}
+                                </Badge>
+                              )}
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 w-7 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  updateTask.mutate({ id: task.id, status: 'completed' });
+                                }}
+                              >
+                                <CheckCircle2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* ─── TAB: Comunicare ─── */}
+          <TabsContent
+            value="communication"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4" />
+                  Comunicare ({commLogs.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {!order.customer_id ? (
+                  <p className="text-sm text-muted-foreground text-center py-6">
+                    Niciun client asociat acestei comenzi.
+                  </p>
+                ) : commLogs.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-6">
+                    Nicio comunicare înregistrată cu acest client.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {commLogs.map((log) => (
+                      <div key={log.id} className="flex items-start gap-3 rounded-md border p-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge variant="outline" className="text-xs">
+                              {CHANNEL_LABELS[log.channel] || log.channel}
+                            </Badge>
+                            <Badge variant="outline" className="text-xs">
+                              {DIRECTION_LABELS[log.direction] || log.direction}
+                            </Badge>
+                          </div>
+                          {log.subject && <p className="text-sm mt-1">{log.subject}</p>}
+                          {log.body_preview && (
+                            <p className="text-xs text-muted-foreground mt-1">{log.body_preview}</p>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground shrink-0">
+                          {log.started_at
+                            ? format(new Date(log.started_at), 'dd MMM yyyy, HH:mm', { locale: ro })
+                            : '—'}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
         </Tabs>
       </div>
 
@@ -1069,6 +1280,34 @@ export default function ServiceDetailPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {isTaskFormOpen && (
+        <TaskFormDialog
+          open={isTaskFormOpen}
+          onOpenChange={setIsTaskFormOpen}
+          onSubmit={async (formData: any) => {
+            await addTask.mutateAsync({
+              ...formData,
+              related_car_id: order.car_id,
+              related_customer_id: order.customer_id || null,
+              assigned_to: formData.assigned_to,
+              due_date: formData.due_date?.toISOString() || null,
+            });
+            setIsTaskFormOpen(false);
+          }}
+          defaultValues={{
+            related_car_id: order.car_id,
+          }}
+        />
+      )}
+
+      {viewTask && (
+        <TaskViewDialog
+          task={viewTask}
+          open={!!viewTask}
+          onOpenChange={(open) => !open && setViewTask(null)}
+        />
+      )}
     </div>
   );
 }

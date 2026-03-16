@@ -1,8 +1,11 @@
-import { Loader2, Play, Plus, Settings2, Trash2, Zap } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { formatDistanceToNow } from 'date-fns';
+import { ro } from 'date-fns/locale';
+import { Clock, Loader2, Play, Plus, Settings2, Trash2, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -22,12 +25,14 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { useAuth } from '@/hooks/useAuth';
 import {
   PRIORITY_LABELS,
   TRIGGER_TYPE_LABELS,
   useAutomationRules,
 } from '@/hooks/useAutomationRules';
 import { useRunAutomations } from '@/hooks/useRunAutomations';
+import { supabase } from '@/integrations/supabase/client';
 
 const PRIORITY_COLORS: Record<string, string> = {
   low: 'bg-slate-100 text-slate-700',
@@ -54,9 +59,39 @@ const EMPTY_FORM: RuleFormData = {
   priority: 'normal',
 };
 
+function useCronStatus() {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ['cron-status', profile?.dealership_id],
+    queryFn: async () => {
+      if (!profile?.dealership_id) return null;
+      try {
+        const { data, error } = await supabase
+          .from('dealership_settings')
+          .select('automations_cron_enabled, automations_last_run_at, automations_last_run_result')
+          .eq('dealership_id', profile.dealership_id)
+          .single();
+        // Column doesn't exist yet (migration not applied) → return null gracefully
+        if (error) return null;
+        return data as {
+          automations_cron_enabled: boolean;
+          automations_last_run_at: string | null;
+          automations_last_run_result: Record<string, unknown> | null;
+        } | null;
+      } catch {
+        return null;
+      }
+    },
+    enabled: !!profile?.dealership_id,
+    retry: false,
+  });
+}
+
 export function AutomationRulesTab() {
   const { rules, isLoading, createRule, toggleRule, deleteRule } = useAutomationRules();
   const runAutomations = useRunAutomations();
+  const { data: cronStatus } = useCronStatus();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState<RuleFormData>(EMPTY_FORM);
 
@@ -116,6 +151,44 @@ export function AutomationRulesTab() {
 
   return (
     <>
+      {/* Cron Status Card */}
+      <Card className="mb-4">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Clock className="h-5 w-5 text-muted-foreground" />
+              <div>
+                <CardTitle className="text-base">Execuție Programată</CardTitle>
+                <CardDescription className="text-xs">
+                  Automatizările rulează automat, zilnic la 10:00 (ora României)
+                </CardDescription>
+              </div>
+            </div>
+            <Badge
+              variant="outline"
+              className={
+                cronStatus?.automations_cron_enabled
+                  ? 'bg-green-100 text-green-700 border-green-200'
+                  : 'bg-gray-100 text-gray-600 border-gray-200'
+              }
+            >
+              {cronStatus?.automations_cron_enabled ? 'Activ' : 'Inactiv'}
+            </Badge>
+          </div>
+        </CardHeader>
+        {cronStatus?.automations_last_run_at && (
+          <CardContent className="pt-0">
+            <p className="text-xs text-muted-foreground">
+              Ultima rulare automată:{' '}
+              {formatDistanceToNow(new Date(cronStatus.automations_last_run_at), {
+                addSuffix: true,
+                locale: ro,
+              })}
+            </p>
+          </CardContent>
+        )}
+      </Card>
+
       <Card>
         <CardHeader className="shrink-0 pb-3">
           <div className="flex items-center justify-between">

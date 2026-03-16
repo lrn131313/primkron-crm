@@ -57,72 +57,94 @@ Deno.serve(async (req) => {
     const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-    // Validate the caller's JWT
-    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-
-    const token = authHeader.replace('Bearer ', '');
-    const { data: claimsData, error: claimsError } = await userClient.auth.getUser(token);
-
-    if (claimsError || !claimsData?.user) {
-      return new Response(JSON.stringify({ error: 'Token invalid' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const callerId = claimsData.user.id;
-
     // Use service_role client for all data operations (bypasses RLS)
     const admin = createClient(supabaseUrl, supabaseServiceKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    // Check caller is owner or saas_admin
-    const { data: callerRoles, error: roleError } = await admin
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', callerId);
-
-    if (roleError || !callerRoles?.length) {
-      return new Response(JSON.stringify({ error: 'Nu s-a putut verifica rolul' }), {
-        status: 403,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    // Check if this is a pg_cron call (service_role key) or user call
+    let body: Record<string, unknown> = {};
+    try {
+      body = await req.json();
+    } catch {
+      // No body (GET request or empty body)
     }
 
-    const roleNames = callerRoles.map((r: { role: string }) => r.role);
-    if (!roleNames.includes('owner') && !roleNames.includes('saas_admin')) {
-      return new Response(JSON.stringify({ error: 'Doar proprietarii pot rula automațiunile' }), {
-        status: 403,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    // Verify pg_cron calls by checking the bearer token matches service_role key
+    const bearerToken = authHeader.replace('Bearer ', '');
+    const isCronCall = body?.source === 'pg_cron' && bearerToken === supabaseServiceKey;
+
+    let dealershipId: string;
+    let callerId: string | null = null;
+
+    if (isCronCall) {
+      // pg_cron call — process ALL dealerships with active rules
+      dealershipId = '__all__';
+    } else {
+      // User call — validate JWT and check role
+      const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+        global: { headers: { Authorization: authHeader } },
       });
+
+      const token = authHeader.replace('Bearer ', '');
+      const { data: claimsData, error: claimsError } = await userClient.auth.getUser(token);
+
+      if (claimsError || !claimsData?.user) {
+        return new Response(JSON.stringify({ error: 'Token invalid' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      callerId = claimsData.user.id;
+
+      // Check caller is owner or saas_admin
+      const { data: callerRoles, error: roleError } = await admin
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', callerId);
+
+      if (roleError || !callerRoles?.length) {
+        return new Response(JSON.stringify({ error: 'Nu s-a putut verifica rolul' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      const roleNames = callerRoles.map((r: { role: string }) => r.role);
+      if (!roleNames.includes('owner') && !roleNames.includes('saas_admin')) {
+        return new Response(JSON.stringify({ error: 'Doar proprietarii pot rula automațiunile' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      // Get caller's dealership
+      const { data: callerProfile } = await admin
+        .from('profiles')
+        .select('dealership_id')
+        .eq('id', callerId)
+        .single();
+
+      if (!callerProfile?.dealership_id) {
+        return new Response(JSON.stringify({ error: 'Nu s-a găsit dealership-ul' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      dealershipId = callerProfile.dealership_id;
     }
-
-    // Get caller's dealership
-    const { data: callerProfile } = await admin
-      .from('profiles')
-      .select('dealership_id')
-      .eq('id', callerId)
-      .single();
-
-    if (!callerProfile?.dealership_id) {
-      return new Response(JSON.stringify({ error: 'Nu s-a găsit dealership-ul' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const dealershipId = callerProfile.dealership_id;
     const now = new Date();
 
-    // Fetch active automation rules for this dealership
-    const { data: rules, error: rulesError } = await admin
-      .from('automation_rules')
-      .select('*')
-      .eq('dealership_id', dealershipId)
-      .eq('is_active', true);
+    // Fetch active automation rules
+    let rulesQuery = admin.from('automation_rules').select('*').eq('is_active', true);
+
+    if (dealershipId !== '__all__') {
+      rulesQuery = rulesQuery.eq('dealership_id', dealershipId);
+    }
+
+    const { data: rules, error: rulesError } = await rulesQuery;
 
     if (rulesError) {
       console.error('Failed to fetch rules:', rulesError);
@@ -149,16 +171,49 @@ Deno.serve(async (req) => {
     let totalCreated = 0;
     const errors: string[] = [];
 
+    // Track per-dealership counts for accurate reporting
+    const perDealershipCounts = new Map<string, { created: number; errors: number }>();
+    // Cache dealership owners for cron runs (tasks.created_by and assigned_to are NOT NULL)
+    const dealershipOwnerCache = new Map<string, string>();
+
+    async function getDealershipOwner(dId: string): Promise<string | null> {
+      if (dealershipOwnerCache.has(dId)) return dealershipOwnerCache.get(dId)!;
+      const { data } = await admin
+        .from('user_roles')
+        .select('user_id, profiles!inner(dealership_id)')
+        .eq('role', 'owner')
+        .eq('profiles.dealership_id', dId)
+        .limit(1)
+        .single();
+      const ownerId = data?.user_id || null;
+      if (ownerId) dealershipOwnerCache.set(dId, ownerId);
+      return ownerId;
+    }
+
     for (const rule of rules as AutomationRule[]) {
       try {
-        const matches = await findMatches(admin, rule, dealershipId, now);
+        // Use rule's own dealership_id (critical for multi-dealership cron runs)
+        const ruleDealershipId = rule.dealership_id;
+        const matches = await findMatches(admin, rule, ruleDealershipId, now);
+
+        if (!perDealershipCounts.has(ruleDealershipId)) {
+          perDealershipCounts.set(ruleDealershipId, { created: 0, errors: 0 });
+        }
+
+        // For cron runs, resolve dealership owner as fallback for created_by/assigned_to
+        const ownerId = callerId || (await getDealershipOwner(ruleDealershipId));
+        if (!ownerId) {
+          errors.push(`${rule.name}: nu s-a găsit owner-ul dealership-ului`);
+          perDealershipCounts.get(ruleDealershipId)!.errors++;
+          continue;
+        }
 
         for (const match of matches) {
           // Check for duplicate: existing pending task with same title for same entity
           const duplicateQuery = admin
             .from('tasks')
             .select('id')
-            .eq('dealership_id', dealershipId)
+            .eq('dealership_id', ruleDealershipId)
             .eq('title', match.title)
             .in('status', ['pending', 'overdue']);
 
@@ -175,7 +230,7 @@ Deno.serve(async (req) => {
           }
 
           // Determine who to assign
-          const assignTo = match.agent_id ?? callerId;
+          const assignTo = match.agent_id ?? ownerId;
 
           const dueDate = addDays(now, Math.abs(rule.due_in_days));
 
@@ -187,13 +242,13 @@ Deno.serve(async (req) => {
           };
 
           const { error: insertError } = await admin.from('tasks').insert({
-            dealership_id: dealershipId,
+            dealership_id: ruleDealershipId,
             title: match.title,
             description: match.description,
-            task_type: 'follow_up',
+            task_type: 'other',
             priority: priorityMap[rule.priority] ?? 'medium',
             status: 'pending',
-            created_by: callerId,
+            created_by: ownerId,
             assigned_to: assignTo,
             related_customer_id: match.customer_id,
             related_car_id: match.car_id,
@@ -203,14 +258,27 @@ Deno.serve(async (req) => {
           if (insertError) {
             console.error(`Task insert error for rule ${rule.name}:`, insertError);
             errors.push(`${rule.name}: ${insertError.message}`);
+            perDealershipCounts.get(ruleDealershipId)!.errors++;
           } else {
             totalCreated++;
+            perDealershipCounts.get(ruleDealershipId)!.created++;
           }
         }
       } catch (err) {
         console.error(`Error processing rule ${rule.name}:`, err);
         errors.push(`${rule.name}: ${err instanceof Error ? err.message : String(err)}`);
       }
+    }
+
+    // Update last run tracking per dealership with per-dealership counts
+    for (const [dId, counts] of perDealershipCounts.entries()) {
+      await admin
+        .from('dealership_settings')
+        .update({
+          automations_last_run_at: now.toISOString(),
+          automations_last_run_result: { tasks_created: counts.created, errors: counts.errors },
+        })
+        .eq('dealership_id', dId);
     }
 
     return new Response(

@@ -56,3 +56,33 @@ export function useUpcomingTestDrives() {
     enabled: !!dealershipId,
   });
 }
+
+export function useTestDrivesByCar(carId: string | undefined) {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+
+  return useQuery({
+    queryKey: ['test-drives-by-car', carId, dealershipId],
+    queryFn: async () => {
+      if (!carId || !dealershipId) return [];
+
+      const { data, error } = await supabase
+        .from('test_drives' as any)
+        .select(`
+          id,
+          test_drive_date,
+          test_drive_route,
+          status,
+          customer:customers!test_drives_customer_id_fkey(id, first_name, last_name, company_name, customer_type, phone),
+          car:cars!test_drives_car_id_fkey(make, model, year, stock_number)
+        `)
+        .eq('dealership_id', dealershipId)
+        .eq('car_id', carId)
+        .order('test_drive_date', { ascending: false });
+
+      if (error) throw error;
+      return data as unknown as (TestDriveWithRelations & { customer: { id: string } | null })[];
+    },
+    enabled: !!carId && !!dealershipId,
+  });
+}

@@ -7,6 +7,7 @@ import {
   Building2,
   Calendar,
   Car,
+  CarFront,
   CheckCircle2,
   Circle,
   ClipboardList,
@@ -34,6 +35,7 @@ import {
   Trash2,
   Truck,
   User as UserIcon,
+  Wrench,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -43,6 +45,7 @@ import { LogCommunicationDialog } from '@/components/customers/CustomerCommunica
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
 import { AddPaymentDialog } from '@/components/sales/AddPaymentDialog';
+import { EtransportCard } from '@/components/sales/EtransportCard';
 import {
   PaymentActionButtons,
   PaymentViewEditDialog,
@@ -203,6 +206,38 @@ export default function SaleDetailPage() {
       return data || [];
     },
     enabled: !!id,
+  });
+
+  const { data: saleServiceOrders = [] } = useQuery({
+    queryKey: ['sale-service-orders', sale?.car?.id],
+    queryFn: async () => {
+      if (!sale?.car?.id) return [];
+      const { data, error } = await supabase
+        .from('service_orders')
+        .select('id, order_number, status, total_amount, currency, reception_date')
+        .eq('car_id', sale.car.id)
+        .eq('dealership_id', profile?.dealership_id)
+        .order('reception_date', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!sale?.car?.id,
+  });
+
+  const { data: saleTestDrives = [] } = useQuery({
+    queryKey: ['sale-test-drives', sale?.customer?.id, sale?.car?.id],
+    queryFn: async () => {
+      if (!sale?.customer?.id || !sale?.car?.id) return [];
+      const { data, error } = await supabase
+        .from('test_drives' as any)
+        .select('id, test_drive_date, status, test_drive_route')
+        .eq('customer_id', sale.customer.id)
+        .eq('car_id', sale.car.id)
+        .order('test_drive_date', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!sale?.customer?.id && !!sale?.car?.id,
   });
 
   const handleTaskFormSubmit = async (formData: any) => {
@@ -1024,6 +1059,123 @@ export default function SaleDetailPage() {
                   )}
                 </CardContent>
               </Card>
+
+              {/* Service Orders for this car */}
+              {saleServiceOrders.length > 0 && (
+                <Card>
+                  <CardHeader className="pb-2 pt-4 px-4">
+                    <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
+                      <Wrench className="h-4 w-4" />
+                      Service ({saleServiceOrders.length})
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="px-4 pb-4">
+                    <div className="space-y-2">
+                      {saleServiceOrders.map((so: any) => {
+                        const statusMap: Record<string, string> = {
+                          scheduled: 'Programat',
+                          in_service: 'În Service',
+                          completed: 'Finalizat',
+                          cancelled: 'Anulat',
+                        };
+                        return (
+                          <div
+                            key={so.id}
+                            className="flex items-center justify-between gap-3 rounded-md border p-2.5 hover:bg-muted/50 transition-colors cursor-pointer"
+                            onClick={() => navigate(`/service/${so.id}`)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') navigate(`/service/${so.id}`);
+                            }}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium font-mono">
+                                  {so.order_number}
+                                </span>
+                                <Badge variant="outline" className="text-xs">
+                                  {statusMap[so.status] || so.status}
+                                </Badge>
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <p className="text-sm font-medium">
+                                {new Intl.NumberFormat('ro-RO', {
+                                  style: 'currency',
+                                  currency: so.currency || 'RON',
+                                  minimumFractionDigits: 0,
+                                }).format(so.total_amount || 0)}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {so.reception_date
+                                  ? format(new Date(so.reception_date), 'dd MMM yyyy', {
+                                      locale: ro,
+                                    })
+                                  : ''}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Test Drives for this customer + car */}
+              {saleTestDrives.length > 0 && (
+                <Card>
+                  <CardHeader className="pb-2 pt-4 px-4">
+                    <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
+                      <CarFront className="h-4 w-4" />
+                      Test Drive ({saleTestDrives.length})
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="px-4 pb-4">
+                    <div className="space-y-2">
+                      {saleTestDrives.map((td: any) => {
+                        const statusMap: Record<string, string> = {
+                          scheduled: 'Programat',
+                          in_progress: 'În desfășurare',
+                          completed: 'Finalizat',
+                          cancelled: 'Anulat',
+                          no_show: 'Neprezentare',
+                        };
+                        return (
+                          <div
+                            key={td.id}
+                            className="flex items-center justify-between gap-3 rounded-md border p-2.5 hover:bg-muted/50 transition-colors cursor-pointer"
+                            onClick={() => navigate(`/test-drives/${td.id}`)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ')
+                                navigate(`/test-drives/${td.id}`);
+                            }}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <Badge variant="outline" className="text-xs">
+                                  {statusMap[td.status] || td.status}
+                                </Badge>
+                                {td.test_drive_route && (
+                                  <span className="text-sm text-muted-foreground">
+                                    {td.test_drive_route}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <p className="text-sm text-muted-foreground shrink-0">
+                              {td.test_drive_date
+                                ? format(new Date(td.test_drive_date), 'dd MMM yyyy', {
+                                    locale: ro,
+                                  })
+                                : '—'}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </div>
           </TabsContent>
 
@@ -1430,6 +1582,25 @@ export default function SaleDetailPage() {
                   />
                 </CardContent>
               </Card>
+
+              {/* e-Transport */}
+              {sale.delivery_type === 'transport' && (
+                <EtransportCard
+                  saleId={sale.id}
+                  salePrice={sale.sale_price || 0}
+                  carMake={sale.car?.make}
+                  carModel={sale.car?.model}
+                  carVin={sale.car?.vin}
+                  etransportStatus={sale.etransport_status || 'not_required'}
+                  etransportUit={sale.etransport_uit ?? null}
+                  etransportUploadId={sale.etransport_upload_id ?? null}
+                  etransportData={
+                    sale.etransport_data as import('@/hooks/useEtransport').EtransportData | null
+                  }
+                  deliveryAddress={sale.delivery_address || ''}
+                  disabled={sale.status === 'cancelled'}
+                />
+              )}
 
               {/* Trade-in */}
               {sale.trade_in_car_id && (

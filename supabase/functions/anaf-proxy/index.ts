@@ -1,8 +1,10 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const ANAF_PROD = 'https://api.anaf.ro/prod/FCTEL/rest';
-const ANAF_TEST = 'https://api.anaf.ro/test/FCTEL/rest';
+const ANAF_EFACTURA_PROD = 'https://api.anaf.ro/prod/FCTEL/rest';
+const ANAF_EFACTURA_TEST = 'https://api.anaf.ro/test/FCTEL/rest';
+const ANAF_ETRANSPORT_PROD = 'https://api.anaf.ro/prod/ETRANSPORT/ws/v1';
+const ANAF_ETRANSPORT_TEST = 'https://webserviceapl.anaf.ro/test/ETRANSPORT/ws/v1';
 const ANAF_TOKEN_URL = 'https://logincert.anaf.ro/anaf-oauth2/v1/token';
 
 const corsHeaders = {
@@ -10,50 +12,134 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+function jsonResponse(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
+
+/**
+ * Helper: get SPV token for a dealership (from dealership_settings).
+ * Auto-refreshes if expired and refresh_token is available.
+ */
+async function getSpvToken(
+  supabaseAdmin: ReturnType<typeof createClient>,
+  dealershipId: string
+): Promise<{ token: string; testMode: boolean } | null> {
+  const { data: settings } = await supabaseAdmin
+    .from('dealership_settings')
+    .select(
+      'spv_token, spv_token_expires_at, spv_test_mode, anaf_client_id, anaf_client_secret, anaf_refresh_token'
+    )
+    .eq('dealership_id', dealershipId)
+    .single();
+
+  if (!settings?.spv_token) return null;
+
+  // Check if token expired and try auto-refresh
+  const expiresAt = settings.spv_token_expires_at ? new Date(settings.spv_token_expires_at) : null;
+  if (
+    expiresAt &&
+    expiresAt < new Date() &&
+    settings.anaf_refresh_token &&
+    settings.anaf_client_id &&
+    settings.anaf_client_secret
+  ) {
+    const tokenResponse = await fetch(ANAF_TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'refresh_token',
+        refresh_token: settings.anaf_refresh_token,
+        client_id: settings.anaf_client_id,
+        client_secret: settings.anaf_client_secret,
+      }).toString(),
+    });
+
+    if (tokenResponse.ok) {
+      const tokenData = await tokenResponse.json();
+      const now = new Date();
+      const newExpiry = new Date(now.getTime() + (tokenData.expires_in ?? 3600) * 1000);
+      const updatePayload: Record<string, unknown> = {
+        spv_token: tokenData.access_token,
+        spv_token_saved_at: now.toISOString(),
+        spv_token_expires_at: newExpiry.toISOString(),
+      };
+      if (tokenData.refresh_token) {
+        updatePayload.anaf_refresh_token = tokenData.refresh_token;
+      }
+      await supabaseAdmin
+        .from('dealership_settings')
+        .update(updatePayload)
+        .eq('dealership_id', dealershipId);
+
+      return { token: tokenData.access_token, testMode: settings.spv_test_mode ?? true };
+    }
+  }
+
+  return { token: settings.spv_token, testMode: settings.spv_test_mode ?? true };
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
   try {
-    // Verify auth
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-      { global: { headers: { Authorization: req.headers.get('Authorization')! } } }
-    );
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    const body = await req.json();
+    const { action, source } = body;
+
+    // Authenticate caller
+    const authHeader = req.headers.get('Authorization') ?? '';
+    const bearerToken = authHeader.replace('Bearer ', '');
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+
+    const supabaseAdmin = createClient(Deno.env.get('SUPABASE_URL') ?? '', serviceRoleKey);
+
+    // pg_cron sends the service_role key — verify it matches exactly
+    const isCronCall = source === 'pg_cron' && bearerToken === serviceRoleKey;
+
+    let userDealershipId: string | null = null;
+
+    if (!isCronCall) {
+      const supabase = createClient(
+        Deno.env.get('SUPABASE_URL') ?? '',
+        Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+        { global: { headers: { Authorization: authHeader } } }
+      );
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) {
+        return jsonResponse({ error: 'Unauthorized' }, 401);
+      }
+
+      // Resolve user's dealership for ownership validation
+      const { data: profile } = await supabaseAdmin
+        .from('profiles')
+        .select('dealership_id')
+        .eq('id', authData.user.id)
+        .single();
+      userDealershipId = profile?.dealership_id || null;
     }
 
-    const body = await req.json();
-    const { action, cui, xml, indexIncarcare, idDescarcare, token, testMode, dealershipId } = body;
-    const baseUrl = testMode ? ANAF_TEST : ANAF_PROD;
+    const { cui, xml, indexIncarcare, idDescarcare, token, testMode, dealershipId, zile, filtru } =
+      body;
 
-    let result: any;
+    // Ownership check: non-cron callers can only access their own dealership
+    if (!isCronCall && dealershipId && userDealershipId && dealershipId !== userDealershipId) {
+      return jsonResponse({ error: 'Forbidden: dealership mismatch' }, 403);
+    }
+    const efacturaBase = testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
+    const etransportBase = testMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
+
+    let result: unknown;
 
     switch (action) {
+      // ================================================================
+      // e-Factura: refresh OAuth2 token
+      // ================================================================
       case 'refresh_token': {
-        // Refresh the OAuth2 access_token using the stored refresh_token
-        if (!dealershipId) {
-          return new Response(JSON.stringify({ error: 'dealershipId required' }), {
-            status: 400,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
-        }
-
-        // Use service role to read/write secrets
-        const supabaseAdmin = createClient(
-          Deno.env.get('SUPABASE_URL') ?? '',
-          Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-        );
+        if (!dealershipId) return jsonResponse({ error: 'dealershipId required' }, 400);
 
         const { data: settings, error: settingsErr } = await supabaseAdmin
           .from('dealership_settings')
@@ -62,10 +148,7 @@ serve(async (req) => {
           .single();
 
         if (settingsErr || !settings) {
-          return new Response(JSON.stringify({ error: 'Settings not found' }), {
-            status: 404,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
+          return jsonResponse({ error: 'Settings not found' }, 404);
         }
 
         if (
@@ -73,9 +156,9 @@ serve(async (req) => {
           !settings.anaf_client_id ||
           !settings.anaf_client_secret
         ) {
-          return new Response(
-            JSON.stringify({ error: 'OAuth2 credentials incomplete. Re-authenticate with ANAF.' }),
-            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          return jsonResponse(
+            { error: 'OAuth2 credentials incomplete. Re-authenticate with ANAF.' },
+            400
           );
         }
 
@@ -93,27 +176,20 @@ serve(async (req) => {
         if (!tokenResponse.ok) {
           const errText = await tokenResponse.text();
           console.error('ANAF token refresh failed:', errText);
-          return new Response(JSON.stringify({ error: 'Token refresh failed', details: errText }), {
-            status: 502,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
+          return jsonResponse({ error: 'Token refresh failed', details: errText }, 502);
         }
 
         const tokenData = await tokenResponse.json();
-        const { access_token, refresh_token: newRefreshToken, expires_in } = tokenData;
-
         const now = new Date();
-        const expiresAt = new Date(now.getTime() + (expires_in ?? 3600) * 1000);
+        const expiresAt = new Date(now.getTime() + (tokenData.expires_in ?? 3600) * 1000);
 
         const updatePayload: Record<string, unknown> = {
-          spv_token: access_token,
+          spv_token: tokenData.access_token,
           spv_token_saved_at: now.toISOString(),
           spv_token_expires_at: expiresAt.toISOString(),
         };
-
-        // Some OAuth servers rotate refresh tokens
-        if (newRefreshToken) {
-          updatePayload.anaf_refresh_token = newRefreshToken;
+        if (tokenData.refresh_token) {
+          updatePayload.anaf_refresh_token = tokenData.refresh_token;
         }
 
         const { error: updateErr } = await supabaseAdmin
@@ -123,20 +199,18 @@ serve(async (req) => {
 
         if (updateErr) {
           console.error('Failed to save refreshed tokens:', updateErr);
-          return new Response(JSON.stringify({ error: 'Failed to save tokens' }), {
-            status: 500,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
+          return jsonResponse({ error: 'Failed to save tokens' }, 500);
         }
 
-        result = {
-          success: true,
-          expires_at: expiresAt.toISOString(),
-        };
+        result = { success: true, expires_at: expiresAt.toISOString() };
         break;
       }
+
+      // ================================================================
+      // e-Factura: upload invoice XML
+      // ================================================================
       case 'upload': {
-        const response = await fetch(`${baseUrl}/upload?standard=UBL&cif=${cui}`, {
+        const response = await fetch(`${efacturaBase}/upload?standard=UBL&cif=${cui}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/xml',
@@ -147,17 +221,37 @@ serve(async (req) => {
         result = await response.json();
         break;
       }
+
+      // ================================================================
+      // e-Factura: check upload status
+      // ================================================================
       case 'status': {
-        const response = await fetch(`${baseUrl}/stareMesaj?id_incarcare=${indexIncarcare}`, {
+        const response = await fetch(`${efacturaBase}/stareMesaj?id_incarcare=${indexIncarcare}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         result = await response.json();
         break;
       }
+
+      // ================================================================
+      // e-Factura: download response ZIP
+      // ================================================================
       case 'download': {
-        const response = await fetch(`${baseUrl}/descarcare?id=${idDescarcare}`, {
+        const response = await fetch(`${efacturaBase}/descarcare?id=${idDescarcare}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
+        if (!response.ok) {
+          const errText = await response.text().catch(() => 'Unknown error');
+          return jsonResponse(
+            { error: 'ANAF download failed', status: response.status, details: errText },
+            502
+          );
+        }
+        const contentType = response.headers.get('Content-Type') || '';
+        if (!contentType.includes('zip') && !contentType.includes('octet-stream')) {
+          const errText = await response.text().catch(() => 'Unexpected response');
+          return jsonResponse({ error: 'ANAF returned non-ZIP response', details: errText }, 502);
+        }
         const blob = await response.arrayBuffer();
         return new Response(blob, {
           headers: {
@@ -167,20 +261,251 @@ serve(async (req) => {
           },
         });
       }
-      default:
-        return new Response(JSON.stringify({ error: 'Invalid action' }), {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+
+      // ================================================================
+      // e-Factura: list messages from SPV (listaMesajeFactura)
+      // ================================================================
+      case 'list_messages': {
+        if (!token && !dealershipId) {
+          return jsonResponse({ error: 'token or dealershipId required' }, 400);
+        }
+        if (!cui) return jsonResponse({ error: 'cui required' }, 400);
+
+        const days = zile ?? 30;
+        let spvToken = token;
+        let useTestMode = testMode ?? false;
+
+        // If no token passed, fetch from dealership settings
+        if (!spvToken && dealershipId) {
+          const creds = await getSpvToken(supabaseAdmin, dealershipId);
+          if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
+          spvToken = creds.token;
+          useTestMode = creds.testMode;
+        }
+
+        const base = useTestMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
+        let url = `${base}/listaMesajeFactura?zile=${days}&cif=${cui}`;
+        if (filtru) url += `&filtru=${filtru}`;
+
+        const response = await fetch(url, {
+          headers: { Authorization: `Bearer ${spvToken}` },
         });
+
+        if (!response.ok) {
+          const errText = await response.text();
+          return jsonResponse(
+            { error: 'ANAF API error', status: response.status, details: errText },
+            502
+          );
+        }
+
+        result = await response.json();
+        break;
+      }
+
+      // ================================================================
+      // SPV Inbox Sync: fetch messages and store in received_invoices
+      // Called by pg_cron or manually from UI
+      // ================================================================
+      case 'sync_inbox': {
+        if (!dealershipId && !isCronCall) {
+          return jsonResponse({ error: 'dealershipId required' }, 400);
+        }
+
+        // For cron calls, sync ALL dealerships with active OAuth2
+        const dealershipIds: string[] = [];
+
+        if (isCronCall) {
+          const { data: allSettings } = await supabaseAdmin
+            .from('dealership_settings')
+            .select('dealership_id, spv_token, anaf_token_type')
+            .not('spv_token', 'is', null);
+
+          if (allSettings) {
+            for (const s of allSettings) {
+              dealershipIds.push(s.dealership_id);
+            }
+          }
+        } else {
+          dealershipIds.push(dealershipId);
+        }
+
+        const days = zile ?? 7;
+        const syncResults: Array<{ dealership_id: string; synced: number; errors: string[] }> = [];
+
+        for (const dId of dealershipIds) {
+          const errors: string[] = [];
+          let synced = 0;
+
+          try {
+            // Get token and CUI for this dealership
+            const creds = await getSpvToken(supabaseAdmin, dId);
+            if (!creds) {
+              errors.push('No SPV token');
+              syncResults.push({ dealership_id: dId, synced, errors });
+              continue;
+            }
+
+            const { data: dealership } = await supabaseAdmin
+              .from('dealerships')
+              .select('cui')
+              .eq('id', dId)
+              .single();
+
+            if (!dealership?.cui) {
+              errors.push('No CUI configured');
+              syncResults.push({ dealership_id: dId, synced, errors });
+              continue;
+            }
+
+            const base = creds.testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
+            // Fetch received invoices (filtru=P)
+            const listUrl = `${base}/listaMesajeFactura?zile=${days}&cif=${dealership.cui}&filtru=P`;
+            const listResponse = await fetch(listUrl, {
+              headers: { Authorization: `Bearer ${creds.token}` },
+            });
+
+            if (!listResponse.ok) {
+              errors.push(`ANAF API error: ${listResponse.status}`);
+              syncResults.push({ dealership_id: dId, synced, errors });
+              continue;
+            }
+
+            const messages = await listResponse.json();
+
+            // ANAF returns { mesaje: [...] } or { eroare: "..." }
+            const messageList = messages?.mesaje || messages;
+            if (!Array.isArray(messageList)) {
+              if (messages?.eroare) {
+                errors.push(`ANAF: ${messages.eroare}`);
+              }
+              syncResults.push({ dealership_id: dId, synced, errors });
+              continue;
+            }
+
+            // Upsert each message into received_invoices
+            for (const msg of messageList) {
+              const { error: upsertErr } = await supabaseAdmin.from('received_invoices').upsert(
+                {
+                  dealership_id: dId,
+                  anaf_message_id: String(msg.id),
+                  anaf_upload_index: msg.id_solicitare ? String(msg.id_solicitare) : null,
+                  message_type: msg.tip || 'FACTURA PRIMITA',
+                  message_details: msg.detalii || null,
+                  sender_cui: msg.cif_emitent ? String(msg.cif_emitent) : null,
+                  receiver_cui: msg.cif_beneficiar ? String(msg.cif_beneficiar) : null,
+                  anaf_created_at: msg.data_creare || null,
+                },
+                { onConflict: 'dealership_id,anaf_message_id' }
+              );
+
+              if (upsertErr) {
+                errors.push(`Upsert error for msg ${msg.id}: ${upsertErr.message}`);
+              } else {
+                synced++;
+              }
+            }
+
+            // Update last sync time
+            await supabaseAdmin
+              .from('dealership_settings')
+              .update({
+                spv_last_synced_at: new Date().toISOString(),
+                spv_last_sync_count: synced,
+              })
+              .eq('dealership_id', dId);
+          } catch (e) {
+            errors.push(`Exception: ${e.message}`);
+          }
+
+          syncResults.push({ dealership_id: dId, synced, errors });
+        }
+
+        result = { success: true, results: syncResults };
+        break;
+      }
+
+      // ================================================================
+      // e-Transport: upload declaration XML
+      // ================================================================
+      case 'etransport_upload': {
+        if (!cui || !xml) return jsonResponse({ error: 'cui and xml required' }, 400);
+
+        let spvToken = token;
+        let useTestMode = testMode ?? false;
+        if (!spvToken && dealershipId) {
+          const creds = await getSpvToken(supabaseAdmin, dealershipId);
+          if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
+          spvToken = creds.token;
+          useTestMode = creds.testMode;
+        }
+
+        const base = useTestMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
+        const response = await fetch(`${base}/upload/ETRANSPORT/${cui}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/xml',
+            Authorization: `Bearer ${spvToken}`,
+          },
+          body: xml,
+        });
+        result = await response.json();
+        break;
+      }
+
+      // ================================================================
+      // e-Transport: check declaration status
+      // ================================================================
+      case 'etransport_status': {
+        if (!indexIncarcare) return jsonResponse({ error: 'indexIncarcare required' }, 400);
+
+        let spvToken = token;
+        let useTestMode = testMode ?? false;
+        if (!spvToken && dealershipId) {
+          const creds = await getSpvToken(supabaseAdmin, dealershipId);
+          if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
+          spvToken = creds.token;
+          useTestMode = creds.testMode;
+        }
+
+        const base = useTestMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
+        const response = await fetch(`${base}/stareMesaj?id_incarcare=${indexIncarcare}`, {
+          headers: { Authorization: `Bearer ${spvToken}` },
+        });
+        result = await response.json();
+        break;
+      }
+
+      // ================================================================
+      // e-Transport: list declarations
+      // ================================================================
+      case 'etransport_list': {
+        if (!cui) return jsonResponse({ error: 'cui required' }, 400);
+
+        let spvToken = token;
+        let useTestMode = testMode ?? false;
+        if (!spvToken && dealershipId) {
+          const creds = await getSpvToken(supabaseAdmin, dealershipId);
+          if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
+          spvToken = creds.token;
+          useTestMode = creds.testMode;
+        }
+
+        const days = zile ?? 30;
+        const base = useTestMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
+        const response = await fetch(`${base}/lista/${days}/${cui}`, {
+          headers: { Authorization: `Bearer ${spvToken}` },
+        });
+        result = await response.json();
+        break;
+      }
+
+      default:
+        return jsonResponse({ error: 'Invalid action' }, 400);
     }
 
-    return new Response(JSON.stringify(result), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return jsonResponse(result);
   } catch (error) {
-    return new Response(JSON.stringify({ error: error.message }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return jsonResponse({ error: error.message }, 500);
   }
 });

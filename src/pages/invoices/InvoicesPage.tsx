@@ -1,6 +1,16 @@
-import { format } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { CloudOff, Eye, FileText, Inbox, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import {
+  CloudOff,
+  Download,
+  Eye,
+  FileText,
+  Inbox,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -26,6 +36,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useSpvSettings } from '@/hooks/useEfactura';
 import {
   getAnafStatusColor,
   getAnafStatusLabel,
@@ -33,6 +44,162 @@ import {
   type Invoice,
   useInvoices,
 } from '@/hooks/useInvoices';
+import {
+  MESSAGE_TYPE_LABELS,
+  RECEIVED_STATUS_COLORS,
+  RECEIVED_STATUS_LABELS,
+  useDownloadReceivedInvoice,
+  useReceivedInvoices,
+  useSpvSyncInfo,
+  useSyncSpvInbox,
+} from '@/hooks/useReceivedInvoices';
+
+function ReceivedInvoicesTab() {
+  const { receivedInvoices, isLoading } = useReceivedInvoices();
+  const syncInbox = useSyncSpvInbox();
+  const downloadInvoice = useDownloadReceivedInvoice();
+  const { data: spvSettings } = useSpvSettings();
+  const { data: syncInfo } = useSpvSyncInfo();
+
+  const hasSpvToken = !!spvSettings?.spv_token;
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <Skeleton className="h-64 w-full" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!hasSpvToken) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+          <CloudOff className="h-12 w-12 text-muted-foreground/30 mb-4" />
+          <p className="font-medium text-lg mb-2">Facturi primite din SPV</p>
+          <p className="text-sm text-muted-foreground max-w-md">
+            Conectează-te la ANAF OAuth2 din Setări → e-Factura pentru a sincroniza facturile
+            primite.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardContent className="p-0">
+        <div className="flex items-center justify-between p-4 border-b">
+          <div className="text-sm text-muted-foreground">
+            {syncInfo?.spv_last_synced_at ? (
+              <>
+                Ultima sincronizare:{' '}
+                {formatDistanceToNow(new Date(syncInfo.spv_last_synced_at), {
+                  addSuffix: true,
+                  locale: ro,
+                })}
+                {syncInfo.spv_last_sync_count != null && (
+                  <span className="ml-1">({syncInfo.spv_last_sync_count} mesaje)</span>
+                )}
+              </>
+            ) : (
+              'Niciodată sincronizat'
+            )}
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => syncInbox.mutate({ zile: 30 })}
+            disabled={syncInbox.isPending}
+          >
+            {syncInbox.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <RefreshCw className="h-4 w-4" />
+            )}
+            Sincronizează
+          </Button>
+        </div>
+
+        {receivedInvoices.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <Inbox className="h-12 w-12 text-muted-foreground/30 mb-4" />
+            <p className="text-muted-foreground">Nu sunt facturi primite.</p>
+            <Button
+              variant="outline"
+              className="mt-4 gap-2"
+              onClick={() => syncInbox.mutate({ zile: 60 })}
+              disabled={syncInbox.isPending}
+            >
+              <RefreshCw className="h-4 w-4" />
+              Sincronizează ultimele 60 zile
+            </Button>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Tip</TableHead>
+                <TableHead>Furnizor (CUI)</TableHead>
+                <TableHead>Detalii</TableHead>
+                <TableHead>Data ANAF</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="w-[100px]">Acțiuni</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {receivedInvoices.map((inv) => (
+                <TableRow key={inv.id}>
+                  <TableCell>
+                    <Badge variant="outline" className="text-xs">
+                      {MESSAGE_TYPE_LABELS[inv.message_type] || inv.message_type}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="font-mono text-sm">{inv.sender_cui || '—'}</TableCell>
+                  <TableCell className="max-w-[300px] truncate text-sm">
+                    {inv.message_details || inv.invoice_number || '—'}
+                  </TableCell>
+                  <TableCell className="text-sm">
+                    {inv.anaf_created_at
+                      ? format(new Date(inv.anaf_created_at), 'dd MMM yyyy', { locale: ro })
+                      : '—'}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className={RECEIVED_STATUS_COLORS[inv.status] || ''}>
+                      {RECEIVED_STATUS_LABELS[inv.status] || inv.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      aria-label="Descarcă factura"
+                      disabled={
+                        downloadInvoice.isPending && downloadInvoice.variables?.messageId === inv.id
+                      }
+                      onClick={() =>
+                        downloadInvoice.mutate({
+                          messageId: inv.id,
+                          anafMessageId: inv.anaf_message_id,
+                        })
+                      }
+                    >
+                      <Download className="h-4 w-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function InvoicesPage() {
   const navigate = useNavigate();
@@ -176,27 +343,10 @@ export default function InvoicesPage() {
         </TabsContent>
 
         {/* ============================================================ */}
-        {/* TAB: Primite (received invoices — SPV placeholder)            */}
+        {/* TAB: Primite (received invoices from SPV)                     */}
         {/* ============================================================ */}
         <TabsContent value="primite">
-          <Card>
-            <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-              <CloudOff className="h-12 w-12 text-muted-foreground/30 mb-4" />
-              <p className="font-medium text-lg mb-2">Facturi primite din SPV</p>
-              <p className="text-sm text-muted-foreground max-w-md">
-                Sincronizarea facturilor primite din SPV va fi disponibilă după conectarea cu ANAF
-                OAuth2.
-              </p>
-              <p className="text-xs text-muted-foreground mt-2 max-w-sm">
-                După autentificare, sistemul va prelua automat facturile primite folosind API-ul
-                e-Factura (listaMesajeFactura).
-              </p>
-              <Button variant="outline" className="mt-6 gap-2" disabled>
-                <RefreshCw className="h-4 w-4" />
-                Sincronizează acum
-              </Button>
-            </CardContent>
-          </Card>
+          <ReceivedInvoicesTab />
         </TabsContent>
       </Tabs>
 

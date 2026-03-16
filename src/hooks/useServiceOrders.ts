@@ -176,6 +176,7 @@ export interface ServiceFilters {
   priority?: string[];
   mechanicId?: string;
   carId?: string;
+  customerId?: string;
 }
 
 // ============================================================================
@@ -226,6 +227,10 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
 
       if (filters.mechanicId) {
         query = query.eq('mechanic_id', filters.mechanicId);
+      }
+
+      if (filters.customerId) {
+        query = query.eq('customer_id', filters.customerId);
       }
 
       const { data, error } = await query;

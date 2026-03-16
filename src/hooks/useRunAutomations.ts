@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -11,6 +11,8 @@ interface RunAutomationsResult {
 }
 
 export function useRunAutomations() {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: async (): Promise<RunAutomationsResult> => {
       const { data, error } = await supabase.functions.invoke('run-automations');
@@ -26,6 +28,10 @@ export function useRunAutomations() {
       return data as RunAutomationsResult;
     },
     onSuccess: (result) => {
+      // Refresh cron status + tasks list
+      queryClient.invalidateQueries({ queryKey: ['cron-status'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+
       if (result.tasks_created > 0) {
         toast.success(result.message);
       } else {

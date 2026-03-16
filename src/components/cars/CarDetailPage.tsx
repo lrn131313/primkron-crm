@@ -7,6 +7,7 @@ import {
   Calendar,
   CalendarCheck,
   CalendarClock,
+  CarFront,
   Car as CarIcon,
   Check,
   CheckCircle2,
@@ -107,6 +108,7 @@ import { useCustomers } from '@/hooks/useCustomers';
 import { PIPELINE_STAGES } from '@/hooks/usePipeline';
 import { type ServiceOrderWithRelations, useServiceOrders } from '@/hooks/useServiceOrders';
 import { TASK_PRIORITIES, TASK_TYPES, type TaskWithRelations, useTasks } from '@/hooks/useTasks';
+import { useTestDrivesByCar } from '@/hooks/useTestDrives';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import { CustomerTypeBadge } from '../customers/CustomerTypeBadge';
@@ -341,6 +343,7 @@ export function CarDetailPage({
     'tasks',
     'service',
     'reservations',
+    'testdrives',
     'notes',
     'activity',
   ];
@@ -353,6 +356,9 @@ export function CarDetailPage({
 
   // Fetch activity log
   const { data: activityLog = [] } = useCarActivityLog(car.id);
+
+  // Fetch test drives for this car
+  const { data: carTestDrives = [] } = useTestDrivesByCar(car.id);
 
   // Check if car has an active sale
   const { data: carSale } = useQuery({
@@ -991,6 +997,12 @@ export function CarDetailPage({
                     Rezervări mașină
                   </span>
                 </SelectItem>
+                <SelectItem value="testdrives">
+                  <span className="flex items-center gap-2">
+                    <CarFront className="h-4 w-4" />
+                    Test Drive ({carTestDrives.length})
+                  </span>
+                </SelectItem>
                 <SelectItem value="tasks">
                   <span className="flex items-center gap-2">
                     <ClipboardList className="h-4 w-4" />
@@ -1043,6 +1055,10 @@ export function CarDetailPage({
             <TabsTrigger value="reservations" className="gap-1.5 px-3">
               <CalendarClock className="h-4 w-4" />
               Rezervări mașină
+            </TabsTrigger>
+            <TabsTrigger value="testdrives" className="gap-1.5 px-3">
+              <CarFront className="h-4 w-4" />
+              Test Drive ({carTestDrives.length})
             </TabsTrigger>
             <TabsTrigger value="tasks" className="gap-1.5 px-3">
               <ClipboardList className="h-4 w-4" />
@@ -2585,6 +2601,99 @@ export function CarDetailPage({
                 </CardContent>
               </Card>
             </div>
+          </TabsContent>
+
+          {/* Test Drives Tab */}
+          <TabsContent
+            value="testdrives"
+            className="flex-1 min-h-0 flex flex-col mt-4 data-[state=inactive]:hidden"
+          >
+            <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              <CardHeader className="shrink-0">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <CarFront className="h-4 w-4" />
+                    Test Drive-uri ({carTestDrives.length})
+                  </CardTitle>
+                  {onAddTestDrive && (
+                    <Button size="sm" variant="outline" onClick={onAddTestDrive}>
+                      <Plus className="h-4 w-4 sm:mr-1" />
+                      <span className="hidden sm:inline">Adaugă</span>
+                    </Button>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="flex-1 overflow-auto">
+                {carTestDrives.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">
+                    Niciun test drive pentru această mașină.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {carTestDrives.map((td) => {
+                      const customerName = td.customer
+                        ? td.customer.customer_type === 'business'
+                          ? td.customer.company_name
+                          : `${td.customer.first_name || ''} ${td.customer.last_name || ''}`
+                        : '—';
+                      const statusMap: Record<string, { label: string; color: string }> = {
+                        scheduled: {
+                          label: 'Programat',
+                          color: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+                        },
+                        completed: {
+                          label: 'Finalizat',
+                          color:
+                            'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
+                        },
+                        cancelled: {
+                          label: 'Anulat',
+                          color: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
+                        },
+                        no_show: {
+                          label: 'Neprezentare',
+                          color: 'bg-gray-100 text-gray-700 dark:bg-gray-950 dark:text-gray-300',
+                        },
+                      };
+                      const statusInfo = statusMap[td.status || ''] || {
+                        label: td.status,
+                        color: '',
+                      };
+                      return (
+                        <Link
+                          key={td.id}
+                          to={`/test-drives/${td.id}`}
+                          className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-medium">{customerName}</span>
+                              <Badge variant="outline" className={`text-xs ${statusInfo.color}`}>
+                                {statusInfo.label}
+                              </Badge>
+                            </div>
+                            {td.test_drive_route && (
+                              <p className="text-sm text-muted-foreground mt-1">
+                                {td.test_drive_route}
+                              </p>
+                            )}
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="text-sm text-muted-foreground">
+                              {td.test_drive_date
+                                ? format(new Date(td.test_drive_date), 'dd MMM yyyy, HH:mm', {
+                                    locale: ro,
+                                  })
+                                : '—'}
+                            </p>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
           {/* Confirm cancel single reservation */}

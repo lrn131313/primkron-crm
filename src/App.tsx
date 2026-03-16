@@ -153,7 +153,7 @@ const App = () => (
                       <Route path="/documente" element={<ContractsIndex />} />
                       <Route path="/compare" element={<CompareIndex />} />
                       <Route path="/reports" element={<ReportsIndex />} />
-                      <Route path="/rapoarte" element={<SalesReportsPage />} />
+                      <Route path="/sales-reports" element={<SalesReportsPage />} />
                       <Route path="/sales" element={<SalesIndex />} />
                       <Route path="/sales/:id" element={<SaleDetailPage />} />
                       <Route path="/facturi" element={<InvoicesPage />} />
