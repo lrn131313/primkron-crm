@@ -339,8 +339,8 @@ export interface RotationBySource {
 export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
   const carsQ = useAllCars();
   const customersQ = useAllCustomers();
-  const allCars = carsQ.data || [];
-  const allCustomers = customersQ.data || [];
+  const allCars = useMemo(() => carsQ.data || [], [carsQ.data]);
+  const allCustomers = useMemo(() => customersQ.data || [], [customersQ.data]);
 
   const data = useMemo(() => {
     let cars = allCars;
@@ -720,8 +720,8 @@ export interface SaleMarginRow {
 export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
   const contractsQ = useSignedContracts();
   const profilesQ = useProfiles();
-  const allContracts = contractsQ.data || [];
-  const profiles = profilesQ.data || [];
+  const allContracts = useMemo(() => contractsQ.data || [], [contractsQ.data]);
+  const profiles = useMemo(() => profilesQ.data || [], [profilesQ.data]);
 
   const data = useMemo(() => {
     const profileMap = new Map(profiles.map((p) => [p.id, p.full_name || 'Agent']));
@@ -833,8 +833,8 @@ export interface AgentConversion {
 export const useLeadReport = (filters: ReportFilters = EMPTY_FILTERS) => {
   const customersQ = useAllCustomers();
   const profilesQ = useProfiles();
-  const allCustomers = customersQ.data || [];
-  const profiles = profilesQ.data || [];
+  const allCustomers = useMemo(() => customersQ.data || [], [customersQ.data]);
+  const profiles = useMemo(() => profilesQ.data || [], [profilesQ.data]);
 
   const data = useMemo(() => {
     const profileMap = new Map(profiles.map((p) => [p.id, p.full_name || 'Agent']));
@@ -972,9 +972,9 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
   const customersQ = useAllCustomers();
   const contractsQ = useSignedContracts();
   const activityQ = useCustomerActivity();
-  const allCustomers = customersQ.data || [];
-  const allContracts = contractsQ.data || [];
-  const activityData = activityQ.data || [];
+  const allCustomers = useMemo(() => customersQ.data || [], [customersQ.data]);
+  const allContracts = useMemo(() => contractsQ.data || [], [contractsQ.data]);
+  const activityData = useMemo(() => activityQ.data || [], [activityQ.data]);
 
   const data = useMemo((): LeadFunnelData => {
     // Filter customers
@@ -1205,7 +1205,7 @@ export interface FinancialSummary {
 export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
   const contractsQ = useSignedContracts();
   const profilesQ = useProfiles();
-  const allContracts = contractsQ.data || [];
+  const allContracts = useMemo(() => contractsQ.data || [], [contractsQ.data]);
 
   const data = useMemo((): FinancialSummary => {
     let contracts = allContracts;
@@ -1364,10 +1364,10 @@ export const useEntrepreneurDashboard = () => {
   const customersQ = useAllCustomers();
   const pipelineQ = usePipelineDeals();
 
-  const cars = carsQ.data || [];
-  const contracts = contractsQ.data || [];
-  const customers = customersQ.data || [];
-  const deals = pipelineQ.data || [];
+  const cars = useMemo(() => carsQ.data || [], [carsQ.data]);
+  const contracts = useMemo(() => contractsQ.data || [], [contractsQ.data]);
+  const customers = useMemo(() => customersQ.data || [], [customersQ.data]);
+  const deals = useMemo(() => pipelineQ.data || [], [pipelineQ.data]);
 
   const data = useMemo(() => {
     const available = cars.filter((c) => c.status === 'available');
@@ -1540,8 +1540,8 @@ export interface MonthlyServiceData {
 export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
   const ordersQ = useServiceOrders();
   const profilesQ = useProfiles();
-  const allOrders = ordersQ.data || [];
-  const profiles = profilesQ.data || [];
+  const allOrders = useMemo(() => ordersQ.data || [], [ordersQ.data]);
+  const profiles = useMemo(() => profilesQ.data || [], [profilesQ.data]);
 
   const data = useMemo(() => {
     const profileMap = new Map(profiles.map((p) => [p.id, p.full_name || 'Mecanic']));
@@ -1768,8 +1768,8 @@ const ACTIVE_STAGES = PIPELINE_STAGES.filter(
 export const usePipelineForecast = () => {
   const dealsQ = usePipelineDeals();
   const transitionsQ = useStageTransitions();
-  const allDeals = dealsQ.data ?? [];
-  const transitions = transitionsQ.data ?? [];
+  const allDeals = useMemo(() => dealsQ.data ?? [], [dealsQ.data]);
+  const transitions = useMemo(() => transitionsQ.data ?? [], [transitionsQ.data]);
 
   const data = useMemo((): PipelineForecastData => {
     const now = Date.now();

@@ -1017,7 +1017,7 @@ vi.mock('@/hooks/useSales', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/hooks/useSales')>();
   return {
     ...actual,
-    useSales: (...args: unknown[]) => mockUseSales(...args),
+    useSales: (...args: any[]) => mockUseSales(...args),
   };
 });
 

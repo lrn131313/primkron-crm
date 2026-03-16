@@ -82,7 +82,7 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
           identities?: Array<{ id: string; provider: string }>;
           email_confirmed_at?: string | null;
         } | null;
-        session: unknown;
+        session: any;
       } | null;
 
       const user = signUpData?.user;

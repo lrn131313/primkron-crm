@@ -207,7 +207,7 @@ export default function TaskDetailPage() {
       setTimeout(() => {
         queryClient.refetchQueries({ queryKey: ['task-history', id] });
       }, 300);
-    } catch (err: unknown) {
+    } catch (err: any) {
       // Revert optimistic update to full original state
       if (snapshot) queryClient.setQueryData(['task', id], snapshot);
       toast.error(err instanceof Error ? err.message : 'Nu s-a putut actualiza statusul.');
@@ -234,7 +234,7 @@ export default function TaskDetailPage() {
       setDeleteOpen(false);
       toast.success('Task-ul a fost șters.');
       navigate('/tasks');
-    } catch (err: unknown) {
+    } catch (err: any) {
       toast.error(err instanceof Error ? err.message : 'Nu s-a putut șterge task-ul.');
     } finally {
       setIsDeleting(false);
@@ -264,7 +264,7 @@ export default function TaskDetailPage() {
       queryClient.invalidateQueries({ queryKey: ['task', id] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task-history', id] });
-    } catch (err: unknown) {
+    } catch (err: any) {
       toast.error(err instanceof Error ? err.message : 'Nu s-a putut salva descrierea.');
       setIsSavingDesc(false);
     }

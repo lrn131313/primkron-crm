@@ -107,8 +107,8 @@ function useSalesRaw() {
 
 export function useSalesReportData(period: PeriodKey, customFrom?: string, customTo?: string) {
   const { data, isLoading } = useSalesRaw();
-  const sales = data?.sales || [];
-  const payments = data?.payments || [];
+  const sales = useMemo(() => data?.sales || [], [data?.sales]);
+  const payments = useMemo(() => data?.payments || [], [data?.payments]);
   const totalDeals = data?.totalDeals || 0;
 
   return useMemo(() => {

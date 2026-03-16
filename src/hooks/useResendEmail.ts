@@ -25,7 +25,7 @@ export const useResendEmail = (email: string) => {
       if (error) throw error;
       toast.success('Email-ul de confirmare a fost retrimis!');
       setCooldown(60);
-    } catch (err: unknown) {
+    } catch (err: any) {
       const message = err instanceof Error ? err.message : 'Eroare la retrimiterea email-ului';
       toast.error(message);
     } finally {

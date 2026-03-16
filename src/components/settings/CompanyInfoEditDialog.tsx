@@ -1,3 +1,4 @@
+import { UseFormReturn } from "react-hook-form";
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -182,8 +183,8 @@ export function CompanyInfoEditDialog({
     }
   }, [open, section, dealership, form]);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const onSubmit = (values: any) => {
+
+  const onSubmit = (values: Record<string, unknown>) => {
     updateDealership.mutate(
       { id: dealership.id, ...values },
       {
@@ -255,8 +256,8 @@ function getDefaultValues(section: EditSection, dealership: DealershipInfo) {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function LegalFields({ form }: { form: any }) {
+
+function LegalFields({ form }: { form: UseFormReturn<Record<string, unknown>> }) {
   const [cuiCheckStatus, setCuiCheckStatus] = useState<'idle' | 'loading' | 'valid' | 'invalid'>(
     'idle'
   );
@@ -361,8 +362,8 @@ function LegalFields({ form }: { form: any }) {
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function ContactFields({ form }: { form: any }) {
+
+function ContactFields({ form }: { form: UseFormReturn<Record<string, unknown>> }) {
   return (
     <>
       <FormField
@@ -395,8 +396,8 @@ function ContactFields({ form }: { form: any }) {
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function BankingFields({ form }: { form: any }) {
+
+function BankingFields({ form }: { form: UseFormReturn<Record<string, unknown>> }) {
   return (
     <>
       <FormField
@@ -459,8 +460,8 @@ function BankingFields({ form }: { form: any }) {
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function AddressFields({ form }: { form: any }) {
+
+function AddressFields({ form }: { form: UseFormReturn<Record<string, unknown>> }) {
   return (
     <>
       <FormField

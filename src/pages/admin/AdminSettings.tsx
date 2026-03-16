@@ -25,7 +25,7 @@ function parseSettingValue(setting: SystemSetting): string | number | boolean {
 
 interface TextSettingProps {
   setting: SystemSetting;
-  onSave: (key: string, value: unknown) => void;
+  onSave: (key: string, value: any) => void;
   isSaving: boolean;
   savingKey: string | null;
 }
@@ -131,7 +131,7 @@ function NumberSettingRow({ setting, onSave, isSaving, savingKey }: TextSettingP
 
 interface SwitchSettingProps {
   setting: SystemSetting;
-  onSave: (key: string, value: unknown) => void;
+  onSave: (key: string, value: any) => void;
   isSaving: boolean;
   savingKey: string | null;
 }
@@ -239,7 +239,7 @@ export default function AdminSettings() {
   }, [role, authLoading, navigate]);
 
   const handleSave = useCallback(
-    (key: string, value: unknown) => {
+    (key: string, value: any) => {
       setSavingKey(key);
       updateSetting.mutate(
         { key, value },

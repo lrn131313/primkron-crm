@@ -122,7 +122,7 @@ interface CarDetailPageProps {
   onEdit: (car: Car) => void;
   onDelete: (car: Car) => void;
   onStatusChange: (carId: string, status: string) => void;
-  onUpdateCar: (data: { id: string; [key: string]: unknown }) => Promise<unknown>;
+  onUpdateCar: (data: { id: string; [key: string]: any }) => Promise<unknown>;
   onReserve?: (car: Car) => void;
   onCancelReservations?: (
     reservationIds: { car_id: string; customer_id: string | null }[]
@@ -238,7 +238,7 @@ function FeatureAdder({
 }: {
   carId: string;
   currentFeatures: string[];
-  onSave: (data: { id: string; [key: string]: unknown }) => Promise<unknown>;
+  onSave: (data: { id: string; [key: string]: any }) => Promise<unknown>;
 }) {
   const [newFeature, setNewFeature] = useState('');
   const [saving, setSaving] = useState(false);
@@ -2238,7 +2238,7 @@ export function CarDetailPage({
                                   onCheckedChange={() => {
                                     setSelectedTaskIds((prev) => {
                                       const next = new Set(prev);
-                                      next.has(task.id) ? next.delete(task.id) : next.add(task.id);
+                                      if (next.has(task.id)) { next.delete(task.id); } else { next.add(task.id); }
                                       return next;
                                     });
                                   }}

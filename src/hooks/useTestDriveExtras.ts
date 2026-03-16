@@ -18,7 +18,7 @@ const DEFAULT_CHECKLIST: TestDriveChecklist = {
   insurance_active: false,
 };
 
-export function parseChecklist(raw: unknown): TestDriveChecklist {
+export function parseChecklist(raw: any): TestDriveChecklist {
   if (!raw || typeof raw !== 'object') return { ...DEFAULT_CHECKLIST };
   const obj = raw as Record<string, unknown>;
   return {

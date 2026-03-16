@@ -166,7 +166,7 @@ const CustomerDetailsPage = () => {
   const { profile } = useAuth();
   const [newNote, setNewNote] = useState('');
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
-  const [editingTask, setEditingTask] = useState<any>(null);
+  const [editingTask, setEditingTask] = useState<unknown>(null);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
   const [isReserveDialogOpen, setIsReserveDialogOpen] = useState(false);
@@ -1826,7 +1826,7 @@ const CustomerDetailsPage = () => {
                               onCheckedChange={() => {
                                 setSelectedCancelCarIds((prev) => {
                                   const next = new Set(prev);
-                                  next.has(car.id) ? next.delete(car.id) : next.add(car.id);
+                                  if (next.has(car.id)) { next.delete(car.id); } else { next.add(car.id); }
                                   return next;
                                 });
                               }}
@@ -2546,7 +2546,7 @@ const CustomerDetailsPage = () => {
                                   onCheckedChange={() => {
                                     setSelectedTaskIds((prev) => {
                                       const next = new Set(prev);
-                                      next.has(task.id) ? next.delete(task.id) : next.add(task.id);
+                                      if (next.has(task.id)) { next.delete(task.id); } else { next.add(task.id); }
                                       return next;
                                     });
                                   }}
@@ -2998,7 +2998,7 @@ const CustomerDetailsPage = () => {
                         if (isReserved) return;
                         setSelectedReserveCarIds((prev) => {
                           const next = new Set(prev);
-                          next.has(car.id) ? next.delete(car.id) : next.add(car.id);
+                          if (next.has(car.id)) { next.delete(car.id); } else { next.add(car.id); }
                           return next;
                         });
                       }}

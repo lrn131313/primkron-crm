@@ -26,7 +26,7 @@ export interface DealershipSettings {
   dealership_id: string;
   logo_url: string | null;
   signature_url: string | null;
-  contract_template: unknown | null;
+  contract_template: any | null;
   custom_clauses: string[] | null;
 }
 

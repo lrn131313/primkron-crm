@@ -166,7 +166,7 @@ export default function ServiceDetailPage() {
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
-  const [viewTask, setViewTask] = useState<any>(null);
+  const [viewTask, setViewTask] = useState<unknown>(null);
 
   const { profile } = useAuth();
   const {

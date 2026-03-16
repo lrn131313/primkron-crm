@@ -218,7 +218,7 @@ export function TasksFilters({
     setSearchValue(filters.search || '');
   }, [filters.search]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- onFiltersChange is stable (useState setter)
+
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       if (searchValue !== filtersRef.current.search) {

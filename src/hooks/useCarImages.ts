@@ -45,7 +45,7 @@ export const useCarImages = ({ carId, dealershipId }: UseCarImagesOptions) => {
   });
 
   // Add pending images (before upload)
-  const existingImages = imagesQuery.data || [];
+  const existingImages = useMemo(() => imagesQuery.data || [], [imagesQuery.data]);
   const addPendingImages = useCallback(
     (files: File[]) => {
       setPendingImages((prev) => {

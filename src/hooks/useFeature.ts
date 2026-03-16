@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 
 interface FeatureConfig {
-  [key: string]: unknown;
+  [key: string]: any;
 }
 
 interface DealershipFeature {

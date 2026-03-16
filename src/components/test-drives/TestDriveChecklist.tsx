@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 
 interface Props {
   testDriveId: string;
-  rawChecklist: unknown;
+  rawChecklist: any;
 }
 
 const items = [

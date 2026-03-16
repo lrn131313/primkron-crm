@@ -512,7 +512,7 @@ export const useLogAdminAction = () => {
 
 export interface SystemSetting {
   key: string;
-  value: unknown;
+  value: any;
   label: string | null;
   description: string | null;
   updated_at: string;
@@ -535,7 +535,7 @@ export const useUpdateSetting = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ key, value }: { key: string; value: unknown }) => {
+    mutationFn: async ({ key, value }: { key: string; value: any }) => {
       const { error } = await supabase
         .from('system_settings')
         .update({

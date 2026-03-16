@@ -225,7 +225,7 @@ export default function InvoiceDetailPage() {
       toast.success('XML generat cu succes');
     } catch (err) {
       toast.error('Eroare la generarea XML-ului');
-      console.error(err);
+      console.error("Failed to generate or download XML:", err);
     }
   };
 
@@ -237,7 +237,7 @@ export default function InvoiceDetailPage() {
       toast.success('XML descărcat');
     } catch (err) {
       toast.error('Eroare la descărcarea XML-ului');
-      console.error(err);
+      console.error("Failed to generate or download XML:", err);
     }
   };
 

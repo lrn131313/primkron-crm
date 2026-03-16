@@ -45,7 +45,7 @@ interface AuthContextType {
     email: string,
     password: string,
     captchaToken?: string
-  ) => Promise<{ data: unknown; error: Error | null }>;
+  ) => Promise<{ data: any; error: Error | null }>;
   signOut: () => Promise<void>;
   resendConfirmation: (email: string) => Promise<{ error: Error | null }>;
   refreshProfile: () => Promise<void>;

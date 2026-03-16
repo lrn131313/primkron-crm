@@ -132,7 +132,7 @@ describe('ErrorBoundary', () => {
     // Check our specific log message pattern
     const calls = consoleErrorSpy.mock.calls;
     const hasBoundaryLog = calls.some(
-      (args: unknown[]) => typeof args[0] === 'string' && args[0].includes('ErrorBoundary caught')
+      (args: any[]) => typeof args[0] === 'string' && args[0].includes('ErrorBoundary caught')
     );
     expect(hasBoundaryLog).toBe(true);
   });

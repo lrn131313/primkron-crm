@@ -132,7 +132,7 @@ const CarDetailPageRoute = () => {
         onDelete={(c) => setCarToDelete(c)}
         onStatusChange={handleStatusChange}
         onUpdateCar={async (data) => {
-          const { id, ...rest } = data as { id: string; [k: string]: unknown };
+          const { id, ...rest } = data as { id: string; [k: string]: any };
           await updateCar({ id, ...rest });
         }}
         onReserve={handleReserve}
