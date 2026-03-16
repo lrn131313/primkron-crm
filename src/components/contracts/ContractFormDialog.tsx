@@ -284,7 +284,8 @@ export const ContractFormDialog = ({
           pdfPreview.mutate({ contractId: contract.id, documentType: values.document_type });
         }
         onOpenChange(false);
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         // Error handled by mutation
       }
     } else {
@@ -312,7 +313,8 @@ export const ContractFormDialog = ({
           pdfPreview.mutate({ contractId: created.id, documentType: values.document_type });
         }
         onOpenChange(false);
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         // Error handled by mutation
       }
     }
@@ -810,7 +812,8 @@ export const ContractFormDialog = ({
                             </span>
                           </div>
                         );
-                      } catch {
+                      } catch (error) {
+  console.error("Caught error:", error);
                         return null;
                       }
                     })()}

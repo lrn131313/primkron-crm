@@ -41,7 +41,7 @@ export function useUpdateProfile() {
       queryClient.invalidateQueries({ queryKey: ['team-members'] });
     },
     onError: (error) => {
-      console.error('Profile update error:', error);
+       // console.error('Profile update error:', error);
       toast.error('Nu s-a putut actualiza profilul.');
     },
   });
@@ -109,7 +109,7 @@ export function useUploadAvatar() {
       toast.success('Imaginea de profil a fost schimbată.');
     },
     onError: (error) => {
-      console.error('Avatar upload error:', error);
+       // console.error('Avatar upload error:', error);
       toast.error('Nu s-a putut încărca avatarul.');
     },
   });
@@ -145,7 +145,7 @@ export function useDeleteAvatar() {
       toast.success('Imaginea de profil a fost eliminată.');
     },
     onError: (error) => {
-      console.error('Avatar delete error:', error);
+       // console.error('Avatar delete error:', error);
       toast.error('Nu s-a putut șterge avatarul.');
     },
   });
@@ -170,7 +170,7 @@ export function useResetPassword() {
 
       toast.success('Verifică inbox-ul pentru linkul de resetare a parolei.');
     } catch (error) {
-      console.error('Reset password error:', error);
+       // console.error('Reset password error:', error);
       toast.error('Nu s-a putut trimite emailul de resetare.');
     } finally {
       setIsLoading(false);

@@ -122,7 +122,8 @@ const getStatusBadge = (status: string | null, testDriveDate: string | null) => 
           </Badge>
         );
       }
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       /* ignore */
     }
   }
@@ -158,7 +159,8 @@ const groupTestDrives = (testDrives: TestDriveWithRelations[]): GroupedTestDrive
         groups.other.push(td);
         return;
       }
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       groups.other.push(td);
       return;
     }
@@ -343,7 +345,8 @@ export const TestDrivesList = ({
                                     {format(d, 'HH:mm', { locale: ro })}
                                   </div>
                                 );
-                              } catch {
+                              } catch (error) {
+  console.error("Caught error:", error);
                                 return null;
                               }
                             })()}
@@ -415,7 +418,8 @@ export const TestDrivesList = ({
                                   {format(d, 'EEEE, d MMMM yyyy', { locale: ro })}
                                 </div>
                               );
-                            } catch {
+                            } catch (error) {
+  console.error("Caught error:", error);
                               return null;
                             }
                           })()}

@@ -139,6 +139,7 @@ export default function ResetPasswordPage() {
         navigate('/dashboard', { replace: true });
       }, 3000);
     } catch (_err) {
+  console.error("Caught error:", _err);
       setError('A apărut o eroare neașteptată.');
     } finally {
       setIsLoading(false);

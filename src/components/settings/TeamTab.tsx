@@ -123,7 +123,8 @@ export function TeamTab() {
       } else {
         await deleteAgent.mutateAsync(confirmAction.member.id);
       }
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       // Mutations already show toast errors via onError
     } finally {
       setConfirmAction(null);

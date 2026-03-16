@@ -32,7 +32,7 @@ export function useFeature(featureCode: string) {
         .maybeSingle();
 
       if (error) {
-        console.error(`Error fetching feature ${featureCode}:`, error);
+         // console.error(`Error fetching feature ${featureCode}:`, error);
         return null;
       }
 
@@ -72,7 +72,7 @@ export function useDealershipFeatures(overrideDealershipId?: string) {
         .eq('dealership_id', dealershipId);
 
       if (error) {
-        console.error('Error fetching dealership features:', error);
+         // console.error('Error fetching dealership features:', error);
         return [];
       }
 
@@ -99,7 +99,7 @@ export function useFeatureDefinitions() {
       const { data, error } = await supabase.from('feature_definitions').select('*').order('name');
 
       if (error) {
-        console.error('Error fetching feature definitions:', error);
+         // console.error('Error fetching feature definitions:', error);
         return [];
       }
 

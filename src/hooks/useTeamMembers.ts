@@ -59,7 +59,7 @@ export function useTeamMembers(includeInactive = false) {
         .in('user_id', userIds);
 
       if (rolesError) {
-        console.error('Error fetching roles:', rolesError);
+         // console.error('Error fetching roles:', rolesError);
       }
 
       // Map roles to profiles

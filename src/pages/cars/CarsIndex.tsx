@@ -154,7 +154,8 @@ const CarsIndex = () => {
       if (selectedCar?.id === carId) {
         setSelectedCar({ ...selectedCar, status });
       }
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       toast.error('Eroare la actualizarea statusului');
     }
   };
@@ -202,7 +203,8 @@ const CarsIndex = () => {
         setPageView('list');
         setSelectedCar(null);
       }
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       toast.error('Eroare la ștergerea mașinii');
     }
   };
@@ -403,7 +405,8 @@ const CarsIndex = () => {
       try {
         await deleteCar(id);
         deleted++;
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         /* continue */
       }
     }
@@ -421,7 +424,8 @@ const CarsIndex = () => {
       try {
         await updateCar({ id, status });
         updated++;
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         /* continue */
       }
     }

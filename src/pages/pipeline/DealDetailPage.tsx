@@ -132,7 +132,8 @@ const DealDetailPage = () => {
       await deleteDeal.mutateAsync(deal.id);
       toast.success('Lead șters cu succes!');
       navigate('/pipeline');
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       toast.error('Eroare la ștergerea lead-ului');
     }
   };

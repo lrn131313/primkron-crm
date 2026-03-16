@@ -126,7 +126,8 @@ export function useReceivedInvoices() {
           ...inv,
           matched_customer: inv.sender_cui ? customerMap[inv.sender_cui] || null : null,
         })) as ReceivedInvoice[];
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         return [];
       }
     },
@@ -209,7 +210,7 @@ export function useSyncSpvInbox() {
       }
     },
     onError: (error) => {
-      console.error('SPV sync error:', error);
+       // console.error('SPV sync error:', error);
       toast.error('Eroare la sincronizarea cu SPV');
     },
   });
@@ -278,7 +279,7 @@ export function useDownloadReceivedInvoice() {
       toast.success('Factură descărcată');
     },
     onError: (error) => {
-      console.error('Download error:', error);
+       // console.error('Download error:', error);
       toast.error('Eroare la descărcarea facturii');
     },
   });
@@ -304,7 +305,8 @@ export function useSpvSyncInfo() {
         // Columns may not exist yet (migration not applied)
         if (error) return null;
         return data as { spv_last_synced_at: string | null; spv_last_sync_count: number } | null;
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         return null;
       }
     },

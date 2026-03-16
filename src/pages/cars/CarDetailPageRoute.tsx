@@ -62,6 +62,7 @@ const CarDetailPageRoute = () => {
       }
       await updateCar({ id: carId, status, ...(status !== 'reserved' ? { sold_to: null } : {}) });
     } catch (_err) {
+  console.error("Caught error:", _err);
       toast.error('Eroare la actualizarea statusului');
     }
   };
@@ -88,6 +89,7 @@ const CarDetailPageRoute = () => {
       setIsReserveDialogOpen(false);
       setCarToReserve(null);
     } catch (_err) {
+  console.error("Caught error:", _err);
       toast.error('Eroare la rezervarea mașinii');
     }
   };
@@ -105,6 +107,7 @@ const CarDetailPageRoute = () => {
       toast.success('Mașină ștearsă cu succes!');
       navigate('/cars');
     } catch (_err) {
+  console.error("Caught error:", _err);
       toast.error('Eroare la ștergerea mașinii');
     }
   };

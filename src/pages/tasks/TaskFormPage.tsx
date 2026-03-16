@@ -190,7 +190,8 @@ const TaskFormPage = () => {
           try {
             await addTask.mutateAsync({ ...baseTaskData, assigned_to: assignee });
             created++;
-          } catch {
+          } catch (error) {
+  console.error("Caught error:", error);
             // Individual error already toasted by hook
           }
         }

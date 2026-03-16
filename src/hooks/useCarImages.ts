@@ -108,7 +108,7 @@ export const useCarImages = ({ carId, dealershipId }: UseCarImagesOptions) => {
         // Validate magic bytes before upload
         const isValid = await validateFileMagicBytes(pendingImg.file);
         if (!isValid) {
-          console.error('Invalid file magic bytes:', pendingImg.file.name);
+           // console.error('Invalid file magic bytes:', pendingImg.file.name);
           failedCount++;
           continue;
         }
@@ -126,7 +126,7 @@ export const useCarImages = ({ carId, dealershipId }: UseCarImagesOptions) => {
           });
 
         if (uploadError) {
-          console.error('Storage upload error:', {
+           // console.error('Storage upload error:', {
             message: uploadError.message,
             name: uploadError.name,
             fileName,
@@ -153,7 +153,7 @@ export const useCarImages = ({ carId, dealershipId }: UseCarImagesOptions) => {
         });
 
         if (dbError) {
-          console.error('car_images table INSERT error:', {
+           // console.error('car_images table INSERT error:', {
             message: dbError.message,
             code: dbError.code,
             details: dbError.details,

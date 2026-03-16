@@ -30,7 +30,8 @@ const getDateLabel = (dateStr: string): string => {
     if (isToday(d)) return 'Azi';
     if (isTomorrow(d)) return 'Mâine';
     return format(d, 'EEE, d MMM', { locale: ro });
-  } catch {
+  } catch (error) {
+  console.error("Caught error:", error);
     return '';
   }
 };
@@ -62,7 +63,8 @@ export const TestDriveAgenda = ({
       try {
         const d = parseISO(td.test_drive_date);
         return !Number.isNaN(d.getTime()) && d >= new Date(new Date().setHours(0, 0, 0, 0));
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         return false;
       }
     })
@@ -96,7 +98,8 @@ export const TestDriveAgenda = ({
                 try {
                   const d = parseISO(td.test_drive_date);
                   return Number.isNaN(d.getTime()) ? '' : format(d, 'HH:mm', { locale: ro });
-                } catch {
+                } catch (error) {
+  console.error("Caught error:", error);
                   return '';
                 }
               })()

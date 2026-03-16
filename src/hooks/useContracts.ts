@@ -464,7 +464,7 @@ export const useUpdateContract = () => {
             .eq('id', data.car_id);
 
           if (carError) {
-            console.error('Failed to update car status:', carError);
+             // console.error('Failed to update car status:', carError);
             toast.error('Contractul a fost semnat, dar statusul mașinii nu a putut fi actualizat.');
           }
         }

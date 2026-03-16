@@ -133,7 +133,7 @@ export const useUpdateDealership = () => {
       toast.success('Datele firmei au fost actualizate');
     },
     onError: (error) => {
-      console.error('Error updating dealership:', error);
+       // console.error('Error updating dealership:', error);
       toast.error('Eroare la actualizarea datelor');
     },
   });
@@ -179,7 +179,7 @@ export const useUpdateDealershipSettings = () => {
       toast.success('Setările au fost actualizate');
     },
     onError: (error) => {
-      console.error('Error updating settings:', error);
+       // console.error('Error updating settings:', error);
       toast.error('Eroare la actualizarea setărilor');
     },
   });
@@ -228,7 +228,7 @@ export const useUploadBrandingImage = () => {
       return data.publicUrl;
     },
     onError: (error) => {
-      console.error('Error uploading image:', error);
+       // console.error('Error uploading image:', error);
       toast.error('Eroare la încărcarea imaginii');
     },
   });
@@ -268,7 +268,7 @@ export const useDeleteBrandingImage = () => {
       if (error) throw error;
     },
     onError: (error) => {
-      console.error('Error deleting image:', error);
+       // console.error('Error deleting image:', error);
       toast.error('Eroare la ștergerea imaginii');
     },
   });
@@ -288,7 +288,7 @@ export const useSignatureUrl = (signaturePath: string | null) => {
         .createSignedUrl(signaturePath, 3600); // 1 oră
 
       if (error) {
-        console.error('Error creating signed URL:', error);
+         // console.error('Error creating signed URL:', error);
         return null;
       }
 

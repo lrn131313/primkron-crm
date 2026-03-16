@@ -11,7 +11,8 @@ export async function urlToBase64(url: string): Promise<string | null> {
       reader.onerror = () => resolve(null);
       reader.readAsDataURL(blob);
     });
-  } catch {
+  } catch (error) {
+  console.error("Caught error:", error);
     return null;
   }
 }

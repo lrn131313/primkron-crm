@@ -291,7 +291,8 @@ export const CustomerFormDialog = ({
         form.setValue('email', data.email, { shouldDirty: true });
       }
       return true;
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       setCuiCheckStatus('invalid');
       return false;
     }

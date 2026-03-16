@@ -167,7 +167,8 @@ export function TestDriveAddDialog({ open, onOpenChange, customerId }: TestDrive
         notes: values.notes || undefined,
       });
       onOpenChange(false);
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       // Error handled by mutation
     }
   };
@@ -389,7 +390,8 @@ export function TestDriveAddDialog({ open, onOpenChange, customerId }: TestDrive
                         const remaining = CLOSING_MINUTES - startMinutes;
                         maxDuration = Math.min(maxDuration, Math.max(remaining, 0));
                       }
-                    } catch {
+                    } catch (error) {
+  console.error("Caught error:", error);
                       /* ignore */
                     }
                   }
@@ -463,7 +465,8 @@ export function TestDriveAddDialog({ open, onOpenChange, customerId }: TestDrive
                     </span>
                   </div>
                 );
-              } catch {
+              } catch (error) {
+  console.error("Caught error:", error);
                 return null;
               }
             })()}

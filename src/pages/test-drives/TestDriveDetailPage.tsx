@@ -298,7 +298,8 @@ export default function TestDriveDetailPage() {
         customerId: td.customer_id,
         carId: td.car_id,
       });
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       // Error handled by mutation
     }
   };
@@ -309,7 +310,8 @@ export default function TestDriveDetailPage() {
       await deleteTd.mutateAsync(td.id);
       setDeleteOpen(false);
       navigate('/test-drives');
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       // Error handled by mutation
     }
   };
@@ -337,7 +339,8 @@ export default function TestDriveDetailPage() {
         customerId: td.customer_id,
         carId: td.car_id,
       });
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       /* Error handled by mutation */
     }
   };
@@ -821,7 +824,8 @@ export default function TestDriveDetailPage() {
                               try {
                                 await navigator.clipboard.writeText(td.car?.vin);
                                 toast.success('VIN copiat');
-                              } catch {
+                              } catch (error) {
+  console.error("Caught error:", error);
                                 toast.error('Nu s-a putut copia VIN-ul');
                               }
                             }}
@@ -1437,7 +1441,8 @@ export default function TestDriveDetailPage() {
                       const startMin = start.getHours() * 60 + start.getMinutes();
                       maxDur = Math.min(maxDur, Math.max(CLOSING_MINUTES - startMin, 0));
                     }
-                  } catch {
+                  } catch (error) {
+  console.error("Caught error:", error);
                     /* ignore */
                   }
                 }

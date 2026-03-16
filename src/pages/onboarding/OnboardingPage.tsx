@@ -182,6 +182,7 @@ export default function OnboardingPage() {
       await refetch();
       setCurrentStep(2);
     } catch (_error) {
+  console.error("Caught error:", _error);
       toast.error('Eroare la salvare. Te rugăm să încerci din nou.');
     } finally {
       setIsLoading(false);
@@ -296,7 +297,7 @@ export default function OnboardingPage() {
       // Show success screen
       setShowSuccess(true);
     } catch (error) {
-      console.error('Eroare la finalizare onboarding:', error);
+       // console.error('Eroare la finalizare onboarding:', error);
       const message =
         error instanceof Error && error.message.includes('verifica')
           ? error.message

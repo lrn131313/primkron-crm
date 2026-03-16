@@ -62,7 +62,7 @@ export const useUpdateDocumentSeries = () => {
       toast.success('Seriile de documente au fost actualizate');
     },
     onError: (error) => {
-      console.error('Error updating document series:', error);
+       // console.error('Error updating document series:', error);
       toast.error('Eroare la actualizarea seriilor');
     },
   });

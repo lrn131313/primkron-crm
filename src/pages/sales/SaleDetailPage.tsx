@@ -822,7 +822,8 @@ export default function SaleDetailPage() {
                             try {
                               await navigator.clipboard.writeText(sale.car?.vin ?? '');
                               toast.success('VIN copiat');
-                            } catch {
+                            } catch (error) {
+  console.error("Caught error:", error);
                               toast.error('Nu s-a putut copia VIN-ul');
                             }
                           }}

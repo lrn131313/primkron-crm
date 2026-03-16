@@ -60,6 +60,7 @@ export const ForgotPasswordForm = ({ onBack }: ForgotPasswordFormProps) => {
       setSubmittedEmail(data.email);
       setSuccess(true);
     } catch (_err) {
+  console.error("Caught error:", _err);
       setError('A apărut o eroare neașteptată.');
     } finally {
       setIsLoading(false);

@@ -374,7 +374,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
             });
             queryClient.invalidateQueries({ queryKey: ['service-notes', order.id] });
           } catch (e) {
-            console.error('Failed to insert service note:', e);
+             // console.error('Failed to insert service note:', e);
           }
         }
       }

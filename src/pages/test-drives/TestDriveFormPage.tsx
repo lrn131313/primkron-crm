@@ -229,7 +229,8 @@ const TestDriveFormPage = () => {
           test_drive_interested: values.test_drive_interested || undefined,
         });
         navigate(`/test-drives/${id}`);
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         // Error handled by mutation
       }
     } else {
@@ -249,7 +250,8 @@ const TestDriveFormPage = () => {
           test_drive_interested: values.test_drive_interested || undefined,
         });
         navigate('/test-drives');
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         // Error handled by mutation
       }
     }
@@ -595,7 +597,8 @@ const TestDriveFormPage = () => {
                           const remaining = CLOSING_MINUTES - startMinutes;
                           maxDuration = Math.min(maxDuration, Math.max(remaining, 0));
                         }
-                      } catch {
+                      } catch (error) {
+  console.error("Caught error:", error);
                         /* ignore */
                       }
                     }
@@ -673,7 +676,8 @@ const TestDriveFormPage = () => {
                       </span>
                     </div>
                   );
-                } catch {
+                } catch (error) {
+  console.error("Caught error:", error);
                   return null;
                 }
               })()}

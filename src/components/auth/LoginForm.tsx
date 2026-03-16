@@ -99,6 +99,7 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
       setIsSubmitting(false);
       navigate('/', { replace: true });
     } catch (_err) {
+  console.error("Caught error:", _err);
       setError('A apărut o eroare neașteptată.');
       setIsSubmitting(false);
     }

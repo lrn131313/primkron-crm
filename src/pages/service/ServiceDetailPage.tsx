@@ -215,7 +215,8 @@ export default function ServiceDetailPage() {
     if (!order || updateStatus.isPending) return;
     try {
       await updateStatus.mutateAsync({ id: order.id, status: status as ServiceOrderStatus });
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       // toast shown by mutation
     }
   };
@@ -226,7 +227,8 @@ export default function ServiceDetailPage() {
       await deleteOrder.mutateAsync(order.id);
       setDeleteOpen(false);
       navigate('/service');
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       // toast shown by mutation
     }
   };
@@ -607,7 +609,8 @@ export default function ServiceDetailPage() {
                               try {
                                 await navigator.clipboard.writeText(order.car?.vin);
                                 toast.success('VIN copiat');
-                              } catch {
+                              } catch (error) {
+  console.error("Caught error:", error);
                                 toast.error('Nu s-a putut copia VIN-ul');
                               }
                             }}

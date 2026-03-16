@@ -155,7 +155,8 @@ export const PipelineList = ({
       if (Number.isNaN(changed.getTime())) return null;
       const now = new Date();
       return Math.max(0, Math.floor((now.getTime() - changed.getTime()) / (1000 * 60 * 60 * 24)));
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       return null;
     }
   };

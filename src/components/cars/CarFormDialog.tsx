@@ -841,7 +841,7 @@ export function CarFormDialog({
           queryClient.invalidateQueries({ queryKey: ['cars'] });
         }
       } catch (error) {
-        console.error('Upload images error:', error);
+         // console.error('Upload images error:', error);
         toast.error('Mașina a fost salvată, dar imaginile nu au fost încărcate.');
       }
     }
@@ -3056,7 +3056,8 @@ export function CarFormDialog({
                 try {
                   await deleteImage(image);
                   toast.success('Imagine ștearsă cu succes!');
-                } catch {
+                } catch (error) {
+  console.error("Caught error:", error);
                   toast.error('Eroare la ștergerea imaginii');
                 }
               }}
@@ -3066,7 +3067,8 @@ export function CarFormDialog({
                   // Clear pending images' primary status to ensure only one cover
                   clearPendingPrimary();
                   toast.success('Imagine principală actualizată!');
-                } catch {
+                } catch (error) {
+  console.error("Caught error:", error);
                   toast.error('Eroare la setarea imaginii principale');
                 }
               }}

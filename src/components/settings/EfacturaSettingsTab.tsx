@@ -127,7 +127,8 @@ export function EfacturaSettingsTab() {
       }
 
       window.location.href = data.authorizeUrl;
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       toast.error('Eroare la conectarea cu ANAF');
     }
   };

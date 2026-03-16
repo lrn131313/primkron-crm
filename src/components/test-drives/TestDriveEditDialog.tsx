@@ -417,7 +417,8 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
                         const remaining = CLOSING_MINUTES - startMinutes;
                         maxDuration = Math.min(maxDuration, Math.max(remaining, 0));
                       }
-                    } catch {
+                    } catch (error) {
+  console.error("Caught error:", error);
                       /* ignore */
                     }
                   }
@@ -491,7 +492,8 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
                     </span>
                   </div>
                 );
-              } catch {
+              } catch (error) {
+  console.error("Caught error:", error);
                 return null;
               }
             })()}

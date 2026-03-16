@@ -83,7 +83,8 @@ const Index = () => {
 
             // Force reload to get fresh state after dealership creation
             window.location.reload();
-          } catch {
+          } catch (error) {
+  console.error("Caught error:", error);
             if (isMounted) {
               isCreatingRef.current = false;
               setCreateError(true);

@@ -507,7 +507,8 @@ const CustomerDetailsPage = () => {
                       try {
                         await updateCustomer({ id: customer.id, lead_status: value });
                         toast.success('Status actualizat');
-                      } catch {
+                      } catch (error) {
+  console.error("Caught error:", error);
                         toast.error('Eroare la actualizarea statusului');
                       }
                     }}
@@ -1757,7 +1758,8 @@ const CustomerDetailsPage = () => {
                               : `${ids.length} rezervări anulate!`
                           );
                           setSelectedCancelCarIds(new Set());
-                        } catch {
+                        } catch (error) {
+  console.error("Caught error:", error);
                           toast.error('Eroare la anularea rezervărilor');
                         }
                       }}
@@ -1889,7 +1891,8 @@ const CustomerDetailsPage = () => {
                                       sold_to: null,
                                     });
                                     toast.success('Rezervare anulată!');
-                                  } catch {
+                                  } catch (error) {
+  console.error("Caught error:", error);
                                     toast.error('Eroare la anulare');
                                   }
                                 }}
@@ -2342,7 +2345,8 @@ const CustomerDetailsPage = () => {
                                     });
                                     toast.success('Rezervare anulată!');
                                     setViewingRes(null);
-                                  } catch {
+                                  } catch (error) {
+  console.error("Caught error:", error);
                                     toast.error('Eroare la anulare');
                                   } finally {
                                     setIsSavingRes(false);
@@ -2406,7 +2410,8 @@ const CustomerDetailsPage = () => {
                                     toast.success('Rezervare actualizată!');
                                     setViewingRes(null);
                                     setIsEditingRes(false);
-                                  } catch {
+                                  } catch (error) {
+  console.error("Caught error:", error);
                                     toast.error('Eroare la salvare');
                                   } finally {
                                     setIsSavingRes(false);
@@ -3065,7 +3070,8 @@ const CustomerDetailsPage = () => {
                   );
                   setSelectedReserveCarIds(new Set());
                   setIsReserveDialogOpen(false);
-                } catch {
+                } catch (error) {
+  console.error("Caught error:", error);
                   toast.error('Eroare la rezervarea mașinii');
                 }
               }}

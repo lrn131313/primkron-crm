@@ -105,7 +105,8 @@ const ContractsIndex = () => {
         await deleteContract.mutateAsync(contractToDelete.id);
         setContractToDelete(null);
         setIsDetailsOpen(false);
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         // Error handled by mutation onError
       }
     }
@@ -166,7 +167,8 @@ const ContractsIndex = () => {
       try {
         await deleteContract.mutateAsync(id);
         deleted++;
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         /* continue */
       }
     }
@@ -184,7 +186,8 @@ const ContractsIndex = () => {
       try {
         await updateContract.mutateAsync({ id, status: status as ContractStatus });
         updated++;
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         /* continue */
       }
     }

@@ -139,7 +139,8 @@ const formatDate = (dateStr: string | null) => {
   try {
     const d = parseISO(dateStr);
     return Number.isNaN(d.getTime()) ? '—' : format(d, 'd MMM yyyy', { locale: ro });
-  } catch {
+  } catch (error) {
+  console.error("Caught error:", error);
     return '—';
   }
 };
@@ -149,7 +150,8 @@ const formatTime = (dateStr: string | null) => {
   try {
     const d = parseISO(dateStr);
     return Number.isNaN(d.getTime()) ? '—' : format(d, 'HH:mm', { locale: ro });
-  } catch {
+  } catch (error) {
+  console.error("Caught error:", error);
     return '—';
   }
 };

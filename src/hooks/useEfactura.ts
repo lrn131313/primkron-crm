@@ -129,7 +129,7 @@ export const useSaveSpvToken = () => {
       }
     },
     onError: (error) => {
-      console.error('Error saving SPV token:', error);
+       // console.error('Error saving SPV token:', error);
       toast.error('Eroare la salvarea token-ului SPV');
     },
   });
@@ -179,7 +179,7 @@ export const useSaveAnafCredentials = () => {
       toast.success('Credențiale ANAF OAuth2 salvate');
     },
     onError: (error) => {
-      console.error('Error saving ANAF credentials:', error);
+       // console.error('Error saving ANAF credentials:', error);
       toast.error('Eroare la salvarea credențialelor ANAF');
     },
   });
@@ -219,7 +219,7 @@ export const useTestAnafConnection = () => {
       }
     },
     onError: (error) => {
-      console.error('Error testing ANAF connection:', error);
+       // console.error('Error testing ANAF connection:', error);
       toast.error('Eroare la testarea conexiunii');
     },
   });
@@ -252,7 +252,7 @@ export const useDisconnectAnaf = () => {
       toast.success('Deconectat de la ANAF SPV');
     },
     onError: (error) => {
-      console.error('Error disconnecting ANAF:', error);
+       // console.error('Error disconnecting ANAF:', error);
       toast.error('Eroare la deconectare');
     },
   });
@@ -283,7 +283,7 @@ export const useRefreshAnafToken = () => {
       toast.success('Token ANAF reînnoit cu succes');
     },
     onError: (error) => {
-      console.error('Error refreshing ANAF token:', error);
+       // console.error('Error refreshing ANAF token:', error);
       toast.error('Eroare la reînnoirea token-ului. Re-autentifică-te cu ANAF.');
     },
   });
@@ -443,7 +443,7 @@ export const useGenerateInvoiceXml = () => {
         .eq('id', invoice.id);
 
       if (updateError) {
-        console.error('Failed to save xml_storage_path:', updateError);
+         // console.error('Failed to save xml_storage_path:', updateError);
       }
 
       // Trigger file download
@@ -465,7 +465,7 @@ export const useGenerateInvoiceXml = () => {
       toast.success('Fișier XML generat, salvat și descărcat');
     },
     onError: (error) => {
-      console.error('Error generating XML:', error);
+       // console.error('Error generating XML:', error);
       toast.error('Eroare la generarea XML');
     },
   });
@@ -501,7 +501,7 @@ export const useDownloadStoredXml = () => {
       toast.success('XML salvat descărcat');
     },
     onError: (error) => {
-      console.error('Error downloading stored XML:', error);
+       // console.error('Error downloading stored XML:', error);
       toast.error('Eroare la descărcarea XML-ului salvat');
     },
   });
@@ -550,7 +550,7 @@ export const useStoreAuditXml = () => {
       queryClient.invalidateQueries({ queryKey: ['invoice'] });
     },
     onError: (error) => {
-      console.error('Error storing audit XML:', error);
+       // console.error('Error storing audit XML:', error);
       // Non-blocking: don't prevent the status change
     },
   });
@@ -598,7 +598,7 @@ export const useUpdateAnafStatus = () => {
       toast.success('Status ANAF actualizat');
     },
     onError: (error) => {
-      console.error('Error updating ANAF status:', error);
+       // console.error('Error updating ANAF status:', error);
       toast.error('Eroare la actualizarea statusului ANAF');
     },
   });

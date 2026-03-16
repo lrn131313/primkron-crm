@@ -200,7 +200,7 @@ export const useCars = (filters: CarsFilters = {}) => {
         .single();
 
       if (error) {
-        console.error('Supabase error:', error);
+         // console.error('Supabase error:', error);
         throw {
           code: error.code,
           message: error.message,
@@ -234,7 +234,7 @@ export const useCars = (filters: CarsFilters = {}) => {
             });
             queryClient.invalidateQueries({ queryKey: ['car-notes', data.id] });
           } catch (e) {
-            console.error('Failed to insert car note:', e);
+             // console.error('Failed to insert car note:', e);
           }
         }
       }

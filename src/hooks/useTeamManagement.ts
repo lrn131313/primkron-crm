@@ -39,7 +39,7 @@ export function useCreateAgent() {
       });
 
       if (error) {
-        console.error('Edge function error:', error);
+         // console.error('Edge function error:', error);
         let errorMessage = 'Eroare la apelul serverului';
         try {
           if (error.context instanceof Response) {
@@ -48,7 +48,8 @@ export function useCreateAgent() {
           } else {
             errorMessage = error.message || errorMessage;
           }
-        } catch {
+        } catch (error) {
+  console.error("Caught error:", error);
           errorMessage = error.message || errorMessage;
         }
         throw new Error(errorMessage);
@@ -71,7 +72,7 @@ export function useCreateAgent() {
           });
 
         if (uploadError) {
-          console.error('Avatar upload error:', uploadError);
+           // console.error('Avatar upload error:', uploadError);
           // Don't fail the whole operation, just log the error
           toast.error('Agentul a fost creat, dar avatarul nu a putut fi încărcat.');
         } else {
@@ -87,7 +88,7 @@ export function useCreateAgent() {
               .eq('id', response.user_id);
 
             if (updateError) {
-              console.error('Profile avatar update error:', updateError);
+               // console.error('Profile avatar update error:', updateError);
             }
           }
         }
@@ -100,7 +101,7 @@ export function useCreateAgent() {
       toast.success('Agentul va primi un email cu link de creare a parolei.');
     },
     onError: (error: Error) => {
-      console.error('Create agent error:', error);
+       // console.error('Create agent error:', error);
       toast.error(error.message || 'Nu s-a putut trimite invitația.');
     },
   });
@@ -129,7 +130,7 @@ export function useDeactivateAgent() {
       toast.success('Agentul a fost dezactivat și nu se mai poate autentifica.');
     },
     onError: (error) => {
-      console.error('Deactivate agent error:', error);
+       // console.error('Deactivate agent error:', error);
       toast.error('Nu s-a putut dezactiva agentul.');
     },
   });
@@ -158,7 +159,7 @@ export function useReactivateAgent() {
       toast.success('Agentul a fost reactivat și se poate autentifica din nou.');
     },
     onError: (error) => {
-      console.error('Reactivate agent error:', error);
+       // console.error('Reactivate agent error:', error);
       toast.error('Nu s-a putut reactiva agentul.');
     },
   });
@@ -197,7 +198,7 @@ export function useUpdateAgent() {
       toast.success('Datele agentului au fost salvate.');
     },
     onError: (error) => {
-      console.error('Update agent error:', error);
+       // console.error('Update agent error:', error);
       toast.error('Nu s-a putut actualiza agentul.');
     },
   });
@@ -222,7 +223,7 @@ export function useUpdateAgentRole() {
       toast.success('Rolul a fost schimbat cu succes.');
     },
     onError: (error) => {
-      console.error('Update role error:', error);
+       // console.error('Update role error:', error);
       toast.error('Nu s-a putut actualiza rolul.');
     },
   });
@@ -243,7 +244,7 @@ export function useDeleteAgent() {
       });
 
       if (error) {
-        console.error('Edge function error:', error);
+         // console.error('Edge function error:', error);
         throw new Error(error.message || 'Eroare la apelul serverului');
       }
 
@@ -258,7 +259,7 @@ export function useDeleteAgent() {
       toast.success('Agentul a fost șters definitiv.');
     },
     onError: (error: Error) => {
-      console.error('Delete agent error:', error);
+       // console.error('Delete agent error:', error);
       toast.error(error.message || 'Nu s-a putut șterge agentul.');
     },
   });

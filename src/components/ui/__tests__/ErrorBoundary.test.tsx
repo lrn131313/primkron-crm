@@ -9,7 +9,7 @@ function ThrowingComponent({ message }: { message?: string }) {
   throw new Error(message ?? 'Test error');
 }
 
-// Suppress console.error noise from React and ErrorBoundary during tests
+// Suppress  // console.error noise from React and ErrorBoundary during tests
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -111,7 +111,7 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>
     );
 
-    // ErrorBoundary logs via console.error('ErrorBoundary caught:', ...)
+    // ErrorBoundary logs via  // console.error('ErrorBoundary caught:', ...)
     expect(consoleSpy).toHaveBeenCalledWith(
       'ErrorBoundary caught:',
       expect.any(Error),

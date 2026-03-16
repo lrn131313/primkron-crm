@@ -41,7 +41,8 @@ function loadFilters(): EventTypeFilter[] {
       ALL_FILTERS.includes(f as EventTypeFilter)
     ) as EventTypeFilter[];
     return valid.length > 0 ? valid : [...ALL_FILTERS];
-  } catch {
+  } catch (error) {
+  console.error("Caught error:", error);
     return [...ALL_FILTERS];
   }
 }
@@ -49,7 +50,8 @@ function loadFilters(): EventTypeFilter[] {
 function loadShowOnlyMine(): boolean {
   try {
     return localStorage.getItem(LS_KEY_ONLY_MINE) === 'true';
-  } catch {
+  } catch (error) {
+  console.error("Caught error:", error);
     return false;
   }
 }
@@ -60,7 +62,8 @@ function loadView(urlView: string | null): CalendarViewType {
   try {
     const stored = localStorage.getItem(LS_KEY_VIEW);
     if (VALID_VIEWS.includes(stored as CalendarViewType)) return stored as CalendarViewType;
-  } catch {}
+  } catch (error) {
+  console.error("Caught error:", error);}
   return 'month';
 }
 

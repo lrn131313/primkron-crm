@@ -121,13 +121,13 @@ describe('ErrorBoundary', () => {
     expect(screen.queryByText('Ceva nu a mers bine')).not.toBeInTheDocument();
   });
 
-  it('componentDidCatch logs to console.error', () => {
+  it('componentDidCatch logs to  // console.error', () => {
     render(
       <ErrorBoundary>
         <ThrowError shouldThrow />
       </ErrorBoundary>
     );
-    // React itself calls console.error, and our componentDidCatch also calls it
+    // React itself calls  // console.error, and our componentDidCatch also calls it
     expect(consoleErrorSpy).toHaveBeenCalled();
     // Check our specific log message pattern
     const calls = consoleErrorSpy.mock.calls;

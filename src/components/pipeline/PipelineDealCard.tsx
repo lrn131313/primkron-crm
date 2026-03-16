@@ -43,7 +43,8 @@ export const PipelineDealCard = ({ deal, onDragStart, isDragging }: PipelineDeal
     if (!dateStr) return null;
     try {
       return format(parseISO(dateStr), 'dd MMM yyyy', { locale: ro });
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       return null;
     }
   }, [deal.stage_changed_at, deal.created_at]);
@@ -58,7 +59,8 @@ export const PipelineDealCard = ({ deal, onDragStart, isDragging }: PipelineDeal
       today.setHours(0, 0, 0, 0);
       const isOverdue = isOpen && parsed < today;
       return { label, isOverdue };
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       return null;
     }
   }, [deal.follow_up_date, deal.stage]);
@@ -70,7 +72,8 @@ export const PipelineDealCard = ({ deal, onDragStart, isDragging }: PipelineDeal
       const now = new Date();
       const diffMs = now.getTime() - changed.getTime();
       return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       return null;
     }
   }, [deal.stage_changed_at]);

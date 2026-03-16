@@ -70,15 +70,15 @@ const App = () => (
               <Sonner />
               <BrowserRouter>
                 <Routes>
-                  <Route path="/" element={<Index />} />
-                  <Route path="/login" element={<Navigate to="/" replace />} />
-                  <Route path="/reset-password" element={<ResetPasswordPage />} />
+                  <Route path="/" element={ <ErrorBoundary><Index /></ErrorBoundary>} />
+                  <Route path="/login" element={ <ErrorBoundary><Navigate to="/" replace /></ErrorBoundary>} />
+                  <Route path="/reset-password" element={ <ErrorBoundary><ResetPasswordPage /></ErrorBoundary>} />
 
                   {/* Onboarding - Owner only, no onboarding check */}
                   <Route
-                    element={<ProtectedRoute allowedRoles={['owner']} requireOnboarding={false} />}
+                    element={ <ErrorBoundary><ProtectedRoute allowedRoles={['owner']} requireOnboarding={false} /></ErrorBoundary>}
                   >
-                    <Route path="/onboarding" element={<OnboardingPage />} />
+                    <Route path="/onboarding" element={ <ErrorBoundary><OnboardingPage /></ErrorBoundary>} />
                   </Route>
 
                   {/* Admin - SaaS Admin only */}
@@ -87,22 +87,22 @@ const App = () => (
                       <ProtectedRoute allowedRoles={['saas_admin']} requireOnboarding={false} />
                     }
                   >
-                    <Route element={<AdminLayout />}>
-                      <Route path="/admin" element={<AdminDashboard />} />
-                      <Route path="/admin/dealers" element={<AdminDealers />} />
+                    <Route element={ <ErrorBoundary><AdminLayout /></ErrorBoundary>}>
+                      <Route path="/admin" element={ <ErrorBoundary><AdminDashboard /></ErrorBoundary>} />
+                      <Route path="/admin/dealers" element={ <ErrorBoundary><AdminDealers /></ErrorBoundary>} />
                       <Route
                         path="/admin/dealers/:id"
                         element={
-                          <Suspense fallback={<div />}>
+                          <Suspense fallback={<div /></ErrorBoundary>}>
                             <AdminDealerDetail />
                           </Suspense>
                         }
                       />
-                      <Route path="/admin/features" element={<AdminFeatures />} />
+                      <Route path="/admin/features" element={ <ErrorBoundary><AdminFeatures /></ErrorBoundary>} />
                       <Route
                         path="/admin/audit-log"
                         element={
-                          <Suspense fallback={<div />}>
+                          <Suspense fallback={<div /></ErrorBoundary>}>
                             <AdminAuditLog />
                           </Suspense>
                         }
@@ -110,7 +110,7 @@ const App = () => (
                       <Route
                         path="/admin/reports"
                         element={
-                          <Suspense fallback={<div />}>
+                          <Suspense fallback={<div /></ErrorBoundary>}>
                             <AdminReports />
                           </Suspense>
                         }
@@ -118,7 +118,7 @@ const App = () => (
                       <Route
                         path="/admin/settings"
                         element={
-                          <Suspense fallback={<div />}>
+                          <Suspense fallback={<div /></ErrorBoundary>}>
                             <AdminSettings />
                           </Suspense>
                         }
@@ -132,10 +132,10 @@ const App = () => (
                       <ProtectedRoute allowedRoles={['owner', 'agent', 'mechanic', 'saas_admin']} />
                     }
                   >
-                    <Route element={<ProtectedLayout />}>
-                      <Route path="/dashboard" element={<Dashboard />} />
-                      <Route path="/cars" element={<CarsIndex />} />
-                      <Route path="/cars/new" element={<CarFormPage />} />
+                    <Route element={ <ErrorBoundary><ProtectedLayout /></ErrorBoundary>}>
+                      <Route path="/dashboard" element={ <ErrorBoundary><Dashboard /></ErrorBoundary>} />
+                      <Route path="/cars" element={ <ErrorBoundary><CarsIndex /></ErrorBoundary>} />
+                      <Route path="/cars/new" element={ <ErrorBoundary><CarFormPage /></ErrorBoundary>} />
                       <Route
                         path="/cars/:id"
                         element={
@@ -144,9 +144,9 @@ const App = () => (
                           </ErrorBoundary>
                         }
                       />
-                      <Route path="/cars/:id/edit" element={<CarFormPage />} />
-                      <Route path="/customers" element={<CustomersIndex />} />
-                      <Route path="/customers/new" element={<CustomerFormPage />} />
+                      <Route path="/cars/:id/edit" element={ <ErrorBoundary><CarFormPage /></ErrorBoundary>} />
+                      <Route path="/customers" element={ <ErrorBoundary><CustomersIndex /></ErrorBoundary>} />
+                      <Route path="/customers/new" element={ <ErrorBoundary><CustomerFormPage /></ErrorBoundary>} />
                       <Route
                         path="/customers/:id"
                         element={
@@ -155,10 +155,10 @@ const App = () => (
                           </ErrorBoundary>
                         }
                       />
-                      <Route path="/customers/:id/edit" element={<CustomerDetailsPage />} />
-                      <Route path="/tasks" element={<TasksIndex />} />
-                      <Route path="/tasks/new" element={<TaskFormPage />} />
-                      <Route path="/tasks/:id/edit" element={<TaskFormPage />} />
+                      <Route path="/customers/:id/edit" element={ <ErrorBoundary><CustomerDetailsPage /></ErrorBoundary>} />
+                      <Route path="/tasks" element={ <ErrorBoundary><TasksIndex /></ErrorBoundary>} />
+                      <Route path="/tasks/new" element={ <ErrorBoundary><TaskFormPage /></ErrorBoundary>} />
+                      <Route path="/tasks/:id/edit" element={ <ErrorBoundary><TaskFormPage /></ErrorBoundary>} />
                       <Route
                         path="/tasks/:id"
                         element={
@@ -167,9 +167,9 @@ const App = () => (
                           </ErrorBoundary>
                         }
                       />
-                      <Route path="/pipeline" element={<PipelineIndex />} />
-                      <Route path="/pipeline/deals/new" element={<DealFormPage />} />
-                      <Route path="/pipeline/deals/:id/edit" element={<DealFormPage />} />
+                      <Route path="/pipeline" element={ <ErrorBoundary><PipelineIndex /></ErrorBoundary>} />
+                      <Route path="/pipeline/deals/new" element={ <ErrorBoundary><DealFormPage /></ErrorBoundary>} />
+                      <Route path="/pipeline/deals/:id/edit" element={ <ErrorBoundary><DealFormPage /></ErrorBoundary>} />
                       <Route
                         path="/pipeline/deals/:id"
                         element={
@@ -178,8 +178,8 @@ const App = () => (
                           </ErrorBoundary>
                         }
                       />
-                      <Route path="/test-drives/new" element={<TestDriveFormPage />} />
-                      <Route path="/test-drives/:id/edit" element={<TestDriveFormPage />} />
+                      <Route path="/test-drives/new" element={ <ErrorBoundary><TestDriveFormPage /></ErrorBoundary>} />
+                      <Route path="/test-drives/:id/edit" element={ <ErrorBoundary><TestDriveFormPage /></ErrorBoundary>} />
                       <Route
                         path="/test-drives/:id"
                         element={
@@ -188,11 +188,11 @@ const App = () => (
                           </ErrorBoundary>
                         }
                       />
-                      <Route path="/test-drives" element={<TestDrivesIndex />} />
-                      <Route path="/documente" element={<DocumentsLayout />}>
-                        <Route index element={<Navigate to="/documente/lista" replace />} />
-                        <Route path="lista" element={<DocumentsListPage />} />
-                        <Route path="generator" element={<DocumentsGeneratorPage />} />
+                      <Route path="/test-drives" element={ <ErrorBoundary><TestDrivesIndex /></ErrorBoundary>} />
+                      <Route path="/documente" element={ <ErrorBoundary><DocumentsLayout /></ErrorBoundary>}>
+                        <Route index element={ <ErrorBoundary><Navigate to="/documente/lista" replace /></ErrorBoundary>} />
+                        <Route path="lista" element={ <ErrorBoundary><DocumentsListPage /></ErrorBoundary>} />
+                        <Route path="generator" element={ <ErrorBoundary><DocumentsGeneratorPage /></ErrorBoundary>} />
                       </Route>
                       <Route
                         path="/documente/:id"
@@ -202,10 +202,10 @@ const App = () => (
                           </ErrorBoundary>
                         }
                       />
-                      <Route path="/compare" element={<CompareIndex />} />
-                      <Route path="/reports" element={<ReportsIndex />} />
-                      <Route path="/sales-reports" element={<SalesReportsPage />} />
-                      <Route path="/sales" element={<SalesIndex />} />
+                      <Route path="/compare" element={ <ErrorBoundary><CompareIndex /></ErrorBoundary>} />
+                      <Route path="/reports" element={ <ErrorBoundary><ReportsIndex /></ErrorBoundary>} />
+                      <Route path="/sales-reports" element={ <ErrorBoundary><SalesReportsPage /></ErrorBoundary>} />
+                      <Route path="/sales" element={ <ErrorBoundary><SalesIndex /></ErrorBoundary>} />
                       <Route
                         path="/sales/:id"
                         element={
@@ -214,7 +214,7 @@ const App = () => (
                           </ErrorBoundary>
                         }
                       />
-                      <Route path="/facturi" element={<InvoicesPage />} />
+                      <Route path="/facturi" element={ <ErrorBoundary><InvoicesPage /></ErrorBoundary>} />
                       <Route
                         path="/facturi/:id"
                         element={
@@ -223,8 +223,8 @@ const App = () => (
                           </ErrorBoundary>
                         }
                       />
-                      <Route path="/service" element={<ServiceIndex />} />
-                      <Route path="/service/new" element={<ServiceFormPage />} />
+                      <Route path="/service" element={ <ErrorBoundary><ServiceIndex /></ErrorBoundary>} />
+                      <Route path="/service/new" element={ <ErrorBoundary><ServiceFormPage /></ErrorBoundary>} />
                       <Route
                         path="/service/:id"
                         element={
@@ -233,21 +233,21 @@ const App = () => (
                           </ErrorBoundary>
                         }
                       />
-                      <Route path="/service/:id/edit" element={<ServiceFormPage />} />
-                      <Route path="/alerte" element={<AlertsPage />} />
-                      <Route path="/calendar" element={<CalendarTestIndex />} />
+                      <Route path="/service/:id/edit" element={ <ErrorBoundary><ServiceFormPage /></ErrorBoundary>} />
+                      <Route path="/alerte" element={ <ErrorBoundary><AlertsPage /></ErrorBoundary>} />
+                      <Route path="/calendar" element={ <ErrorBoundary><CalendarTestIndex /></ErrorBoundary>} />
                     </Route>
                   </Route>
 
                   {/* Settings - Owner and Agent only (SaaS admins use admin panel) */}
-                  <Route element={<ProtectedRoute allowedRoles={['owner', 'agent']} />}>
-                    <Route element={<ProtectedLayout />}>
-                      <Route path="/settings" element={<SettingsIndex />} />
+                  <Route element={ <ErrorBoundary><ProtectedRoute allowedRoles={['owner', 'agent']} /></ErrorBoundary>}>
+                    <Route element={ <ErrorBoundary><ProtectedLayout /></ErrorBoundary>}>
+                      <Route path="/settings" element={ <ErrorBoundary><SettingsIndex /></ErrorBoundary>} />
                     </Route>
                   </Route>
 
                   {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                  <Route path="*" element={<NotFound />} />
+                  <Route path="*" element={ <ErrorBoundary><NotFound /></ErrorBoundary>} />
                 </Routes>
               </BrowserRouter>
             </TooltipProvider>

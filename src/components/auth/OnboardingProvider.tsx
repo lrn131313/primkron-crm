@@ -107,7 +107,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
         .single();
 
       if (error) {
-        console.error('Error fetching onboarding progress:', error);
+         // console.error('Error fetching onboarding progress:', error);
         setOnboardingStatus({
           isComplete: false,
           hasPaymentAccess: false,
@@ -139,7 +139,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
         });
       }
     } catch (error) {
-      console.error('Error in fetchOnboardingStatus:', error);
+       // console.error('Error in fetchOnboardingStatus:', error);
     } finally {
       setIsLoading(false);
     }
@@ -183,12 +183,12 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
           filter: `dealership_id=eq.${dealershipId}`,
         },
         async (payload) => {
-          console.log('Onboarding progress changed:', payload);
+           //  // console.log('Onboarding progress changed:', payload);
           const newData = payload.new as { step_payment_method?: boolean };
 
           // Check if access was revoked (had access before, no access now)
           if (previousAccessRef.current === true && newData.step_payment_method === false) {
-            console.log('Access revoked - signing out user');
+             //  // console.log('Access revoked - signing out user');
             toast.error('Accesul tău a fost revocat. Te rugăm să contactezi administratorul.');
             await signOut();
             return;

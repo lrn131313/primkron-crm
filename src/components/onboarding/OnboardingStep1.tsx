@@ -164,7 +164,8 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
       }
 
       setPhase('details');
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       toast.error('Verificarea a durat prea mult. Completează manual.');
       setLookupStatus('not_found');
       setValue('cui', cuiInput);

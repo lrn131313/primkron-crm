@@ -241,7 +241,7 @@ export function useSendEtransportDeclaration() {
       }
     },
     onError: (error) => {
-      console.error('e-Transport send error:', error);
+       // console.error('e-Transport send error:', error);
       toast.error('Eroare la trimiterea declarației e-Transport');
     },
   });

@@ -101,6 +101,7 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
       // Înregistrare reușită - afișează pagina de confirmare email
       onSuccess(data.email);
     } catch (_err) {
+  console.error("Caught error:", _err);
       setError('A apărut o eroare neașteptată.');
     } finally {
       setIsLoading(false);

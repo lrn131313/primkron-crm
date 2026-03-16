@@ -57,7 +57,7 @@ async function uploadPendingPhotos(
         }
         uploaded++;
       } catch (err) {
-        console.error('Failed to upload photo:', err);
+         // console.error('Failed to upload photo:', err);
         failed++;
       }
     }
@@ -122,7 +122,8 @@ const ServiceFormPage = () => {
       }
 
       navigate(orderId ? `/service/${orderId}` : '/service');
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       // toast is shown by mutation onError — form stays open for retry
     }
   };

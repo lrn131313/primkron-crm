@@ -229,7 +229,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
             });
             queryClient.invalidateQueries({ queryKey: ['deal-notes', data.id] });
           } catch (e) {
-            console.error('Failed to insert deal note:', e);
+             // console.error('Failed to insert deal note:', e);
           }
         }
       }

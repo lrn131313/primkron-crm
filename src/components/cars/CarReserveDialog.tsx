@@ -99,6 +99,7 @@ export function CarReserveDialog({
       setSearch('');
       onOpenChange(false);
     } catch (_error) {
+  console.error("Caught error:", _error);
       toast.error('Eroare la rezervarea mașinii');
     }
   };

@@ -79,7 +79,8 @@ function useCronStatus() {
           automations_last_run_at: string | null;
           automations_last_run_result: Record<string, unknown> | null;
         } | null;
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         return null;
       }
     },

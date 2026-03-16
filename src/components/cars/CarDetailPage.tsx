@@ -361,7 +361,8 @@ export function CarDetailPage({
           .order('changed_at', { ascending: false });
         if (error) return [];
         return data || [];
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         return [];
       }
     },
@@ -584,7 +585,8 @@ export function CarDetailPage({
         toast.success('VIN copiat', { description: car.vin });
         if (vinTimeoutRef.current) clearTimeout(vinTimeoutRef.current);
         vinTimeoutRef.current = setTimeout(() => setVinCopied(false), 2000);
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         toast.error('Nu s-a putut copia');
       }
     }
@@ -3091,7 +3093,8 @@ export function CarDetailPage({
                                       { car_id: res.car_id, customer_id: res.customer_id || null },
                                     ]);
                                     setViewingReservation(null);
-                                  } catch {
+                                  } catch (error) {
+  console.error("Caught error:", error);
                                     toast.error('Eroare la anularea rezervării');
                                   }
                                 }}
@@ -3700,7 +3703,8 @@ export function CarDetailPage({
             }
             setEditingTask(null);
             setIsTaskFormOpen(false);
-          } catch {
+          } catch (error) {
+  console.error("Caught error:", error);
             toast.error('Eroare', { description: 'Nu s-a putut salva task-ul.' });
           }
         }}
@@ -3737,7 +3741,8 @@ export function CarDetailPage({
             }
             setEditingService(null);
             setIsServiceFormOpen(false);
-          } catch {
+          } catch (error) {
+  console.error("Caught error:", error);
             toast.error('Eroare la salvarea comenzii de service');
           }
         }}

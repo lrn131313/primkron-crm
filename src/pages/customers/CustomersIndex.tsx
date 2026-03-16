@@ -320,7 +320,8 @@ const CustomersIndex = () => {
       try {
         await deleteCustomer(id);
         deleted++;
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         /* continue */
       }
     }
@@ -338,7 +339,8 @@ const CustomersIndex = () => {
       try {
         await updateCustomer({ id, lead_status: status });
         updated++;
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         /* continue */
       }
     }

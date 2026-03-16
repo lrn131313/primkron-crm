@@ -185,7 +185,8 @@ const TestDrivesIndex = () => {
       } else {
         toast.warning(`${successCount} din ${ids.length} actualizate`);
       }
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       toast.error('Eroare la actualizarea statusului');
     } finally {
       setSelectedTestDriveIds(new Set());
@@ -205,7 +206,8 @@ const TestDrivesIndex = () => {
       } else {
         toast.warning(`${successCount} din ${ids.length} șterse`);
       }
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       toast.error('Eroare la ștergerea test drive-urilor');
     } finally {
       setIsBatchDeleting(false);

@@ -98,7 +98,7 @@ export const useCreateBranch = () => {
       toast.success('Punct de lucru adăugat');
     },
     onError: (error) => {
-      console.error('Create branch error:', error);
+       // console.error('Create branch error:', error);
       toast.error('Eroare la adăugarea punctului de lucru');
     },
   });
@@ -122,7 +122,7 @@ export const useUpdateBranch = () => {
       toast.success('Punct de lucru actualizat');
     },
     onError: (error) => {
-      console.error('Update branch error:', error);
+       // console.error('Update branch error:', error);
       toast.error('Eroare la actualizarea punctului de lucru');
     },
   });
@@ -146,7 +146,7 @@ export const useDeleteBranch = () => {
       toast.success('Punct de lucru șters');
     },
     onError: (error) => {
-      console.error('Delete branch error:', error);
+       // console.error('Delete branch error:', error);
       toast.error('Eroare la ștergerea punctului de lucru');
     },
   });

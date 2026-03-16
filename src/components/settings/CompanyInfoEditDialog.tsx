@@ -278,7 +278,8 @@ function LegalFields({ form }: { form: any }) {
       } else {
         setCuiCheckStatus('invalid');
       }
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       setCuiCheckStatus('invalid');
     }
   }, [form]);

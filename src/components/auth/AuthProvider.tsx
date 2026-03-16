@@ -73,7 +73,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         .update({ last_login: new Date().toISOString() })
         .eq('id', userId);
     } catch (error) {
-      console.error('Error updating last_login:', error);
+       // console.error('Error updating last_login:', error);
     }
   };
 
@@ -98,17 +98,17 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
             const createdAt = new Date(userCreatedAt).getTime();
             const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
             if (createdAt < fiveMinutesAgo) {
-              console.error('Existing user has no profile — signing out for safety');
+               // console.error('Existing user has no profile — signing out for safety');
               await supabase.auth.signOut();
               return false;
             }
           }
-          console.log('Profile not found - new user, will be set up via Index.tsx');
+           //  // console.log('Profile not found - new user, will be set up via Index.tsx');
           setProfile(null);
           setRole(null);
           return true; // Continue to Index.tsx which handles the setup flow
         }
-        console.error('Error fetching profile:', profileError);
+         // console.error('Error fetching profile:', profileError);
         // Retry once after 1 second for transient errors
         await new Promise((resolve) => setTimeout(resolve, 1000));
         const { data: retryData, error: retryError } = await supabase
@@ -117,7 +117,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           .eq('id', userId)
           .single();
         if (retryError) {
-          console.error('Profile fetch retry failed:', retryError);
+           // console.error('Profile fetch retry failed:', retryError);
           return false;
         }
         profileData = retryData;
@@ -125,7 +125,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
       // Check if user is deactivated
       if (profileData.is_active === false) {
-        console.log('User account is deactivated, signing out...');
+         //  // console.log('User account is deactivated, signing out...');
         await supabase.auth.signOut();
         setUser(null);
         setSession(null);
@@ -150,7 +150,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         .eq('user_id', userId);
 
       if (roleError) {
-        console.error('Error fetching role:', roleError);
+         // console.error('Error fetching role:', roleError);
         return false;
       }
 
@@ -161,7 +161,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setRole(userRole);
       return true;
     } catch (error) {
-      console.error('Error fetching user data:', error);
+       // console.error('Error fetching user data:', error);
       return false;
     }
   };
@@ -302,7 +302,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       });
 
       if (error) {
-        console.error('Error creating dealership:', error);
+         // console.error('Error creating dealership:', error);
         return null;
       }
 
@@ -310,7 +310,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       await fetchUserData(user.id, false);
       return data as string;
     } catch (error) {
-      console.error('Error in ensureDealershipExists:', error);
+       // console.error('Error in ensureDealershipExists:', error);
       return null;
     }
   };

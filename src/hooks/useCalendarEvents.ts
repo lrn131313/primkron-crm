@@ -122,7 +122,7 @@ async function fetchTestDrives(
   const { data, error } = await query;
 
   if (error) {
-    console.error('Error fetching test drives:', error);
+     // console.error('Error fetching test drives:', error);
     return [];
   }
 
@@ -156,7 +156,7 @@ async function fetchTasks(
   const { data, error } = await query;
 
   if (error) {
-    console.error('Error fetching tasks:', error);
+     // console.error('Error fetching tasks:', error);
     return [];
   }
 
@@ -195,7 +195,7 @@ async function fetchSales(
   const { data, error } = await query;
 
   if (error) {
-    console.error('Error fetching sales:', error);
+     // console.error('Error fetching sales:', error);
     return [];
   }
 
@@ -235,7 +235,7 @@ async function fetchDeliveries(
   const { data, error } = await query;
 
   if (error) {
-    console.error('Error fetching deliveries:', error);
+     // console.error('Error fetching deliveries:', error);
     return [];
   }
 
@@ -279,7 +279,7 @@ async function fetchServiceOrders(
   const { data, error } = await query;
 
   if (error) {
-    console.error('Error fetching service orders:', error);
+     // console.error('Error fetching service orders:', error);
     return [];
   }
 

@@ -68,7 +68,8 @@ const ServiceIndex = () => {
           prev ? { ...prev, status: status as ServiceOrderStatus } : null
         );
       }
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       // toast is shown by mutation onError
     }
   };
@@ -94,7 +95,8 @@ const ServiceIndex = () => {
         setDeleteOrderId(null);
         setIsDetailsOpen(false);
         setDetailsOrder(null);
-      } catch {
+      } catch (error) {
+  console.error("Caught error:", error);
         setDeleteOrderId(null);
         // toast is shown by mutation onError
       }

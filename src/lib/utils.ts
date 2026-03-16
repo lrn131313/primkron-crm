@@ -14,7 +14,8 @@ export function safeFormatDate(dateStr: string | null | undefined, fmt: string):
   if (!dateStr) return null;
   try {
     return format(new Date(dateStr), fmt, { locale: ro });
-  } catch {
+  } catch (error) {
+  console.error("Caught error:", error);
     return null;
   }
 }

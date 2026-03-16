@@ -194,7 +194,8 @@ const DocumentDetailPage = () => {
     if (!contract) return;
     try {
       await updateContract.mutateAsync({ id: contract.id, status: newStatus as ContractStatus });
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       // Error handled by mutation
     }
   };
@@ -204,7 +205,8 @@ const DocumentDetailPage = () => {
     try {
       await deleteContract.mutateAsync(contract.id);
       navigate('/documente/lista');
-    } catch {
+    } catch (error) {
+  console.error("Caught error:", error);
       // Error handled by mutation
     }
   };

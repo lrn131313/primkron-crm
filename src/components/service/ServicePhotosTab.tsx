@@ -38,7 +38,8 @@ function safeFormat(dateStr: string | null | undefined, fmt: string): string {
   if (!dateStr) return '—';
   try {
     return format(new Date(dateStr), fmt, { locale: ro });
-  } catch {
+  } catch (error) {
+  console.error("Caught error:", error);
     return '—';
   }
 }

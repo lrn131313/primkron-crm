@@ -254,7 +254,7 @@ export const useDeleteDealership = () => {
         },
       });
       if (fnError) {
-        console.error('Edge function error:', fnError);
+         // console.error('Edge function error:', fnError);
       }
 
       // 2. Delete dealership (cascade handles related tables)
