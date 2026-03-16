@@ -103,7 +103,7 @@ export const Header = () => {
         <img
           src={resolvedTheme === 'dark' ? logoDark : logoLight}
           alt="PrimKron"
-          className="h-8 md:h-9 w-auto object-contain"
+          className="h-11 md:h-12 w-auto object-contain"
         />
 
         {/* Separator vizual + Dealership info - hidden on small mobile */}
