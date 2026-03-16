@@ -168,7 +168,7 @@ export const StatsCards = () => {
           .eq('dealership_id', dealershipId),
         supabase
           .from('dealership_settings')
-          .select('cron_last_run_at')
+          .select('automations_last_run_at')
           .eq('dealership_id', dealershipId)
           .maybeSingle(),
       ]);
@@ -217,7 +217,7 @@ export const StatsCards = () => {
         nearestDeliveryDate: pendingDeliveries[0]?.estimated_delivery_date ?? null,
         uncollectedAmount: uncollectedSales.reduce((sum, s) => sum + (s.remaining_amount || 0), 0),
         receivedInvoices: receivedInvoicesResult.count ?? 0,
-        cronLastRun: cronSettingsResult.data?.cron_last_run_at ?? null,
+        cronLastRun: cronSettingsResult.data?.automations_last_run_at ?? null,
       };
     },
     enabled: !!dealershipId,
