@@ -17,8 +17,8 @@ import {
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import logoDark from '@/assets/logos/logo-primkron-alb.svg';
-import logoLight from '@/assets/logos/logo-primkron-negru.svg';
+import logoDark from '@/assets/logos/logo-dark.webp';
+import logoLight from '@/assets/logos/logo-light.webp';
 import { BranchSelector } from '@/components/layout/BranchSelector';
 import { GlobalSearch } from '@/components/layout/GlobalSearch';
 import { NotificationsPopover } from '@/components/notifications/NotificationsPopover';
