@@ -272,7 +272,7 @@ const CustomerDetailsPage = () => {
           .eq('customer_id', id)
           .neq('status', 'cancelled'),
         supabase
-          .from('test_drives' as any)
+          .from('test_drives')
           .select(
             'car_id, status, car:cars!test_drives_car_id_fkey(id, make, model, year, vin, stock_number, primary_image_url, status)'
           )

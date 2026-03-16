@@ -7,6 +7,11 @@ import { useAuth } from './useAuth';
 // TYPES
 // ============================================================================
 
+export interface MatchedCustomer {
+  id: string;
+  name: string;
+}
+
 export interface ReceivedInvoice {
   id: string;
   dealership_id: string;
@@ -30,6 +35,7 @@ export interface ReceivedInvoice {
   processed_at: string | null;
   created_at: string;
   updated_at: string;
+  matched_customer: MatchedCustomer | null;
 }
 
 export const RECEIVED_STATUS_LABELS: Record<string, string> = {
@@ -85,7 +91,36 @@ export function useReceivedInvoices() {
           .order('anaf_created_at', { ascending: false });
         // Table may not exist yet (migration not applied)
         if (error) return [];
-        return (data || []) as ReceivedInvoice[];
+        const invoices = (data || []) as Omit<ReceivedInvoice, 'matched_customer'>[];
+
+        // Match sender_cui to customers via cnp_cui
+        const senderCuis = [
+          ...new Set(invoices.filter((i) => i.sender_cui).map((i) => i.sender_cui as string)),
+        ];
+
+        const customerMap: Record<string, MatchedCustomer> = {};
+        if (senderCuis.length > 0) {
+          const { data: customers } = await supabase
+            .from('customers')
+            .select('id, first_name, last_name, company_name, customer_type, cnp_cui')
+            .eq('dealership_id', profile.dealership_id)
+            .in('cnp_cui', senderCuis);
+
+          for (const c of customers || []) {
+            if (c.cnp_cui) {
+              const name =
+                c.customer_type === 'business'
+                  ? c.company_name || `${c.first_name} ${c.last_name}`
+                  : `${c.first_name} ${c.last_name}`;
+              customerMap[c.cnp_cui] = { id: c.id, name: name.trim() };
+            }
+          }
+        }
+
+        return invoices.map((inv) => ({
+          ...inv,
+          matched_customer: inv.sender_cui ? customerMap[inv.sender_cui] || null : null,
+        })) as ReceivedInvoice[];
       } catch {
         return [];
       }

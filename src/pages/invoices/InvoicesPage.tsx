@@ -12,7 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -158,7 +158,24 @@ function ReceivedInvoicesTab() {
                       {MESSAGE_TYPE_LABELS[inv.message_type] || inv.message_type}
                     </Badge>
                   </TableCell>
-                  <TableCell className="font-mono text-sm">{inv.sender_cui || '—'}</TableCell>
+                  <TableCell className="text-sm">
+                    {inv.matched_customer ? (
+                      <Link
+                        to={`/customers/${inv.matched_customer.id}`}
+                        className="font-medium text-primary hover:underline"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {inv.matched_customer.name}
+                      </Link>
+                    ) : (
+                      <span className="font-mono">{inv.sender_cui || '—'}</span>
+                    )}
+                    {inv.matched_customer && inv.sender_cui && (
+                      <span className="block text-xs text-muted-foreground font-mono">
+                        {inv.sender_cui}
+                      </span>
+                    )}
+                  </TableCell>
                   <TableCell className="max-w-[300px] truncate text-sm">
                     {inv.message_details || inv.invoice_number || '—'}
                   </TableCell>

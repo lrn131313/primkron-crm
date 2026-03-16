@@ -49,7 +49,7 @@ export function useAutomationRules() {
     queryFn: async () => {
       if (!profile?.dealership_id) return [];
       const { data, error } = await supabase
-        .from('automation_rules' as any)
+        .from('automation_rules')
         .select('*')
         .eq('dealership_id', profile.dealership_id)
         .order('created_at', { ascending: false });
@@ -70,7 +70,7 @@ export function useAutomationRules() {
     }) => {
       if (!profile?.dealership_id || !profile?.id) throw new Error('Nu sunteți autentificat');
       const { data, error } = await supabase
-        .from('automation_rules' as any)
+        .from('automation_rules')
         .insert({
           ...rule,
           dealership_id: profile.dealership_id,
@@ -93,7 +93,7 @@ export function useAutomationRules() {
   const updateRule = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<AutomationRule> & { id: string }) => {
       const { error } = await supabase
-        .from('automation_rules' as any)
+        .from('automation_rules')
         .update(updates as any)
         .eq('id', id);
       if (error) throw error;
@@ -110,7 +110,7 @@ export function useAutomationRules() {
   const toggleRule = useMutation({
     mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
       const { error } = await supabase
-        .from('automation_rules' as any)
+        .from('automation_rules')
         .update({ is_active } as any)
         .eq('id', id);
       if (error) throw error;
@@ -126,10 +126,7 @@ export function useAutomationRules() {
 
   const deleteRule = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from('automation_rules' as any)
-        .delete()
-        .eq('id', id);
+      const { error } = await supabase.from('automation_rules').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {

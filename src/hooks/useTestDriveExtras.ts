@@ -36,7 +36,7 @@ export function useUpdateChecklist() {
     mutationFn: async ({ id, checklist }: { id: string; checklist: TestDriveChecklist }) => {
       if (!profile?.dealership_id) throw new Error('Dealership ID required');
       const { error } = await supabase
-        .from('test_drives' as any)
+        .from('test_drives')
         .update({
           test_drive_checklist: checklist as unknown as Record<string, unknown>,
           updated_at: new Date().toISOString(),
@@ -78,7 +78,7 @@ export function useUpdateCustomerFeedback() {
     mutationFn: async ({ id, feedback }: { id: string; feedback: string }) => {
       if (!profile?.dealership_id) throw new Error('Dealership ID required');
       const { error } = await supabase
-        .from('test_drives' as any)
+        .from('test_drives')
         .update({
           customer_feedback: feedback,
           updated_at: new Date().toISOString(),

@@ -111,7 +111,7 @@ export function useTestDriveById(id: string | undefined) {
       if (!dealershipId || !id) return null;
 
       const { data, error } = await supabase
-        .from('test_drives' as any)
+        .from('test_drives')
         .select(`
           id,
           created_at,
@@ -290,7 +290,7 @@ export function useCreateTestDrive() {
     mutationFn: async (input: TestDriveCreateInput) => {
       if (!profile?.dealership_id) throw new Error('Dealership ID is required');
       const { data, error } = await supabase
-        .from('test_drives' as any)
+        .from('test_drives')
         .insert({
           ...input,
           dealership_id: profile.dealership_id,
@@ -312,7 +312,7 @@ export function useCreateTestDrive() {
       if (profile?.id && profile?.dealership_id) {
         try {
           if (data?.notes?.trim()) {
-            await supabase.from('test_drive_notes' as any).insert({
+            await supabase.from('test_drive_notes').insert({
               test_drive_id: data.id,
               dealership_id: profile.dealership_id,
               created_by: profile.id,
@@ -321,7 +321,7 @@ export function useCreateTestDrive() {
             });
           }
           if (data?.customer_feedback?.trim()) {
-            await supabase.from('test_drive_notes' as any).insert({
+            await supabase.from('test_drive_notes').insert({
               test_drive_id: data.id,
               dealership_id: profile.dealership_id,
               created_by: profile.id,
@@ -349,7 +349,7 @@ export function useUpdateTestDrive() {
     mutationFn: async ({ id, ...updates }: TestDriveUpdateInput) => {
       if (!profile?.dealership_id) throw new Error('Dealership ID is required');
       const { data, error } = await supabase
-        .from('test_drives' as any)
+        .from('test_drives')
         .update({ ...updates, updated_at: new Date().toISOString() } as Record<string, unknown>)
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id)
@@ -406,7 +406,7 @@ export function useUpdateTestDriveStatus() {
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       if (!profile?.dealership_id) throw new Error('Dealership ID is required');
       const { error } = await supabase
-        .from('test_drives' as any)
+        .from('test_drives')
         .update({ status, updated_at: new Date().toISOString() })
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id);
@@ -457,7 +457,7 @@ export function useUpdateTestDriveKmEnd() {
     mutationFn: async ({ id, km_end }: { id: string; km_end: number }) => {
       if (!profile?.dealership_id) throw new Error('Dealership ID is required');
       const { data, error } = await supabase
-        .from('test_drives' as any)
+        .from('test_drives')
         .update({ test_drive_km_end: km_end, updated_at: new Date().toISOString() } as Record<
           string,
           unknown
@@ -504,7 +504,7 @@ export function useUpdateTestDriveInterested() {
     mutationFn: async ({ id, interested }: { id: string; interested: boolean }) => {
       if (!profile?.dealership_id) throw new Error('Dealership ID is required');
       const { data, error } = await supabase
-        .from('test_drives' as any)
+        .from('test_drives')
         .update({
           test_drive_interested: interested,
           updated_at: new Date().toISOString(),
@@ -576,7 +576,7 @@ export function useDeleteTestDrive() {
     mutationFn: async (id: string) => {
       if (!profile?.dealership_id) throw new Error('Nu se poate șterge test drive-ul');
       const { data, error } = await supabase
-        .from('test_drives' as any)
+        .from('test_drives')
         .delete()
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id)

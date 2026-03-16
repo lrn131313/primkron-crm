@@ -100,8 +100,7 @@ const TestDrivesIndex = () => {
 
       // Get completed test drives
       const { data: completedTDs, error: tdErr } = await supabase
-        // biome-ignore lint/suspicious/noExplicitAny: test_drives not in generated types
-        .from('test_drives' as any)
+        .from('test_drives')
         .select('id, customer_id, car_id')
         .eq('dealership_id', dealershipId)
         .eq('status', 'completed');

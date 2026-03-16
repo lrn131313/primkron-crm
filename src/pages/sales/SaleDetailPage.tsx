@@ -229,7 +229,7 @@ export default function SaleDetailPage() {
     queryFn: async () => {
       if (!sale?.customer?.id || !sale?.car?.id) return [];
       const { data, error } = await supabase
-        .from('test_drives' as any)
+        .from('test_drives')
         .select('id, test_drive_date, status, test_drive_route')
         .eq('customer_id', sale.customer.id)
         .eq('car_id', sale.car.id)

@@ -35,7 +35,7 @@ export function useUpcomingTestDrives() {
       now.setHours(0, 0, 0, 0);
 
       const { data, error } = await supabase
-        .from('test_drives' as any)
+        .from('test_drives')
         .select(`
           id,
           test_drive_date,
@@ -67,7 +67,7 @@ export function useTestDrivesByCar(carId: string | undefined) {
       if (!carId || !dealershipId) return [];
 
       const { data, error } = await supabase
-        .from('test_drives' as any)
+        .from('test_drives')
         .select(`
           id,
           test_drive_date,

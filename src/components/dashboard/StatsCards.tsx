@@ -8,6 +8,8 @@ import {
   CalendarCheck,
   Car,
   CheckSquare,
+  Clock,
+  Receipt,
   Target,
   TrendingUp,
   Truck,
@@ -36,6 +38,8 @@ interface StatsData {
   pendingDeliveries: number;
   nearestDeliveryDate: string | null;
   uncollectedAmount: number;
+  receivedInvoices: number;
+  cronLastRun: string | null;
 }
 
 interface StatCard {
@@ -97,6 +101,8 @@ export const StatsCards = () => {
         activeDealsResult,
         pendingDeliveriesResult,
         uncollectedResult,
+        receivedInvoicesResult,
+        cronSettingsResult,
       ] = await Promise.all([
         supabase
           .from('cars')
@@ -156,6 +162,15 @@ export const StatsCards = () => {
           .select('remaining_amount')
           .eq('dealership_id', dealershipId)
           .neq('status', 'cancelled'),
+        supabase
+          .from('received_invoices')
+          .select('*', { count: 'exact', head: true })
+          .eq('dealership_id', dealershipId),
+        supabase
+          .from('dealership_settings')
+          .select('cron_last_run_at')
+          .eq('dealership_id', dealershipId)
+          .maybeSingle(),
       ]);
 
       const errors = [
@@ -170,6 +185,8 @@ export const StatsCards = () => {
         activeDealsResult.error,
         pendingDeliveriesResult.error,
         uncollectedResult.error,
+        receivedInvoicesResult.error,
+        cronSettingsResult.error,
       ].filter(Boolean);
 
       if (errors.length > 0) {
@@ -199,6 +216,8 @@ export const StatsCards = () => {
         pendingDeliveries: pendingDeliveries.length,
         nearestDeliveryDate: pendingDeliveries[0]?.estimated_delivery_date ?? null,
         uncollectedAmount: uncollectedSales.reduce((sum, s) => sum + (s.remaining_amount || 0), 0),
+        receivedInvoices: receivedInvoicesResult.count ?? 0,
+        cronLastRun: cronSettingsResult.data?.cron_last_run_at ?? null,
       };
     },
     enabled: !!dealershipId,
@@ -288,6 +307,31 @@ export const StatsCards = () => {
       color: 'text-amber-600',
       bgColor: 'bg-amber-100 dark:bg-amber-950',
       href: '/sales',
+    },
+    {
+      value: stats?.receivedInvoices ?? 0,
+      label: 'Facturi Primite',
+      description: 'din SPV ANAF',
+      icon: Receipt,
+      color: 'text-teal-600',
+      bgColor: 'bg-teal-100 dark:bg-teal-950',
+      href: '/facturi',
+    },
+    {
+      value: stats?.cronLastRun
+        ? new Date(stats.cronLastRun).toLocaleDateString('ro-RO', {
+            day: '2-digit',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+        : '—',
+      label: 'Ultima Automatizare',
+      description: stats?.cronLastRun ? 'pg_cron activ' : 'nicio rulare',
+      icon: Clock,
+      color: 'text-violet-600',
+      bgColor: 'bg-violet-100 dark:bg-violet-950',
+      href: '/settings',
     },
   ];
 
