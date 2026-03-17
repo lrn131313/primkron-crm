@@ -177,7 +177,7 @@ const CustomerDetailsPage = () => {
   const [viewingRes, setViewingRes] = useState<(typeof allReservations)[0] | null>(null);
   const [isEditingRes, setIsEditingRes] = useState(false);
   const [isSavingRes, setIsSavingRes] = useState(false);
-  const [editReserveType, setEditReserveType] = useState<'general' | 'car'>('car');
+
   const [editCarId, setEditCarId] = useState<string | null>(null);
   const [editCarSearch, setEditCarSearch] = useState('');
   const [editCarSearchOpen, setEditCarSearchOpen] = useState(false);
@@ -1910,7 +1910,7 @@ const CustomerDetailsPage = () => {
                                 title="Editează rezervarea"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setEditReserveType(resOrFallback.customer_id ? 'car' : 'general');
+
                                   setEditCarId(resOrFallback.car_id);
                                   setViewingRes(resOrFallback);
                                   setIsEditingRes(true);
@@ -2320,7 +2320,7 @@ const CustomerDetailsPage = () => {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => {
-                                  setEditReserveType('car');
+
                                   setEditCarId(res.car_id);
                                   setIsEditingRes(true);
                                 }}

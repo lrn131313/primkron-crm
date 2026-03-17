@@ -165,7 +165,8 @@ export function useCarReservations(customerId?: string) {
       const { error } = await supabase
         .from('car_reservations')
         .update({ customer_id: input.customer_id ?? null })
-        .eq('id', input.id);
+        .eq('id', input.id)
+        .is('released_at', null);
       if (error) throw error;
     },
     onSuccess: () => {
