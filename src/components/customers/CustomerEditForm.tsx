@@ -47,6 +47,7 @@ import {
   ROMANIAN_COUNTIES,
 } from '@/hooks/useCustomers';
 import { cn, safeFormatDate } from '@/lib/utils';
+import { validateCnp } from '@/lib/validateCnp';
 
 const romanianPhoneRegex = /^(\+40|0)(2|3|7)\d{8}$/;
 
@@ -58,7 +59,11 @@ const customerFormSchema = z
     cnp_cui: z.string().optional(),
     id_series: z.string().optional(),
     id_number: z.string().optional(),
+    id_issued_by: z.string().optional(),
+    id_issue_date: z.string().optional(),
+    id_expiry_date: z.string().optional(),
     company_name: z.string().optional(),
+    legal_form: z.string().optional(),
     vat_payer: z.boolean().default(false),
     bank: z.string().optional(),
     iban: z.string().optional(),
@@ -70,6 +75,9 @@ const customerFormSchema = z
     representative_cnp: z.string().optional(),
     representative_id_series: z.string().optional(),
     representative_id_number: z.string().optional(),
+    representative_id_issued_by: z.string().optional(),
+    representative_id_issue_date: z.string().optional(),
+    representative_id_expiry_date: z.string().optional(),
     email: z.string().email('Email invalid'),
     phone: z
       .string()
@@ -183,7 +191,11 @@ export const CustomerEditForm = ({
       cnp_cui: '',
       id_series: '',
       id_number: '',
+      id_issued_by: '',
+      id_issue_date: '',
+      id_expiry_date: '',
       company_name: '',
+      legal_form: '',
       vat_payer: false,
       bank: '',
       iban: '',
@@ -195,6 +207,9 @@ export const CustomerEditForm = ({
       representative_cnp: '',
       representative_id_series: '',
       representative_id_number: '',
+      representative_id_issued_by: '',
+      representative_id_issue_date: '',
+      representative_id_expiry_date: '',
       email: '',
       phone: '',
       city: '',
@@ -216,6 +231,9 @@ export const CustomerEditForm = ({
     },
   });
 
+  const [cnpStatus, setCnpStatus] = useState<'idle' | 'valid' | 'invalid'>('idle');
+  const [cnpError, setCnpError] = useState('');
+
   const customerType = form.watch('customer_type');
   const gdprConsent = form.watch('gdpr_consent');
 
@@ -231,7 +249,11 @@ export const CustomerEditForm = ({
             : (customer as any).cui || customer.cnp_cui) || '',
         id_series: customer.id_series || '',
         id_number: customer.id_number || '',
+        id_issued_by: (customer as any).id_issued_by || '',
+        id_issue_date: ((customer as any).id_issue_date || '').split('T')[0],
+        id_expiry_date: ((customer as any).id_expiry_date || '').split('T')[0],
         company_name: customer.company_name || '',
+        legal_form: (customer as any).legal_form || '',
         vat_payer: customer.vat_payer || false,
         bank: customer.bank || '',
         iban: customer.iban || '',
@@ -252,6 +274,13 @@ export const CustomerEditForm = ({
         representative_cnp: (customer as any).representative_cnp || '',
         representative_id_series: (customer as any).representative_id_series || '',
         representative_id_number: (customer as any).representative_id_number || '',
+        representative_id_issued_by: (customer as any).representative_id_issued_by || '',
+        representative_id_issue_date: ((customer as any).representative_id_issue_date || '').split(
+          'T'
+        )[0],
+        representative_id_expiry_date: (
+          (customer as any).representative_id_expiry_date || ''
+        ).split('T')[0],
         email: customer.email,
         phone: customer.phone,
         city: customer.city,
@@ -354,9 +383,16 @@ export const CustomerEditForm = ({
       (submitData as any).representative_cnp = null;
       (submitData as any).representative_id_series = null;
       (submitData as any).representative_id_number = null;
+      (submitData as any).representative_id_issued_by = null;
+      (submitData as any).representative_id_issue_date = null;
+      (submitData as any).representative_id_expiry_date = null;
       submitData.id_series = data.id_series || null;
       submitData.id_number = data.id_number || null;
+      (submitData as any).id_issued_by = data.id_issued_by || null;
+      (submitData as any).id_issue_date = data.id_issue_date || null;
+      (submitData as any).id_expiry_date = data.id_expiry_date || null;
       submitData.company_name = null;
+      (submitData as any).legal_form = null;
       submitData.vat_payer = false;
       submitData.bank = data.bank || null;
       submitData.iban = data.iban || null;
@@ -367,6 +403,7 @@ export const CustomerEditForm = ({
       submitData.representative_position = null;
     } else {
       submitData.company_name = data.company_name || null;
+      (submitData as any).legal_form = data.legal_form || null;
       submitData.cnp_cui = data.cnp_cui || null;
       (submitData as any).cui = data.cnp_cui || null;
       (submitData as any).cnp = null;
@@ -374,6 +411,10 @@ export const CustomerEditForm = ({
       (submitData as any).representative_id_series =
         data.representative_id_series?.toUpperCase() || null;
       (submitData as any).representative_id_number = data.representative_id_number || null;
+      (submitData as any).representative_id_issued_by = data.representative_id_issued_by || null;
+      (submitData as any).representative_id_issue_date = data.representative_id_issue_date || null;
+      (submitData as any).representative_id_expiry_date =
+        data.representative_id_expiry_date || null;
       submitData.vat_payer = data.vat_payer || false;
       submitData.bank = data.bank || null;
       submitData.iban = data.iban || null;
@@ -388,6 +429,9 @@ export const CustomerEditForm = ({
       submitData.last_name = data.last_name || null;
       submitData.id_series = null;
       submitData.id_number = null;
+      (submitData as any).id_issued_by = null;
+      (submitData as any).id_issue_date = null;
+      (submitData as any).id_expiry_date = null;
     }
 
     await onSubmit(submitData);
@@ -515,7 +559,15 @@ export const CustomerEditForm = ({
                       render={({ field }) => (
                         <FormItem>
                           <div className="flex justify-between">
-                            <FormLabel>CNP</FormLabel>
+                            <div className="flex items-center gap-1.5">
+                              <FormLabel>CNP</FormLabel>
+                              {cnpStatus === 'valid' && (
+                                <Check className="h-3.5 w-3.5 text-green-600" />
+                              )}
+                              {cnpStatus === 'invalid' && (
+                                <X className="h-3.5 w-3.5 text-red-500" />
+                              )}
+                            </div>
                             <span
                               className={`text-xs ${field.value?.length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}
                             >
@@ -523,8 +575,41 @@ export const CustomerEditForm = ({
                             </span>
                           </div>
                           <FormControl>
-                            <Input {...field} placeholder="1850612123456" maxLength={13} />
+                            <Input
+                              {...field}
+                              placeholder="1850612123456"
+                              maxLength={13}
+                              onBlur={(e) => {
+                                field.onBlur();
+                                const val = e.target.value;
+                                if (!val || val.length !== 13) {
+                                  setCnpStatus('idle');
+                                  setCnpError('');
+                                  return;
+                                }
+                                const result = validateCnp(val);
+                                if (result.valid) {
+                                  setCnpStatus('valid');
+                                  setCnpError('');
+                                  if (result.birthDate && !form.getValues('birth_date')) {
+                                    const bd = result.birthDate;
+                                    const yyyy = bd.getFullYear();
+                                    const mm = String(bd.getMonth() + 1).padStart(2, '0');
+                                    const dd = String(bd.getDate()).padStart(2, '0');
+                                    form.setValue('birth_date', `${yyyy}-${mm}-${dd}`, {
+                                      shouldDirty: true,
+                                    });
+                                  }
+                                } else {
+                                  setCnpStatus('invalid');
+                                  setCnpError(result.error || 'CNP invalid');
+                                }
+                              }}
+                            />
                           </FormControl>
+                          {cnpStatus === 'invalid' && cnpError && (
+                            <p className="text-xs text-red-500">{cnpError}</p>
+                          )}
                           <FormMessage />
                         </FormItem>
                       )}
@@ -551,6 +636,47 @@ export const CustomerEditForm = ({
                             <FormLabel>Număr CI</FormLabel>
                             <FormControl>
                               <Input {...field} placeholder="123456" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="id_issued_by"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Emis de</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="ex: SPCLEP Brașov" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="id_issue_date"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Data emiterii</FormLabel>
+                            <FormControl>
+                              <Input {...field} type="date" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="id_expiry_date"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Data expirării</FormLabel>
+                            <FormControl>
+                              <Input {...field} type="date" />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -636,6 +762,56 @@ export const CustomerEditForm = ({
                     <div className="grid grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
+                        name="legal_form"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Formă Juridică</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Selectează" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {[
+                                  'SRL',
+                                  'SA',
+                                  'SNC',
+                                  'SCS',
+                                  'PFA',
+                                  'II',
+                                  'IF',
+                                  'SCA',
+                                  'RA',
+                                  'ONG',
+                                ].map((lf) => (
+                                  <SelectItem key={lf} value={lf}>
+                                    {lf}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="cnp_cui"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>CUI *</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="RO12345678" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
                         name="email"
                         render={({ field }) => (
                           <FormItem>
@@ -661,34 +837,19 @@ export const CustomerEditForm = ({
                         )}
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="cnp_cui"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>CUI *</FormLabel>
-                            <FormControl>
-                              <Input {...field} placeholder="RO12345678" />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="reg_commerce"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Nr. Reg. Comerțului</FormLabel>
-                            <FormControl>
-                              <Input {...field} placeholder="J40/1234/2026" />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
+                    <FormField
+                      control={form.control}
+                      name="reg_commerce"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Nr. Reg. Comerțului</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="J40/1234/2026" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <FormField
                       control={form.control}
                       name="vat_payer"
@@ -829,6 +990,47 @@ export const CustomerEditForm = ({
                                 maxLength={6}
                                 onChange={(e) => field.onChange(e.target.value.replace(/\D/g, ''))}
                               />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="representative_id_issued_by"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Emis de</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="ex: SPCLEP Brașov" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="representative_id_issue_date"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Data emiterii</FormLabel>
+                            <FormControl>
+                              <Input {...field} type="date" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="representative_id_expiry_date"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Data expirării</FormLabel>
+                            <FormControl>
+                              <Input {...field} type="date" />
                             </FormControl>
                             <FormMessage />
                           </FormItem>

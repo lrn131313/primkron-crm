@@ -1371,6 +1371,9 @@ export type Database = {
           gdpr_consent_date: string | null;
           iban: string | null;
           id: string;
+          id_expiry_date: string | null;
+          id_issue_date: string | null;
+          id_issued_by: string | null;
           id_number: string | null;
           id_series: string | null;
           last_contact_date: string | null;
@@ -1378,12 +1381,16 @@ export type Database = {
           last_name: string | null;
           lead_source: string | null;
           lead_status: string | null;
+          legal_form: string | null;
           notes: string | null;
           phone: string;
           postal_code: string | null;
           reg_commerce: string | null;
           representative_cnp: string | null;
           representative_first_name: string | null;
+          representative_id_expiry_date: string | null;
+          representative_id_issue_date: string | null;
+          representative_id_issued_by: string | null;
           representative_id_number: string | null;
           representative_id_series: string | null;
           representative_last_name: string | null;

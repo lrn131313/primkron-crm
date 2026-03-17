@@ -26,6 +26,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import type { Contract } from '@/hooks/useContracts';
 import { CUSTOMER_STATUSES, type Customer } from '@/hooks/useCustomers';
 import { safeFormatDate } from '@/lib/utils';
+import { ContractReadinessBadge } from './ContractReadinessBadge';
 import { CustomerContractsSection } from './CustomerContractsSection';
 import { CustomerTypeBadge } from './CustomerTypeBadge';
 import { LeadStatusBadge } from './LeadStatusBadge';
@@ -121,6 +122,9 @@ export const CustomerDetailsSheet = ({
         </SheetHeader>
 
         <div className="space-y-6">
+          {/* Contract Readiness */}
+          <ContractReadinessBadge customer={customer} />
+
           {/* Contact Section */}
           <div>
             <h4 className="text-sm font-medium text-muted-foreground mb-3">Contact</h4>

@@ -41,6 +41,7 @@ import { toast } from 'sonner';
 import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import { CustomerContractsSection } from '@/components/customers/CustomerContractsSection';
+import { ContractReadinessBadge } from '@/components/customers/ContractReadinessBadge';
 import { CustomerEditForm } from '@/components/customers/CustomerEditForm';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
@@ -807,6 +808,9 @@ const CustomerDetailsPage = () => {
             value="info"
             className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
           >
+            <div className="mb-4">
+              <ContractReadinessBadge customer={customer} />
+            </div>
             <div className="grid gap-6 md:grid-cols-2">
               {/* Contact & Address */}
               <Card>
