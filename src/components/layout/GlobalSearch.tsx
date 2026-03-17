@@ -263,7 +263,7 @@ export function GlobalSearch() {
             const { data } = await supabase
               .from('customers')
               .select(
-                'id, first_name, last_name, company_name, customer_type, phone, email, city, lead_status, cnp_cui'
+                'id, first_name, last_name, company_name, customer_type, phone, email, city, lead_status, cnp_cui, cnp, cui'
               )
               .eq('dealership_id', dealershipId)
               .is('deleted_at', null)
@@ -272,7 +272,17 @@ export function GlobalSearch() {
             const filtered = (data || [])
               .filter((c) => {
                 const searchStr = normalize(
-                  [c.first_name, c.last_name, c.company_name, c.phone, c.email, c.city, c.cnp_cui]
+                  [
+                    c.first_name,
+                    c.last_name,
+                    c.company_name,
+                    c.phone,
+                    c.email,
+                    c.city,
+                    (c as any).cnp,
+                    (c as any).cui,
+                    c.cnp_cui,
+                  ]
                     .filter(Boolean)
                     .join(' ')
                 );

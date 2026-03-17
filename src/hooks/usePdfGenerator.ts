@@ -26,7 +26,7 @@ async function fetchPdfData(contractId: string, dealershipId: string, fullName: 
     .select(`
       *,
       customer:customers!contracts_customer_id_fkey(
-        id, first_name, last_name, company_name, customer_type, cnp_cui,
+        id, first_name, last_name, company_name, customer_type, cnp_cui, cnp, cui, representative_cnp,
         id_series, id_number, reg_commerce, representative_name,
         street, street_number, building, staircase, floor, apartment,
         city, county, postal_code, phone, email, iban, bank
@@ -107,13 +107,19 @@ async function fetchPdfData(contractId: string, dealershipId: string, fullName: 
     signature_url: signatureUrl,
   };
 
+  // Prefer new separate columns, fall back to legacy cnp_cui
+  const resolvedCnpCui = contract.customer
+    ? (contract.customer.customer_type === 'individual'
+        ? (contract.customer as any).cnp || contract.customer.cnp_cui
+        : (contract.customer as any).cui || contract.customer.cnp_cui) || null
+    : null;
   const pdfCustomer: PdfCustomerData | null = contract.customer
     ? {
         customer_type: contract.customer.customer_type,
         first_name: contract.customer.first_name,
         last_name: contract.customer.last_name,
         company_name: contract.customer.company_name,
-        cnp_cui: contract.customer.cnp_cui,
+        cnp_cui: resolvedCnpCui,
         id_series: contract.customer.id_series,
         id_number: contract.customer.id_number,
         reg_commerce: contract.customer.reg_commerce,

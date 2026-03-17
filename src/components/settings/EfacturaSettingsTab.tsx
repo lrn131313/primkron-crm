@@ -54,9 +54,24 @@ export function EfacturaSettingsTab() {
       const params = new URLSearchParams(hash.split('?')[1] || '');
       const message = params.get('message') || 'Eroare la autentificarea cu ANAF';
       toast.error(decodeURIComponent(message));
+      // Clear invalid credentials on OAuth error
+      disconnectAnaf.mutate();
       window.history.replaceState(null, '', '/settings#efactura');
     }
   }, []);
+
+  // Cleanup: if credentials exist but no token, OAuth never completed successfully
+  // This handles the rare case where credentials were saved but redirect failed
+  useEffect(() => {
+    if (!isLoading && spvSettings) {
+      const hasCredentials = !!spvSettings.anaf_client_id && !!spvSettings.anaf_client_secret;
+      const hasToken = !!spvSettings.spv_token;
+      const hash = window.location.hash;
+      if (hasCredentials && !hasToken && !hash.includes('oauth=success')) {
+        disconnectAnaf.mutate();
+      }
+    }
+  }, [isLoading, spvSettings?.anaf_client_id, spvSettings?.spv_token]);
 
   const isConnected =
     !!spvSettings?.spv_token &&
@@ -87,14 +102,7 @@ export function EfacturaSettingsTab() {
     }
 
     try {
-      // Save credentials first, then start OAuth
-      await new Promise<void>((resolve, reject) => {
-        saveCredentials.mutate(
-          { clientId: id, clientSecret: secret },
-          { onSuccess: () => resolve(), onError: (err) => reject(err) }
-        );
-      });
-
+      // Validate client_id first via edge function (pre-check with ANAF)
       const { data, error } = await supabase.functions.invoke('anaf-oauth-init', {
         body: { clientId: id },
       });
@@ -104,6 +112,15 @@ export function EfacturaSettingsTab() {
         return;
       }
 
+      // Client ID is valid — now save credentials to DB
+      await new Promise<void>((resolve, reject) => {
+        saveCredentials.mutate(
+          { clientId: id, clientSecret: secret },
+          { onSuccess: () => resolve(), onError: (err) => reject(err) }
+        );
+      });
+
+      // Redirect to ANAF OAuth
       window.location.href = data.authorizeUrl;
     } catch {
       toast.error('Eroare la conectarea cu ANAF');

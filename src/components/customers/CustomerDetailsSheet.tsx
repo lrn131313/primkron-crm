@@ -154,7 +154,9 @@ export const CustomerDetailsSheet = ({
                 <>
                   <div>
                     <p className="text-xs text-muted-foreground">CNP</p>
-                    <p className="text-sm font-medium">{customer.cnp_cui || '—'}</p>
+                    <p className="text-sm font-medium">
+                      {(customer as any).cnp || customer.cnp_cui || '—'}
+                    </p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">CI</p>
@@ -169,12 +171,22 @@ export const CustomerDetailsSheet = ({
                 <>
                   <div>
                     <p className="text-xs text-muted-foreground">CUI</p>
-                    <p className="text-sm font-medium">{customer.cnp_cui || '—'}</p>
+                    <p className="text-sm font-medium">
+                      {(customer as any).cui || customer.cnp_cui || '—'}
+                    </p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Plătitor TVA</p>
                     <p className="text-sm font-medium">{customer.vat_payer ? 'Da' : 'Nu'}</p>
                   </div>
+                  {(customer as any).representative_cnp && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">CNP Reprezentant</p>
+                      <p className="text-sm font-medium font-mono">
+                        {(customer as any).representative_cnp}
+                      </p>
+                    </div>
+                  )}
                   {customer.bank && (
                     <div className="col-span-2">
                       <p className="text-xs text-muted-foreground">Bancă / IBAN</p>

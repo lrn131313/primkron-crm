@@ -71,6 +71,7 @@ const customerFormSchema = z
     reg_commerce: z.string().optional(),
     representative_name: z.string().optional(),
     representative_position: z.string().optional(),
+    representative_cnp: z.string().optional(),
     // Contact
     email: z.string().email('Email invalid'),
     phone: z
@@ -216,6 +217,7 @@ export const CustomerFormDialog = ({
       reg_commerce: '',
       representative_name: '',
       representative_position: '',
+      representative_cnp: '',
       email: '',
       phone: '',
       city: '',
@@ -325,7 +327,10 @@ export const CustomerFormDialog = ({
         customer_type: customer.customer_type as 'individual' | 'business',
         first_name: customer.first_name || '',
         last_name: customer.last_name || '',
-        cnp_cui: customer.cnp_cui || '',
+        cnp_cui:
+          (customer.customer_type === 'individual'
+            ? (customer as any).cnp || customer.cnp_cui
+            : (customer as any).cui || customer.cnp_cui) || '',
         id_series: customer.id_series || '',
         id_number: customer.id_number || '',
         company_name: customer.company_name || '',
@@ -335,6 +340,7 @@ export const CustomerFormDialog = ({
         reg_commerce: customer.reg_commerce || '',
         representative_name: customer.representative_name || '',
         representative_position: customer.representative_position || '',
+        representative_cnp: (customer as any).representative_cnp || '',
         email: customer.email,
         phone: customer.phone,
         city: customer.city,
@@ -369,6 +375,7 @@ export const CustomerFormDialog = ({
         reg_commerce: '',
         representative_name: '',
         representative_position: '',
+        representative_cnp: '',
         email: '',
         phone: '',
         city: '',
@@ -460,6 +467,9 @@ export const CustomerFormDialog = ({
       submitData.first_name = data.first_name || null;
       submitData.last_name = data.last_name || null;
       submitData.cnp_cui = data.cnp_cui || null;
+      (submitData as any).cnp = data.cnp_cui || null;
+      (submitData as any).cui = null;
+      (submitData as any).representative_cnp = null;
       submitData.id_series = data.id_series || null;
       submitData.id_number = data.id_number || null;
       submitData.company_name = null;
@@ -472,6 +482,9 @@ export const CustomerFormDialog = ({
     } else {
       submitData.company_name = data.company_name || null;
       submitData.cnp_cui = data.cnp_cui || null;
+      (submitData as any).cui = data.cnp_cui || null;
+      (submitData as any).cnp = null;
+      (submitData as any).representative_cnp = data.representative_cnp || null;
       submitData.vat_payer = data.vat_payer || false;
       submitData.bank = data.bank || null;
       submitData.iban = data.iban || null;
@@ -929,6 +942,26 @@ export const CustomerFormDialog = ({
                       )}
                     />
                   </div>
+                  <FormField
+                    control={form.control}
+                    name="representative_cnp"
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="flex justify-between">
+                          <FormLabel>CNP Reprezentant</FormLabel>
+                          <span
+                            className={`text-xs ${field.value?.length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}
+                          >
+                            {field.value?.length || 0}/13
+                          </span>
+                        </div>
+                        <FormControl>
+                          <Input {...field} placeholder="1850612123456" maxLength={13} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                   <p className="text-xs font-medium text-muted-foreground pt-2 border-t">
                     Persoană de Contact
                   </p>

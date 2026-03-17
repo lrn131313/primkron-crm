@@ -139,7 +139,7 @@ export default function TaskDetailPage() {
           *,
           assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
           creator:profiles!tasks_created_by_fkey(id, full_name),
-          customer:customers!related_customer_id(id, first_name, last_name, company_name, customer_type, phone, email, city, county, cnp_cui, lead_status),
+          customer:customers!related_customer_id(id, first_name, last_name, company_name, customer_type, phone, email, city, county, cnp_cui, cnp, cui, lead_status),
           car:cars!related_car_id(id, make, model, year, stock_number, vin, mileage, list_price, fuel_type, transmission, horsepower, status, vehicle_condition, primary_image_url)
         `)
         .eq('id', id)
@@ -554,10 +554,14 @@ export default function TaskDetailPage() {
                           </Link>
                           <CustomerTypeBadge type={task.customer.customer_type} />
                         </div>
-                        {task.customer.cnp_cui && (
+                        {(task.customer.cnp_cui ||
+                          (task.customer as any).cnp ||
+                          (task.customer as any).cui) && (
                           <p className="text-xs text-muted-foreground font-mono">
                             {task.customer.customer_type === 'business' ? 'CUI' : 'CNP'}:{' '}
-                            {task.customer.cnp_cui}
+                            {task.customer.customer_type === 'business'
+                              ? (task.customer as any).cui || task.customer.cnp_cui
+                              : (task.customer as any).cnp || task.customer.cnp_cui}
                           </p>
                         )}
                         {task.customer.phone && (

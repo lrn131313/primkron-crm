@@ -172,6 +172,8 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
             c.company_name,
             c.email,
             c.phone,
+            c.cnp,
+            c.cui,
             c.cnp_cui,
             c.city,
             c.county,

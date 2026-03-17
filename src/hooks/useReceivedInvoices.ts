@@ -104,19 +104,40 @@ export function useReceivedInvoices() {
           const BATCH_SIZE = 200;
           for (let i = 0; i < senderCuis.length; i += BATCH_SIZE) {
             const batch = senderCuis.slice(i, i + BATCH_SIZE);
-            const { data: customers } = await supabase
+            // Match on new `cui` column first, then fall back to legacy `cnp_cui`
+            const { data: customersByCui } = await supabase
               .from('customers')
-              .select('id, first_name, last_name, company_name, customer_type, cnp_cui')
+              .select('id, first_name, last_name, company_name, customer_type, cnp_cui, cui')
               .eq('dealership_id', profile.dealership_id)
-              .in('cnp_cui', batch);
+              .in('cui', batch);
 
-            for (const c of customers || []) {
-              if (c.cnp_cui) {
+            for (const c of customersByCui || []) {
+              if (c.cui) {
                 const name =
                   c.customer_type === 'business'
                     ? c.company_name || `${c.first_name} ${c.last_name}`
                     : `${c.first_name} ${c.last_name}`;
-                customerMap[c.cnp_cui] = { id: c.id, name: name.trim() };
+                customerMap[c.cui] = { id: c.id, name: name.trim() };
+              }
+            }
+
+            // Also match on legacy cnp_cui for customers not yet migrated
+            const unmatchedCuis = batch.filter((cui) => !customerMap[cui]);
+            if (unmatchedCuis.length > 0) {
+              const { data: customersByLegacy } = await supabase
+                .from('customers')
+                .select('id, first_name, last_name, company_name, customer_type, cnp_cui')
+                .eq('dealership_id', profile.dealership_id)
+                .in('cnp_cui', unmatchedCuis);
+
+              for (const c of customersByLegacy || []) {
+                if (c.cnp_cui && !customerMap[c.cnp_cui]) {
+                  const name =
+                    c.customer_type === 'business'
+                      ? c.company_name || `${c.first_name} ${c.last_name}`
+                      : `${c.first_name} ${c.last_name}`;
+                  customerMap[c.cnp_cui] = { id: c.id, name: name.trim() };
+                }
               }
             }
           }

@@ -39,6 +39,9 @@ export interface SaleWithRelations extends Sale, Partial<SaleEtransportFields> {
     phone: string | null;
     email: string | null;
     cnp_cui: string | null;
+    cnp: string | null;
+    cui: string | null;
+    representative_cnp: string | null;
     representative_name: string | null;
     city: string | null;
     county: string | null;
@@ -177,7 +180,7 @@ export function useSales(filters: SalesFilters = {}) {
         .from('sales')
         .select(`
           *,
-          customer:customers!customer_id(id, first_name, last_name, company_name, customer_type, phone, email),
+          customer:customers!customer_id(id, first_name, last_name, company_name, customer_type, phone, email, cnp_cui, cnp, cui, representative_cnp),
           car:cars!car_id(id, make, model, year, stock_number, vin),
           agent:profiles!fk_sale_agent(id, full_name, avatar_url)
         `)

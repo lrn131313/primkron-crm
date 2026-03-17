@@ -262,7 +262,7 @@ const CustomersIndex = () => {
         c.last_name,
         c.first_name,
         c.company_name,
-        c.cnp_cui,
+        (c as any).cnp || (c as any).cui || c.cnp_cui,
         c.reg_commerce,
         c.email,
         c.phone,

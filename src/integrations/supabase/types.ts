@@ -1352,11 +1352,13 @@ export type Database = {
           branch_id: string | null;
           building: string | null;
           city: string;
+          cnp: string | null;
           cnp_cui: string | null;
           company_name: string | null;
           country: string | null;
           county: string | null;
           created_at: string | null;
+          cui: string | null;
           customer_category: string | null;
           customer_type: string;
           dealership_id: string;
@@ -1380,6 +1382,7 @@ export type Database = {
           phone: string;
           postal_code: string | null;
           reg_commerce: string | null;
+          representative_cnp: string | null;
           representative_name: string | null;
           representative_position: string | null;
           staircase: string | null;
@@ -1396,11 +1399,13 @@ export type Database = {
           branch_id?: string | null;
           building?: string | null;
           city: string;
+          cnp?: string | null;
           cnp_cui?: string | null;
           company_name?: string | null;
           country?: string | null;
           county?: string | null;
           created_at?: string | null;
+          cui?: string | null;
           customer_category?: string | null;
           customer_type: string;
           dealership_id: string;
@@ -1424,6 +1429,7 @@ export type Database = {
           phone: string;
           postal_code?: string | null;
           reg_commerce?: string | null;
+          representative_cnp?: string | null;
           representative_name?: string | null;
           representative_position?: string | null;
           staircase?: string | null;
@@ -1440,11 +1446,13 @@ export type Database = {
           branch_id?: string | null;
           building?: string | null;
           city?: string;
+          cnp?: string | null;
           cnp_cui?: string | null;
           company_name?: string | null;
           country?: string | null;
           county?: string | null;
           created_at?: string | null;
+          cui?: string | null;
           customer_category?: string | null;
           customer_type?: string;
           dealership_id?: string;
@@ -1468,6 +1476,7 @@ export type Database = {
           phone?: string;
           postal_code?: string | null;
           reg_commerce?: string | null;
+          representative_cnp?: string | null;
           representative_name?: string | null;
           representative_position?: string | null;
           staircase?: string | null;

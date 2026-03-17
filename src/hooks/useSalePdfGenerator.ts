@@ -15,7 +15,7 @@ async function fetchSalePdfData(saleId: string, dealershipId: string) {
     .select(`
       *,
       customer:customers!customer_id(
-        id, first_name, last_name, company_name, customer_type, cnp_cui,
+        id, first_name, last_name, company_name, customer_type, cnp_cui, cnp, cui, representative_cnp,
         id_series, id_number, reg_commerce, representative_name,
         street, street_number, building, staircase, floor, apartment,
         city, county, postal_code, phone, email, iban, bank
@@ -101,12 +101,17 @@ async function fetchSalePdfData(saleId: string, dealershipId: string) {
   if (!sale.car) throw new Error('Mașina nu a fost găsită pe vânzare');
 
   const c = sale.customer as unknown as Record<string, unknown>;
+  // Prefer new separate columns, fall back to legacy cnp_cui
+  const resolvedCnpCui =
+    (c.customer_type === 'individual'
+      ? (c.cnp as string | null) || (c.cnp_cui as string | null)
+      : (c.cui as string | null) || (c.cnp_cui as string | null)) || null;
   const pdfCustomer: PdfCustomerData = {
     customer_type: c.customer_type as string,
     first_name: c.first_name as string | null,
     last_name: c.last_name as string | null,
     company_name: c.company_name as string | null,
-    cnp_cui: c.cnp_cui as string | null,
+    cnp_cui: resolvedCnpCui,
     id_series: c.id_series as string | null,
     id_number: c.id_number as string | null,
     reg_commerce: c.reg_commerce as string | null,

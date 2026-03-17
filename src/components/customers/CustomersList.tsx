@@ -315,7 +315,9 @@ export const CustomersList = ({
                   <CustomerTypeBadge type={customer.customer_type} />
                 </TableCell>
                 <TableCell className="text-muted-foreground text-sm truncate">
-                  {customer.customer_type === 'business' ? customer.cnp_cui || '—' : 'vezi detalii'}
+                  {customer.customer_type === 'business'
+                    ? (customer as any).cui || customer.cnp_cui || '—'
+                    : 'vezi detalii'}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-sm truncate">
                   {customer.phone || '—'}

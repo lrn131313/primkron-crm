@@ -81,10 +81,13 @@ interface ContractDetailCustomer {
   floor: string | null;
   apartment: string | null;
   postal_code: string | null;
+  cnp: string | null;
   cnp_cui: string | null;
+  cui: string | null;
   id_series: string | null;
   id_number: string | null;
   reg_commerce: string | null;
+  representative_cnp: string | null;
   representative_name: string | null;
   iban: string | null;
   bank: string | null;
@@ -679,10 +682,18 @@ const DocumentDetailPage = () => {
                         contract.customer.company_name && (
                           <InfoRow label="Firmă" value={contract.customer.company_name} />
                         )}
-                      {(contract.customer as ContractDetailCustomer).cnp_cui && (
+                      {((contract.customer as any).cnp ||
+                        (contract.customer as any).cui ||
+                        (contract.customer as ContractDetailCustomer).cnp_cui) && (
                         <InfoRow
                           label={contract.customer.customer_type === 'business' ? 'CUI' : 'CNP'}
-                          value={(contract.customer as ContractDetailCustomer).cnp_cui as string}
+                          value={
+                            contract.customer.customer_type === 'business'
+                              ? (((contract.customer as any).cui ||
+                                  (contract.customer as ContractDetailCustomer).cnp_cui) as string)
+                              : (((contract.customer as any).cnp ||
+                                  (contract.customer as ContractDetailCustomer).cnp_cui) as string)
+                          }
                           mono
                         />
                       )}

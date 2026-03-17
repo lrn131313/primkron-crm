@@ -715,10 +715,14 @@ export default function TestDriveDetailPage() {
                           Repr: {td.customer.representative_name}
                         </p>
                       )}
-                    {td.customer?.cnp_cui && (
+                    {(td.customer?.cnp_cui ||
+                      (td.customer as any)?.cnp ||
+                      (td.customer as any)?.cui) && (
                       <p className="text-xs text-muted-foreground font-mono">
                         {td.customer.customer_type === 'business' ? 'CUI' : 'CNP'}:{' '}
-                        {td.customer.cnp_cui}
+                        {td.customer.customer_type === 'business'
+                          ? (td.customer as any).cui || td.customer.cnp_cui
+                          : (td.customer as any).cnp || td.customer.cnp_cui}
                       </p>
                     )}
                     {td.customer?.phone && (
