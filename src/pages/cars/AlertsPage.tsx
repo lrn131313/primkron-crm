@@ -8,6 +8,7 @@ import {
   Clock,
   Copy,
   Eye,
+  Pencil,
   Search,
   ShieldAlert,
   SlidersHorizontal,
@@ -455,16 +456,28 @@ export default function AlertsPage() {
                       <span className="text-xs text-muted-foreground">{formatDaysLeft(alert)}</span>
                     </div>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 shrink-0"
-                    onClick={() => navigate(`/cars?carId=${alert.car.id}`)}
-                    title="Vezi mașina"
-                    aria-label="Vezi mașina"
-                  >
-                    <Eye className="h-4 w-4 text-muted-foreground" />
-                  </Button>
+                  <div className="flex flex-col gap-1 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => navigate(`/cars?carId=${alert.car.id}`)}
+                      title="Vezi mașina"
+                      aria-label="Vezi mașina"
+                    >
+                      <Eye className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => navigate(`/cars/${alert.car.id}/edit?tab=details`)}
+                      title="Editează ITP/RCA"
+                      aria-label="Editează ITP/RCA"
+                    >
+                      <Pencil className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                  </div>
                 </div>
               </Card>
             ))}
@@ -520,16 +533,28 @@ export default function AlertsPage() {
                     </TableCell>
                     <TableCell>{getStatusBadge(alert)}</TableCell>
                     <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => navigate(`/cars?carId=${alert.car.id}`)}
-                        title="Vezi mașina"
-                        aria-label="Vezi mașina"
-                      >
-                        <Eye className="h-4 w-4 text-muted-foreground" />
-                      </Button>
+                      <div className="flex items-center gap-0.5">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => navigate(`/cars?carId=${alert.car.id}`)}
+                          title="Vezi mașina"
+                          aria-label="Vezi mașina"
+                        >
+                          <Eye className="h-4 w-4 text-muted-foreground" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => navigate(`/cars/${alert.car.id}/edit?tab=details`)}
+                          title="Editează ITP/RCA"
+                          aria-label="Editează ITP/RCA"
+                        >
+                          <Pencil className="h-4 w-4 text-muted-foreground" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

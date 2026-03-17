@@ -315,7 +315,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
 
       if (orderError) throw orderError;
 
-      // Insert items (total_price is a generated column — don't send it)
+      // Insert items
       if (items && items.length > 0) {
         const { error: itemsError } = await supabase.from('service_items').insert(
           items.map((item, idx) => ({
@@ -324,13 +324,14 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
             item_type: item.item_type || 'labor',
             quantity: item.quantity || 1,
             unit_price: item.unit_price || 0,
+            total_price: (item.quantity || 1) * (item.unit_price || 0),
             sort_order: item.sort_order ?? idx,
           }))
         );
         if (itemsError) throw itemsError;
       }
 
-      // Insert parts (total_price is a generated column — don't send it)
+      // Insert parts
       if (parts && parts.length > 0) {
         const { error: partsError } = await supabase.from('service_parts').insert(
           parts.map((part, idx) => ({
@@ -339,6 +340,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
             part_number: part.part_number || null,
             quantity: part.quantity || 1,
             unit_price: part.unit_price || 0,
+            total_price: (part.quantity || 1) * (part.unit_price || 0),
             supplier: part.supplier || null,
             sort_order: part.sort_order ?? idx,
           }))
@@ -416,7 +418,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
 
       if (updateError) throw updateError;
 
-      // Replace items if provided (total_price is generated column)
+      // Replace items if provided
       if (items !== undefined) {
         await supabase.from('service_items').delete().eq('service_order_id', id);
         if (items.length > 0) {
@@ -427,6 +429,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
               item_type: item.item_type || 'labor',
               quantity: item.quantity || 1,
               unit_price: item.unit_price || 0,
+              total_price: (item.quantity || 1) * (item.unit_price || 0),
               sort_order: item.sort_order ?? idx,
             }))
           );
@@ -434,7 +437,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
         }
       }
 
-      // Replace parts if provided (total_price is generated column)
+      // Replace parts if provided
       if (parts !== undefined) {
         await supabase.from('service_parts').delete().eq('service_order_id', id);
         if (parts.length > 0) {
@@ -445,6 +448,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
               part_number: part.part_number || null,
               quantity: part.quantity || 1,
               unit_price: part.unit_price || 0,
+              total_price: (part.quantity || 1) * (part.unit_price || 0),
               supplier: part.supplier || null,
               sort_order: part.sort_order ?? idx,
             }))

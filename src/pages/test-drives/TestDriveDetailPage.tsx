@@ -290,14 +290,6 @@ export default function TestDriveDetailPage() {
     const oldStatus = td.status || 'scheduled';
     try {
       await updateStatus.mutateAsync({ id: td.id, status });
-      logActivity.mutate({
-        testDriveId: td.id,
-        actionType: 'status_change',
-        description: `${statusLabels[oldStatus] || oldStatus} → ${statusLabels[status] || status}`,
-        metadata: { old_status: oldStatus, new_status: status },
-        customerId: td.customer_id,
-        carId: td.car_id,
-      });
     } catch {
       // Error handled by mutation
     }
@@ -1577,8 +1569,6 @@ function NoteCard({
   isDeleting: boolean;
   currentUserId?: string;
 }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
-
   const createdTs = note.created_at ? new Date(note.created_at).getTime() : 0;
   const updatedTs = note.updated_at ? new Date(note.updated_at).getTime() : 0;
   const wasEdited = updatedTs > createdTs;
@@ -1620,37 +1610,15 @@ function NoteCard({
             <Button variant="ghost" size="sm" className="h-6 px-2" onClick={onStartEdit}>
               <Pencil className="h-3 w-3 mr-1" /> Editează
             </Button>
-            {confirmDelete ? (
-              <div className="flex items-center gap-1">
-                <span className="text-destructive text-xs">Sigur?</span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 px-1.5 text-destructive hover:text-destructive"
-                  onClick={onDelete}
-                  disabled={isDeleting}
-                >
-                  <Check className="h-3 w-3" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 px-1.5"
-                  onClick={() => setConfirmDelete(false)}
-                >
-                  <X className="h-3 w-3" />
-                </Button>
-              </div>
-            ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 px-2 text-destructive hover:text-destructive"
-                onClick={() => setConfirmDelete(true)}
-              >
-                <Trash2 className="h-3 w-3 mr-1" /> Șterge
-              </Button>
-            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 px-2 text-destructive hover:text-destructive"
+              onClick={onDelete}
+              disabled={isDeleting}
+            >
+              <Trash2 className="h-3 w-3 mr-1" /> Șterge
+            </Button>
           </div>
         )}
       </div>

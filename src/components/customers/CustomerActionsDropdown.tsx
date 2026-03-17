@@ -1,4 +1,5 @@
 import {
+  CarFront,
   CheckSquare,
   Eye,
   FilePlus,
@@ -71,8 +72,6 @@ export function CustomerActionsDropdown({
           Generare Document
         </DropdownMenuItem>
 
-        {(onReserveCar || onCancelReservation) && <DropdownMenuSeparator />}
-
         {/* Car reservation actions */}
         {onReserveCar && (
           <DropdownMenuItem
@@ -97,8 +96,6 @@ export function CustomerActionsDropdown({
           </DropdownMenuItem>
         )}
 
-        {(onReserveCar || onCancelReservation) && onCreateTask && <DropdownMenuSeparator />}
-
         {/* Task action */}
         {onCreateTask && (
           <DropdownMenuItem
@@ -111,6 +108,41 @@ export function CustomerActionsDropdown({
             Adaugă Task
           </DropdownMenuItem>
         )}
+
+        {/* Test Drive action */}
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            navigate(`/test-drives/new?customerId=${customer.id}`);
+          }}
+        >
+          <CarFront className="mr-2 h-4 w-4" />
+          Programează Test Drive
+        </DropdownMenuItem>
+
+        <DropdownMenuSeparator />
+
+        {/* Standard actions */}
+        {showViewAction && onView && (
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              onView(customer);
+            }}
+          >
+            <Eye className="h-4 w-4 mr-2" />
+            Detalii
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit(customer);
+          }}
+        >
+          <Pencil className="h-4 w-4 mr-2" />
+          Editează
+        </DropdownMenuItem>
 
         {/* Status change */}
         {onStatusChange && (
@@ -137,31 +169,6 @@ export function CustomerActionsDropdown({
           </DropdownMenuSub>
         )}
 
-        {(onStatusChange || onCreateTask || onReserveCar || onCancelReservation) && (
-          <DropdownMenuSeparator />
-        )}
-
-        {/* Standard actions */}
-        {showViewAction && onView && (
-          <DropdownMenuItem
-            onClick={(e) => {
-              e.stopPropagation();
-              onView(customer);
-            }}
-          >
-            <Eye className="h-4 w-4 mr-2" />
-            Detalii
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem
-          onClick={(e) => {
-            e.stopPropagation();
-            onEdit(customer);
-          }}
-        >
-          <Pencil className="h-4 w-4 mr-2" />
-          Editează
-        </DropdownMenuItem>
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();

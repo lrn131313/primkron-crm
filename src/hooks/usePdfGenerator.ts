@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import type {
 import { queryKeys } from '@/lib/queryKeys';
+import type {
   PdfCarData,
   PdfContractData,
   PdfCustomerData,

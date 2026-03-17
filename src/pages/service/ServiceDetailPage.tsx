@@ -80,6 +80,7 @@ import {
 } from '@/hooks/useCommunicationLogs';
 import { useServiceNotes } from '@/hooks/useServiceNotes';
 import {
+  SERVICE_ITEM_TYPES,
   SERVICE_PRIORITIES,
   SERVICE_STATUSES,
   type ServiceOrderStatus,
@@ -285,6 +286,12 @@ export default function ServiceDetailPage() {
   const itemCount = order.service_items?.length || 0;
   const partCount = order.service_parts?.length || 0;
 
+  // Fix stale total_amount: if subtotals exist but total is 0, compute it
+  const computedTotal =
+    (order.total_amount ?? 0) > 0
+      ? order.total_amount
+      : (order.labor_total || 0) + (order.parts_total || 0);
+
   // Overdue check — if estimated_completion date has passed and not completed/cancelled
   const isOverdue = (() => {
     if (!order.estimated_completion || ['completed', 'cancelled'].includes(order.status))
@@ -391,11 +398,11 @@ export default function ServiceDetailPage() {
               )}
 
               {/* Equity mining — high-cost service */}
-              {!linkedSale && order.total_amount >= 2000 && order.status !== 'cancelled' && (
+              {!linkedSale && (computedTotal ?? 0) >= 2000 && order.status !== 'cancelled' && (
                 <div className="flex items-center justify-between gap-2 text-sm text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 rounded-md px-3 py-1.5 border border-amber-200 dark:border-amber-800">
                   <span className="flex items-center gap-2">
                     <Target className="h-4 w-4 shrink-0" />
-                    Cost ridicat ({new Intl.NumberFormat('ro-RO').format(order.total_amount)}{' '}
+                    Cost ridicat ({new Intl.NumberFormat('ro-RO').format(computedTotal ?? 0)}{' '}
                     {order.currency || 'RON'}) — oportunitate de vânzare?
                   </span>
                   <Button
@@ -454,7 +461,7 @@ export default function ServiceDetailPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
                 <p className="text-lg font-bold">
-                  {formatCurrency(order.total_amount || 0, order.currency || 'RON')}
+                  {formatCurrency(computedTotal || 0, order.currency || 'RON')}
                 </p>
                 <p className="text-xs text-muted-foreground">Total</p>
               </div>
@@ -724,7 +731,7 @@ export default function ServiceDetailPage() {
                   <Separator />
                   <div className="flex justify-between text-lg font-bold">
                     <span>Total</span>
-                    <span>{formatCurrency(order.total_amount || 0, order.currency || 'RON')}</span>
+                    <span>{formatCurrency(computedTotal || 0, order.currency || 'RON')}</span>
                   </div>
                   {order.exchange_rate && order.exchange_rate > 0 && (
                     <div className="flex justify-between text-sm text-muted-foreground">
@@ -733,8 +740,8 @@ export default function ServiceDetailPage() {
                         ≈{' '}
                         {formatCurrency(
                           (order.currency || 'RON') === 'EUR'
-                            ? (order.total_amount || 0) * order.exchange_rate
-                            : (order.total_amount || 0) / order.exchange_rate,
+                            ? (computedTotal || 0) * order.exchange_rate
+                            : (computedTotal || 0) / order.exchange_rate,
                           (order.currency || 'RON') === 'EUR' ? 'RON' : 'EUR'
                         )}
                       </span>
@@ -804,8 +811,15 @@ export default function ServiceDetailPage() {
             <div className="space-y-6">
               {/* Lucrări */}
               <Card>
-                <CardHeader className="pb-3">
+                <CardHeader className="pb-3 flex flex-row items-center justify-between">
                   <CardTitle className="text-base">Lucrări ({itemCount})</CardTitle>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate(`/service/${order.id}/edit?tab=items`)}
+                  >
+                    <Plus className="h-4 w-4 mr-1" /> Adaugă
+                  </Button>
                 </CardHeader>
                 <CardContent>
                   {itemCount > 0 ? (
@@ -814,6 +828,7 @@ export default function ServiceDetailPage() {
                         <TableHeader>
                           <TableRow className="bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
                             <TableHead>Descriere</TableHead>
+                            <TableHead className="w-[100px]">Tip</TableHead>
                             <TableHead className="w-[70px] text-right">Cant.</TableHead>
                             <TableHead className="w-[100px] text-right">Preț unit.</TableHead>
                             <TableHead className="w-[110px] text-right">Total</TableHead>
@@ -823,6 +838,10 @@ export default function ServiceDetailPage() {
                           {order.service_items?.map((item) => (
                             <TableRow key={item.id}>
                               <TableCell className="font-medium">{item.description}</TableCell>
+                              <TableCell className="text-muted-foreground text-sm">
+                                {SERVICE_ITEM_TYPES.find((t) => t.value === item.item_type)
+                                  ?.label || item.item_type}
+                              </TableCell>
                               <TableCell className="text-right">{item.quantity}</TableCell>
                               <TableCell className="text-right">
                                 {formatCurrency(item.unit_price, order.currency || 'RON')}
@@ -849,8 +868,15 @@ export default function ServiceDetailPage() {
 
               {/* Piese */}
               <Card>
-                <CardHeader className="pb-3">
+                <CardHeader className="pb-3 flex flex-row items-center justify-between">
                   <CardTitle className="text-base">Piese ({partCount})</CardTitle>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate(`/service/${order.id}/edit?tab=parts`)}
+                  >
+                    <Plus className="h-4 w-4 mr-1" /> Adaugă
+                  </Button>
                 </CardHeader>
                 <CardContent>
                   {partCount > 0 ? (
@@ -894,7 +920,7 @@ export default function ServiceDetailPage() {
 
               {/* Grand Total */}
               <div className="flex justify-end text-lg font-bold border-t pt-3">
-                Total: {formatCurrency(order.total_amount || 0, order.currency || 'RON')}
+                Total: {formatCurrency(computedTotal || 0, order.currency || 'RON')}
               </div>
             </div>
           </TabsContent>
@@ -1191,6 +1217,22 @@ export default function ServiceDetailPage() {
             >
               <Pencil className="h-4 w-4 mr-2" /> Editează comanda
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => navigate(`/service/${order.id}/edit?tab=items`)}
+            >
+              <Plus className="h-4 w-4 mr-2" /> Adaugă lucrare
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => navigate(`/service/${order.id}/edit?tab=parts`)}
+            >
+              <Plus className="h-4 w-4 mr-2" /> Adaugă piesă
+            </Button>
             {order.car && (
               <Button
                 variant="outline"
@@ -1275,7 +1317,7 @@ export default function ServiceDetailPage() {
             <Separator />
             <div className="flex justify-between font-bold">
               <span>Total</span>
-              <span>{formatCurrency(order.total_amount || 0, order.currency || 'RON')}</span>
+              <span>{formatCurrency(computedTotal || 0, order.currency || 'RON')}</span>
             </div>
           </CardContent>
         </Card>

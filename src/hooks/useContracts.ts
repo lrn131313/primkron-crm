@@ -160,19 +160,11 @@ export type ContractType =
 export const CONTRACT_STATUSES = [
   { value: 'draft', label: 'Draft', color: 'gray' },
   { value: 'generated', label: 'Generat', color: 'blue' },
-  { value: 'in_progress', label: 'În desfășurare', color: 'amber' },
   { value: 'signed', label: 'Semnat', color: 'green' },
-  { value: 'no_show', label: 'Neprezentare', color: 'orange' },
   { value: 'cancelled', label: 'Anulat', color: 'red' },
 ] as const;
 
-export type ContractStatus =
-  | 'draft'
-  | 'generated'
-  | 'signed'
-  | 'cancelled'
-  | 'in_progress'
-  | 'no_show';
+export type ContractStatus = 'draft' | 'generated' | 'signed' | 'cancelled';
 
 export interface ContractFilters {
   search?: string;

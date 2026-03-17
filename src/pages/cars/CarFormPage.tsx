@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarFormDialog } from '@/components/cars/CarFormDialog';
 import type { Car } from '@/hooks/useCars';
@@ -7,6 +7,8 @@ import { useCars } from '@/hooks/useCars';
 const CarFormPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const defaultTab = searchParams.get('tab') || undefined;
   const isEditMode = !!id;
 
   const { cars, addCar, updateCar, isAdding, isUpdating } = useCars({});
@@ -112,6 +114,7 @@ const CarFormPage = () => {
         onSubmit={handleFormSubmit}
         isSubmitting={isAdding || isUpdating}
         mode="page"
+        defaultTab={defaultTab}
       />
     </div>
   );

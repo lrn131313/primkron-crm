@@ -16,6 +16,7 @@ export interface SalesFilters {
   status?: string[];
   financialStatus?: string[];
   agentId?: string;
+  agentIds?: string[];
   dateFrom?: string;
   dateTo?: string;
 }
@@ -205,6 +206,9 @@ export function useSales(filters: SalesFilters = {}) {
       }
       if (filters.agentId) {
         query = query.eq('agent_id', filters.agentId);
+      }
+      if (filters.agentIds?.length) {
+        query = query.in('agent_id', filters.agentIds);
       }
       if (filters.dateFrom) {
         query = query.gte('created_at', filters.dateFrom);

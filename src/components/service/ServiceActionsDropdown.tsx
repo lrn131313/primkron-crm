@@ -75,8 +75,6 @@ export function ServiceActionsDropdown({
           </DropdownMenuPortal>
         </DropdownMenuSub>
 
-        <DropdownMenuSeparator />
-
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();

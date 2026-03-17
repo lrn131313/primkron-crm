@@ -22,7 +22,7 @@ const statusConfig: Record<CarStatus, { label: string; className: string }> = {
   sold: {
     label: 'Vândut',
     className:
-      'rounded-md bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
+      'rounded-md bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
   },
   in_transit: {
     label: 'Pe drum',

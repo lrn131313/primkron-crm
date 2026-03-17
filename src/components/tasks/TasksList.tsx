@@ -294,6 +294,13 @@ export function TasksList({
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-52">
+                    {!isCompleted && (
+                      <DropdownMenuItem onSelect={() => onComplete(task.id)}>
+                        <CheckCircle2 className="h-4 w-4 mr-2" />
+                        Finalizează
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={() => onViewDetails(task)}>
                       <Eye className="h-4 w-4 mr-2" />
                       Detalii
@@ -302,13 +309,26 @@ export function TasksList({
                       <Pencil className="h-4 w-4 mr-2" />
                       Editează
                     </DropdownMenuItem>
-                    {!isCompleted && (
-                      <DropdownMenuItem onSelect={() => onComplete(task.id)}>
-                        <CheckCircle2 className="h-4 w-4 mr-2" />
-                        Finalizează
-                      </DropdownMenuItem>
+                    {onStatusChange && (
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                          <RefreshCw className="h-4 w-4 mr-2" />
+                          Schimbă status
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuPortal>
+                          <DropdownMenuSubContent>
+                            {TASK_STATUSES.filter((s) => s.value !== task.status).map((s) => (
+                              <DropdownMenuItem
+                                key={s.value}
+                                onSelect={() => onStatusChange(task.id, s.value)}
+                              >
+                                {s.label}
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuSubContent>
+                        </DropdownMenuPortal>
+                      </DropdownMenuSub>
                     )}
-                    <DropdownMenuSeparator />
                     <DropdownMenuItem
                       className="text-destructive focus:text-destructive"
                       onSelect={() => onDelete(task.id)}
@@ -500,46 +520,57 @@ export function TasksList({
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
-                      {(onStatusChange || !isCompleted) && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-52">
-                            {onStatusChange && (
-                              <DropdownMenuSub>
-                                <DropdownMenuSubTrigger>
-                                  <RefreshCw className="h-4 w-4 mr-2" />
-                                  Schimbă status
-                                </DropdownMenuSubTrigger>
-                                <DropdownMenuPortal>
-                                  <DropdownMenuSubContent>
-                                    {TASK_STATUSES.filter((s) => s.value !== task.status).map(
-                                      (s) => (
-                                        <DropdownMenuItem
-                                          key={s.value}
-                                          onSelect={() => onStatusChange(task.id, s.value)}
-                                        >
-                                          {s.label}
-                                        </DropdownMenuItem>
-                                      )
-                                    )}
-                                  </DropdownMenuSubContent>
-                                </DropdownMenuPortal>
-                              </DropdownMenuSub>
-                            )}
-                            {onStatusChange && !isCompleted && <DropdownMenuSeparator />}
-                            {!isCompleted && (
-                              <DropdownMenuItem onSelect={() => onComplete(task.id)}>
-                                <CheckCircle2 className="h-4 w-4 mr-2" />
-                                Finalizează
-                              </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-52">
+                          {!isCompleted && (
+                            <DropdownMenuItem onSelect={() => onComplete(task.id)}>
+                              <CheckCircle2 className="h-4 w-4 mr-2" />
+                              Finalizează
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onSelect={() => onViewDetails(task)}>
+                            <Eye className="h-4 w-4 mr-2" />
+                            Detalii
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => onEdit(task)}>
+                            <Pencil className="h-4 w-4 mr-2" />
+                            Editează
+                          </DropdownMenuItem>
+                          {onStatusChange && (
+                            <DropdownMenuSub>
+                              <DropdownMenuSubTrigger>
+                                <RefreshCw className="h-4 w-4 mr-2" />
+                                Schimbă status
+                              </DropdownMenuSubTrigger>
+                              <DropdownMenuPortal>
+                                <DropdownMenuSubContent>
+                                  {TASK_STATUSES.filter((s) => s.value !== task.status).map((s) => (
+                                    <DropdownMenuItem
+                                      key={s.value}
+                                      onSelect={() => onStatusChange(task.id, s.value)}
+                                    >
+                                      {s.label}
+                                    </DropdownMenuItem>
+                                  ))}
+                                </DropdownMenuSubContent>
+                              </DropdownMenuPortal>
+                            </DropdownMenuSub>
+                          )}
+                          <DropdownMenuItem
+                            className="text-destructive focus:text-destructive"
+                            onSelect={() => onDelete(task.id)}
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Șterge
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </TableCell>
                 </TableRow>

@@ -1,9 +1,9 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ServiceFormDialog } from '@/components/service/ServiceFormDialog';
 import type { PendingPhoto } from '@/components/service/ServicePhotoUpload';
 import { useAuth } from '@/hooks/useAuth';
-import { type ServiceOrderWithRelations, useServiceOrders } from '@/hooks/useServiceOrders';
+import { useServiceOrderById, useServiceOrders } from '@/hooks/useServiceOrders';
 import { supabase } from '@/integrations/supabase/client';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
 
@@ -72,14 +72,14 @@ async function uploadPendingPhotos(
 const ServiceFormPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { profile } = useAuth();
   const isEditMode = !!id;
 
-  const { orders, addOrder, updateOrder } = useServiceOrders({});
-  const existingOrder: ServiceOrderWithRelations | null = isEditMode
-    ? orders.find((o) => o.id === id) || null
-    : null;
+  const { addOrder, updateOrder } = useServiceOrders({});
+  const { data: existingOrder = null } = useServiceOrderById(isEditMode ? id : undefined);
 
+  const defaultTab = searchParams.get('tab') || undefined;
   const backUrl = isEditMode && id ? `/service/${id}` : '/service';
 
   const handleFormSubmit = async (data: any) => {
@@ -138,6 +138,7 @@ const ServiceFormPage = () => {
         onSubmit={handleFormSubmit}
         isSubmitting={addOrder.isPending || updateOrder.isPending}
         mode="page"
+        defaultTab={defaultTab}
       />
     </div>
   );

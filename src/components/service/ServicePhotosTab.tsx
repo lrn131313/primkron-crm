@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Camera, ImagePlus, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Camera, Check, ImagePlus, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -206,16 +206,25 @@ export function ServicePhotosTab({ serviceOrderId }: ServicePhotosTabProps) {
       )}
       <div className="p-2">
         {editingPhotoId === photo.id ? (
-          <Input
-            value={editingDescription}
-            onChange={(e) => setEditingDescription(e.target.value)}
-            onKeyDown={handleEditKeyDown}
-            onBlur={saveDescription}
-            placeholder="Adaugă descriere..."
-            className="h-8 text-sm"
-            aria-label="Descriere fotografie"
-            autoFocus
-          />
+          <div className="flex gap-1.5 items-center">
+            <Input
+              value={editingDescription}
+              onChange={(e) => setEditingDescription(e.target.value)}
+              onKeyDown={handleEditKeyDown}
+              placeholder="Adaugă descriere..."
+              className="h-8 text-sm flex-1"
+              aria-label="Descriere fotografie"
+              autoFocus
+            />
+            <Button
+              size="icon"
+              className="h-8 w-8 shrink-0 bg-primary hover:bg-primary/90"
+              onClick={saveDescription}
+              aria-label="Salvează descrierea"
+            >
+              <Check className="h-4 w-4" />
+            </Button>
+          </div>
         ) : (
           <p className={`text-sm ${photo.description ? '' : 'text-muted-foreground'}`}>
             {photo.description || 'Fără descriere'}

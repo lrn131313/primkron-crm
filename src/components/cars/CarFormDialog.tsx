@@ -363,6 +363,7 @@ interface CarFormDialogProps {
   onSubmit: (data: CarFormValues) => Promise<string | null>;
   isSubmitting: boolean;
   mode?: 'dialog' | 'page';
+  defaultTab?: string;
 }
 
 export function CarFormDialog({
@@ -372,8 +373,13 @@ export function CarFormDialog({
   onSubmit,
   isSubmitting,
   mode = 'dialog',
+  defaultTab,
 }: CarFormDialogProps) {
-  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>('basic');
+  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>(
+    defaultTab && (TABS as readonly string[]).includes(defaultTab)
+      ? (defaultTab as (typeof TABS)[number])
+      : 'basic'
+  );
   const [costCurrency, setCostCurrency] = useState<'RON' | 'EUR'>('RON');
   const [visibleOtherCosts, setVisibleOtherCosts] = useState(0);
   const [selectedEquipment, setSelectedEquipment] = useState<string[]>([]);

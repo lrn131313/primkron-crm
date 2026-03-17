@@ -342,6 +342,7 @@ export const TestDriveHistoryTable = ({
                 <TestDriveActionsDropdown
                   testDrive={td}
                   onView={onView}
+                  onEdit={() => onEdit(td)}
                   onStatusChange={onStatusChange}
                   onCompleteKm={onCompleteKm}
                   onDelete={onDelete}
@@ -527,6 +528,7 @@ export const TestDriveHistoryTable = ({
                     <TestDriveActionsDropdown
                       testDrive={td}
                       onView={onView}
+                      onEdit={() => onEdit(td)}
                       onStatusChange={onStatusChange}
                       onCompleteKm={onCompleteKm}
                       onDelete={onDelete}

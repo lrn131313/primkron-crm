@@ -283,11 +283,6 @@ export function TeamTab() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-52">
-                              <DropdownMenuItem onSelect={() => setEditingMember(member)}>
-                                <Pencil className="h-4 w-4 mr-2" />
-                                Editează
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
                               {member.is_active ? (
                                 <DropdownMenuItem
                                   onSelect={() => handleDeactivate(member.id)}
@@ -303,6 +298,10 @@ export function TeamTab() {
                                 </DropdownMenuItem>
                               )}
                               <DropdownMenuSeparator />
+                              <DropdownMenuItem onSelect={() => setEditingMember(member)}>
+                                <Pencil className="h-4 w-4 mr-2" />
+                                Editează
+                              </DropdownMenuItem>
                               <DropdownMenuItem
                                 onSelect={() => handleDelete(member)}
                                 className="text-destructive focus:text-destructive"
@@ -444,11 +443,6 @@ export function TeamTab() {
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-52">
-                                  <DropdownMenuItem onSelect={() => setEditingMember(member)}>
-                                    <Pencil className="h-4 w-4 mr-2" />
-                                    Editează
-                                  </DropdownMenuItem>
-                                  <DropdownMenuSeparator />
                                   {member.is_active ? (
                                     <DropdownMenuItem
                                       onSelect={() => handleDeactivate(member.id)}
@@ -464,6 +458,10 @@ export function TeamTab() {
                                     </DropdownMenuItem>
                                   )}
                                   <DropdownMenuSeparator />
+                                  <DropdownMenuItem onSelect={() => setEditingMember(member)}>
+                                    <Pencil className="h-4 w-4 mr-2" />
+                                    Editează
+                                  </DropdownMenuItem>
                                   <DropdownMenuItem
                                     onSelect={() => handleDelete(member)}
                                     className="text-destructive focus:text-destructive"

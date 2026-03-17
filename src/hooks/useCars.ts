@@ -162,17 +162,6 @@ export const useCars = (filters: CarsFilters = {}) => {
         }
       }
 
-      // Sortare: mașinile vândute apar ultimele
-      result = result.sort((a, b) => {
-        const aIsSold = a.status === 'sold';
-        const bIsSold = b.status === 'sold';
-
-        if (aIsSold && !bIsSold) return 1;
-        if (!aIsSold && bIsSold) return -1;
-
-        return 0;
-      });
-
       return result;
     },
     enabled: !!dealershipId,

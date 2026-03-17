@@ -1,7 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addMinutes, format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { ArrowLeft, Check, ChevronsUpDown, Clock, Loader2, Pencil, Trash2, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  ChevronsUpDown,
+  Clock,
+  Loader2,
+  Pencil,
+  RefreshCw,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -684,23 +694,47 @@ const TestDriveFormPage = () => {
                 <FormField
                   control={form.control}
                   name="test_drive_km_start"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Km la plecare</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          placeholder="ex: 45230"
-                          {...field}
-                          value={field.value ?? ''}
-                          onChange={(e) =>
-                            field.onChange(e.target.value ? Number(e.target.value) : undefined)
-                          }
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                  render={({ field }) => {
+                    const carId = form.watch('car_id');
+                    const selectedCar = availableCars.find((c) => c.id === carId);
+                    const carMileage = selectedCar?.mileage;
+                    return (
+                      <FormItem>
+                        <FormLabel>Km la plecare</FormLabel>
+                        <div className="flex gap-2">
+                          <FormControl>
+                            <Input
+                              type="number"
+                              placeholder="ex: 45230"
+                              {...field}
+                              value={field.value ?? ''}
+                              onChange={(e) =>
+                                field.onChange(e.target.value ? Number(e.target.value) : undefined)
+                              }
+                            />
+                          </FormControl>
+                          {carMileage != null && carMileage > 0 && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              className="shrink-0"
+                              title={`Sincronizează cu KM mașină (${carMileage.toLocaleString('ro-RO')} km)`}
+                              onClick={() => field.onChange(carMileage)}
+                            >
+                              <RefreshCw className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                        {carMileage != null && carMileage > 0 && (
+                          <p className="text-xs text-muted-foreground">
+                            KM mașină: {carMileage.toLocaleString('ro-RO')} km
+                          </p>
+                        )}
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
                 />
 
                 {/* Km at end */}

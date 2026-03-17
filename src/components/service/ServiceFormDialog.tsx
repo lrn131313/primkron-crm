@@ -62,6 +62,7 @@ interface ServiceFormDialogProps {
   isSubmitting: boolean;
   mode?: 'dialog' | 'page';
   fixedCarId?: string;
+  defaultTab?: string;
 }
 
 // ============================================================================
@@ -118,6 +119,7 @@ export function ServiceFormDialog({
   isSubmitting,
   mode = 'dialog',
   fixedCarId,
+  defaultTab,
 }: ServiceFormDialogProps) {
   const { profile } = useAuth();
 
@@ -162,7 +164,11 @@ export function ServiceFormDialog({
   useEffect(() => {
     if (open) {
       nextKeyRef.current = 0;
-      setActiveTab('general');
+      setActiveTab(
+        defaultTab && ['general', 'items', 'parts', 'photos'].includes(defaultTab)
+          ? defaultTab
+          : 'general'
+      );
       setNewNote('');
       setEditingNoteId(null);
       setEditingNoteContent('');

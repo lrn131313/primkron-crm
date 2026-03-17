@@ -1,4 +1,14 @@
-import { Eye, MoreVertical, Pencil, Plus, Target, Trash2 } from 'lucide-react';
+import {
+  CheckSquare,
+  Eye,
+  FileText,
+  MoreVertical,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Target,
+  Trash2,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -9,6 +19,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -316,11 +331,32 @@ export const PipelineList = ({
                       <DropdownMenuItem
                         onClick={(e) => {
                           e.stopPropagation();
+                          navigate(`/documente/generator?dealId=${deal.id}`);
+                        }}
+                      >
+                        <FileText className="h-4 w-4 mr-2" />
+                        Generare Ofertă
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/tasks/new?dealId=${deal.id}`);
+                        }}
+                      >
+                        <CheckSquare className="h-4 w-4 mr-2" />
+                        Adaugă Task
+                      </DropdownMenuItem>
+
+                      <DropdownMenuSeparator />
+
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
                           onView(deal);
                         }}
                       >
                         <Eye className="h-4 w-4 mr-2" />
-                        Vizualizează
+                        Detalii
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={(e) => {
@@ -331,6 +367,31 @@ export const PipelineList = ({
                         <Pencil className="h-4 w-4 mr-2" />
                         Editează
                       </DropdownMenuItem>
+
+                      {onStageChange && (
+                        <DropdownMenuSub>
+                          <DropdownMenuSubTrigger onClick={(e) => e.stopPropagation()}>
+                            <RefreshCw className="h-4 w-4 mr-2" />
+                            Schimbă status
+                          </DropdownMenuSubTrigger>
+                          <DropdownMenuPortal>
+                            <DropdownMenuSubContent>
+                              {PIPELINE_STAGES.filter((s) => s.value !== deal.stage).map((s) => (
+                                <DropdownMenuItem
+                                  key={s.value}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onStageChange(deal.id, s.value);
+                                  }}
+                                >
+                                  {s.label}
+                                </DropdownMenuItem>
+                              ))}
+                            </DropdownMenuSubContent>
+                          </DropdownMenuPortal>
+                        </DropdownMenuSub>
+                      )}
+
                       <DropdownMenuItem
                         className="text-destructive focus:text-destructive"
                         onClick={(e) => {
@@ -533,11 +594,32 @@ export const PipelineList = ({
                           <DropdownMenuItem
                             onClick={(e) => {
                               e.stopPropagation();
+                              navigate(`/documente/generator?dealId=${deal.id}`);
+                            }}
+                          >
+                            <FileText className="h-4 w-4 mr-2" />
+                            Generare Ofertă
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/tasks/new?dealId=${deal.id}`);
+                            }}
+                          >
+                            <CheckSquare className="h-4 w-4 mr-2" />
+                            Adaugă Task
+                          </DropdownMenuItem>
+
+                          <DropdownMenuSeparator />
+
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
                               onView(deal);
                             }}
                           >
                             <Eye className="h-4 w-4 mr-2" />
-                            Vizualizează
+                            Detalii
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={(e) => {
@@ -548,6 +630,33 @@ export const PipelineList = ({
                             <Pencil className="h-4 w-4 mr-2" />
                             Editează
                           </DropdownMenuItem>
+
+                          {onStageChange && (
+                            <DropdownMenuSub>
+                              <DropdownMenuSubTrigger onClick={(e) => e.stopPropagation()}>
+                                <RefreshCw className="h-4 w-4 mr-2" />
+                                Schimbă status
+                              </DropdownMenuSubTrigger>
+                              <DropdownMenuPortal>
+                                <DropdownMenuSubContent>
+                                  {PIPELINE_STAGES.filter((s) => s.value !== deal.stage).map(
+                                    (s) => (
+                                      <DropdownMenuItem
+                                        key={s.value}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          onStageChange(deal.id, s.value);
+                                        }}
+                                      >
+                                        {s.label}
+                                      </DropdownMenuItem>
+                                    )
+                                  )}
+                                </DropdownMenuSubContent>
+                              </DropdownMenuPortal>
+                            </DropdownMenuSub>
+                          )}
+
                           <DropdownMenuItem
                             className="text-destructive focus:text-destructive"
                             onClick={(e) => {

@@ -12,7 +12,6 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -147,10 +146,6 @@ function AgentMultiSelect({
               onClick={() => onToggle(member.id)}
             >
               <Checkbox checked={selected.includes(member.id)} className="pointer-events-none" />
-              <Avatar className="h-5 w-5">
-                <AvatarImage src={member.avatar_url || undefined} />
-                <AvatarFallback className="text-xs">{member.full_name.charAt(0)}</AvatarFallback>
-              </Avatar>
               <span className="truncate">{member.full_name}</span>
             </button>
           ))}
@@ -482,10 +477,6 @@ export function TasksFilters({
                 checked={selectedAgents.includes(member.id)}
                 className="pointer-events-none"
               />
-              <Avatar className="h-5 w-5">
-                <AvatarImage src={member.avatar_url || undefined} />
-                <AvatarFallback className="text-xs">{member.full_name.charAt(0)}</AvatarFallback>
-              </Avatar>
               <span className="truncate">{member.full_name}</span>
             </button>
           ))}

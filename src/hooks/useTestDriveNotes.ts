@@ -121,7 +121,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
           description: noteType === 'note' ? 'Notă adăugată' : 'Feedback adăugat',
         });
       }
-      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
+      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
     },
   });
 
@@ -168,7 +168,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
           description: noteType === 'note' ? 'Notă editată' : 'Feedback editat',
         });
       }
-      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
+      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
     },
   });
 
@@ -214,7 +214,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
           description: noteType === 'note' ? 'Notă ștearsă' : 'Feedback șters',
         });
       }
-      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
+      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
     },
   });
 

@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { FINANCIAL_STATUSES, type SalesFilters as Filters, SALE_STATUSES } from '@/hooks/useSales';
+import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
 interface SalesFiltersProps {
@@ -18,9 +19,12 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
   const [searchValue, setSearchValue] = useState(filters.search || '');
   const [statusOpen, setStatusOpen] = useState(false);
   const [financialOpen, setFinancialOpen] = useState(false);
+  const [agentOpen, setAgentOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileStatusOpen, setMobileStatusOpen] = useState(false);
   const [mobileFinancialOpen, setMobileFinancialOpen] = useState(false);
+  const [mobileAgentOpen, setMobileAgentOpen] = useState(false);
+  const { members } = useTeamMembers();
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -43,6 +47,12 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
     onFiltersChange({ ...filters, financialStatus: next.length > 0 ? next : undefined });
   };
 
+  const toggleAgent = (id: string) => {
+    const current = filters.agentIds || [];
+    const next = current.includes(id) ? current.filter((a) => a !== id) : [...current, id];
+    onFiltersChange({ ...filters, agentIds: next.length > 0 ? next : undefined });
+  };
+
   const resetFilters = () => {
     setSearchValue('');
     onFiltersChange({});
@@ -51,15 +61,18 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
   const hasActiveFilters =
     filters.search ||
     (filters.status && filters.status.length > 0) ||
-    (filters.financialStatus && filters.financialStatus.length > 0);
+    (filters.financialStatus && filters.financialStatus.length > 0) ||
+    (filters.agentIds && filters.agentIds.length > 0);
 
   const activeFilterCount = [
     filters.status && filters.status.length > 0,
     filters.financialStatus && filters.financialStatus.length > 0,
+    filters.agentIds && filters.agentIds.length > 0,
   ].filter(Boolean).length;
 
   const selectedStatuses = filters.status || [];
   const selectedFinancial = filters.financialStatus || [];
+  const selectedAgents = filters.agentIds || [];
 
   const getStatusLabel = () => {
     if (selectedStatuses.length === 0) return 'Status';
@@ -73,6 +86,13 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
     if (selectedFinancial.length === 1)
       return FINANCIAL_STATUSES.find((s) => s.value === selectedFinancial[0])?.label || 'Plată';
     return `${selectedFinancial.length} plăți`;
+  };
+
+  const getAgentLabel = () => {
+    if (selectedAgents.length === 0) return 'Agent';
+    if (selectedAgents.length === 1)
+      return members.find((m) => m.id === selectedAgents[0])?.full_name || 'Agent';
+    return `${selectedAgents.length} agenți`;
   };
 
   const desktopFilterControls = () => (
@@ -174,6 +194,55 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
           </div>
         </PopoverContent>
       </Popover>
+
+      <Popover open={agentOpen} onOpenChange={setAgentOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            role="combobox"
+            className={cn(
+              'sm:w-[150px] justify-between font-normal',
+              selectedAgents.length > 0 && 'border-primary/50'
+            )}
+          >
+            {getAgentLabel()}
+            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[220px] p-0" align="start">
+          <div className="flex flex-col">
+            {members.map((member) => (
+              <button
+                key={member.id}
+                type="button"
+                className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                onClick={() => toggleAgent(member.id)}
+              >
+                <Checkbox
+                  checked={selectedAgents.includes(member.id)}
+                  className="pointer-events-none"
+                />
+                <span className="truncate">{member.full_name}</span>
+              </button>
+            ))}
+            {selectedAgents.length > 0 && (
+              <>
+                <div className="border-t" />
+                <button
+                  type="button"
+                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                  onClick={() => {
+                    onFiltersChange({ ...filters, agentIds: undefined });
+                    setAgentOpen(false);
+                  }}
+                >
+                  <X className="h-3.5 w-3.5" /> Resetează
+                </button>
+              </>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
     </>
   );
 
@@ -245,6 +314,42 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
                     className="pointer-events-none"
                   />
                   {status.label}
+                </button>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-muted-foreground">Agent</label>
+        <Popover open={mobileAgentOpen} onOpenChange={setMobileAgentOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(
+                'w-full justify-between font-normal',
+                selectedAgents.length > 0 && 'border-primary/50'
+              )}
+            >
+              {getAgentLabel()}
+              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+            <div className="flex flex-col">
+              {members.map((member) => (
+                <button
+                  key={member.id}
+                  type="button"
+                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                  onClick={() => toggleAgent(member.id)}
+                >
+                  <Checkbox
+                    checked={selectedAgents.includes(member.id)}
+                    className="pointer-events-none"
+                  />
+                  <span className="truncate">{member.full_name}</span>
                 </button>
               ))}
             </div>

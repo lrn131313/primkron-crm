@@ -48,7 +48,7 @@ export function useUpdateChecklist() {
       return { id };
     },
     onSuccess: async (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.testDrive() });
+      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       if (profile?.dealership_id && profile?.id) {
         await logActivity({
@@ -60,7 +60,7 @@ export function useUpdateChecklist() {
           entityId: variables.id,
           description: 'Checklist actualizat',
         });
-        queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
+        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
       }
     },
     onError: () => {
@@ -89,7 +89,7 @@ export function useUpdateCustomerFeedback() {
       if (error) throw error;
     },
     onSuccess: async (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.testDrive() });
+      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       toast.success('Feedback salvat');
       if (profile?.dealership_id && profile?.id) {
@@ -102,7 +102,7 @@ export function useUpdateCustomerFeedback() {
           entityId: variables.id,
           description: 'Feedback client actualizat',
         });
-        queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
+        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
       }
     },
     onError: () => {
@@ -124,7 +124,7 @@ export interface ActivityEntry {
 
 export function useTestDriveActivity(testDriveId: string | undefined) {
   return useQuery({
-    queryKey: ['test-drive-activity', testDriveId],
+    queryKey: queryKeys.testDriveActivity(testDriveId),
     queryFn: async () => {
       if (!testDriveId) return [];
       const { data, error } = await supabase
@@ -178,7 +178,7 @@ export function useLogTestDriveActivity() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
+      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
     },
   });
 }

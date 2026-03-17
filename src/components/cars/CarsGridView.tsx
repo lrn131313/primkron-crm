@@ -51,9 +51,9 @@ const ITEMS_PER_PAGE = 20;
 const STATUS_OPTIONS = [
   { value: 'available', label: 'Disponibil' },
   { value: 'reserved', label: 'Rezervat' },
-  { value: 'sold', label: 'Vândut' },
-  { value: 'in_transit', label: 'Pe drum' },
   { value: 'in_compliance', label: 'Conformizare' },
+  { value: 'in_transit', label: 'Pe drum' },
+  { value: 'sold', label: 'Vândut' },
 ];
 
 export const CarsGridView = ({
@@ -175,25 +175,6 @@ export const CarsGridView = ({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onViewDetails(car);
-                        }}
-                      >
-                        <Eye className="h-4 w-4 mr-2" />
-                        Detalii
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onEdit(car);
-                        }}
-                      >
-                        <Pencil className="h-4 w-4 mr-2" />
-                        Editează
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
                       {car.status === 'available' && onReserve && (
                         <DropdownMenuItem
                           onClick={(e) => {
@@ -228,13 +209,31 @@ export const CarsGridView = ({
                           Copiază VIN
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuSeparator />
                       <DropdownMenuItem
                         onClick={(e) => handleAddToCompare(car, e)}
                         disabled={isSelected(car.id) || !canAddMore}
                       >
                         <GitCompareArrows className="h-4 w-4 mr-2" />
                         {isSelected(car.id) ? 'În comparație' : 'Compară'}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onViewDetails(car);
+                        }}
+                      >
+                        <Eye className="h-4 w-4 mr-2" />
+                        Detalii
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEdit(car);
+                        }}
+                      >
+                        <Pencil className="h-4 w-4 mr-2" />
+                        Editează
                       </DropdownMenuItem>
                       {onStatusChange && (
                         <DropdownMenuSub>
@@ -261,7 +260,6 @@ export const CarsGridView = ({
                           </DropdownMenuPortal>
                         </DropdownMenuSub>
                       )}
-                      <DropdownMenuSeparator />
                       <DropdownMenuItem
                         onClick={(e) => {
                           e.stopPropagation();

@@ -9,6 +9,7 @@ import {
   MoreVertical,
   Pencil,
   Plus,
+  RefreshCw,
   Trash2,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -19,7 +20,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuPortal,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -76,12 +81,8 @@ const contractStatusTriggerClass = (status: ContractStatus) => {
       return 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700';
     case 'generated':
       return 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
-    case 'in_progress':
-      return 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800';
     case 'signed':
       return 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
-    case 'no_show':
-      return 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800';
     case 'cancelled':
       return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
     default:
@@ -302,24 +303,6 @@ export const ContractsList = ({
                       </a>
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDetails?.(contract);
-                    }}
-                  >
-                    <FileText className="mr-2 h-4 w-4" />
-                    Detalii
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEdit(contract);
-                    }}
-                  >
-                    <Pencil className="mr-2 h-4 w-4" />
-                    Editare
-                  </DropdownMenuItem>
                   {PDF_SUPPORTED_TYPES.includes(contract.document_type) && (
                     <DropdownMenuItem
                       disabled={isGenerating(contract.id)}
@@ -348,6 +331,44 @@ export const ContractsList = ({
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDetails?.(contract);
+                    }}
+                  >
+                    <Eye className="mr-2 h-4 w-4" />
+                    Detalii
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEdit(contract);
+                    }}
+                  >
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Editează
+                  </DropdownMenuItem>
+                  {onStatusChange && (
+                    <DropdownMenuSub>
+                      <DropdownMenuSubTrigger>
+                        <RefreshCw className="mr-2 h-4 w-4" />
+                        Schimbă Status
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuPortal>
+                        <DropdownMenuSubContent>
+                          {CONTRACT_STATUSES.filter((s) => s.value !== contract.status).map((s) => (
+                            <DropdownMenuItem
+                              key={s.value}
+                              onSelect={() => onStatusChange(contract, s.value as ContractStatus)}
+                            >
+                              {s.label}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuSubContent>
+                      </DropdownMenuPortal>
+                    </DropdownMenuSub>
+                  )}
                   <DropdownMenuItem
                     className="text-destructive focus:text-destructive"
                     onClick={(e) => {
@@ -567,6 +588,59 @@ export const ContractsList = ({
                             </a>
                           </DropdownMenuItem>
                         )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDetails?.(contract);
+                          }}
+                        >
+                          <Eye className="mr-2 h-4 w-4" />
+                          Detalii
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEdit(contract);
+                          }}
+                        >
+                          <Pencil className="mr-2 h-4 w-4" />
+                          Editează
+                        </DropdownMenuItem>
+                        {onStatusChange && (
+                          <DropdownMenuSub>
+                            <DropdownMenuSubTrigger>
+                              <RefreshCw className="mr-2 h-4 w-4" />
+                              Schimbă Status
+                            </DropdownMenuSubTrigger>
+                            <DropdownMenuPortal>
+                              <DropdownMenuSubContent>
+                                {CONTRACT_STATUSES.filter((s) => s.value !== contract.status).map(
+                                  (s) => (
+                                    <DropdownMenuItem
+                                      key={s.value}
+                                      onSelect={() =>
+                                        onStatusChange(contract, s.value as ContractStatus)
+                                      }
+                                    >
+                                      {s.label}
+                                    </DropdownMenuItem>
+                                  )
+                                )}
+                              </DropdownMenuSubContent>
+                            </DropdownMenuPortal>
+                          </DropdownMenuSub>
+                        )}
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDelete(contract);
+                          }}
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Șterge
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>

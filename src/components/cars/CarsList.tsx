@@ -74,9 +74,9 @@ const ITEMS_PER_PAGE = 20;
 const STATUS_OPTIONS = [
   { value: 'available', label: 'Disponibil' },
   { value: 'reserved', label: 'Rezervat' },
-  { value: 'sold', label: 'Vândut' },
-  { value: 'in_transit', label: 'Pe drum' },
   { value: 'in_compliance', label: 'Conformizare' },
+  { value: 'in_transit', label: 'Pe drum' },
+  { value: 'sold', label: 'Vândut' },
 ];
 
 const statusTriggerClass = (status: string | null) => {
@@ -86,7 +86,7 @@ const statusTriggerClass = (status: string | null) => {
     case 'reserved':
       return 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-300 dark:border-yellow-800';
     case 'sold':
-      return 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
+      return 'bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
     case 'in_transit':
       return 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800';
     case 'in_compliance':
@@ -134,25 +134,6 @@ const CarActionsDropdown = ({
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="w-52">
-      <DropdownMenuItem
-        onClick={(e) => {
-          e.stopPropagation();
-          onViewDetails(car);
-        }}
-      >
-        <Eye className="h-4 w-4 mr-2" />
-        Detalii
-      </DropdownMenuItem>
-      <DropdownMenuItem
-        onClick={(e) => {
-          e.stopPropagation();
-          onEdit(car);
-        }}
-      >
-        <Pencil className="h-4 w-4 mr-2" />
-        Editează
-      </DropdownMenuItem>
-      <DropdownMenuSeparator />
       {car.status === 'available' && onReserve && (
         <DropdownMenuItem
           onClick={(e) => {
@@ -203,13 +184,31 @@ const CarActionsDropdown = ({
           Copiază VIN
         </DropdownMenuItem>
       )}
-      <DropdownMenuSeparator />
       <DropdownMenuItem
         onClick={(e) => onAddToCompare(car, e)}
         disabled={isInCompare || !canAddMore}
       >
         <GitCompareArrows className="h-4 w-4 mr-2" />
         {isInCompare ? 'În comparație' : 'Adaugă la comparație'}
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        onClick={(e) => {
+          e.stopPropagation();
+          onViewDetails(car);
+        }}
+      >
+        <Eye className="h-4 w-4 mr-2" />
+        Detalii
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={(e) => {
+          e.stopPropagation();
+          onEdit(car);
+        }}
+      >
+        <Pencil className="h-4 w-4 mr-2" />
+        Editează
       </DropdownMenuItem>
       {onStatusChange && (
         <DropdownMenuSub>
@@ -234,7 +233,6 @@ const CarActionsDropdown = ({
           </DropdownMenuPortal>
         </DropdownMenuSub>
       )}
-      <DropdownMenuSeparator />
       <DropdownMenuItem
         onClick={(e) => {
           e.stopPropagation();
