@@ -58,20 +58,20 @@ export function CarReserveDialog({
   const { addToWaitlist } = useWaitlistMutations();
 
   const isAlreadyReserved = car?.status === 'reserved';
-  const waitlistData = useWaitlistByCar(isAlreadyReserved && car ? car.id : undefined);
-  const waitlistCount = waitlistData.length;
+  const { waitlist: waitlistEntries } = useWaitlistByCar(
+    isAlreadyReserved && car ? car.id : undefined
+  );
+  const waitlistCount = waitlistEntries.length;
 
   // Customer IDs to exclude from waitlist picker: active reservation holder + already on waitlist
   const excludedCustomerIds = useMemo(() => {
     const ids = new Set<string>();
-    // Exclude customer who currently has the reservation
     if (car?.sold_to) ids.add(car.sold_to);
-    // Exclude customers already on waitlist
-    for (const entry of waitlistData) {
+    for (const entry of waitlistEntries) {
       if (entry.customer_id) ids.add(entry.customer_id);
     }
     return ids;
-  }, [car?.sold_to, waitlistData]);
+  }, [car?.sold_to, waitlistEntries]);
 
   // Fetch customer IDs that already have an active reservation
   const { data: customersWithReservation = new Set<string>() } = useQuery({
