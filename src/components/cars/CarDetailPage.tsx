@@ -2861,6 +2861,10 @@ export function CarDetailPage({
                               const alreadyOnWaitlist = waitlist.some(
                                 (w) => w.customer_id === customer.id
                               );
+                              const hasActiveReservation = activeCarReservations.some(
+                                (r) => r.customer_id === customer.id
+                              );
+                              const isExcluded = alreadyOnWaitlist || hasActiveReservation;
                               const displayName =
                                 customer.customer_type === 'business'
                                   ? customer.company_name || 'Firmă'
@@ -2870,14 +2874,14 @@ export function CarDetailPage({
                                 <CommandItem
                                   key={customer.id}
                                   value={customer.id}
-                                  disabled={alreadyOnWaitlist}
+                                  disabled={isExcluded}
                                   onSelect={() => {
-                                    if (alreadyOnWaitlist) return;
+                                    if (isExcluded) return;
                                     setWaitlistSelectedCustomerId(customer.id);
                                     setWaitlistCustomerSearchOpen(false);
                                     setWaitlistCustomerSearch('');
                                   }}
-                                  className={alreadyOnWaitlist ? 'opacity-50' : ''}
+                                  className={isExcluded ? 'opacity-50' : ''}
                                 >
                                   <Check
                                     className={cn(
@@ -2890,12 +2894,12 @@ export function CarDetailPage({
                                   <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2">
                                       <span className="font-medium truncate">{displayName}</span>
-                                      {alreadyOnWaitlist && (
+                                      {isExcluded && (
                                         <Badge
                                           variant="outline"
                                           className="text-[10px] px-1.5 py-0 h-4 border-amber-300 text-amber-600 shrink-0"
                                         >
-                                          Deja pe listă
+                                          {hasActiveReservation ? 'Are rezervare' : 'Deja pe listă'}
                                         </Badge>
                                       )}
                                     </div>

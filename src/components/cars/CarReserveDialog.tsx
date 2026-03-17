@@ -26,7 +26,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useAuth } from '@/hooks/useAuth';
 import type { Car } from '@/hooks/useCars';
 import { type Customer, useCustomers } from '@/hooks/useCustomers';
-import { useWaitlistCount, useWaitlistMutations } from '@/hooks/useReservationWaitlist';
+import { useWaitlistByCar, useWaitlistMutations } from '@/hooks/useReservationWaitlist';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 import { cn } from '@/lib/utils';
@@ -58,7 +58,20 @@ export function CarReserveDialog({
   const { addToWaitlist } = useWaitlistMutations();
 
   const isAlreadyReserved = car?.status === 'reserved';
-  const waitlistCount = useWaitlistCount(isAlreadyReserved && car ? car.id : undefined);
+  const waitlistData = useWaitlistByCar(isAlreadyReserved && car ? car.id : undefined);
+  const waitlistCount = waitlistData.length;
+
+  // Customer IDs to exclude from waitlist picker: active reservation holder + already on waitlist
+  const excludedCustomerIds = useMemo(() => {
+    const ids = new Set<string>();
+    // Exclude customer who currently has the reservation
+    if (car?.sold_to) ids.add(car.sold_to);
+    // Exclude customers already on waitlist
+    for (const entry of waitlistData) {
+      if (entry.customer_id) ids.add(entry.customer_id);
+    }
+    return ids;
+  }, [car?.sold_to, waitlistData]);
 
   // Fetch customer IDs that already have an active reservation
   const { data: customersWithReservation = new Set<string>() } = useQuery({
@@ -350,51 +363,53 @@ export function CarReserveDialog({
                         <CommandList>
                           <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
                           <CommandGroup>
-                            {filteredCustomers.map((customer) => {
-                              const hasActiveRes = customersWithReservation.has(customer.id);
-                              return (
-                                <CommandItem
-                                  key={customer.id}
-                                  value={customer.id}
-                                  disabled={hasActiveRes}
-                                  onSelect={() => {
-                                    if (hasActiveRes) return;
-                                    setSelectedCustomerId(customer.id);
-                                    setCustomerSearchOpen(false);
-                                    setSearch('');
-                                  }}
-                                  className={hasActiveRes ? 'opacity-50' : ''}
-                                >
-                                  <Check
-                                    className={cn(
-                                      'mr-2 h-4 w-4',
-                                      selectedCustomerId === customer.id
-                                        ? 'opacity-100'
-                                        : 'opacity-0'
-                                    )}
-                                  />
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-2">
-                                      <span className="font-medium truncate">
-                                        {getCustomerDisplayName(customer)}
-                                      </span>
-                                      {hasActiveRes && (
-                                        <Badge
-                                          variant="outline"
-                                          className="text-[10px] px-1.5 py-0 h-4 border-amber-300 text-amber-600 shrink-0"
-                                        >
-                                          Are rezervare activă
-                                        </Badge>
+                            {filteredCustomers
+                              .filter((c) => !excludedCustomerIds.has(c.id))
+                              .map((customer) => {
+                                const hasActiveRes = customersWithReservation.has(customer.id);
+                                return (
+                                  <CommandItem
+                                    key={customer.id}
+                                    value={customer.id}
+                                    disabled={hasActiveRes}
+                                    onSelect={() => {
+                                      if (hasActiveRes) return;
+                                      setSelectedCustomerId(customer.id);
+                                      setCustomerSearchOpen(false);
+                                      setSearch('');
+                                    }}
+                                    className={hasActiveRes ? 'opacity-50' : ''}
+                                  >
+                                    <Check
+                                      className={cn(
+                                        'mr-2 h-4 w-4',
+                                        selectedCustomerId === customer.id
+                                          ? 'opacity-100'
+                                          : 'opacity-0'
                                       )}
+                                    />
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex items-center gap-2">
+                                        <span className="font-medium truncate">
+                                          {getCustomerDisplayName(customer)}
+                                        </span>
+                                        {hasActiveRes && (
+                                          <Badge
+                                            variant="outline"
+                                            className="text-[10px] px-1.5 py-0 h-4 border-amber-300 text-amber-600 shrink-0"
+                                          >
+                                            Are rezervare activă
+                                          </Badge>
+                                        )}
+                                      </div>
+                                      <div className="text-xs text-muted-foreground truncate">
+                                        {customer.phone}
+                                        {customer.email && ` • ${customer.email}`}
+                                      </div>
                                     </div>
-                                    <div className="text-xs text-muted-foreground truncate">
-                                      {customer.phone}
-                                      {customer.email && ` • ${customer.email}`}
-                                    </div>
-                                  </div>
-                                </CommandItem>
-                              );
-                            })}
+                                  </CommandItem>
+                                );
+                              })}
                           </CommandGroup>
                         </CommandList>
                       </Command>
