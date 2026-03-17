@@ -199,7 +199,14 @@ export const FinancialReports = ({ currency, filters, exportSlotRef }: Financial
             <ChartContainer config={chartConfig} className="h-[300px] w-full">
               <ComposedChart data={monthlyData}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                <XAxis
+                  dataKey="month"
+                  tick={{ fontSize: 11 }}
+                  angle={-45}
+                  textAnchor="end"
+                  height={80}
+                  interval={0}
+                />
                 <YAxis yAxisId="left" />
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <Bar yAxisId="left" dataKey="revenue" fill="#3b82f6" radius={[4, 4, 0, 0]} />

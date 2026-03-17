@@ -25,6 +25,18 @@ const STATUS_OPTIONS = [
   { value: 'no_show', label: 'Neprezentat' },
 ];
 
+/** Check if a scheduled test drive is in the past */
+const isExpiredTestDrive = (status: string | null, testDriveDate: string | null): boolean => {
+  if (status !== 'scheduled' && status !== null) return false;
+  if (!testDriveDate) return false;
+  try {
+    const d = parseISO(testDriveDate);
+    return !Number.isNaN(d.getTime()) && isPast(d);
+  } catch {
+    return false;
+  }
+};
+
 const statusTriggerClass = (status: string | null) => {
   switch (status) {
     case 'in_progress':
@@ -362,26 +374,35 @@ export const TestDrivesList = ({
                           {/* Inline status edit */}
                           {onStatusChange ? (
                             <div onClick={(e) => e.stopPropagation()}>
-                              <Select
-                                value={td.status || 'scheduled'}
-                                onValueChange={(val) => onStatusChange(td.id, val)}
-                              >
-                                <SelectTrigger
-                                  className={cn(
-                                    'h-7 w-[140px] text-xs font-medium rounded-md',
-                                    statusTriggerClass(td.status)
-                                  )}
+                              {isExpiredTestDrive(td.status, td.test_drive_date) ? (
+                                <Badge
+                                  variant="outline"
+                                  className="rounded-md bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700"
                                 >
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {STATUS_OPTIONS.map((o) => (
-                                    <SelectItem key={o.value} value={o.value}>
-                                      {o.label}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
+                                  Expirat
+                                </Badge>
+                              ) : (
+                                <Select
+                                  value={td.status || 'scheduled'}
+                                  onValueChange={(val) => onStatusChange(td.id, val)}
+                                >
+                                  <SelectTrigger
+                                    className={cn(
+                                      'h-7 w-[140px] text-xs font-medium rounded-md',
+                                      statusTriggerClass(td.status)
+                                    )}
+                                  >
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {STATUS_OPTIONS.map((o) => (
+                                      <SelectItem key={o.value} value={o.value}>
+                                        {o.label}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              )}
                             </div>
                           ) : (
                             getStatusBadge(td.status, td.test_drive_date)

@@ -216,7 +216,14 @@ export const LeadReports = ({ filters, exportSlotRef }: LeadReportsProps) => {
             <ChartContainer config={conversionChartConfig} className="h-[300px] w-full">
               <BarChart data={agentConversion}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="agentName" />
+                <XAxis
+                  dataKey="agentName"
+                  angle={-45}
+                  textAnchor="end"
+                  height={80}
+                  interval={0}
+                  tick={{ fontSize: 11 }}
+                />
                 <YAxis domain={[0, 100]} />
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <Bar dataKey="rate" fill="#3b82f6" radius={[4, 4, 0, 0]} />

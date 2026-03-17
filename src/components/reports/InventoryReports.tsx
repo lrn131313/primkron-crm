@@ -303,7 +303,14 @@ export const InventoryReports = ({ currency, filters, exportSlotRef }: Inventory
           <ChartContainer config={AGE_CHART_CONFIG} className="h-[300px] w-full">
             <BarChart data={ageDistribution}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="range" />
+              <XAxis
+                dataKey="range"
+                angle={-45}
+                textAnchor="end"
+                height={80}
+                interval={0}
+                tick={{ fontSize: 11 }}
+              />
               <YAxis />
               <ChartTooltip content={<ChartTooltipContent />} />
               <Bar dataKey="count" fill="#3b82f6" radius={[4, 4, 0, 0]} />
@@ -554,7 +561,14 @@ export const InventoryReports = ({ currency, filters, exportSlotRef }: Inventory
           <ChartContainer config={ROTATION_CHART_CONFIG} className="h-[300px] w-full">
             <ComposedChart data={monthlyRotation}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
+              <XAxis
+                dataKey="month"
+                angle={-45}
+                textAnchor="end"
+                height={80}
+                interval={0}
+                tick={{ fontSize: 11 }}
+              />
               <YAxis yAxisId="left" />
               <YAxis yAxisId="right" orientation="right" />
               <ChartTooltip content={<ChartTooltipContent />} />

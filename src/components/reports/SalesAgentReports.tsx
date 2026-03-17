@@ -224,7 +224,14 @@ export const SalesAgentReports = ({ currency, filters, exportSlotRef }: SalesAge
             <ChartContainer config={salesChartConfig} className="h-[300px] w-full">
               <BarChart data={agentSales}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="agentName" />
+                <XAxis
+                  dataKey="agentName"
+                  angle={-45}
+                  textAnchor="end"
+                  height={80}
+                  interval={0}
+                  tick={{ fontSize: 11 }}
+                />
                 <YAxis yAxisId="left" />
                 <YAxis yAxisId="right" orientation="right" />
                 <ChartTooltip content={<ChartTooltipContent />} />

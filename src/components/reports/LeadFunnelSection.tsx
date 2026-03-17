@@ -179,7 +179,14 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
             <ChartContainer config={cohortConfig} className="h-[300px] w-full">
               <BarChart data={cohorts}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="cohort" />
+                <XAxis
+                  dataKey="cohort"
+                  angle={-45}
+                  textAnchor="end"
+                  height={80}
+                  interval={0}
+                  tick={{ fontSize: 11 }}
+                />
                 <YAxis />
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <Bar dataKey="total" fill="var(--color-total)" radius={[4, 4, 0, 0]} />

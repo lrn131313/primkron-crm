@@ -197,7 +197,14 @@ export const PipelineForecastReport = ({
               <ChartContainer config={stageChartConfig} className="h-[300px] w-full">
                 <BarChart data={stageChartData}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="label" />
+                  <XAxis
+                    dataKey="label"
+                    angle={-45}
+                    textAnchor="end"
+                    height={80}
+                    interval={0}
+                    tick={{ fontSize: 11 }}
+                  />
                   <YAxis />
                   <ChartTooltip content={<ChartTooltipContent />} />
                   <Bar
@@ -314,7 +321,14 @@ export const PipelineForecastReport = ({
               <ChartContainer config={velocityConfig} className="h-[300px] w-full">
                 <ComposedChart data={velocityChartData}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" />
+                  <XAxis
+                    dataKey="month"
+                    angle={-45}
+                    textAnchor="end"
+                    height={80}
+                    interval={0}
+                    tick={{ fontSize: 11 }}
+                  />
                   <YAxis yAxisId="left" />
                   <YAxis yAxisId="right" orientation="right" />
                   <ChartTooltip content={<ChartTooltipContent />} />

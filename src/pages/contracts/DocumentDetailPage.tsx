@@ -1360,6 +1360,42 @@ const ActivityTimeline = ({
     pdf_downloaded: { label: 'PDF descărcat', color: 'bg-cyan-500' },
   };
 
+  const STATUS_TRANSLATIONS: Record<string, string> = {
+    sold_pending: 'Vândut (în așteptare)',
+    available: 'Disponibil',
+    reserved: 'Rezervat',
+    sold: 'Vândut',
+    in_transit: 'Pe drum',
+    in_compliance: 'Conformizare',
+    oferta_trimisa: 'Ofertă Trimisă',
+    castigat: 'Câștigat',
+    pierdut: 'Pierdut',
+    closed_won: 'Câștigat',
+    closed_lost: 'Pierdut',
+    nou: 'Nou',
+    contact_initial: 'Contact Inițial',
+    contacted: 'Contactat',
+    negotiation: 'Negociere',
+    negociere: 'Negociere',
+    test_drive: 'Test Drive',
+    oferta_acceptata: 'Ofertă Acceptată',
+    finantare: 'Finanțare',
+    documente: 'Documente',
+    draft: 'Draft',
+    generated: 'Generat',
+    signed: 'Semnat',
+    cancelled: 'Anulat',
+    in_progress: 'În desfășurare',
+    no_show: 'Neprezentare',
+  };
+
+  const translateDescription = (desc: string): string => {
+    return desc.replace(
+      /\b(sold_pending|in_transit|in_compliance|oferta_trimisa|castigat|pierdut|closed_won|closed_lost|contact_initial|oferta_acceptata|in_progress|no_show)\b/g,
+      (match) => STATUS_TRANSLATIONS[match] || match
+    );
+  };
+
   if (entries.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
@@ -1391,7 +1427,7 @@ const ActivityTimeline = ({
               </div>
               {entry.description && (
                 <p className="text-xs text-muted-foreground mt-0.5 break-words">
-                  {entry.description}
+                  {translateDescription(entry.description)}
                 </p>
               )}
               <p className="text-xs text-muted-foreground mt-1">

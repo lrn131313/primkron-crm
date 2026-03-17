@@ -196,6 +196,35 @@ function getActivityDotColor(actionType: string): string {
   return 'bg-muted-foreground';
 }
 
+const CAR_STATUS_TRANSLATIONS: Record<string, string> = {
+  sold_pending: 'Vândut (în așteptare)',
+  available: 'Disponibil',
+  reserved: 'Rezervat',
+  sold: 'Vândut',
+  in_transit: 'Pe drum',
+  in_compliance: 'Conformizare',
+  oferta_trimisa: 'Ofertă Trimisă',
+  castigat: 'Câștigat',
+  pierdut: 'Pierdut',
+  closed_won: 'Câștigat',
+  closed_lost: 'Pierdut',
+  contact_initial: 'Contact Inițial',
+  oferta_acceptata: 'Ofertă Acceptată',
+  in_progress: 'În desfășurare',
+  no_show: 'Neprezentare',
+  draft: 'Draft',
+  generated: 'Generat',
+  signed: 'Semnat',
+  cancelled: 'Anulat',
+};
+
+function translateActivityDescription(desc: string): string {
+  return desc.replace(
+    /\b(sold_pending|in_transit|in_compliance|oferta_trimisa|castigat|pierdut|closed_won|closed_lost|contact_initial|oferta_acceptata|in_progress|no_show)\b/g,
+    (match) => CAR_STATUS_TRANSLATIONS[match] || match
+  );
+}
+
 function ActivityTimeline({ entries }: { entries: ActivityLogEntry[] }) {
   if (entries.length === 0) {
     return (
@@ -216,7 +245,7 @@ function ActivityTimeline({ entries }: { entries: ActivityLogEntry[] }) {
               className={`absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background ${dotColor}`}
             />
             <div className="flex-1 min-w-0">
-              <p className="text-sm">{entry.description}</p>
+              <p className="text-sm">{translateActivityDescription(entry.description)}</p>
               <p className="text-xs text-muted-foreground">
                 {entry.user_name && <span>{entry.user_name} &middot; </span>}
                 {safeFormatDate(entry.created_at, 'dd MMM yyyy, HH:mm')}
