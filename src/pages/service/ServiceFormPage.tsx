@@ -1,3 +1,4 @@
+import { Loader2 } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ServiceFormDialog } from '@/components/service/ServiceFormDialog';
@@ -77,10 +78,20 @@ const ServiceFormPage = () => {
   const isEditMode = !!id;
 
   const { addOrder, updateOrder } = useServiceOrders({});
-  const { data: existingOrder = null } = useServiceOrderById(isEditMode ? id : undefined);
+  const { data: existingOrder = null, isLoading } = useServiceOrderById(
+    isEditMode ? id : undefined
+  );
 
   const defaultTab = searchParams.get('tab') || undefined;
   const backUrl = isEditMode && id ? `/service/${id}` : '/service';
+
+  if (isEditMode && isLoading) {
+    return (
+      <div className="flex justify-center p-8">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   const handleFormSubmit = async (data: any) => {
     // Null check for edit mode

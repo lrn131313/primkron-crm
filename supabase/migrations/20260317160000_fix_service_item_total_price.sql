@@ -7,12 +7,12 @@
 -- Fix service_items total_price
 UPDATE public.service_items
 SET total_price = quantity * unit_price
-WHERE total_price != quantity * unit_price;
+WHERE total_price IS DISTINCT FROM (quantity * unit_price);
 
 -- Fix service_parts total_price
 UPDATE public.service_parts
 SET total_price = quantity * unit_price
-WHERE total_price != quantity * unit_price;
+WHERE total_price IS DISTINCT FROM (quantity * unit_price);
 
 -- Recalculate order totals from items/parts
 UPDATE public.service_orders so

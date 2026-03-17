@@ -166,7 +166,7 @@ export function ServiceFormDialog({
       nextKeyRef.current = 0;
       setActiveTab(
         defaultTab && ['general', 'items', 'parts', 'photos'].includes(defaultTab)
-          ? defaultTab
+          ? (defaultTab as 'general' | 'items' | 'parts' | 'photos')
           : 'general'
       );
       setNewNote('');
