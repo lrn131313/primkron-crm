@@ -113,6 +113,7 @@ import { type ServiceOrderWithRelations, useServiceOrders } from '@/hooks/useSer
 import { TASK_PRIORITIES, TASK_TYPES, type TaskWithRelations, useTasks } from '@/hooks/useTasks';
 import { useTestDrivesByCar } from '@/hooks/useTestDrives';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { CustomerTypeBadge } from '../customers/CustomerTypeBadge';
 import { CarStatusBadge } from './CarStatusBadge';
@@ -473,6 +474,23 @@ export function CarDetailPage({
   const [editCustomerSearch, setEditCustomerSearch] = useState('');
   const [isSavingReservation, setIsSavingReservation] = useState(false);
   const { customers } = useCustomers();
+
+  // Customers with active reservations (any car)
+  const { data: customersWithReservation = new Set<string>() } = useQuery({
+    queryKey: [...queryKeys.carReservations, 'active-customer-ids'],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('car_reservations')
+        .select('customer_id')
+        .is('released_at', null)
+        .not('customer_id', 'is', null);
+      const ids = new Set<string>();
+      for (const row of data || []) {
+        if (row.customer_id) ids.add(row.customer_id);
+      }
+      return ids;
+    },
+  });
 
   // Waitlist
   const { waitlist, isLoading: waitlistLoading } = useWaitlistByCar(car.id);
@@ -2861,8 +2879,8 @@ export function CarDetailPage({
                               const alreadyOnWaitlist = waitlist.some(
                                 (w) => w.customer_id === customer.id
                               );
-                              const hasActiveReservation = activeCarReservations.some(
-                                (r) => r.customer_id === customer.id
+                              const hasActiveReservation = customersWithReservation.has(
+                                customer.id
                               );
                               const isExcluded = alreadyOnWaitlist || hasActiveReservation;
                               const displayName =
@@ -3307,15 +3325,19 @@ export function CarDetailPage({
                                                 ? c.company_name || 'Firmă'
                                                 : `${c.first_name || ''} ${c.last_name || ''}`.trim() ||
                                                   'Client';
+                                            const hasRes = customersWithReservation.has(c.id);
                                             return (
                                               <CommandItem
                                                 key={c.id}
                                                 value={c.id}
+                                                disabled={hasRes}
                                                 onSelect={() => {
+                                                  if (hasRes) return;
                                                   setEditCustomerId(c.id);
                                                   setEditCustomerSearchOpen(false);
                                                   setEditCustomerSearch('');
                                                 }}
+                                                className={hasRes ? 'opacity-50' : ''}
                                               >
                                                 <Check
                                                   className={cn(
@@ -3326,8 +3348,18 @@ export function CarDetailPage({
                                                   )}
                                                 />
                                                 <div className="flex-1 min-w-0">
-                                                  <div className="font-medium truncate">
-                                                    {cName}
+                                                  <div className="flex items-center gap-2">
+                                                    <span className="font-medium truncate">
+                                                      {cName}
+                                                    </span>
+                                                    {hasRes && (
+                                                      <Badge
+                                                        variant="outline"
+                                                        className="text-[10px] px-1.5 py-0 h-4 border-amber-300 text-amber-600 shrink-0"
+                                                      >
+                                                        Are rezervare activă
+                                                      </Badge>
+                                                    )}
                                                   </div>
                                                   <div className="text-xs text-muted-foreground truncate">
                                                     {c.phone}
