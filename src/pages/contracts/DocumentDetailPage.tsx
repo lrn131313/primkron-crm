@@ -88,6 +88,8 @@ interface ContractDetailCustomer {
   id_number: string | null;
   reg_commerce: string | null;
   representative_cnp: string | null;
+  representative_first_name: string | null;
+  representative_last_name: string | null;
   representative_name: string | null;
   iban: string | null;
   bank: string | null;

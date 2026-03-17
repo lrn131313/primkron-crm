@@ -1383,6 +1383,8 @@ export type Database = {
           postal_code: string | null;
           reg_commerce: string | null;
           representative_cnp: string | null;
+          representative_first_name: string | null;
+          representative_last_name: string | null;
           representative_name: string | null;
           representative_position: string | null;
           staircase: string | null;
@@ -1430,6 +1432,8 @@ export type Database = {
           postal_code?: string | null;
           reg_commerce?: string | null;
           representative_cnp?: string | null;
+          representative_first_name?: string | null;
+          representative_last_name?: string | null;
           representative_name?: string | null;
           representative_position?: string | null;
           staircase?: string | null;
@@ -1477,6 +1481,8 @@ export type Database = {
           postal_code?: string | null;
           reg_commerce?: string | null;
           representative_cnp?: string | null;
+          representative_first_name?: string | null;
+          representative_last_name?: string | null;
           representative_name?: string | null;
           representative_position?: string | null;
           staircase?: string | null;

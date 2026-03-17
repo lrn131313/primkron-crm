@@ -710,9 +710,13 @@ export default function TestDriveDetailPage() {
                       {td.customer && <CustomerTypeBadge type={td.customer.customer_type} />}
                     </div>
                     {td.customer?.customer_type === 'business' &&
-                      td.customer.representative_name && (
+                      ((td.customer as any).representative_first_name ||
+                        (td.customer as any).representative_last_name ||
+                        td.customer.representative_name) && (
                         <p className="text-xs text-muted-foreground">
-                          Repr: {td.customer.representative_name}
+                          Repr:{' '}
+                          {`${(td.customer as any).representative_first_name || ''} ${(td.customer as any).representative_last_name || ''}`.trim() ||
+                            td.customer.representative_name}
                         </p>
                       )}
                     {(td.customer?.cnp_cui ||

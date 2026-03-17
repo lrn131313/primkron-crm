@@ -39,6 +39,7 @@ export function EfacturaSettingsTab() {
 
   const [token, setToken] = useState('');
   const [testMode, setTestMode] = useState(true);
+  const [isConnecting, setIsConnecting] = useState(false);
 
   // OAuth2 credential fields
   const [clientId, setClientId] = useState('');
@@ -101,18 +102,10 @@ export function EfacturaSettingsTab() {
       return;
     }
 
+    setIsConnecting(true);
+
     try {
-      // Validate client_id first via edge function (pre-check with ANAF)
-      const { data, error } = await supabase.functions.invoke('anaf-oauth-init', {
-        body: { clientId: id },
-      });
-
-      if (error || data?.error) {
-        toast.error(data?.error || 'Eroare la inițializarea OAuth');
-        return;
-      }
-
-      // Client ID is valid — now save credentials to DB
+      // Save credentials to DB
       await new Promise<void>((resolve, reject) => {
         saveCredentials.mutate(
           { clientId: id, clientSecret: secret },
@@ -120,10 +113,22 @@ export function EfacturaSettingsTab() {
         );
       });
 
-      // Redirect to ANAF OAuth
+      // Get authorize URL from edge function
+      const { data, error } = await supabase.functions.invoke('anaf-oauth-init', {
+        body: { clientId: id },
+      });
+
+      if (error || data?.error) {
+        toast.error(data?.error || 'Eroare la inițializarea OAuth');
+        setIsConnecting(false);
+        return;
+      }
+
+      // Redirect to ANAF OAuth (user will authenticate with digital certificate)
       window.location.href = data.authorizeUrl;
     } catch {
       toast.error('Eroare la conectarea cu ANAF');
+      setIsConnecting(false);
     }
   };
 
@@ -317,15 +322,19 @@ export function EfacturaSettingsTab() {
 
             <Button
               onClick={handleConnectOAuth}
-              disabled={!clientId.trim() || !clientSecret.trim() || saveCredentials.isPending}
+              disabled={!clientId.trim() || !clientSecret.trim() || isConnecting}
             >
-              {saveCredentials.isPending ? (
+              {isConnecting ? (
                 <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
               ) : (
                 <ExternalLink className="h-4 w-4 mr-1.5" />
               )}
-              {saveCredentials.isPending ? 'Se conectează...' : 'Conectare'}
+              {isConnecting ? 'Se conectează...' : 'Conectare'}
             </Button>
+            <p className="text-xs text-muted-foreground mt-2">
+              Vei fi redirecționat către ANAF pentru autentificare cu certificat digital. Dacă
+              credențialele nu sunt valide, ANAF va afișa o eroare — revino aici pentru a reîncerca.
+            </p>
           </CardContent>
         </Card>
       )}

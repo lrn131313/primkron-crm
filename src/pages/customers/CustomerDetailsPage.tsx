@@ -876,7 +876,25 @@ const CustomerDetailsPage = () => {
                       <InfoRow label="CUI" value={(customer as any).cui || customer.cnp_cui} mono />
                       <InfoRow label="Plătitor TVA" value={customer.vat_payer ? 'Da' : 'Nu'} />
                       <InfoRow label="Nr. Reg. Comerțului" value={customer.reg_commerce} />
-                      <InfoRow label="Reprezentant" value={customer.representative_name} />
+                      <InfoRow
+                        label="Prenume Reprezentant"
+                        value={
+                          (customer as any).representative_first_name ||
+                          (customer.representative_name
+                            ? customer.representative_name.split(' ').slice(0, -1).join(' ') ||
+                              customer.representative_name
+                            : null)
+                        }
+                      />
+                      <InfoRow
+                        label="Nume Reprezentant"
+                        value={
+                          (customer as any).representative_last_name ||
+                          (customer.representative_name
+                            ? customer.representative_name.split(' ').slice(-1)[0] || null
+                            : null)
+                        }
+                      />
                       <InfoRow label="Funcție" value={customer.representative_position} />
                       {(customer as any).representative_cnp && (
                         <InfoRow

@@ -102,43 +102,6 @@ serve(async (req) => {
 
     const redirectUri = `${supabaseUrl}/functions/v1/anaf-oauth-callback`;
 
-    // Pre-validate client_id by fetching the authorize URL server-side
-    // ANAF returns JSON {"error":"invalid_client"} for bad client_id
-    const preCheckUrl = new URL(ANAF_AUTHORIZE_URL);
-    preCheckUrl.searchParams.set('response_type', 'code');
-    preCheckUrl.searchParams.set('client_id', clientId);
-    preCheckUrl.searchParams.set('redirect_uri', redirectUri);
-    preCheckUrl.searchParams.set('token_content_type', 'jwt');
-    preCheckUrl.searchParams.set('state', 'precheck');
-
-    try {
-      const preCheckResp = await fetch(preCheckUrl.toString(), {
-        method: 'GET',
-        redirect: 'manual', // Don't follow redirects
-      });
-
-      // If ANAF returns a non-redirect response with JSON error, client_id is invalid
-      if (preCheckResp.status === 200) {
-        const contentType = preCheckResp.headers.get('content-type') || '';
-        if (contentType.includes('application/json') || contentType.includes('text/plain')) {
-          const respText = await preCheckResp.text();
-          if (respText.includes('invalid_client') || respText.includes('invalid client')) {
-            return new Response(
-              JSON.stringify({
-                error: 'Client ID invalid. Verifică credențialele din portalul ANAF.',
-              }),
-              {
-                status: 200,
-                headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
-              }
-            );
-          }
-        }
-      }
-    } catch {
-      // Pre-check failed (network issue) — proceed anyway, let ANAF handle it
-    }
-
     // Generate HMAC-signed state
     const hmacSecret = Deno.env.get('OAUTH_STATE_SECRET') || serviceRoleKey;
     if (!hmacSecret) {

@@ -69,6 +69,8 @@ const customerFormSchema = z
     bank: z.string().optional(),
     iban: z.string().optional(),
     reg_commerce: z.string().optional(),
+    representative_first_name: z.string().optional(),
+    representative_last_name: z.string().optional(),
     representative_name: z.string().optional(),
     representative_position: z.string().optional(),
     representative_cnp: z.string().optional(),
@@ -215,6 +217,8 @@ export const CustomerFormDialog = ({
       bank: '',
       iban: '',
       reg_commerce: '',
+      representative_first_name: '',
+      representative_last_name: '',
       representative_name: '',
       representative_position: '',
       representative_cnp: '',
@@ -338,6 +342,17 @@ export const CustomerFormDialog = ({
         bank: customer.bank || '',
         iban: customer.iban || '',
         reg_commerce: customer.reg_commerce || '',
+        representative_first_name:
+          (customer as any).representative_first_name ||
+          (customer.representative_name
+            ? customer.representative_name.split(' ').slice(0, -1).join(' ') ||
+              customer.representative_name
+            : ''),
+        representative_last_name:
+          (customer as any).representative_last_name ||
+          (customer.representative_name
+            ? customer.representative_name.split(' ').slice(-1)[0] || ''
+            : ''),
         representative_name: customer.representative_name || '',
         representative_position: customer.representative_position || '',
         representative_cnp: (customer as any).representative_cnp || '',
@@ -373,6 +388,8 @@ export const CustomerFormDialog = ({
         bank: '',
         iban: '',
         reg_commerce: '',
+        representative_first_name: '',
+        representative_last_name: '',
         representative_name: '',
         representative_position: '',
         representative_cnp: '',
@@ -477,6 +494,8 @@ export const CustomerFormDialog = ({
       submitData.bank = data.bank || null;
       submitData.iban = data.iban || null;
       submitData.reg_commerce = null;
+      (submitData as any).representative_first_name = null;
+      (submitData as any).representative_last_name = null;
       submitData.representative_name = null;
       submitData.representative_position = null;
     } else {
@@ -489,7 +508,11 @@ export const CustomerFormDialog = ({
       submitData.bank = data.bank || null;
       submitData.iban = data.iban || null;
       submitData.reg_commerce = data.reg_commerce || null;
-      submitData.representative_name = data.representative_name || null;
+      (submitData as any).representative_first_name = data.representative_first_name || null;
+      (submitData as any).representative_last_name = data.representative_last_name || null;
+      submitData.representative_name =
+        `${data.representative_first_name || ''} ${data.representative_last_name || ''}`.trim() ||
+        null;
       submitData.representative_position = data.representative_position || null;
       submitData.first_name = data.first_name || null;
       submitData.last_name = data.last_name || null;
@@ -917,17 +940,32 @@ export const CustomerFormDialog = ({
                   <div className="grid grid-cols-2 gap-4">
                     <FormField
                       control={form.control}
-                      name="representative_name"
+                      name="representative_first_name"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Nume</FormLabel>
+                          <FormLabel>Prenume</FormLabel>
                           <FormControl>
-                            <Input {...field} placeholder="Ion Popescu" />
+                            <Input {...field} placeholder="Ion" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
+                    <FormField
+                      control={form.control}
+                      name="representative_last_name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Nume</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Popescu" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
                     <FormField
                       control={form.control}
                       name="representative_position"

@@ -306,7 +306,7 @@ export const useContract = (id: string) => {
           customer:customers!contracts_customer_id_fkey(
             id, first_name, last_name, company_name, customer_type, email, phone,
             city, county, street, street_number, building, staircase, floor, apartment,
-            postal_code, cnp_cui, cnp, cui, representative_cnp, id_series, id_number, reg_commerce, representative_name,
+            postal_code, cnp_cui, cnp, cui, representative_cnp, id_series, id_number, reg_commerce, representative_name, representative_first_name, representative_last_name,
             iban, bank
           ),
           car:cars!contracts_car_id_fkey(

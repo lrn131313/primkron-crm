@@ -152,7 +152,7 @@ export default function SaleDetailPage() {
         .from('sales')
         .select(
           `*,
-          customer:customers!customer_id(id, first_name, last_name, company_name, customer_type, phone, email, cnp_cui, cnp, cui, representative_cnp, representative_name, city, county, lead_status),
+          customer:customers!customer_id(id, first_name, last_name, company_name, customer_type, phone, email, cnp_cui, cnp, cui, representative_cnp, representative_name, representative_first_name, representative_last_name, city, county, lead_status),
           car:cars!car_id(id, make, model, year, stock_number, vin, status, vehicle_condition, horsepower, fuel_type, transmission, mileage, list_price, primary_image_url),
           agent:profiles!fk_sale_agent(id, full_name, avatar_url),
           trade_in_car:cars!fk_sale_trade_in_car(id, make, model, year, vin, stock_number, status)`
@@ -714,9 +714,13 @@ export default function SaleDetailPage() {
                     {sale.customer && <CustomerTypeBadge type={sale.customer.customer_type} />}
                   </div>
                   {sale.customer?.customer_type === 'business' &&
-                    sale.customer.representative_name && (
+                    ((sale.customer as any).representative_first_name ||
+                      (sale.customer as any).representative_last_name ||
+                      sale.customer.representative_name) && (
                       <p className="text-xs text-muted-foreground">
-                        Repr: {sale.customer.representative_name}
+                        Repr:{' '}
+                        {`${(sale.customer as any).representative_first_name || ''} ${(sale.customer as any).representative_last_name || ''}`.trim() ||
+                          sale.customer.representative_name}
                       </p>
                     )}
                   {(sale.customer?.cnp_cui ||

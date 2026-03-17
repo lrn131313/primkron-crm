@@ -280,7 +280,8 @@ const CustomersIndex = () => {
         c.id_number,
         c.driving_license_number,
         c.birth_date,
-        c.representative_name,
+        `${(c as any).representative_first_name || ''} ${(c as any).representative_last_name || ''}`.trim() ||
+          c.representative_name,
         c.representative_position,
         c.bank,
         c.iban,
