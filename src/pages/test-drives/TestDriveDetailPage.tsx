@@ -719,6 +719,14 @@ export default function TestDriveDetailPage() {
                             td.customer.representative_name}
                         </p>
                       )}
+                    {td.customer?.customer_type === 'business' &&
+                      ((td.customer as any).representative_id_series ||
+                        (td.customer as any).representative_id_number) && (
+                        <p className="text-xs text-muted-foreground font-mono">
+                          CI Repr: seria {(td.customer as any).representative_id_series || '—'} nr.{' '}
+                          {(td.customer as any).representative_id_number || '—'}
+                        </p>
+                      )}
                     {(td.customer?.cnp_cui ||
                       (td.customer as any)?.cnp ||
                       (td.customer as any)?.cui) && (

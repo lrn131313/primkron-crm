@@ -80,6 +80,8 @@ export interface TestDriveDetail extends Omit<TestDriveWithRelations, 'customer'
     cnp: string | null;
     cui: string | null;
     representative_cnp: string | null;
+    representative_id_series: string | null;
+    representative_id_number: string | null;
     lead_status: string | null;
     representative_first_name: string | null;
     representative_last_name: string | null;
@@ -135,7 +137,7 @@ export function useTestDriveById(id: string | undefined) {
           contract_id,
           customer_id,
           car_id,
-          customer:customers!test_drives_customer_id_fkey(id, first_name, last_name, company_name, customer_type, phone, email, city, county, cnp_cui, cnp, cui, representative_cnp, lead_status, representative_name, representative_first_name, representative_last_name),
+          customer:customers!test_drives_customer_id_fkey(id, first_name, last_name, company_name, customer_type, phone, email, city, county, cnp_cui, cnp, cui, representative_cnp, representative_id_series, representative_id_number, lead_status, representative_name, representative_first_name, representative_last_name),
           car:cars!test_drives_car_id_fkey(id, make, model, year, stock_number, vin, registration_number, engine, horsepower, transmission, fuel_type, mileage, color_exterior, status, list_price, primary_image_url, vehicle_condition),
           agent:profiles!test_drives_assigned_agent_id_profiles_fkey(id, first_name, last_name, full_name)
         `)

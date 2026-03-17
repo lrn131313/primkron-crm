@@ -187,6 +187,16 @@ export const CustomerDetailsSheet = ({
                       </p>
                     </div>
                   )}
+                  {((customer as any).representative_id_series ||
+                    (customer as any).representative_id_number) && (
+                    <div className="col-span-2">
+                      <p className="text-xs text-muted-foreground">CI Reprezentant</p>
+                      <p className="text-sm font-medium font-mono">
+                        seria {(customer as any).representative_id_series || '—'} nr.{' '}
+                        {(customer as any).representative_id_number || '—'}
+                      </p>
+                    </div>
+                  )}
                   {customer.bank && (
                     <div className="col-span-2">
                       <p className="text-xs text-muted-foreground">Bancă / IBAN</p>

@@ -92,6 +92,10 @@ function buildPartiesSection(
       customer.customer_type === 'business' && customer.representative_name
         ? `Reprezentant: ${customer.representative_name}\n`
         : '',
+      customer.customer_type === 'business' &&
+      (customer.representative_id_series || customer.representative_id_number)
+        ? `CI Reprezentant: seria ${customer.representative_id_series || '___'} nr. ${customer.representative_id_number || '______'}\n`
+        : '',
       customer.id_series ? `CI seria ${customer.id_series} nr. ${or(customer.id_number)}\n` : '',
       `Adresa: ${customerAddress}\n`,
       `Tel: ${or(customer.phone)}\n`,

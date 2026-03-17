@@ -16,6 +16,7 @@ async function fetchSalePdfData(saleId: string, dealershipId: string) {
       *,
       customer:customers!customer_id(
         id, first_name, last_name, company_name, customer_type, cnp_cui, cnp, cui, representative_cnp,
+        representative_id_series, representative_id_number,
         id_series, id_number, reg_commerce, representative_name, representative_first_name, representative_last_name,
         street, street_number, building, staircase, floor, apartment,
         city, county, postal_code, phone, email, iban, bank
@@ -118,6 +119,8 @@ async function fetchSalePdfData(saleId: string, dealershipId: string) {
     representative_name:
       `${(c.representative_first_name as string) || ''} ${(c.representative_last_name as string) || ''}`.trim() ||
       (c.representative_name as string | null),
+    representative_id_series: c.representative_id_series as string | null,
+    representative_id_number: c.representative_id_number as string | null,
     street: c.street as string | null,
     street_number: c.street_number as string | null,
     building: c.building as string | null,

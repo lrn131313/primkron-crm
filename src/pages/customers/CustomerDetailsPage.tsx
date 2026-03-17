@@ -903,6 +903,14 @@ const CustomerDetailsPage = () => {
                           mono
                         />
                       )}
+                      {((customer as any).representative_id_series ||
+                        (customer as any).representative_id_number) && (
+                        <InfoRow
+                          label="CI Reprezentant"
+                          value={`seria ${(customer as any).representative_id_series || '—'} nr. ${(customer as any).representative_id_number || '—'}`}
+                          mono
+                        />
+                      )}
                       {customer.bank && (
                         <InfoRow
                           label="Bancă / IBAN"

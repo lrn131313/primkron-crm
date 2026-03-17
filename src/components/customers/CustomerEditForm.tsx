@@ -68,6 +68,8 @@ const customerFormSchema = z
     representative_name: z.string().optional(),
     representative_position: z.string().optional(),
     representative_cnp: z.string().optional(),
+    representative_id_series: z.string().optional(),
+    representative_id_number: z.string().optional(),
     email: z.string().email('Email invalid'),
     phone: z
       .string()
@@ -191,6 +193,8 @@ export const CustomerEditForm = ({
       representative_name: '',
       representative_position: '',
       representative_cnp: '',
+      representative_id_series: '',
+      representative_id_number: '',
       email: '',
       phone: '',
       city: '',
@@ -246,6 +250,8 @@ export const CustomerEditForm = ({
         representative_name: customer.representative_name || '',
         representative_position: customer.representative_position || '',
         representative_cnp: (customer as any).representative_cnp || '',
+        representative_id_series: (customer as any).representative_id_series || '',
+        representative_id_number: (customer as any).representative_id_number || '',
         email: customer.email,
         phone: customer.phone,
         city: customer.city,
@@ -346,6 +352,8 @@ export const CustomerEditForm = ({
       (submitData as any).cnp = data.cnp_cui || null;
       (submitData as any).cui = null;
       (submitData as any).representative_cnp = null;
+      (submitData as any).representative_id_series = null;
+      (submitData as any).representative_id_number = null;
       submitData.id_series = data.id_series || null;
       submitData.id_number = data.id_number || null;
       submitData.company_name = null;
@@ -363,6 +371,9 @@ export const CustomerEditForm = ({
       (submitData as any).cui = data.cnp_cui || null;
       (submitData as any).cnp = null;
       (submitData as any).representative_cnp = data.representative_cnp || null;
+      (submitData as any).representative_id_series =
+        data.representative_id_series?.toUpperCase() || null;
+      (submitData as any).representative_id_number = data.representative_id_number || null;
       submitData.vat_payer = data.vat_payer || false;
       submitData.bank = data.bank || null;
       submitData.iban = data.iban || null;
@@ -786,6 +797,44 @@ export const CustomerEditForm = ({
                         </FormItem>
                       )}
                     />
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="representative_id_series"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Serie CI</FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                placeholder="BV"
+                                maxLength={2}
+                                onChange={(e) => field.onChange(e.target.value.toUpperCase())}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="representative_id_number"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Nr. CI</FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                placeholder="123456"
+                                maxLength={6}
+                                onChange={(e) => field.onChange(e.target.value.replace(/\D/g, ''))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
                     <p className="text-xs font-medium text-muted-foreground pt-2 border-t">
                       Persoană de Contact
                     </p>

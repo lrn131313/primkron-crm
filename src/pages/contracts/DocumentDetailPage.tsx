@@ -88,6 +88,8 @@ interface ContractDetailCustomer {
   id_number: string | null;
   reg_commerce: string | null;
   representative_cnp: string | null;
+  representative_id_series: string | null;
+  representative_id_number: string | null;
   representative_first_name: string | null;
   representative_last_name: string | null;
   representative_name: string | null;
@@ -699,6 +701,15 @@ const DocumentDetailPage = () => {
                           mono
                         />
                       )}
+                      {contract.customer.customer_type === 'business' &&
+                        (contract.customer.representative_id_series ||
+                          contract.customer.representative_id_number) && (
+                          <InfoRow
+                            label="CI Reprezentant"
+                            value={`seria ${contract.customer.representative_id_series || '—'} nr. ${contract.customer.representative_id_number || '—'}`}
+                            mono
+                          />
+                        )}
                     </>
                   ) : (
                     <p className="text-sm text-muted-foreground">Client nespecificat</p>

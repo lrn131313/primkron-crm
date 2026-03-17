@@ -66,7 +66,13 @@ function buildPreamble(
         `Adresa: ${formatAddress(customer)}\n`,
         `Telefon: ${or(customer.phone)}\n`,
         customer.iban ? `Cont IBAN: ${customer.iban}\n` : '',
-        customer.representative_name ? `Reprezentată prin ${customer.representative_name}\n` : '',
+        customer.representative_name ? `Reprezentată prin ${customer.representative_name}` : '',
+        customer.representative_name &&
+        (customer.representative_id_series || customer.representative_id_number)
+          ? `, CI seria ${customer.representative_id_series || '___'} nr. ${customer.representative_id_number || '______'}\n`
+          : customer.representative_name
+            ? '\n'
+            : '',
       ],
       style: 'body',
       margin: [0, 0, 0, 8] as [number, number, number, number],

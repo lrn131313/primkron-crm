@@ -1384,6 +1384,8 @@ export type Database = {
           reg_commerce: string | null;
           representative_cnp: string | null;
           representative_first_name: string | null;
+          representative_id_number: string | null;
+          representative_id_series: string | null;
           representative_last_name: string | null;
           representative_name: string | null;
           representative_position: string | null;
@@ -1433,6 +1435,8 @@ export type Database = {
           reg_commerce?: string | null;
           representative_cnp?: string | null;
           representative_first_name?: string | null;
+          representative_id_number?: string | null;
+          representative_id_series?: string | null;
           representative_last_name?: string | null;
           representative_name?: string | null;
           representative_position?: string | null;
@@ -1482,6 +1486,8 @@ export type Database = {
           reg_commerce?: string | null;
           representative_cnp?: string | null;
           representative_first_name?: string | null;
+          representative_id_number?: string | null;
+          representative_id_series?: string | null;
           representative_last_name?: string | null;
           representative_name?: string | null;
           representative_position?: string | null;

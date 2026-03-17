@@ -25,6 +25,8 @@ export interface PdfCustomerData {
   id_number: string | null;
   reg_commerce: string | null;
   representative_name: string | null;
+  representative_id_series: string | null;
+  representative_id_number: string | null;
   street: string | null;
   street_number: string | null;
   building: string | null;

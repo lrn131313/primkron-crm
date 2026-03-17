@@ -27,6 +27,7 @@ async function fetchPdfData(contractId: string, dealershipId: string, fullName: 
       *,
       customer:customers!contracts_customer_id_fkey(
         id, first_name, last_name, company_name, customer_type, cnp_cui, cnp, cui, representative_cnp,
+        representative_id_series, representative_id_number,
         id_series, id_number, reg_commerce, representative_name, representative_first_name, representative_last_name,
         street, street_number, building, staircase, floor, apartment,
         city, county, postal_code, phone, email, iban, bank
@@ -126,6 +127,8 @@ async function fetchPdfData(contractId: string, dealershipId: string, fullName: 
         representative_name:
           `${(contract.customer as any).representative_first_name || ''} ${(contract.customer as any).representative_last_name || ''}`.trim() ||
           contract.customer.representative_name,
+        representative_id_series: (contract.customer as any).representative_id_series,
+        representative_id_number: (contract.customer as any).representative_id_number,
         street: contract.customer.street,
         street_number: contract.customer.street_number,
         building: contract.customer.building,
