@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 // --- Label maps ---
 
@@ -142,7 +143,7 @@ export function useCommunicationLogs(
     },
     onSuccess: async (newLog) => {
       toast.success('Comunicare înregistrată');
-      queryClient.invalidateQueries({ queryKey: ['communication-logs'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.communicationLogs });
 
       if (profile?.dealership_id && profile?.id && customerId) {
         const channelLabel = CHANNEL_LABELS[newLog.channel] || newLog.channel;
@@ -177,7 +178,7 @@ export function useCommunicationLogs(
     },
     onSuccess: async () => {
       toast.success('Comunicare ștearsă');
-      queryClient.invalidateQueries({ queryKey: ['communication-logs'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.communicationLogs });
 
       if (profile?.dealership_id && profile?.id && customerId) {
         await logActivity({

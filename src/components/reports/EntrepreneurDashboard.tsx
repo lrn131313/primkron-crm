@@ -224,14 +224,7 @@ export const EntrepreneurDashboard = ({ currency }: EntrepreneurDashboardProps) 
               >
                 <BarChart data={monthlySalesRPC.data}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis
-                    dataKey="month"
-                    angle={-45}
-                    textAnchor="end"
-                    height={80}
-                    interval={0}
-                    tick={{ fontSize: 11 }}
-                  />
+                  <XAxis dataKey="month" />
                   <YAxis />
                   <ChartTooltip content={<ChartTooltipContent />} />
                   <Bar dataKey="totalSales" fill="#3b82f6" radius={[4, 4, 0, 0]} />

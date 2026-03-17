@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { queryKeys } from '@/lib/queryKeys';
 
 // ─── Checklist ───
 
@@ -47,8 +48,8 @@ export function useUpdateChecklist() {
       return { id };
     },
     onSuccess: async (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
-      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDrive() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       if (profile?.dealership_id && profile?.id) {
         await logActivity({
           dealershipId: profile.dealership_id,
@@ -59,7 +60,7 @@ export function useUpdateChecklist() {
           entityId: variables.id,
           description: 'Checklist actualizat',
         });
-        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
       }
     },
     onError: () => {
@@ -88,8 +89,8 @@ export function useUpdateCustomerFeedback() {
       if (error) throw error;
     },
     onSuccess: async (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
-      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDrive() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       toast.success('Feedback salvat');
       if (profile?.dealership_id && profile?.id) {
         await logActivity({
@@ -101,7 +102,7 @@ export function useUpdateCustomerFeedback() {
           entityId: variables.id,
           description: 'Feedback client actualizat',
         });
-        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
       }
     },
     onError: () => {
@@ -177,7 +178,7 @@ export function useLogTestDriveActivity() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
     },
   });
 }
@@ -244,7 +245,7 @@ export function useUploadAttachment() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['contract-attachments'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contractAttachments() });
       toast.success('Document încărcat');
     },
     onError: () => {
@@ -271,7 +272,7 @@ export function useDeleteAttachment() {
       await supabase.storage.from('test-drive-documents').remove([storagePath]);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['contract-attachments'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contractAttachments() });
       toast.success('Document șters');
     },
     onError: () => {

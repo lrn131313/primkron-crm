@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
 import type { Json } from '@/integrations/supabase/types';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface DealActivityLogEntry {
   id: string;
@@ -16,7 +17,7 @@ export interface DealActivityLogEntry {
 
 export function useDealActivityLog(dealId: string | null | undefined) {
   return useQuery({
-    queryKey: ['deal-activity-log', dealId],
+    queryKey: queryKeys.dealActivityLog(dealId),
     queryFn: async () => {
       if (!dealId) return [];
 

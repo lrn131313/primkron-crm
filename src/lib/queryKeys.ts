@@ -1,0 +1,174 @@
+export const queryKeys = {
+  // Cars
+  cars: ['cars'] as const,
+  car: (id: string) => ['car', id] as const,
+  carActivityLog: (carId?: string) => ['car-activity-log', carId] as const,
+  carAlerts: (dealershipId?: string) => ['car-alerts', dealershipId] as const,
+  carImages: (carId?: string) => ['car-images', carId] as const,
+  carNotes: (carId?: string) => ['car-notes', carId] as const,
+  carReservations: ['car-reservations'] as const,
+  carReservationsByCar: (carId?: string) => ['car-reservations-by-car', carId] as const,
+  carReservationsByCustomer: (customerId?: string) => ['car-reservations', customerId] as const,
+  carPriceHistory: (carId: string) => ['car-price-history', carId] as const,
+  carSale: (carId: string) => ['car-sale', carId] as const,
+  carPipelineDeals: (carId: string) => ['car-pipeline-deals', carId] as const,
+
+  // Customers
+  customers: ['customers'] as const,
+  customer: (id: string) => ['customer', id] as const,
+  customerActivityLog: (customerId?: string) => ['customer-activity-log', customerId] as const,
+  customerNotes: (customerId?: string) => ['customer-notes', customerId] as const,
+  customerSales: (customerId: string) => ['customer-sales', customerId] as const,
+  customerServiceTotal: (customerId: string) => ['customer-service-total', customerId] as const,
+  customerCarsUnified: (customerId: string) => ['customer-cars-unified', customerId] as const,
+
+  // Pipeline / Deals
+  pipeline: ['pipeline'] as const,
+  deal: (id: string) => ['deal', id] as const,
+  dealNotes: (dealId?: string) => ['deal-notes', dealId] as const,
+  dealActivityLog: (dealId?: string) => ['deal-activity-log', dealId] as const,
+
+  // Contracts / Documents
+  contracts: ['contracts'] as const,
+  contract: (id: string) => ['contract', id] as const,
+  contractSnapshot: (contractId?: string) => ['contract-snapshot', contractId] as const,
+  contractAttachments: (contractId?: string) => ['contract-attachments', contractId] as const,
+  documentActivityLog: (docId?: string) => ['document-activity-log', docId] as const,
+  documentSeries: ['document-series'] as const,
+  documentRelatedSales: (customerId?: string) => ['document-related-sales', customerId] as const,
+
+  // Tasks
+  tasks: ['tasks'] as const,
+  task: (id: string) => ['task', id] as const,
+  taskAttachments: (taskId?: string) => ['task-attachments', taskId] as const,
+  taskComments: (taskId?: string) => ['task-comments', taskId] as const,
+  taskDepsBlockedBy: (taskId?: string) => ['task-deps-blocked-by', taskId] as const,
+  taskDepsBlocks: (taskId?: string) => ['task-deps-blocks', taskId] as const,
+  taskHistory: (taskId?: string) => ['task-history', taskId] as const,
+  taskTemplates: ['task-templates'] as const,
+
+  // Test Drives
+  testDrives: ['test-drives'] as const,
+  allTestDrives: ['all-test-drives'] as const,
+  testDrive: (id?: string, dealershipId?: string) => ['test-drive', id, dealershipId] as const,
+  testDriveNotes: (id?: string) => ['test-drive-notes', id] as const,
+  testDriveKpis: (dealershipId?: string) => ['test-drive-kpis', dealershipId] as const,
+  testDriveActivity: (testDriveId?: string) => ['test-drive-activity', testDriveId] as const,
+  testDrivesByCar: (carId?: string, dealershipId?: string) =>
+    ['test-drives-by-car', carId, dealershipId] as const,
+  upcomingTestDrives: (dealershipId?: string) => ['upcoming-test-drives', dealershipId] as const,
+  tdConversionStats: (dealershipId?: string) => ['td-conversion-stats', dealershipId] as const,
+  tdLinkedSale: (customerId?: string, carId?: string) =>
+    ['td-linked-sale', customerId, carId] as const,
+
+  // Sales
+  sales: ['sales'] as const,
+  sale: (id?: string) => ['sale', id] as const,
+  salePayments: (dealershipId?: string, saleId?: string) =>
+    ['sale-payments', dealershipId, saleId] as const,
+  saleActivityLog: (saleId?: string) => ['sale-activity-log', saleId] as const,
+  saleTasks: (saleId?: string) => ['sale-tasks', saleId] as const,
+  saleServiceOrders: (carId?: string) => ['sale-service-orders', carId] as const,
+  saleTestDrives: (customerId?: string, carId?: string) =>
+    ['sale-test-drives', customerId, carId] as const,
+  saleContracts: (customerId?: string, carId?: string) =>
+    ['sale-contracts', customerId, carId] as const,
+  salesReportRaw: (dealershipId?: string, role?: string, profileId?: string) =>
+    ['sales-report-raw', dealershipId, role, profileId] as const,
+
+  // Invoices
+  invoices: (dealershipId?: string) => ['invoices', dealershipId] as const,
+  invoice: (id?: string) => ['invoice', id] as const,
+  invoicesByCustomer: (customerId?: string, dealershipId?: string) =>
+    ['invoices-by-customer', customerId, dealershipId] as const,
+  receivedInvoices: ['received-invoices'] as const,
+
+  // Branches
+  branches: (dealershipId?: string) => ['branches', dealershipId] as const,
+
+  // Calendar
+  calendarEvents: ['calendar-events'] as const,
+
+  // Settings
+  spvSettings: (dealershipId?: string) => ['spv-settings', dealershipId] as const,
+  spvSyncInfo: (dealershipId?: string) => ['spv-sync-info', dealershipId] as const,
+  dealershipSettings: (dealershipId?: string) => ['dealership-settings', dealershipId] as const,
+  dealership: (dealershipId?: string) => ['dealership', dealershipId] as const,
+  fullDealershipData: (dealershipId?: string) => ['full-dealership-data', dealershipId] as const,
+  signatureUrl: (signaturePath?: string, dealershipId?: string) =>
+    ['signature-url', signaturePath, dealershipId] as const,
+  cronStatus: (dealershipId?: string) => ['cron-status', dealershipId] as const,
+
+  // Communication
+  communicationLogs: ['communication-logs'] as const,
+
+  // Service
+  serviceOrders: ['service_orders'] as const,
+  serviceOrder: (id?: string) => ['service_order', id] as const,
+  serviceNotes: (serviceOrderId?: string) => ['service-notes', serviceOrderId] as const,
+  servicePhotos: (serviceOrderId?: string) => ['service-photos', serviceOrderId] as const,
+
+  // Notifications
+  notifications: (profileId?: string) => ['notifications', profileId] as const,
+  notificationsUnreadCount: (profileId?: string) =>
+    ['notifications-unread-count', profileId] as const,
+
+  // Team
+  teamMembers: ['team-members'] as const,
+
+  // Admin
+  admin: ['admin'] as const,
+  adminStats: ['admin', 'stats'] as const,
+  adminRecentDealers: ['admin', 'recent-dealers'] as const,
+  adminDealers: ['admin', 'dealers'] as const,
+  adminDealerDetail: (dealershipId?: string) => ['admin', 'dealer-detail', dealershipId] as const,
+  adminFeatures: ['admin', 'features'] as const,
+  adminDealershipFeatures: ['admin', 'dealership-features'] as const,
+  adminDealershipsBasic: ['admin', 'dealerships-basic'] as const,
+  adminAuditLog: ['admin', 'audit-log'] as const,
+  adminReports: ['admin', 'reports'] as const,
+  adminSystemSettings: ['admin', 'system-settings'] as const,
+  featureDefinitions: ['feature-definitions'] as const,
+  dealershipFeature: (dealershipId?: string, featureCode?: string) =>
+    ['dealership-feature', dealershipId, featureCode] as const,
+  dealershipAllFeatures: (dealershipId?: string) => ['dealership-features', dealershipId] as const,
+  systemSettingsMaintenance: ['system-settings', 'maintenance_mode'] as const,
+
+  // Dashboard
+  dashboardKpis: (dealershipId?: string, profileId?: string, role?: string) =>
+    ['dashboard-kpis', dealershipId, profileId, role] as const,
+  dashboardRecentSales: (dealershipId?: string) =>
+    ['dashboard-recent-sales', dealershipId] as const,
+  dashboardTasks: (dealershipId?: string, profileId?: string, role?: string) =>
+    ['dashboard-tasks', dealershipId, profileId, role] as const,
+  recentActivity: (dealershipId?: string) => ['recent-activity', dealershipId] as const,
+  monthlySales: (dealershipId?: string) => ['monthly-sales', dealershipId] as const,
+  topBrands: (dealershipId?: string) => ['top-brands', dealershipId] as const,
+  stockStatus: (dealershipId?: string) => ['stock-status', dealershipId] as const,
+  itpRcaAlerts: (dealershipId?: string) => ['itp-rca-alerts', dealershipId] as const,
+  upcomingTasks: (dealershipId?: string, profileId?: string, role?: string) =>
+    ['upcoming-tasks', dealershipId, profileId, role] as const,
+  dealershipName: (dealershipId?: string) => ['dealership-name', dealershipId] as const,
+  carsSelect: (dealershipId?: string) => ['cars_select', dealershipId] as const,
+  reservedCarsLookup: (dealershipId?: string) => ['reserved-cars-lookup', dealershipId] as const,
+  saleForCar: (carId?: string) => ['sale-for-car', carId] as const,
+
+  // Reports
+  reportCars: (dealershipId?: string) => ['report-cars', dealershipId] as const,
+  reportContracts: (dealershipId?: string) => ['report-contracts', dealershipId] as const,
+  reportCustomerActivity: (dealershipId?: string) =>
+    ['report-customer-activity', dealershipId] as const,
+  reportCustomers: (dealershipId?: string) => ['report-customers', dealershipId] as const,
+  reportMonthlySalesRpc: (dealershipId?: string) =>
+    ['report-monthly-sales-rpc', dealershipId] as const,
+  reportPipeline: (dealershipId?: string) => ['report-pipeline', dealershipId] as const,
+  reportProfiles: (dealershipId?: string) => ['report-profiles', dealershipId] as const,
+  reportServiceOrders: (dealershipId?: string) => ['report-service-orders', dealershipId] as const,
+  reportStageTransitions: (dealershipId?: string) =>
+    ['report-stage-transitions', dealershipId] as const,
+  reportTopBrandsRpc: (dealershipId?: string) => ['report-top-brands-rpc', dealershipId] as const,
+
+  // Automation
+  automationRules: (dealershipId?: string) => ['automation-rules', dealershipId] as const,
+  automationHistory: (dealershipId?: string) => ['automation-history', dealershipId] as const,
+} as const;

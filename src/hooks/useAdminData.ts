@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -57,7 +58,7 @@ export interface DealershipFeature {
 
 export const useAdminStats = () =>
   useQuery({
-    queryKey: ['admin', 'stats'],
+    queryKey: queryKeys.adminStats,
     queryFn: async (): Promise<AdminStats> => {
       const [dealershipsRes, onboardingRes, usersRes, carsRes, featuresRes] = await Promise.all([
         supabase
@@ -90,7 +91,7 @@ export const useAdminStats = () =>
 
 export const useRecentDealers = () =>
   useQuery({
-    queryKey: ['admin', 'recent-dealers'],
+    queryKey: queryKeys.adminRecentDealers,
     queryFn: async () => {
       const { data } = await supabase
         .from('dealerships')
@@ -105,7 +106,7 @@ export const useRecentDealers = () =>
 
 export const useAdminDealers = () =>
   useQuery({
-    queryKey: ['admin', 'dealers'],
+    queryKey: queryKeys.adminDealers,
     queryFn: async (): Promise<DealerWithAccess[]> => {
       const { data: dealershipsData, error } = await supabase
         .from('dealerships')
@@ -172,7 +173,7 @@ export const useAdminDealers = () =>
 
 export const useFeatureDefinitions = () =>
   useQuery({
-    queryKey: ['admin', 'features'],
+    queryKey: queryKeys.adminFeatures,
     queryFn: async (): Promise<FeatureDefinition[]> => {
       const { data } = await supabase.from('feature_definitions').select('*').order('name');
       return data || [];
@@ -182,7 +183,7 @@ export const useFeatureDefinitions = () =>
 
 export const useAdminDealerships = () =>
   useQuery({
-    queryKey: ['admin', 'dealerships-basic'],
+    queryKey: queryKeys.adminDealershipsBasic,
     queryFn: async (): Promise<DealershipBasic[]> => {
       const { data } = await supabase
         .from('dealerships')
@@ -196,7 +197,7 @@ export const useAdminDealerships = () =>
 
 export const useDealershipFeatures = () =>
   useQuery({
-    queryKey: ['admin', 'dealership-features'],
+    queryKey: queryKeys.adminDealershipFeatures,
     queryFn: async (): Promise<DealershipFeature[]> => {
       const { data } = await supabase.from('dealership_features').select('*');
       return (data as DealershipFeature[]) || [];
@@ -225,7 +226,7 @@ export const useToggleAccess = () => {
     },
     onSuccess: (_, { currentAccess }) => {
       toast.success(currentAccess ? 'Acces revocat' : 'Acces acordat');
-      queryClient.invalidateQueries({ queryKey: ['admin'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin });
     },
     onError: () => {
       toast.error('Eroare la actualizarea accesului');
@@ -265,7 +266,7 @@ export const useDeleteDealership = () => {
       toast.success('Dealership șters cu succes', {
         description: 'Toate datele asociate au fost eliminate.',
       });
-      queryClient.invalidateQueries({ queryKey: ['admin'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin });
     },
     onError: () => {
       toast.error('Eroare la ștergerea dealership-ului');
@@ -293,7 +294,7 @@ export const useCreateFeature = () => {
     },
     onSuccess: () => {
       toast.success('Feature creat cu succes');
-      queryClient.invalidateQueries({ queryKey: ['admin'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin });
     },
     onError: (error: Error & { code?: string }) => {
       if (error.code === '23505') {
@@ -342,7 +343,7 @@ export const useToggleFeature = () => {
     },
     onSuccess: (_, { enabled }) => {
       toast.success(enabled ? 'Feature dezactivat' : 'Feature activat');
-      queryClient.invalidateQueries({ queryKey: ['admin', 'dealership-features'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminDealershipFeatures });
     },
     onError: () => {
       toast.error('Eroare la actualizarea feature-ului');
@@ -389,7 +390,7 @@ export const useToggleFeatureForAll = () => {
       toast.success(
         enable ? 'Feature activat pentru toți dealerii' : 'Feature dezactivat pentru toți dealerii'
       );
-      queryClient.invalidateQueries({ queryKey: ['admin', 'dealership-features'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminDealershipFeatures });
     },
     onError: () => {
       toast.error('Eroare la actualizare');
@@ -415,7 +416,7 @@ export const useDeleteFeature = () => {
     },
     onSuccess: () => {
       toast.success('Feature șters cu succes');
-      queryClient.invalidateQueries({ queryKey: ['admin'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin });
     },
     onError: () => {
       toast.error('Eroare la ștergerea feature-ului');
@@ -447,7 +448,7 @@ const AUDIT_PAGE_SIZE = 20;
 
 export const useAuditLog = (filters: AuditLogFilters = {}) =>
   useQuery({
-    queryKey: ['admin', 'audit-log', filters],
+    queryKey: [...queryKeys.adminAuditLog, filters],
     placeholderData: keepPreviousData,
     queryFn: async () => {
       let query = supabase
@@ -503,7 +504,7 @@ export const useLogAdminAction = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-log'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
     },
   });
 };
@@ -521,7 +522,7 @@ export interface SystemSetting {
 
 export const useSystemSettings = () =>
   useQuery({
-    queryKey: ['admin', 'system-settings'],
+    queryKey: queryKeys.adminSystemSettings,
     queryFn: async (): Promise<SystemSetting[]> => {
       const { data, error } = await supabase.from('system_settings').select('*').order('key');
       if (error) throw error;
@@ -548,7 +549,7 @@ export const useUpdateSetting = () => {
     },
     onSuccess: () => {
       toast.success('Setare actualizată');
-      queryClient.invalidateQueries({ queryKey: ['admin', 'system-settings'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminSystemSettings });
     },
     onError: () => {
       toast.error('Eroare la actualizarea setării');
@@ -570,7 +571,7 @@ export interface DealerReportRow {
 
 export const useAdminReportData = () =>
   useQuery({
-    queryKey: ['admin', 'reports'],
+    queryKey: queryKeys.adminReports,
     queryFn: async () => {
       // Fetch all dealerships with onboarding
       const { data: dealerships } = await supabase
@@ -690,7 +691,7 @@ export const useAdminReportData = () =>
 
 export const useAdminDealerDetail = (dealershipId: string | null) =>
   useQuery({
-    queryKey: ['admin', 'dealer-detail', dealershipId],
+    queryKey: queryKeys.adminDealerDetail(dealershipId ?? undefined),
     enabled: !!dealershipId,
     queryFn: async () => {
       if (!dealershipId) throw new Error('No dealership ID');

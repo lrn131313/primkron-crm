@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { parseISO } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 export type CalendarEventType = 'test_drive' | 'service' | 'sale' | 'task';
 

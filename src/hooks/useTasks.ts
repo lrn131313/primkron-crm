@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 export type Task = Tables<'tasks'>;
 export type TaskInsert = TablesInsert<'tasks'>;
@@ -211,8 +212,8 @@ export function useTasks(filters: TasksFilters = {}) {
       return data;
     },
     onSuccess: async (data) => {
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Task-ul a fost creat cu succes.');
       if (profile?.dealership_id && profile?.id) {
         await logActivity({
@@ -257,14 +258,14 @@ export function useTasks(filters: TasksFilters = {}) {
       return data;
     },
     onMutate: async ({ id, ...updates }) => {
-      await queryClient.cancelQueries({ queryKey: ['tasks'] });
+      await queryClient.cancelQueries({ queryKey: queryKeys.tasks });
 
       const previousQueries = queryClient.getQueriesData<TaskWithRelations[]>({
         queryKey: ['tasks'],
       });
 
       // Optimistically apply the updates to the task in cache
-      queryClient.setQueriesData<TaskWithRelations[]>({ queryKey: ['tasks'] }, (old) => {
+      queryClient.setQueriesData<TaskWithRelations[]>({ queryKey: queryKeys.tasks }, (old) => {
         if (!old) return old;
         const now = new Date().toISOString();
         return old
@@ -314,8 +315,8 @@ export function useTasks(filters: TasksFilters = {}) {
       }
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
     },
   });
 
@@ -340,8 +341,8 @@ export function useTasks(filters: TasksFilters = {}) {
       };
     },
     onSuccess: async (result) => {
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Task-ul a fost șters.');
       if (profile?.dealership_id && profile?.id && result) {
         await logActivity({
@@ -388,7 +389,7 @@ export function useTasks(filters: TasksFilters = {}) {
     },
     onMutate: async (id) => {
       // Cancel any outgoing refetches so they don't overwrite our optimistic update
-      await queryClient.cancelQueries({ queryKey: ['tasks'] });
+      await queryClient.cancelQueries({ queryKey: queryKeys.tasks });
 
       // Snapshot previous task lists for rollback
       const previousQueries = queryClient.getQueriesData<TaskWithRelations[]>({
@@ -396,7 +397,7 @@ export function useTasks(filters: TasksFilters = {}) {
       });
 
       // Optimistically update all matching task query caches
-      queryClient.setQueriesData<TaskWithRelations[]>({ queryKey: ['tasks'] }, (old) => {
+      queryClient.setQueriesData<TaskWithRelations[]>({ queryKey: queryKeys.tasks }, (old) => {
         if (!old) return old;
         const now = new Date().toISOString();
         return old.map((t) => (t.id === id ? { ...t, status: 'completed', completed_at: now } : t));
@@ -438,8 +439,8 @@ export function useTasks(filters: TasksFilters = {}) {
       }
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
     },
   });
 
@@ -456,8 +457,8 @@ export function useTasks(filters: TasksFilters = {}) {
       if (error) throw error;
     },
     onSuccess: (_, ids) => {
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success(`${ids.length} task-uri marcate ca finalizate.`);
     },
     onError: (error) => {
@@ -478,8 +479,8 @@ export function useTasks(filters: TasksFilters = {}) {
       if (error) throw error;
     },
     onSuccess: (_, ids) => {
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success(`${ids.length} task-uri șterse.`);
     },
     onError: (error) => {
@@ -500,8 +501,8 @@ export function useTasks(filters: TasksFilters = {}) {
       if (error) throw error;
     },
     onSuccess: (_, { ids }) => {
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success(`${ids.length} task-uri reasignate.`);
     },
     onError: (error) => {

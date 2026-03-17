@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 // ============================================================================
 // TYPES
@@ -260,7 +261,7 @@ export function useInvoices() {
     },
     onSuccess: () => {
       toast.success('Factura a fost creată.');
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut crea factura.');
@@ -282,7 +283,7 @@ export function useInvoices() {
     },
     onSuccess: () => {
       toast.success('Factura a fost actualizată.');
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut actualiza factura.');
@@ -302,7 +303,7 @@ export function useInvoices() {
     },
     onSuccess: () => {
       toast.success('Factura a fost ștearsă.');
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut șterge factura.');

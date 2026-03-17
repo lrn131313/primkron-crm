@@ -169,7 +169,7 @@ export function CompanyInfoEditDialog({
   const config = SECTION_CONFIG[section];
 
   // Create form based on section - use any to allow dynamic schema
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
   const form = useForm<any>({
     resolver: zodResolver(config.schema),
     defaultValues: getDefaultValues(section, dealership),
@@ -182,7 +182,7 @@ export function CompanyInfoEditDialog({
     }
   }, [open, section, dealership, form]);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
   const onSubmit = (values: any) => {
     updateDealership.mutate(
       { id: dealership.id, ...values },
@@ -255,7 +255,7 @@ function getDefaultValues(section: EditSection, dealership: DealershipInfo) {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+
 function LegalFields({ form }: { form: any }) {
   const [cuiCheckStatus, setCuiCheckStatus] = useState<'idle' | 'loading' | 'valid' | 'invalid'>(
     'idle'
@@ -361,7 +361,7 @@ function LegalFields({ form }: { form: any }) {
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+
 function ContactFields({ form }: { form: any }) {
   return (
     <>
@@ -395,7 +395,7 @@ function ContactFields({ form }: { form: any }) {
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+
 function BankingFields({ form }: { form: any }) {
   return (
     <>
@@ -459,7 +459,7 @@ function BankingFields({ form }: { form: any }) {
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+
 function AddressFields({ form }: { form: any }) {
   return (
     <>

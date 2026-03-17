@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface TaskAttachment {
   id: string;

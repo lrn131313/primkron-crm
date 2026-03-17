@@ -3,6 +3,7 @@ import { differenceInCalendarDays, isValid, parseISO } from 'date-fns';
 import { useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 /* ── types ── */
 
@@ -60,7 +61,7 @@ export function useCarAlerts() {
   const [search, setSearch] = useState('');
 
   const { data: cars, isLoading } = useQuery({
-    queryKey: ['car-alerts', dealershipId],
+    queryKey: queryKeys.carAlerts(dealershipId),
     queryFn: async () => {
       const thirtyDaysFromNow = new Date();
       thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);

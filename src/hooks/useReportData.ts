@@ -6,6 +6,7 @@ import type { Contract } from '@/hooks/useContracts';
 import type { Customer } from '@/hooks/useCustomers';
 import { PIPELINE_STAGES } from '@/hooks/usePipeline';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 // ---------- FILTER TYPES ----------
 

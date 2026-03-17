@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
+import { queryKeys } from '@/lib/queryKeys';
 
 const CAR_STATUS_LABELS: Record<string, string> = {
   available: 'Disponibil',
@@ -55,7 +56,7 @@ export const useCars = (filters: CarsFilters = {}) => {
 
   const carsQuery = useQuery({
     placeholderData: keepPreviousData,
-    queryKey: ['cars', dealershipId, branchId, filters],
+    queryKey: [...queryKeys.cars, dealershipId, branchId, filters],
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       if (!dealershipId) return [];
@@ -211,7 +212,7 @@ export const useCars = (filters: CarsFilters = {}) => {
       return data;
     },
     onSuccess: async (data) => {
-      queryClient.invalidateQueries({ queryKey: ['cars', dealershipId] });
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.cars, dealershipId] });
       if (dealershipId && profile?.id && data) {
         await logActivity({
           dealershipId,
@@ -232,7 +233,7 @@ export const useCars = (filters: CarsFilters = {}) => {
               created_by: profile.id,
               content: data.notes.trim(),
             });
-            queryClient.invalidateQueries({ queryKey: ['car-notes', data.id] });
+            queryClient.invalidateQueries({ queryKey: queryKeys.carNotes(data.id) });
           } catch (e) {
             console.error('Failed to insert car note:', e);
             toast.error('Eroare la salvarea notelor');
@@ -292,7 +293,7 @@ export const useCars = (filters: CarsFilters = {}) => {
       return { car: data, prevStatus: prevCar?.status, prevSoldTo: prevCar?.sold_to };
     },
     onSuccess: async (result) => {
-      queryClient.invalidateQueries({ queryKey: ['cars', dealershipId] });
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.cars, dealershipId] });
       if (!result?.car || !dealershipId || !profile?.id) return;
       const { car, prevStatus } = result;
       const customerId = car.sold_to || result.prevSoldTo;
@@ -311,7 +312,7 @@ export const useCars = (filters: CarsFilters = {}) => {
             customerId,
             description: `Mașină rezervată: ${car.make} ${car.model}`,
           });
-          queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
+          queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
         } else if (car.status === 'available' && prevStatus === 'reserved' && customerId) {
           await logActivity({
             dealershipId,
@@ -324,7 +325,7 @@ export const useCars = (filters: CarsFilters = {}) => {
             customerId,
             description: `Rezervare anulată: ${car.make} ${car.model}`,
           });
-          queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
+          queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
         } else {
           await logActivity({
             dealershipId,
@@ -339,7 +340,7 @@ export const useCars = (filters: CarsFilters = {}) => {
             metadata: { old_status: prevStatus, new_status: car.status },
           });
           if (customerId) {
-            queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
+            queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
           }
         }
       } else {
@@ -356,11 +357,11 @@ export const useCars = (filters: CarsFilters = {}) => {
           description: `Mașină actualizată: ${car.make} ${car.model}`,
         });
         if (customerId) {
-          queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
+          queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
         }
       }
       // Invalidate car activity log AFTER all logActivity calls complete
-      queryClient.invalidateQueries({ queryKey: ['car-activity-log', car.id] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(car.id) });
     },
     onError: (error) => {
       toast.error(error.message || 'Eroare la operația pe mașină.');
@@ -380,11 +381,11 @@ export const useCars = (filters: CarsFilters = {}) => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cars', dealershipId] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline'] });
-      queryClient.invalidateQueries({ queryKey: ['contracts'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
-      queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.cars, dealershipId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
     },
     onError: (error) => {
       toast.error(error.message || 'Eroare la operația pe mașină.');

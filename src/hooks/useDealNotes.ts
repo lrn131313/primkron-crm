@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface DealNote {
   id: string;

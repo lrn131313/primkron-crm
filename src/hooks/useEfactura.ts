@@ -5,6 +5,7 @@ import { generateInvoiceXml, type InvoiceXmlData } from '@/lib/efactura/generate
 import { useAuth } from './useAuth';
 import type { DealershipInfo } from './useDealershipSettings';
 import type { InvoiceWithLines } from './useInvoices';
+import { queryKeys } from '@/lib/queryKeys';
 
 // ============================================================================
 // SPV Settings
@@ -117,8 +118,8 @@ export const useSaveSpvToken = () => {
       return { saved: true, valid: true };
     },
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ['spv-settings'] });
-      queryClient.invalidateQueries({ queryKey: ['dealership-settings'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.spvSettings() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dealershipSettings() });
       if (result?.valid) {
         toast.success('Conectat cu succes la ANAF SPV!');
       } else {
@@ -175,7 +176,7 @@ export const useSaveAnafCredentials = () => {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['spv-settings'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.spvSettings() });
       toast.success('Credențiale ANAF OAuth2 salvate');
     },
     onError: (error) => {
@@ -249,8 +250,8 @@ export const useDisconnectAnaf = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['spv-settings'] });
-      queryClient.invalidateQueries({ queryKey: ['dealership-settings'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.spvSettings() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dealershipSettings() });
       toast.success('Deconectat de la ANAF SPV');
     },
     onError: (error) => {
@@ -281,7 +282,7 @@ export const useRefreshAnafToken = () => {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['spv-settings'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.spvSettings() });
       toast.success('Token ANAF reînnoit cu succes');
     },
     onError: (error) => {
@@ -462,8 +463,8 @@ export const useGenerateInvoiceXml = () => {
       return xml;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
-      queryClient.invalidateQueries({ queryKey: ['invoice'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoice() });
       toast.success('Fișier XML generat, salvat și descărcat');
     },
     onError: (error) => {
@@ -548,8 +549,8 @@ export const useStoreAuditXml = () => {
       return auditPath;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
-      queryClient.invalidateQueries({ queryKey: ['invoice'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoice() });
     },
     onError: (error) => {
       console.error('Error storing audit XML:', error);
@@ -596,7 +597,7 @@ export const useUpdateAnafStatus = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
       toast.success('Status ANAF actualizat');
     },
     onError: (error) => {

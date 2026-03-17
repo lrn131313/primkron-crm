@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 // ============================================================================
 // TYPES
@@ -165,7 +166,7 @@ export function useReceivedInvoices() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['received-invoices'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.receivedInvoices });
     },
     onError: (error) => {
       toast.error(error.message || 'Eroare la actualizarea statusului');
@@ -178,7 +179,7 @@ export function useReceivedInvoices() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['received-invoices'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.receivedInvoices });
       toast.success('Factură primită ștearsă');
     },
     onError: (error) => {
@@ -215,8 +216,8 @@ export function useSyncSpvInbox() {
       return data as { success: boolean; results: Array<{ synced: number; errors: string[] }> };
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['received-invoices'] });
-      queryClient.invalidateQueries({ queryKey: ['spv-settings'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.receivedInvoices });
+      queryClient.invalidateQueries({ queryKey: queryKeys.spvSettings() });
 
       const totalSynced = data?.results?.reduce((sum, r) => sum + r.synced, 0) ?? 0;
       const totalErrors = data?.results?.reduce((sum, r) => sum + r.errors.length, 0) ?? 0;
@@ -295,7 +296,7 @@ export function useDownloadReceivedInvoice() {
       return { success: true };
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['received-invoices'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.receivedInvoices });
       toast.success('Factură descărcată');
     },
     onError: (error) => {

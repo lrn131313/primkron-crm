@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface CustomerNote {
   id: string;
@@ -24,7 +25,7 @@ export function useCustomerNotes(customerId: string | null) {
   const queryClient = useQueryClient();
 
   const { data: notes = [], isLoading } = useQuery({
-    queryKey: ['customer-notes', customerId],
+    queryKey: queryKeys.customerNotes(customerId),
     queryFn: async () => {
       if (!customerId) return [];
       const { data, error } = await supabase
@@ -59,9 +60,9 @@ export function useCustomerNotes(customerId: string | null) {
       return data as CustomerNote;
     },
     onMutate: async (content) => {
-      await queryClient.cancelQueries({ queryKey: ['customer-notes', customerId] });
-      const previous = queryClient.getQueryData<CustomerNote[]>(['customer-notes', customerId]);
-      queryClient.setQueryData<CustomerNote[]>(['customer-notes', customerId], (old = []) => [
+      await queryClient.cancelQueries({ queryKey: queryKeys.customerNotes(customerId) });
+      const previous = queryClient.getQueryData<CustomerNote[]>(queryKeys.customerNotes(customerId));
+      queryClient.setQueryData<CustomerNote[]>(queryKeys.customerNotes(customerId), (old = []) => [
         {
           id: `optimistic-${Date.now()}`,
           customer_id: customerId!,
@@ -82,12 +83,12 @@ export function useCustomerNotes(customerId: string | null) {
     },
     onError: (_err, _content, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(['customer-notes', customerId], context.previous);
+        queryClient.setQueryData(queryKeys.customerNotes(customerId), context.previous);
       }
       toast.error('Nu s-a putut adăuga nota.');
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['customer-notes', customerId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerNotes(customerId) });
     },
     onSuccess: async (newNote) => {
       toast.success('Notă adăugată');
@@ -104,7 +105,7 @@ export function useCustomerNotes(customerId: string | null) {
           description: `Notă adăugată: ${preview}`,
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
     },
   });
 
@@ -120,9 +121,9 @@ export function useCustomerNotes(customerId: string | null) {
       if (!data) throw new Error('Notița nu a fost găsită');
     },
     onMutate: async ({ noteId, content }) => {
-      await queryClient.cancelQueries({ queryKey: ['customer-notes', customerId] });
-      const previous = queryClient.getQueryData<CustomerNote[]>(['customer-notes', customerId]);
-      queryClient.setQueryData<CustomerNote[]>(['customer-notes', customerId], (old = []) =>
+      await queryClient.cancelQueries({ queryKey: queryKeys.customerNotes(customerId) });
+      const previous = queryClient.getQueryData<CustomerNote[]>(queryKeys.customerNotes(customerId));
+      queryClient.setQueryData<CustomerNote[]>(queryKeys.customerNotes(customerId), (old = []) =>
         old.map((n) =>
           n.id === noteId ? { ...n, content, updated_at: new Date().toISOString() } : n
         )
@@ -131,12 +132,12 @@ export function useCustomerNotes(customerId: string | null) {
     },
     onError: (_err, _vars, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(['customer-notes', customerId], context.previous);
+        queryClient.setQueryData(queryKeys.customerNotes(customerId), context.previous);
       }
       toast.error('Nu s-a putut actualiza nota.');
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['customer-notes', customerId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerNotes(customerId) });
     },
     onSuccess: async () => {
       toast.success('Notă actualizată');
@@ -151,7 +152,7 @@ export function useCustomerNotes(customerId: string | null) {
           description: 'Notă editată',
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
     },
   });
 
@@ -167,21 +168,21 @@ export function useCustomerNotes(customerId: string | null) {
       if (!data) throw new Error('Notița nu a fost găsită');
     },
     onMutate: async (noteId) => {
-      await queryClient.cancelQueries({ queryKey: ['customer-notes', customerId] });
-      const previous = queryClient.getQueryData<CustomerNote[]>(['customer-notes', customerId]);
-      queryClient.setQueryData<CustomerNote[]>(['customer-notes', customerId], (old = []) =>
+      await queryClient.cancelQueries({ queryKey: queryKeys.customerNotes(customerId) });
+      const previous = queryClient.getQueryData<CustomerNote[]>(queryKeys.customerNotes(customerId));
+      queryClient.setQueryData<CustomerNote[]>(queryKeys.customerNotes(customerId), (old = []) =>
         old.filter((n) => n.id !== noteId)
       );
       return { previous };
     },
     onError: (_err, _noteId, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(['customer-notes', customerId], context.previous);
+        queryClient.setQueryData(queryKeys.customerNotes(customerId), context.previous);
       }
       toast.error('Nu s-a putut șterge nota.');
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['customer-notes', customerId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerNotes(customerId) });
     },
     onSuccess: async () => {
       toast.success('Notă ștearsă');
@@ -196,7 +197,7 @@ export function useCustomerNotes(customerId: string | null) {
           description: 'Notă ștearsă',
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
     },
   });
 

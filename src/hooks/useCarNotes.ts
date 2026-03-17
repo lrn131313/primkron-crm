@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface CarNote {
   id: string;
@@ -24,7 +25,7 @@ export function useCarNotes(carId: string | null) {
   const queryClient = useQueryClient();
 
   const { data: notes = [], isLoading } = useQuery({
-    queryKey: ['car-notes', carId],
+    queryKey: queryKeys.carNotes(carId),
     queryFn: async () => {
       if (!carId) return [];
       const { data, error } = await supabase
@@ -55,9 +56,9 @@ export function useCarNotes(carId: string | null) {
       return data as CarNote;
     },
     onMutate: async (content) => {
-      await queryClient.cancelQueries({ queryKey: ['car-notes', carId] });
-      const previous = queryClient.getQueryData<CarNote[]>(['car-notes', carId]);
-      queryClient.setQueryData<CarNote[]>(['car-notes', carId], (old = []) => [
+      await queryClient.cancelQueries({ queryKey: queryKeys.carNotes(carId) });
+      const previous = queryClient.getQueryData<CarNote[]>(queryKeys.carNotes(carId));
+      queryClient.setQueryData<CarNote[]>(queryKeys.carNotes(carId), (old = []) => [
         {
           id: `optimistic-${Date.now()}`,
           car_id: carId!,
@@ -78,12 +79,12 @@ export function useCarNotes(carId: string | null) {
     },
     onError: (_err, _content, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(['car-notes', carId], context.previous);
+        queryClient.setQueryData(queryKeys.carNotes(carId), context.previous);
       }
       toast.error('Nu s-a putut adăuga nota.');
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['car-notes', carId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carNotes(carId) });
     },
     onSuccess: async (newNote) => {
       toast.success('Notă adăugată');
@@ -117,9 +118,9 @@ export function useCarNotes(carId: string | null) {
       if (!data) throw new Error('Notița nu a fost găsită');
     },
     onMutate: async ({ noteId, content }) => {
-      await queryClient.cancelQueries({ queryKey: ['car-notes', carId] });
-      const previous = queryClient.getQueryData<CarNote[]>(['car-notes', carId]);
-      queryClient.setQueryData<CarNote[]>(['car-notes', carId], (old = []) =>
+      await queryClient.cancelQueries({ queryKey: queryKeys.carNotes(carId) });
+      const previous = queryClient.getQueryData<CarNote[]>(queryKeys.carNotes(carId));
+      queryClient.setQueryData<CarNote[]>(queryKeys.carNotes(carId), (old = []) =>
         old.map((n) =>
           n.id === noteId ? { ...n, content, updated_at: new Date().toISOString() } : n
         )
@@ -128,12 +129,12 @@ export function useCarNotes(carId: string | null) {
     },
     onError: (_err, _vars, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(['car-notes', carId], context.previous);
+        queryClient.setQueryData(queryKeys.carNotes(carId), context.previous);
       }
       toast.error('Nu s-a putut actualiza nota.');
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['car-notes', carId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carNotes(carId) });
     },
     onSuccess: async () => {
       toast.success('Notă actualizată');
@@ -165,21 +166,21 @@ export function useCarNotes(carId: string | null) {
       if (!data) throw new Error('Notița nu a fost găsită');
     },
     onMutate: async (noteId) => {
-      await queryClient.cancelQueries({ queryKey: ['car-notes', carId] });
-      const previous = queryClient.getQueryData<CarNote[]>(['car-notes', carId]);
-      queryClient.setQueryData<CarNote[]>(['car-notes', carId], (old = []) =>
+      await queryClient.cancelQueries({ queryKey: queryKeys.carNotes(carId) });
+      const previous = queryClient.getQueryData<CarNote[]>(queryKeys.carNotes(carId));
+      queryClient.setQueryData<CarNote[]>(queryKeys.carNotes(carId), (old = []) =>
         old.filter((n) => n.id !== noteId)
       );
       return { previous };
     },
     onError: (_err, _noteId, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(['car-notes', carId], context.previous);
+        queryClient.setQueryData(queryKeys.carNotes(carId), context.previous);
       }
       toast.error('Nu s-a putut șterge nota.');
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['car-notes', carId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carNotes(carId) });
     },
     onSuccess: async () => {
       toast.success('Notă ștearsă');

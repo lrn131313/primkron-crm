@@ -107,16 +107,7 @@ export default function AdminReports() {
           <ChartContainer config={chartConfig} className="h-[300px] w-full">
             <BarChart data={data?.monthlyGrowth ?? []}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis
-                dataKey="month"
-                tickLine={false}
-                axisLine={false}
-                fontSize={11}
-                angle={-45}
-                textAnchor="end"
-                height={60}
-                interval={0}
-              />
+              <XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={12} />
               <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
               <ChartTooltip content={<ChartTooltipContent />} />
               <Bar dataKey="count" fill="var(--color-count)" radius={[4, 4, 0, 0]} />

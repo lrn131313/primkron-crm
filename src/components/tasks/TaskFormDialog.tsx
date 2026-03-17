@@ -174,7 +174,6 @@ export function TaskFormDialog({
         recurrence_end_date: null,
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset form when dialog opens/closes or task changes, not on profile change
   }, [open, task?.id, templateData, fixedCustomerId, form.reset, profile.id, task, fixedCarId]);
 
   const handleSubmit = (data: TaskFormValues) => {

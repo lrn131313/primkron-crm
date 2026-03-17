@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface TestDriveWithRelations {
   id: string;
@@ -310,10 +311,10 @@ export function useCreateTestDrive() {
       return data;
     },
     onSuccess: async (data: any) => {
-      queryClient.invalidateQueries({ queryKey: ['test-drives'] });
-      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
-      queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDrives });
+      queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveKpis() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Test drive programat cu succes');
       // Also insert note into test_drive_notes table so it appears in the Notițe tab
       if (profile?.id && profile?.dealership_id) {
@@ -395,12 +396,12 @@ export function useUpdateTestDrive() {
       toast.success('Test drive actualizat');
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
-      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
-      queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
-      queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
-      queryClient.invalidateQueries({ queryKey: ['contracts'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDrive() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
+      queryClient.invalidateQueries({ queryKey: queryKeys.upcomingTestDrives() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveKpis() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
     },
   });
 }
@@ -421,12 +422,12 @@ export function useUpdateTestDriveStatus() {
       if (error) throw error;
     },
     onSuccess: async (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
-      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
-      queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
-      queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
-      queryClient.invalidateQueries({ queryKey: ['contracts'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDrive() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
+      queryClient.invalidateQueries({ queryKey: queryKeys.upcomingTestDrives() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveKpis() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Status actualizat cu succes');
       if (profile?.dealership_id && profile?.id) {
         const statusLabels: Record<string, string> = {
@@ -447,7 +448,7 @@ export function useUpdateTestDriveStatus() {
           description: `Status schimbat la „${label}"`,
           metadata: { new_status: variables.status },
         });
-        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
       }
     },
     onError: () => {
@@ -478,10 +479,10 @@ export function useUpdateTestDriveKmEnd() {
       if (!data) throw new Error('Test drive-ul nu a fost găsit');
     },
     onSuccess: async (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
-      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
-      queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDrive() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveKpis() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('KM final salvat cu succes');
       if (profile?.dealership_id && profile?.id) {
         await logActivity({
@@ -494,7 +495,7 @@ export function useUpdateTestDriveKmEnd() {
           description: `KM final completat: ${variables.km_end.toLocaleString('ro-RO')} km`,
           metadata: { km_end: variables.km_end },
         });
-        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
       }
     },
     onError: () => {
@@ -563,14 +564,14 @@ export function useUpdateTestDriveInterested() {
           description: variables.interested ? 'Marcat ca interesat' : 'Marcat ca neinteresat',
           metadata: { interested: variables.interested },
         });
-        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
       }
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
-      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
-      queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDrive() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveKpis() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
     },
   });
 }
@@ -594,12 +595,12 @@ export function useDeleteTestDrive() {
       if (!data) throw new Error('Nu se poate șterge test drive-ul');
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['test-drive'] });
-      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
-      queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
-      queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
-      queryClient.invalidateQueries({ queryKey: ['contracts'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDrive() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
+      queryClient.invalidateQueries({ queryKey: queryKeys.upcomingTestDrives() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveKpis() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Test drive șters');
     },
     onError: () => {

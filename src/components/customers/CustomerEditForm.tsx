@@ -370,15 +370,11 @@ export const CustomerEditForm = ({
       birth_date: data.birth_date || null,
       gdpr_consent: data.gdpr_consent,
       gdpr_consent_date: data.gdpr_consent
-        ? customer?.gdpr_consent && customer?.gdpr_consent_date
-          ? customer.gdpr_consent_date
-          : new Date().toISOString()
+        ? customer?.gdpr_consent_date || new Date().toISOString()
         : null,
       marketing_consent: data.marketing_consent,
       marketing_consent_date: data.marketing_consent
-        ? customer?.marketing_consent && customer?.marketing_consent_date
-          ? customer.marketing_consent_date
-          : new Date().toISOString()
+        ? customer?.marketing_consent_date || new Date().toISOString()
         : null,
       marketing_consent_channels:
         data.marketing_consent && data.marketing_consent_channels.length > 0

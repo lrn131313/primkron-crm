@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface CarReservation {
   id: string;
@@ -44,7 +45,7 @@ export interface CarReservationByCar {
 
 export function useCarReservationsByCar(carId?: string) {
   const query = useQuery({
-    queryKey: ['car-reservations-by-car', carId],
+    queryKey: queryKeys.carReservationsByCar(carId),
     queryFn: async () => {
       if (!carId) return [];
       const { data, error } = await supabase
@@ -78,7 +79,7 @@ export function useCarReservations(customerId?: string) {
   const queryClient = useQueryClient();
 
   const query = useQuery({
-    queryKey: ['car-reservations', customerId],
+    queryKey: queryKeys.carReservationsByCustomer(customerId),
     queryFn: async () => {
       if (!customerId) return [];
       const { data, error } = await supabase
@@ -111,9 +112,9 @@ export function useCarReservations(customerId?: string) {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
-      queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservationsByCar() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
     },
     onError: (error: Error) => {
       toast.error(`Eroare: ${error.message}`);
@@ -143,9 +144,9 @@ export function useCarReservations(customerId?: string) {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
-      queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservationsByCar() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
     },
     onError: (error: Error) => {
       toast.error(`Eroare: ${error.message}`);
@@ -161,9 +162,9 @@ export function useCarReservations(customerId?: string) {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
-      queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservationsByCar() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
     },
     onError: (error: Error) => {
       toast.error(`Eroare: ${error.message}`);

@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Tables, TablesUpdate } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 export type Sale = Tables<'sales'>;
 export type SaleUpdate = TablesUpdate<'sales'>;
@@ -299,7 +300,7 @@ export function useSales(filters: SalesFilters = {}) {
       toast.error(error.message || 'Nu s-a putut actualiza vânzarea.');
     },
     onSettled: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['sales'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
       if (data) {
         queryClient.invalidateQueries({ queryKey: ['sale', data.id] });
       }
@@ -318,7 +319,7 @@ export function useSales(filters: SalesFilters = {}) {
       return id;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['sales'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
       toast.success('Vânzare ștearsă.');
     },
     onError: (error) => {

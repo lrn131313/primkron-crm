@@ -61,7 +61,6 @@ export const CustomersFilters = ({
       }
     }, 300);
     return () => clearTimeout(timeoutId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchValue, filters, onFiltersChange]);
 
   const handleTypeChange = (value: string) => {

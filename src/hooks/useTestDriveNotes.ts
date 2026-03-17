@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface TestDriveNote {
   id: string;
@@ -120,7 +121,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
           description: noteType === 'note' ? 'Notă adăugată' : 'Feedback adăugat',
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
     },
   });
 
@@ -167,7 +168,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
           description: noteType === 'note' ? 'Notă editată' : 'Feedback editat',
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
     },
   });
 
@@ -213,7 +214,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
           description: noteType === 'note' ? 'Notă ștearsă' : 'Feedback șters',
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
     },
   });
 

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 interface RunAutomationsResult {
   success: boolean;
@@ -30,7 +31,7 @@ export function useRunAutomations() {
     onSuccess: (result) => {
       // Refresh cron status + tasks list
       queryClient.invalidateQueries({ queryKey: ['cron-status'] });
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
 
       if (result.tasks_created > 0) {
         toast.success(result.message);

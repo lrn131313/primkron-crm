@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 // ============================================================================
 // TYPES
@@ -131,8 +132,8 @@ export function useSaveEtransportData() {
       if (error) throw error;
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['sale'] });
-      queryClient.invalidateQueries({ queryKey: ['sales'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.sale() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
       if (profile?.dealership_id) {
         logActivity({
           dealershipId: profile.dealership_id,
@@ -216,8 +217,8 @@ export function useSendEtransportDeclaration() {
       return response;
     },
     onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['sale'] });
-      queryClient.invalidateQueries({ queryKey: ['sales'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.sale() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
 
       if (profile?.dealership_id) {
         logActivity({
@@ -291,7 +292,7 @@ export function useCheckEtransportStatus() {
       return response;
     },
     onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['sale'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.sale() });
       if (data?.UIT && profile?.dealership_id) {
         logActivity({
           dealershipId: profile.dealership_id,

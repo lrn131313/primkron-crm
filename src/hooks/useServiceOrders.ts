@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 // ============================================================================
 // TYPES
@@ -349,7 +350,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
     },
     onSuccess: async (order) => {
       queryClient.invalidateQueries({ queryKey: ['service_orders'], exact: false });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Comanda de service a fost creată.');
       if (dealershipId && profile?.id) {
         await logActivity({
@@ -389,7 +390,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       toast.error(error.message || 'Nu s-a putut crea comanda.');
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['service_orders'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
     },
   });
 
@@ -453,9 +454,9 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       }
     },
     onSuccess: async (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['service_orders'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
       queryClient.invalidateQueries({ queryKey: ['service_order', variables.id] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Comanda a fost actualizată.');
       // Find the order in cache to get customer_id
       const order = orders.find((o) => o.id === variables.id);
@@ -503,9 +504,9 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       if (error) throw error;
     },
     onSuccess: async (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['service_orders'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
       queryClient.invalidateQueries({ queryKey: ['service_order', variables.id] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Statusul a fost actualizat.');
       // Find the order in cache to get customer_id
       const order = orders.find((o) => o.id === variables.id);
@@ -561,8 +562,8 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       };
     },
     onSuccess: async (result) => {
-      queryClient.invalidateQueries({ queryKey: ['service_orders'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Comanda a fost ștearsă.');
       if (dealershipId && profile?.id && result) {
         await logActivity({

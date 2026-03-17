@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
+import { queryKeys } from '@/lib/queryKeys';
 
 /**
  * GDPR / Data Protection Notice — Audit #31
@@ -118,7 +119,7 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
 
   const customersQuery = useQuery({
     placeholderData: keepPreviousData,
-    queryKey: ['customers', dealershipId, filters],
+    queryKey: [...queryKeys.customers, dealershipId, filters],
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       if (!dealershipId) return [];
@@ -207,7 +208,7 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
       return data;
     },
     onSuccess: async (data) => {
-      queryClient.invalidateQueries({ queryKey: ['customers', dealershipId] });
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.customers, dealershipId] });
       // Also insert note into customer_notes table so it appears in the Notițe tab
       if (data?.notes?.trim() && profile?.id && data.dealership_id) {
         try {
@@ -217,7 +218,7 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
             created_by: profile.id,
             content: data.notes.trim(),
           });
-          queryClient.invalidateQueries({ queryKey: ['customer-notes', data.id] });
+          queryClient.invalidateQueries({ queryKey: queryKeys.customerNotes(data.id) });
         } catch (e) {
           console.error('Failed to insert customer note:', e);
           toast.error('Eroare la salvarea notelor');
@@ -245,8 +246,8 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
       return data;
     },
     onSuccess: async (data) => {
-      queryClient.invalidateQueries({ queryKey: ['customers', dealershipId] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline'] });
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.customers, dealershipId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       if (dealershipId && profile?.id && data) {
         await logActivity({
           dealershipId,
@@ -258,7 +259,7 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
           customerId: data.id,
           description: `Client actualizat: ${data.customer_type === 'business' ? data.company_name : `${data.first_name} ${data.last_name}`}`,
         });
-        queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.id] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(data.id) });
       }
     },
     onError: (error) => {
@@ -279,10 +280,10 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['customers', dealershipId] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline'] });
-      queryClient.invalidateQueries({ queryKey: ['contracts'] });
-      queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.customers, dealershipId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut șterge clientul.');

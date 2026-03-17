@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface DealershipInfo {
   id: string;
@@ -128,8 +129,8 @@ export const useUpdateDealership = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dealership'] });
-      queryClient.invalidateQueries({ queryKey: ['full-dealership-data'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dealership() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.fullDealershipData() });
       toast.success('Datele firmei au fost actualizate');
     },
     onError: (error) => {
@@ -174,8 +175,8 @@ export const useUpdateDealershipSettings = () => {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dealership-settings'] });
-      queryClient.invalidateQueries({ queryKey: ['full-dealership-data'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dealershipSettings() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.fullDealershipData() });
       toast.success('Setările au fost actualizate');
     },
     onError: (error) => {

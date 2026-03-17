@@ -29,7 +29,6 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
       }
     }, 300);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchValue, filters, onFiltersChange]);
 
   const toggleStatus = (value: string) => {

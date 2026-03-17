@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface TaskTemplate {
   id: string;
@@ -63,7 +64,7 @@ export function useTaskTemplates() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['task-templates'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.taskTemplates });
       toast.success('Șablonul a fost salvat.');
     },
     onError: () => {
@@ -77,7 +78,7 @@ export function useTaskTemplates() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['task-templates'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.taskTemplates });
       toast.success('Șablonul a fost șters.');
     },
     onError: () => {

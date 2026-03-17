@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { queryKeys } from '@/lib/queryKeys';
 
 // Types
 export interface Contract {
@@ -362,17 +363,17 @@ export const useCreateContract = () => {
           document_type: input.document_type,
           customer_id: input.customer_id,
           car_id: input.car_id || null,
-          sale_price: input.sale_price ?? 0,
-          down_payment: input.down_payment ?? null,
+          sale_price: input.sale_price || 0,
+          down_payment: input.down_payment || null,
           payment_method: input.payment_method || null,
           signed_date: input.signed_date || null,
           notes: input.notes || null,
           customer_feedback: input.customer_feedback || null,
           test_drive_date: input.test_drive_date || null,
           test_drive_route: input.test_drive_route || null,
-          test_drive_duration: input.test_drive_duration ?? null,
-          test_drive_km_start: input.test_drive_km_start ?? null,
-          test_drive_km_end: input.test_drive_km_end ?? null,
+          test_drive_duration: input.test_drive_duration || null,
+          test_drive_km_start: input.test_drive_km_start || null,
+          test_drive_km_end: input.test_drive_km_end || null,
           test_drive_interested: input.test_drive_interested ?? null,
           assigned_agent_id: input.assigned_agent_id || null,
           contract_data: input.contract_data
@@ -387,11 +388,11 @@ export const useCreateContract = () => {
       return data;
     },
     onSuccess: async (data) => {
-      queryClient.invalidateQueries({ queryKey: ['contracts'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       const isTestDrive = data.document_type === 'test_drive';
       if (isTestDrive) {
-        queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       }
       toast.success(isTestDrive ? 'Test drive programat cu succes' : 'Document creat cu succes');
       if (profile?.dealership_id && user?.id) {
@@ -431,17 +432,6 @@ export const useUpdateContract = () => {
     mutationFn: async (input: UpdateContractInput) => {
       const { id, contract_data, ...restData } = input;
 
-      // Fetch previous status to detect transition to 'signed'
-      let previousStatus: string | null = null;
-      if (input.status === 'signed') {
-        const { data: prev } = await supabase
-          .from('contracts')
-          .select('status')
-          .eq('id', id)
-          .single();
-        previousStatus = prev?.status ?? null;
-      }
-
       // Build update object with proper types
       const updatePayload: Record<string, unknown> = { ...restData };
       if (contract_data !== undefined) {
@@ -461,11 +451,8 @@ export const useUpdateContract = () => {
 
       if (error) throw error;
 
-      // Only run signing side effects when TRANSITIONING to 'signed' (not already signed)
-      const isNewSigning = input.status === 'signed' && previousStatus !== 'signed';
-
       // When contract is signed, create a snapshot of the customer data (non-blocking)
-      if (isNewSigning && data.customer_id && data.dealership_id) {
+      if (input.status === 'signed' && data.customer_id && data.dealership_id) {
         try {
           const { data: customerSnapshot } = await supabase
             .from('customers')
@@ -489,7 +476,7 @@ export const useUpdateContract = () => {
 
       // When contract is signed, sync car + pipeline + customer
       // Uses sequential operations with rollback on failure to avoid partial updates
-      if (isNewSigning) {
+      if (input.status === 'signed') {
         const rollbackSteps: (() => Promise<void>)[] = [];
 
         try {
@@ -627,18 +614,18 @@ export const useUpdateContract = () => {
       return data;
     },
     onSuccess: async (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['contracts'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: ['contract', data.id] });
       queryClient.invalidateQueries({ queryKey: ['contract-snapshot', data.id] });
-      queryClient.invalidateQueries({ queryKey: ['cars'] });
-      queryClient.invalidateQueries({ queryKey: ['report-contracts'] });
-      queryClient.invalidateQueries({ queryKey: ['report-cars'] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline'] });
-      queryClient.invalidateQueries({ queryKey: ['customers'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
-      queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cars });
+      queryClient.invalidateQueries({ queryKey: queryKeys.reportContracts() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.reportCars() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
       if (data.document_type === 'test_drive') {
-        queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       }
       const isSigned = variables.status === 'signed';
       if (variables.status) {
@@ -723,10 +710,10 @@ export const useDeleteContract = () => {
       };
     },
     onSuccess: async (result) => {
-      queryClient.invalidateQueries({ queryKey: ['contracts'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar-events'] });
-      queryClient.invalidateQueries({ queryKey: ['all-test-drives'] });
-      queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
+      queryClient.invalidateQueries({ queryKey: queryKeys.upcomingTestDrives() });
       const isTestDrive = result?.documentType === 'test_drive';
       toast.success(isTestDrive ? 'Test drive șters' : 'Document șters');
       if (profile?.dealership_id && user?.id && result) {

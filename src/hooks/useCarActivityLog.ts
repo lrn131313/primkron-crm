@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { ActivityLogEntry } from './useCustomerActivityLog';
+import { queryKeys } from '@/lib/queryKeys';
 
 export function useCarActivityLog(carId: string | null | undefined) {
   return useQuery({
-    queryKey: ['car-activity-log', carId],
+    queryKey: queryKeys.carActivityLog(carId),
     queryFn: async () => {
       if (!carId) return [];
       const { data, error } = await supabase

@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
+import { queryKeys } from '@/lib/queryKeys';
 
 export type CarImage = Database['public']['Tables']['car_images']['Row'];
 export type CarImageInsert = Database['public']['Tables']['car_images']['Insert'];
@@ -28,7 +29,7 @@ export const useCarImages = ({ carId, dealershipId }: UseCarImagesOptions) => {
 
   // Fetch existing images for a car
   const imagesQuery = useQuery({
-    queryKey: ['car-images', carId],
+    queryKey: queryKeys.carImages(carId),
     queryFn: async () => {
       if (!carId) return [];
 
@@ -185,7 +186,7 @@ export const useCarImages = ({ carId, dealershipId }: UseCarImagesOptions) => {
       });
 
       // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: ['car-images', targetCarId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carImages(targetCarId) });
 
       return primaryImageUrl;
     } finally {
@@ -208,7 +209,7 @@ export const useCarImages = ({ carId, dealershipId }: UseCarImagesOptions) => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['car-images', carId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carImages(carId) });
     },
   });
 
@@ -240,8 +241,8 @@ export const useCarImages = ({ carId, dealershipId }: UseCarImagesOptions) => {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['car-images', carId] });
-      queryClient.invalidateQueries({ queryKey: ['cars'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carImages(carId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cars });
     },
   });
 

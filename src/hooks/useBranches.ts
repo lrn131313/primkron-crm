@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface Branch {
   id: string;
@@ -94,7 +95,7 @@ export const useCreateBranch = () => {
       return result as unknown as Branch;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['branches'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.branches() });
       toast.success('Punct de lucru adăugat');
     },
     onError: (error) => {
@@ -118,7 +119,7 @@ export const useUpdateBranch = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['branches'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.branches() });
       toast.success('Punct de lucru actualizat');
     },
     onError: (error) => {
@@ -142,7 +143,7 @@ export const useDeleteBranch = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['branches'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.branches() });
       toast.success('Punct de lucru șters');
     },
     onError: (error) => {

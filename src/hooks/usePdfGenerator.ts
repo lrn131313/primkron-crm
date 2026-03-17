@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import type {
+import { queryKeys } from '@/lib/queryKeys';
   PdfCarData,
   PdfContractData,
   PdfCustomerData,
@@ -259,7 +260,7 @@ export const usePdfGenerator = () => {
       return { pdfUrl };
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['contracts'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: ['contract', variables.contractId] });
       toast.success('PDF generat cu succes!');
     },

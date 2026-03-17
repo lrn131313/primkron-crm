@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface DocumentSeries {
   id: string;
@@ -58,7 +59,7 @@ export const useUpdateDocumentSeries = () => {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['document-series'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.documentSeries });
       toast.success('Seriile de documente au fost actualizate');
     },
     onError: (error) => {

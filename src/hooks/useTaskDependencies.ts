@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface TaskDependency {
   id: string;
@@ -82,7 +83,7 @@ export function useTaskDependencies(taskId: string | null) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['task-deps-blocked-by', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['task-deps-blocks'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.taskDepsBlocks() });
     },
     onError: (error: any) => {
       toast.error(error.message || 'Nu s-a putut adăuga dependența.');
@@ -96,7 +97,7 @@ export function useTaskDependencies(taskId: string | null) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['task-deps-blocked-by', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['task-deps-blocks'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.taskDepsBlocks() });
     },
     onError: () => {
       toast.error('Nu s-a putut șterge dependența.');

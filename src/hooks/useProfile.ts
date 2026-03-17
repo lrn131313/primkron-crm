@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 interface ProfileUpdate {
   first_name?: string;
@@ -38,7 +39,7 @@ export function useUpdateProfile() {
     },
     onSuccess: async () => {
       await refreshProfile();
-      queryClient.invalidateQueries({ queryKey: ['team-members'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.teamMembers });
     },
     onError: (error) => {
       console.error('Profile update error:', error);
@@ -105,7 +106,7 @@ export function useUploadAvatar() {
     },
     onSuccess: async () => {
       await refreshProfile();
-      queryClient.invalidateQueries({ queryKey: ['team-members'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.teamMembers });
       toast.success('Imaginea de profil a fost schimbată.');
     },
     onError: (error) => {
@@ -141,7 +142,7 @@ export function useDeleteAvatar() {
     },
     onSuccess: async () => {
       await refreshProfile();
-      queryClient.invalidateQueries({ queryKey: ['team-members'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.teamMembers });
       toast.success('Imaginea de profil a fost eliminată.');
     },
     onError: (error) => {

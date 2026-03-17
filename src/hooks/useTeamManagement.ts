@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
+import { queryKeys } from '@/lib/queryKeys';
 
 interface CreateAgentData {
   email: string;
@@ -96,7 +97,7 @@ export function useCreateAgent() {
       return response;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['team-members'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.teamMembers });
       toast.success('Agentul va primi un email cu link de creare a parolei.');
     },
     onError: (error: Error) => {
@@ -125,7 +126,7 @@ export function useDeactivateAgent() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['team-members'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.teamMembers });
       toast.success('Agentul a fost dezactivat și nu se mai poate autentifica.');
     },
     onError: (error) => {
@@ -154,7 +155,7 @@ export function useReactivateAgent() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['team-members'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.teamMembers });
       toast.success('Agentul a fost reactivat și se poate autentifica din nou.');
     },
     onError: (error) => {
@@ -193,7 +194,7 @@ export function useUpdateAgent() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['team-members'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.teamMembers });
       toast.success('Datele agentului au fost salvate.');
     },
     onError: (error) => {
@@ -218,7 +219,7 @@ export function useUpdateAgentRole() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['team-members'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.teamMembers });
       toast.success('Rolul a fost schimbat cu succes.');
     },
     onError: (error) => {
@@ -254,7 +255,7 @@ export function useDeleteAgent() {
       return response;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['team-members'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.teamMembers });
       toast.success('Agentul a fost șters definitiv.');
     },
     onError: (error: Error) => {

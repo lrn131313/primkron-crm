@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { queryKeys } from '@/lib/queryKeys';
 
 export const PIPELINE_STAGES = [
   { value: 'nou', label: 'Nou', color: 'slate', probability: 10 },
@@ -234,10 +235,10 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
           }
         }
       }
-      queryClient.invalidateQueries({ queryKey: ['pipeline'] });
-      queryClient.invalidateQueries({ queryKey: ['customers'] });
-      queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
-      queryClient.invalidateQueries({ queryKey: ['customer-activity-log'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog() });
       queryClient.invalidateQueries({ queryKey: ['deal-activity-log', data.id] });
       toast.success('Deal-ul a fost creat cu succes.');
     },
@@ -316,10 +317,10 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
           description: `Deal actualizat: ${data.deal_name}`,
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['pipeline'] });
-      queryClient.invalidateQueries({ queryKey: ['customers'] });
-      queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
-      queryClient.invalidateQueries({ queryKey: ['customer-activity-log'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog() });
       queryClient.invalidateQueries({ queryKey: ['deal-activity-log', data.id] });
       toast.success('Modificările au fost salvate.');
     },
@@ -448,10 +449,10 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
           metadata: { old_stage: oldStage, new_stage: newStage },
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['pipeline'] });
-      queryClient.invalidateQueries({ queryKey: ['customers'] });
-      queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
-      queryClient.invalidateQueries({ queryKey: ['customer-activity-log'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog() });
       queryClient.invalidateQueries({ queryKey: ['deal-activity-log', data.id] });
     },
     onError: (error: Error) => {
@@ -499,10 +500,10 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
           description: `Deal șters: ${result.dealName || ''}`,
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['pipeline'] });
-      queryClient.invalidateQueries({ queryKey: ['customers'] });
-      queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
-      queryClient.invalidateQueries({ queryKey: ['customer-activity-log'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog() });
       queryClient.invalidateQueries({ queryKey: ['deal-activity-log', result.id] });
       toast.success('Deal-ul a fost eliminat.');
     },

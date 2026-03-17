@@ -149,7 +149,6 @@ export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: 
       {/* Desktop: Table view */}
       <div className="hidden lg:block rounded-md border overflow-auto flex-1 min-h-[50vh] bg-white dark:bg-background">
         <Table className="table-fixed w-full">
-          {/* eslint-disable-next-line react/no-unknown-property */}
           <colgroup>
             <col style={{ width: '16%' }} />
             <col style={{ width: '18%' }} />

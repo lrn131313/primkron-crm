@@ -639,7 +639,6 @@ export function CarFormDialog({
     setActiveTab('basic');
     setCostCurrency('RON');
     clearPendingImages();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, car, clearPendingImages, form.reset]);
 
   // Watch for price calculations
