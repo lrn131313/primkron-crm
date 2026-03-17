@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query';
 import { Check, ChevronsUpDown, Loader2, User, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Command,
@@ -23,6 +25,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import type { Car } from '@/hooks/useCars';
 import { type Customer, useCustomers } from '@/hooks/useCustomers';
+import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 import { cn } from '@/lib/utils';
 
 interface CarReserveDialogProps {
@@ -48,6 +52,24 @@ export function CarReserveDialog({
   const [search, setSearch] = useState('');
 
   const { customers } = useCustomers();
+
+  // Fetch customer IDs that already have an active reservation
+  const { data: customersWithReservation = new Set<string>() } = useQuery({
+    queryKey: [...queryKeys.carReservations, 'active-customer-ids'],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('car_reservations')
+        .select('customer_id')
+        .is('released_at', null)
+        .not('customer_id', 'is', null);
+      const ids = new Set<string>();
+      for (const row of data || []) {
+        if (row.customer_id) ids.add(row.customer_id);
+      }
+      return ids;
+    },
+    enabled: open,
+  });
 
   // Filter customers based on search (diacritic-insensitive)
   const filteredCustomers = useMemo(() => {
@@ -113,8 +135,14 @@ export function CarReserveDialog({
     onOpenChange(open);
   };
 
+  const selectedCustomerHasReservation =
+    reserveType === 'customer' &&
+    selectedCustomerId &&
+    customersWithReservation.has(selectedCustomerId);
+
   const canConfirm =
-    reserveType === 'general' || (reserveType === 'customer' && selectedCustomerId);
+    (reserveType === 'general' || (reserveType === 'customer' && selectedCustomerId)) &&
+    !selectedCustomerHasReservation;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -193,33 +221,49 @@ export function CarReserveDialog({
                     <CommandList>
                       <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
                       <CommandGroup>
-                        {filteredCustomers.map((customer) => (
-                          <CommandItem
-                            key={customer.id}
-                            value={customer.id}
-                            onSelect={() => {
-                              setSelectedCustomerId(customer.id);
-                              setCustomerSearchOpen(false);
-                              setSearch('');
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                'mr-2 h-4 w-4',
-                                selectedCustomerId === customer.id ? 'opacity-100' : 'opacity-0'
-                              )}
-                            />
-                            <div className="flex-1 min-w-0">
-                              <div className="font-medium truncate">
-                                {getCustomerDisplayName(customer)}
+                        {filteredCustomers.map((customer) => {
+                          const hasActiveRes = customersWithReservation.has(customer.id);
+                          return (
+                            <CommandItem
+                              key={customer.id}
+                              value={customer.id}
+                              disabled={hasActiveRes}
+                              onSelect={() => {
+                                if (hasActiveRes) return;
+                                setSelectedCustomerId(customer.id);
+                                setCustomerSearchOpen(false);
+                                setSearch('');
+                              }}
+                              className={hasActiveRes ? 'opacity-50' : ''}
+                            >
+                              <Check
+                                className={cn(
+                                  'mr-2 h-4 w-4',
+                                  selectedCustomerId === customer.id ? 'opacity-100' : 'opacity-0'
+                                )}
+                              />
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-medium truncate">
+                                    {getCustomerDisplayName(customer)}
+                                  </span>
+                                  {hasActiveRes && (
+                                    <Badge
+                                      variant="outline"
+                                      className="text-[10px] px-1.5 py-0 h-4 border-amber-300 text-amber-600 shrink-0"
+                                    >
+                                      Are rezervare activă
+                                    </Badge>
+                                  )}
+                                </div>
+                                <div className="text-xs text-muted-foreground truncate">
+                                  {customer.phone}
+                                  {customer.email && ` • ${customer.email}`}
+                                </div>
                               </div>
-                              <div className="text-xs text-muted-foreground truncate">
-                                {customer.phone}
-                                {customer.email && ` • ${customer.email}`}
-                              </div>
-                            </div>
-                          </CommandItem>
-                        ))}
+                            </CommandItem>
+                          );
+                        })}
                       </CommandGroup>
                     </CommandList>
                   </Command>

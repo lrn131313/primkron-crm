@@ -87,8 +87,14 @@ const CarDetailPageRoute = () => {
       invalidateActivityLog();
       setIsReserveDialogOpen(false);
       setCarToReserve(null);
-    } catch (_err) {
-      toast.error('Eroare la rezervarea mașinii');
+    } catch (err: any) {
+      if (err?.code === '23505') {
+        toast.error(
+          'Mașina are deja o rezervare activă. Anulează rezervarea existentă pentru a face una nouă.'
+        );
+      } else {
+        toast.error('Eroare la rezervarea mașinii');
+      }
     }
   };
 

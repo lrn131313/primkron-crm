@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
@@ -6,7 +7,7 @@ import { queryKeys } from '@/lib/queryKeys';
 export interface CarReservation {
   id: string;
   car_id: string;
-  customer_id: string;
+  customer_id: string | null;
   reserved_by: string | null;
   reserved_at: string;
   released_at: string | null;
@@ -61,18 +62,20 @@ export function useCarReservationsByCar(carId?: string) {
     enabled: !!carId,
   });
 
-  const sorted = [...(query.data || [])].sort((a, b) => {
-    const aDate = new Date(a.released_at || a.reserved_at).getTime();
-    const bDate = new Date(b.released_at || b.reserved_at).getTime();
-    return bDate - aDate;
-  });
+  const { reservations, activeReservations, pastReservations } = useMemo(() => {
+    const sorted = [...(query.data || [])].sort((a, b) => {
+      const aDate = new Date(a.released_at || a.reserved_at).getTime();
+      const bDate = new Date(b.released_at || b.reserved_at).getTime();
+      return bDate - aDate;
+    });
+    return {
+      reservations: sorted,
+      activeReservations: sorted.filter((r) => !r.released_at),
+      pastReservations: sorted.filter((r) => !!r.released_at),
+    };
+  }, [query.data]);
 
-  return {
-    reservations: sorted,
-    activeReservations: sorted.filter((r) => !r.released_at),
-    pastReservations: sorted.filter((r) => !!r.released_at),
-    isLoading: query.isLoading,
-  };
+  return { reservations, activeReservations, pastReservations, isLoading: query.isLoading };
 }
 
 export function useCarReservations(customerId?: string) {
@@ -135,11 +138,15 @@ export function useCarReservations(customerId?: string) {
         })
         .eq('car_id', input.car_id)
         .is('released_at', null);
-      if (input.customer_id) {
-        query = query.eq('customer_id', input.customer_id);
-      } else {
-        query = query.is('customer_id', null);
+      // Only filter by customer if explicitly provided
+      if (input.customer_id !== undefined) {
+        if (input.customer_id) {
+          query = query.eq('customer_id', input.customer_id);
+        } else {
+          query = query.is('customer_id', null);
+        }
       }
+      // When customer_id is omitted, release ALL active reservations for this car
       const { error } = await query;
       if (error) throw error;
     },
@@ -171,16 +178,23 @@ export function useCarReservations(customerId?: string) {
     },
   });
 
-  const sorted = [...(query.data || [])].sort((a, b) => {
-    const aDate = new Date(a.released_at || a.reserved_at).getTime();
-    const bDate = new Date(b.released_at || b.reserved_at).getTime();
-    return bDate - aDate;
-  });
+  const { reservations, activeReservations, pastReservations } = useMemo(() => {
+    const sorted = [...(query.data || [])].sort((a, b) => {
+      const aDate = new Date(a.released_at || a.reserved_at).getTime();
+      const bDate = new Date(b.released_at || b.reserved_at).getTime();
+      return bDate - aDate;
+    });
+    return {
+      reservations: sorted,
+      activeReservations: sorted.filter((r) => !r.released_at),
+      pastReservations: sorted.filter((r) => !!r.released_at),
+    };
+  }, [query.data]);
 
   return {
-    reservations: sorted,
-    activeReservations: sorted.filter((r) => !r.released_at),
-    pastReservations: sorted.filter((r) => !!r.released_at),
+    reservations,
+    activeReservations,
+    pastReservations,
     isLoading: query.isLoading,
     createReservation,
     releaseReservation,

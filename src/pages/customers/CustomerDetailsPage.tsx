@@ -172,7 +172,7 @@ const CustomerDetailsPage = () => {
   const [editingNoteContent, setEditingNoteContent] = useState('');
   const [isReserveDialogOpen, setIsReserveDialogOpen] = useState(false);
   const [reserveSearch, setReserveSearch] = useState('');
-  const [selectedReserveCarIds, setSelectedReserveCarIds] = useState<Set<string>>(new Set());
+  const [selectedReserveCarId, setSelectedReserveCarId] = useState<string | null>(null);
   const [selectedCancelCarIds, setSelectedCancelCarIds] = useState<Set<string>>(new Set());
   const [viewingRes, setViewingRes] = useState<(typeof allReservations)[0] | null>(null);
   const [isEditingRes, setIsEditingRes] = useState(false);
@@ -242,11 +242,10 @@ const CustomerDetailsPage = () => {
       if (!id) return 0;
       const { data, error } = await supabase
         .from('service_orders')
-        .select('total_amount.sum()')
-        .eq('customer_id', id)
-        .single();
-      if (error) return 0;
-      return Number((data as Record<string, unknown>)?.sum ?? 0);
+        .select('total_amount')
+        .eq('customer_id', id);
+      if (error || !data) return 0;
+      return data.reduce((sum, row) => sum + (Number(row.total_amount) || 0), 0);
     },
     enabled: !!id,
   });
@@ -274,10 +273,10 @@ const CustomerDetailsPage = () => {
         supabase
           .from('car_reservations')
           .select(
-            'car_id, status, car:cars!car_reservations_car_id_fkey(id, make, model, year, vin, stock_number, primary_image_url, status)'
+            'car_id, car:cars!car_reservations_car_id_fkey(id, make, model, year, vin, stock_number, primary_image_url, status)'
           )
           .eq('customer_id', id)
-          .eq('status', 'active'),
+          .is('released_at', null),
       ]);
 
       const carMap = new Map<string, { car: any; relations: string[] }>();
@@ -389,9 +388,6 @@ const CustomerDetailsPage = () => {
             recurrence_end_date: data.recurrence_end_date?.toISOString() || null,
           });
         }
-        toast.success(
-          assignees.length > 1 ? `${assignees.length} task-uri create` : 'Task creat cu succes!'
-        );
       }
       setEditingTask(null);
       setIsTaskFormOpen(false);
@@ -1773,9 +1769,15 @@ const CustomerDetailsPage = () => {
                     <Button
                       size="sm"
                       variant="outline"
+                      disabled={reservedCars.length > 0}
+                      title={
+                        reservedCars.length > 0
+                          ? 'Anulează rezervarea curentă pentru a face alta'
+                          : undefined
+                      }
                       onClick={() => {
                         setReserveSearch('');
-                        setSelectedReserveCarIds(new Set());
+                        setSelectedReserveCarId(null);
                         setIsReserveDialogOpen(true);
                       }}
                     >
@@ -2197,163 +2199,114 @@ const CustomerDetailsPage = () => {
                               const selectedEditCar = allCars.find((c) => c.id === editCarId);
                               return (
                                 <div className="space-y-4">
-                                  <RadioGroup
-                                    value={editReserveType}
-                                    onValueChange={(v) => {
-                                      setEditReserveType(v as 'general' | 'car');
-                                      if (v === 'general') {
-                                        setEditCarId(null);
-                                        setEditCarSearch('');
-                                      }
-                                    }}
-                                    className="space-y-3"
-                                  >
-                                    <Label
-                                      htmlFor="res-general"
-                                      className="flex items-start gap-3 p-3 rounded-md border cursor-pointer hover:bg-muted/50 transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/5"
-                                    >
-                                      <RadioGroupItem
-                                        value="general"
-                                        id="res-general"
-                                        className="mt-0.5"
-                                      />
-                                      <div className="flex-1">
-                                        <span className="font-medium text-sm">
-                                          Rezervare generală
-                                        </span>
-                                        <p className="text-xs text-muted-foreground mt-0.5">
-                                          Fără client asociat
-                                        </p>
-                                      </div>
-                                    </Label>
-                                    <Label
-                                      htmlFor="res-car"
-                                      className="flex items-start gap-3 p-3 rounded-md border cursor-pointer hover:bg-muted/50 transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/5"
-                                    >
-                                      <RadioGroupItem value="car" id="res-car" className="mt-0.5" />
-                                      <div className="flex-1">
-                                        <span className="font-medium text-sm">
-                                          Rezervare mașină
-                                        </span>
-                                        <p className="text-xs text-muted-foreground mt-0.5">
-                                          Selectează o mașină disponibilă
-                                        </p>
-                                      </div>
-                                    </Label>
-                                  </RadioGroup>
-
-                                  {editReserveType === 'car' &&
-                                    (() => {
-                                      const selectedCarLabel = selectedEditCar
-                                        ? `${selectedEditCar.make} ${selectedEditCar.model} (${selectedEditCar.year})${selectedEditCar.stock_number ? ` — ${selectedEditCar.stock_number}` : ''}`
-                                        : null;
-                                      return (
-                                        <div className="space-y-2">
-                                          <Label className="text-xs">Selectează mașina</Label>
-                                          <Popover
-                                            open={editCarSearchOpen}
-                                            onOpenChange={setEditCarSearchOpen}
-                                          >
-                                            <PopoverTrigger asChild>
-                                              <Button
-                                                variant="outline"
-                                                role="combobox"
-                                                className="w-full justify-between font-normal overflow-hidden"
-                                              >
-                                                <span className="truncate">
-                                                  {selectedCarLabel || 'Caută mașină...'}
-                                                </span>
-                                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                              </Button>
-                                            </PopoverTrigger>
-                                            <PopoverContent
-                                              className="w-[--radix-popover-trigger-width] p-0"
-                                              align="start"
+                                  {(() => {
+                                    const selectedCarLabel = selectedEditCar
+                                      ? `${selectedEditCar.make} ${selectedEditCar.model} (${selectedEditCar.year})${selectedEditCar.stock_number ? ` — ${selectedEditCar.stock_number}` : ''}`
+                                      : null;
+                                    return (
+                                      <div className="space-y-2">
+                                        <Label className="text-xs">Selectează mașina</Label>
+                                        <Popover
+                                          open={editCarSearchOpen}
+                                          onOpenChange={setEditCarSearchOpen}
+                                        >
+                                          <PopoverTrigger asChild>
+                                            <Button
+                                              variant="outline"
+                                              role="combobox"
+                                              className="w-full justify-between font-normal overflow-hidden"
                                             >
-                                              <Command shouldFilter={false}>
-                                                <CommandInput
-                                                  placeholder="Caută după marcă, model, stoc, VIN..."
-                                                  value={editCarSearch}
-                                                  onValueChange={setEditCarSearch}
-                                                />
-                                                <CommandList>
-                                                  <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
-                                                  <CommandGroup>
-                                                    {filteredForEdit.map((c) => {
-                                                      const isReservedCar =
-                                                        c.status === 'reserved' &&
-                                                        c.id !== res.car_id;
-                                                      const carName = `${c.make} ${c.model} (${c.year})${c.stock_number ? ` — ${c.stock_number}` : ''}`;
-                                                      return (
-                                                        <CommandItem
-                                                          key={c.id}
-                                                          value={c.id}
-                                                          disabled={isReservedCar}
-                                                          onSelect={() => {
-                                                            if (isReservedCar) return;
-                                                            setEditCarId(c.id);
-                                                            setEditCarSearchOpen(false);
-                                                            setEditCarSearch('');
-                                                          }}
-                                                          className={
-                                                            isReservedCar ? 'opacity-50' : ''
-                                                          }
-                                                        >
-                                                          <Check
-                                                            className={cn(
-                                                              'mr-2 h-4 w-4',
-                                                              editCarId === c.id
-                                                                ? 'opacity-100'
-                                                                : 'opacity-0'
+                                              <span className="truncate">
+                                                {selectedCarLabel || 'Caută mașină...'}
+                                              </span>
+                                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                            </Button>
+                                          </PopoverTrigger>
+                                          <PopoverContent
+                                            className="w-[--radix-popover-trigger-width] p-0"
+                                            align="start"
+                                          >
+                                            <Command shouldFilter={false}>
+                                              <CommandInput
+                                                placeholder="Caută după marcă, model, stoc, VIN..."
+                                                value={editCarSearch}
+                                                onValueChange={setEditCarSearch}
+                                              />
+                                              <CommandList>
+                                                <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
+                                                <CommandGroup>
+                                                  {filteredForEdit.map((c) => {
+                                                    const isReservedCar =
+                                                      c.status === 'reserved' &&
+                                                      c.id !== res.car_id;
+                                                    const carName = `${c.make} ${c.model} (${c.year})${c.stock_number ? ` — ${c.stock_number}` : ''}`;
+                                                    return (
+                                                      <CommandItem
+                                                        key={c.id}
+                                                        value={c.id}
+                                                        disabled={isReservedCar}
+                                                        onSelect={() => {
+                                                          if (isReservedCar) return;
+                                                          setEditCarId(c.id);
+                                                          setEditCarSearchOpen(false);
+                                                          setEditCarSearch('');
+                                                        }}
+                                                        className={
+                                                          isReservedCar ? 'opacity-50' : ''
+                                                        }
+                                                      >
+                                                        <Check
+                                                          className={cn(
+                                                            'mr-2 h-4 w-4',
+                                                            editCarId === c.id
+                                                              ? 'opacity-100'
+                                                              : 'opacity-0'
+                                                          )}
+                                                        />
+                                                        <div className="flex-1 min-w-0">
+                                                          <div className="flex items-center gap-2">
+                                                            <span className="text-xs font-medium truncate">
+                                                              {carName}
+                                                            </span>
+                                                            {isReservedCar && (
+                                                              <Badge
+                                                                variant="outline"
+                                                                className="text-[10px] px-1.5 py-0 h-4 border-amber-300 text-amber-600 shrink-0"
+                                                              >
+                                                                Rezervat
+                                                              </Badge>
                                                             )}
-                                                          />
-                                                          <div className="flex-1 min-w-0">
-                                                            <div className="flex items-center gap-2">
-                                                              <span className="text-xs font-medium truncate">
-                                                                {carName}
+                                                          </div>
+                                                          <div className="text-xs text-muted-foreground truncate">
+                                                            {c.vin && (
+                                                              <span className="font-mono">
+                                                                {c.vin}
                                                               </span>
-                                                              {isReservedCar && (
-                                                                <Badge
-                                                                  variant="outline"
-                                                                  className="text-[10px] px-1.5 py-0 h-4 border-amber-300 text-amber-600 shrink-0"
-                                                                >
-                                                                  Rezervat
-                                                                </Badge>
-                                                              )}
-                                                            </div>
-                                                            <div className="text-xs text-muted-foreground truncate">
-                                                              {c.vin && (
-                                                                <span className="font-mono">
-                                                                  {c.vin}
+                                                            )}
+                                                            {c.list_price != null &&
+                                                              c.list_price > 0 && (
+                                                                <span className="font-semibold text-foreground">
+                                                                  {c.vin ? ' • ' : ''}
+                                                                  {new Intl.NumberFormat('ro-RO', {
+                                                                    style: 'currency',
+                                                                    currency: 'EUR',
+                                                                    minimumFractionDigits: 0,
+                                                                  }).format(c.list_price)}
                                                                 </span>
                                                               )}
-                                                              {c.list_price != null &&
-                                                                c.list_price > 0 && (
-                                                                  <span className="font-semibold text-foreground">
-                                                                    {c.vin ? ' • ' : ''}
-                                                                    {new Intl.NumberFormat(
-                                                                      'ro-RO',
-                                                                      {
-                                                                        style: 'currency',
-                                                                        currency: 'EUR',
-                                                                        minimumFractionDigits: 0,
-                                                                      }
-                                                                    ).format(c.list_price)}
-                                                                  </span>
-                                                                )}
-                                                            </div>
                                                           </div>
-                                                        </CommandItem>
-                                                      );
-                                                    })}
-                                                  </CommandGroup>
-                                                </CommandList>
-                                              </Command>
-                                            </PopoverContent>
-                                          </Popover>
-                                        </div>
-                                      );
-                                    })()}
+                                                        </div>
+                                                      </CommandItem>
+                                                    );
+                                                  })}
+                                                </CommandGroup>
+                                              </CommandList>
+                                            </Command>
+                                          </PopoverContent>
+                                        </Popover>
+                                      </div>
+                                    );
+                                  })()}
                                 </div>
                               );
                             })()}
@@ -2367,7 +2320,7 @@ const CustomerDetailsPage = () => {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => {
-                                  setEditReserveType(res.customer_id ? 'car' : 'general');
+                                  setEditReserveType('car');
                                   setEditCarId(res.car_id);
                                   setIsEditingRes(true);
                                 }}
@@ -2420,12 +2373,11 @@ const CustomerDetailsPage = () => {
                               </Button>
                               <Button
                                 size="sm"
-                                disabled={isSavingRes || (editReserveType === 'car' && !editCarId)}
+                                disabled={isSavingRes || !editCarId}
                                 onClick={async () => {
                                   setIsSavingRes(true);
                                   try {
-                                    const newCustomerId =
-                                      editReserveType === 'general' ? null : id!;
+                                    const newCustomerId = id!;
                                     // If car changed, release old reservation and create new one
                                     if (editCarId && editCarId !== res.car_id) {
                                       await releaseReservation.mutateAsync({
@@ -2865,9 +2817,15 @@ const CustomerDetailsPage = () => {
               variant="outline"
               size="sm"
               className="w-full justify-start"
+              disabled={reservedCars.length > 0}
+              title={
+                reservedCars.length > 0
+                  ? 'Anulează rezervarea curentă pentru a face alta'
+                  : undefined
+              }
               onClick={() => {
                 setReserveSearch('');
-                setSelectedReserveCarIds(new Set());
+                setSelectedReserveCarId(null);
                 setIsReserveDialogOpen(true);
               }}
             >
@@ -2965,9 +2923,9 @@ const CustomerDetailsPage = () => {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Car className="h-5 w-5" />
-              Rezervă mașini pentru client
+              Rezervă mașină
             </DialogTitle>
-            <DialogDescription>Selectează mașinile disponibile pentru rezervare.</DialogDescription>
+            <DialogDescription>Selectează o mașină disponibilă pentru rezervare.</DialogDescription>
           </DialogHeader>
           {reservedCars.length > 0 && (
             <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">
@@ -3036,26 +2994,23 @@ const CustomerDetailsPage = () => {
 
               return filtered.map((car) => {
                 const isReserved = car.status === 'reserved';
+                const isSelected = selectedReserveCarId === car.id;
                 return (
-                  <label
+                  <button
+                    type="button"
                     key={car.id}
-                    htmlFor={isReserved ? undefined : `reserve-${car.id}`}
-                    className={`flex items-center gap-3 rounded-md border p-3 transition-colors ${isReserved ? 'opacity-50 cursor-not-allowed' : selectedReserveCarIds.has(car.id) ? 'bg-muted/60 cursor-pointer' : 'hover:bg-muted/50 cursor-pointer'}`}
+                    disabled={isReserved}
+                    onClick={() => {
+                      if (isReserved) return;
+                      setSelectedReserveCarId(isSelected ? null : car.id);
+                    }}
+                    className={`flex items-center gap-3 rounded-md border p-3 transition-colors w-full text-left ${isReserved ? 'opacity-50 cursor-not-allowed' : isSelected ? 'bg-muted/60 border-primary' : 'hover:bg-muted/50 cursor-pointer'}`}
                   >
-                    <Checkbox
-                      id={`reserve-${car.id}`}
-                      checked={selectedReserveCarIds.has(car.id)}
-                      disabled={isReserved}
-                      onCheckedChange={() => {
-                        if (isReserved) return;
-                        setSelectedReserveCarIds((prev) => {
-                          const next = new Set(prev);
-                          next.has(car.id) ? next.delete(car.id) : next.add(car.id);
-                          return next;
-                        });
-                      }}
-                      className="shrink-0"
-                    />
+                    <div
+                      className={`h-4 w-4 shrink-0 rounded-full border flex items-center justify-center ${isSelected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/40'}`}
+                    >
+                      {isSelected && <Check className="h-3 w-3" />}
+                    </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-medium truncate">
@@ -3086,7 +3041,7 @@ const CustomerDetailsPage = () => {
                         </p>
                       )}
                     </div>
-                  </label>
+                  </button>
                 );
               });
             })()}
@@ -3096,36 +3051,32 @@ const CustomerDetailsPage = () => {
               Anulează
             </Button>
             <Button
-              disabled={selectedReserveCarIds.size === 0 || isUpdatingCar}
+              disabled={!selectedReserveCarId || isUpdatingCar}
               onClick={async () => {
-                const ids = Array.from(selectedReserveCarIds);
+                if (!selectedReserveCarId) return;
                 try {
-                  await Promise.all(
-                    ids.map(async (carId) => {
-                      await updateCar({ id: carId, status: 'reserved', sold_to: id });
-                      await createReservation.mutateAsync({
-                        car_id: carId,
-                        customer_id: id!,
-                        reserved_by: profile?.id,
-                      });
-                    })
-                  );
-                  toast.success(
-                    ids.length === 1
-                      ? 'Mașină rezervată cu succes!'
-                      : `${ids.length} mașini rezervate cu succes!`
-                  );
-                  setSelectedReserveCarIds(new Set());
+                  await createReservation.mutateAsync({
+                    car_id: selectedReserveCarId,
+                    customer_id: id!,
+                    reserved_by: profile?.id,
+                  });
+                  await updateCar({ id: selectedReserveCarId, status: 'reserved', sold_to: id });
+                  toast.success('Mașină rezervată cu succes!');
+                  setSelectedReserveCarId(null);
                   setIsReserveDialogOpen(false);
-                } catch {
-                  toast.error('Eroare la rezervarea mașinii');
+                } catch (err: any) {
+                  if (err?.code === '23505') {
+                    toast.error(
+                      'Mașina are deja o rezervare activă. Anulează rezervarea existentă pentru a face una nouă.'
+                    );
+                  } else {
+                    toast.error('Eroare la rezervarea mașinii');
+                  }
                 }
               }}
             >
               {isUpdatingCar && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {selectedReserveCarIds.size > 1
-                ? `Rezervă ${selectedReserveCarIds.size} mașini`
-                : 'Rezervă'}
+              Rezervă
             </Button>
           </DialogFooter>
         </DialogContent>

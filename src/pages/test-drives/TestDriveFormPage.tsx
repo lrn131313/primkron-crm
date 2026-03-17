@@ -149,7 +149,7 @@ const TestDriveFormPage = () => {
       test_drive_date: '',
       test_drive_route: '',
       test_drive_duration: 0,
-      test_drive_km_start: 0,
+      test_drive_km_start: undefined,
       test_drive_km_end: undefined,
       assigned_agent_id: profile?.id || '',
       status: 'scheduled',
@@ -170,7 +170,7 @@ const TestDriveFormPage = () => {
           : '',
         test_drive_route: testDriveData.test_drive_route || '',
         test_drive_duration: testDriveData.test_drive_duration || 0,
-        test_drive_km_start: testDriveData.test_drive_km_start || 0,
+        test_drive_km_start: testDriveData.test_drive_km_start || undefined,
         test_drive_km_end: testDriveData.test_drive_km_end || undefined,
         assigned_agent_id: testDriveData.assigned_agent_id || '',
         status: testDriveData.status || 'scheduled',
@@ -481,7 +481,7 @@ const TestDriveFormPage = () => {
                         )
                       : teamMembers;
                     return (
-                      <FormItem className="flex flex-col">
+                      <FormItem>
                         <FormLabel>Agent</FormLabel>
                         <Popover open={agentOpen} onOpenChange={setAgentOpen}>
                           <PopoverTrigger asChild>

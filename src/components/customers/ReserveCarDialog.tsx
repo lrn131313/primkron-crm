@@ -1,9 +1,8 @@
-import { Car, Loader2, Search } from 'lucide-react';
+import { Car, Check, Loader2, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -13,7 +12,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAuth } from '@/hooks/useAuth';
 import { useCarReservations } from '@/hooks/useCarReservations';
@@ -31,24 +29,16 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
   const { cars, updateCar, isUpdating } = useCars();
   const { createReservation, releaseReservation } = useCarReservations(customer?.id);
   const { profile } = useAuth();
-  const [selectedCarIds, setSelectedCarIds] = useState<Set<string>>(new Set());
+  const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
   // Reset selection when dialog opens
   useEffect(() => {
     if (open) {
-      setSelectedCarIds(new Set());
+      setSelectedCarId(null);
       setSearch('');
     }
   }, [open]);
-
-  const toggleCar = (id: string) => {
-    setSelectedCarIds((prev) => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  };
 
   const currentlyReserved = cars.filter(
     (car) => car.status === 'reserved' && car.sold_to === customer?.id
@@ -72,54 +62,45 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
     : baseCars;
 
   const handleConfirm = async () => {
-    if (selectedCarIds.size === 0 || !customer) return;
+    if (!selectedCarId || !customer) return;
 
     try {
-      const ids = Array.from(selectedCarIds);
-      for (const carId of ids) {
-        if (mode === 'reserve') {
-          await updateCar({
-            id: carId,
-            status: 'reserved',
-            sold_to: customer.id,
-          });
-          await createReservation.mutateAsync({
-            car_id: carId,
-            customer_id: customer.id,
-            reserved_by: profile?.id,
-          });
-        } else {
-          await updateCar({
-            id: carId,
-            status: 'available',
-            sold_to: null,
-          });
-          await releaseReservation.mutateAsync({
-            car_id: carId,
-            customer_id: customer.id,
-            reason: 'cancelled',
-          });
-        }
-      }
-
       if (mode === 'reserve') {
-        toast.success(
-          ids.length === 1
-            ? 'Mașina a fost rezervată cu succes!'
-            : `${ids.length} mașini au fost rezervate cu succes!`
-        );
+        await createReservation.mutateAsync({
+          car_id: selectedCarId,
+          customer_id: customer.id,
+          reserved_by: profile?.id,
+        });
+        await updateCar({
+          id: selectedCarId,
+          status: 'reserved',
+          sold_to: customer.id,
+        });
+        toast.success('Mașina a fost rezervată cu succes!');
       } else {
-        toast.success(
-          ids.length === 1
-            ? 'Rezervarea a fost anulată!'
-            : `${ids.length} rezervări au fost anulate!`
-        );
+        await updateCar({
+          id: selectedCarId,
+          status: 'available',
+          sold_to: null,
+        });
+        await releaseReservation.mutateAsync({
+          car_id: selectedCarId,
+          customer_id: customer.id,
+          reason: 'cancelled',
+        });
+        toast.success('Rezervarea a fost anulată!');
       }
 
-      setSelectedCarIds(new Set());
+      setSelectedCarId(null);
       onOpenChange(false);
     } catch (error: any) {
-      toast.error(error.message || 'Eroare la actualizarea mașinii');
+      if (error?.code === '23505') {
+        toast.error(
+          'Mașina are deja o rezervare activă. Anulează rezervarea existentă pentru a face una nouă.'
+        );
+      } else {
+        toast.error(error.message || 'Eroare la actualizarea mașinii');
+      }
     }
   };
 
@@ -145,12 +126,12 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Car className="h-5 w-5" />
-            {mode === 'reserve' ? 'Rezervă Mașini' : 'Anulează Rezervări'}
+            {mode === 'reserve' ? 'Rezervă Mașină' : 'Anulează Rezervare'}
           </DialogTitle>
           <DialogDescription>
             {mode === 'reserve'
-              ? `Selectează mașinile disponibile pentru a le rezerva pentru ${getCustomerName()}.`
-              : `Selectează rezervările de anulat pentru ${getCustomerName()}.`}
+              ? `Selectează o mașină disponibilă pentru a o rezerva pentru ${getCustomerName()}.`
+              : `Selectează rezervarea de anulat pentru ${getCustomerName()}.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -196,44 +177,57 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
         ) : (
           <ScrollArea className="flex-1 pr-4">
             <div className="space-y-2">
-              {availableCars.map((car) => (
-                <Label
-                  key={car.id}
-                  htmlFor={`car-${car.id}`}
-                  className={`flex items-start gap-3 p-3 rounded-md border cursor-pointer transition-colors ${selectedCarIds.has(car.id) ? 'bg-muted/60' : 'hover:bg-muted/50'}`}
-                >
-                  <Checkbox
-                    id={`car-${car.id}`}
-                    checked={selectedCarIds.has(car.id)}
-                    onCheckedChange={() => toggleCar(car.id)}
-                    className="mt-1"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-medium">
-                        {car.make} {car.model}
-                      </span>
-                      <Badge variant="secondary" className="text-xs">
-                        {car.year}
-                      </Badge>
+              {availableCars.map((car) => {
+                const isSelected = selectedCarId === car.id;
+                const isReservedByCustomer =
+                  mode === 'reserve' && car.status === 'reserved' && car.sold_to === customer?.id;
+                return (
+                  <button
+                    type="button"
+                    key={car.id}
+                    onClick={() => setSelectedCarId(isSelected ? null : car.id)}
+                    className={`flex items-start gap-3 p-3 rounded-md border cursor-pointer transition-colors w-full text-left ${isSelected ? 'bg-muted/60 border-primary' : 'hover:bg-muted/50'}`}
+                  >
+                    <div
+                      className={`mt-1 h-4 w-4 shrink-0 rounded-full border flex items-center justify-center ${isSelected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/40'}`}
+                    >
+                      {isSelected && <Check className="h-3 w-3" />}
                     </div>
-                    <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
-                      <span>#{car.stock_number}</span>
-                      {car.vin && (
-                        <>
-                          <span>•</span>
-                          <span className="truncate">{car.vin}</span>
-                        </>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-medium">
+                          {car.make} {car.model}
+                        </span>
+                        <Badge variant="secondary" className="text-xs">
+                          {car.year}
+                        </Badge>
+                        {isReservedByCustomer && (
+                          <Badge
+                            variant="outline"
+                            className="text-xs text-amber-600 border-amber-300"
+                          >
+                            Deja rezervată
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
+                        <span>#{car.stock_number}</span>
+                        {car.vin && (
+                          <>
+                            <span>•</span>
+                            <span className="truncate">{car.vin}</span>
+                          </>
+                        )}
+                      </div>
+                      {car.list_price > 0 && (
+                        <p className="text-sm font-medium text-primary mt-1">
+                          {formatPrice(car.list_price)}
+                        </p>
                       )}
                     </div>
-                    {car.list_price > 0 && (
-                      <p className="text-sm font-medium text-primary mt-1">
-                        {formatPrice(car.list_price)}
-                      </p>
-                    )}
-                  </div>
-                </Label>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           </ScrollArea>
         )}
@@ -244,17 +238,11 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
           </Button>
           <Button
             onClick={handleConfirm}
-            disabled={selectedCarIds.size === 0 || isUpdating}
+            disabled={!selectedCarId || isUpdating}
             variant={mode === 'cancel' ? 'destructive' : 'default'}
           >
             {isUpdating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {mode === 'reserve'
-              ? selectedCarIds.size > 1
-                ? `Rezervă ${selectedCarIds.size} mașini`
-                : 'Rezervă'
-              : selectedCarIds.size > 1
-                ? `Anulează ${selectedCarIds.size} rezervări`
-                : 'Anulează Rezervare'}
+            {mode === 'reserve' ? 'Rezervă' : 'Anulează Rezervare'}
           </Button>
         </DialogFooter>
       </DialogContent>

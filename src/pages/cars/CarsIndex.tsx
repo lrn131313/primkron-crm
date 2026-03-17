@@ -111,7 +111,7 @@ const CarsIndex = () => {
       });
     });
   }, [allCars, alertFilters]);
-  const { createReservation } = useCarReservations();
+  const { createReservation, releaseReservation } = useCarReservations();
   const { profile } = useAuth();
 
   // Open car detail from URL param (e.g. from ITP/RCA alert click)
@@ -149,7 +149,20 @@ const CarsIndex = () => {
     }
 
     try {
-      await updateCar({ id: carId, status });
+      // If un-reserving, release the active reservation record too
+      const car = cars.find((c) => c.id === carId);
+      if (car?.status === 'reserved' && status !== 'reserved') {
+        await releaseReservation.mutateAsync({
+          car_id: carId,
+          customer_id: car.sold_to || undefined,
+          reason: 'cancelled',
+        });
+      }
+      await updateCar({
+        id: carId,
+        status,
+        ...(status !== 'reserved' ? { sold_to: null } : {}),
+      });
       toast.success('Status actualizat');
       if (selectedCar?.id === carId) {
         setSelectedCar({ ...selectedCar, status });
@@ -176,18 +189,16 @@ const CarsIndex = () => {
   };
 
   const handleConfirmReserve = async (carId: string, customerId: string | null) => {
+    await createReservation.mutateAsync({
+      car_id: carId,
+      customer_id: customerId,
+      reserved_by: profile?.id,
+    });
     await updateCar({
       id: carId,
       status: 'reserved',
       sold_to: customerId,
     });
-    if (customerId) {
-      await createReservation.mutateAsync({
-        car_id: carId,
-        customer_id: customerId,
-        reserved_by: profile?.id,
-      });
-    }
   };
 
   const handleDelete = async () => {

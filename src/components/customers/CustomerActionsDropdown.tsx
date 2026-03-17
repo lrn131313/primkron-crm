@@ -72,8 +72,8 @@ export function CustomerActionsDropdown({
           Generare Document
         </DropdownMenuItem>
 
-        {/* Car reservation actions */}
-        {onReserveCar && (
+        {/* Car reservation actions — hidden when customer already has active reservation */}
+        {onReserveCar && !reservedCar && (
           <DropdownMenuItem
             onClick={(e) => {
               e.stopPropagation();
