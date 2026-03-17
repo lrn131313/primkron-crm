@@ -177,7 +177,8 @@ export const useSaveAnafCredentials = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.spvSettings() });
-      toast.success('Credențiale ANAF OAuth2 salvate');
+      // No toast here — credentials are saved as an intermediate step before OAuth redirect.
+      // Success toast is shown only after OAuth callback confirms the connection.
     },
     onError: (error) => {
       console.error('Error saving ANAF credentials:', error);
