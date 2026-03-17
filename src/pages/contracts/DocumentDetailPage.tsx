@@ -36,6 +36,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ErrorCard } from '@/components/ui/error-card';
 import {
   Select,
@@ -53,6 +54,7 @@ import {
   type ContractType,
   getContractTypeInfo,
   useContract,
+  useContractSnapshot,
   useContracts,
   useDeleteContract,
   useUpdateContract,
@@ -220,9 +222,11 @@ const DocumentDetailPage = () => {
   // State
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [showSnapshotDialog, setShowSnapshotDialog] = useState(false);
 
   // Data
   const { data: contract, isLoading, error } = useContract(id || '');
+  const { data: snapshot } = useContractSnapshot(id || '');
   const updateContract = useUpdateContract();
   const deleteContract = useDeleteContract();
   const pdfGenerator = usePdfGenerator();
@@ -714,6 +718,22 @@ const DocumentDetailPage = () => {
                   ) : (
                     <p className="text-sm text-muted-foreground">Client nespecificat</p>
                   )}
+                  {/* Contract Party Snapshot */}
+                  {contract.status === 'signed' && snapshot && (
+                    <div className="mt-3 pt-3 border-t">
+                      <p className="text-xs text-muted-foreground mb-1">
+                        Date client salvate la momentul semnării
+                      </p>
+                      <Button
+                        variant="link"
+                        size="sm"
+                        className="h-auto p-0 text-xs"
+                        onClick={() => setShowSnapshotDialog(true)}
+                      >
+                        Vezi datele de la semnare
+                      </Button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -1202,6 +1222,110 @@ const DocumentDetailPage = () => {
           mode="edit"
         />
       )}
+
+      {/* Contract Party Snapshot Dialog */}
+      <Dialog open={showSnapshotDialog} onOpenChange={setShowSnapshotDialog}>
+        <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Date client la momentul semnării</DialogTitle>
+          </DialogHeader>
+          {snapshot?.snapshot_data &&
+            (() => {
+              const s = snapshot.snapshot_data as Record<string, unknown>;
+              return (
+                <div className="space-y-3 text-sm">
+                  {(s.first_name || s.last_name) && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">Nume</p>
+                      <p className="font-medium">
+                        {`${s.first_name || ''} ${s.last_name || ''}`.trim()}
+                      </p>
+                    </div>
+                  )}
+                  {s.company_name && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">Firmă</p>
+                      <p className="font-medium">{s.company_name as string}</p>
+                    </div>
+                  )}
+                  {(s.cnp || s.cnp_cui) && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">CNP</p>
+                      <p className="font-medium font-mono">{(s.cnp || s.cnp_cui) as string}</p>
+                    </div>
+                  )}
+                  {s.cui && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">CUI</p>
+                      <p className="font-medium font-mono">{s.cui as string}</p>
+                    </div>
+                  )}
+                  {(s.id_series || s.id_number) && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">CI</p>
+                      <p className="font-medium font-mono">
+                        seria {(s.id_series || '—') as string} nr. {(s.id_number || '—') as string}
+                      </p>
+                    </div>
+                  )}
+                  {(s.representative_first_name ||
+                    s.representative_last_name ||
+                    s.representative_name) && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">Reprezentant</p>
+                      <p className="font-medium">
+                        {s.representative_first_name || s.representative_last_name
+                          ? `${s.representative_first_name || ''} ${s.representative_last_name || ''}`.trim()
+                          : (s.representative_name as string)}
+                      </p>
+                    </div>
+                  )}
+                  {s.representative_cnp && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">CNP Reprezentant</p>
+                      <p className="font-medium font-mono">{s.representative_cnp as string}</p>
+                    </div>
+                  )}
+                  {(s.street || s.city) && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">Adresă</p>
+                      <p className="font-medium">
+                        {[
+                          s.street
+                            ? `${s.street}${s.street_number ? ` nr. ${s.street_number}` : ''}`
+                            : '',
+                          s.building ? `Bl. ${s.building}` : '',
+                          s.city,
+                          s.county,
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </p>
+                    </div>
+                  )}
+                  {s.email && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">Email</p>
+                      <p className="font-medium">{s.email as string}</p>
+                    </div>
+                  )}
+                  {s.phone && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">Telefon</p>
+                      <p className="font-medium">{s.phone as string}</p>
+                    </div>
+                  )}
+                  {(s.iban || s.bank) && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">Bancă / IBAN</p>
+                      <p className="font-medium">{[s.bank, s.iban].filter(Boolean).join(' — ')}</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

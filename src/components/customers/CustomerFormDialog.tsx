@@ -108,6 +108,9 @@ const customerFormSchema = z
     birth_date: z.string().optional(),
     // GDPR
     gdpr_consent: z.boolean().default(false),
+    // Marketing consent
+    marketing_consent: z.boolean().default(false),
+    marketing_consent_channels: z.array(z.string()).default([]),
     // Lead info
     lead_status: z.string().default('nou'),
     lead_source: z.string().optional(),
@@ -256,6 +259,8 @@ export const CustomerFormDialog = ({
       driving_license_number: '',
       birth_date: '',
       gdpr_consent: false,
+      marketing_consent: false,
+      marketing_consent_channels: [],
       lead_status: 'nou',
       lead_source: '',
       notes: '',
@@ -327,6 +332,8 @@ export const CustomerFormDialog = ({
 
   const customerType = form.watch('customer_type');
   const gdprConsent = form.watch('gdpr_consent');
+  const marketingConsent = form.watch('marketing_consent');
+  const marketingChannels = form.watch('marketing_consent_channels');
 
   useEffect(() => {
     if (open) {
@@ -406,6 +413,8 @@ export const CustomerFormDialog = ({
         driving_license_number: customer.driving_license_number || '',
         birth_date: customer.birth_date || '',
         gdpr_consent: customer.gdpr_consent || false,
+        marketing_consent: customer.marketing_consent || false,
+        marketing_consent_channels: customer.marketing_consent_channels || [],
         lead_status: customer.lead_status || 'nou',
         lead_source: customer.lead_source || '',
         notes: '',
@@ -452,6 +461,8 @@ export const CustomerFormDialog = ({
         driving_license_number: '',
         birth_date: '',
         gdpr_consent: false,
+        marketing_consent: false,
+        marketing_consent_channels: [],
         lead_status: 'nou',
         lead_source: '',
         notes: '',
@@ -521,6 +532,12 @@ export const CustomerFormDialog = ({
       birth_date: data.birth_date || null,
       gdpr_consent: data.gdpr_consent,
       gdpr_consent_date: data.gdpr_consent ? new Date().toISOString() : null,
+      marketing_consent: data.marketing_consent,
+      marketing_consent_date: data.marketing_consent ? new Date().toISOString() : null,
+      marketing_consent_channels:
+        data.marketing_consent && data.marketing_consent_channels.length > 0
+          ? data.marketing_consent_channels
+          : null,
       lead_status: data.lead_status || 'nou',
       lead_source: data.lead_source || null,
       notes: data.notes?.trim() ? data.notes.trim() : customer?.notes || null,
@@ -584,6 +601,33 @@ export const CustomerFormDialog = ({
       (submitData as any).id_issued_by = null;
       (submitData as any).id_issue_date = null;
       (submitData as any).id_expiry_date = null;
+    }
+
+    // Check CNP/CUI uniqueness per dealership (only for new customers)
+    if (!customer && profile?.dealership_id) {
+      const identifier = data.customer_type === 'individual' ? data.cnp_cui : data.cnp_cui;
+      if (identifier?.trim()) {
+        const column = data.customer_type === 'individual' ? 'cnp' : 'cui';
+        const { data: existing } = await supabase
+          .from('customers')
+          .select('id, first_name, last_name, company_name')
+          .eq('dealership_id', profile.dealership_id)
+          .eq(column, identifier.trim())
+          .is('deleted_at', null)
+          .limit(1)
+          .maybeSingle();
+
+        if (existing) {
+          const name =
+            data.customer_type === 'individual'
+              ? `${existing.first_name || ''} ${existing.last_name || ''}`.trim()
+              : existing.company_name || '';
+          const confirmed = window.confirm(
+            `Există deja un client cu acest ${column.toUpperCase()}: "${name}". Vrei să continui cu adăugarea?`
+          );
+          if (!confirmed) return;
+        }
+      }
     }
 
     await onSubmit(submitData);
@@ -1535,7 +1579,7 @@ export const CustomerFormDialog = ({
                   </FormItem>
                 )}
               />
-              {/* GDPR Consent */}
+              {/* GDPR Consent (contractual) */}
               <FormField
                 control={form.control}
                 name="gdpr_consent"
@@ -1551,7 +1595,9 @@ export const CustomerFormDialog = ({
                           className="mt-0.5"
                         />
                         <div className="space-y-1">
-                          <span className="text-sm font-medium leading-tight">Acord GDPR</span>
+                          <span className="text-sm font-medium leading-tight">
+                            Consimțământ prelucrare date (contractual)
+                          </span>
                           <p className="text-xs text-muted-foreground leading-relaxed">
                             Clientul și-a exprimat acordul pentru prelucrarea datelor cu caracter
                             personal în conformitate cu Regulamentul (UE) 2016/679 (GDPR). Datele
@@ -1570,6 +1616,78 @@ export const CustomerFormDialog = ({
                   </FormItem>
                 )}
               />
+
+              {/* Marketing Consent */}
+              <div className="space-y-3">
+                <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
+                  PREFERINȚE MARKETING
+                </h4>
+                <FormField
+                  control={form.control}
+                  name="marketing_consent"
+                  render={({ field }) => (
+                    <FormItem>
+                      <label
+                        className={`block rounded-md border p-4 cursor-pointer transition-colors bg-white dark:bg-background ${marketingConsent ? 'border-blue-500 dark:border-blue-700' : 'border-border hover:bg-gray-50 dark:hover:bg-muted/50'}`}
+                      >
+                        <div className="flex items-start space-x-3">
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={(checked) => {
+                              field.onChange(checked);
+                              if (!checked) {
+                                form.setValue('marketing_consent_channels', []);
+                              }
+                            }}
+                            className="mt-0.5"
+                          />
+                          <div className="space-y-1">
+                            <span className="text-sm font-medium leading-tight">
+                              Accept comunicări de marketing
+                            </span>
+                            <p className="text-xs text-muted-foreground leading-relaxed">
+                              Clientul acceptă să primească comunicări promoționale și oferte
+                              comerciale.
+                            </p>
+                          </div>
+                        </div>
+                      </label>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                {marketingConsent && (
+                  <div className="ml-7 space-y-2">
+                    <p className="text-xs text-muted-foreground font-medium">Canale acceptate:</p>
+                    {[
+                      { value: 'email', label: 'Email' },
+                      { value: 'sms', label: 'SMS' },
+                      { value: 'phone', label: 'Telefon' },
+                    ].map((channel) => (
+                      <label key={channel.value} className="flex items-center gap-2 cursor-pointer">
+                        <Checkbox
+                          checked={marketingChannels?.includes(channel.value) || false}
+                          onCheckedChange={(checked) => {
+                            const current = form.getValues('marketing_consent_channels') || [];
+                            if (checked) {
+                              form.setValue('marketing_consent_channels', [
+                                ...current,
+                                channel.value,
+                              ]);
+                            } else {
+                              form.setValue(
+                                'marketing_consent_channels',
+                                current.filter((c) => c !== channel.value)
+                              );
+                            }
+                          }}
+                        />
+                        <span className="text-sm">{channel.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
 
               <Separator />
 

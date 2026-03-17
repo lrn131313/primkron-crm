@@ -973,6 +973,21 @@ const CustomerDetailsPage = () => {
                     />
                   )}
                   <Separator />
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Marketing</span>
+                    {customer.marketing_consent ? (
+                      <Badge className="bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800">
+                        Da
+                        {customer.marketing_consent_channels &&
+                        customer.marketing_consent_channels.length > 0
+                          ? ` (${customer.marketing_consent_channels.map((c: string) => (c === 'email' ? 'Email' : c === 'sms' ? 'SMS' : c === 'phone' ? 'Telefon' : c)).join(', ')})`
+                          : ''}
+                      </Badge>
+                    ) : (
+                      <Badge variant="secondary">Nu</Badge>
+                    )}
+                  </div>
+                  <Separator />
                   <InfoRow
                     label="Adăugat la"
                     value={safeFormatDate(customer.created_at, 'dd MMM yyyy, HH:mm')}

@@ -273,6 +273,27 @@ export const CustomerDetailsSheet = ({
 
           <Separator />
 
+          {/* GDPR & Marketing */}
+          <div>
+            <h4 className="text-sm font-medium text-muted-foreground mb-3">GDPR & Marketing</h4>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Acord contractual</span>
+                <span className="text-sm font-medium">{customer.gdpr_consent ? 'Da' : 'Nu'}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Marketing</span>
+                <span className="text-sm font-medium">
+                  {customer.marketing_consent
+                    ? `Da${customer.marketing_consent_channels && customer.marketing_consent_channels.length > 0 ? ` (${customer.marketing_consent_channels.map((c: string) => (c === 'email' ? 'Email' : c === 'sms' ? 'SMS' : c === 'phone' ? 'Telefon' : c)).join(', ')})` : ''}`
+                    : 'Nu'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <Separator />
+
           {/* Timestamps */}
           <div className="text-xs text-muted-foreground space-y-1">
             <div className="flex items-center gap-2">

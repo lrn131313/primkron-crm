@@ -450,6 +450,29 @@ export const useUpdateContract = () => {
 
       if (error) throw error;
 
+      // When contract is signed, create a snapshot of the customer data (non-blocking)
+      if (input.status === 'signed' && data.customer_id && data.dealership_id) {
+        try {
+          const { data: customerSnapshot } = await supabase
+            .from('customers')
+            .select('*')
+            .eq('id', data.customer_id)
+            .single();
+
+          if (customerSnapshot) {
+            await supabase.from('contract_party_snapshots').insert({
+              contract_id: data.id,
+              customer_id: data.customer_id,
+              dealership_id: data.dealership_id,
+              snapshot_data: customerSnapshot as unknown as Record<string, unknown>,
+            });
+          }
+        } catch (snapshotError) {
+          console.error('Failed to create contract party snapshot:', snapshotError);
+          // Non-blocking — don't prevent signing
+        }
+      }
+
       // When contract is signed, sync car + pipeline + customer
       // Uses sequential operations with rollback on failure to avoid partial updates
       if (input.status === 'signed') {
@@ -592,6 +615,7 @@ export const useUpdateContract = () => {
     onSuccess: async (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['contracts'] });
       queryClient.invalidateQueries({ queryKey: ['contract', data.id] });
+      queryClient.invalidateQueries({ queryKey: ['contract-snapshot', data.id] });
       queryClient.invalidateQueries({ queryKey: ['cars'] });
       queryClient.invalidateQueries({ queryKey: ['report-contracts'] });
       queryClient.invalidateQueries({ queryKey: ['report-cars'] });
@@ -638,6 +662,25 @@ export const useUpdateContract = () => {
     onError: (error: Error) => {
       toast.error(error.message || 'Eroare la actualizare');
     },
+  });
+};
+
+export const useContractSnapshot = (contractId: string) => {
+  return useQuery({
+    queryKey: ['contract-snapshot', contractId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('contract_party_snapshots')
+        .select('*')
+        .eq('contract_id', contractId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!contractId,
   });
 };
 

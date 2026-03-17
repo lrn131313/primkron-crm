@@ -1252,6 +1252,69 @@ export type Database = {
           },
         ];
       };
+      contract_party_snapshots: {
+        Row: {
+          contract_id: string;
+          created_at: string | null;
+          customer_id: string;
+          dealership_id: string;
+          id: string;
+          snapshot_data: Json;
+        };
+        Insert: {
+          contract_id: string;
+          created_at?: string | null;
+          customer_id: string;
+          dealership_id: string;
+          id?: string;
+          snapshot_data: Json;
+        };
+        Update: {
+          contract_id?: string;
+          created_at?: string | null;
+          customer_id?: string;
+          dealership_id?: string;
+          id?: string;
+          snapshot_data?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'contract_party_snapshots_contract_id_fkey';
+            columns: ['contract_id'];
+            isOneToOne: false;
+            referencedRelation: 'contracts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contract_party_snapshots_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'customers';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contract_party_snapshots_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'dealerships';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contract_party_snapshots_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_dealers_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contract_party_snapshots_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_pending_approvals';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       cui_cache: {
         Row: {
           cached_at: string;
@@ -1382,6 +1445,9 @@ export type Database = {
           lead_source: string | null;
           lead_status: string | null;
           legal_form: string | null;
+          marketing_consent: boolean;
+          marketing_consent_channels: string[] | null;
+          marketing_consent_date: string | null;
           notes: string | null;
           phone: string;
           postal_code: string | null;
@@ -1436,6 +1502,9 @@ export type Database = {
           last_name?: string | null;
           lead_source?: string | null;
           lead_status?: string | null;
+          marketing_consent?: boolean;
+          marketing_consent_channels?: string[] | null;
+          marketing_consent_date?: string | null;
           notes?: string | null;
           phone: string;
           postal_code?: string | null;
@@ -1487,6 +1556,9 @@ export type Database = {
           last_name?: string | null;
           lead_source?: string | null;
           lead_status?: string | null;
+          marketing_consent?: boolean;
+          marketing_consent_channels?: string[] | null;
+          marketing_consent_date?: string | null;
           notes?: string | null;
           phone?: string;
           postal_code?: string | null;
