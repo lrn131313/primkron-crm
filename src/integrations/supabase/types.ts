@@ -452,6 +452,70 @@ export type Database = {
           },
         ];
       };
+      car_reservation_waitlist: {
+        Row: {
+          id: string;
+          car_id: string;
+          customer_id: string;
+          dealership_id: string;
+          requested_by: string | null;
+          position: number;
+          status: string;
+          notes: string | null;
+          created_at: string;
+          notified_at: string | null;
+          expires_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          car_id: string;
+          customer_id: string;
+          dealership_id: string;
+          requested_by?: string | null;
+          position?: number;
+          status?: string;
+          notes?: string | null;
+          created_at?: string;
+          notified_at?: string | null;
+          expires_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          car_id?: string;
+          customer_id?: string;
+          dealership_id?: string;
+          requested_by?: string | null;
+          position?: number;
+          status?: string;
+          notes?: string | null;
+          created_at?: string;
+          notified_at?: string | null;
+          expires_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'car_reservation_waitlist_car_id_fkey';
+            columns: ['car_id'];
+            isOneToOne: false;
+            referencedRelation: 'cars';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'car_reservation_waitlist_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'customers';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'car_reservation_waitlist_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'dealerships';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       car_reservations: {
         Row: {
           car_id: string;

@@ -289,7 +289,27 @@ export const useCars = (filters: CarsFilters = {}) => {
 
       // Log status changes (including reservations)
       if (prevStatus && car.status !== prevStatus) {
-        if (car.status === 'reserved' && customerId) {
+        if (car.status === 'reserved') {
+          // Build description: include customer name when reserving for a specific client
+          let reserveDescription = `Mașină rezervată: ${car.make} ${car.model}`;
+          if (customerId) {
+            try {
+              const { data: customer } = await supabase
+                .from('customers')
+                .select('first_name, last_name, company_name, customer_type')
+                .eq('id', customerId)
+                .single();
+              if (customer) {
+                const customerName =
+                  customer.customer_type === 'business'
+                    ? customer.company_name || 'Firmă'
+                    : `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Client';
+                reserveDescription = `Rezervare ${car.make} ${car.model} pentru ${customerName}`;
+              }
+            } catch {
+              // Fallback to generic description if customer fetch fails
+            }
+          }
           await logActivity({
             dealershipId,
             userId: profile.id,
@@ -298,11 +318,31 @@ export const useCars = (filters: CarsFilters = {}) => {
             entityType: 'cars',
             entityId: car.id,
             carId: car.id,
-            customerId,
-            description: `Mașină rezervată: ${car.make} ${car.model}`,
+            customerId: customerId || undefined,
+            description: reserveDescription,
           });
-          queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
+          if (customerId) {
+            queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
+          }
         } else if (car.status === 'available' && prevStatus === 'reserved' && customerId) {
+          // Build description: include customer name when cancelling a client reservation
+          let cancelDescription = `Rezervare anulată: ${car.make} ${car.model}`;
+          try {
+            const { data: customer } = await supabase
+              .from('customers')
+              .select('first_name, last_name, company_name, customer_type')
+              .eq('id', customerId)
+              .single();
+            if (customer) {
+              const customerName =
+                customer.customer_type === 'business'
+                  ? customer.company_name || 'Firmă'
+                  : `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Client';
+              cancelDescription = `Rezervare anulată: ${car.make} ${car.model} (${customerName})`;
+            }
+          } catch {
+            // Fallback to generic description if customer fetch fails
+          }
           await logActivity({
             dealershipId,
             userId: profile.id,
@@ -312,7 +352,7 @@ export const useCars = (filters: CarsFilters = {}) => {
             entityId: car.id,
             carId: car.id,
             customerId,
-            description: `Rezervare anulată: ${car.make} ${car.model}`,
+            description: cancelDescription,
           });
           queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
         } else {

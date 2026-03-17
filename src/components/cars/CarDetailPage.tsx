@@ -41,6 +41,7 @@ import {
   Trash2,
   Truck,
   UserPlus,
+  Users,
   Wrench,
   X,
 } from 'lucide-react';
@@ -102,6 +103,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCarActivityLog } from '@/hooks/useCarActivityLog';
 import { useCarNotes } from '@/hooks/useCarNotes';
 import { useCarReservationsByCar } from '@/hooks/useCarReservations';
+import { useWaitlistByCar, useWaitlistMutations } from '@/hooks/useReservationWaitlist';
 import type { Car } from '@/hooks/useCars';
 import type { ActivityLogEntry } from '@/hooks/useCustomerActivityLog';
 import { useCustomers } from '@/hooks/useCustomers';
@@ -471,6 +473,35 @@ export function CarDetailPage({
   const [editCustomerSearch, setEditCustomerSearch] = useState('');
   const [isSavingReservation, setIsSavingReservation] = useState(false);
   const { customers } = useCustomers();
+
+  // Waitlist
+  const { waitlist, isLoading: waitlistLoading } = useWaitlistByCar(car.id);
+  const { addToWaitlist, removeFromWaitlist, promoteFromWaitlist } = useWaitlistMutations();
+  const [showWaitlistCustomerPicker, setShowWaitlistCustomerPicker] = useState(false);
+  const [waitlistCustomerSearch, setWaitlistCustomerSearch] = useState('');
+  const [waitlistCustomerSearchOpen, setWaitlistCustomerSearchOpen] = useState(false);
+  const [waitlistSelectedCustomerId, setWaitlistSelectedCustomerId] = useState<string>('');
+
+  const filteredWaitlistCustomers = useMemo(() => {
+    if (!waitlistCustomerSearch) return customers;
+    const normalize = (s: string) =>
+      s
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+    const term = normalize(waitlistCustomerSearch);
+    return customers.filter((customer) => {
+      const name =
+        customer.customer_type === 'business'
+          ? customer.company_name || ''
+          : `${customer.first_name || ''} ${customer.last_name || ''}`;
+      return (
+        normalize(name).includes(term) ||
+        normalize(customer.email || '').includes(term) ||
+        customer.phone?.includes(waitlistCustomerSearch)
+      );
+    });
+  }, [customers, waitlistCustomerSearch]);
 
   const filteredEditCustomers = useMemo(() => {
     if (!editCustomerSearch) return customers;
@@ -2458,20 +2489,7 @@ export function CarDetailPage({
                       Rezervări Active
                     </CardTitle>
                     {onReserve && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          if (activeCarReservations.length > 0 || car.status === 'reserved') {
-                            toast.error('Mașină deja rezervată', {
-                              description:
-                                'Anulează rezervarea existentă pentru a putea crea una nouă.',
-                            });
-                            return;
-                          }
-                          onReserve(car);
-                        }}
-                      >
+                      <Button size="sm" variant="outline" onClick={() => onReserve(car)}>
                         <Plus className="h-4 w-4 sm:mr-1" />
                         <span className="hidden sm:inline">Rezervă mașină</span>
                       </Button>
@@ -2675,6 +2693,256 @@ export function CarDetailPage({
                 </CardContent>
               </Card>
             </div>
+
+            {/* Waitlist Section */}
+            <Card className="mt-4">
+              <CardHeader className="shrink-0">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Users className="h-4 w-4" />
+                    Listă de așteptare
+                    {waitlist.length > 0 && (
+                      <Badge variant="secondary" className="text-xs">
+                        {waitlist.length}
+                      </Badge>
+                    )}
+                  </CardTitle>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setShowWaitlistCustomerPicker(true);
+                      setWaitlistSelectedCustomerId('');
+                      setWaitlistCustomerSearch('');
+                    }}
+                  >
+                    <Plus className="h-4 w-4 sm:mr-1" />
+                    <span className="hidden sm:inline">Adaugă pe listă</span>
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {waitlistLoading ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-14 w-full" />
+                    <Skeleton className="h-14 w-full" />
+                  </div>
+                ) : waitlist.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">
+                    Nimeni pe lista de așteptare.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {waitlist.map((entry) => {
+                      const clientName = entry.customer
+                        ? entry.customer.customer_type === 'business'
+                          ? entry.customer.company_name || 'Firmă'
+                          : `${entry.customer.first_name || ''} ${entry.customer.last_name || ''}`.trim() ||
+                            'Client'
+                        : 'Client';
+                      return (
+                        <div
+                          key={entry.id}
+                          className="flex items-center gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors"
+                        >
+                          <Badge
+                            variant="outline"
+                            className="shrink-0 h-7 w-7 flex items-center justify-center rounded-full text-xs font-bold"
+                          >
+                            #{entry.position}
+                          </Badge>
+                          <div className="min-w-0 flex-1">
+                            <span className="text-sm font-medium">{clientName}</span>
+                            <div className="text-xs text-muted-foreground mt-0.5">
+                              Adăugat: {safeFormatDate(entry.created_at, 'dd MMM yyyy')}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={
+                                activeCarReservations.length > 0 || promoteFromWaitlist.isPending
+                              }
+                              title={
+                                activeCarReservations.length > 0
+                                  ? 'Există deja o rezervare activă'
+                                  : 'Promovează la rezervare'
+                              }
+                              onClick={() => {
+                                if (activeCarReservations.length > 0) {
+                                  toast.error(
+                                    'Există deja o rezervare activă. Anulează rezervarea existentă pentru a promova din waitlist.'
+                                  );
+                                  return;
+                                }
+                                promoteFromWaitlist.mutate({
+                                  waitlistEntryId: entry.id,
+                                  car_id: entry.car_id,
+                                  customer_id: entry.customer_id,
+                                  reserved_by: profile?.id,
+                                });
+                              }}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5 sm:mr-1" />
+                              <span className="hidden sm:inline">Promovează</span>
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                              title="Elimină din listă"
+                              onClick={() => removeFromWaitlist.mutate(entry.id)}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Waitlist Customer Picker Dialog */}
+            <Dialog
+              open={showWaitlistCustomerPicker}
+              onOpenChange={(open) => {
+                setShowWaitlistCustomerPicker(open);
+                if (!open) {
+                  setWaitlistSelectedCustomerId('');
+                  setWaitlistCustomerSearch('');
+                }
+              }}
+            >
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Adaugă pe lista de așteptare</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <Label>Selectează clientul</Label>
+                  <Popover
+                    open={waitlistCustomerSearchOpen}
+                    onOpenChange={setWaitlistCustomerSearchOpen}
+                  >
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={waitlistCustomerSearchOpen}
+                        className="w-full justify-between font-normal"
+                      >
+                        {waitlistSelectedCustomerId
+                          ? (() => {
+                              const c = customers.find(
+                                (cu) => cu.id === waitlistSelectedCustomerId
+                              );
+                              if (!c) return 'Client selectat';
+                              return c.customer_type === 'business'
+                                ? c.company_name || 'Firmă'
+                                : `${c.first_name || ''} ${c.last_name || ''}`.trim() || 'Client';
+                            })()
+                          : 'Caută client...'}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                      <Command shouldFilter={false}>
+                        <CommandInput
+                          placeholder="Caută după nume, email, telefon..."
+                          value={waitlistCustomerSearch}
+                          onValueChange={setWaitlistCustomerSearch}
+                        />
+                        <CommandList>
+                          <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
+                          <CommandGroup>
+                            {filteredWaitlistCustomers.map((customer) => {
+                              const alreadyOnWaitlist = waitlist.some(
+                                (w) => w.customer_id === customer.id
+                              );
+                              const displayName =
+                                customer.customer_type === 'business'
+                                  ? customer.company_name || 'Firmă'
+                                  : `${customer.first_name || ''} ${customer.last_name || ''}`.trim() ||
+                                    'Client';
+                              return (
+                                <CommandItem
+                                  key={customer.id}
+                                  value={customer.id}
+                                  disabled={alreadyOnWaitlist}
+                                  onSelect={() => {
+                                    if (alreadyOnWaitlist) return;
+                                    setWaitlistSelectedCustomerId(customer.id);
+                                    setWaitlistCustomerSearchOpen(false);
+                                    setWaitlistCustomerSearch('');
+                                  }}
+                                  className={alreadyOnWaitlist ? 'opacity-50' : ''}
+                                >
+                                  <Check
+                                    className={cn(
+                                      'mr-2 h-4 w-4',
+                                      waitlistSelectedCustomerId === customer.id
+                                        ? 'opacity-100'
+                                        : 'opacity-0'
+                                    )}
+                                  />
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-medium truncate">{displayName}</span>
+                                      {alreadyOnWaitlist && (
+                                        <Badge
+                                          variant="outline"
+                                          className="text-[10px] px-1.5 py-0 h-4 border-amber-300 text-amber-600 shrink-0"
+                                        >
+                                          Deja pe listă
+                                        </Badge>
+                                      )}
+                                    </div>
+                                    <div className="text-xs text-muted-foreground truncate">
+                                      {customer.phone}
+                                      {customer.email && ` • ${customer.email}`}
+                                    </div>
+                                  </div>
+                                </CommandItem>
+                              );
+                            })}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => setShowWaitlistCustomerPicker(false)}>
+                    Anulează
+                  </Button>
+                  <Button
+                    disabled={!waitlistSelectedCustomerId || addToWaitlist.isPending}
+                    onClick={() => {
+                      if (!waitlistSelectedCustomerId || !car.dealership_id) return;
+                      addToWaitlist.mutate(
+                        {
+                          car_id: car.id,
+                          customer_id: waitlistSelectedCustomerId,
+                          dealership_id: car.dealership_id,
+                          requested_by: profile?.id,
+                        },
+                        {
+                          onSuccess: () => {
+                            setShowWaitlistCustomerPicker(false);
+                            setWaitlistSelectedCustomerId('');
+                          },
+                        }
+                      );
+                    }}
+                  >
+                    {addToWaitlist.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Adaugă pe listă
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
           </TabsContent>
 
           {/* Test Drives Tab */}
@@ -3521,22 +3789,12 @@ export function CarDetailPage({
           <CardContent className="space-y-2">
             {onReserve &&
               (() => {
-                const hasActive = activeCarReservations.length > 0 || car.status === 'reserved';
                 return (
                   <Button
                     variant="outline"
                     size="sm"
-                    className={`w-full justify-start ${hasActive ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    onClick={() => {
-                      if (hasActive) {
-                        toast.error('Mașină deja rezervată', {
-                          description:
-                            'Anulează rezervarea existentă pentru a putea crea una nouă.',
-                        });
-                        return;
-                      }
-                      onReserve(car);
-                    }}
+                    className="w-full justify-start"
+                    onClick={() => onReserve(car)}
                   >
                     <UserPlus className="h-4 w-4 mr-2" />
                     Rezerva
