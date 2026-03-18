@@ -219,7 +219,7 @@ function ActivityTimeline({ entries }: { entries: ActivityLogEntry[] }) {
               className={`absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background ${dotColor}`}
             />
             <div className="flex-1 min-w-0">
-              <p className="text-sm">{entry.description}</p>
+              <p className="text-sm">{entry.description?.replace(/\s*\(cancelled\)\s*/gi, '')}</p>
               <p className="text-xs text-muted-foreground">
                 {entry.user_name && <span>{entry.user_name} &middot; </span>}
                 {safeFormatDate(entry.created_at, 'dd MMM yyyy, HH:mm')}

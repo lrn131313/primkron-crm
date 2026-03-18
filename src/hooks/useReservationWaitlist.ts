@@ -166,7 +166,9 @@ export function useWaitlistMutations() {
       invalidateWaitlist();
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
       queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
+      queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
+      queryClient.invalidateQueries({ queryKey: ['car'] });
       toast.success('Client promovat din lista de așteptare — rezervare creată');
     },
     onError: (error: Error) => {
