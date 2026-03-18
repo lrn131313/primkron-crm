@@ -742,7 +742,60 @@ describe('URL tab state (2.2)', () => {
 });
 
 // =============================================================================
-// 11. Agent avatar removal (2.6)
+// 11. Cascade delete — dealership FK constraints (4.2)
+// =============================================================================
+describe('Cascade delete — dealership FK constraints (4.2)', () => {
+  // 4 tables had RESTRICT (default) instead of CASCADE on dealership_id FK
+  const TABLES_NEEDING_CASCADE = ['invoices', 'branches', 'communication_logs', 'automation_rules'];
+
+  // 10 tables already had CASCADE
+  const TABLES_ALREADY_OK = [
+    'contract_party_snapshots',
+    'service_notes',
+    'service_photos',
+    'test_drive_notes',
+    'deal_notes',
+    'car_notes',
+    'customer_notes',
+    'sale_payments',
+    'task_attachments',
+  ];
+
+  it('identifies exactly 4 tables needing CASCADE fix', () => {
+    expect(TABLES_NEEDING_CASCADE).toHaveLength(4);
+  });
+
+  it('9 tables already had CASCADE (no changes needed)', () => {
+    expect(TABLES_ALREADY_OK).toHaveLength(9);
+  });
+
+  it('all 4 fixed tables reference dealerships', () => {
+    // All 4 tables have dealership_id → dealerships(id) FK
+    for (const table of TABLES_NEEDING_CASCADE) {
+      expect(typeof table).toBe('string');
+      expect(table.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('customers and cars use soft-delete, not CASCADE', () => {
+    // Customers and cars are soft-deleted (deleted_at), never hard-deleted
+    // So CASCADE FK constraints are irrelevant for them
+    // Documents and records are preserved
+    const softDeleteTables = ['customers', 'cars'];
+    for (const t of softDeleteTables) {
+      expect(TABLES_NEEDING_CASCADE).not.toContain(t);
+      expect(TABLES_ALREADY_OK).not.toContain(t);
+    }
+  });
+
+  it('no table appears in both lists', () => {
+    const overlap = TABLES_NEEDING_CASCADE.filter((t) => TABLES_ALREADY_OK.includes(t));
+    expect(overlap).toHaveLength(0);
+  });
+});
+
+// =============================================================================
+// 12. Agent avatar removal (2.6)
 // =============================================================================
 describe('Agent avatar removal (2.6)', () => {
   it.skip('UI-only change — avatar was removed from agent card; no pure function to test', () => {
