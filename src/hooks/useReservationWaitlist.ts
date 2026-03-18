@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 
@@ -91,6 +92,7 @@ export function useWaitlistByCustomer(customerId?: string) {
 
 export function useWaitlistMutations() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const invalidateWaitlist = () => {
     queryClient.invalidateQueries({ queryKey: ['car-waitlist-by-car'] });
@@ -98,13 +100,7 @@ export function useWaitlistMutations() {
   };
 
   const addToWaitlist = useMutation({
-    mutationFn: async (input: {
-      car_id: string;
-      customer_id: string;
-      dealership_id: string;
-      requested_by?: string;
-      notes?: string;
-    }) => {
+    mutationFn: async (input: { car_id: string; customer_id: string; notes?: string }) => {
       // Determine next position
       const { count } = await supabase
         .from('car_reservation_waitlist')
@@ -119,8 +115,8 @@ export function useWaitlistMutations() {
         .insert({
           car_id: input.car_id,
           customer_id: input.customer_id,
-          dealership_id: input.dealership_id,
-          requested_by: input.requested_by || null,
+          dealership_id: profile?.dealership_id,
+          requested_by: profile?.id || null,
           position,
           notes: input.notes || null,
         })

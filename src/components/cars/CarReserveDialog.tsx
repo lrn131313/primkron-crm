@@ -146,13 +146,11 @@ export function CarReserveDialog({
   };
 
   const handleAddToWaitlist = () => {
-    if (!car || !selectedCustomerId || !car.dealership_id) return;
+    if (!car || !selectedCustomerId) return;
     addToWaitlist.mutate(
       {
         car_id: car.id,
         customer_id: selectedCustomerId,
-        dealership_id: car.dealership_id,
-        requested_by: profile?.id,
       },
       {
         onSuccess: () => {
@@ -242,37 +240,41 @@ export function CarReserveDialog({
                       <CommandList>
                         <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
                         <CommandGroup>
-                          {filteredCustomers.map((customer) => {
-                            return (
-                              <CommandItem
-                                key={customer.id}
-                                value={customer.id}
-                                onSelect={() => {
-                                  setSelectedCustomerId(customer.id);
-                                  setCustomerSearchOpen(false);
-                                  setSearch('');
-                                }}
-                              >
-                                <Check
-                                  className={cn(
-                                    'mr-2 h-4 w-4',
-                                    selectedCustomerId === customer.id ? 'opacity-100' : 'opacity-0'
-                                  )}
-                                />
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-medium truncate">
-                                      {getCustomerDisplayName(customer)}
-                                    </span>
+                          {filteredCustomers
+                            .filter((c) => !excludedCustomerIds.has(c.id))
+                            .map((customer) => {
+                              return (
+                                <CommandItem
+                                  key={customer.id}
+                                  value={customer.id}
+                                  onSelect={() => {
+                                    setSelectedCustomerId(customer.id);
+                                    setCustomerSearchOpen(false);
+                                    setSearch('');
+                                  }}
+                                >
+                                  <Check
+                                    className={cn(
+                                      'mr-2 h-4 w-4',
+                                      selectedCustomerId === customer.id
+                                        ? 'opacity-100'
+                                        : 'opacity-0'
+                                    )}
+                                  />
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-medium truncate">
+                                        {getCustomerDisplayName(customer)}
+                                      </span>
+                                    </div>
+                                    <div className="text-xs text-muted-foreground truncate">
+                                      {customer.phone}
+                                      {customer.email && ` • ${customer.email}`}
+                                    </div>
                                   </div>
-                                  <div className="text-xs text-muted-foreground truncate">
-                                    {customer.phone}
-                                    {customer.email && ` • ${customer.email}`}
-                                  </div>
-                                </div>
-                              </CommandItem>
-                            );
-                          })}
+                                </CommandItem>
+                              );
+                            })}
                         </CommandGroup>
                       </CommandList>
                     </Command>

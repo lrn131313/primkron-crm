@@ -2942,13 +2942,11 @@ export function CarDetailPage({
                   <Button
                     disabled={!waitlistSelectedCustomerId || addToWaitlist.isPending}
                     onClick={() => {
-                      if (!waitlistSelectedCustomerId || !car.dealership_id) return;
+                      if (!waitlistSelectedCustomerId) return;
                       addToWaitlist.mutate(
                         {
                           car_id: car.id,
                           customer_id: waitlistSelectedCustomerId,
-                          dealership_id: car.dealership_id,
-                          requested_by: profile?.id,
                         },
                         {
                           onSuccess: () => {

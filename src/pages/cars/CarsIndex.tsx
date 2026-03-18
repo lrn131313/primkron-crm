@@ -429,7 +429,19 @@ const CarsIndex = () => {
     let updated = 0;
     for (const id of ids) {
       try {
-        await updateCar({ id, status });
+        // If un-reserving, release active reservations and clear sold_to
+        const car = cars.find((c) => c.id === id);
+        if (car?.status === 'reserved' && status !== 'reserved') {
+          await releaseReservation.mutateAsync({
+            car_id: id,
+            reason: 'cancelled',
+          });
+        }
+        await updateCar({
+          id,
+          status,
+          ...(car?.status === 'reserved' && status !== 'reserved' ? { sold_to: null } : {}),
+        });
         updated++;
       } catch {
         /* continue */
