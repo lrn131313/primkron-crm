@@ -61,6 +61,7 @@ const CarDetailPageRoute = () => {
       } else {
         await updateCar({ id: carId, status, ...(status !== 'reserved' ? { sold_to: null } : {}) });
       }
+      invalidateActivityLog();
     } catch (_err) {
       toast.error('Eroare la actualizarea statusului');
     }
