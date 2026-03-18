@@ -2372,7 +2372,6 @@ const CustomerDetailsPage = () => {
                                       await reserveCarRpc.mutateAsync({
                                         p_car_id: editCarId,
                                         p_customer_id: newCustomerId,
-                                        p_reserved_by: profile?.id,
                                       });
                                     } else {
                                       await updateReservation.mutateAsync({
@@ -3032,7 +3031,6 @@ const CustomerDetailsPage = () => {
                   await reserveCarRpc.mutateAsync({
                     p_car_id: selectedReserveCarId,
                     p_customer_id: id!,
-                    p_reserved_by: profile?.id,
                   });
                   toast.success('Mașină rezervată cu succes!');
                   setSelectedReserveCarId(null);

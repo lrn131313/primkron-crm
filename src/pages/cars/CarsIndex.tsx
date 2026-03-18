@@ -23,7 +23,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { useAuth } from '@/hooks/useAuth';
 import { useCarReservations } from '@/hooks/useCarReservations';
 import { type Car, type CarsFilters as FiltersType, useCars } from '@/hooks/useCars';
 import type { ContractType } from '@/hooks/useContracts';
@@ -112,7 +111,6 @@ const CarsIndex = () => {
     });
   }, [allCars, alertFilters]);
   const { reserveCarRpc, unreserveCarRpc } = useCarReservations();
-  const { profile } = useAuth();
 
   // Open car detail from URL param (e.g. from ITP/RCA alert click)
   useEffect(() => {
@@ -192,7 +190,6 @@ const CarsIndex = () => {
     await reserveCarRpc.mutateAsync({
       p_car_id: carId,
       p_customer_id: customerId,
-      p_reserved_by: profile?.id,
     });
   };
 
@@ -343,9 +340,15 @@ const CarsIndex = () => {
       'Adăugat la',
     ];
 
+    const sanitizeCsvValue = (val: string) => {
+      // Prevent formula injection in Excel/Sheets
+      if (/^[=+\-@\t\r]/.test(val)) return `'${val}`;
+      return val;
+    };
+
     const escCsv = (v: string | null | undefined | boolean | number) => {
       if (v == null) return '';
-      const s = String(v);
+      const s = sanitizeCsvValue(String(v));
       if (s.includes(',') || s.includes('"') || s.includes('\n')) {
         return `"${s.replace(/"/g, '""')}"`;
       }
@@ -421,6 +424,10 @@ const CarsIndex = () => {
 
   // === Batch Status Change ===
   const handleBatchStatusChange = async (status: string) => {
+    if (status === 'reserved') {
+      toast.error('Rezervarea se face individual, nu în masă');
+      return;
+    }
     const ids = Array.from(selectedCarIds);
     let updated = 0;
     for (const id of ids) {

@@ -13,7 +13,6 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useAuth } from '@/hooks/useAuth';
 import { useCarReservations } from '@/hooks/useCarReservations';
 import { useCars } from '@/hooks/useCars';
 import type { Customer } from '@/hooks/useCustomers';
@@ -28,7 +27,6 @@ interface ReserveCarDialogProps {
 export function ReserveCarDialog({ open, onOpenChange, customer, mode }: ReserveCarDialogProps) {
   const { cars, updateCar, isUpdating } = useCars();
   const { reserveCarRpc, unreserveCarRpc } = useCarReservations(customer?.id);
-  const { profile } = useAuth();
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
@@ -69,7 +67,6 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
         await reserveCarRpc.mutateAsync({
           p_car_id: selectedCarId,
           p_customer_id: customer.id,
-          p_reserved_by: profile?.id,
         });
         toast.success('Mașina a fost rezervată cu succes!');
       } else {

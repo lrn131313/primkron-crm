@@ -122,15 +122,10 @@ export function useCarReservations(customerId?: string) {
   });
 
   const reserveCarRpc = useMutation({
-    mutationFn: async (input: {
-      p_car_id: string;
-      p_customer_id: string | null;
-      p_reserved_by?: string;
-    }) => {
+    mutationFn: async (input: { p_car_id: string; p_customer_id: string | null }) => {
       const { data, error } = await supabase.rpc('reserve_car', {
         p_car_id: input.p_car_id,
         p_customer_id: input.p_customer_id,
-        p_reserved_by: input.p_reserved_by || null,
       });
       if (error) throw error;
       return data;
@@ -148,7 +143,6 @@ export function useCarReservations(customerId?: string) {
 
   const VALID_UNRESERVE_STATUSES = [
     'available',
-    'sold',
     'in_transit',
     'sold_pending',
     'in_compliance',

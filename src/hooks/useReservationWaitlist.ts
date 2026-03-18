@@ -156,15 +156,9 @@ export function useWaitlistMutations() {
   });
 
   const promoteFromWaitlist = useMutation({
-    mutationFn: async (input: {
-      waitlistEntryId: string;
-      car_id: string;
-      customer_id: string;
-      reserved_by?: string;
-    }) => {
+    mutationFn: async (input: { waitlistEntryId: string; car_id: string; customer_id: string }) => {
       const { error } = await supabase.rpc('promote_waitlist', {
         p_waitlist_entry_id: input.waitlistEntryId,
-        p_reserved_by: profile?.id || null,
       });
       if (error) throw error;
     },

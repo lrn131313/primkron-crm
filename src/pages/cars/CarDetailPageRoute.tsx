@@ -81,7 +81,6 @@ const CarDetailPageRoute = () => {
       await reserveCarRpc.mutateAsync({
         p_car_id: carId,
         p_customer_id: customerId || null,
-        p_reserved_by: profile?.id,
       });
       invalidateActivityLog();
       setIsReserveDialogOpen(false);
