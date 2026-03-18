@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CustomerFormDialog } from '@/components/customers/CustomerFormDialog';
@@ -7,8 +8,28 @@ import { logActivity } from '@/lib/activityLogger';
 
 const CustomerFormPage = () => {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const defaultTab = searchParams.get('tab') || undefined;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const defaultTab = searchParams.get('tab') || 'main';
+  const handleTabChange = (tab: string) => {
+    setSearchParams(
+      (prev) => {
+        prev.set('tab', tab);
+        return prev;
+      },
+      { replace: true }
+    );
+  };
+  useEffect(() => {
+    if (!searchParams.get('tab')) {
+      setSearchParams(
+        (prev) => {
+          prev.set('tab', 'main');
+          return prev;
+        },
+        { replace: true }
+      );
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const { addCustomer, isAdding } = useCustomers();
   const { profile, dealershipId } = useAuth();
 
@@ -53,6 +74,7 @@ const CustomerFormPage = () => {
       isSubmitting={isAdding}
       mode="page"
       defaultTab={defaultTab}
+      onTabChange={handleTabChange}
     />
   );
 };

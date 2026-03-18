@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarFormDialog } from '@/components/cars/CarFormDialog';
@@ -7,8 +8,28 @@ import { useCars } from '@/hooks/useCars';
 const CarFormPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const defaultTab = searchParams.get('tab') || undefined;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const defaultTab = searchParams.get('tab') || 'basic';
+  const handleTabChange = (tab: string) => {
+    setSearchParams(
+      (prev) => {
+        prev.set('tab', tab);
+        return prev;
+      },
+      { replace: true }
+    );
+  };
+  useEffect(() => {
+    if (!searchParams.get('tab')) {
+      setSearchParams(
+        (prev) => {
+          prev.set('tab', 'basic');
+          return prev;
+        },
+        { replace: true }
+      );
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const isEditMode = !!id;
 
   const { cars, addCar, updateCar, isAdding, isUpdating } = useCars({});
@@ -115,6 +136,7 @@ const CarFormPage = () => {
         isSubmitting={isAdding || isUpdating}
         mode="page"
         defaultTab={defaultTab}
+        onTabChange={handleTabChange}
       />
     </div>
   );

@@ -161,6 +161,7 @@ interface CustomerEditFormProps {
   onSubmit: (data: Omit<CustomerInsert, 'dealership_id' | 'added_by'>) => Promise<void>;
   onCancel: () => void;
   isSubmitting: boolean;
+  onTabChange?: (tab: string) => void;
 }
 
 export const CustomerEditForm = ({
@@ -168,6 +169,7 @@ export const CustomerEditForm = ({
   onSubmit,
   onCancel,
   isSubmitting,
+  onTabChange: onTabChangeExternal,
 }: CustomerEditFormProps) => {
   const isNew = !customer;
   const [activeTab, setActiveTab] = useState<TabValue>('main');
@@ -336,19 +338,31 @@ export const CustomerEditForm = ({
       if (currentIdx <= 1 && targetIdx >= 2 && !(await validateAddressTab())) return;
     }
     setActiveTab(target);
+    onTabChangeExternal?.(target);
   };
 
   const goNext = async () => {
     if (activeTab === 'main') {
-      if (await validateMainTab()) setActiveTab('address');
+      if (await validateMainTab()) {
+        setActiveTab('address');
+        onTabChangeExternal?.('address');
+      }
     } else if (activeTab === 'address') {
-      if (await validateAddressTab()) setActiveTab('lead');
+      if (await validateAddressTab()) {
+        setActiveTab('lead');
+        onTabChangeExternal?.('lead');
+      }
     }
   };
 
   const goBack = () => {
-    if (activeTab === 'address') setActiveTab('main');
-    else if (activeTab === 'lead') setActiveTab('address');
+    if (activeTab === 'address') {
+      setActiveTab('main');
+      onTabChangeExternal?.('main');
+    } else if (activeTab === 'lead') {
+      setActiveTab('address');
+      onTabChangeExternal?.('address');
+    }
   };
 
   const handleSubmit = async (data: CustomerFormData) => {

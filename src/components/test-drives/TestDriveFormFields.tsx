@@ -182,17 +182,17 @@ export function TestDriveFormFields({
           ? availableCars.filter((c) => normalize(getCarLabel(c)).includes(normalize(carSearch)))
           : availableCars;
         const isFixed = !!fixedCarId;
-        if (isFixed) return null;
         return (
           <FormItem className="flex flex-col">
             <FormLabel>Mașină *</FormLabel>
-            <Popover open={carOpen} onOpenChange={setCarOpen}>
+            <Popover open={isFixed ? false : carOpen} onOpenChange={setCarOpen}>
               <PopoverTrigger asChild>
                 <FormControl>
                   <Button
                     type="button"
                     variant="outline"
                     role="combobox"
+                    disabled={isFixed}
                     className={cn(
                       'w-full justify-between font-normal',
                       !field.value && 'text-muted-foreground'
@@ -253,15 +253,11 @@ export function TestDriveFormFields({
 
   return (
     <>
-      {/* Client + Car row */}
-      {customerSlot ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {customerSlot}
-          {carField}
-        </div>
-      ) : (
-        carField
-      )}
+      {/* Client (full width) */}
+      {customerSlot}
+
+      {/* Car (full width) */}
+      {carField}
 
       {/* Agent + Data & Ora */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

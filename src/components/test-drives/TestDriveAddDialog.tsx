@@ -69,24 +69,22 @@ export function TestDriveAddDialog({
   const { profile } = useAuth();
   const { data: allTestDrives = [] } = useAllTestDrives();
 
-  // Customer selector state (only used when customerId is not provided)
-  const needsCustomerField = !customerId;
+  // Customer selector state (always shown, but disabled when customerId is provided)
+  const isCustomerFixed = !!customerId;
   const { customers } = useCustomers();
   const [customerOpen, setCustomerOpen] = useState(false);
   const [customerSearch, setCustomerSearch] = useState('');
 
-  // Build a schema that requires customer_id when no customerId prop
-  const resolvedSchema = needsCustomerField
-    ? dialogFormSchema.refine((data) => !!data.customer_id, {
-        message: 'Selectează un client',
-        path: ['customer_id'],
-      })
-    : dialogFormSchema;
+  // Always require customer_id
+  const resolvedSchema = dialogFormSchema.refine((data) => !!data.customer_id, {
+    message: 'Selectează un client',
+    path: ['customer_id'],
+  });
 
   const form = useForm<DialogFormValues>({
     resolver: zodResolver(resolvedSchema),
     defaultValues: {
-      customer_id: '',
+      customer_id: customerId || '',
       car_id: carId || '',
       assigned_agent_id: profile?.id || '',
       test_drive_date: '',
@@ -103,7 +101,7 @@ export function TestDriveAddDialog({
   useEffect(() => {
     if (open) {
       form.reset({
-        customer_id: '',
+        customer_id: customerId || '',
         car_id: carId || '',
         assigned_agent_id: profile?.id || '',
         test_drive_date: '',
@@ -117,7 +115,7 @@ export function TestDriveAddDialog({
       });
       setCustomerSearch('');
     }
-  }, [open, form, profile?.id, carId]);
+  }, [open, form, profile?.id, carId, customerId]);
 
   const getCustomerLabel = (customer: (typeof customers)[0]) => {
     if (customer.customer_type === 'business') {
@@ -188,87 +186,87 @@ export function TestDriveAddDialog({
               allTestDrives={allTestDrives}
               fixedCarId={carId}
               customerSlot={
-                needsCustomerField ? (
-                  <FormField
-                    control={form.control}
-                    name="customer_id"
-                    render={({ field }) => {
-                      const selectedCustomer = customers.find((c) => c.id === field.value);
-                      const filteredCustomers = customerSearch
-                        ? customers.filter((c) =>
-                            normalize(getCustomerLabel(c) || '').includes(normalize(customerSearch))
-                          )
-                        : customers;
-                      return (
-                        <FormItem className="flex flex-col">
-                          <FormLabel>Client *</FormLabel>
-                          <Popover open={customerOpen} onOpenChange={setCustomerOpen}>
-                            <PopoverTrigger asChild>
-                              <FormControl>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  role="combobox"
-                                  aria-expanded={customerOpen}
-                                  className={cn(
-                                    'w-full justify-between font-normal overflow-hidden',
-                                    !field.value && 'text-muted-foreground'
-                                  )}
-                                >
-                                  <span className="truncate">
-                                    {selectedCustomer
-                                      ? getCustomerLabel(selectedCustomer)
-                                      : 'Selectează clientul'}
-                                  </span>
-                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                </Button>
-                              </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent
-                              className="w-[--radix-popover-trigger-width] p-0"
-                              align="start"
-                            >
-                              <Command shouldFilter={false}>
-                                <CommandInput
-                                  placeholder="Caută client..."
-                                  value={customerSearch}
-                                  onValueChange={setCustomerSearch}
-                                />
-                                <CommandList>
-                                  <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
-                                  <CommandGroup>
-                                    {filteredCustomers.map((customer) => (
-                                      <CommandItem
-                                        key={customer.id}
-                                        value={customer.id}
-                                        onSelect={() => {
-                                          field.onChange(customer.id);
-                                          setCustomerOpen(false);
-                                          setCustomerSearch('');
-                                        }}
-                                      >
-                                        <Check
-                                          className={cn(
-                                            'mr-2 h-4 w-4',
-                                            field.value === customer.id
-                                              ? 'opacity-100'
-                                              : 'opacity-0'
-                                          )}
-                                        />
-                                        {getCustomerLabel(customer)}
-                                      </CommandItem>
-                                    ))}
-                                  </CommandGroup>
-                                </CommandList>
-                              </Command>
-                            </PopoverContent>
-                          </Popover>
-                          <FormMessage />
-                        </FormItem>
-                      );
-                    }}
-                  />
-                ) : undefined
+                <FormField
+                  control={form.control}
+                  name="customer_id"
+                  render={({ field }) => {
+                    const selectedCustomer = customers.find((c) => c.id === field.value);
+                    const filteredCustomers = customerSearch
+                      ? customers.filter((c) =>
+                          normalize(getCustomerLabel(c) || '').includes(normalize(customerSearch))
+                        )
+                      : customers;
+                    return (
+                      <FormItem className="flex flex-col">
+                        <FormLabel>Client *</FormLabel>
+                        <Popover
+                          open={isCustomerFixed ? false : customerOpen}
+                          onOpenChange={setCustomerOpen}
+                        >
+                          <PopoverTrigger asChild>
+                            <FormControl>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                role="combobox"
+                                disabled={isCustomerFixed}
+                                aria-expanded={customerOpen}
+                                className={cn(
+                                  'w-full justify-between font-normal overflow-hidden',
+                                  !field.value && 'text-muted-foreground'
+                                )}
+                              >
+                                <span className="truncate">
+                                  {selectedCustomer
+                                    ? getCustomerLabel(selectedCustomer)
+                                    : 'Selectează clientul'}
+                                </span>
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent
+                            className="w-[--radix-popover-trigger-width] p-0"
+                            align="start"
+                          >
+                            <Command shouldFilter={false}>
+                              <CommandInput
+                                placeholder="Caută client..."
+                                value={customerSearch}
+                                onValueChange={setCustomerSearch}
+                              />
+                              <CommandList>
+                                <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
+                                <CommandGroup>
+                                  {filteredCustomers.map((customer) => (
+                                    <CommandItem
+                                      key={customer.id}
+                                      value={customer.id}
+                                      onSelect={() => {
+                                        field.onChange(customer.id);
+                                        setCustomerOpen(false);
+                                        setCustomerSearch('');
+                                      }}
+                                    >
+                                      <Check
+                                        className={cn(
+                                          'mr-2 h-4 w-4',
+                                          field.value === customer.id ? 'opacity-100' : 'opacity-0'
+                                        )}
+                                      />
+                                      {getCustomerLabel(customer)}
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
+                />
               }
             />
 

@@ -194,6 +194,7 @@ interface CustomerFormDialogProps {
   isSubmitting: boolean;
   mode?: 'dialog' | 'page';
   defaultTab?: string;
+  onTabChange?: (tab: string) => void;
 }
 
 export const CustomerFormDialog = ({
@@ -204,6 +205,7 @@ export const CustomerFormDialog = ({
   isSubmitting,
   mode = 'dialog',
   defaultTab,
+  onTabChange: onTabChangeExternal,
 }: CustomerFormDialogProps) => {
   const VALID_TABS = ['main', 'address', 'lead'] as const;
   const [activeTab, setActiveTab] = useState(
@@ -772,7 +774,14 @@ export const CustomerFormDialog = ({
             </button>
           </div>
         ) : (
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <Tabs
+            value={activeTab}
+            onValueChange={(v) => {
+              setActiveTab(v);
+              onTabChangeExternal?.(v);
+            }}
+            className="w-full"
+          >
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="main">Date Principale</TabsTrigger>
               <TabsTrigger value="address">Adresă</TabsTrigger>

@@ -365,6 +365,7 @@ interface CarFormDialogProps {
   isSubmitting: boolean;
   mode?: 'dialog' | 'page';
   defaultTab?: string;
+  onTabChange?: (tab: string) => void;
 }
 
 export function CarFormDialog({
@@ -375,6 +376,7 @@ export function CarFormDialog({
   isSubmitting,
   mode = 'dialog',
   defaultTab,
+  onTabChange,
 }: CarFormDialogProps) {
   const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>(
     defaultTab && (TABS as readonly string[]).includes(defaultTab)
@@ -902,7 +904,13 @@ export function CarFormDialog({
         })}
         className="space-y-4"
       >
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => {
+            setActiveTab(v as typeof activeTab);
+            onTabChange?.(v);
+          }}
+        >
           <TabsList className="flex w-full overflow-x-auto md:grid md:grid-cols-6 scrollbar-none">
             <TabsTrigger value="basic" className="shrink-0">
               De Bază
