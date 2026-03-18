@@ -149,12 +149,11 @@ const CarsIndex = () => {
     }
 
     try {
-      // If un-reserving, release the active reservation record too
+      // If un-reserving, release ALL active reservations for this car
       const car = cars.find((c) => c.id === carId);
       if (car?.status === 'reserved' && status !== 'reserved') {
         await releaseReservation.mutateAsync({
           car_id: carId,
-          customer_id: car.sold_to || undefined,
           reason: 'cancelled',
         });
       }

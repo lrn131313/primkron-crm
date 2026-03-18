@@ -52,11 +52,10 @@ const CarDetailPageRoute = () => {
       return;
     }
     try {
-      // If un-reserving, release the active reservation record too
-      if (car?.status === 'reserved' && status !== 'reserved' && car.sold_to) {
+      // If un-reserving, release ALL active reservations for this car
+      if (car?.status === 'reserved' && status !== 'reserved') {
         await releaseReservation.mutateAsync({
           car_id: carId,
-          customer_id: car.sold_to,
           reason: 'cancelled',
         });
       }
