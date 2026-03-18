@@ -274,7 +274,10 @@ export const useContracts = (filters?: ContractFilters) => {
         query = query.gte('created_at', filters.dateFrom);
       }
       if (filters?.dateTo) {
-        query = query.lte('created_at', filters.dateTo);
+        const endOfDay = filters.dateTo.includes('T')
+          ? filters.dateTo
+          : `${filters.dateTo}T23:59:59.999Z`;
+        query = query.lte('created_at', endOfDay);
       }
       // Search filtering is done client-side to also match customer name and car
 
@@ -358,7 +361,7 @@ export const useCreateContract = () => {
           sale_price: input.sale_price || 0,
           down_payment: input.down_payment || null,
           payment_method: input.payment_method || null,
-          signed_date: input.signed_date || null,
+          signed_date: input.signed_date ? input.signed_date.split('T')[0] : null,
           notes: input.notes || null,
           customer_feedback: input.customer_feedback || null,
           test_drive_date: input.test_drive_date || null,
@@ -422,15 +425,27 @@ export const useUpdateContract = () => {
 
   return useMutation({
     mutationFn: async (input: UpdateContractInput) => {
-      const { id, contract_data, ...restData } = input;
+      const { id, contract_data, signed_date, ...restData } = input;
 
       // Build update object with proper types
       const updatePayload: Record<string, unknown> = { ...restData };
+
+      // signed_date is a DATE column — always normalize to YYYY-MM-DD
+      if (signed_date !== undefined) {
+        updatePayload.signed_date = signed_date ? signed_date.split('T')[0] : null;
+      }
       if (contract_data !== undefined) {
         updatePayload.contract_data = contract_data
           ? JSON.parse(JSON.stringify(contract_data))
           : null;
       }
+
+      // Capture original status for potential rollback before any changes
+      const { data: prevContract } = await supabase
+        .from('contracts')
+        .select('status, signed_date')
+        .eq('id', id)
+        .single();
 
       const { data, error } = await supabase
         .from('contracts')
@@ -589,10 +604,13 @@ export const useUpdateContract = () => {
             }
           }
 
-          // Revert the contract status back from 'signed'
+          // Revert the contract status back to its original value
           await supabase
             .from('contracts')
-            .update({ status: 'generated', signed_date: null })
+            .update({
+              status: prevContract?.status ?? 'generated',
+              signed_date: prevContract?.signed_date ?? null,
+            })
             .eq('id', id);
 
           throw new Error(

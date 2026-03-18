@@ -48,124 +48,42 @@ const AGE_RANGE_DAYS: Record<string, { min: number; max: number }> = {
   '120+': { min: 121, max: Infinity },
 };
 
-export const useCars = (filters: CarsFilters = {}) => {
+export const useCarById = (id?: string) => {
   const { profile } = useAuth();
-  const branchId = useCurrentBranch();
-  const queryClient = useQueryClient();
   const dealershipId = profile?.dealership_id;
 
-  const carsQuery = useQuery({
-    placeholderData: keepPreviousData,
-    queryKey: [...queryKeys.cars, dealershipId, branchId, filters],
-    staleTime: 5 * 60 * 1000,
+  const carQuery = useQuery({
+    queryKey: queryKeys.car(id!),
     queryFn: async () => {
-      if (!dealershipId) return [];
-
-      let query = supabase
+      const { data, error } = await supabase
         .from('cars')
         .select(
           '*, reserved_customer:customers!cars_sold_to_fkey(id, first_name, last_name, company_name, customer_type)'
         )
-        .eq('dealership_id', dealershipId)
+        .eq('id', id!)
+        .eq('dealership_id', dealershipId!)
         .is('deleted_at', null)
-        .order('updated_at', { ascending: false, nullsFirst: false });
-
-      // Branch filtering (opt-in: only when a specific branch is selected)
-      if (branchId) {
-        query = query.eq('branch_id', branchId);
-      }
-
-      // Apply status filter
-      if (filters.status && filters.status.length > 0) {
-        query = query.in('status', filters.status);
-      }
-
-      // Apply condition filter
-      if (filters.condition) {
-        query = query.eq('vehicle_condition', filters.condition);
-      }
-
-      // Apply make filter
-      if (filters.make && filters.make.length > 0) {
-        query = query.in('make', filters.make);
-      }
-
-      // Apply year filters
-      if (filters.yearFrom) {
-        query = query.gte('year', filters.yearFrom);
-      }
-      if (filters.yearTo) {
-        query = query.lte('year', filters.yearTo);
-      }
-
-      // Apply price filters (list_price = preț vânzare)
-      if (filters.priceMin) {
-        query = query.gte('list_price', filters.priceMin);
-      }
-      if (filters.priceMax) {
-        query = query.lte('list_price', filters.priceMax);
-      }
-
-      // Search filtering is done client-side to support diacritic-insensitive matching
-
-      const { data, error } = await query;
+        .single();
 
       if (error) throw error;
-
-      let result = data as Car[];
-
-      // Apply age range filter client-side (since it's calculated)
-      if (filters.ageRange && filters.ageRange.length > 0) {
-        const ranges = filters.ageRange.map((r) => AGE_RANGE_DAYS[r]).filter(Boolean);
-        result = result.filter((car) => {
-          if (!car.created_at) return false;
-          const days = Math.floor(
-            (Date.now() - new Date(car.created_at).getTime()) / (1000 * 60 * 60 * 24)
-          );
-          return ranges.some((range) => days >= range.min && days <= range.max);
-        });
-      }
-
-      // Apply search filter client-side (diacritic-insensitive, multi-token)
-      // e.g. "kia verde" → tokens ["kia", "verde"] → match make=Kia AND color_exterior=Verde
-      if (filters.search?.trim()) {
-        const normalize = (s: string) =>
-          s
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .toLowerCase();
-        const tokens = normalize(filters.search.trim())
-          .split(/\s+/)
-          .filter((t) => t.length >= 2);
-
-        if (tokens.length > 0) {
-          result = result.filter((car) => {
-            const searchStr = normalize(
-              [
-                car.make,
-                car.model,
-                car.year,
-                car.color_exterior,
-                car.fuel_type,
-                car.body_type,
-                car.transmission,
-                car.engine,
-                car.trim,
-                car.stock_number,
-                car.vin,
-              ]
-                .filter(Boolean)
-                .join(' ')
-            );
-            return tokens.every((token) => searchStr.includes(token));
-          });
-        }
-      }
-
-      return result;
+      return data as Car;
     },
-    enabled: !!dealershipId,
+    enabled: !!id && !!dealershipId,
   });
+
+  return {
+    car: carQuery.data ?? null,
+    isLoading: carQuery.isLoading,
+    error: carQuery.error,
+    isError: carQuery.isError,
+  };
+};
+
+export const useCarMutations = () => {
+  const { profile } = useAuth();
+  const branchId = useCurrentBranch();
+  const queryClient = useQueryClient();
+  const dealershipId = profile?.dealership_id;
 
   const addCarMutation = useMutation({
     mutationFn: async (car: Omit<CarInsert, 'dealership_id' | 'added_by'>) => {
@@ -257,6 +175,10 @@ export const useCars = (filters: CarsFilters = {}) => {
       } = updates as Record<string, unknown>;
 
       // Use caller-provided updated_at (from when data was loaded) or fall back to freshly fetched value
+      // Warning: falling back to fresh value weakens optimistic locking (conflict never detected)
+      if (!passedUpdatedAt) {
+        console.warn('updateCar called without updated_at — optimistic locking weakened');
+      }
       const lockUpdatedAt = (passedUpdatedAt as string | null) || prevCar?.updated_at;
 
       let query = supabase
@@ -283,6 +205,7 @@ export const useCars = (filters: CarsFilters = {}) => {
     },
     onSuccess: async (result) => {
       queryClient.invalidateQueries({ queryKey: [...queryKeys.cars, dealershipId] });
+      queryClient.invalidateQueries({ queryKey: ['car'] });
       if (!result?.car || !dealershipId || !profile?.id) return;
       const { car, prevStatus } = result;
       const customerId = car.sold_to || result.prevSoldTo;
@@ -411,6 +334,7 @@ export const useCars = (filters: CarsFilters = {}) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...queryKeys.cars, dealershipId] });
+      queryClient.invalidateQueries({ queryKey: ['car'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
@@ -422,15 +346,140 @@ export const useCars = (filters: CarsFilters = {}) => {
   });
 
   return {
-    cars: carsQuery.data || [],
-    isLoading: carsQuery.isLoading,
-    error: carsQuery.error,
-    refetch: carsQuery.refetch,
     addCar: addCarMutation.mutateAsync,
     updateCar: updateCarMutation.mutateAsync,
     deleteCar: deleteCarMutation.mutateAsync,
     isAdding: addCarMutation.isPending,
     isUpdating: updateCarMutation.isPending,
     isDeleting: deleteCarMutation.isPending,
+  };
+};
+
+export const useCars = (filters: CarsFilters = {}) => {
+  const { profile } = useAuth();
+  const branchId = useCurrentBranch();
+  const dealershipId = profile?.dealership_id;
+
+  const carsQuery = useQuery({
+    placeholderData: keepPreviousData,
+    queryKey: [...queryKeys.cars, dealershipId, branchId, filters],
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      if (!dealershipId) return [];
+
+      let query = supabase
+        .from('cars')
+        .select(
+          '*, reserved_customer:customers!cars_sold_to_fkey(id, first_name, last_name, company_name, customer_type)'
+        )
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
+        .order('updated_at', { ascending: false, nullsFirst: false });
+
+      // Branch filtering (opt-in: only when a specific branch is selected)
+      if (branchId) {
+        query = query.eq('branch_id', branchId);
+      }
+
+      // Apply status filter
+      if (filters.status && filters.status.length > 0) {
+        query = query.in('status', filters.status);
+      }
+
+      // Apply condition filter
+      if (filters.condition) {
+        query = query.eq('vehicle_condition', filters.condition);
+      }
+
+      // Apply make filter
+      if (filters.make && filters.make.length > 0) {
+        query = query.in('make', filters.make);
+      }
+
+      // Apply year filters
+      if (filters.yearFrom) {
+        query = query.gte('year', filters.yearFrom);
+      }
+      if (filters.yearTo) {
+        query = query.lte('year', filters.yearTo);
+      }
+
+      // Apply price filters (list_price = preț vânzare)
+      if (filters.priceMin) {
+        query = query.gte('list_price', filters.priceMin);
+      }
+      if (filters.priceMax) {
+        query = query.lte('list_price', filters.priceMax);
+      }
+
+      // Search filtering is done client-side to support diacritic-insensitive matching
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+
+      let result = data as Car[];
+
+      // Apply age range filter client-side (since it's calculated)
+      if (filters.ageRange && filters.ageRange.length > 0) {
+        const ranges = filters.ageRange.map((r) => AGE_RANGE_DAYS[r]).filter(Boolean);
+        result = result.filter((car) => {
+          if (!car.created_at) return false;
+          const days = Math.floor(
+            (Date.now() - new Date(car.created_at).getTime()) / (1000 * 60 * 60 * 24)
+          );
+          return ranges.some((range) => days >= range.min && days <= range.max);
+        });
+      }
+
+      // Apply search filter client-side (diacritic-insensitive, multi-token)
+      // e.g. "kia verde" → tokens ["kia", "verde"] → match make=Kia AND color_exterior=Verde
+      if (filters.search?.trim()) {
+        const normalize = (s: string) =>
+          s
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+        const tokens = normalize(filters.search.trim())
+          .split(/\s+/)
+          .filter((t) => t.length >= 2);
+
+        if (tokens.length > 0) {
+          result = result.filter((car) => {
+            const searchStr = normalize(
+              [
+                car.make,
+                car.model,
+                car.year,
+                car.color_exterior,
+                car.fuel_type,
+                car.body_type,
+                car.transmission,
+                car.engine,
+                car.trim,
+                car.stock_number,
+                car.vin,
+              ]
+                .filter(Boolean)
+                .join(' ')
+            );
+            return tokens.every((token) => searchStr.includes(token));
+          });
+        }
+      }
+
+      return result;
+    },
+    enabled: !!dealershipId,
+  });
+
+  const mutations = useCarMutations();
+
+  return {
+    cars: carsQuery.data || [],
+    isLoading: carsQuery.isLoading,
+    error: carsQuery.error,
+    refetch: carsQuery.refetch,
+    ...mutations,
   };
 };

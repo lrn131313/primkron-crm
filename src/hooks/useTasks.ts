@@ -127,8 +127,8 @@ export function useTasks(filters: TasksFilters = {}) {
           *,
           assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
           creator:profiles!tasks_created_by_fkey(id, full_name),
-          customer:customers(id, first_name, last_name, company_name, customer_type),
-          car:cars(id, make, model, stock_number)
+          customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
+          car:cars(id, make, model, stock_number, deleted_at)
         `)
         .eq('dealership_id', profile.dealership_id);
 
@@ -178,7 +178,28 @@ export function useTasks(filters: TasksFilters = {}) {
       const { data, error } = await query;
 
       if (error) throw error;
-      return data as TaskWithRelations[];
+
+      // Filter out soft-deleted related records (customers/cars with deleted_at set)
+      const cleaned = (
+        data as (TaskWithRelations & {
+          customer: { deleted_at?: string | null } | null;
+          car: { deleted_at?: string | null } | null;
+        })[]
+      ).map((task) => {
+        const cleaned_task = { ...task };
+        if (
+          cleaned_task.customer &&
+          (cleaned_task.customer as { deleted_at?: string | null }).deleted_at
+        ) {
+          cleaned_task.customer = null;
+        }
+        if (cleaned_task.car && (cleaned_task.car as { deleted_at?: string | null }).deleted_at) {
+          cleaned_task.car = null;
+        }
+        return cleaned_task;
+      });
+
+      return cleaned as TaskWithRelations[];
     },
     // Client-side search filtering (diacritic-insensitive) — no network refetch on typing
     select: (data) => {

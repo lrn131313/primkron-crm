@@ -96,18 +96,22 @@ export function useCarReservationMutations() {
   const queryClient = useQueryClient();
 
   const updateReservation = useMutation({
-    mutationFn: async (input: { id: string; customer_id?: string | null }) => {
-      const { error } = await supabase
-        .from('car_reservations')
-        .update({ customer_id: input.customer_id ?? null })
-        .eq('id', input.id)
-        .is('released_at', null);
+    mutationFn: async (input: { id: string; customer_id?: string | null; car_id?: string }) => {
+      const { error } = await supabase.rpc('update_reservation_customer', {
+        p_reservation_id: input.id,
+        p_customer_id: input.customer_id ?? null,
+        p_car_id: input.car_id ?? null,
+      });
       if (error) throw error;
     },
     onSuccess: () => {
+      // carReservations (['car-reservations']) cascades to customer-specific
+      // queries (['car-reservations', customerId]) via React Query prefix matching
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
       queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cars });
+      queryClient.invalidateQueries({ queryKey: ['car'] });
     },
     onError: (error: Error) => {
       toast.error(translateDbError(error.message));
@@ -128,6 +132,7 @@ export function useCarReservationMutations() {
       queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
+      queryClient.invalidateQueries({ queryKey: ['car'] });
     },
     onError: (error: Error) => {
       toast.error(translateDbError(error.message));
@@ -151,6 +156,7 @@ export function useCarReservationMutations() {
       queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
+      queryClient.invalidateQueries({ queryKey: ['car'] });
     },
     onError: (error: Error) => {
       toast.error(translateDbError(error.message));

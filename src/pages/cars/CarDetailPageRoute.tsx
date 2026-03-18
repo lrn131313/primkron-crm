@@ -19,7 +19,7 @@ import { ErrorCard } from '@/components/ui/error-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useCarReservationMutations } from '@/hooks/useCarReservations';
-import { type Car, useCars } from '@/hooks/useCars';
+import { type Car, useCarById, useCarMutations } from '@/hooks/useCars';
 import type { ContractType } from '@/hooks/useContracts';
 
 const CarDetailPageRoute = () => {
@@ -28,10 +28,9 @@ const CarDetailPageRoute = () => {
   const { profile } = useAuth();
 
   const queryClient = useQueryClient();
-  const { cars, isLoading, updateCar, deleteCar, isUpdating, isDeleting } = useCars({});
+  const { car, isLoading } = useCarById(id);
+  const { updateCar, deleteCar, isUpdating, isDeleting } = useCarMutations();
   const { updateReservation, reserveCarRpc, unreserveCarRpc } = useCarReservationMutations();
-
-  const car = cars.find((c) => c.id === id) || null;
 
   // Reserve dialog
   const [isReserveDialogOpen, setIsReserveDialogOpen] = useState(false);
@@ -154,12 +153,11 @@ const CarDetailPageRoute = () => {
           );
         }}
         onUpdateReservation={async (resId, customerId) => {
-          await updateReservation.mutateAsync({ id: resId, customer_id: customerId });
-          if (customerId) {
-            await updateCar({ id: car.id, sold_to: customerId });
-          } else {
-            await updateCar({ id: car.id, sold_to: null });
-          }
+          await updateReservation.mutateAsync({
+            id: resId,
+            customer_id: customerId,
+            car_id: car.id,
+          });
           invalidateActivityLog();
           toast.success('Rezervare actualizată!');
         }}
@@ -176,7 +174,7 @@ const CarDetailPageRoute = () => {
         }}
         car={carToReserve}
         onReserve={handleConfirmReserve}
-        isLoading={isUpdating}
+        isLoading={isUpdating || reserveCarRpc.isPending}
       />
 
       {isDocumentDialogOpen && (
