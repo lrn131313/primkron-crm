@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -3258,9 +3258,17 @@ export function CarFormDialog({
                 {isSubmitting ? 'Se salvează...' : isEditMode ? 'Salvează' : 'Adaugă Mașină'}
               </Button>
             ) : (
-              <Button key="continue-btn" type="button" onClick={goToNextTab}>
-                Continuă
-              </Button>
+              <>
+                {isEditMode && (
+                  <Button key="update-btn" type="submit" variant="default" disabled={isSubmitting}>
+                    <Save className="h-4 w-4 mr-2" />
+                    {isSubmitting ? 'Se salvează...' : 'Actualizează'}
+                  </Button>
+                )}
+                <Button key="continue-btn" type="button" onClick={goToNextTab}>
+                  Continuă
+                </Button>
+              </>
             )}
           </div>
         </div>

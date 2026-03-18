@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addMinutes, format } from 'date-fns';
-import { Check, ChevronsUpDown, Clock, Loader2 } from 'lucide-react';
+import { Check, ChevronsUpDown, Clock, Loader2, Save } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -127,8 +127,8 @@ export const ContractFormDialog = ({
       notes: '',
       test_drive_date: '',
       test_drive_route: '',
-      test_drive_duration: 0,
-      test_drive_km_start: 0,
+      test_drive_duration: undefined,
+      test_drive_km_start: undefined,
       assigned_agent_id: '',
     },
   });
@@ -203,9 +203,9 @@ export const ContractFormDialog = ({
           : '',
         test_drive_route: contract.test_drive_route || '',
         test_drive_duration:
-          ((contract as Record<string, unknown>).test_drive_duration as number) || 0,
+          ((contract as Record<string, unknown>).test_drive_duration as number) ?? undefined,
         test_drive_km_start:
-          ((contract as Record<string, unknown>).test_drive_km_start as number) || 0,
+          ((contract as Record<string, unknown>).test_drive_km_start as number) ?? undefined,
         assigned_agent_id:
           ((contract as Record<string, unknown>).assigned_agent_id as string) || '',
       });
@@ -954,6 +954,13 @@ export const ContractFormDialog = ({
                   <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                     Anulează
                   </Button>
+                  {isEditMode && (
+                    <Button type="submit" variant="default" disabled={isPending}>
+                      {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      <Save className="mr-2 h-4 w-4" />
+                      Actualizează
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     onClick={(e) => {

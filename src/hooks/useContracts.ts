@@ -440,10 +440,10 @@ export const useUpdateContract = () => {
           : null;
       }
 
-      // Capture original status for potential rollback before any changes
+      // Capture original status for potential rollback and reverse cascade
       const { data: prevContract } = await supabase
         .from('contracts')
-        .select('status, signed_date')
+        .select('status, signed_date, document_type, car_id, customer_id, dealership_id')
         .eq('id', id)
         .single();
 
@@ -481,9 +481,13 @@ export const useUpdateContract = () => {
         }
       }
 
-      // When contract is signed, sync car + pipeline + customer
-      // Uses sequential operations with rollback on failure to avoid partial updates
-      if (input.status === 'signed') {
+      // When a SALES contract is signed, sync car + pipeline + customer
+      // Only sales contracts (cvcs, cvc_cadru) should cascade — other document types
+      // (oferta, test_drive, pvr, ditl_*, atestare, anexa_spec) should NOT mark the car as sold
+      const SALES_CONTRACT_TYPES = ['cvcs', 'cvc_cadru'];
+      const isSalesContract = SALES_CONTRACT_TYPES.includes(data.document_type);
+
+      if (input.status === 'signed' && isSalesContract) {
         const rollbackSteps: (() => Promise<void>)[] = [];
 
         try {
@@ -618,6 +622,77 @@ export const useUpdateContract = () => {
               ? `Semnarea contractului a eșuat: ${syncError.message}`
               : 'Semnarea contractului a eșuat. Toate modificările au fost anulate.'
           );
+        }
+      }
+
+      // Reverse cascade: when a signed sales contract is cancelled/reverted,
+      // undo the car→sold, pipeline→won, customer→client changes
+      const REVERSE_SALES_TYPES = ['cvcs', 'cvc_cadru'];
+      const wasSignedSalesContract =
+        prevContract?.status === 'signed' &&
+        REVERSE_SALES_TYPES.includes(prevContract?.document_type);
+      const isNoLongerSigned = input.status && input.status !== 'signed';
+
+      if (wasSignedSalesContract && isNoLongerSigned) {
+        try {
+          // Step 1: Revert car status back to available
+          if (prevContract.car_id) {
+            await supabase
+              .from('cars')
+              .update({ status: 'available', sold_at: null, sold_to: null })
+              .eq('id', prevContract.car_id);
+          }
+
+          // Step 2: Revert pipeline deal (reopen it)
+          if (prevContract.customer_id && prevContract.dealership_id) {
+            let pipelineQuery = supabase
+              .from('sales_pipeline')
+              .select('id')
+              .eq('customer_id', prevContract.customer_id)
+              .eq('dealership_id', prevContract.dealership_id)
+              .eq('stage', 'castigat');
+
+            if (prevContract.car_id) {
+              pipelineQuery = pipelineQuery.eq('car_id', prevContract.car_id);
+            }
+
+            const { data: wonDeals } = await pipelineQuery;
+            if (wonDeals && wonDeals.length > 0) {
+              await supabase
+                .from('sales_pipeline')
+                .update({
+                  stage: 'negociere',
+                  probability_percentage: 50,
+                  stage_changed_at: new Date().toISOString(),
+                  closed_date: null,
+                })
+                .in(
+                  'id',
+                  wonDeals.map((d) => d.id)
+                );
+            }
+          }
+
+          // Step 3: Revert customer lead_status (only if they have no other signed sales contracts)
+          if (prevContract.customer_id) {
+            const { count } = await supabase
+              .from('contracts')
+              .select('id', { count: 'exact', head: true })
+              .eq('customer_id', prevContract.customer_id)
+              .eq('status', 'signed')
+              .in('document_type', REVERSE_SALES_TYPES)
+              .neq('id', id);
+
+            if (!count || count === 0) {
+              await supabase
+                .from('customers')
+                .update({ lead_status: 'activ' })
+                .eq('id', prevContract.customer_id);
+            }
+          }
+        } catch (reverseError) {
+          console.error('Reverse cascade failed:', reverseError);
+          // Non-blocking — contract status change already succeeded
         }
       }
 

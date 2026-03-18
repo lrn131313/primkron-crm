@@ -316,6 +316,13 @@ export function useCreateTestDrive() {
       queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Test drive programat cu succes');
+      // Invalidate activity logs so test-drive appears in customer/car activity
+      if (data?.customer_id) {
+        queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.customer_id] });
+      }
+      if (data?.car_id) {
+        queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
+      }
       // Also insert note into test_drive_notes table so it appears in the Notițe tab
       if (profile?.id && profile?.dealership_id) {
         try {
@@ -395,13 +402,22 @@ export function useUpdateTestDrive() {
     onSuccess: () => {
       toast.success('Test drive actualizat');
     },
-    onSettled: () => {
+    onSettled: (_data, _error, variables) => {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
       queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      // Invalidate activity logs so updates appear in customer/car activity
+      if (variables?.customer_id) {
+        queryClient.invalidateQueries({
+          queryKey: ['customer-activity-log', variables.customer_id],
+        });
+      }
+      if (variables?.car_id) {
+        queryClient.invalidateQueries({ queryKey: ['car-activity-log', variables.car_id] });
+      }
     },
   });
 }

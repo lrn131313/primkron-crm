@@ -43,7 +43,14 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
   );
 
   const baseCars =
-    mode === 'reserve' ? cars.filter((car) => car.status === 'available') : currentlyReserved;
+    mode === 'reserve'
+      ? cars.filter(
+          (car) =>
+            car.status === 'available' ||
+            car.status === 'in_transit' ||
+            car.status === 'in_compliance'
+        )
+      : currentlyReserved;
 
   const availableCars = search.trim()
     ? baseCars.filter((car) => {

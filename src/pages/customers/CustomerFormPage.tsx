@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CustomerFormDialog } from '@/components/customers/CustomerFormDialog';
 import { useAuth } from '@/hooks/useAuth';
@@ -7,6 +7,8 @@ import { logActivity } from '@/lib/activityLogger';
 
 const CustomerFormPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const defaultTab = searchParams.get('tab') || undefined;
   const { addCustomer, isAdding } = useCustomers();
   const { profile, dealershipId } = useAuth();
 
@@ -50,6 +52,7 @@ const CustomerFormPage = () => {
       onSubmit={handleSubmit}
       isSubmitting={isAdding}
       mode="page"
+      defaultTab={defaultTab}
     />
   );
 };

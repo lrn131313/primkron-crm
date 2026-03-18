@@ -176,11 +176,11 @@ const statusLabels: Record<string, string> = {
 };
 
 const statusOptions = [
-  { value: 'scheduled', label: 'Programat' },
-  { value: 'in_progress', label: 'În desfășurare' },
-  { value: 'completed', label: 'Finalizat' },
-  { value: 'cancelled', label: 'Anulat' },
-  { value: 'no_show', label: 'Neprezentat' },
+  { value: 'scheduled', label: 'Programat', color: 'bg-blue-500' },
+  { value: 'in_progress', label: 'În desfășurare', color: 'bg-orange-500' },
+  { value: 'completed', label: 'Finalizat', color: 'bg-green-500' },
+  { value: 'cancelled', label: 'Anulat', color: 'bg-red-500' },
+  { value: 'no_show', label: 'Neprezentat', color: 'bg-gray-500' },
 ];
 
 const transmissionLabel = (t: string | null) => {
@@ -446,7 +446,10 @@ export default function TestDriveDetailPage() {
                     <SelectContent>
                       {statusOptions.map((o) => (
                         <SelectItem key={o.value} value={o.value}>
-                          {o.label}
+                          <span className="flex items-center gap-2">
+                            <span className={`h-2 w-2 rounded-full ${o.color}`} />
+                            {o.label}
+                          </span>
                         </SelectItem>
                       ))}
                     </SelectContent>

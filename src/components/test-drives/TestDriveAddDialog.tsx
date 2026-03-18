@@ -141,7 +141,19 @@ export function TestDriveAddDialog({ open, onOpenChange, customerId }: TestDrive
     });
   };
 
+  const hasActiveTestDrive = (carId: string): boolean => {
+    return allTestDrives.some((td) => td.car_id === carId && td.status === 'in_progress');
+  };
+
   const onSubmit = async (values: FormValues) => {
+    // Block if car is currently in an active test-drive
+    if (values.car_id && hasActiveTestDrive(values.car_id)) {
+      toast.error('Mașină indisponibilă', {
+        description: 'Această mașină este deja într-un test drive activ. Finalizează-l mai întâi.',
+      });
+      return;
+    }
+
     // Check for time overlap on the same car
     if (values.car_id && values.test_drive_date && values.test_drive_duration) {
       if (checkOverlap(values.car_id, values.test_drive_date, values.test_drive_duration)) {
@@ -245,7 +257,12 @@ export function TestDriveAddDialog({ open, onOpenChange, customerId }: TestDrive
                                       field.value === car.id ? 'opacity-100' : 'opacity-0'
                                     )}
                                   />
-                                  {getCarLabel(car)}
+                                  <span className="truncate">{getCarLabel(car)}</span>
+                                  {hasActiveTestDrive(car.id) && (
+                                    <span className="ml-auto text-xs text-orange-600 shrink-0">
+                                      În test drive
+                                    </span>
+                                  )}
                                 </CommandItem>
                               ))}
                             </CommandGroup>

@@ -1,5 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Check, ChevronsUpDown, Loader2, Pencil, Search, Trash2, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  ChevronsUpDown,
+  Loader2,
+  Pencil,
+  Save,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -183,6 +193,7 @@ interface CustomerFormDialogProps {
   onSubmit: (data: Omit<CustomerInsert, 'dealership_id' | 'added_by'>) => Promise<void>;
   isSubmitting: boolean;
   mode?: 'dialog' | 'page';
+  defaultTab?: string;
 }
 
 export const CustomerFormDialog = ({
@@ -192,8 +203,12 @@ export const CustomerFormDialog = ({
   onSubmit,
   isSubmitting,
   mode = 'dialog',
+  defaultTab,
 }: CustomerFormDialogProps) => {
-  const [activeTab, setActiveTab] = useState('main');
+  const VALID_TABS = ['main', 'address', 'lead'] as const;
+  const [activeTab, setActiveTab] = useState(
+    defaultTab && (VALID_TABS as readonly string[]).includes(defaultTab) ? defaultTab : 'main'
+  );
   const [countyOpen, setCountyOpen] = useState(false);
   const { profile } = useAuth();
   const {
@@ -337,7 +352,9 @@ export const CustomerFormDialog = ({
 
   useEffect(() => {
     if (open) {
-      setActiveTab('main');
+      setActiveTab(
+        defaultTab && (VALID_TABS as readonly string[]).includes(defaultTab) ? defaultTab : 'main'
+      );
       setCuiCheckStatus('idle');
       setCuiInput('');
       savedCnpRef.current = '';
@@ -352,7 +369,7 @@ export const CustomerFormDialog = ({
       // Reset form on close to prevent stale data when reopening
       form.reset();
     }
-  }, [open, customer, form]);
+  }, [open, customer, form, defaultTab]);
 
   useEffect(() => {
     if (customer) {
@@ -1853,6 +1870,17 @@ export const CustomerFormDialog = ({
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Anulează
               </Button>
+              {customer && activeTab !== 'lead' && (
+                <Button
+                  type="button"
+                  variant="default"
+                  onClick={form.handleSubmit(handleSubmit)}
+                  disabled={isSubmitting}
+                >
+                  <Save className="h-4 w-4 mr-2" />
+                  {isSubmitting ? 'Se salvează...' : 'Actualizează'}
+                </Button>
+              )}
               {activeTab === 'lead' ? (
                 <Button
                   key="submit-btn"

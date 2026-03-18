@@ -5,7 +5,6 @@ import { useForm } from 'react-hook-form';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -183,7 +182,6 @@ const TaskFormPage = () => {
           ...baseTaskData,
           assigned_to: assignees[0],
         });
-        toast.success('Task actualizat');
       } else {
         let created = 0;
         for (const assignee of assignees) {
@@ -196,8 +194,6 @@ const TaskFormPage = () => {
         }
         if (created > 0 && created < assignees.length) {
           toast.warning(`${created} din ${assignees.length} task-uri create. Unele au eșuat.`);
-        } else if (created === assignees.length) {
-          toast.success(created > 1 ? `${created} task-uri create` : 'Task creat');
         }
       }
       navigate(isEditMode ? `/tasks/${id}` : '/tasks');
@@ -433,12 +429,6 @@ const TaskFormPage = () => {
                                       checked={isSelected}
                                       className="pointer-events-none"
                                     />
-                                    <Avatar className="h-6 w-6">
-                                      <AvatarImage src={member.avatar_url || undefined} />
-                                      <AvatarFallback className="text-xs">
-                                        {member.full_name.charAt(0)}
-                                      </AvatarFallback>
-                                    </Avatar>
                                     <span className="text-sm">{member.full_name}</span>
                                   </div>
                                 );

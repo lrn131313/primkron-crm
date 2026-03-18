@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { ArrowLeft, Check, ChevronsUpDown, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, ChevronsUpDown, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -233,6 +233,7 @@ export function ServiceFormDialog({
     order,
     getKey,
     fixedCarId, // Cleanup preview URLs and reset pending photos
+    defaultTab,
     pendingPhotos.forEach,
   ]);
 
@@ -824,16 +825,29 @@ export function ServiceFormDialog({
               {isSubmitting ? 'Se salvează...' : order ? 'Salvează' : 'Adaugă Comandă'}
             </Button>
           ) : (
-            <Button
-              type="button"
-              onClick={() => {
-                const tabOrder = ['general', 'items', 'parts', 'photos'];
-                const idx = tabOrder.indexOf(activeTab);
-                if (idx < tabOrder.length - 1) setActiveTab(tabOrder[idx + 1]);
-              }}
-            >
-              Continuă
-            </Button>
+            <>
+              {order && (
+                <Button
+                  type="button"
+                  variant="default"
+                  onClick={handleSubmit}
+                  disabled={isSubmitting || !carId}
+                >
+                  <Save className="h-4 w-4 mr-1" />
+                  {isSubmitting ? 'Se salvează...' : 'Actualizează'}
+                </Button>
+              )}
+              <Button
+                type="button"
+                onClick={() => {
+                  const tabOrder = ['general', 'items', 'parts', 'photos'];
+                  const idx = tabOrder.indexOf(activeTab);
+                  if (idx < tabOrder.length - 1) setActiveTab(tabOrder[idx + 1]);
+                }}
+              >
+                Continuă
+              </Button>
+            </>
           )}
         </div>
       </div>

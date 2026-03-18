@@ -148,7 +148,7 @@ const TestDriveFormPage = () => {
       car_id: searchParams.get('carId') || '',
       test_drive_date: '',
       test_drive_route: '',
-      test_drive_duration: 0,
+      test_drive_duration: undefined,
       test_drive_km_start: undefined,
       test_drive_km_end: undefined,
       assigned_agent_id: profile?.id || '',
@@ -169,7 +169,7 @@ const TestDriveFormPage = () => {
           ? new Date(testDriveData.test_drive_date).toISOString().slice(0, 16)
           : '',
         test_drive_route: testDriveData.test_drive_route || '',
-        test_drive_duration: testDriveData.test_drive_duration || 0,
+        test_drive_duration: testDriveData.test_drive_duration || undefined,
         test_drive_km_start: testDriveData.test_drive_km_start ?? undefined,
         test_drive_km_end: testDriveData.test_drive_km_end ?? undefined,
         assigned_agent_id: testDriveData.assigned_agent_id || '',
@@ -211,7 +211,21 @@ const TestDriveFormPage = () => {
     });
   };
 
+  const hasActiveTestDrive = (carId: string): boolean => {
+    return allTestDrives.some(
+      (td) => td.car_id === carId && td.status === 'in_progress' && (!isEditMode || td.id !== id) // skip self when editing
+    );
+  };
+
   const onSubmit = async (values: FormValues) => {
+    // Block if car is currently in an active test-drive
+    if (values.car_id && hasActiveTestDrive(values.car_id)) {
+      toast.error('Mașină indisponibilă', {
+        description: 'Această mașină este deja într-un test drive activ. Finalizează-l mai întâi.',
+      });
+      return;
+    }
+
     // Check for time overlap on the same car
     if (values.car_id && values.test_drive_date && values.test_drive_duration) {
       if (checkOverlap(values.car_id, values.test_drive_date, values.test_drive_duration)) {

@@ -3,7 +3,6 @@ import { Check, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -405,12 +404,6 @@ export function TaskFormDialog({
                                       checked={isSelected}
                                       className="pointer-events-none"
                                     />
-                                    <Avatar className="h-6 w-6">
-                                      <AvatarImage src={member.avatar_url || undefined} />
-                                      <AvatarFallback className="text-xs">
-                                        {member.full_name.charAt(0)}
-                                      </AvatarFallback>
-                                    </Avatar>
                                     <span className="text-sm">{member.full_name}</span>
                                   </div>
                                 );

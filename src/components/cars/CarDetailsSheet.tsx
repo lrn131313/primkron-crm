@@ -59,11 +59,11 @@ interface CarDetailsSheetProps {
 }
 
 const STATUSES = [
-  { value: 'available', label: 'Disponibil' },
-  { value: 'reserved', label: 'Rezervat' },
-  { value: 'in_compliance', label: 'Conformizare' },
-  { value: 'in_transit', label: 'Pe drum' },
-  { value: 'sold', label: 'Vândut' },
+  { value: 'available', label: 'Disponibil', color: 'bg-green-500' },
+  { value: 'reserved', label: 'Rezervat', color: 'bg-yellow-500' },
+  { value: 'in_compliance', label: 'Conformizare', color: 'bg-sky-500' },
+  { value: 'in_transit', label: 'Pe drum', color: 'bg-purple-500' },
+  { value: 'sold', label: 'Vândut', color: 'bg-red-500' },
 ];
 
 function formatCurrency(value: number | null | undefined): string {
@@ -336,7 +336,10 @@ export function CarDetailsSheet({
                   <SelectContent>
                     {STATUSES.map((s) => (
                       <SelectItem key={s.value} value={s.value}>
-                        {s.label}
+                        <span className="flex items-center gap-2">
+                          <span className={`h-2 w-2 rounded-full ${s.color}`} />
+                          {s.label}
+                        </span>
                       </SelectItem>
                     ))}
                   </SelectContent>

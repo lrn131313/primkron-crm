@@ -235,7 +235,7 @@ export function useTasks(filters: TasksFilters = {}) {
     onSuccess: async (data) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
-      toast.success('Task-ul a fost creat cu succes.');
+      toast.success('Task creat cu succes.');
       if (profile?.dealership_id && profile?.id) {
         await logActivity({
           dealershipId: profile.dealership_id,
@@ -305,7 +305,7 @@ export function useTasks(filters: TasksFilters = {}) {
       toast.error(error.message || 'Nu s-a putut actualiza task-ul.');
     },
     onSuccess: (data, variables) => {
-      toast.success('Task-ul a fost actualizat.');
+      toast.success('Task actualizat.');
       if (profile?.dealership_id && profile?.id && data) {
         const actionType = variables.status === 'completed' ? 'task_completed' : 'task_updated';
         const desc =
