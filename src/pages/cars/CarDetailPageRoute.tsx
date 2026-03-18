@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { CarDetailPage } from '@/components/cars/CarDetailPage';
 import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
 import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
+import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,6 +41,9 @@ const CarDetailPageRoute = () => {
   const [isDocumentDialogOpen, setIsDocumentDialogOpen] = useState(false);
   const [documentType, setDocumentType] = useState<ContractType | undefined>(undefined);
   const [documentSalePrice, setDocumentSalePrice] = useState<number | undefined>(undefined);
+
+  // Test drive dialog
+  const [isAddTestDriveOpen, setIsAddTestDriveOpen] = useState(false);
 
   // Delete confirmation
   const [carToDelete, setCarToDelete] = useState<Car | null>(null);
@@ -162,7 +166,7 @@ const CarDetailPageRoute = () => {
           toast.success('Rezervare actualizată!');
         }}
         onCreateDocument={handleCreateDocument}
-        onAddTestDrive={() => navigate(`/test-drives/new?car_id=${car.id}`)}
+        onAddTestDrive={() => setIsAddTestDriveOpen(true)}
         isUpdating={isUpdating}
       />
 
@@ -186,6 +190,12 @@ const CarDetailPageRoute = () => {
           defaultSalePrice={documentSalePrice}
         />
       )}
+
+      <TestDriveAddDialog
+        open={isAddTestDriveOpen}
+        onOpenChange={setIsAddTestDriveOpen}
+        carId={car.id}
+      />
 
       <AlertDialog open={!!carToDelete} onOpenChange={(open) => !open && setCarToDelete(null)}>
         <AlertDialogContent>

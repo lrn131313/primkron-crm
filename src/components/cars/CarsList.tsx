@@ -6,9 +6,7 @@ import {
   ExternalLink,
   Eye,
   FileText,
-  GitCompareArrows,
   Handshake,
-  History,
   ImageIcon,
   MoreVertical,
   Pencil,
@@ -52,7 +50,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useCompare } from '@/contexts/CompareContext';
 import type { Car } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
 import { CustomerTypeBadge } from '../customers/CustomerTypeBadge';
@@ -110,9 +107,6 @@ interface CarActionsDropdownProps {
   onCreateDocument?: (car: Car, type?: string) => void;
   onShowReservation: (car: Car) => void;
   onCopyVIN: (car: Car, e: React.MouseEvent) => void;
-  onAddToCompare: (car: Car, e: React.MouseEvent) => void;
-  isInCompare: boolean;
-  canAddMore: boolean;
   triggerClassName?: string;
 }
 
@@ -126,9 +120,6 @@ const CarActionsDropdown = ({
   onCreateDocument,
   onShowReservation,
   onCopyVIN,
-  onAddToCompare,
-  isInCompare,
-  canAddMore,
   triggerClassName,
 }: CarActionsDropdownProps) => {
   const navigate = useNavigate();
@@ -140,6 +131,12 @@ const CarActionsDropdown = ({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
+        {car.vin && (
+          <DropdownMenuItem onClick={(e) => onCopyVIN(car, e)}>
+            <Copy className="h-4 w-4 mr-2" />
+            Copiază VIN
+          </DropdownMenuItem>
+        )}
         {car.status === 'available' && onReserve && (
           <DropdownMenuItem
             onClick={(e) => {
@@ -184,19 +181,6 @@ const CarActionsDropdown = ({
             Generare Document
           </DropdownMenuItem>
         )}
-        {car.vin && (
-          <DropdownMenuItem onClick={(e) => onCopyVIN(car, e)}>
-            <Copy className="h-4 w-4 mr-2" />
-            Copiază VIN
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem
-          onClick={(e) => onAddToCompare(car, e)}
-          disabled={isInCompare || !canAddMore}
-        >
-          <GitCompareArrows className="h-4 w-4 mr-2" />
-          {isInCompare ? 'În comparație' : 'Adaugă la comparație'}
-        </DropdownMenuItem>
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
@@ -223,15 +207,6 @@ const CarActionsDropdown = ({
         >
           <Wrench className="h-4 w-4 mr-2" />
           Adaugă la service
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={(e) => {
-            e.stopPropagation();
-            navigate(`/service?carId=${car.id}`);
-          }}
-        >
-          <History className="h-4 w-4 mr-2" />
-          Vezi istoric service
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
@@ -341,8 +316,6 @@ export const CarsList = ({
     setCurrentPage(page);
     tableRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
-  const { addCar, isSelected, canAddMore } = useCompare();
-
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const paginatedCars = useMemo(
     () => cars.slice(startIndex, startIndex + ITEMS_PER_PAGE),
@@ -376,18 +349,6 @@ export const CarsList = ({
     if (days <= 60) return 'bg-yellow-500';
     if (days <= 90) return 'bg-orange-500';
     return 'bg-red-500';
-  };
-
-  const handleAddToCompare = (car: Car, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const added = addCar(car.id);
-    if (added) {
-      toast.success(`${car.make} ${car.model} adăugat la comparație`);
-    } else {
-      toast.error(
-        isSelected(car.id) ? 'Mașina este deja în comparație.' : 'Ai atins limita de 4 mașini.'
-      );
-    }
   };
 
   const handleCopyVIN = (car: Car, e: React.MouseEvent) => {
@@ -533,9 +494,6 @@ export const CarsList = ({
                   onCreateDocument={onCreateDocument}
                   onShowReservation={setReservationCar}
                   onCopyVIN={handleCopyVIN}
-                  onAddToCompare={handleAddToCompare}
-                  isInCompare={isSelected(car.id)}
-                  canAddMore={canAddMore}
                   triggerClassName="h-8 w-8 shrink-0"
                 />
               </div>
@@ -734,9 +692,6 @@ export const CarsList = ({
                       onCreateDocument={onCreateDocument}
                       onShowReservation={setReservationCar}
                       onCopyVIN={handleCopyVIN}
-                      onAddToCompare={handleAddToCompare}
-                      isInCompare={isSelected(car.id)}
-                      canAddMore={canAddMore}
                     />
                   </div>
                 </TableCell>

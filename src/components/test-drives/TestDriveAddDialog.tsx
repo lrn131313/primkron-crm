@@ -1,9 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2 } from 'lucide-react';
-import { useEffect } from 'react';
+import { Check, ChevronsUpDown, Loader2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
 import {
   Dialog,
   DialogContent,
@@ -12,32 +21,73 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Form } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useAllTestDrives, useCreateTestDrive } from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
+import { useCustomers } from '@/hooks/useCustomers';
+import { cn } from '@/lib/utils';
 import {
   type TestDriveFormValues,
   TestDriveFormFields,
   testDriveFormSchema,
+  normalize,
   checkOverlap,
   hasActiveTestDrive,
 } from './TestDriveFormFields';
 
+// Extended schema that includes customer_id for when no customerId prop is given
+const dialogFormSchema = testDriveFormSchema.extend({
+  customer_id: z.string().optional(),
+});
+
+type DialogFormValues = z.infer<typeof dialogFormSchema>;
+
 interface TestDriveAddDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  customerId: string;
+  /** Pre-selected customer (from customer detail page). When omitted, a customer selector is shown. */
+  customerId?: string;
+  /** Pre-selected car (from car detail page). When provided, the car field is hidden. */
+  carId?: string;
 }
 
-export function TestDriveAddDialog({ open, onOpenChange, customerId }: TestDriveAddDialogProps) {
+export function TestDriveAddDialog({
+  open,
+  onOpenChange,
+  customerId,
+  carId,
+}: TestDriveAddDialogProps) {
   const createTestDrive = useCreateTestDrive();
   const { profile } = useAuth();
   const { data: allTestDrives = [] } = useAllTestDrives();
 
-  const form = useForm<TestDriveFormValues>({
-    resolver: zodResolver(testDriveFormSchema),
+  // Customer selector state (only used when customerId is not provided)
+  const needsCustomerField = !customerId;
+  const { customers } = useCustomers();
+  const [customerOpen, setCustomerOpen] = useState(false);
+  const [customerSearch, setCustomerSearch] = useState('');
+
+  // Build a schema that requires customer_id when no customerId prop
+  const resolvedSchema = needsCustomerField
+    ? dialogFormSchema.refine((data) => !!data.customer_id, {
+        message: 'Selectează un client',
+        path: ['customer_id'],
+      })
+    : dialogFormSchema;
+
+  const form = useForm<DialogFormValues>({
+    resolver: zodResolver(resolvedSchema),
     defaultValues: {
-      car_id: '',
+      customer_id: '',
+      car_id: carId || '',
       assigned_agent_id: profile?.id || '',
       test_drive_date: '',
       test_drive_route: '',
@@ -53,7 +103,8 @@ export function TestDriveAddDialog({ open, onOpenChange, customerId }: TestDrive
   useEffect(() => {
     if (open) {
       form.reset({
-        car_id: '',
+        customer_id: '',
+        car_id: carId || '',
         assigned_agent_id: profile?.id || '',
         test_drive_date: '',
         test_drive_route: '',
@@ -64,22 +115,33 @@ export function TestDriveAddDialog({ open, onOpenChange, customerId }: TestDrive
         test_drive_interested: false,
         notes: '',
       });
+      setCustomerSearch('');
     }
-  }, [open, form, profile?.id]);
+  }, [open, form, profile?.id, carId]);
 
-  const onSubmit = async (values: TestDriveFormValues) => {
-    if (values.car_id && hasActiveTestDrive(allTestDrives, values.car_id)) {
+  const getCustomerLabel = (customer: (typeof customers)[0]) => {
+    if (customer.customer_type === 'business') {
+      return customer.company_name || customer.email;
+    }
+    return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || customer.email;
+  };
+
+  const onSubmit = async (values: DialogFormValues) => {
+    const resolvedCarId = carId || values.car_id;
+    const resolvedCustomerId = customerId || values.customer_id;
+
+    if (resolvedCarId && hasActiveTestDrive(allTestDrives, resolvedCarId)) {
       toast.error('Mașină indisponibilă', {
         description: 'Această mașină este deja într-un test drive activ. Finalizează-l mai întâi.',
       });
       return;
     }
 
-    if (values.car_id && values.test_drive_date && values.test_drive_duration) {
+    if (resolvedCarId && values.test_drive_date && values.test_drive_duration) {
       if (
         checkOverlap(
           allTestDrives,
-          values.car_id,
+          resolvedCarId,
           values.test_drive_date,
           values.test_drive_duration
         )
@@ -93,8 +155,8 @@ export function TestDriveAddDialog({ open, onOpenChange, customerId }: TestDrive
 
     try {
       await createTestDrive.mutateAsync({
-        customer_id: customerId,
-        car_id: values.car_id || undefined,
+        customer_id: resolvedCustomerId,
+        car_id: resolvedCarId || undefined,
         assigned_agent_id: values.assigned_agent_id || undefined,
         test_drive_date: values.test_drive_date || undefined,
         test_drive_route: values.test_drive_route || undefined,
@@ -121,7 +183,94 @@ export function TestDriveAddDialog({ open, onOpenChange, customerId }: TestDrive
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <TestDriveFormFields form={form} allTestDrives={allTestDrives} />
+            <TestDriveFormFields
+              form={form}
+              allTestDrives={allTestDrives}
+              fixedCarId={carId}
+              customerSlot={
+                needsCustomerField ? (
+                  <FormField
+                    control={form.control}
+                    name="customer_id"
+                    render={({ field }) => {
+                      const selectedCustomer = customers.find((c) => c.id === field.value);
+                      const filteredCustomers = customerSearch
+                        ? customers.filter((c) =>
+                            normalize(getCustomerLabel(c) || '').includes(normalize(customerSearch))
+                          )
+                        : customers;
+                      return (
+                        <FormItem className="flex flex-col">
+                          <FormLabel>Client *</FormLabel>
+                          <Popover open={customerOpen} onOpenChange={setCustomerOpen}>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  role="combobox"
+                                  aria-expanded={customerOpen}
+                                  className={cn(
+                                    'w-full justify-between font-normal overflow-hidden',
+                                    !field.value && 'text-muted-foreground'
+                                  )}
+                                >
+                                  <span className="truncate">
+                                    {selectedCustomer
+                                      ? getCustomerLabel(selectedCustomer)
+                                      : 'Selectează clientul'}
+                                  </span>
+                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent
+                              className="w-[--radix-popover-trigger-width] p-0"
+                              align="start"
+                            >
+                              <Command shouldFilter={false}>
+                                <CommandInput
+                                  placeholder="Caută client..."
+                                  value={customerSearch}
+                                  onValueChange={setCustomerSearch}
+                                />
+                                <CommandList>
+                                  <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
+                                  <CommandGroup>
+                                    {filteredCustomers.map((customer) => (
+                                      <CommandItem
+                                        key={customer.id}
+                                        value={customer.id}
+                                        onSelect={() => {
+                                          field.onChange(customer.id);
+                                          setCustomerOpen(false);
+                                          setCustomerSearch('');
+                                        }}
+                                      >
+                                        <Check
+                                          className={cn(
+                                            'mr-2 h-4 w-4',
+                                            field.value === customer.id
+                                              ? 'opacity-100'
+                                              : 'opacity-0'
+                                          )}
+                                        />
+                                        {getCustomerLabel(customer)}
+                                      </CommandItem>
+                                    ))}
+                                  </CommandGroup>
+                                </CommandList>
+                              </Command>
+                            </PopoverContent>
+                          </Popover>
+                          <FormMessage />
+                        </FormItem>
+                      );
+                    }}
+                  />
+                ) : undefined
+              }
+            />
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

@@ -1236,7 +1236,7 @@ const CustomerDetailsPage = () => {
                     today.setHours(0, 0, 0, 0);
                     const upcoming = customerTestDrives
                       .filter((td) => {
-                        if (['signed', 'cancelled', 'no_show'].includes(td.status || ''))
+                        if (['completed', 'cancelled', 'no_show'].includes(td.status || ''))
                           return false;
                         if (!td.test_drive_date) return true; // no date yet = upcoming
                         const tdDate = new Date(td.test_drive_date);
@@ -1303,7 +1303,7 @@ const CustomerDetailsPage = () => {
                                 title="Finalizează"
                                 disabled={updateTestDriveStatus.isPending}
                                 onClick={() =>
-                                  updateTestDriveStatus.mutate({ id: td.id, status: 'signed' })
+                                  updateTestDriveStatus.mutate({ id: td.id, status: 'completed' })
                                 }
                               >
                                 <CheckCircle2 className="h-4 w-4" />
@@ -1362,7 +1362,7 @@ const CustomerDetailsPage = () => {
                     today.setHours(0, 0, 0, 0);
                     const history = customerTestDrives
                       .filter((td) => {
-                        if (['signed', 'cancelled', 'no_show'].includes(td.status || ''))
+                        if (['completed', 'cancelled', 'no_show'].includes(td.status || ''))
                           return true;
                         if (!td.test_drive_date) return false;
                         const tdDate = new Date(td.test_drive_date);
@@ -1390,7 +1390,7 @@ const CustomerDetailsPage = () => {
                               Anulat
                             </Badge>
                           );
-                        case 'signed':
+                        case 'completed':
                           return (
                             <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 rounded-md dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
                               Finalizat

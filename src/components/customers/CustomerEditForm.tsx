@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Check, ChevronsUpDown, Pencil, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronsUpDown, Pencil, Save, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -1611,6 +1611,12 @@ export const CustomerEditForm = ({
                 <Button type="button" variant="outline" onClick={onCancel}>
                   Anulează
                 </Button>
+                {!isNew && !isLast && (
+                  <Button type="submit" disabled={isSubmitting}>
+                    <Save className="h-4 w-4 mr-2" />
+                    {isSubmitting ? 'Se salvează...' : 'Actualizează'}
+                  </Button>
+                )}
                 {isLast ? (
                   <Button key="submit-btn" type="submit" disabled={isSubmitting}>
                     {isSubmitting ? 'Se salvează...' : isNew ? 'Adaugă Client' : 'Salvează'}

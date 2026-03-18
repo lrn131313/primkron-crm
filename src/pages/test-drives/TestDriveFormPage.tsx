@@ -262,93 +262,95 @@ const TestDriveFormPage = () => {
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <div className="space-y-4">
-              {/* Client combobox (page-only) */}
-              <FormField
-                control={form.control}
-                name="customer_id"
-                render={({ field }) => {
-                  const selectedCustomer = customers.find((c) => c.id === field.value);
-                  const filteredCustomers = customerSearch
-                    ? customers.filter((c) =>
-                        normalize(getCustomerLabel(c) || '').includes(normalize(customerSearch))
-                      )
-                    : customers;
-                  return (
-                    <FormItem className="flex flex-col">
-                      <FormLabel>Client *</FormLabel>
-                      <Popover
-                        open={!fixedCustomerId && customerOpen}
-                        onOpenChange={setCustomerOpen}
-                      >
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              role="combobox"
-                              disabled={!!fixedCustomerId}
-                              aria-expanded={customerOpen}
-                              className={cn(
-                                'w-full justify-between font-normal overflow-hidden',
-                                !field.value && 'text-muted-foreground'
-                              )}
-                            >
-                              <span className="truncate">
-                                {selectedCustomer
-                                  ? getCustomerLabel(selectedCustomer)
-                                  : 'Selectează clientul'}
-                              </span>
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent
-                          className="w-[--radix-popover-trigger-width] p-0"
-                          align="start"
-                        >
-                          <Command shouldFilter={false}>
-                            <CommandInput
-                              placeholder="Caută client..."
-                              value={customerSearch}
-                              onValueChange={setCustomerSearch}
-                            />
-                            <CommandList>
-                              <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
-                              <CommandGroup>
-                                {filteredCustomers.map((customer) => (
-                                  <CommandItem
-                                    key={customer.id}
-                                    value={customer.id}
-                                    onSelect={() => {
-                                      field.onChange(customer.id);
-                                      setCustomerOpen(false);
-                                      setCustomerSearch('');
-                                    }}
-                                  >
-                                    <Check
-                                      className={cn(
-                                        'mr-2 h-4 w-4',
-                                        field.value === customer.id ? 'opacity-100' : 'opacity-0'
-                                      )}
-                                    />
-                                    {getCustomerLabel(customer)}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                      <FormMessage />
-                    </FormItem>
-                  );
-                }}
-              />
-
-              {/* Shared form fields (car, agent, date, route, duration, km, status, interested, notes) */}
+              {/* Shared form fields (customer slot + car, agent, date, route, duration, km, status, interested, notes) */}
               <TestDriveFormFields
                 form={form as unknown as UseFormReturn<TestDriveFormValues>}
                 fixedCarId={!isEditMode ? searchParams.get('carId') || undefined : undefined}
+                customerSlot={
+                  <FormField
+                    control={form.control}
+                    name="customer_id"
+                    render={({ field }) => {
+                      const selectedCustomer = customers.find((c) => c.id === field.value);
+                      const filteredCustomers = customerSearch
+                        ? customers.filter((c) =>
+                            normalize(getCustomerLabel(c) || '').includes(normalize(customerSearch))
+                          )
+                        : customers;
+                      return (
+                        <FormItem className="flex flex-col">
+                          <FormLabel>Client *</FormLabel>
+                          <Popover
+                            open={!fixedCustomerId && customerOpen}
+                            onOpenChange={setCustomerOpen}
+                          >
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  role="combobox"
+                                  disabled={!!fixedCustomerId}
+                                  aria-expanded={customerOpen}
+                                  className={cn(
+                                    'w-full justify-between font-normal overflow-hidden',
+                                    !field.value && 'text-muted-foreground'
+                                  )}
+                                >
+                                  <span className="truncate">
+                                    {selectedCustomer
+                                      ? getCustomerLabel(selectedCustomer)
+                                      : 'Selectează clientul'}
+                                  </span>
+                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent
+                              className="w-[--radix-popover-trigger-width] p-0"
+                              align="start"
+                            >
+                              <Command shouldFilter={false}>
+                                <CommandInput
+                                  placeholder="Caută client..."
+                                  value={customerSearch}
+                                  onValueChange={setCustomerSearch}
+                                />
+                                <CommandList>
+                                  <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
+                                  <CommandGroup>
+                                    {filteredCustomers.map((customer) => (
+                                      <CommandItem
+                                        key={customer.id}
+                                        value={customer.id}
+                                        onSelect={() => {
+                                          field.onChange(customer.id);
+                                          setCustomerOpen(false);
+                                          setCustomerSearch('');
+                                        }}
+                                      >
+                                        <Check
+                                          className={cn(
+                                            'mr-2 h-4 w-4',
+                                            field.value === customer.id
+                                              ? 'opacity-100'
+                                              : 'opacity-0'
+                                          )}
+                                        />
+                                        {getCustomerLabel(customer)}
+                                      </CommandItem>
+                                    ))}
+                                  </CommandGroup>
+                                </CommandList>
+                              </Command>
+                            </PopoverContent>
+                          </Popover>
+                          <FormMessage />
+                        </FormItem>
+                      );
+                    }}
+                  />
+                }
                 allTestDrives={allTestDrives}
                 isEditMode={isEditMode}
                 editingTestDriveId={id}

@@ -126,6 +126,8 @@ export interface TestDriveFormFieldsProps {
   form: UseFormReturn<TestDriveFormValues>;
   showCustomerField?: boolean;
   fixedCarId?: string;
+  /** Render a customer combobox alongside the car field in a 2-column grid */
+  customerSlot?: React.ReactNode;
   allTestDrives: Array<{
     id?: string;
     car_id: string | null;
@@ -148,6 +150,7 @@ export interface TestDriveFormFieldsProps {
 export function TestDriveFormFields({
   form,
   fixedCarId,
+  customerSlot,
   allTestDrives,
   isEditMode,
   editingTestDriveId,
@@ -169,88 +172,96 @@ export function TestDriveFormFields({
       (extraCarIds && extraCarIds.includes(c.id))
   );
 
+  const carField = (
+    <FormField
+      control={form.control}
+      name="car_id"
+      render={({ field }) => {
+        const selectedCar = availableCars.find((c) => c.id === field.value);
+        const filteredCars = carSearch
+          ? availableCars.filter((c) => normalize(getCarLabel(c)).includes(normalize(carSearch)))
+          : availableCars;
+        const isFixed = !!fixedCarId;
+        if (isFixed) return null;
+        return (
+          <FormItem className="flex flex-col">
+            <FormLabel>Mașină *</FormLabel>
+            <Popover open={carOpen} onOpenChange={setCarOpen}>
+              <PopoverTrigger asChild>
+                <FormControl>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    role="combobox"
+                    className={cn(
+                      'w-full justify-between font-normal',
+                      !field.value && 'text-muted-foreground'
+                    )}
+                  >
+                    <span className="truncate">
+                      {selectedCar ? getCarLabel(selectedCar) : 'Selectează mașina'}
+                    </span>
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </FormControl>
+              </PopoverTrigger>
+              <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                <Command shouldFilter={false}>
+                  <CommandInput
+                    placeholder="Caută mașină..."
+                    value={carSearch}
+                    onValueChange={setCarSearch}
+                  />
+                  <CommandList>
+                    <CommandEmpty>Nu s-a găsit nicio mașină.</CommandEmpty>
+                    <CommandGroup>
+                      {filteredCars.map((car) => (
+                        <CommandItem
+                          key={car.id}
+                          value={car.id}
+                          onSelect={() => {
+                            field.onChange(car.id);
+                            setCarOpen(false);
+                            setCarSearch('');
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              'mr-2 h-4 w-4',
+                              field.value === car.id ? 'opacity-100' : 'opacity-0'
+                            )}
+                          />
+                          <span className="truncate">{getCarLabel(car)}</span>
+                          {hasActiveTestDrive(allTestDrives, car.id, editingTestDriveId) && (
+                            <span className="ml-auto text-xs text-orange-600 shrink-0">
+                              În test drive
+                            </span>
+                          )}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+            <FormMessage />
+          </FormItem>
+        );
+      }}
+    />
+  );
+
   return (
     <>
-      {/* Car combobox */}
-      <FormField
-        control={form.control}
-        name="car_id"
-        render={({ field }) => {
-          const selectedCar = availableCars.find((c) => c.id === field.value);
-          const filteredCars = carSearch
-            ? availableCars.filter((c) => normalize(getCarLabel(c)).includes(normalize(carSearch)))
-            : availableCars;
-          const isFixed = !!fixedCarId;
-          return (
-            <FormItem className="flex flex-col">
-              <FormLabel>Mașină *</FormLabel>
-              <Popover
-                open={isFixed ? false : carOpen}
-                onOpenChange={isFixed ? undefined : setCarOpen}
-              >
-                <PopoverTrigger asChild>
-                  <FormControl>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      role="combobox"
-                      disabled={isFixed}
-                      className={cn(
-                        'w-full justify-between font-normal',
-                        !field.value && 'text-muted-foreground'
-                      )}
-                    >
-                      <span className="truncate">
-                        {selectedCar ? getCarLabel(selectedCar) : 'Selectează mașina'}
-                      </span>
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                  <Command shouldFilter={false}>
-                    <CommandInput
-                      placeholder="Caută mașină..."
-                      value={carSearch}
-                      onValueChange={setCarSearch}
-                    />
-                    <CommandList>
-                      <CommandEmpty>Nu s-a găsit nicio mașină.</CommandEmpty>
-                      <CommandGroup>
-                        {filteredCars.map((car) => (
-                          <CommandItem
-                            key={car.id}
-                            value={car.id}
-                            onSelect={() => {
-                              field.onChange(car.id);
-                              setCarOpen(false);
-                              setCarSearch('');
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                'mr-2 h-4 w-4',
-                                field.value === car.id ? 'opacity-100' : 'opacity-0'
-                              )}
-                            />
-                            <span className="truncate">{getCarLabel(car)}</span>
-                            {hasActiveTestDrive(allTestDrives, car.id, editingTestDriveId) && (
-                              <span className="ml-auto text-xs text-orange-600 shrink-0">
-                                În test drive
-                              </span>
-                            )}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-              <FormMessage />
-            </FormItem>
-          );
-        }}
-      />
+      {/* Client + Car row */}
+      {customerSlot ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {customerSlot}
+          {carField}
+        </div>
+      ) : (
+        carField
+      )}
 
       {/* Agent + Data & Ora */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -4,9 +4,7 @@ import {
   Copy,
   Eye,
   FileText,
-  GitCompareArrows,
   Handshake,
-  History,
   ImageIcon,
   MoreVertical,
   Pencil,
@@ -32,7 +30,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useCompare } from '@/contexts/CompareContext';
 import type { Car } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
 import { CarStatusBadge } from './CarStatusBadge';
@@ -79,8 +76,6 @@ export const CarsGridView = ({
     setCurrentPage(page);
     gridRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
-  const { addCar, isSelected, canAddMore } = useCompare();
-
   const totalPages = Math.ceil(cars.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const paginatedCars = cars.slice(startIndex, startIndex + ITEMS_PER_PAGE);
@@ -105,18 +100,6 @@ export const CarsGridView = ({
     if (days <= 60) return 'text-yellow-600';
     if (days <= 90) return 'text-orange-500';
     return 'text-red-600';
-  };
-
-  const handleAddToCompare = (car: Car, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const added = addCar(car.id);
-    if (added) {
-      toast.success(`${car.make} ${car.model} adăugat la comparație`);
-    } else {
-      toast.error(
-        isSelected(car.id) ? 'Mașina este deja în comparație.' : 'Ai atins limita de 4 mașini.'
-      );
-    }
   };
 
   if (!isLoading && cars.length === 0) {
@@ -179,6 +162,18 @@ export const CarsGridView = ({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
+                      {car.vin && (
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigator.clipboard.writeText(car.vin);
+                            toast.success(`VIN copiat: ${car.vin}`);
+                          }}
+                        >
+                          <Copy className="h-4 w-4 mr-2" />
+                          Copiază VIN
+                        </DropdownMenuItem>
+                      )}
                       {car.status === 'available' && onReserve && (
                         <DropdownMenuItem
                           onClick={(e) => {
@@ -201,25 +196,6 @@ export const CarsGridView = ({
                           Generare Document
                         </DropdownMenuItem>
                       )}
-                      {car.vin && (
-                        <DropdownMenuItem
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigator.clipboard.writeText(car.vin);
-                            toast.success(`VIN copiat: ${car.vin}`);
-                          }}
-                        >
-                          <Copy className="h-4 w-4 mr-2" />
-                          Copiază VIN
-                        </DropdownMenuItem>
-                      )}
-                      <DropdownMenuItem
-                        onClick={(e) => handleAddToCompare(car, e)}
-                        disabled={isSelected(car.id) || !canAddMore}
-                      >
-                        <GitCompareArrows className="h-4 w-4 mr-2" />
-                        {isSelected(car.id) ? 'În comparație' : 'Compară'}
-                      </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={(e) => {
                           e.stopPropagation();
@@ -246,15 +222,6 @@ export const CarsGridView = ({
                       >
                         <Wrench className="h-4 w-4 mr-2" />
                         Adaugă la service
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/service?carId=${car.id}`);
-                        }}
-                      >
-                        <History className="h-4 w-4 mr-2" />
-                        Vezi istoric service
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
