@@ -174,6 +174,13 @@ export function useWaitlistMutations() {
       });
       if (resError) throw resError;
 
+      // Update car status to reserved
+      const { error: carError } = await supabase
+        .from('cars')
+        .update({ status: 'reserved', sold_to: input.customer_id })
+        .eq('id', input.car_id);
+      if (carError) throw carError;
+
       // Mark waitlist entry as converted
       const { error: wlError } = await supabase
         .from('car_reservation_waitlist')
