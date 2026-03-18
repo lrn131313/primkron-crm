@@ -5,6 +5,7 @@ import {
   Eye,
   FileOutput,
   FileText,
+  Handshake,
   Loader2,
   MoreVertical,
   Pencil,
@@ -13,6 +14,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -161,6 +163,7 @@ export const ContractsList = ({
     }
   };
 
+  const navigate = useNavigate();
   const pdfGenerator = usePdfGenerator();
   const [generatingId, setGeneratingId] = useState<string | null>(null);
 
@@ -328,6 +331,17 @@ export const ContractsList = ({
                         <Download className="mr-2 h-4 w-4" />
                         Descarcă PDF
                       </a>
+                    </DropdownMenuItem>
+                  )}
+                  {contract.customer_id && contract.car_id && (
+                    <DropdownMenuItem
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/pipeline`);
+                      }}
+                    >
+                      <Handshake className="mr-2 h-4 w-4" />
+                      Vezi deal asociat
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
@@ -586,6 +600,17 @@ export const ContractsList = ({
                               <Download className="mr-2 h-4 w-4" />
                               Descarcă PDF
                             </a>
+                          </DropdownMenuItem>
+                        )}
+                        {contract.customer_id && contract.car_id && (
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/pipeline`);
+                            }}
+                          >
+                            <Handshake className="mr-2 h-4 w-4" />
+                            Vezi deal asociat
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuSeparator />

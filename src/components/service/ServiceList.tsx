@@ -253,6 +253,7 @@ export function ServiceList({
                     <Pencil className="h-4 w-4" />
                   </Button>
                   <ServiceActionsDropdown
+                    serviceOrder={order}
                     onView={() => onViewDetails(order)}
                     onEdit={() => onEdit(order)}
                     onDelete={() => onDelete(order.id)}
@@ -425,6 +426,7 @@ export function ServiceList({
                         <Trash2 className="h-4 w-4" />
                       </Button>
                       <ServiceActionsDropdown
+                        serviceOrder={order}
                         onView={() => onViewDetails(order)}
                         onEdit={() => onEdit(order)}
                         onDelete={() => onDelete(order.id)}

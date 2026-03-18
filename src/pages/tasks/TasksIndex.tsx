@@ -143,6 +143,13 @@ const TasksIndex = () => {
     }
   };
 
+  const handleSnooze = (taskId: string, days: number) => {
+    const task = tasks.find((t) => t.id === taskId);
+    const baseDate = task?.due_date ? new Date(task.due_date) : new Date();
+    baseDate.setDate(baseDate.getDate() + days);
+    updateTask.mutate({ id: taskId, due_date: baseDate.toISOString() });
+  };
+
   const handleKanbanStatusChange = async (taskId: string, newStatus: string) => {
     const updates: { status: string; completed_at: string | null } = {
       status: newStatus,
@@ -317,6 +324,7 @@ const TasksIndex = () => {
           onComplete={handleCompleteTask}
           onDelete={handleDeleteTask}
           onStatusChange={handleKanbanStatusChange}
+          onSnooze={handleSnooze}
           onAdd={() => handleOpenForm()}
         />
       ) : viewMode === 'kanban' ? (

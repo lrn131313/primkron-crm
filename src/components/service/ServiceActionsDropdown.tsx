@@ -1,4 +1,5 @@
-import { Eye, MoreVertical, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { Car, Eye, MoreVertical, Pencil, Plus, RefreshCw, Trash2, User } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -14,6 +15,7 @@ import {
 import { SERVICE_STATUSES } from '@/hooks/useServiceOrders';
 
 interface ServiceActionsDropdownProps {
+  serviceOrder: { id: string; car_id: string; customer_id: string | null };
   onView: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -21,11 +23,13 @@ interface ServiceActionsDropdownProps {
 }
 
 export function ServiceActionsDropdown({
+  serviceOrder,
   onView,
   onEdit,
   onDelete,
   onStatusChange,
 }: ServiceActionsDropdownProps) {
+  const navigate = useNavigate();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
@@ -34,6 +38,42 @@ export function ServiceActionsDropdown({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            navigate(`/service/${serviceOrder.id}/edit?tab=items`);
+          }}
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          Adaugă piese/lucrări
+        </DropdownMenuItem>
+
+        {serviceOrder.car_id && (
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/cars?carId=${serviceOrder.car_id}`);
+            }}
+          >
+            <Car className="h-4 w-4 mr-2" />
+            Vezi mașină
+          </DropdownMenuItem>
+        )}
+
+        {serviceOrder.customer_id && (
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/customers/${serviceOrder.customer_id}`);
+            }}
+          >
+            <User className="h-4 w-4 mr-2" />
+            Vezi client
+          </DropdownMenuItem>
+        )}
+
+        <DropdownMenuSeparator />
+
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();

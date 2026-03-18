@@ -5,6 +5,8 @@ import {
   Building2,
   Car,
   CheckCircle2,
+  Clock,
+  ExternalLink,
   Eye,
   MoreVertical,
   Pencil,
@@ -14,6 +16,7 @@ import {
   User,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -75,6 +78,7 @@ interface TasksListProps {
   onDelete: (taskId: string) => void;
   onAdd?: () => void;
   onStatusChange?: (taskId: string, newStatus: string) => void;
+  onSnooze?: (taskId: string, days: number) => void;
 }
 
 const ITEMS_PER_PAGE = 20;
@@ -90,7 +94,9 @@ export function TasksList({
   onDelete,
   onAdd,
   onStatusChange,
+  onSnooze,
 }: TasksListProps) {
+  const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -303,6 +309,41 @@ export function TasksList({
                       <DropdownMenuItem onSelect={() => onComplete(task.id)}>
                         <CheckCircle2 className="h-4 w-4 mr-2" />
                         Finalizează
+                      </DropdownMenuItem>
+                    )}
+                    {!isCompleted && onSnooze && (
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                          <Clock className="h-4 w-4 mr-2" />
+                          Amână
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuPortal>
+                          <DropdownMenuSubContent>
+                            <DropdownMenuItem onSelect={() => onSnooze(task.id, 1)}>
+                              +1 zi
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => onSnooze(task.id, 3)}>
+                              +3 zile
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => onSnooze(task.id, 7)}>
+                              +1 săptămână
+                            </DropdownMenuItem>
+                          </DropdownMenuSubContent>
+                        </DropdownMenuPortal>
+                      </DropdownMenuSub>
+                    )}
+                    {(task.related_customer_id || task.related_car_id) && (
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          if (task.related_customer_id) {
+                            navigate(`/customers/${task.related_customer_id}`);
+                          } else if (task.related_car_id) {
+                            navigate(`/cars?carId=${task.related_car_id}`);
+                          }
+                        }}
+                      >
+                        <ExternalLink className="h-4 w-4 mr-2" />
+                        Deschide înregistrarea
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuSeparator />
@@ -536,6 +577,41 @@ export function TasksList({
                             <DropdownMenuItem onSelect={() => onComplete(task.id)}>
                               <CheckCircle2 className="h-4 w-4 mr-2" />
                               Finalizează
+                            </DropdownMenuItem>
+                          )}
+                          {!isCompleted && onSnooze && (
+                            <DropdownMenuSub>
+                              <DropdownMenuSubTrigger>
+                                <Clock className="h-4 w-4 mr-2" />
+                                Amână
+                              </DropdownMenuSubTrigger>
+                              <DropdownMenuPortal>
+                                <DropdownMenuSubContent>
+                                  <DropdownMenuItem onSelect={() => onSnooze(task.id, 1)}>
+                                    +1 zi
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onSelect={() => onSnooze(task.id, 3)}>
+                                    +3 zile
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onSelect={() => onSnooze(task.id, 7)}>
+                                    +1 săptămână
+                                  </DropdownMenuItem>
+                                </DropdownMenuSubContent>
+                              </DropdownMenuPortal>
+                            </DropdownMenuSub>
+                          )}
+                          {(task.related_customer_id || task.related_car_id) && (
+                            <DropdownMenuItem
+                              onSelect={() => {
+                                if (task.related_customer_id) {
+                                  navigate(`/customers/${task.related_customer_id}`);
+                                } else if (task.related_car_id) {
+                                  navigate(`/cars?carId=${task.related_car_id}`);
+                                }
+                              }}
+                            >
+                              <ExternalLink className="h-4 w-4 mr-2" />
+                              Deschide înregistrarea
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuSeparator />

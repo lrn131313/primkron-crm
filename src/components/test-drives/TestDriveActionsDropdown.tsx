@@ -1,4 +1,15 @@
-import { Eye, Gauge, MoreVertical, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import {
+  Car,
+  Eye,
+  Gauge,
+  Handshake,
+  MoreVertical,
+  Pencil,
+  RefreshCw,
+  Trash2,
+  User,
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -38,6 +49,7 @@ export const TestDriveActionsDropdown = ({
   onCompleteKm,
   onDelete,
 }: TestDriveActionsDropdownProps) => {
+  const navigate = useNavigate();
   const isCancelled = testDrive.status === 'cancelled';
   const isNoShow = testDrive.status === 'no_show';
   const canCompleteKm = !isCancelled && !isNoShow && testDrive.test_drive_km_end == null;
@@ -70,6 +82,44 @@ export const TestDriveActionsDropdown = ({
               Completează KM Final
             </DropdownMenuItem>
           ))}
+
+        {testDrive.customer_id && testDrive.status === 'completed' && (
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(
+                `/pipeline/deals/new?customerId=${testDrive.customer_id}${testDrive.car_id ? `&carId=${testDrive.car_id}` : ''}`
+              );
+            }}
+          >
+            <Handshake className="h-4 w-4 mr-2" />
+            Convertește în deal
+          </DropdownMenuItem>
+        )}
+
+        {testDrive.customer_id && (
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/customers/${testDrive.customer_id}`);
+            }}
+          >
+            <User className="h-4 w-4 mr-2" />
+            Vezi client
+          </DropdownMenuItem>
+        )}
+
+        {testDrive.car_id && (
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/cars?carId=${testDrive.car_id}`);
+            }}
+          >
+            <Car className="h-4 w-4 mr-2" />
+            Vezi mașină
+          </DropdownMenuItem>
+        )}
 
         <DropdownMenuSeparator />
 

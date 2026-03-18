@@ -1,5 +1,6 @@
 import { Eye, Mail, Pencil, Phone, Plus, Trash2, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { LogCommunicationDialog } from '@/components/customers/CustomerCommunicationTab';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -88,6 +89,7 @@ export const CustomersList = ({
   onSelectionChange,
 }: CustomersListProps) => {
   const [currentPage, setCurrentPage] = useState(1);
+  const [logCustomerId, setLogCustomerId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   const goToPage = (page: number) => {
@@ -250,6 +252,7 @@ export const CustomersList = ({
                   reservedCar={reservedCarsByCustomer?.get(customer.id) || null}
                   onCreateTask={onCreateTask}
                   onStatusChange={onStatusChange}
+                  onLogCommunication={() => setLogCustomerId(customer.id)}
                   onViewDocuments={onView}
                 />
               </div>
@@ -399,6 +402,7 @@ export const CustomersList = ({
                       reservedCar={reservedCarsByCustomer?.get(customer.id) || null}
                       onCreateTask={onCreateTask}
                       onStatusChange={onStatusChange}
+                      onLogCommunication={() => setLogCustomerId(customer.id)}
                       onViewDocuments={onView}
                     />
                   </div>
@@ -458,6 +462,14 @@ export const CustomersList = ({
           </p>
         </div>
       )}
+
+      <LogCommunicationDialog
+        open={!!logCustomerId}
+        onOpenChange={(open) => {
+          if (!open) setLogCustomerId(null);
+        }}
+        customerId={logCustomerId || ''}
+      />
     </div>
   );
 };

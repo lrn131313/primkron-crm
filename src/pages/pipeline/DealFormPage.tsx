@@ -8,6 +8,8 @@ const DealFormPage = () => {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const defaultStage = searchParams.get('stage') || 'nou';
+  const defaultCustomerId = searchParams.get('customerId') || undefined;
+  const defaultCarId = searchParams.get('carId') || undefined;
 
   const { deals, addDeal, updateDeal } = usePipeline();
   const editingDeal = id ? deals.find((d) => d.id === id) || null : null;
@@ -47,6 +49,8 @@ const DealFormPage = () => {
       }}
       deal={editingDeal}
       defaultStage={editingDeal?.stage || defaultStage}
+      defaultCustomerId={defaultCustomerId}
+      defaultCarId={defaultCarId}
       onSubmit={handleSubmit}
       isLoading={addDeal.isPending || updateDeal.isPending}
       mode="page"

@@ -1,9 +1,12 @@
 import {
   Car as CarIcon,
+  CarFront,
   Copy,
   Eye,
   FileText,
   GitCompareArrows,
+  Handshake,
+  History,
   ImageIcon,
   MoreVertical,
   Pencil,
@@ -11,6 +14,7 @@ import {
   RefreshCw,
   Trash2,
   UserPlus,
+  Wrench,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -69,7 +73,7 @@ export const CarsGridView = ({
 }: CarsGridViewProps) => {
   const [currentPage, setCurrentPage] = useState(1);
   const gridRef = useRef<HTMLDivElement>(null);
-  const _navigate = useNavigate();
+  const navigate = useNavigate();
 
   const goToPage = (page: number) => {
     setCurrentPage(page);
@@ -215,6 +219,42 @@ export const CarsGridView = ({
                       >
                         <GitCompareArrows className="h-4 w-4 mr-2" />
                         {isSelected(car.id) ? 'În comparație' : 'Compară'}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/pipeline/deals/new?carId=${car.id}`);
+                        }}
+                      >
+                        <Handshake className="h-4 w-4 mr-2" />
+                        Crează deal
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/test-drives/new?carId=${car.id}`);
+                        }}
+                      >
+                        <CarFront className="h-4 w-4 mr-2" />
+                        Programează test drive
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/service/new?carId=${car.id}`);
+                        }}
+                      >
+                        <Wrench className="h-4 w-4 mr-2" />
+                        Adaugă la service
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/service?carId=${car.id}`);
+                        }}
+                      >
+                        <History className="h-4 w-4 mr-2" />
+                        Vezi istoric service
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem

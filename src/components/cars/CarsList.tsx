@@ -1,11 +1,14 @@
 import {
   CalendarCheck,
   Car as CarIcon,
+  CarFront,
   Copy,
   ExternalLink,
   Eye,
   FileText,
   GitCompareArrows,
+  Handshake,
+  History,
   ImageIcon,
   MoreVertical,
   Pencil,
@@ -14,6 +17,7 @@ import {
   Trash2,
   UserPlus,
   UserX,
+  Wrench,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -126,126 +130,165 @@ const CarActionsDropdown = ({
   isInCompare,
   canAddMore,
   triggerClassName,
-}: CarActionsDropdownProps) => (
-  <DropdownMenu>
-    <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-      <Button variant="ghost" size="icon" className={triggerClassName || 'h-8 w-8'}>
-        <MoreVertical className="h-4 w-4" />
-      </Button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" className="w-52">
-      {car.status === 'available' && onReserve && (
+}: CarActionsDropdownProps) => {
+  const navigate = useNavigate();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+        <Button variant="ghost" size="icon" className={triggerClassName || 'h-8 w-8'}>
+          <MoreVertical className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        {car.status === 'available' && onReserve && (
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              onReserve(car);
+            }}
+          >
+            <UserPlus className="h-4 w-4 mr-2" />
+            Rezervă mașină
+          </DropdownMenuItem>
+        )}
+        {car.status === 'reserved' && (
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              onShowReservation(car);
+            }}
+          >
+            <CalendarCheck className="h-4 w-4 mr-2" />
+            Vezi rezervarea
+          </DropdownMenuItem>
+        )}
+        {car.status === 'reserved' && onStatusChange && (
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              onStatusChange(car, 'available');
+            }}
+          >
+            <UserX className="h-4 w-4 mr-2" />
+            Anulează rezervarea
+          </DropdownMenuItem>
+        )}
+        {onCreateDocument && (
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              onCreateDocument(car);
+            }}
+          >
+            <FileText className="h-4 w-4 mr-2" />
+            Generare Document
+          </DropdownMenuItem>
+        )}
+        {car.vin && (
+          <DropdownMenuItem onClick={(e) => onCopyVIN(car, e)}>
+            <Copy className="h-4 w-4 mr-2" />
+            Copiază VIN
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          onClick={(e) => onAddToCompare(car, e)}
+          disabled={isInCompare || !canAddMore}
+        >
+          <GitCompareArrows className="h-4 w-4 mr-2" />
+          {isInCompare ? 'În comparație' : 'Adaugă la comparație'}
+        </DropdownMenuItem>
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            onReserve(car);
+            navigate(`/pipeline/deals/new?carId=${car.id}`);
           }}
         >
-          <UserPlus className="h-4 w-4 mr-2" />
-          Rezervă mașină
+          <Handshake className="h-4 w-4 mr-2" />
+          Crează deal
         </DropdownMenuItem>
-      )}
-      {car.status === 'reserved' && (
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            onShowReservation(car);
+            navigate(`/test-drives/new?carId=${car.id}`);
           }}
         >
-          <CalendarCheck className="h-4 w-4 mr-2" />
-          Vezi rezervarea
+          <CarFront className="h-4 w-4 mr-2" />
+          Programează test drive
         </DropdownMenuItem>
-      )}
-      {car.status === 'reserved' && onStatusChange && (
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            onStatusChange(car, 'available');
+            navigate(`/service/new?carId=${car.id}`);
           }}
         >
-          <UserX className="h-4 w-4 mr-2" />
-          Anulează rezervarea
+          <Wrench className="h-4 w-4 mr-2" />
+          Adaugă la service
         </DropdownMenuItem>
-      )}
-      {onCreateDocument && (
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            onCreateDocument(car);
+            navigate(`/service?carId=${car.id}`);
           }}
         >
-          <FileText className="h-4 w-4 mr-2" />
-          Generare Document
+          <History className="h-4 w-4 mr-2" />
+          Vezi istoric service
         </DropdownMenuItem>
-      )}
-      {car.vin && (
-        <DropdownMenuItem onClick={(e) => onCopyVIN(car, e)}>
-          <Copy className="h-4 w-4 mr-2" />
-          Copiază VIN
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onViewDetails(car);
+          }}
+        >
+          <Eye className="h-4 w-4 mr-2" />
+          Detalii
         </DropdownMenuItem>
-      )}
-      <DropdownMenuItem
-        onClick={(e) => onAddToCompare(car, e)}
-        disabled={isInCompare || !canAddMore}
-      >
-        <GitCompareArrows className="h-4 w-4 mr-2" />
-        {isInCompare ? 'În comparație' : 'Adaugă la comparație'}
-      </DropdownMenuItem>
-      <DropdownMenuSeparator />
-      <DropdownMenuItem
-        onClick={(e) => {
-          e.stopPropagation();
-          onViewDetails(car);
-        }}
-      >
-        <Eye className="h-4 w-4 mr-2" />
-        Detalii
-      </DropdownMenuItem>
-      <DropdownMenuItem
-        onClick={(e) => {
-          e.stopPropagation();
-          onEdit(car);
-        }}
-      >
-        <Pencil className="h-4 w-4 mr-2" />
-        Editează
-      </DropdownMenuItem>
-      {onStatusChange && (
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger onClick={(e) => e.stopPropagation()}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Schimbă status
-          </DropdownMenuSubTrigger>
-          <DropdownMenuPortal>
-            <DropdownMenuSubContent>
-              {STATUS_OPTIONS.filter((s) => s.value !== car.status).map((status) => (
-                <DropdownMenuItem
-                  key={status.value}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (onStatusChange) onStatusChange(car, status.value);
-                  }}
-                >
-                  {status.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuSubContent>
-          </DropdownMenuPortal>
-        </DropdownMenuSub>
-      )}
-      <DropdownMenuItem
-        onClick={(e) => {
-          e.stopPropagation();
-          onDelete(car);
-        }}
-        className="text-destructive focus:text-destructive"
-      >
-        <Trash2 className="h-4 w-4 mr-2" />
-        Șterge
-      </DropdownMenuItem>
-    </DropdownMenuContent>
-  </DropdownMenu>
-);
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit(car);
+          }}
+        >
+          <Pencil className="h-4 w-4 mr-2" />
+          Editează
+        </DropdownMenuItem>
+        {onStatusChange && (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger onClick={(e) => e.stopPropagation()}>
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Schimbă status
+            </DropdownMenuSubTrigger>
+            <DropdownMenuPortal>
+              <DropdownMenuSubContent>
+                {STATUS_OPTIONS.filter((s) => s.value !== car.status).map((status) => (
+                  <DropdownMenuItem
+                    key={status.value}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (onStatusChange) onStatusChange(car, status.value);
+                    }}
+                  >
+                    {status.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuSubContent>
+            </DropdownMenuPortal>
+          </DropdownMenuSub>
+        )}
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(car);
+          }}
+          className="text-destructive focus:text-destructive"
+        >
+          <Trash2 className="h-4 w-4 mr-2" />
+          Șterge
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
 
 export const CarsList = ({
   cars,

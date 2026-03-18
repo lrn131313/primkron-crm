@@ -104,6 +104,8 @@ const TestDriveFormPage = () => {
   const [editingFeedbackId, setEditingFeedbackId] = useState<string | null>(null);
   const [editingFeedbackContent, setEditingFeedbackContent] = useState('');
 
+  const fixedCustomerId = !isEditMode ? searchParams.get('customerId') || undefined : undefined;
+
   const form = useForm<PageFormValues>({
     resolver: zodResolver(pageFormSchema),
     defaultValues: {
@@ -274,13 +276,17 @@ const TestDriveFormPage = () => {
                   return (
                     <FormItem className="flex flex-col">
                       <FormLabel>Client *</FormLabel>
-                      <Popover open={customerOpen} onOpenChange={setCustomerOpen}>
+                      <Popover
+                        open={!fixedCustomerId && customerOpen}
+                        onOpenChange={setCustomerOpen}
+                      >
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button
                               type="button"
                               variant="outline"
                               role="combobox"
+                              disabled={!!fixedCustomerId}
                               aria-expanded={customerOpen}
                               className={cn(
                                 'w-full justify-between font-normal overflow-hidden',
@@ -342,6 +348,7 @@ const TestDriveFormPage = () => {
               {/* Shared form fields (car, agent, date, route, duration, km, status, interested, notes) */}
               <TestDriveFormFields
                 form={form as unknown as UseFormReturn<TestDriveFormValues>}
+                fixedCarId={!isEditMode ? searchParams.get('carId') || undefined : undefined}
                 allTestDrives={allTestDrives}
                 isEditMode={isEditMode}
                 editingTestDriveId={id}

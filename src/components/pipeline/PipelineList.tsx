@@ -1,4 +1,5 @@
 import {
+  CarFront,
   CheckSquare,
   Eye,
   FileText,
@@ -8,6 +9,7 @@ import {
   RefreshCw,
   Target,
   Trash2,
+  User,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -346,6 +348,32 @@ export const PipelineList = ({
                         <CheckSquare className="h-4 w-4 mr-2" />
                         Adaugă Task
                       </DropdownMenuItem>
+                      {deal.customer_id && (
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(
+                              '/test-drives/new?customerId=' +
+                                deal.customer_id +
+                                (deal.car_id ? '&carId=' + deal.car_id : '')
+                            );
+                          }}
+                        >
+                          <CarFront className="h-4 w-4 mr-2" />
+                          Programează test drive
+                        </DropdownMenuItem>
+                      )}
+                      {deal.customer_id && (
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate('/customers/' + deal.customer_id);
+                          }}
+                        >
+                          <User className="h-4 w-4 mr-2" />
+                          Vezi client
+                        </DropdownMenuItem>
+                      )}
 
                       <DropdownMenuSeparator />
 
@@ -609,6 +637,32 @@ export const PipelineList = ({
                             <CheckSquare className="h-4 w-4 mr-2" />
                             Adaugă Task
                           </DropdownMenuItem>
+                          {deal.customer_id && (
+                            <DropdownMenuItem
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(
+                                  '/test-drives/new?customerId=' +
+                                    deal.customer_id +
+                                    (deal.car_id ? '&carId=' + deal.car_id : '')
+                                );
+                              }}
+                            >
+                              <CarFront className="h-4 w-4 mr-2" />
+                              Programează test drive
+                            </DropdownMenuItem>
+                          )}
+                          {deal.customer_id && (
+                            <DropdownMenuItem
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate('/customers/' + deal.customer_id);
+                              }}
+                            >
+                              <User className="h-4 w-4 mr-2" />
+                              Vezi client
+                            </DropdownMenuItem>
+                          )}
 
                           <DropdownMenuSeparator />
 

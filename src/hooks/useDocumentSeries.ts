@@ -79,30 +79,13 @@ export const useGenerateStockNumber = () => {
     mutationFn: async (): Promise<string> => {
       if (!profile?.dealership_id) throw new Error('Dealership ID lipsă');
 
-      // Fetch current series
-      const { data: series, error: fetchErr } = await supabase
-        .from('document_series')
-        .select('id, prefix, next_number, padding')
-        .eq('dealership_id', profile.dealership_id)
-        .eq('document_type', 'stock_number')
-        .single();
+      // Atomic server-side increment — prevents race conditions
+      const { data, error } = await supabase.rpc('next_stock_number', {
+        p_dealership_id: profile.dealership_id,
+      });
 
-      if (fetchErr || !series) {
-        // Fallback if series doesn't exist yet
-        return `STK${String(1).padStart(5, '0')}`;
-      }
-
-      const stockNumber = `${series.prefix}${String(series.next_number).padStart(series.padding, '0')}`;
-
-      // Increment counter
-      const { error: updateErr } = await supabase
-        .from('document_series')
-        .update({ next_number: series.next_number + 1 })
-        .eq('id', series.id);
-
-      if (updateErr) throw updateErr;
-
-      return stockNumber;
+      if (error) throw error;
+      return data as string;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.documentSeries });

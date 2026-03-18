@@ -3,9 +3,11 @@ import {
   CheckSquare,
   Eye,
   FilePlus,
+  Handshake,
   Lock,
   MoreVertical,
   Pencil,
+  Phone,
   RefreshCw,
   Trash2,
   Unlock,
@@ -35,6 +37,7 @@ interface CustomerActionsDropdownProps {
   reservedCar?: { id: string; make: string; model: string; year: number } | null;
   onCreateTask?: (customer: Customer) => void;
   onStatusChange?: (customer: Customer, status: string) => void;
+  onLogCommunication?: () => void;
   triggerClassName?: string;
   showViewAction?: boolean;
 }
@@ -49,6 +52,7 @@ export function CustomerActionsDropdown({
   reservedCar,
   onCreateTask,
   onStatusChange,
+  onLogCommunication,
   triggerClassName,
   showViewAction = true,
 }: CustomerActionsDropdownProps) {
@@ -118,6 +122,30 @@ export function CustomerActionsDropdown({
         >
           <CarFront className="mr-2 h-4 w-4" />
           Programează Test Drive
+        </DropdownMenuItem>
+
+        {/* Log communication */}
+        {onLogCommunication && (
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              onLogCommunication();
+            }}
+          >
+            <Phone className="h-4 w-4 mr-2" />
+            Log comunicare
+          </DropdownMenuItem>
+        )}
+
+        {/* Create deal */}
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            navigate('/pipeline/deals/new?customerId=' + customer.id);
+          }}
+        >
+          <Handshake className="h-4 w-4 mr-2" />
+          Crează deal
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />

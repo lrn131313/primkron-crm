@@ -83,6 +83,7 @@ const ServiceFormPage = () => {
   );
 
   const defaultTab = searchParams.get('tab') || undefined;
+  const fixedCarId = !isEditMode ? searchParams.get('carId') || undefined : undefined;
   const backUrl = isEditMode && id ? `/service/${id}` : '/service';
 
   if (isEditMode && isLoading) {
@@ -150,6 +151,7 @@ const ServiceFormPage = () => {
         isSubmitting={addOrder.isPending || updateOrder.isPending}
         mode="page"
         defaultTab={defaultTab}
+        fixedCarId={fixedCarId}
       />
     </div>
   );

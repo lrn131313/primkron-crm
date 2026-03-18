@@ -70,6 +70,8 @@ interface DealFormDialogProps {
   onOpenChange: (open: boolean) => void;
   deal?: PipelineDeal | null;
   defaultStage?: string;
+  defaultCustomerId?: string;
+  defaultCarId?: string;
   onSubmit: (data: DealFormData) => void;
   isLoading?: boolean;
   mode?: 'dialog' | 'page';
@@ -80,6 +82,8 @@ export const DealFormDialog = ({
   onOpenChange,
   deal,
   defaultStage = 'nou',
+  defaultCustomerId,
+  defaultCarId,
   onSubmit,
   isLoading,
   mode = 'dialog',
@@ -102,7 +106,9 @@ export const DealFormDialog = ({
   const [customerPopoverOpen, setCustomerPopoverOpen] = useState(false);
   const [carPopoverOpen, setCarPopoverOpen] = useState(false);
 
-  const availableCars = cars.filter((c) => c.status === 'available' || c.id === deal?.car_id);
+  const availableCars = cars.filter(
+    (c) => c.status === 'available' || c.id === deal?.car_id || c.id === defaultCarId
+  );
 
   const form = useForm<DealFormValues>({
     resolver: zodResolver(dealSchema),
@@ -146,8 +152,8 @@ export const DealFormDialog = ({
       });
     } else {
       form.reset({
-        customer_id: '',
-        car_id: null,
+        customer_id: defaultCustomerId || '',
+        car_id: defaultCarId || null,
         assigned_to: teamMembers[0]?.id || '',
         stage: defaultStage,
         expected_price: null,
@@ -159,7 +165,7 @@ export const DealFormDialog = ({
         follow_up_date: null,
       });
     }
-  }, [open, deal, defaultStage, form, teamMembers]);
+  }, [open, deal, defaultStage, defaultCustomerId, defaultCarId, form, teamMembers]);
 
   const handleSubmit = (values: DealFormValues) => {
     // Auto-generate deal_name from customer + car
@@ -201,14 +207,17 @@ export const DealFormDialog = ({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Client *</FormLabel>
-                <Popover open={customerPopoverOpen} onOpenChange={setCustomerPopoverOpen}>
+                <Popover
+                  open={!defaultCustomerId && customerPopoverOpen}
+                  onOpenChange={setCustomerPopoverOpen}
+                >
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button
                         type="button"
                         variant="outline"
                         role="combobox"
-                        disabled={!!deal}
+                        disabled={!!deal || !!defaultCustomerId}
                         className={cn(
                           'w-full justify-between font-normal h-10',
                           !field.value && 'text-muted-foreground'
@@ -263,13 +272,14 @@ export const DealFormDialog = ({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Mașină (opțional)</FormLabel>
-                <Popover open={carPopoverOpen} onOpenChange={setCarPopoverOpen}>
+                <Popover open={!defaultCarId && carPopoverOpen} onOpenChange={setCarPopoverOpen}>
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button
                         type="button"
                         variant="outline"
                         role="combobox"
+                        disabled={!!defaultCarId}
                         className={cn(
                           'w-full justify-between font-normal h-10',
                           !field.value && 'text-muted-foreground'
@@ -278,7 +288,7 @@ export const DealFormDialog = ({
                         <span className="truncate">
                           {field.value
                             ? (() => {
-                                const car = availableCars.find((c) => c.id === field.value);
+                                const car = cars.find((c) => c.id === field.value);
                                 return car
                                   ? `${car.make} ${car.model} ${car.year} - ${car.stock_number}`
                                   : 'Selectează mașină';
