@@ -22,6 +22,7 @@ export interface TasksFilters {
   dueDateTo?: string;
   customerId?: string;
   carId?: string;
+  agentOnly?: boolean;
 }
 
 export interface TaskWithRelations extends Task {
@@ -161,6 +162,10 @@ export function useTasks(filters: TasksFilters = {}) {
 
       if (filters.carId) {
         query = query.eq('related_car_id', filters.carId);
+      }
+
+      if (filters.agentOnly) {
+        query = query.is('related_customer_id', null).is('related_car_id', null);
       }
 
       if (filters.dueDateFrom && !Number.isNaN(Date.parse(filters.dueDateFrom))) {

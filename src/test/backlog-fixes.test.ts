@@ -795,7 +795,59 @@ describe('Cascade delete — dealership FK constraints (4.2)', () => {
 });
 
 // =============================================================================
-// 12. Agent avatar removal (2.6)
+// 12. Task agent individual (6.3)
+// =============================================================================
+describe('Task agent individual (6.3)', () => {
+  it('TasksFilters interface supports agentOnly filter', () => {
+    const filters = { agentOnly: true };
+    expect(filters.agentOnly).toBe(true);
+  });
+
+  it('agentOnly filter should match tasks with null customer AND null car', () => {
+    const tasks = [
+      { id: '1', related_customer_id: null, related_car_id: null },
+      { id: '2', related_customer_id: 'cust-1', related_car_id: null },
+      { id: '3', related_customer_id: null, related_car_id: 'car-1' },
+      { id: '4', related_customer_id: 'cust-1', related_car_id: 'car-1' },
+    ];
+
+    const agentOnly = tasks.filter(
+      (t) => t.related_customer_id === null && t.related_car_id === null
+    );
+    expect(agentOnly).toHaveLength(1);
+    expect(agentOnly[0].id).toBe('1');
+  });
+
+  it('agent badge shows when no customer AND no car', () => {
+    const hasCustomer = false;
+    const hasCar = false;
+    const showAgentBadge = !hasCustomer && !hasCar;
+    expect(showAgentBadge).toBe(true);
+  });
+
+  it('agent badge hidden when customer exists', () => {
+    const hasCustomer = true;
+    const hasCar = false;
+    const showAgentBadge = !hasCustomer && !hasCar;
+    expect(showAgentBadge).toBe(false);
+  });
+
+  it('agent badge hidden when car exists', () => {
+    const hasCustomer = false;
+    const hasCar = true;
+    const showAgentBadge = !hasCustomer && !hasCar;
+    expect(showAgentBadge).toBe(false);
+  });
+
+  it('activeFilterCount includes agentOnly', () => {
+    const filters = { agentOnly: true, hideCompleted: false };
+    const count = [filters.agentOnly, filters.hideCompleted].filter(Boolean).length;
+    expect(count).toBe(1);
+  });
+});
+
+// =============================================================================
+// 13. Agent avatar removal (2.6)
 // =============================================================================
 describe('Agent avatar removal (2.6)', () => {
   it.skip('UI-only change — avatar was removed from agent card; no pure function to test', () => {

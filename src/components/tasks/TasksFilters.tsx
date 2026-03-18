@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   Trash2,
   UserCheck,
+  UserCog,
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -232,6 +233,10 @@ export function TasksFilters({
   const selectedPriorities = filters.priority || [];
   const selectedAgents = filters.assignedTo || [];
 
+  const toggleAgentOnly = () => {
+    onFiltersChange({ ...filters, agentOnly: !filters.agentOnly });
+  };
+
   const hasActiveFilters = !!(
     filters.search ||
     selectedPriorities.length > 0 ||
@@ -239,7 +244,8 @@ export function TasksFilters({
     selectedTypes.length > 0 ||
     filters.dueDateFrom ||
     filters.dueDateTo ||
-    selectedStatuses.length > 0
+    selectedStatuses.length > 0 ||
+    filters.agentOnly
   );
 
   const activeFilterCount = [
@@ -248,6 +254,7 @@ export function TasksFilters({
     selectedAgents.length > 0,
     selectedTypes.length > 0,
     hasDateFilter,
+    filters.agentOnly,
   ].filter(Boolean).length;
 
   const clearFilters = () => {
@@ -393,6 +400,17 @@ export function TasksFilters({
         {filters.hideCompleted ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         {filters.hideCompleted ? 'Finalizate ascunse' : 'Ascunde finalizate'}
       </Button>
+
+      {/* Agent-only toggle */}
+      <Button
+        variant={filters.agentOnly ? 'secondary' : 'outline'}
+        size="sm"
+        className="h-9 gap-1.5"
+        onClick={toggleAgentOnly}
+      >
+        <UserCog className="h-4 w-4" />
+        {filters.agentOnly ? 'Doar agent ✓' : 'Doar agent'}
+      </Button>
     </>
   );
 
@@ -520,6 +538,17 @@ export function TasksFilters({
       >
         {filters.hideCompleted ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         {filters.hideCompleted ? 'Finalizate ascunse' : 'Ascunde finalizate'}
+      </Button>
+
+      {/* Agent-only toggle */}
+      <Button
+        variant={filters.agentOnly ? 'secondary' : 'outline'}
+        size="sm"
+        className="w-full gap-1.5"
+        onClick={toggleAgentOnly}
+      >
+        <UserCog className="h-4 w-4" />
+        {filters.agentOnly ? 'Doar agent ✓' : 'Doar agent'}
       </Button>
     </>
   );

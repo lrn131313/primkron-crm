@@ -283,6 +283,11 @@ export function TasksList({
                         </span>
                       </Badge>
                     )}
+                    {!customerName && !task.car && (
+                      <Badge variant="secondary" className="gap-1 text-xs">
+                        Task agent
+                      </Badge>
+                    )}
                   </div>
                 </div>
 
