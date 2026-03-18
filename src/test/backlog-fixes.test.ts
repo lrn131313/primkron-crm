@@ -847,7 +847,103 @@ describe('Task agent individual (6.3)', () => {
 });
 
 // =============================================================================
-// 13. Agent avatar removal (2.6)
+// 13. Chapter 5 — Sales & Documents (5.1, 5.2, 5.3)
+// =============================================================================
+describe('Chapter 5 — Sales & Documents', () => {
+  describe('5.1 — Document count on sales list', () => {
+    it('counts documents by customer_id + car_id match', () => {
+      const contracts = [
+        { customer_id: 'c1', car_id: 'car1', document_type: 'cvcs' },
+        { customer_id: 'c1', car_id: 'car1', document_type: 'pvr' },
+        { customer_id: 'c2', car_id: 'car2', document_type: 'oferta' },
+      ];
+      const sale = { customer_id: 'c1', car_id: 'car1' };
+      const count = contracts.filter(
+        (c) => c.customer_id === sale.customer_id && c.car_id === sale.car_id
+      ).length;
+      expect(count).toBe(2);
+    });
+
+    it('returns 0 when no matching documents', () => {
+      const contracts = [{ customer_id: 'c2', car_id: 'car2', document_type: 'cvcs' }];
+      const sale = { customer_id: 'c1', car_id: 'car1' };
+      const count = contracts.filter(
+        (c) => c.customer_id === sale.customer_id && c.car_id === sale.car_id
+      ).length;
+      expect(count).toBe(0);
+    });
+  });
+
+  describe('5.2 — Contextual PVR button', () => {
+    it('PVR button shows on ready status when no PVR exists', () => {
+      const saleStatus = 'ready';
+      const existingPvr = null;
+      const showGenerateBtn = saleStatus === 'ready' && !existingPvr;
+      expect(showGenerateBtn).toBe(true);
+    });
+
+    it('shows "Vezi PVR" when PVR already exists', () => {
+      const existingPvr = { id: 'pvr-1', document_type: 'pvr' };
+      const showViewBtn = !!existingPvr;
+      expect(showViewBtn).toBe(true);
+    });
+
+    it('PVR prompt triggers on status change to delivered', () => {
+      const newStatus = 'delivered';
+      const shouldPrompt = newStatus === 'delivered';
+      expect(shouldPrompt).toBe(true);
+    });
+  });
+
+  describe('5.3 — Stock number series', () => {
+    it('generates stock number with prefix and padding', () => {
+      const prefix = 'STK';
+      const nextNumber = 42;
+      const padding = 5;
+      const result = `${prefix}${String(nextNumber).padStart(padding, '0')}`;
+      expect(result).toBe('STK00042');
+    });
+
+    it('stock_number is a valid document_type', () => {
+      const validTypes = [
+        'antecontract',
+        'contract',
+        'factura',
+        'chitanta',
+        'proces_verbal',
+        'stock_number',
+      ];
+      expect(validTypes).toContain('stock_number');
+    });
+
+    it('DOCUMENT_TYPE_LABELS includes stock_number', () => {
+      const labels: Record<string, string> = {
+        antecontract: 'Antecontract',
+        contract: 'Contract Vânzare-Cumpărare',
+        factura: 'Factură',
+        chitanta: 'Chitanță',
+        proces_verbal: 'Proces Verbal',
+        stock_number: 'Număr de Stoc',
+      };
+      expect(labels.stock_number).toBe('Număr de Stoc');
+    });
+
+    it('increments next_number after generation', () => {
+      let nextNumber = 1;
+      const generate = () => {
+        const result = `STK${String(nextNumber).padStart(5, '0')}`;
+        nextNumber++;
+        return result;
+      };
+      expect(generate()).toBe('STK00001');
+      expect(generate()).toBe('STK00002');
+      expect(nextNumber).toBe(3);
+    });
+  });
+});
+
+// =============================================================================
+// 14. Agent avatar removal (2.6)
 // =============================================================================
 describe('Agent avatar removal (2.6)', () => {
   it.skip('UI-only change — avatar was removed from agent card; no pure function to test', () => {

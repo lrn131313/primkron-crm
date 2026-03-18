@@ -1,6 +1,6 @@
-import { Copy, Eye, HandCoins, Pencil } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Copy, Eye, FileText, HandCoins, Pencil } from 'lucide-react';
+import { useMemo, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -20,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import type { Contract } from '@/hooks/useContracts';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 import { cn } from '@/lib/utils';
 import { FinancialBadge, SaleStatusBadge } from './SaleStatusBadge';
@@ -27,6 +28,7 @@ import { FinancialBadge, SaleStatusBadge } from './SaleStatusBadge';
 interface SalesListProps {
   sales: SaleWithRelations[];
   isLoading: boolean;
+  contracts?: Contract[];
   onView: (sale: SaleWithRelations) => void;
   onEdit?: (sale: SaleWithRelations) => void;
   onStatusChange?: (sale: SaleWithRelations, newStatus: string) => void;
@@ -54,9 +56,28 @@ function saleStatusTriggerClass(status: string) {
   return found?.color || '';
 }
 
-export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: SalesListProps) {
+export function SalesList({
+  sales,
+  isLoading,
+  contracts = [],
+  onView,
+  onEdit,
+  onStatusChange,
+}: SalesListProps) {
+  const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
+
+  // Build a map of (customer_id + car_id) -> document count
+  const docCountMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const contract of contracts) {
+      if (!contract.customer_id) continue;
+      const key = `${contract.customer_id}__${contract.car_id || ''}`;
+      map.set(key, (map.get(key) || 0) + 1);
+    }
+    return map;
+  }, [contracts]);
 
   const goToPage = (page: number) => {
     setCurrentPage(page);
@@ -131,6 +152,26 @@ export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: 
                     {sale.sale_price.toLocaleString('ro-RO')} RON
                   </span>
                   <FinancialBadge financial={getFinancial(sale)} />
+                  {(() => {
+                    const count = docCountMap.get(`${sale.customer_id}__${sale.car_id || ''}`) || 0;
+                    if (count === 0) return null;
+                    return (
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(
+                            `/documente/lista?customerId=${sale.customer_id}&carId=${sale.car_id || ''}`
+                          );
+                        }}
+                        title="Vezi documente"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        <span>{count}</span>
+                      </button>
+                    );
+                  })()}
                 </div>
               </div>
               <Button
@@ -150,15 +191,16 @@ export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: 
       <div className="hidden lg:block rounded-md border overflow-auto flex-1 min-h-[50vh] bg-white dark:bg-background">
         <Table className="table-fixed w-full">
           <colgroup>
+            <col style={{ width: '15%' }} />
+            <col style={{ width: '17%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '7%' }} />
+            <col style={{ width: '7%' }} />
+            <col style={{ width: '7%' }} />
+            <col style={{ width: '7%' }} />
+            <col style={{ width: '6%' }} />
             <col style={{ width: '16%' }} />
-            <col style={{ width: '18%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '8%' }} />
-            <col style={{ width: '8%' }} />
-            <col style={{ width: '8%' }} />
-            <col style={{ width: '8%' }} />
-            <col style={{ width: '16%' }} />
-            <col style={{ width: '8%' }} />
+            <col style={{ width: '9%' }} />
           </colgroup>
           <TableHeader className="sticky top-0 z-10 bg-muted/40 dark:bg-muted/40">
             <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
@@ -169,6 +211,7 @@ export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: 
               <TableHead>Plată</TableHead>
               <TableHead>Sumă</TableHead>
               <TableHead>Rest</TableHead>
+              <TableHead>Documente</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Acțiuni</TableHead>
             </TableRow>
@@ -255,6 +298,28 @@ export function SalesList({ sales, isLoading, onView, onEdit, onStatusChange }: 
                   {(sale.remaining_amount || 0) > 0
                     ? (sale.remaining_amount || 0).toLocaleString('ro-RO')
                     : '0'}
+                </TableCell>
+                <TableCell>
+                  {(() => {
+                    const count = docCountMap.get(`${sale.customer_id}__${sale.car_id || ''}`) || 0;
+                    if (count === 0)
+                      return <span className="text-xs text-muted-foreground">—</span>;
+                    return (
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary transition-colors"
+                        onClick={() =>
+                          navigate(
+                            `/documente/lista?customerId=${sale.customer_id}&carId=${sale.car_id || ''}`
+                          )
+                        }
+                        title="Vezi documente"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        <span className="font-medium">{count}</span>
+                      </button>
+                    );
+                  })()}
                 </TableCell>
                 <TableCell>
                   {onStatusChange ? (

@@ -15,6 +15,7 @@ import {
   CreditCard,
   ExternalLink,
   Eye,
+  FileOutput,
   FileText,
   Flag,
   Gauge,
@@ -359,7 +360,19 @@ export default function SaleDetailPage() {
           metadata: { sale_id: id, old_status: sale?.status, new_status: newStatus },
         });
       }
-      toast.success('Status actualizat.');
+      if (newStatus === 'delivered') {
+        toast.success('Vânzare livrată! Generează Procesul Verbal?', {
+          duration: 10000,
+          action: {
+            label: 'Generează',
+            onClick: () => {
+              if (id) generateProcesVerbal.mutate({ saleId: id });
+            },
+          },
+        });
+      } else {
+        toast.success('Status actualizat.');
+      }
       refetch();
       queryClient.invalidateQueries({ queryKey: ['sales'] });
       queryClient.invalidateQueries({ queryKey: ['sale-activity-log', id] });
@@ -445,6 +458,9 @@ export default function SaleDetailPage() {
     ((sale.remaining_amount || 0) <= 0 || sale.is_financially_secured) &&
     !isTerminal;
   const canGeneratePV = sale.status === 'delivered' || sale.status === 'ready';
+  const existingPvr = relatedContracts.find(
+    (c: { document_type: string }) => c.document_type === 'pvr'
+  );
 
   return (
     <div className="flex gap-6 lg:h-[calc(100vh-100px)]">
@@ -494,6 +510,35 @@ export default function SaleDetailPage() {
                       ))}
                     </SelectContent>
                   </Select>
+                  {sale.status === 'ready' &&
+                    (existingPvr ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1.5"
+                        onClick={() => navigate(`/documente/${existingPvr.id}`)}
+                      >
+                        <Eye className="h-4 w-4" />
+                        Vezi PVR
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="default"
+                        size="sm"
+                        className="gap-1.5"
+                        disabled={generateProcesVerbal.isPending}
+                        onClick={() => {
+                          if (id) generateProcesVerbal.mutate({ saleId: id });
+                        }}
+                      >
+                        {generateProcesVerbal.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <FileOutput className="h-4 w-4" />
+                        )}
+                        Generează PVR
+                      </Button>
+                    ))}
                 </div>
               </div>
 

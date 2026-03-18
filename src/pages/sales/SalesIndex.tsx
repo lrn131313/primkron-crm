@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { SalesFilters } from '@/components/sales/SalesFilters';
 import { SalesKpiCards } from '@/components/sales/SalesKpiCards';
 import { SalesList } from '@/components/sales/SalesList';
+import { useContracts } from '@/hooks/useContracts';
 import {
   type SalesFilters as Filters,
   SALE_STATUSES,
@@ -19,6 +20,7 @@ export default function SalesIndex() {
   const [filters, setFilters] = useState<Filters>({});
   const queryClient = useQueryClient();
   const { sales, isLoading, error } = useSales(filters);
+  const { data: contracts = [] } = useContracts();
 
   const handleStatusChange = async (sale: SaleWithRelations, newStatus: string) => {
     const { error: updateError } = await supabase
@@ -60,6 +62,7 @@ export default function SalesIndex() {
       <SalesList
         sales={sales}
         isLoading={isLoading}
+        contracts={contracts}
         onView={(sale) => navigate(`/sales/${sale.id}`)}
         onEdit={(sale) => navigate(`/sales/${sale.id}#sumar`)}
         onStatusChange={handleStatusChange}

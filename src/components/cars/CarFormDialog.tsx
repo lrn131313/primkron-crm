@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, Loader2, Pencil, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -34,6 +34,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCarImages } from '@/hooks/useCarImages';
 import { useCarNotes } from '@/hooks/useCarNotes';
 import type { Car } from '@/hooks/useCars';
+import { useGenerateStockNumber } from '@/hooks/useDocumentSeries';
 import { supabase } from '@/integrations/supabase/client';
 import { CarEquipmentTab } from './CarEquipmentTab';
 import { ImageGalleryUploader } from './ImageGalleryUploader';
@@ -388,6 +389,7 @@ export function CarFormDialog({
   const { profile } = useAuth();
   const dealershipId = profile?.dealership_id || null;
   const queryClient = useQueryClient();
+  const generateStock = useGenerateStockNumber();
 
   // Image management
   const {
@@ -950,9 +952,35 @@ export function CarFormDialog({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Număr Stoc *</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="A-2024-001" />
-                    </FormControl>
+                    <div className="flex gap-2">
+                      <FormControl>
+                        <Input {...field} placeholder="STK00001" />
+                      </FormControl>
+                      {!isEditMode && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          className="shrink-0"
+                          title="Generează automat din setări"
+                          disabled={generateStock.isPending}
+                          onClick={async () => {
+                            try {
+                              const nr = await generateStock.mutateAsync();
+                              field.onChange(nr);
+                            } catch {
+                              toast.error('Eroare la generarea numărului de stoc');
+                            }
+                          }}
+                        >
+                          {generateStock.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <RefreshCw className="h-4 w-4" />
+                          )}
+                        </Button>
+                      )}
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}

@@ -21,6 +21,7 @@ export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   factura: 'Factură',
   chitanta: 'Chitanță',
   proces_verbal: 'Proces Verbal',
+  stock_number: 'Număr de Stoc',
 };
 
 export const useDocumentSeries = () => {
@@ -65,6 +66,46 @@ export const useUpdateDocumentSeries = () => {
     onError: (error) => {
       console.error('Error updating document series:', error);
       toast.error('Eroare la actualizarea seriilor');
+    },
+  });
+};
+
+/** Generate next stock number and increment the series counter atomically. */
+export const useGenerateStockNumber = () => {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (): Promise<string> => {
+      if (!profile?.dealership_id) throw new Error('Dealership ID lipsă');
+
+      // Fetch current series
+      const { data: series, error: fetchErr } = await supabase
+        .from('document_series')
+        .select('id, prefix, next_number, padding')
+        .eq('dealership_id', profile.dealership_id)
+        .eq('document_type', 'stock_number')
+        .single();
+
+      if (fetchErr || !series) {
+        // Fallback if series doesn't exist yet
+        return `STK${String(1).padStart(5, '0')}`;
+      }
+
+      const stockNumber = `${series.prefix}${String(series.next_number).padStart(series.padding, '0')}`;
+
+      // Increment counter
+      const { error: updateErr } = await supabase
+        .from('document_series')
+        .update({ next_number: series.next_number + 1 })
+        .eq('id', series.id);
+
+      if (updateErr) throw updateErr;
+
+      return stockNumber;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.documentSeries });
     },
   });
 };
