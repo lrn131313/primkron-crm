@@ -104,7 +104,7 @@ import {
   useUpdateTestDriveStatus,
 } from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
-import { useCarReservations } from '@/hooks/useCarReservations';
+import { useCarReservationMutations, useCarReservations } from '@/hooks/useCarReservations';
 import { useCars } from '@/hooks/useCars';
 import { useContracts } from '@/hooks/useContracts';
 import { useCustomerActivityLog } from '@/hooks/useCustomerActivityLog';
@@ -206,13 +206,8 @@ const CustomerDetailsPage = () => {
   const { cars: allCars, updateCar, isUpdating: isUpdatingCar } = useCars();
   const deleteTestDrive = useDeleteTestDrive();
   const updateTestDriveStatus = useUpdateTestDriveStatus();
-  const {
-    reservations: allReservations,
-    pastReservations,
-    updateReservation,
-    reserveCarRpc,
-    unreserveCarRpc,
-  } = useCarReservations(id);
+  const { reservations: allReservations, pastReservations } = useCarReservations(id);
+  const { updateReservation, reserveCarRpc, unreserveCarRpc } = useCarReservationMutations();
 
   const { orders: customerServiceOrders, isLoading: serviceLoading } = useServiceOrders({
     customerId: id,

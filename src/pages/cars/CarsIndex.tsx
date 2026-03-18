@@ -23,7 +23,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { useCarReservations } from '@/hooks/useCarReservations';
+import { useCarReservationMutations } from '@/hooks/useCarReservations';
 import { type Car, type CarsFilters as FiltersType, useCars } from '@/hooks/useCars';
 import type { ContractType } from '@/hooks/useContracts';
 
@@ -110,7 +110,7 @@ const CarsIndex = () => {
       });
     });
   }, [allCars, alertFilters]);
-  const { reserveCarRpc, unreserveCarRpc } = useCarReservations();
+  const { reserveCarRpc, unreserveCarRpc } = useCarReservationMutations();
 
   // Open car detail from URL param (e.g. from ITP/RCA alert click)
   useEffect(() => {

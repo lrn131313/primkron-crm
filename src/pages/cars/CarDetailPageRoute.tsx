@@ -18,7 +18,7 @@ import {
 import { ErrorCard } from '@/components/ui/error-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
-import { useCarReservations } from '@/hooks/useCarReservations';
+import { useCarReservationMutations } from '@/hooks/useCarReservations';
 import { type Car, useCars } from '@/hooks/useCars';
 import type { ContractType } from '@/hooks/useContracts';
 
@@ -29,7 +29,7 @@ const CarDetailPageRoute = () => {
 
   const queryClient = useQueryClient();
   const { cars, isLoading, updateCar, deleteCar, isUpdating, isDeleting } = useCars({});
-  const { updateReservation, reserveCarRpc, unreserveCarRpc } = useCarReservations();
+  const { updateReservation, reserveCarRpc, unreserveCarRpc } = useCarReservationMutations();
 
   const car = cars.find((c) => c.id === id) || null;
 

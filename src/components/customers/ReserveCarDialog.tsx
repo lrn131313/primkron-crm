@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useCarReservations } from '@/hooks/useCarReservations';
+import { useCarReservationMutations } from '@/hooks/useCarReservations';
 import { useCars } from '@/hooks/useCars';
 import type { Customer } from '@/hooks/useCustomers';
 
@@ -26,7 +26,7 @@ interface ReserveCarDialogProps {
 
 export function ReserveCarDialog({ open, onOpenChange, customer, mode }: ReserveCarDialogProps) {
   const { cars, updateCar, isUpdating } = useCars();
-  const { reserveCarRpc, unreserveCarRpc } = useCarReservations(customer?.id);
+  const { reserveCarRpc, unreserveCarRpc } = useCarReservationMutations();
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 

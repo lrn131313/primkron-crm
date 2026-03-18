@@ -85,23 +85,15 @@ export function useCarReservationsByCar(carId?: string) {
   };
 }
 
-export function useCarReservations(customerId?: string) {
-  const queryClient = useQueryClient();
+const VALID_UNRESERVE_STATUSES = [
+  'available',
+  'in_transit',
+  'sold_pending',
+  'in_compliance',
+] as const;
 
-  const query = useQuery({
-    queryKey: queryKeys.carReservationsByCustomer(customerId),
-    queryFn: async () => {
-      if (!customerId) return [];
-      const { data, error } = await supabase
-        .from('car_reservations')
-        .select('*, car:cars(id, make, model, year, stock_number, vin, list_price)')
-        .eq('customer_id', customerId)
-        .order('reserved_at', { ascending: false });
-      if (error) throw error;
-      return (data || []) as CarReservation[];
-    },
-    enabled: !!customerId,
-  });
+export function useCarReservationMutations() {
+  const queryClient = useQueryClient();
 
   const updateReservation = useMutation({
     mutationFn: async (input: { id: string; customer_id?: string | null }) => {
@@ -142,13 +134,6 @@ export function useCarReservations(customerId?: string) {
     },
   });
 
-  const VALID_UNRESERVE_STATUSES = [
-    'available',
-    'in_transit',
-    'sold_pending',
-    'in_compliance',
-  ] as const;
-
   const unreserveCarRpc = useMutation({
     mutationFn: async (input: { p_car_id: string; p_new_status: string }) => {
       if (!(VALID_UNRESERVE_STATUSES as readonly string[]).includes(input.p_new_status)) {
@@ -172,6 +157,25 @@ export function useCarReservations(customerId?: string) {
     },
   });
 
+  return { updateReservation, reserveCarRpc, unreserveCarRpc };
+}
+
+export function useCarReservations(customerId?: string) {
+  const query = useQuery({
+    queryKey: queryKeys.carReservationsByCustomer(customerId),
+    queryFn: async () => {
+      if (!customerId) return [];
+      const { data, error } = await supabase
+        .from('car_reservations')
+        .select('*, car:cars(id, make, model, year, stock_number, vin, list_price)')
+        .eq('customer_id', customerId)
+        .order('reserved_at', { ascending: false });
+      if (error) throw error;
+      return (data || []) as CarReservation[];
+    },
+    enabled: !!customerId,
+  });
+
   const { reservations, activeReservations, pastReservations } = useMemo(() => {
     const sorted = [...(query.data || [])].sort((a, b) => {
       const aDate = new Date(a.released_at || a.reserved_at).getTime();
@@ -192,8 +196,5 @@ export function useCarReservations(customerId?: string) {
     isLoading: query.isLoading,
     error: query.error,
     isError: query.isError,
-    updateReservation,
-    reserveCarRpc,
-    unreserveCarRpc,
   };
 }
