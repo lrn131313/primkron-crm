@@ -27,7 +27,8 @@ interface ReserveCarDialogProps {
 
 export function ReserveCarDialog({ open, onOpenChange, customer, mode }: ReserveCarDialogProps) {
   const { cars, updateCar, isUpdating } = useCars();
-  const { createReservation, releaseReservation } = useCarReservations(customer?.id);
+  const { createReservation, releaseReservation, reserveCarRpc, unreserveCarRpc } =
+    useCarReservations(customer?.id);
   const { profile } = useAuth();
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -66,27 +67,16 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
 
     try {
       if (mode === 'reserve') {
-        await createReservation.mutateAsync({
-          car_id: selectedCarId,
-          customer_id: customer.id,
-          reserved_by: profile?.id,
-        });
-        await updateCar({
-          id: selectedCarId,
-          status: 'reserved',
-          sold_to: customer.id,
+        await reserveCarRpc.mutateAsync({
+          p_car_id: selectedCarId,
+          p_customer_id: customer.id,
+          p_reserved_by: profile?.id,
         });
         toast.success('Mașina a fost rezervată cu succes!');
       } else {
-        await updateCar({
-          id: selectedCarId,
-          status: 'available',
-          sold_to: null,
-        });
-        await releaseReservation.mutateAsync({
-          car_id: selectedCarId,
-          customer_id: customer.id,
-          reason: 'cancelled',
+        await unreserveCarRpc.mutateAsync({
+          p_car_id: selectedCarId,
+          p_new_status: 'available',
         });
         toast.success('Rezervarea a fost anulată!');
       }

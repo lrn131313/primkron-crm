@@ -111,7 +111,8 @@ const CarsIndex = () => {
       });
     });
   }, [allCars, alertFilters]);
-  const { createReservation, releaseReservation } = useCarReservations();
+  const { createReservation, releaseReservation, reserveCarRpc, unreserveCarRpc } =
+    useCarReservations();
   const { profile } = useAuth();
 
   // Open car detail from URL param (e.g. from ITP/RCA alert click)
@@ -149,19 +150,20 @@ const CarsIndex = () => {
     }
 
     try {
-      // If un-reserving, release ALL active reservations for this car
+      // If un-reserving, use RPC to release reservations + update car in one call
       const car = cars.find((c) => c.id === carId);
       if (car?.status === 'reserved' && status !== 'reserved') {
-        await releaseReservation.mutateAsync({
-          car_id: carId,
-          reason: 'cancelled',
+        await unreserveCarRpc.mutateAsync({
+          p_car_id: carId,
+          p_new_status: status,
+        });
+      } else {
+        await updateCar({
+          id: carId,
+          status,
+          ...(status !== 'reserved' ? { sold_to: null } : {}),
         });
       }
-      await updateCar({
-        id: carId,
-        status,
-        ...(status !== 'reserved' ? { sold_to: null } : {}),
-      });
       toast.success('Status actualizat');
       if (selectedCar?.id === carId) {
         setSelectedCar({ ...selectedCar, status });
@@ -188,15 +190,10 @@ const CarsIndex = () => {
   };
 
   const handleConfirmReserve = async (carId: string, customerId: string | null) => {
-    await createReservation.mutateAsync({
-      car_id: carId,
-      customer_id: customerId,
-      reserved_by: profile?.id,
-    });
-    await updateCar({
-      id: carId,
-      status: 'reserved',
-      sold_to: customerId,
+    await reserveCarRpc.mutateAsync({
+      p_car_id: carId,
+      p_customer_id: customerId,
+      p_reserved_by: profile?.id,
     });
   };
 
@@ -429,19 +426,19 @@ const CarsIndex = () => {
     let updated = 0;
     for (const id of ids) {
       try {
-        // If un-reserving, release active reservations and clear sold_to
+        // If un-reserving, use RPC to release reservations + update car in one call
         const car = cars.find((c) => c.id === id);
         if (car?.status === 'reserved' && status !== 'reserved') {
-          await releaseReservation.mutateAsync({
-            car_id: id,
-            reason: 'cancelled',
+          await unreserveCarRpc.mutateAsync({
+            p_car_id: id,
+            p_new_status: status,
+          });
+        } else {
+          await updateCar({
+            id,
+            status,
           });
         }
-        await updateCar({
-          id,
-          status,
-          ...(car?.status === 'reserved' && status !== 'reserved' ? { sold_to: null } : {}),
-        });
         updated++;
       } catch {
         /* continue */

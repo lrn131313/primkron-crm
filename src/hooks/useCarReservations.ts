@@ -179,6 +179,51 @@ export function useCarReservations(customerId?: string) {
     },
   });
 
+  const reserveCarRpc = useMutation({
+    mutationFn: async (input: {
+      p_car_id: string;
+      p_customer_id: string | null;
+      p_reserved_by?: string;
+    }) => {
+      const { data, error } = await supabase.rpc('reserve_car', {
+        p_car_id: input.p_car_id,
+        p_customer_id: input.p_customer_id,
+        p_reserved_by: input.p_reserved_by || null,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservationsByCar() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cars });
+    },
+    onError: (error: Error) => {
+      toast.error(`Eroare: ${error.message}`);
+    },
+  });
+
+  const unreserveCarRpc = useMutation({
+    mutationFn: async (input: { p_car_id: string; p_new_status: string }) => {
+      const { data, error } = await supabase.rpc('unreserve_car', {
+        p_car_id: input.p_car_id,
+        p_new_status: input.p_new_status,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservationsByCar() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cars });
+    },
+    onError: (error: Error) => {
+      toast.error(`Eroare: ${error.message}`);
+    },
+  });
+
   const { reservations, activeReservations, pastReservations } = useMemo(() => {
     const sorted = [...(query.data || [])].sort((a, b) => {
       const aDate = new Date(a.released_at || a.reserved_at).getTime();
@@ -200,5 +245,7 @@ export function useCarReservations(customerId?: string) {
     createReservation,
     releaseReservation,
     updateReservation,
+    reserveCarRpc,
+    unreserveCarRpc,
   };
 }

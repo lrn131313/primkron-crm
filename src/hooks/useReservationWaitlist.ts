@@ -162,27 +162,11 @@ export function useWaitlistMutations() {
       customer_id: string;
       reserved_by?: string;
     }) => {
-      // Create reservation
-      const { error: resError } = await supabase.from('car_reservations').insert({
-        car_id: input.car_id,
-        customer_id: input.customer_id,
-        reserved_by: input.reserved_by || null,
+      const { error } = await supabase.rpc('promote_waitlist', {
+        p_waitlist_entry_id: input.waitlistEntryId,
+        p_reserved_by: profile?.id || null,
       });
-      if (resError) throw resError;
-
-      // Update car status to reserved
-      const { error: carError } = await supabase
-        .from('cars')
-        .update({ status: 'reserved', sold_to: input.customer_id })
-        .eq('id', input.car_id);
-      if (carError) throw carError;
-
-      // Mark waitlist entry as converted
-      const { error: wlError } = await supabase
-        .from('car_reservation_waitlist')
-        .update({ status: 'converted' })
-        .eq('id', input.waitlistEntryId);
-      if (wlError) throw wlError;
+      if (error) throw error;
     },
     onSuccess: () => {
       invalidateWaitlist();

@@ -29,7 +29,13 @@ const CarDetailPageRoute = () => {
 
   const queryClient = useQueryClient();
   const { cars, isLoading, updateCar, deleteCar, isUpdating, isDeleting } = useCars({});
-  const { createReservation, releaseReservation, updateReservation } = useCarReservations();
+  const {
+    createReservation,
+    releaseReservation,
+    updateReservation,
+    reserveCarRpc,
+    unreserveCarRpc,
+  } = useCarReservations();
 
   const car = cars.find((c) => c.id === id) || null;
 
@@ -52,14 +58,15 @@ const CarDetailPageRoute = () => {
       return;
     }
     try {
-      // If un-reserving, release ALL active reservations for this car
+      // If un-reserving, use RPC to release reservations + update car in one call
       if (car?.status === 'reserved' && status !== 'reserved') {
-        await releaseReservation.mutateAsync({
-          car_id: carId,
-          reason: 'cancelled',
+        await unreserveCarRpc.mutateAsync({
+          p_car_id: carId,
+          p_new_status: status,
         });
+      } else {
+        await updateCar({ id: carId, status, ...(status !== 'reserved' ? { sold_to: null } : {}) });
       }
-      await updateCar({ id: carId, status, ...(status !== 'reserved' ? { sold_to: null } : {}) });
     } catch (_err) {
       toast.error('Eroare la actualizarea statusului');
     }
@@ -77,12 +84,11 @@ const CarDetailPageRoute = () => {
 
   const handleConfirmReserve = async (carId: string, customerId?: string) => {
     try {
-      await createReservation.mutateAsync({
-        car_id: carId,
-        customer_id: customerId || null,
-        reserved_by: profile?.id,
+      await reserveCarRpc.mutateAsync({
+        p_car_id: carId,
+        p_customer_id: customerId || null,
+        p_reserved_by: profile?.id,
       });
-      await updateCar({ id: carId, status: 'reserved', sold_to: customerId || null });
       invalidateActivityLog();
       setIsReserveDialogOpen(false);
       setCarToReserve(null);
@@ -143,12 +149,10 @@ const CarDetailPageRoute = () => {
         onReserve={handleReserve}
         onCancelReservations={async (items) => {
           for (const item of items) {
-            await releaseReservation.mutateAsync({
-              car_id: item.car_id,
-              customer_id: item.customer_id,
-              reason: 'cancelled',
+            await unreserveCarRpc.mutateAsync({
+              p_car_id: item.car_id,
+              p_new_status: 'available',
             });
-            await updateCar({ id: item.car_id, status: 'available', sold_to: null });
           }
           invalidateActivityLog();
           toast.success(

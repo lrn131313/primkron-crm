@@ -212,6 +212,8 @@ const CustomerDetailsPage = () => {
     createReservation,
     releaseReservation,
     updateReservation,
+    reserveCarRpc,
+    unreserveCarRpc,
   } = useCarReservations(id);
 
   const { orders: customerServiceOrders, isLoading: serviceLoading } = useServiceOrders({
@@ -1797,12 +1799,10 @@ const CustomerDetailsPage = () => {
                         try {
                           await Promise.all(
                             ids.map(async (carId) => {
-                              await releaseReservation.mutateAsync({
-                                car_id: carId,
-                                customer_id: id!,
-                                reason: 'cancelled',
+                              await unreserveCarRpc.mutateAsync({
+                                p_car_id: carId,
+                                p_new_status: 'available',
                               });
-                              await updateCar({ id: carId, status: 'available', sold_to: null });
                             })
                           );
                           toast.success(
@@ -1932,15 +1932,9 @@ const CustomerDetailsPage = () => {
                                   )
                                     return;
                                   try {
-                                    await releaseReservation.mutateAsync({
-                                      car_id: car.id,
-                                      customer_id: id!,
-                                      reason: 'cancelled',
-                                    });
-                                    await updateCar({
-                                      id: car.id,
-                                      status: 'available',
-                                      sold_to: null,
+                                    await unreserveCarRpc.mutateAsync({
+                                      p_car_id: car.id,
+                                      p_new_status: 'available',
                                     });
                                     toast.success('Rezervare anulată!');
                                   } catch {
@@ -2320,7 +2314,6 @@ const CustomerDetailsPage = () => {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => {
-
                                   setEditCarId(res.car_id);
                                   setIsEditingRes(true);
                                 }}
@@ -2335,15 +2328,9 @@ const CustomerDetailsPage = () => {
                                   if (!window.confirm('Anulezi această rezervare?')) return;
                                   setIsSavingRes(true);
                                   try {
-                                    await releaseReservation.mutateAsync({
-                                      car_id: res.car_id,
-                                      customer_id: res.customer_id || null,
-                                      reason: 'cancelled',
-                                    });
-                                    await updateCar({
-                                      id: res.car_id,
-                                      status: 'available',
-                                      sold_to: null,
+                                    await unreserveCarRpc.mutateAsync({
+                                      p_car_id: res.car_id,
+                                      p_new_status: 'available',
                                     });
                                     toast.success('Rezervare anulată!');
                                     setViewingRes(null);
@@ -2380,25 +2367,14 @@ const CustomerDetailsPage = () => {
                                     const newCustomerId = id!;
                                     // If car changed, release old reservation and create new one
                                     if (editCarId && editCarId !== res.car_id) {
-                                      await releaseReservation.mutateAsync({
-                                        car_id: res.car_id,
-                                        customer_id: res.customer_id || null,
-                                        reason: 'replaced',
+                                      await unreserveCarRpc.mutateAsync({
+                                        p_car_id: res.car_id,
+                                        p_new_status: 'available',
                                       });
-                                      await updateCar({
-                                        id: res.car_id,
-                                        status: 'available',
-                                        sold_to: null,
-                                      });
-                                      await createReservation.mutateAsync({
-                                        car_id: editCarId,
-                                        customer_id: newCustomerId,
-                                        reserved_by: profile?.id,
-                                      });
-                                      await updateCar({
-                                        id: editCarId,
-                                        status: 'reserved',
-                                        sold_to: newCustomerId,
+                                      await reserveCarRpc.mutateAsync({
+                                        p_car_id: editCarId,
+                                        p_customer_id: newCustomerId,
+                                        p_reserved_by: profile?.id,
                                       });
                                     } else {
                                       await updateReservation.mutateAsync({
@@ -3055,12 +3031,11 @@ const CustomerDetailsPage = () => {
               onClick={async () => {
                 if (!selectedReserveCarId) return;
                 try {
-                  await createReservation.mutateAsync({
-                    car_id: selectedReserveCarId,
-                    customer_id: id!,
-                    reserved_by: profile?.id,
+                  await reserveCarRpc.mutateAsync({
+                    p_car_id: selectedReserveCarId,
+                    p_customer_id: id!,
+                    p_reserved_by: profile?.id,
                   });
-                  await updateCar({ id: selectedReserveCarId, status: 'reserved', sold_to: id });
                   toast.success('Mașină rezervată cu succes!');
                   setSelectedReserveCarId(null);
                   setIsReserveDialogOpen(false);
