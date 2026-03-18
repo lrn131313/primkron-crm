@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
+import { translateDbError } from '@/lib/translateDbError';
 
 export interface CarReservation {
   id: string;
@@ -117,7 +118,7 @@ export function useCarReservations(customerId?: string) {
       queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
     },
     onError: (error: Error) => {
-      toast.error(`Eroare: ${error.message}`);
+      toast.error(translateDbError(error.message));
     },
   });
 
@@ -137,7 +138,7 @@ export function useCarReservations(customerId?: string) {
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
     },
     onError: (error: Error) => {
-      toast.error(`Eroare: ${error.message}`);
+      toast.error(translateDbError(error.message));
     },
   });
 
@@ -150,7 +151,7 @@ export function useCarReservations(customerId?: string) {
 
   const unreserveCarRpc = useMutation({
     mutationFn: async (input: { p_car_id: string; p_new_status: string }) => {
-      if (!VALID_UNRESERVE_STATUSES.includes(input.p_new_status as any)) {
+      if (!(VALID_UNRESERVE_STATUSES as readonly string[]).includes(input.p_new_status)) {
         throw new Error(`Invalid status: ${input.p_new_status}`);
       }
       const { data, error } = await supabase.rpc('unreserve_car', {
@@ -167,7 +168,7 @@ export function useCarReservations(customerId?: string) {
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
     },
     onError: (error: Error) => {
-      toast.error(`Eroare: ${error.message}`);
+      toast.error(translateDbError(error.message));
     },
   });
 
