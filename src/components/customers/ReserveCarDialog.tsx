@@ -27,8 +27,7 @@ interface ReserveCarDialogProps {
 
 export function ReserveCarDialog({ open, onOpenChange, customer, mode }: ReserveCarDialogProps) {
   const { cars, updateCar, isUpdating } = useCars();
-  const { createReservation, releaseReservation, reserveCarRpc, unreserveCarRpc } =
-    useCarReservations(customer?.id);
+  const { reserveCarRpc, unreserveCarRpc } = useCarReservations(customer?.id);
   const { profile } = useAuth();
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
   const [search, setSearch] = useState('');

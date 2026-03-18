@@ -54,8 +54,7 @@ export function useCarReservationsByCar(carId?: string) {
         .select(
           '*, customer:customers(id, first_name, last_name, company_name, customer_type, phone, email)'
         )
-        .eq('car_id', carId)
-        .order('reserved_at', { ascending: false });
+        .eq('car_id', carId);
       if (error) throw error;
       return (data || []) as CarReservationByCar[];
     },
@@ -75,7 +74,14 @@ export function useCarReservationsByCar(carId?: string) {
     };
   }, [query.data]);
 
-  return { reservations, activeReservations, pastReservations, isLoading: query.isLoading };
+  return {
+    reservations,
+    activeReservations,
+    pastReservations,
+    isLoading: query.isLoading,
+    error: query.error,
+    isError: query.isError,
+  };
 }
 
 export function useCarReservations(customerId?: string) {
@@ -94,70 +100,6 @@ export function useCarReservations(customerId?: string) {
       return (data || []) as CarReservation[];
     },
     enabled: !!customerId,
-  });
-
-  const createReservation = useMutation({
-    mutationFn: async (input: {
-      car_id: string;
-      customer_id?: string | null;
-      reserved_by?: string;
-    }) => {
-      const { data, error } = await supabase
-        .from('car_reservations')
-        .insert({
-          car_id: input.car_id,
-          customer_id: input.customer_id || null,
-          reserved_by: input.reserved_by || null,
-        })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
-      queryClient.invalidateQueries({ queryKey: queryKeys.carReservationsByCar() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
-    },
-    onError: (error: Error) => {
-      toast.error(`Eroare: ${error.message}`);
-    },
-  });
-
-  const releaseReservation = useMutation({
-    mutationFn: async (input: {
-      car_id: string;
-      customer_id?: string | null;
-      reason: 'sold' | 'cancelled' | 'replaced';
-    }) => {
-      let query = supabase
-        .from('car_reservations')
-        .update({
-          released_at: new Date().toISOString(),
-          release_reason: input.reason,
-        })
-        .eq('car_id', input.car_id)
-        .is('released_at', null);
-      // Only filter by customer if explicitly provided
-      if (input.customer_id !== undefined) {
-        if (input.customer_id) {
-          query = query.eq('customer_id', input.customer_id);
-        } else {
-          query = query.is('customer_id', null);
-        }
-      }
-      // When customer_id is omitted, release ALL active reservations for this car
-      const { error } = await query;
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
-      queryClient.invalidateQueries({ queryKey: queryKeys.carReservationsByCar() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
-    },
-    onError: (error: Error) => {
-      toast.error(`Eroare: ${error.message}`);
-    },
   });
 
   const updateReservation = useMutation({
@@ -204,8 +146,19 @@ export function useCarReservations(customerId?: string) {
     },
   });
 
+  const VALID_UNRESERVE_STATUSES = [
+    'available',
+    'sold',
+    'in_transit',
+    'sold_pending',
+    'in_compliance',
+  ] as const;
+
   const unreserveCarRpc = useMutation({
     mutationFn: async (input: { p_car_id: string; p_new_status: string }) => {
+      if (!VALID_UNRESERVE_STATUSES.includes(input.p_new_status as any)) {
+        throw new Error(`Invalid status: ${input.p_new_status}`);
+      }
       const { data, error } = await supabase.rpc('unreserve_car', {
         p_car_id: input.p_car_id,
         p_new_status: input.p_new_status,
@@ -242,8 +195,8 @@ export function useCarReservations(customerId?: string) {
     activeReservations,
     pastReservations,
     isLoading: query.isLoading,
-    createReservation,
-    releaseReservation,
+    error: query.error,
+    isError: query.isError,
     updateReservation,
     reserveCarRpc,
     unreserveCarRpc,

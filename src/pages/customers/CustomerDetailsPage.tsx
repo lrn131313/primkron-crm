@@ -209,8 +209,6 @@ const CustomerDetailsPage = () => {
   const {
     reservations: allReservations,
     pastReservations,
-    createReservation,
-    releaseReservation,
     updateReservation,
     reserveCarRpc,
     unreserveCarRpc,

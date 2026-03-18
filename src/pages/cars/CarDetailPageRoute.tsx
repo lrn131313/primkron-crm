@@ -29,13 +29,7 @@ const CarDetailPageRoute = () => {
 
   const queryClient = useQueryClient();
   const { cars, isLoading, updateCar, deleteCar, isUpdating, isDeleting } = useCars({});
-  const {
-    createReservation,
-    releaseReservation,
-    updateReservation,
-    reserveCarRpc,
-    unreserveCarRpc,
-  } = useCarReservations();
+  const { updateReservation, reserveCarRpc, unreserveCarRpc } = useCarReservations();
 
   const car = cars.find((c) => c.id === id) || null;
 

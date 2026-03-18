@@ -111,8 +111,7 @@ const CarsIndex = () => {
       });
     });
   }, [allCars, alertFilters]);
-  const { createReservation, releaseReservation, reserveCarRpc, unreserveCarRpc } =
-    useCarReservations();
+  const { reserveCarRpc, unreserveCarRpc } = useCarReservations();
   const { profile } = useAuth();
 
   // Open car detail from URL param (e.g. from ITP/RCA alert click)
