@@ -182,7 +182,6 @@ export function CompanyInfoEditDialog({
     }
   }, [open, section, dealership, form]);
 
-
   const onSubmit = (values: any) => {
     updateDealership.mutate(
       { id: dealership.id, ...values },
@@ -254,7 +253,6 @@ function getDefaultValues(section: EditSection, dealership: DealershipInfo) {
       };
   }
 }
-
 
 function LegalFields({ form }: { form: any }) {
   const [cuiCheckStatus, setCuiCheckStatus] = useState<'idle' | 'loading' | 'valid' | 'invalid'>(
@@ -361,7 +359,6 @@ function LegalFields({ form }: { form: any }) {
   );
 }
 
-
 function ContactFields({ form }: { form: any }) {
   return (
     <>
@@ -394,7 +391,6 @@ function ContactFields({ form }: { form: any }) {
     </>
   );
 }
-
 
 function BankingFields({ form }: { form: any }) {
   return (
@@ -458,7 +454,6 @@ function BankingFields({ form }: { form: any }) {
     </>
   );
 }
-
 
 function AddressFields({ form }: { form: any }) {
   return (

@@ -61,7 +61,9 @@ export function useCustomerNotes(customerId: string | null) {
     },
     onMutate: async (content) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.customerNotes(customerId) });
-      const previous = queryClient.getQueryData<CustomerNote[]>(queryKeys.customerNotes(customerId));
+      const previous = queryClient.getQueryData<CustomerNote[]>(
+        queryKeys.customerNotes(customerId)
+      );
       queryClient.setQueryData<CustomerNote[]>(queryKeys.customerNotes(customerId), (old = []) => [
         {
           id: `optimistic-${Date.now()}`,
@@ -122,7 +124,9 @@ export function useCustomerNotes(customerId: string | null) {
     },
     onMutate: async ({ noteId, content }) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.customerNotes(customerId) });
-      const previous = queryClient.getQueryData<CustomerNote[]>(queryKeys.customerNotes(customerId));
+      const previous = queryClient.getQueryData<CustomerNote[]>(
+        queryKeys.customerNotes(customerId)
+      );
       queryClient.setQueryData<CustomerNote[]>(queryKeys.customerNotes(customerId), (old = []) =>
         old.map((n) =>
           n.id === noteId ? { ...n, content, updated_at: new Date().toISOString() } : n
@@ -169,7 +173,9 @@ export function useCustomerNotes(customerId: string | null) {
     },
     onMutate: async (noteId) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.customerNotes(customerId) });
-      const previous = queryClient.getQueryData<CustomerNote[]>(queryKeys.customerNotes(customerId));
+      const previous = queryClient.getQueryData<CustomerNote[]>(
+        queryKeys.customerNotes(customerId)
+      );
       queryClient.setQueryData<CustomerNote[]>(queryKeys.customerNotes(customerId), (old = []) =>
         old.filter((n) => n.id !== noteId)
       );
