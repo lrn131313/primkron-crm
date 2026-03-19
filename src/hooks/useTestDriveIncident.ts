@@ -179,6 +179,7 @@ export function useCreateIncident() {
 
         const { error: attErr } = await supabase.from('incident_attachments').insert({
           incident_id: incident.id,
+          dealership_id: dealershipId,
           file_type: 'photo',
           file_name: photo.name,
           file_url: urlData.publicUrl,
@@ -202,6 +203,7 @@ export function useCreateIncident() {
 
         const { error: attErr } = await supabase.from('incident_attachments').insert({
           incident_id: incident.id,
+          dealership_id: dealershipId,
           file_type: 'document',
           file_name: doc.name,
           file_url: urlData.publicUrl,
@@ -318,6 +320,7 @@ export function useUploadIncidentFile() {
 
       const { error: dbErr } = await supabase.from('incident_attachments').insert({
         incident_id: incidentId,
+        dealership_id: dealershipId,
         file_type: fileType,
         file_name: file.name,
         file_url: urlData.publicUrl,
