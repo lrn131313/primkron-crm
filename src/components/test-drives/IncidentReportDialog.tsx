@@ -250,7 +250,8 @@ export function IncidentReportDialog({
                   </Button>
                   {form.photos.length > 0 && (
                     <p className="text-sm text-muted-foreground">
-                      {form.photos.length} {form.photos.length === 1 ? 'fișier selectat' : 'fișiere selectate'}
+                      {form.photos.length}{' '}
+                      {form.photos.length === 1 ? 'fișier selectat' : 'fișiere selectate'}
                     </p>
                   )}
                 </div>
@@ -280,7 +281,8 @@ export function IncidentReportDialog({
                   </Button>
                   {form.documents.length > 0 && (
                     <p className="text-sm text-muted-foreground">
-                      {form.documents.length} {form.documents.length === 1 ? 'fișier selectat' : 'fișiere selectate'}
+                      {form.documents.length}{' '}
+                      {form.documents.length === 1 ? 'fișier selectat' : 'fișiere selectate'}
                     </p>
                   )}
                 </div>
@@ -292,7 +294,11 @@ export function IncidentReportDialog({
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
               Anulează
             </Button>
-            <Button type="submit" variant="destructive" disabled={isSubmitting || !form.description.trim()}>
+            <Button
+              type="submit"
+              variant="destructive"
+              disabled={isSubmitting || !form.description.trim()}
+            >
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {isEdit ? 'Salvează' : 'Raportează'}
             </Button>

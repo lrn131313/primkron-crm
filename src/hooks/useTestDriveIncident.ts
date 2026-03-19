@@ -175,9 +175,7 @@ export function useCreateIncident() {
           .upload(storagePath, photo);
         if (uploadErr) throw uploadErr;
 
-        const { data: urlData } = supabase.storage
-          .from('incident-files')
-          .getPublicUrl(storagePath);
+        const { data: urlData } = supabase.storage.from('incident-files').getPublicUrl(storagePath);
 
         const { error: attErr } = await supabase.from('incident_attachments').insert({
           incident_id: incident.id,
@@ -200,9 +198,7 @@ export function useCreateIncident() {
           .upload(storagePath, doc);
         if (uploadErr) throw uploadErr;
 
-        const { data: urlData } = supabase.storage
-          .from('incident-files')
-          .getPublicUrl(storagePath);
+        const { data: urlData } = supabase.storage.from('incident-files').getPublicUrl(storagePath);
 
         const { error: attErr } = await supabase.from('incident_attachments').insert({
           incident_id: incident.id,
@@ -277,10 +273,7 @@ export function useUpdateIncident() {
     mutationFn: async (input: UpdateIncidentInput) => {
       const { id, ...updates } = input;
 
-      const { error } = await supabase
-        .from('test_drive_incidents')
-        .update(updates)
-        .eq('id', id);
+      const { error } = await supabase.from('test_drive_incidents').update(updates).eq('id', id);
 
       if (error) throw error;
     },
@@ -321,9 +314,7 @@ export function useUploadIncidentFile() {
         .upload(storagePath, file);
       if (uploadErr) throw uploadErr;
 
-      const { data: urlData } = supabase.storage
-        .from('incident-files')
-        .getPublicUrl(storagePath);
+      const { data: urlData } = supabase.storage.from('incident-files').getPublicUrl(storagePath);
 
       const { error: dbErr } = await supabase.from('incident_attachments').insert({
         incident_id: incidentId,
@@ -352,18 +343,9 @@ export function useDeleteIncidentFile() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({
-      attachmentId,
-      fileUrl,
-    }: {
-      attachmentId: string;
-      fileUrl: string;
-    }) => {
+    mutationFn: async ({ attachmentId, fileUrl }: { attachmentId: string; fileUrl: string }) => {
       // Delete DB record
-      const { error } = await supabase
-        .from('incident_attachments')
-        .delete()
-        .eq('id', attachmentId);
+      const { error } = await supabase.from('incident_attachments').delete().eq('id', attachmentId);
       if (error) throw error;
 
       // Extract storage path from URL and delete from bucket

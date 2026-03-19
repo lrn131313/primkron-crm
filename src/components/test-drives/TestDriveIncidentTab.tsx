@@ -91,7 +91,7 @@ export function TestDriveIncidentTab({
       },
       {
         onSuccess: () => setDialogOpen(false),
-      },
+      }
     );
   };
 
@@ -113,7 +113,7 @@ export function TestDriveIncidentTab({
           setDialogOpen(false);
           setEditMode(false);
         },
-      },
+      }
     );
   };
 
@@ -233,7 +233,9 @@ export function TestDriveIncidentTab({
             )}
             <div>
               <p className="text-sm font-medium text-muted-foreground">Persoana vinovată</p>
-              <p className="text-sm">{RESPONSIBLE_LABELS[incident.responsible_party] ?? incident.responsible_party}</p>
+              <p className="text-sm">
+                {RESPONSIBLE_LABELS[incident.responsible_party] ?? incident.responsible_party}
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -411,9 +413,7 @@ export function TestDriveIncidentTab({
             </Button>
           ) : (
             <>
-              <p className="text-sm text-amber-600">
-                Service order-ul asociat a fost șters.
-              </p>
+              <p className="text-sm text-amber-600">Service order-ul asociat a fost șters.</p>
               <Button variant="outline" onClick={handleRecreateServiceOrder}>
                 Recreează Service Order
               </Button>
