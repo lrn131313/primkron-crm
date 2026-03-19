@@ -414,11 +414,24 @@ const DocumentDetailPage = () => {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {CONTRACT_STATUSES.map((s) => (
-                        <SelectItem key={s.value} value={s.value}>
-                          {s.label}
-                        </SelectItem>
-                      ))}
+                      {CONTRACT_STATUSES.map((s) => {
+                        const dotColors: Record<string, string> = {
+                          gray: 'bg-gray-500',
+                          blue: 'bg-blue-500',
+                          green: 'bg-green-500',
+                          red: 'bg-red-500',
+                        };
+                        return (
+                          <SelectItem key={s.value} value={s.value}>
+                            <span className="flex items-center gap-2">
+                              <span
+                                className={`h-2 w-2 rounded-full ${dotColors[s.color] || 'bg-gray-500'}`}
+                              />
+                              {s.label}
+                            </span>
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
                   <Button
