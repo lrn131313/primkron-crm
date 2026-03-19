@@ -91,9 +91,24 @@ export function useTestDriveIncident(testDriveId: string) {
 
       if (attError) throw attError;
 
+      // Generate signed URLs for private bucket files
+      const attachmentsWithUrls = await Promise.all(
+        (attachments || []).map(async (att) => {
+          // file_url stores the storage path — generate a signed URL (1 hour expiry)
+          const isStoragePath = !att.file_url.startsWith('http');
+          if (isStoragePath) {
+            const { data: signedData } = await supabase.storage
+              .from('incident-files')
+              .createSignedUrl(att.file_url, 3600);
+            return { ...att, file_url: signedData?.signedUrl || att.file_url };
+          }
+          return att;
+        })
+      );
+
       return {
         ...(incident as TestDriveIncident),
-        attachments: (attachments || []) as IncidentAttachment[],
+        attachments: attachmentsWithUrls as IncidentAttachment[],
       };
     },
     enabled: !!testDriveId,
@@ -175,14 +190,12 @@ export function useCreateIncident() {
           .upload(storagePath, photo);
         if (uploadErr) throw uploadErr;
 
-        const { data: urlData } = supabase.storage.from('incident-files').getPublicUrl(storagePath);
-
         const { error: attErr } = await supabase.from('incident_attachments').insert({
           incident_id: incident.id,
           dealership_id: dealershipId,
           file_type: 'photo',
           file_name: photo.name,
-          file_url: urlData.publicUrl,
+          file_url: storagePath,
           file_size: photo.size,
         });
         if (attErr) throw attErr;
@@ -199,14 +212,12 @@ export function useCreateIncident() {
           .upload(storagePath, doc);
         if (uploadErr) throw uploadErr;
 
-        const { data: urlData } = supabase.storage.from('incident-files').getPublicUrl(storagePath);
-
         const { error: attErr } = await supabase.from('incident_attachments').insert({
           incident_id: incident.id,
           dealership_id: dealershipId,
           file_type: 'document',
           file_name: doc.name,
-          file_url: urlData.publicUrl,
+          file_url: storagePath,
           file_size: doc.size,
         });
         if (attErr) throw attErr;
@@ -316,14 +327,12 @@ export function useUploadIncidentFile() {
         .upload(storagePath, file);
       if (uploadErr) throw uploadErr;
 
-      const { data: urlData } = supabase.storage.from('incident-files').getPublicUrl(storagePath);
-
       const { error: dbErr } = await supabase.from('incident_attachments').insert({
         incident_id: incidentId,
         dealership_id: dealershipId,
         file_type: fileType,
         file_name: file.name,
-        file_url: urlData.publicUrl,
+        file_url: storagePath,
         file_size: file.size,
       });
       if (dbErr) throw dbErr;
@@ -351,16 +360,21 @@ export function useDeleteIncidentFile() {
       const { error } = await supabase.from('incident_attachments').delete().eq('id', attachmentId);
       if (error) throw error;
 
-      // Extract storage path from URL and delete from bucket
+      // fileUrl may be a storage path or a full URL — handle both
       try {
-        const url = new URL(fileUrl);
-        // Public URL pattern: .../storage/v1/object/public/incident-files/{path}
-        const marker = '/object/public/incident-files/';
-        const idx = url.pathname.indexOf(marker);
-        if (idx !== -1) {
-          const storagePath = decodeURIComponent(url.pathname.slice(idx + marker.length));
-          await supabase.storage.from('incident-files').remove([storagePath]);
+        let storagePath = fileUrl;
+        if (fileUrl.startsWith('http')) {
+          const url = new URL(fileUrl);
+          const marker = '/object/public/incident-files/';
+          const signedMarker = '/object/sign/incident-files/';
+          const idx = url.pathname.indexOf(marker) !== -1
+            ? url.pathname.indexOf(marker) + marker.length
+            : url.pathname.indexOf(signedMarker) !== -1
+              ? url.pathname.indexOf(signedMarker) + signedMarker.length
+              : -1;
+          if (idx > 0) storagePath = decodeURIComponent(url.pathname.slice(idx));
         }
+        await supabase.storage.from('incident-files').remove([storagePath]);
       } catch {
         // Best-effort storage cleanup — DB record is already deleted
       }
