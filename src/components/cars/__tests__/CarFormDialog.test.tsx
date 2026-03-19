@@ -60,6 +60,15 @@ vi.mock('@/hooks/use-toast', () => ({
   toast: vi.fn(),
 }));
 
+vi.mock('sonner', () => ({
+  toast: Object.assign(vi.fn(), {
+    success: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+    warning: vi.fn(),
+  }),
+}));
+
 vi.mock('@tanstack/react-query', async () => {
   const actual = await vi.importActual<object>('@tanstack/react-query');
   return {
@@ -69,6 +78,13 @@ vi.mock('@tanstack/react-query', async () => {
     }),
   };
 });
+
+vi.mock('@/hooks/useDocumentSeries', () => ({
+  useGenerateStockNumber: () => ({
+    mutateAsync: vi.fn().mockResolvedValue('A-2024-001'),
+    isPending: false,
+  }),
+}));
 
 vi.mock('../ImageGalleryUploader', () => ({
   ImageGalleryUploader: () => <div data-testid="image-gallery-uploader">ImageGalleryUploader</div>,
@@ -465,7 +481,7 @@ describe('CarFormDialog', () => {
 
       // Switch to Imagini (last tab) to get the submit button
       switchToTab('Imagini');
-      const submitButton = screen.getByRole('button', { name: /adaugă mașina/i });
+      const submitButton = screen.getByRole('button', { name: /adaugă mașin/i });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -544,8 +560,8 @@ describe('CarFormDialog', () => {
     it('navigates to next tab via the Urmator button', () => {
       renderDialog();
 
-      // On De Baza tab, click "Urmator" button to go to Tehnice
-      const nextButton = screen.getByRole('button', { name: /următor/i });
+      // On De Baza tab, click "Continuă" button to go to Tehnice
+      const nextButton = screen.getByRole('button', { name: /continuă/i });
       fireEvent.click(nextButton);
 
       // Tehnice tab content should now be visible
@@ -556,11 +572,11 @@ describe('CarFormDialog', () => {
       renderDialog();
 
       // Not on last tab, no submit button
-      expect(screen.queryByRole('button', { name: /adaugă mașina/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /adaugă mașin/i })).not.toBeInTheDocument();
 
       // Navigate to Imagini (last tab)
       switchToTab('Imagini');
-      expect(screen.getByRole('button', { name: /adaugă mașina/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /adaugă mașin/i })).toBeInTheDocument();
     });
   });
 
