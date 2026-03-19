@@ -21,7 +21,7 @@ BEGIN
     RAISE EXCEPTION 'Unauthorized: user does not belong to this dealership';
   END IF;
 
-  -- Atomically increment and return in one statement using FOR UPDATE
+  -- Atomically increment and return in one statement (UPDATE acquires row lock implicitly)
   UPDATE document_series
      SET next_number = next_number + 1,
          updated_at = now()
@@ -31,9 +31,7 @@ BEGIN
     INTO v_prefix, v_number, v_padding;
 
   IF NOT FOUND THEN
-    -- Fallback if series doesn't exist
-    v_result := 'STK00001';
-    RETURN v_result;
+    RAISE EXCEPTION 'Document series for stock_number not found for dealership %', p_dealership_id;
   END IF;
 
   v_result := v_prefix || lpad(v_number::text, v_padding, '0');

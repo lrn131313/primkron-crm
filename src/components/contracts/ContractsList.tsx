@@ -337,11 +337,13 @@ export const ContractsList = ({
                     <DropdownMenuItem
                       onClick={(e) => {
                         e.stopPropagation();
-                        navigate(`/pipeline`);
+                        navigate(
+                          `/pipeline?customerId=${contract.customer_id}&carId=${contract.car_id}`
+                        );
                       }}
                     >
                       <Handshake className="mr-2 h-4 w-4" />
-                      Vezi deal asociat
+                      Caută deal asociat
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
@@ -606,11 +608,13 @@ export const ContractsList = ({
                           <DropdownMenuItem
                             onClick={(e) => {
                               e.stopPropagation();
-                              navigate(`/pipeline`);
+                              navigate(
+                                `/pipeline?customerId=${contract.customer_id}&carId=${contract.car_id}`
+                              );
                             }}
                           >
                             <Handshake className="mr-2 h-4 w-4" />
-                            Vezi deal asociat
+                            Caută deal asociat
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuSeparator />
