@@ -62,6 +62,8 @@ export const queryKeys = {
   tdConversionStats: (dealershipId?: string) => ['td-conversion-stats', dealershipId] as const,
   tdLinkedSale: (customerId?: string, carId?: string) =>
     ['td-linked-sale', customerId, carId] as const,
+  testDriveIncident: (testDriveId?: string) => ['test-drive-incident', testDriveId] as const,
+  incidentAttachments: (incidentId?: string) => ['incident-attachments', incidentId] as const,
 
   // Sales
   sales: ['sales'] as const,
