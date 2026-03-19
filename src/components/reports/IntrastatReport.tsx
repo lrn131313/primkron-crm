@@ -1,4 +1,4 @@
-import { Download, FileSpreadsheet, Info } from 'lucide-react';
+import { Download, FileSpreadsheet, Info, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
@@ -81,28 +81,60 @@ const NATURE_LABELS: Record<string, string> = {
   '91': 'Alte tranzacții',
 };
 
+function getMonthOptions(): { value: string; label: string }[] {
+  const options: { value: string; label: string }[] = [];
+  const now = new Date();
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const label = d.toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' });
+    options.push({ value, label: label.charAt(0).toUpperCase() + label.slice(1) });
+  }
+  return options;
+}
+
 export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps) {
   const { cars } = useCars({});
   const { profile } = useAuth();
   const dealershipName = profile?.dealership?.name || 'Dealership';
   const [flow, setFlow] = useState<FlowType>('introduceri');
+  const [selectedMonth, setSelectedMonth] = useState<string>('all');
+  const [selectedCountry, setSelectedCountry] = useState<string>('all');
+
+  // Get unique countries from cars
+  const availableCountries = useMemo(() => {
+    const countries = new Set<string>();
+    for (const car of cars) {
+      if (car.country_of_origin) countries.add(car.country_of_origin);
+    }
+    return Array.from(countries).sort();
+  }, [cars]);
+
+  const monthOptions = useMemo(() => getMonthOptions(), []);
 
   const rows = useMemo<IntrastatRow[]>(() => {
     return cars
       .filter((car) => {
         if (!car.country_of_origin) return false;
-        // Intrastat: only transacted cars (sold/sold_pending) or cars with invoice_date (acquired from EU)
         if (car.status !== 'sold' && car.status !== 'sold_pending' && !car.invoice_date)
           return false;
 
         const dateStr = car.invoice_date || car.sold_at;
         if (!dateStr) return false;
 
-        if (filters.from || filters.to) {
+        // Month filter (takes priority over date range when set)
+        if (selectedMonth !== 'all') {
+          const d = new Date(dateStr);
+          const carMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          if (carMonth !== selectedMonth) return false;
+        } else if (filters.from || filters.to) {
           const d = new Date(dateStr);
           if (filters.from && d < filters.from) return false;
           if (filters.to && d > filters.to) return false;
         }
+
+        // Country filter
+        if (selectedCountry !== 'all' && car.country_of_origin !== selectedCountry) return false;
 
         return true;
       })
@@ -128,7 +160,7 @@ export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps
           seller: profile?.full_name || '',
         };
       });
-  }, [cars, filters, dealershipName, profile?.full_name]);
+  }, [cars, filters, dealershipName, profile?.full_name, selectedMonth, selectedCountry]);
 
   const missingFields = rows.filter(
     (r) =>
@@ -192,6 +224,49 @@ export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps
       ) : (
         <div className="flex justify-end gap-2">{exportButtons}</div>
       )}
+
+      {/* Intrastat-specific filters */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+          <SelectTrigger className="w-[180px] h-8 text-sm">
+            <SelectValue placeholder="Toate lunile" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Toate lunile</SelectItem>
+            {monthOptions.map((m) => (
+              <SelectItem key={m.value} value={m.value}>
+                {m.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={selectedCountry} onValueChange={setSelectedCountry}>
+          <SelectTrigger className="w-[180px] h-8 text-sm">
+            <SelectValue placeholder="Toate țările" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Toate țările</SelectItem>
+            {availableCountries.map((c) => (
+              <SelectItem key={c} value={c}>
+                {c}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {(selectedMonth !== 'all' || selectedCountry !== 'all') && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 px-2 text-sm"
+            onClick={() => {
+              setSelectedMonth('all');
+              setSelectedCountry('all');
+            }}
+          >
+            <X className="h-3.5 w-3.5 mr-1" /> Resetează
+          </Button>
+        )}
+      </div>
 
       {missingFields.length > 0 && (
         <div className="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 rounded-md px-3 py-2 border border-amber-200 dark:border-amber-800">
