@@ -1,18 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, ChevronsUpDown, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
 import { Button } from '@/components/ui/button';
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/command';
 import {
   Dialog,
   DialogContent,
@@ -21,24 +14,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Form, FormField } from '@/components/ui/form';
 import { useAllTestDrives, useCreateTestDrive } from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomers } from '@/hooks/useCustomers';
-import { cn } from '@/lib/utils';
 import {
   type TestDriveFormValues,
   TestDriveFormFields,
   testDriveFormSchema,
-  normalize,
   checkOverlap,
   hasActiveTestDrive,
 } from './TestDriveFormFields';
@@ -69,11 +52,8 @@ export function TestDriveAddDialog({
   const { profile } = useAuth();
   const { data: allTestDrives = [] } = useAllTestDrives();
 
-  // Customer selector state (always shown, but disabled when customerId is provided)
   const isCustomerFixed = !!customerId;
   const { customers } = useCustomers();
-  const [customerOpen, setCustomerOpen] = useState(false);
-  const [customerSearch, setCustomerSearch] = useState('');
 
   // Always require customer_id
   const resolvedSchema = dialogFormSchema.refine((data) => !!data.customer_id, {
@@ -113,16 +93,8 @@ export function TestDriveAddDialog({
         test_drive_interested: false,
         notes: '',
       });
-      setCustomerSearch('');
     }
   }, [open, form, profile?.id, carId, customerId]);
-
-  const getCustomerLabel = (customer: (typeof customers)[0]) => {
-    if (customer.customer_type === 'business') {
-      return customer.company_name || customer.email;
-    }
-    return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || customer.email;
-  };
 
   const onSubmit = async (values: DialogFormValues) => {
     const resolvedCarId = carId || values.car_id;
@@ -189,83 +161,13 @@ export function TestDriveAddDialog({
                 <FormField
                   control={form.control}
                   name="customer_id"
-                  render={({ field }) => {
-                    const selectedCustomer = customers.find((c) => c.id === field.value);
-                    const filteredCustomers = customerSearch
-                      ? customers.filter((c) =>
-                          normalize(getCustomerLabel(c) || '').includes(normalize(customerSearch))
-                        )
-                      : customers;
-                    return (
-                      <FormItem className="flex flex-col">
-                        <FormLabel>Client *</FormLabel>
-                        <Popover
-                          open={isCustomerFixed ? false : customerOpen}
-                          onOpenChange={setCustomerOpen}
-                        >
-                          <PopoverTrigger asChild>
-                            <FormControl>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                role="combobox"
-                                disabled={isCustomerFixed}
-                                aria-expanded={customerOpen}
-                                className={cn(
-                                  'w-full justify-between font-normal overflow-hidden',
-                                  !field.value && 'text-muted-foreground'
-                                )}
-                              >
-                                <span className="truncate">
-                                  {selectedCustomer
-                                    ? getCustomerLabel(selectedCustomer)
-                                    : 'Selectează clientul'}
-                                </span>
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                              </Button>
-                            </FormControl>
-                          </PopoverTrigger>
-                          <PopoverContent
-                            className="w-[--radix-popover-trigger-width] p-0"
-                            align="start"
-                          >
-                            <Command shouldFilter={false}>
-                              <CommandInput
-                                placeholder="Caută client..."
-                                value={customerSearch}
-                                onValueChange={setCustomerSearch}
-                              />
-                              <CommandList>
-                                <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
-                                <CommandGroup>
-                                  {filteredCustomers.map((customer) => (
-                                    <CommandItem
-                                      key={customer.id}
-                                      value={customer.id}
-                                      onSelect={() => {
-                                        field.onChange(customer.id);
-                                        setCustomerOpen(false);
-                                        setCustomerSearch('');
-                                      }}
-                                    >
-                                      <Check
-                                        className={cn(
-                                          'mr-2 h-4 w-4',
-                                          field.value === customer.id ? 'opacity-100' : 'opacity-0'
-                                        )}
-                                      />
-                                      {getCustomerLabel(customer)}
-                                    </CommandItem>
-                                  ))}
-                                </CommandGroup>
-                              </CommandList>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                      </FormItem>
-                    );
-                  }}
+                  render={({ field }) => (
+                    <CustomerCombobox
+                      field={field}
+                      customers={customers}
+                      disabled={isCustomerFixed}
+                    />
+                  )}
                 />
               }
             />

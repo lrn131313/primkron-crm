@@ -29,7 +29,8 @@ const CustomerFormPage = () => {
         { replace: true }
       );
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // Only on mount — setSearchParams is stable, searchParams check is intentional
+  }, [searchParams, setSearchParams]);
   const { addCustomer, isAdding } = useCustomers();
   const { profile, dealershipId } = useAuth();
 

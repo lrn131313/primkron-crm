@@ -29,7 +29,8 @@ const CarFormPage = () => {
         { replace: true }
       );
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // Only on mount — setSearchParams is stable, searchParams check is intentional
+  }, [searchParams, setSearchParams]);
   const isEditMode = !!id;
 
   const { cars, addCar, updateCar, isAdding, isUpdating } = useCars({});
