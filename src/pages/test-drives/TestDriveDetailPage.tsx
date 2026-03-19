@@ -3,6 +3,7 @@ import { addMinutes, format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
   Activity,
+  AlertTriangle,
   ArrowLeft,
   Briefcase,
   Building2,
@@ -48,6 +49,7 @@ import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
 import { TestDriveActivityLog } from '@/components/test-drives/TestDriveActivityLog';
 import { TestDriveChecklistCard } from '@/components/test-drives/TestDriveChecklist';
 import { TestDriveDocumentsCard } from '@/components/test-drives/TestDriveDocuments';
+import { TestDriveIncidentTab } from '@/components/test-drives/TestDriveIncidentTab';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -99,7 +101,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 const EMPTY = '—';
 
-const VALID_TABS = ['overview', 'checklist', 'notes', 'documents', 'tasks', 'activity'];
+const VALID_TABS = ['overview', 'checklist', 'notes', 'documents', 'tasks', 'activity', 'incident'];
 
 const TAB_LABELS: Record<string, string> = {
   overview: 'Sumar',
@@ -108,6 +110,7 @@ const TAB_LABELS: Record<string, string> = {
   documents: 'Documente',
   tasks: 'Task-uri',
   activity: 'Activitate',
+  incident: 'Incident',
 };
 
 const safeFormat = (dateStr: string | null | undefined, fmt: string): string => {
@@ -630,6 +633,9 @@ export default function TestDriveDetailPage() {
             </TabsTrigger>
             <TabsTrigger value="activity" className="gap-1.5 px-3 lg:hidden">
               <Clock className="h-4 w-4" /> Activitate
+            </TabsTrigger>
+            <TabsTrigger value="incident" className="gap-1.5 px-3">
+              <AlertTriangle className="h-4 w-4" /> Incident
             </TabsTrigger>
           </TabsList>
 
@@ -1243,6 +1249,19 @@ export default function TestDriveDetailPage() {
             <div className="max-w-2xl">
               <TestDriveActivityLog testDriveId={td.id} />
             </div>
+          </TabsContent>
+
+          {/* ─── TAB: Incident ─── */}
+          <TabsContent
+            value="incident"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
+            <TestDriveIncidentTab
+              testDriveId={td.id}
+              carId={td.car_id}
+              testDriveStatus={td.status}
+              kmEnd={td.test_drive_km_end}
+            />
           </TabsContent>
         </Tabs>
       </div>
