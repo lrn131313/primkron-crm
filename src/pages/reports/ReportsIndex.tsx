@@ -3,6 +3,7 @@ import { ro } from 'date-fns/locale';
 import { BarChart3, CalendarIcon, ChevronsUpDown, Filter, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { AgentReports } from '@/components/reports/AgentReports';
 import { EntrepreneurDashboard } from '@/components/reports/EntrepreneurDashboard';
 import { IntrastatReport } from '@/components/reports/IntrastatReport';
 import { FinancialReports } from '@/components/reports/FinancialReports';
@@ -93,6 +94,7 @@ const validTabs = [
   'service',
   'leads',
   'pipeline',
+  'agents',
   'intrastat',
   'dashboard',
 ];
@@ -228,6 +230,9 @@ const ReportsIndex = () => {
           <TabsTrigger value="pipeline" className="flex-1 shrink-0">
             Pipeline
           </TabsTrigger>
+          <TabsTrigger value="agents" className="flex-1 shrink-0">
+            Agenți
+          </TabsTrigger>
           <TabsTrigger value="intrastat" className="flex-1 shrink-0">
             Intrastat
           </TabsTrigger>
@@ -237,7 +242,7 @@ const ReportsIndex = () => {
         </TabsList>
 
         {/* Filter Bar — below tabs, hidden on tabs that don't support filtering */}
-        {['inventory', 'sales', 'financial', 'service', 'leads', 'intrastat'].includes(
+        {['inventory', 'sales', 'financial', 'service', 'leads', 'agents', 'intrastat'].includes(
           activeTab
         ) && (
           <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-3">
@@ -439,7 +444,7 @@ const ReportsIndex = () => {
         )}
 
         {/* Export slot for tabs without filters (pipeline, dashboard) */}
-        {!['inventory', 'sales', 'financial', 'service', 'leads', 'intrastat'].includes(
+        {!['inventory', 'sales', 'financial', 'service', 'leads', 'agents', 'intrastat'].includes(
           activeTab
         ) && <div ref={setExportSlotContainer} className="flex items-center gap-2 justify-end" />}
 
@@ -481,6 +486,10 @@ const ReportsIndex = () => {
 
         <TabsContent value="pipeline">
           <PipelineForecastReport currency={currency} exportSlotRef={exportSlotContainer} />
+        </TabsContent>
+
+        <TabsContent value="agents">
+          <AgentReports currency={currency} filters={filters} exportSlotRef={exportSlotContainer} />
         </TabsContent>
 
         <TabsContent value="intrastat">
