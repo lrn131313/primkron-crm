@@ -2,9 +2,11 @@ import { AlertTriangle, ArrowLeft, ArrowUpDown, Download, Users } from 'lucide-r
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -53,6 +55,7 @@ interface AgentRow {
   tasksOnTime: number;
   tasksOnTimeRate: number;
   customersAdded: number;
+  tdToSaleConversion: number;
 }
 
 interface PipelineDeal {
@@ -65,6 +68,7 @@ interface PipelineDeal {
   follow_up_date: string | null;
   created_at: string;
   closed_date: string | null;
+  car_id: string | null;
 }
 
 interface TestDriveRow {
@@ -73,6 +77,7 @@ interface TestDriveRow {
   status: string | null;
   test_drive_interested: boolean | null;
   test_drive_date: string | null;
+  car_id: string | null;
 }
 
 interface TaskRow {
@@ -133,7 +138,7 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
       const { data } = await supabase
         .from('sales_pipeline')
         .select(
-          'id, assigned_to, stage, expected_price, deal_name, probability_percentage, follow_up_date, created_at, closed_date'
+          'id, assigned_to, stage, expected_price, deal_name, probability_percentage, follow_up_date, created_at, closed_date, car_id'
         )
         .eq('dealership_id', dealershipId!)
         .limit(10000);
@@ -149,7 +154,7 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
     queryFn: async () => {
       const { data } = await supabase
         .from('test_drives')
-        .select('id, assigned_agent_id, status, test_drive_interested, test_drive_date')
+        .select('id, assigned_agent_id, status, test_drive_interested, test_drive_date, car_id')
         .eq('dealership_id', dealershipId!)
         .limit(10000);
       return (data || []) as TestDriveRow[];
@@ -281,6 +286,16 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
           inRange(c.created_at, filters.from, filters.to)
         ).length;
 
+        // TD → Sale conversion
+        const interestedTDs = agentTDs.filter((t) => t.test_drive_interested === true);
+        const tdCarIds = new Set(interestedTDs.map((t) => t.car_id).filter(Boolean));
+        const wonCarIds = new Set(
+          agentDeals.filter((d) => d.stage === 'castigat' && d.car_id).map((d) => d.car_id)
+        );
+        const tdConverted = [...tdCarIds].filter((carId) => wonCarIds.has(carId)).length;
+        const tdToSaleConversion =
+          interestedTDs.length > 0 ? Math.round((tdConverted / interestedTDs.length) * 100) : 0;
+
         return {
           agentId: p.id,
           agentName: p.full_name || 'Agent',
@@ -306,6 +321,7 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
           tasksOnTime,
           tasksOnTimeRate,
           customersAdded,
+          tdToSaleConversion,
         };
       });
 
@@ -369,6 +385,7 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
       tasksCompletionRate: agentRows.reduce((s, a) => s + a.tasksCompletionRate, 0) / count,
       avgCloseDays: agentRows.reduce((s, a) => s + a.avgCloseDays, 0) / count,
       customersAdded: agentRows.reduce((s, a) => s + a.customersAdded, 0) / count,
+      tdToSaleConversion: agentRows.reduce((s, a) => s + a.tdToSaleConversion, 0) / count,
     };
   }, [agentRows]);
 
@@ -439,6 +456,36 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
       .slice(0, 10);
   }, [selectedAgentId, pipelineQ.data, testDrivesQ.data]);
 
+  // Monthly performance for chart
+  const monthlyPerformance = useMemo(() => {
+    if (!selectedAgentId) return [];
+    const pipeline = pipelineQ.data || [];
+    const months: { month: string; deals: number; testDrives: number }[] = [];
+    const now = new Date();
+
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const monthEnd = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59);
+      const monthKey = d.toLocaleDateString('ro-RO', { month: 'short', year: '2-digit' });
+
+      const dealsWon = pipeline.filter((deal) => {
+        if (deal.assigned_to !== selectedAgentId || deal.stage !== 'castigat' || !deal.closed_date)
+          return false;
+        const cd = new Date(deal.closed_date);
+        return cd >= d && cd <= monthEnd;
+      }).length;
+
+      const tds = (testDrivesQ.data || []).filter((t) => {
+        if (t.assigned_agent_id !== selectedAgentId || !t.test_drive_date) return false;
+        const td = new Date(t.test_drive_date);
+        return td >= d && td <= monthEnd;
+      }).length;
+
+      months.push({ month: monthKey, deals: dealsWon, testDrives: tds });
+    }
+    return months;
+  }, [selectedAgentId, pipelineQ.data, testDrivesQ.data]);
+
   // CSV export
   const handleExportCSV = () => {
     exportToCSV(
@@ -462,6 +509,10 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
         {
           header: 'Clienți adăugați',
           accessor: (r) => r.customersAdded,
+        },
+        {
+          header: 'Conversie TD→Vânzare %',
+          accessor: (r) => r.tdToSaleConversion,
         },
       ],
       'raport_agenti'
@@ -694,7 +745,50 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
               </p>
             </CardContent>
           </Card>
+          <Card className="rounded-md">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Conversie TD→Vânzare
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-2xl font-bold">
+                {selectedAgent.tdToSaleConversion}%
+                <CompareIndicator
+                  value={selectedAgent.tdToSaleConversion}
+                  avg={teamAvg.tdToSaleConversion}
+                />
+              </p>
+            </CardContent>
+          </Card>
         </div>
+
+        {/* Performance trend */}
+        {monthlyPerformance.length > 0 && (
+          <Card className="rounded-md">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Performanță — Ultimele 6 luni</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ChartContainer
+                config={{
+                  deals: { label: 'Deals câștigate', color: '#22c55e' },
+                  testDrives: { label: 'Test drives', color: '#3b82f6' },
+                }}
+                className="h-[250px] w-full"
+              >
+                <BarChart data={monthlyPerformance}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                  <YAxis allowDecimals={false} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar dataKey="deals" fill="#22c55e" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="testDrives" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Stale deals warning */}
         {staleDealsList.length > 0 && (
