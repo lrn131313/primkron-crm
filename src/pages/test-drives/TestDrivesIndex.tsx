@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useReducer, useState } from 'react';
@@ -43,7 +42,6 @@ import {
   useUpdateTestDriveStatus,
 } from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
 
 type DialogType = 'delete' | 'km' | null;
 
@@ -89,47 +87,9 @@ const TestDrivesIndex = () => {
 
   // Data
   const { profile } = useAuth();
-  const dealershipId = profile?.dealership_id;
   const { data: testDrives = [], isLoading, isError } = useAllTestDrives(filters);
   const { data: allTestDrives = [], isLoading: isLoadingAll } = useAllTestDrives({});
   const { data: kpis, isLoading: isLoadingKPIs } = useTestDriveKPIs();
-  const { data: conversionStats } = useQuery({
-    queryKey: ['td-conversion-stats', dealershipId],
-    queryFn: async () => {
-      if (!dealershipId) return null;
-
-      // Get completed test drives
-      const { data: completedTDs, error: tdErr } = await supabase
-        .from('test_drives')
-        .select('id, customer_id, car_id')
-        .eq('dealership_id', dealershipId)
-        .eq('status', 'completed');
-
-      if (tdErr || !completedTDs) return { total: 0, converted: 0, rate: 0 };
-
-      // Get sales (non-cancelled)
-      const { data: sales, error: sErr } = await supabase
-        .from('sales')
-        .select('customer_id, car_id')
-        .eq('dealership_id', dealershipId)
-        .neq('status', 'cancelled');
-
-      if (sErr) return { total: completedTDs.length, converted: 0, rate: 0 };
-
-      // Match: TD customer+car exists in sales
-      const salesSet = new Set((sales || []).map((s) => `${s.customer_id}:${s.car_id}`));
-      const converted = completedTDs.filter((td) =>
-        salesSet.has(`${td.customer_id}:${td.car_id}`)
-      ).length;
-
-      return {
-        total: completedTDs.length,
-        converted,
-        rate: completedTDs.length > 0 ? Math.round((converted / completedTDs.length) * 100) : 0,
-      };
-    },
-    enabled: !!dealershipId,
-  });
   const updateStatus = useUpdateTestDriveStatus();
   const updateInterested = useUpdateTestDriveInterested();
   const updateKmEnd = useUpdateTestDriveKmEnd();
@@ -337,30 +297,6 @@ const TestDrivesIndex = () => {
 
       {/* KPI Cards — immediately after header (matches Cars pattern) */}
       <TestDriveKPICards kpis={kpis} isLoading={isLoadingKPIs} />
-
-      {/* Conversion Rate KPI */}
-      {conversionStats && (
-        <div className="grid grid-cols-3 gap-4">
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold">{conversionStats.total}</p>
-              <p className="text-xs text-muted-foreground">Test Drive-uri Finalizate</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold">{conversionStats.converted}</p>
-              <p className="text-xs text-muted-foreground">Conversii în Vânzări</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-emerald-600">{conversionStats.rate}%</p>
-              <p className="text-xs text-muted-foreground">Rată de Conversie</p>
-            </CardContent>
-          </Card>
-        </div>
-      )}
 
       {/* Agenda Programări Viitoare */}
       <div>
