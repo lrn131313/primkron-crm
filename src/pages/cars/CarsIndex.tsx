@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarDetailPage } from '@/components/cars/CarDetailPage';
 import { CarFormDialog } from '@/components/cars/CarFormDialog';
+import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
 import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
 import { type AlertFilterType, CarsFilters } from '@/components/cars/CarsFilters';
 import { CarsGridView } from '@/components/cars/CarsGridView';
@@ -24,8 +25,9 @@ import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useCarReservationMutations } from '@/hooks/useCarReservations';
-import { type Car, type CarsFilters as FiltersType, useCars } from '@/hooks/useCars';
+import { type Car, type CarsFilters as FiltersType, checkIncidentServiceOrder, useCars } from '@/hooks/useCars';
 import type { ContractType } from '@/hooks/useContracts';
+import { supabase } from '@/integrations/supabase/client';
 
 type ViewMode = 'list' | 'grid';
 type PageView = 'list' | 'form' | 'detail';
@@ -69,6 +71,15 @@ const CarsIndex = () => {
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
   const [alertFilters, setAlertFilters] = useState<AlertFilterType[]>([]);
+
+  // Incident service order dialog state
+  const [incidentDialogOpen, setIncidentDialogOpen] = useState(false);
+  const [pendingStatusChange, setPendingStatusChange] = useState<{
+    carId: string;
+    newStatus: string;
+    wasReserved: boolean;
+  } | null>(null);
+  const [activeServiceOrderId, setActiveServiceOrderId] = useState<string | null>(null);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const {
@@ -135,6 +146,26 @@ const CarsIndex = () => {
     navigate(`/cars/${car.id}`);
   };
 
+  const applyStatusChange = async (carId: string, status: string) => {
+    const car = cars.find((c) => c.id === carId);
+    if (car?.status === 'reserved' && status !== 'reserved') {
+      await unreserveCarRpc.mutateAsync({
+        p_car_id: carId,
+        p_new_status: status,
+      });
+    } else {
+      await updateCar({
+        id: carId,
+        status,
+        ...(status !== 'reserved' ? { sold_to: null } : {}),
+      });
+    }
+    toast.success('Status actualizat');
+    if (selectedCar?.id === carId) {
+      setSelectedCar({ ...selectedCar, status });
+    }
+  };
+
   const handleStatusChange = async (carId: string, status: string) => {
     // If changing to "reserved", open the reserve dialog instead
     if (status === 'reserved') {
@@ -146,28 +177,60 @@ const CarsIndex = () => {
       return;
     }
 
+    // Check if changing FROM in_compliance — might have an active incident service order
+    const car = cars.find((c) => c.id === carId);
+    if (car?.status === 'in_compliance' && status !== 'in_compliance') {
+      try {
+        const serviceOrderId = await checkIncidentServiceOrder(carId);
+        if (serviceOrderId) {
+          setActiveServiceOrderId(serviceOrderId);
+          setPendingStatusChange({
+            carId,
+            newStatus: status,
+            wasReserved: car.status === 'reserved',
+          });
+          setIncidentDialogOpen(true);
+          return;
+        }
+      } catch {
+        // If check fails, proceed with status change anyway
+      }
+    }
+
     try {
-      // If un-reserving, use RPC to release reservations + update car in one call
-      const car = cars.find((c) => c.id === carId);
-      if (car?.status === 'reserved' && status !== 'reserved') {
-        await unreserveCarRpc.mutateAsync({
-          p_car_id: carId,
-          p_new_status: status,
-        });
-      } else {
-        await updateCar({
-          id: carId,
-          status,
-          ...(status !== 'reserved' ? { sold_to: null } : {}),
-        });
-      }
-      toast.success('Status actualizat');
-      if (selectedCar?.id === carId) {
-        setSelectedCar({ ...selectedCar, status });
-      }
+      await applyStatusChange(carId, status);
     } catch {
       toast.error('Eroare la actualizarea statusului');
     }
+  };
+
+  const handleIncidentDialogConfirm = async (finalizeServiceOrder: boolean) => {
+    setIncidentDialogOpen(false);
+    if (!pendingStatusChange) return;
+
+    try {
+      // Optionally finalize the service order
+      if (finalizeServiceOrder && activeServiceOrderId) {
+        await supabase
+          .from('service_orders')
+          .update({ status: 'completed' })
+          .eq('id', activeServiceOrderId);
+      }
+
+      // Apply the car status change
+      await applyStatusChange(pendingStatusChange.carId, pendingStatusChange.newStatus);
+    } catch {
+      toast.error('Eroare la actualizarea statusului');
+    } finally {
+      setPendingStatusChange(null);
+      setActiveServiceOrderId(null);
+    }
+  };
+
+  const handleIncidentDialogCancel = () => {
+    setIncidentDialogOpen(false);
+    setPendingStatusChange(null);
+    setActiveServiceOrderId(null);
   };
 
   const handleEdit = (car: Car) => {
@@ -507,6 +570,11 @@ const CarsIndex = () => {
           onReserve={handleConfirmReserve}
           isLoading={isUpdating}
         />
+        <IncidentServiceOrderDialog
+          open={incidentDialogOpen}
+          onConfirm={handleIncidentDialogConfirm}
+          onCancel={handleIncidentDialogCancel}
+        />
       </>
     );
   }
@@ -681,6 +749,13 @@ const CarsIndex = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Incident Service Order Confirmation */}
+      <IncidentServiceOrderDialog
+        open={incidentDialogOpen}
+        onConfirm={handleIncidentDialogConfirm}
+        onCancel={handleIncidentDialogCancel}
+      />
     </div>
   );
 };

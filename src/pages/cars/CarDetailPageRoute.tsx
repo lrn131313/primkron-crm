@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarDetailPage } from '@/components/cars/CarDetailPage';
 import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
+import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
 import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
 import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
 import {
@@ -20,8 +21,9 @@ import { ErrorCard } from '@/components/ui/error-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useCarReservationMutations } from '@/hooks/useCarReservations';
-import { type Car, useCarById, useCarMutations } from '@/hooks/useCars';
+import { type Car, checkIncidentServiceOrder, useCarById, useCarMutations } from '@/hooks/useCars';
 import type { ContractType } from '@/hooks/useContracts';
+import { supabase } from '@/integrations/supabase/client';
 
 const CarDetailPageRoute = () => {
   const { id } = useParams<{ id: string }>();
@@ -48,26 +50,79 @@ const CarDetailPageRoute = () => {
   // Delete confirmation
   const [carToDelete, setCarToDelete] = useState<Car | null>(null);
 
+  // Incident service order dialog state
+  const [incidentDialogOpen, setIncidentDialogOpen] = useState(false);
+  const [pendingStatusChange, setPendingStatusChange] = useState<{
+    carId: string;
+    newStatus: string;
+  } | null>(null);
+  const [activeServiceOrderId, setActiveServiceOrderId] = useState<string | null>(null);
+
+  const applyStatusChange = async (carId: string, status: string) => {
+    if (car?.status === 'reserved' && status !== 'reserved') {
+      await unreserveCarRpc.mutateAsync({
+        p_car_id: carId,
+        p_new_status: status,
+      });
+    } else {
+      await updateCar({ id: carId, status, ...(status !== 'reserved' ? { sold_to: null } : {}) });
+    }
+    invalidateActivityLog();
+  };
+
   const handleStatusChange = async (carId: string, status: string) => {
     if (status === 'reserved' && car) {
       setCarToReserve(car);
       setIsReserveDialogOpen(true);
       return;
     }
-    try {
-      // If un-reserving, use RPC to release reservations + update car in one call
-      if (car?.status === 'reserved' && status !== 'reserved') {
-        await unreserveCarRpc.mutateAsync({
-          p_car_id: carId,
-          p_new_status: status,
-        });
-      } else {
-        await updateCar({ id: carId, status, ...(status !== 'reserved' ? { sold_to: null } : {}) });
+
+    // Check if changing FROM in_compliance — might have an active incident service order
+    if (car?.status === 'in_compliance' && status !== 'in_compliance') {
+      try {
+        const serviceOrderId = await checkIncidentServiceOrder(carId);
+        if (serviceOrderId) {
+          setActiveServiceOrderId(serviceOrderId);
+          setPendingStatusChange({ carId, newStatus: status });
+          setIncidentDialogOpen(true);
+          return;
+        }
+      } catch {
+        // If check fails, proceed with status change anyway
       }
-      invalidateActivityLog();
+    }
+
+    try {
+      await applyStatusChange(carId, status);
     } catch (_err) {
       toast.error('Eroare la actualizarea statusului');
     }
+  };
+
+  const handleIncidentDialogConfirm = async (finalizeServiceOrder: boolean) => {
+    setIncidentDialogOpen(false);
+    if (!pendingStatusChange) return;
+
+    try {
+      if (finalizeServiceOrder && activeServiceOrderId) {
+        await supabase
+          .from('service_orders')
+          .update({ status: 'completed' })
+          .eq('id', activeServiceOrderId);
+      }
+      await applyStatusChange(pendingStatusChange.carId, pendingStatusChange.newStatus);
+    } catch {
+      toast.error('Eroare la actualizarea statusului');
+    } finally {
+      setPendingStatusChange(null);
+      setActiveServiceOrderId(null);
+    }
+  };
+
+  const handleIncidentDialogCancel = () => {
+    setIncidentDialogOpen(false);
+    setPendingStatusChange(null);
+    setActiveServiceOrderId(null);
   };
 
   const handleReserve = (car: Car) => {
@@ -220,6 +275,12 @@ const CarDetailPageRoute = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <IncidentServiceOrderDialog
+        open={incidentDialogOpen}
+        onConfirm={handleIncidentDialogConfirm}
+        onCancel={handleIncidentDialogCancel}
+      />
     </>
   );
 };
