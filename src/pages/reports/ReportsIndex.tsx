@@ -4,6 +4,7 @@ import { BarChart3, CalendarIcon, ChevronsUpDown, Filter, X } from 'lucide-react
 import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { EntrepreneurDashboard } from '@/components/reports/EntrepreneurDashboard';
+import { IntrastatReport } from '@/components/reports/IntrastatReport';
 import { FinancialReports } from '@/components/reports/FinancialReports';
 import { InventoryReports } from '@/components/reports/InventoryReports';
 import { LeadReports } from '@/components/reports/LeadReports';
@@ -85,7 +86,16 @@ const normalize = (s?: string | null) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 
-const validTabs = ['inventory', 'sales', 'financial', 'service', 'leads', 'pipeline', 'dashboard'];
+const validTabs = [
+  'inventory',
+  'sales',
+  'financial',
+  'service',
+  'leads',
+  'pipeline',
+  'intrastat',
+  'dashboard',
+];
 
 const ReportsIndex = () => {
   const location = useLocation();
@@ -218,13 +228,18 @@ const ReportsIndex = () => {
           <TabsTrigger value="pipeline" className="flex-1 shrink-0">
             Pipeline
           </TabsTrigger>
+          <TabsTrigger value="intrastat" className="flex-1 shrink-0">
+            Intrastat
+          </TabsTrigger>
           <TabsTrigger value="dashboard" className="flex-1 shrink-0">
             Dashboard Antreprenor
           </TabsTrigger>
         </TabsList>
 
         {/* Filter Bar — below tabs, hidden on tabs that don't support filtering */}
-        {['inventory', 'sales', 'financial', 'service', 'leads'].includes(activeTab) && (
+        {['inventory', 'sales', 'financial', 'service', 'leads', 'intrastat'].includes(
+          activeTab
+        ) && (
           <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-3">
             <Filter className="h-4 w-4 text-muted-foreground" />
 
@@ -424,9 +439,9 @@ const ReportsIndex = () => {
         )}
 
         {/* Export slot for tabs without filters (pipeline, dashboard) */}
-        {!['inventory', 'sales', 'financial', 'service', 'leads'].includes(activeTab) && (
-          <div ref={setExportSlotContainer} className="flex items-center gap-2 justify-end" />
-        )}
+        {!['inventory', 'sales', 'financial', 'service', 'leads', 'intrastat'].includes(
+          activeTab
+        ) && <div ref={setExportSlotContainer} className="flex items-center gap-2 justify-end" />}
 
         <TabsContent value="inventory">
           <InventoryReports
@@ -466,6 +481,10 @@ const ReportsIndex = () => {
 
         <TabsContent value="pipeline">
           <PipelineForecastReport currency={currency} exportSlotRef={exportSlotContainer} />
+        </TabsContent>
+
+        <TabsContent value="intrastat">
+          <IntrastatReport filters={filters} exportSlotRef={exportSlotContainer} />
         </TabsContent>
 
         <TabsContent value="dashboard">
