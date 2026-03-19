@@ -1,6 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
 import { format, isPast, isThisWeek, isToday, isTomorrow, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Calendar, Car, Clock, MapPin, Phone, Plus } from 'lucide-react';
+import { AlertTriangle, Calendar, Car, Clock, MapPin, Phone, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 import { cn } from '@/lib/utils';
 import { TestDriveActionsDropdown } from './TestDriveActionsDropdown';
 
@@ -223,8 +227,21 @@ export const TestDrivesList = ({
   selectedIds,
   onSelectionChange,
 }: TestDrivesListProps) => {
+  const { profile } = useAuth();
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
+
+  const { data: incidentTestDriveIds = [] } = useQuery({
+    queryKey: queryKeys.testDriveIncident('list'),
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('test_drive_incidents')
+        .select('test_drive_id')
+        .eq('dealership_id', profile?.dealership_id!);
+      return (data || []).map((d: any) => d.test_drive_id);
+    },
+    enabled: !!profile?.dealership_id,
+  });
 
   const goToPage = (page: number) => {
     setCurrentPage(page);
@@ -372,6 +389,11 @@ export const TestDrivesList = ({
                             </div>
                           ) : (
                             getStatusBadge(td.status, td.test_drive_date)
+                          )}
+
+                          {/* Incident indicator */}
+                          {incidentTestDriveIds.includes(td.id) && (
+                            <AlertTriangle className="h-4 w-4 text-red-500 shrink-0" />
                           )}
                         </div>
 
