@@ -240,7 +240,13 @@ export function useCreateIncident() {
         if (carErr) throw carErr;
       }
 
-      // g) Log activity
+      // g) Touch test-drive updated_at so it appears first in list
+      await supabase
+        .from('test_drives')
+        .update({ updated_at: new Date().toISOString() })
+        .eq('id', input.test_drive_id);
+
+      // h) Log activity
       await supabase.from('activity_log').insert({
         entity_type: 'test_drive',
         entity_id: input.test_drive_id,
