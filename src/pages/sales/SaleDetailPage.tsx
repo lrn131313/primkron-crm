@@ -778,31 +778,27 @@ export default function SaleDetailPage() {
                     {sale.customer && <CustomerTypeBadge type={sale.customer.customer_type} />}
                   </div>
                   {sale.customer?.customer_type === 'business' &&
-                    ((sale.customer as any).representative_first_name ||
-                      (sale.customer as any).representative_last_name ||
-                      sale.customer.representative_name) && (
+                    (sale.customer.representative_first_name ||
+                      sale.customer.representative_last_name) && (
                       <p className="text-xs text-muted-foreground">
                         Repr:{' '}
-                        {`${(sale.customer as any).representative_first_name || ''} ${(sale.customer as any).representative_last_name || ''}`.trim() ||
-                          sale.customer.representative_name}
+                        {`${sale.customer.representative_first_name || ''} ${sale.customer.representative_last_name || ''}`.trim()}
                       </p>
                     )}
                   {sale.customer?.customer_type === 'business' &&
-                    ((sale.customer as any).representative_id_series ||
-                      (sale.customer as any).representative_id_number) && (
+                    (sale.customer.representative_id_series ||
+                      sale.customer.representative_id_number) && (
                       <p className="text-xs text-muted-foreground font-mono">
-                        CI Repr: seria {(sale.customer as any).representative_id_series || '—'} nr.{' '}
-                        {(sale.customer as any).representative_id_number || '—'}
+                        CI Repr: seria {sale.customer.representative_id_series || '—'} nr.{' '}
+                        {sale.customer.representative_id_number || '—'}
                       </p>
                     )}
-                  {(sale.customer?.cnp_cui ||
-                    (sale.customer as any)?.cnp ||
-                    (sale.customer as any)?.cui) && (
+                  {(sale.customer?.cnp || sale.customer?.cui || sale.customer?.cnp_cui) && (
                     <p className="text-xs text-muted-foreground font-mono">
                       {sale.customer.customer_type === 'business' ? 'CUI' : 'CNP'}:{' '}
                       {sale.customer.customer_type === 'business'
-                        ? (sale.customer as any).cui || sale.customer.cnp_cui
-                        : (sale.customer as any).cnp || sale.customer.cnp_cui}
+                        ? sale.customer.cui || sale.customer.cnp_cui
+                        : sale.customer.cnp || sale.customer.cnp_cui}
                     </p>
                   )}
                   {sale.customer?.phone && (

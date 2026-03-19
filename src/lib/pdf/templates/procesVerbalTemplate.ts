@@ -84,14 +84,17 @@ function buildPartiesSection(
         : { text: 'Dl./Dna.: ', bold: true },
       `${customerName}\n`,
       customer.customer_type === 'business'
-        ? `CUI: ${or(customer.cnp_cui)}\n`
-        : `CNP: ${or(customer.cnp_cui)}\n`,
+        ? `CUI: ${or(customer.cui)}\n`
+        : `CNP: ${or(customer.cnp)}\n`,
       customer.customer_type === 'business' && customer.reg_commerce
         ? `Reg. Com.: ${customer.reg_commerce}\n`
         : '',
-      customer.customer_type === 'business' && customer.representative_name
-        ? `Reprezentant: ${customer.representative_name}\n`
-        : '',
+      (() => {
+        const repName = [customer.representative_first_name, customer.representative_last_name]
+          .filter(Boolean)
+          .join(' ');
+        return customer.customer_type === 'business' && repName ? `Reprezentant: ${repName}\n` : '';
+      })(),
       customer.customer_type === 'business' &&
       (customer.representative_id_series || customer.representative_id_number)
         ? `CI Reprezentant: seria ${customer.representative_id_series || '___'} nr. ${customer.representative_id_number || '______'}\n`

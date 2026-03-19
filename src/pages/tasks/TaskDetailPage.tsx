@@ -569,14 +569,12 @@ export default function TaskDetailPage() {
                           </Link>
                           <CustomerTypeBadge type={task.customer.customer_type} />
                         </div>
-                        {(task.customer.cnp_cui ||
-                          (task.customer as any).cnp ||
-                          (task.customer as any).cui) && (
+                        {(task.customer.cnp || task.customer.cui || task.customer.cnp_cui) && (
                           <p className="text-xs text-muted-foreground font-mono">
                             {task.customer.customer_type === 'business' ? 'CUI' : 'CNP'}:{' '}
                             {task.customer.customer_type === 'business'
-                              ? (task.customer as any).cui || task.customer.cnp_cui
-                              : (task.customer as any).cnp || task.customer.cnp_cui}
+                              ? task.customer.cui || task.customer.cnp_cui
+                              : task.customer.cnp || task.customer.cnp_cui}
                           </p>
                         )}
                         {task.customer.phone && (

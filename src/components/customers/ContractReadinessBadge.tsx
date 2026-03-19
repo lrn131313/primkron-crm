@@ -10,19 +10,19 @@ function getMissingFields(customer: Customer): string[] {
   const missing: string[] = [];
 
   if (customer.customer_type === 'individual') {
-    if (!(customer as any).cnp && !customer.cnp_cui) missing.push('CNP');
+    if (!customer.cnp && !customer.cnp_cui) missing.push('CNP');
     if (!customer.id_series) missing.push('Serie CI');
     if (!customer.id_number) missing.push('Număr CI');
     if (!customer.street) missing.push('Stradă');
     if (!customer.city) missing.push('Oraș');
     if (!customer.county) missing.push('Județ');
   } else {
-    if (!(customer as any).cui && !customer.cnp_cui) missing.push('CUI');
+    if (!customer.cui && !customer.cnp_cui) missing.push('CUI');
     if (!customer.reg_commerce) missing.push('Nr. Reg. Comerțului');
-    if (!(customer as any).representative_first_name) missing.push('Prenume Reprezentant');
-    if (!(customer as any).representative_last_name) missing.push('Nume Reprezentant');
-    if (!(customer as any).representative_id_series) missing.push('Serie CI Reprezentant');
-    if (!(customer as any).representative_id_number) missing.push('Număr CI Reprezentant');
+    if (!customer.representative_first_name) missing.push('Prenume Reprezentant');
+    if (!customer.representative_last_name) missing.push('Nume Reprezentant');
+    if (!customer.representative_id_series) missing.push('Serie CI Reprezentant');
+    if (!customer.representative_id_number) missing.push('Număr CI Reprezentant');
   }
 
   return missing;

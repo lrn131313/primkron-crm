@@ -57,20 +57,22 @@ function buildPreamble(
   let buyerParagraph: Content;
 
   if (customer.customer_type === 'business') {
+    const repName = [customer.representative_first_name, customer.representative_last_name]
+      .filter(Boolean)
+      .join(' ');
     buyerParagraph = {
       text: [
         { text: 'Persoană Juridică: ', bold: true },
         `${or(customer.company_name)}\n`,
         `Număr de înregistrare Registrul Comerțului: ${or(customer.reg_commerce)}\n`,
-        `CUI: ${or(customer.cnp_cui)}\n`,
+        `CUI: ${or(customer.cui)}\n`,
         `Adresa: ${formatAddress(customer)}\n`,
         `Telefon: ${or(customer.phone)}\n`,
         customer.iban ? `Cont IBAN: ${customer.iban}\n` : '',
-        customer.representative_name ? `Reprezentată prin ${customer.representative_name}` : '',
-        customer.representative_name &&
-        (customer.representative_id_series || customer.representative_id_number)
+        repName ? `Reprezentată prin ${repName}` : '',
+        repName && (customer.representative_id_series || customer.representative_id_number)
           ? `, CI seria ${customer.representative_id_series || '___'} nr. ${customer.representative_id_number || '______'}\n`
-          : customer.representative_name
+          : repName
             ? '\n'
             : '',
       ],
@@ -85,7 +87,7 @@ function buildPreamble(
         { text: 'Persoană Fizică: ', bold: true },
         `${fullName}\n`,
         `Serie și număr C.I.: ${or(customer.id_series)} / ${or(customer.id_number)}\n`,
-        `Cod Numeric Personal: ${or(customer.cnp_cui)}\n`,
+        `Cod Numeric Personal: ${or(customer.cnp)}\n`,
         `Adresa: ${formatAddress(customer)}\n`,
         `Telefon: ${or(customer.phone)}\n`,
         customer.iban ? `Cont IBAN: ${customer.iban}\n` : '',

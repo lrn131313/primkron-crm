@@ -190,7 +190,10 @@ export interface TemplateData {
   customer: {
     name: string;
     type: string;
-    cnp_cui: string | null;
+    cnp: string | null;
+    cui: string | null;
+    /** @deprecated kept for backward compat */
+    cnp_cui?: string | null;
     id_series: string | null;
     id_number: string | null;
     address: string;
@@ -263,7 +266,7 @@ export function generateTemplateHtml(templateId: string, data: TemplateData): st
       <div style="flex:1;border:1px solid #e5e7eb;border-radius:6px;padding:12px;">
         <h4 style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151;">CUMPĂRĂTOR</h4>
         <p style="margin:2px 0;font-size:12px;">${c.name}</p>
-        <p style="margin:2px 0;font-size:12px;">${c.type === 'business' ? 'CUI' : 'CNP'}: ${c.cnp_cui || '-'}</p>
+        <p style="margin:2px 0;font-size:12px;">${c.type === 'business' ? 'CUI' : 'CNP'}: ${(c.type === 'business' ? c.cui : c.cnp) || '-'}</p>
         ${c.type === 'individual' ? `<p style="margin:2px 0;font-size:12px;">CI: ${c.id_series || ''} ${c.id_number || ''}</p>` : ''}
         <p style="margin:2px 0;font-size:12px;">${c.address}</p>
         <p style="margin:2px 0;font-size:12px;">Tel: ${c.phone} | Email: ${c.email}</p>
@@ -421,7 +424,7 @@ export function generateTemplateHtml(templateId: string, data: TemplateData): st
         <h3 style="text-align:center;font-size:16px;margin:24px 0;">CHITANȚĂ DE PLATĂ</h3>
         <p style="text-align:center;font-size:12px;color:#666;">Nr. ${ct.contract_number} din ${today}</p>
         <div style="margin:24px 0;font-size:12px;line-height:1.8;">
-          <p>Am primit de la <strong>${c.name}</strong>, ${c.type === 'business' ? 'CUI' : 'CNP'}: <strong>${c.cnp_cui || '-'}</strong>, cu domiciliul/sediul în <strong>${c.address}</strong>,</p>
+          <p>Am primit de la <strong>${c.name}</strong>, ${c.type === 'business' ? 'CUI' : 'CNP'}: <strong>${(c.type === 'business' ? c.cui : c.cnp) || '-'}</strong>, cu domiciliul/sediul în <strong>${c.address}</strong>,</p>
           <p>suma de <strong>${formatCurrency(ct.sale_price)}</strong> (${ct.sale_price > 0 ? 'inclusiv TVA 19%' : '-'}),</p>
           <p>reprezentând contravaloarea vehiculului <strong>${car.make} ${car.model} ${car.year}</strong>, VIN: <strong>${car.vin}</strong>,</p>
           <p>conform contractului de vânzare-cumpărare nr. <strong>${ct.contract_number}</strong>.</p>

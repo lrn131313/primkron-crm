@@ -703,17 +703,17 @@ const DocumentDetailPage = () => {
                         contract.customer.company_name && (
                           <InfoRow label="Firmă" value={contract.customer.company_name} />
                         )}
-                      {((contract.customer as any).cnp ||
-                        (contract.customer as any).cui ||
+                      {((contract.customer as ContractDetailCustomer).cnp ||
+                        (contract.customer as ContractDetailCustomer).cui ||
                         (contract.customer as ContractDetailCustomer).cnp_cui) && (
                         <InfoRow
                           label={contract.customer.customer_type === 'business' ? 'CUI' : 'CNP'}
                           value={
                             contract.customer.customer_type === 'business'
-                              ? (((contract.customer as any).cui ||
-                                  (contract.customer as ContractDetailCustomer).cnp_cui) as string)
-                              : (((contract.customer as any).cnp ||
-                                  (contract.customer as ContractDetailCustomer).cnp_cui) as string)
+                              ? (contract.customer as ContractDetailCustomer).cui ||
+                                (contract.customer as ContractDetailCustomer).cnp_cui
+                              : (contract.customer as ContractDetailCustomer).cnp ||
+                                (contract.customer as ContractDetailCustomer).cnp_cui
                           }
                           mono
                         />

@@ -10,7 +10,8 @@ const customerFormSchema = z
     customer_type: z.enum(['individual', 'business']),
     first_name: z.string().optional(),
     last_name: z.string().optional(),
-    cnp_cui: z.string().optional(),
+    cnp: z.string().optional(),
+    cui: z.string().optional(),
     id_series: z.string().optional(),
     id_number: z.string().optional(),
     company_name: z.string().optional(),
@@ -18,7 +19,8 @@ const customerFormSchema = z
     bank: z.string().optional(),
     iban: z.string().optional(),
     reg_commerce: z.string().optional(),
-    representative_name: z.string().optional(),
+    representative_first_name: z.string().optional(),
+    representative_last_name: z.string().optional(),
     representative_position: z.string().optional(),
     email: z.string().email('Email invalid'),
     phone: z
@@ -60,11 +62,11 @@ const customerFormSchema = z
           path: ['last_name'],
         });
       }
-      if (data.cnp_cui && data.cnp_cui.length !== 13) {
+      if (data.cnp && data.cnp.length !== 13) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'CNP trebuie să aibă 13 cifre',
-          path: ['cnp_cui'],
+          path: ['cnp'],
         });
       }
     } else {
@@ -75,17 +77,17 @@ const customerFormSchema = z
           path: ['company_name'],
         });
       }
-      if (!data.cnp_cui || data.cnp_cui.trim() === '') {
+      if (!data.cui || data.cui.trim() === '') {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'CUI este obligatoriu',
-          path: ['cnp_cui'],
+          path: ['cui'],
         });
-      } else if (data.cnp_cui.length < 2 || data.cnp_cui.length > 10) {
+      } else if (data.cui.length < 2 || data.cui.length > 10) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'CUI trebuie să aibă între 2 și 10 caractere',
-          path: ['cnp_cui'],
+          path: ['cui'],
         });
       }
     }
@@ -110,7 +112,7 @@ function validBusiness(overrides: Record<string, unknown> = {}) {
   return {
     customer_type: 'business' as const,
     company_name: 'SC Test SRL',
-    cnp_cui: '12345678',
+    cui: '12345678',
     email: 'contact@test.ro',
     phone: '0212345678',
     city: 'Cluj',
@@ -190,12 +192,12 @@ describe('customerFormSchema — business required fields', () => {
     }
   });
 
-  it('requires cnp_cui (CUI) for business', () => {
-    const result = customerFormSchema.safeParse(validBusiness({ cnp_cui: '' }));
+  it('requires cui (CUI) for business', () => {
+    const result = customerFormSchema.safeParse(validBusiness({ cui: '' }));
     expect(result.success).toBe(false);
     if (!result.success) {
       const paths = result.error.issues.map((i) => i.path.join('.'));
-      expect(paths).toContain('cnp_cui');
+      expect(paths).toContain('cui');
     }
   });
 
@@ -215,32 +217,32 @@ describe('customerFormSchema — business required fields', () => {
 // ==========================================================================
 describe('customerFormSchema — CNP validation', () => {
   it('accepts valid 13-digit CNP', () => {
-    const result = customerFormSchema.safeParse(validIndividual({ cnp_cui: '1900101123456' }));
+    const result = customerFormSchema.safeParse(validIndividual({ cnp: '1900101123456' }));
     expect(result.success).toBe(true);
   });
 
   it('rejects CNP shorter than 13 digits', () => {
-    const result = customerFormSchema.safeParse(validIndividual({ cnp_cui: '12345' }));
+    const result = customerFormSchema.safeParse(validIndividual({ cnp: '12345' }));
     expect(result.success).toBe(false);
     if (!result.success) {
-      const cnpIssue = result.error.issues.find((i) => i.path.includes('cnp_cui'));
+      const cnpIssue = result.error.issues.find((i) => i.path.includes('cnp'));
       expect(cnpIssue).toBeDefined();
       expect(cnpIssue?.message).toContain('13');
     }
   });
 
   it('rejects CNP longer than 13 digits', () => {
-    const result = customerFormSchema.safeParse(validIndividual({ cnp_cui: '19001011234567' }));
+    const result = customerFormSchema.safeParse(validIndividual({ cnp: '19001011234567' }));
     expect(result.success).toBe(false);
   });
 
   it('allows empty CNP for individual (optional)', () => {
-    const result = customerFormSchema.safeParse(validIndividual({ cnp_cui: '' }));
+    const result = customerFormSchema.safeParse(validIndividual({ cnp: '' }));
     expect(result.success).toBe(true);
   });
 
   it('allows undefined CNP for individual', () => {
-    const result = customerFormSchema.safeParse(validIndividual({ cnp_cui: undefined }));
+    const result = customerFormSchema.safeParse(validIndividual({ cnp: undefined }));
     expect(result.success).toBe(true);
   });
 });
@@ -250,31 +252,31 @@ describe('customerFormSchema — CNP validation', () => {
 // ==========================================================================
 describe('customerFormSchema — CUI validation (business)', () => {
   it('accepts valid CUI with 8 digits', () => {
-    const result = customerFormSchema.safeParse(validBusiness({ cnp_cui: '12345678' }));
+    const result = customerFormSchema.safeParse(validBusiness({ cui: '12345678' }));
     expect(result.success).toBe(true);
   });
 
   it('accepts minimum CUI length (2)', () => {
-    const result = customerFormSchema.safeParse(validBusiness({ cnp_cui: '12' }));
+    const result = customerFormSchema.safeParse(validBusiness({ cui: '12' }));
     expect(result.success).toBe(true);
   });
 
   it('accepts maximum CUI length (10)', () => {
-    const result = customerFormSchema.safeParse(validBusiness({ cnp_cui: '1234567890' }));
+    const result = customerFormSchema.safeParse(validBusiness({ cui: '1234567890' }));
     expect(result.success).toBe(true);
   });
 
   it('rejects CUI shorter than 2 chars', () => {
-    const result = customerFormSchema.safeParse(validBusiness({ cnp_cui: '1' }));
+    const result = customerFormSchema.safeParse(validBusiness({ cui: '1' }));
     expect(result.success).toBe(false);
     if (!result.success) {
-      const cuiIssue = result.error.issues.find((i) => i.path.includes('cnp_cui'));
+      const cuiIssue = result.error.issues.find((i) => i.path.includes('cui'));
       expect(cuiIssue).toBeDefined();
     }
   });
 
   it('rejects CUI longer than 10 chars', () => {
-    const result = customerFormSchema.safeParse(validBusiness({ cnp_cui: '12345678901' }));
+    const result = customerFormSchema.safeParse(validBusiness({ cui: '12345678901' }));
     expect(result.success).toBe(false);
   });
 });
@@ -431,7 +433,7 @@ describe('customerFormSchema — full valid submission', () => {
       customer_type: 'individual' as const,
       first_name: 'Ion',
       last_name: 'Popescu',
-      cnp_cui: '1900101123456',
+      cnp: '1900101123456',
       id_series: 'BZ',
       id_number: '123456',
       email: 'ion@test.com',
@@ -450,7 +452,7 @@ describe('customerFormSchema — full valid submission', () => {
     if (result.success) {
       expect(result.data.first_name).toBe('Ion');
       expect(result.data.last_name).toBe('Popescu');
-      expect(result.data.cnp_cui).toBe('1900101123456');
+      expect(result.data.cnp).toBe('1900101123456');
     }
   });
 
@@ -458,12 +460,13 @@ describe('customerFormSchema — full valid submission', () => {
     const input = {
       customer_type: 'business' as const,
       company_name: 'SC Test SRL',
-      cnp_cui: '12345678',
+      cui: '12345678',
       vat_payer: true,
       bank: 'BRD',
       iban: 'RO49AAAA1B31007593840000',
       reg_commerce: 'J40/123/2020',
-      representative_name: 'Ion Popescu',
+      representative_first_name: 'Ion',
+      representative_last_name: 'Popescu',
       representative_position: 'Administrator',
       email: 'contact@test.ro',
       phone: '0212345678',

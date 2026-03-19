@@ -20,11 +20,17 @@ export interface PdfCustomerData {
   first_name: string | null;
   last_name: string | null;
   company_name: string | null;
-  cnp_cui: string | null;
+  /** @deprecated Use `cnp` (individual) or `cui` (business) instead */
+  cnp_cui?: string | null;
+  cnp: string | null;
+  cui: string | null;
   id_series: string | null;
   id_number: string | null;
   reg_commerce: string | null;
-  representative_name: string | null;
+  /** @deprecated Use `representative_first_name` + `representative_last_name` instead */
+  representative_name?: string | null;
+  representative_first_name: string | null;
+  representative_last_name: string | null;
   representative_id_series: string | null;
   representative_id_number: string | null;
   street: string | null;

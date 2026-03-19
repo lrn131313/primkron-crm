@@ -703,31 +703,28 @@ export default function TestDriveDetailPage() {
                       {td.customer && <CustomerTypeBadge type={td.customer.customer_type} />}
                     </div>
                     {td.customer?.customer_type === 'business' &&
-                      ((td.customer as any).representative_first_name ||
-                        (td.customer as any).representative_last_name ||
-                        td.customer.representative_name) && (
+                      (td.customer.representative_first_name ||
+                        td.customer.representative_last_name) && (
                         <p className="text-xs text-muted-foreground">
                           Repr:{' '}
-                          {`${(td.customer as any).representative_first_name || ''} ${(td.customer as any).representative_last_name || ''}`.trim() ||
-                            td.customer.representative_name}
+                          {`${td.customer.representative_first_name || ''} ${td.customer.representative_last_name || ''}`.trim() ||
+                            '—'}
                         </p>
                       )}
                     {td.customer?.customer_type === 'business' &&
-                      ((td.customer as any).representative_id_series ||
-                        (td.customer as any).representative_id_number) && (
+                      (td.customer.representative_id_series ||
+                        td.customer.representative_id_number) && (
                         <p className="text-xs text-muted-foreground font-mono">
-                          CI Repr: seria {(td.customer as any).representative_id_series || '—'} nr.{' '}
-                          {(td.customer as any).representative_id_number || '—'}
+                          CI Repr: seria {td.customer.representative_id_series || '—'} nr.{' '}
+                          {td.customer.representative_id_number || '—'}
                         </p>
                       )}
-                    {(td.customer?.cnp_cui ||
-                      (td.customer as any)?.cnp ||
-                      (td.customer as any)?.cui) && (
+                    {(td.customer?.cnp || td.customer?.cui || td.customer?.cnp_cui) && (
                       <p className="text-xs text-muted-foreground font-mono">
                         {td.customer.customer_type === 'business' ? 'CUI' : 'CNP'}:{' '}
                         {td.customer.customer_type === 'business'
-                          ? (td.customer as any).cui || td.customer.cnp_cui
-                          : (td.customer as any).cnp || td.customer.cnp_cui}
+                          ? td.customer.cui || td.customer.cnp_cui
+                          : td.customer.cnp || td.customer.cnp_cui}
                       </p>
                     )}
                     {td.customer?.phone && (

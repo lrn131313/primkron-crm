@@ -71,7 +71,8 @@ const customerFormSchema = z
     // Individual fields
     first_name: z.string().optional(),
     last_name: z.string().optional(),
-    cnp_cui: z.string().optional(),
+    cnp: z.string().optional(),
+    cui: z.string().optional(),
     id_series: z.string().optional(),
     id_number: z.string().optional(),
     id_issued_by: z.string().optional(),
@@ -86,7 +87,6 @@ const customerFormSchema = z
     reg_commerce: z.string().optional(),
     representative_first_name: z.string().optional(),
     representative_last_name: z.string().optional(),
-    representative_name: z.string().optional(),
     representative_position: z.string().optional(),
     representative_cnp: z.string().optional(),
     representative_id_series: z.string().optional(),
@@ -142,11 +142,11 @@ const customerFormSchema = z
           path: ['last_name'],
         });
       }
-      if (data.cnp_cui && data.cnp_cui.length !== 13) {
+      if (data.cnp && data.cnp.length !== 13) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'CNP trebuie să aibă 13 cifre',
-          path: ['cnp_cui'],
+          path: ['cnp'],
         });
       }
     } else {
@@ -157,17 +157,17 @@ const customerFormSchema = z
           path: ['company_name'],
         });
       }
-      if (!data.cnp_cui || data.cnp_cui.trim() === '') {
+      if (!data.cui || data.cui.trim() === '') {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'CUI este obligatoriu',
-          path: ['cnp_cui'],
+          path: ['cui'],
         });
-      } else if (data.cnp_cui.length < 2 || data.cnp_cui.length > 10) {
+      } else if (data.cui.length < 2 || data.cui.length > 10) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'CUI trebuie să aibă între 2 și 10 caractere',
-          path: ['cnp_cui'],
+          path: ['cui'],
         });
       }
     }
@@ -180,7 +180,8 @@ const _mainTabFields = [
   'first_name',
   'last_name',
   'company_name',
-  'cnp_cui',
+  'cnp',
+  'cui',
   'email',
   'phone',
 ] as const;
@@ -239,7 +240,8 @@ export const CustomerFormDialog = ({
       customer_type: 'individual',
       first_name: '',
       last_name: '',
-      cnp_cui: '',
+      cnp: '',
+      cui: '',
       id_series: '',
       id_number: '',
       id_issued_by: '',
@@ -253,7 +255,6 @@ export const CustomerFormDialog = ({
       reg_commerce: '',
       representative_first_name: '',
       representative_last_name: '',
-      representative_name: '',
       representative_position: '',
       representative_cnp: '',
       representative_id_series: '',
@@ -288,7 +289,7 @@ export const CustomerFormDialog = ({
   const [cnpError, setCnpError] = useState('');
 
   const handleCheckCui = useCallback(async (): Promise<boolean> => {
-    const cuiValue = form.getValues('cnp_cui') || '';
+    const cuiValue = form.getValues('cui') || '';
     if (!validateCuiFormat(cuiValue)) {
       setCuiCheckStatus('invalid');
       return false;
@@ -309,7 +310,7 @@ export const CustomerFormDialog = ({
         form.setValue('company_name', data.company_name, { shouldDirty: true });
       }
       if (data.cui) {
-        form.setValue('cnp_cui', data.cui, { shouldDirty: true });
+        form.setValue('cui', data.cui, { shouldDirty: true });
       }
       if (data.reg_commerce) {
         form.setValue('reg_commerce', data.reg_commerce, { shouldDirty: true });
@@ -379,44 +380,38 @@ export const CustomerFormDialog = ({
         customer_type: customer.customer_type as 'individual' | 'business',
         first_name: customer.first_name || '',
         last_name: customer.last_name || '',
-        cnp_cui:
-          (customer.customer_type === 'individual'
-            ? (customer as any).cnp || customer.cnp_cui
-            : (customer as any).cui || customer.cnp_cui) || '',
+        cnp:
+          (customer.customer_type === 'individual' ? customer.cnp || customer.cnp_cui : '') || '',
+        cui: (customer.customer_type === 'business' ? customer.cui || customer.cnp_cui : '') || '',
         id_series: customer.id_series || '',
         id_number: customer.id_number || '',
-        id_issued_by: (customer as any).id_issued_by || '',
-        id_issue_date: ((customer as any).id_issue_date || '').split('T')[0],
-        id_expiry_date: ((customer as any).id_expiry_date || '').split('T')[0],
+        id_issued_by: customer.id_issued_by || '',
+        id_issue_date: (customer.id_issue_date || '').split('T')[0],
+        id_expiry_date: (customer.id_expiry_date || '').split('T')[0],
         company_name: customer.company_name || '',
-        legal_form: (customer as any).legal_form || '',
+        legal_form: customer.legal_form || '',
         vat_payer: customer.vat_payer || false,
         bank: customer.bank || '',
         iban: customer.iban || '',
         reg_commerce: customer.reg_commerce || '',
         representative_first_name:
-          (customer as any).representative_first_name ||
+          customer.representative_first_name ||
           (customer.representative_name
             ? customer.representative_name.split(' ').slice(0, -1).join(' ') ||
               customer.representative_name
             : ''),
         representative_last_name:
-          (customer as any).representative_last_name ||
+          customer.representative_last_name ||
           (customer.representative_name
             ? customer.representative_name.split(' ').slice(-1)[0] || ''
             : ''),
-        representative_name: customer.representative_name || '',
         representative_position: customer.representative_position || '',
-        representative_cnp: (customer as any).representative_cnp || '',
-        representative_id_series: (customer as any).representative_id_series || '',
-        representative_id_number: (customer as any).representative_id_number || '',
-        representative_id_issued_by: (customer as any).representative_id_issued_by || '',
-        representative_id_issue_date: ((customer as any).representative_id_issue_date || '').split(
-          'T'
-        )[0],
-        representative_id_expiry_date: (
-          (customer as any).representative_id_expiry_date || ''
-        ).split('T')[0],
+        representative_cnp: customer.representative_cnp || '',
+        representative_id_series: customer.representative_id_series || '',
+        representative_id_number: customer.representative_id_number || '',
+        representative_id_issued_by: customer.representative_id_issued_by || '',
+        representative_id_issue_date: (customer.representative_id_issue_date || '').split('T')[0],
+        representative_id_expiry_date: (customer.representative_id_expiry_date || '').split('T')[0],
         email: customer.email,
         phone: customer.phone,
         city: customer.city,
@@ -443,7 +438,8 @@ export const CustomerFormDialog = ({
         customer_type: 'individual',
         first_name: '',
         last_name: '',
-        cnp_cui: '',
+        cnp: '',
+        cui: '',
         id_series: '',
         id_number: '',
         id_issued_by: '',
@@ -457,7 +453,6 @@ export const CustomerFormDialog = ({
         reg_commerce: '',
         representative_first_name: '',
         representative_last_name: '',
-        representative_name: '',
         representative_position: '',
         representative_cnp: '',
         representative_id_series: '',
@@ -498,7 +493,7 @@ export const CustomerFormDialog = ({
     if (currentType === 'individual') {
       fieldsToValidate.push('first_name', 'last_name');
     } else {
-      fieldsToValidate.push('company_name', 'cnp_cui');
+      fieldsToValidate.push('company_name', 'cui');
     }
 
     const result = await form.trigger(fieldsToValidate);
@@ -565,66 +560,64 @@ export const CustomerFormDialog = ({
     if (data.customer_type === 'individual') {
       submitData.first_name = data.first_name || null;
       submitData.last_name = data.last_name || null;
-      submitData.cnp_cui = data.cnp_cui || null;
-      (submitData as any).cnp = data.cnp_cui || null;
-      (submitData as any).cui = null;
-      (submitData as any).representative_cnp = null;
-      (submitData as any).representative_id_series = null;
-      (submitData as any).representative_id_number = null;
-      (submitData as any).representative_id_issued_by = null;
-      (submitData as any).representative_id_issue_date = null;
-      (submitData as any).representative_id_expiry_date = null;
+      submitData.cnp = data.cnp || null;
+      submitData.cui = null;
+      submitData.cnp_cui = data.cnp || null; // backward compat
+      submitData.representative_cnp = null;
+      submitData.representative_id_series = null;
+      submitData.representative_id_number = null;
+      submitData.representative_id_issued_by = null;
+      submitData.representative_id_issue_date = null;
+      submitData.representative_id_expiry_date = null;
       submitData.id_series = data.id_series || null;
       submitData.id_number = data.id_number || null;
-      (submitData as any).id_issued_by = data.id_issued_by || null;
-      (submitData as any).id_issue_date = data.id_issue_date || null;
-      (submitData as any).id_expiry_date = data.id_expiry_date || null;
+      submitData.id_issued_by = data.id_issued_by || null;
+      submitData.id_issue_date = data.id_issue_date || null;
+      submitData.id_expiry_date = data.id_expiry_date || null;
       submitData.company_name = null;
-      (submitData as any).legal_form = null;
+      submitData.legal_form = null;
       submitData.vat_payer = false;
       submitData.bank = data.bank || null;
       submitData.iban = data.iban || null;
       submitData.reg_commerce = null;
-      (submitData as any).representative_first_name = null;
-      (submitData as any).representative_last_name = null;
-      submitData.representative_name = null;
+      submitData.representative_first_name = null;
+      submitData.representative_last_name = null;
+      submitData.representative_name = null; // backward compat
       submitData.representative_position = null;
     } else {
       submitData.company_name = data.company_name || null;
-      (submitData as any).legal_form = data.legal_form || null;
-      submitData.cnp_cui = data.cnp_cui || null;
-      (submitData as any).cui = data.cnp_cui || null;
-      (submitData as any).cnp = null;
-      (submitData as any).representative_cnp = data.representative_cnp || null;
-      (submitData as any).representative_id_series =
-        data.representative_id_series?.toUpperCase() || null;
-      (submitData as any).representative_id_number = data.representative_id_number || null;
-      (submitData as any).representative_id_issued_by = data.representative_id_issued_by || null;
-      (submitData as any).representative_id_issue_date = data.representative_id_issue_date || null;
-      (submitData as any).representative_id_expiry_date =
-        data.representative_id_expiry_date || null;
+      submitData.legal_form = data.legal_form || null;
+      submitData.cui = data.cui || null;
+      submitData.cnp = null;
+      submitData.cnp_cui = data.cui || null; // backward compat
+      submitData.representative_cnp = data.representative_cnp || null;
+      submitData.representative_id_series = data.representative_id_series?.toUpperCase() || null;
+      submitData.representative_id_number = data.representative_id_number || null;
+      submitData.representative_id_issued_by = data.representative_id_issued_by || null;
+      submitData.representative_id_issue_date = data.representative_id_issue_date || null;
+      submitData.representative_id_expiry_date = data.representative_id_expiry_date || null;
       submitData.vat_payer = data.vat_payer || false;
       submitData.bank = data.bank || null;
       submitData.iban = data.iban || null;
       submitData.reg_commerce = data.reg_commerce || null;
-      (submitData as any).representative_first_name = data.representative_first_name || null;
-      (submitData as any).representative_last_name = data.representative_last_name || null;
+      submitData.representative_first_name = data.representative_first_name || null;
+      submitData.representative_last_name = data.representative_last_name || null;
       submitData.representative_name =
         `${data.representative_first_name || ''} ${data.representative_last_name || ''}`.trim() ||
-        null;
+        null; // backward compat
       submitData.representative_position = data.representative_position || null;
       submitData.first_name = data.first_name || null;
       submitData.last_name = data.last_name || null;
       submitData.id_series = null;
       submitData.id_number = null;
-      (submitData as any).id_issued_by = null;
-      (submitData as any).id_issue_date = null;
-      (submitData as any).id_expiry_date = null;
+      submitData.id_issued_by = null;
+      submitData.id_issue_date = null;
+      submitData.id_expiry_date = null;
     }
 
     // Check CNP/CUI uniqueness per dealership (only for new customers)
     if (!customer && profile?.dealership_id) {
-      const identifier = data.customer_type === 'individual' ? data.cnp_cui : data.cnp_cui;
+      const identifier = data.customer_type === 'individual' ? data.cnp : data.cui;
       if (identifier?.trim()) {
         const column = data.customer_type === 'individual' ? 'cnp' : 'cui';
         const { data: existing } = await supabase
@@ -668,19 +661,18 @@ export const CustomerFormDialog = ({
                     const prevType = field.value;
                     field.onChange(val);
 
-                    // Save cnp_cui to the correct backup before switching
-                    const currentCnpCui = form.getValues('cnp_cui') || '';
+                    // Save cnp/cui to the correct backup before switching
                     if (prevType === 'individual') {
-                      savedCnpRef.current = currentCnpCui;
+                      savedCnpRef.current = form.getValues('cnp') || '';
                     } else {
-                      savedCuiRef.current = currentCnpCui;
+                      savedCuiRef.current = form.getValues('cui') || '';
                     }
 
                     // Restore the other type's value
                     if (val === 'individual') {
-                      form.setValue('cnp_cui', savedCnpRef.current);
+                      form.setValue('cnp', savedCnpRef.current);
                     } else {
-                      form.setValue('cnp_cui', savedCuiRef.current);
+                      form.setValue('cui', savedCuiRef.current);
                     }
 
                     // Only show CUI phase if switching to business on a NEW customer
@@ -732,7 +724,7 @@ export const CustomerFormDialog = ({
                   if (e.key === 'Enter' && cuiCheckStatus !== 'loading') {
                     e.preventDefault();
                     if (cuiInput.trim()) {
-                      form.setValue('cnp_cui', cuiInput.trim());
+                      form.setValue('cui', cuiInput.trim());
                       handleCheckCui().then((found) => setCuiPhase(found ? 'form' : 'cui'));
                     }
                   }
@@ -748,7 +740,7 @@ export const CustomerFormDialog = ({
               className="w-full h-11"
               disabled={cuiCheckStatus === 'loading' || !cuiInput.trim()}
               onClick={() => {
-                form.setValue('cnp_cui', cuiInput.trim());
+                form.setValue('cui', cuiInput.trim());
                 handleCheckCui().then((found) => setCuiPhase(found ? 'form' : 'cui'));
               }}
             >
@@ -850,7 +842,7 @@ export const CustomerFormDialog = ({
                   </div>
                   <FormField
                     control={form.control}
-                    name="cnp_cui"
+                    name="cnp"
                     render={({ field }) => (
                       <FormItem>
                         <div className="flex justify-between">
@@ -1091,7 +1083,7 @@ export const CustomerFormDialog = ({
                     />
                     <FormField
                       control={form.control}
-                      name="cnp_cui"
+                      name="cui"
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>CUI *</FormLabel>

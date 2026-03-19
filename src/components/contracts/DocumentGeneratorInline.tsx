@@ -127,7 +127,8 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
         customer: {
           name: customerName,
           type: customer?.customer_type || 'individual',
-          cnp_cui: null,
+          cnp: null,
+          cui: null,
           id_series: null,
           id_number: null,
           address: '-',

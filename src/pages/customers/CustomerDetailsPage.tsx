@@ -869,7 +869,7 @@ const CustomerDetailsPage = () => {
                 <CardContent className="space-y-0">
                   {customer.customer_type === 'individual' ? (
                     <>
-                      <InfoRow label="CNP" value={(customer as any).cnp || customer.cnp_cui} mono />
+                      <InfoRow label="CNP" value={customer.cnp || customer.cnp_cui} mono />
                       <InfoRow
                         label="CI"
                         value={
@@ -886,41 +886,37 @@ const CustomerDetailsPage = () => {
                     </>
                   ) : (
                     <>
-                      <InfoRow label="CUI" value={(customer as any).cui || customer.cnp_cui} mono />
+                      <InfoRow label="CUI" value={customer.cui || customer.cnp_cui} mono />
                       <InfoRow label="Plătitor TVA" value={customer.vat_payer ? 'Da' : 'Nu'} />
                       <InfoRow label="Nr. Reg. Comerțului" value={customer.reg_commerce} />
                       <InfoRow
                         label="Prenume Reprezentant"
                         value={
-                          (customer as any).representative_first_name ||
-                          (customer.representative_name
-                            ? customer.representative_name.split(' ').slice(0, -1).join(' ') ||
-                              customer.representative_name
-                            : null)
+                          customer.representative_first_name ||
+                          customer.representative_name?.split(' ').slice(0, -1).join(' ') ||
+                          null
                         }
                       />
                       <InfoRow
                         label="Nume Reprezentant"
                         value={
-                          (customer as any).representative_last_name ||
-                          (customer.representative_name
-                            ? customer.representative_name.split(' ').slice(-1)[0] || null
-                            : null)
+                          customer.representative_last_name ||
+                          customer.representative_name?.split(' ').slice(-1)[0] ||
+                          null
                         }
                       />
                       <InfoRow label="Funcție" value={customer.representative_position} />
-                      {(customer as any).representative_cnp && (
+                      {customer.representative_cnp && (
                         <InfoRow
                           label="CNP Reprezentant"
-                          value={(customer as any).representative_cnp}
+                          value={customer.representative_cnp}
                           mono
                         />
                       )}
-                      {((customer as any).representative_id_series ||
-                        (customer as any).representative_id_number) && (
+                      {(customer.representative_id_series || customer.representative_id_number) && (
                         <InfoRow
                           label="CI Reprezentant"
-                          value={`seria ${(customer as any).representative_id_series || '—'} nr. ${(customer as any).representative_id_number || '—'}`}
+                          value={`seria ${customer.representative_id_series || '—'} nr. ${customer.representative_id_number || '—'}`}
                           mono
                         />
                       )}

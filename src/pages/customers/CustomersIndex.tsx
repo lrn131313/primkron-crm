@@ -262,7 +262,7 @@ const CustomersIndex = () => {
         c.last_name,
         c.first_name,
         c.company_name,
-        (c as any).cnp || (c as any).cui || c.cnp_cui,
+        c.cnp || c.cui || c.cnp_cui,
         c.reg_commerce,
         c.email,
         c.phone,
@@ -280,8 +280,9 @@ const CustomersIndex = () => {
         c.id_number,
         c.driving_license_number,
         c.birth_date,
-        `${(c as any).representative_first_name || ''} ${(c as any).representative_last_name || ''}`.trim() ||
-          c.representative_name,
+        `${c.representative_first_name || ''} ${c.representative_last_name || ''}`.trim() ||
+          c.representative_name ||
+          null,
         c.representative_position,
         c.bank,
         c.iban,

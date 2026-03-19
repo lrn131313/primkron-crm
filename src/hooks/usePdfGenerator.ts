@@ -109,27 +109,39 @@ async function fetchPdfData(contractId: string, dealershipId: string, fullName: 
     signature_url: signatureUrl,
   };
 
-  // Prefer new separate columns, fall back to legacy cnp_cui
-  const resolvedCnpCui = contract.customer
-    ? (contract.customer.customer_type === 'individual'
-        ? (contract.customer as any).cnp || contract.customer.cnp_cui
-        : (contract.customer as any).cui || contract.customer.cnp_cui) || null
-    : null;
   const pdfCustomer: PdfCustomerData | null = contract.customer
     ? {
         customer_type: contract.customer.customer_type,
         first_name: contract.customer.first_name,
         last_name: contract.customer.last_name,
         company_name: contract.customer.company_name,
-        cnp_cui: resolvedCnpCui,
+        // For individuals: cnp column, fallback to cnp_cui (legacy individual rows)
+        // For businesses: cui column, fallback to cnp_cui (legacy business rows)
+        cnp:
+          contract.customer.customer_type !== 'business'
+            ? (contract.customer.cnp ?? contract.customer.cnp_cui ?? null)
+            : null,
+        cui:
+          contract.customer.customer_type === 'business'
+            ? (contract.customer.cui ?? contract.customer.cnp_cui ?? null)
+            : null,
+        // deprecated – kept for backward compat
+        cnp_cui: contract.customer.cnp_cui,
         id_series: contract.customer.id_series,
         id_number: contract.customer.id_number,
         reg_commerce: contract.customer.reg_commerce,
-        representative_name:
-          `${(contract.customer as any).representative_first_name || ''} ${(contract.customer as any).representative_last_name || ''}`.trim() ||
-          contract.customer.representative_name,
-        representative_id_series: (contract.customer as any).representative_id_series,
-        representative_id_number: (contract.customer as any).representative_id_number,
+        // Use split fields; fall back to splitting legacy representative_name
+        representative_first_name:
+          contract.customer.representative_first_name ??
+          contract.customer.representative_name?.split(' ')[0] ??
+          null,
+        representative_last_name:
+          contract.customer.representative_last_name ??
+          (contract.customer.representative_name?.split(' ').slice(1).join(' ') || null),
+        // deprecated – kept for backward compat
+        representative_name: contract.customer.representative_name,
+        representative_id_series: contract.customer.representative_id_series,
+        representative_id_number: contract.customer.representative_id_number,
         street: contract.customer.street,
         street_number: contract.customer.street_number,
         building: contract.customer.building,

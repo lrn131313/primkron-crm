@@ -102,23 +102,36 @@ async function fetchSalePdfData(saleId: string, dealershipId: string) {
   if (!sale.car) throw new Error('Mașina nu a fost găsită pe vânzare');
 
   const c = sale.customer as unknown as Record<string, unknown>;
-  // Prefer new separate columns, fall back to legacy cnp_cui
-  const resolvedCnpCui =
-    (c.customer_type === 'individual'
-      ? (c.cnp as string | null) || (c.cnp_cui as string | null)
-      : (c.cui as string | null) || (c.cnp_cui as string | null)) || null;
   const pdfCustomer: PdfCustomerData = {
     customer_type: c.customer_type as string,
     first_name: c.first_name as string | null,
     last_name: c.last_name as string | null,
     company_name: c.company_name as string | null,
-    cnp_cui: resolvedCnpCui,
+    // For individuals: cnp column, fallback to cnp_cui (legacy individual rows)
+    // For businesses: cui column, fallback to cnp_cui (legacy business rows)
+    cnp:
+      c.customer_type !== 'business'
+        ? ((c.cnp as string | null) ?? (c.cnp_cui as string | null) ?? null)
+        : null,
+    cui:
+      c.customer_type === 'business'
+        ? ((c.cui as string | null) ?? (c.cnp_cui as string | null) ?? null)
+        : null,
+    // deprecated – kept for backward compat
+    cnp_cui: (c.cnp_cui as string | null) ?? null,
     id_series: c.id_series as string | null,
     id_number: c.id_number as string | null,
     reg_commerce: c.reg_commerce as string | null,
-    representative_name:
-      `${(c.representative_first_name as string) || ''} ${(c.representative_last_name as string) || ''}`.trim() ||
-      (c.representative_name as string | null),
+    // Use split fields; fall back to splitting legacy representative_name
+    representative_first_name:
+      (c.representative_first_name as string | null) ??
+      (c.representative_name as string | null)?.split(' ')[0] ??
+      null,
+    representative_last_name:
+      (c.representative_last_name as string | null) ??
+      ((c.representative_name as string | null)?.split(' ').slice(1).join(' ') || null),
+    // deprecated – kept for backward compat
+    representative_name: (c.representative_name as string | null) ?? null,
     representative_id_series: c.representative_id_series as string | null,
     representative_id_number: c.representative_id_number as string | null,
     street: c.street as string | null,

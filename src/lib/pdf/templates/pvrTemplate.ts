@@ -54,7 +54,7 @@ function buildCompanyParagraph(
       ? customer.company_name || '_______________'
       : `${or(customer.last_name, '')} ${or(customer.first_name, '')}`.trim() || '_______________';
 
-  const cnp = or(customer.cnp_cui);
+  const cnpOrCui = customer.customer_type === 'business' ? or(customer.cui) : or(customer.cnp);
   const acquisitionDate = formatRomanianDateShort(contract.signed_date);
 
   return {
@@ -84,13 +84,12 @@ function buildCompanyParagraph(
         text:
           customer.customer_type === 'business'
             ? 'firma '
-            : customer.cnp_cui &&
-                (customer.cnp_cui.startsWith('1') || customer.cnp_cui.startsWith('5'))
+            : customer.cnp && (customer.cnp.startsWith('1') || customer.cnp.startsWith('5'))
               ? 'Dl. '
-              : customer.cnp_cui &&
-                  (customer.cnp_cui.startsWith('2') ||
-                    customer.cnp_cui.startsWith('6') ||
-                    customer.cnp_cui.startsWith('8'))
+              : customer.cnp &&
+                  (customer.cnp.startsWith('2') ||
+                    customer.cnp.startsWith('6') ||
+                    customer.cnp.startsWith('8'))
                 ? 'Dna. '
                 : 'Dl./Dna. ',
       },
@@ -100,15 +99,15 @@ function buildCompanyParagraph(
         text:
           customer.customer_type === 'business'
             ? 'a'
-            : customer.cnp_cui &&
-                (customer.cnp_cui.startsWith('2') ||
-                  customer.cnp_cui.startsWith('6') ||
-                  customer.cnp_cui.startsWith('8'))
+            : customer.cnp &&
+                (customer.cnp.startsWith('2') ||
+                  customer.cnp.startsWith('6') ||
+                  customer.cnp.startsWith('8'))
               ? 'a'
               : '',
       },
       { text: customer.customer_type === 'business' ? ' cu CUI: ' : ' cu CNP: ' },
-      { text: cnp, bold: true },
+      { text: cnpOrCui, bold: true },
       { text: ` la data de ${acquisitionDate}.` },
     ],
     fontSize: 11,
