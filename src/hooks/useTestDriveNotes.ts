@@ -21,6 +21,14 @@ export interface TestDriveNote {
   } | null;
 }
 
+/** Touch test-drive updated_at so it appears first in list after any action */
+async function touchTestDrive(testDriveId: string) {
+  await supabase
+    .from('test_drives')
+    .update({ updated_at: new Date().toISOString() })
+    .eq('id', testDriveId);
+}
+
 export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' | 'feedback') {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
@@ -110,6 +118,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
     },
     onSuccess: async () => {
       toast.success(noteType === 'note' ? 'Notă adăugată' : 'Feedback adăugat');
+      if (testDriveId) await touchTestDrive(testDriveId);
       if (profile?.dealership_id && profile?.id && testDriveId) {
         await logActivity({
           dealershipId: profile.dealership_id,
@@ -157,6 +166,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
     },
     onSuccess: async () => {
       toast.success(noteType === 'note' ? 'Notă actualizată' : 'Feedback actualizat');
+      if (testDriveId) await touchTestDrive(testDriveId);
       if (profile?.dealership_id && profile?.id && testDriveId) {
         await logActivity({
           dealershipId: profile.dealership_id,
@@ -202,6 +212,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
     },
     onSuccess: async () => {
       toast.success(noteType === 'note' ? 'Notă ștearsă' : 'Feedback șters');
+      if (testDriveId) await touchTestDrive(testDriveId);
       if (profile?.dealership_id && profile?.id && testDriveId) {
         await logActivity({
           dealershipId: profile.dealership_id,
