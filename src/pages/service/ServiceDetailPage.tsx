@@ -162,7 +162,7 @@ export default function ServiceDetailPage() {
   const { data: order, isLoading, error } = useServiceOrderById(id);
   const { updateStatus, deleteOrder } = useServiceOrders({});
 
-  const [displayCurrency, setDisplayCurrency] = useState<'EUR' | 'RON'>('EUR');
+  const [displayCurrency, setDisplayCurrency] = useState<'EUR' | 'RON'>('RON');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [newNote, setNewNote] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
@@ -293,6 +293,15 @@ export default function ServiceDetailPage() {
       ? order.total_amount
       : (order.labor_total || 0) + (order.parts_total || 0);
 
+  // Currency conversion helper — used across all tabs
+  const baseCur = (order.currency || 'RON') as 'EUR' | 'RON';
+  const exRate = order.exchange_rate || 5.0;
+  const convertPrice = (val: number): number => {
+    if (baseCur === displayCurrency) return val;
+    return baseCur === 'EUR' ? Math.round(val * exRate) : Math.round((val / exRate) * 100) / 100;
+  };
+  const cur = displayCurrency;
+
   // Overdue check — if estimated_completion date has passed and not completed/cancelled
   const isOverdue = (() => {
     if (!order.estimated_completion || ['completed', 'cancelled'].includes(order.status))
@@ -363,6 +372,30 @@ export default function ServiceDetailPage() {
                       })}
                     </SelectContent>
                   </Select>
+                  <div className="inline-flex items-center rounded-md border text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setDisplayCurrency('EUR')}
+                      className={`px-2.5 py-1 rounded-l-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'EUR' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+                      aria-pressed={displayCurrency === 'EUR'}
+                    >
+                      {displayCurrency === 'EUR' && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+                      )}
+                      EUR
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDisplayCurrency('RON')}
+                      className={`px-2.5 py-1 rounded-r-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'RON' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+                      aria-pressed={displayCurrency === 'RON'}
+                    >
+                      {displayCurrency === 'RON' && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+                      )}
+                      RON
+                    </button>
+                  </div>
                   <Button
                     variant="outline"
                     size="sm"
@@ -478,7 +511,7 @@ export default function ServiceDetailPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
                 <p className="text-lg font-bold">
-                  {formatCurrency(computedTotal || 0, order.currency || 'RON')}
+                  {formatCurrency(convertPrice(computedTotal || 0), cur)}
                 </p>
                 <p className="text-xs text-muted-foreground">Total</p>
               </div>
@@ -730,45 +763,10 @@ export default function ServiceDetailPage() {
               {/* Financial Summary */}
               <Card>
                 <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-base">Sumar Financiar</CardTitle>
-                    <div className="inline-flex items-center rounded-md border text-xs">
-                      <button
-                        type="button"
-                        onClick={() => setDisplayCurrency('EUR')}
-                        className={`px-2.5 py-1 rounded-l-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'EUR' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-                        aria-pressed={displayCurrency === 'EUR'}
-                      >
-                        {displayCurrency === 'EUR' && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-                        )}
-                        EUR
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDisplayCurrency('RON')}
-                        className={`px-2.5 py-1 rounded-r-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'RON' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-                        aria-pressed={displayCurrency === 'RON'}
-                      >
-                        {displayCurrency === 'RON' && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-                        )}
-                        RON
-                      </button>
-                    </div>
-                  </div>
+                  <CardTitle className="text-base">Sumar Financiar</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
                   {(() => {
-                    const baseCurrency = (order.currency || 'RON') as 'EUR' | 'RON';
-                    const rate = order.exchange_rate || 5.0;
-                    const convert = (val: number): number => {
-                      if (baseCurrency === displayCurrency) return val;
-                      return baseCurrency === 'EUR'
-                        ? Math.round(val * rate)
-                        : Math.round((val / rate) * 100) / 100;
-                    };
-                    const cur = displayCurrency;
                     return (
                       <>
                         <div className="flex justify-between text-sm">
@@ -776,23 +774,23 @@ export default function ServiceDetailPage() {
                             Manoperă ({itemCount} lucrări)
                           </span>
                           <span className="font-medium">
-                            {formatCurrency(convert(order.labor_total || 0), cur)}
+                            {formatCurrency(convertPrice(order.labor_total || 0), cur)}
                           </span>
                         </div>
                         <div className="flex justify-between text-sm">
                           <span className="text-muted-foreground">Piese ({partCount} piese)</span>
                           <span className="font-medium">
-                            {formatCurrency(convert(order.parts_total || 0), cur)}
+                            {formatCurrency(convertPrice(order.parts_total || 0), cur)}
                           </span>
                         </div>
                         <Separator />
                         <div className="flex justify-between text-lg font-bold">
                           <span>Total</span>
-                          <span>{formatCurrency(convert(computedTotal || 0), cur)}</span>
+                          <span>{formatCurrency(convertPrice(computedTotal || 0), cur)}</span>
                         </div>
-                        {baseCurrency !== displayCurrency && rate > 0 && (
+                        {baseCur !== displayCurrency && exRate > 0 && (
                           <p className="text-xs text-muted-foreground text-right">
-                            Curs: 1 EUR = {rate} RON
+                            Curs: 1 EUR = {exRate} RON
                           </p>
                         )}
                       </>
@@ -895,10 +893,10 @@ export default function ServiceDetailPage() {
                               </TableCell>
                               <TableCell className="text-right">{item.quantity}</TableCell>
                               <TableCell className="text-right">
-                                {formatCurrency(item.unit_price, order.currency || 'RON')}
+                                {formatCurrency(convertPrice(item.unit_price), cur)}
                               </TableCell>
                               <TableCell className="text-right font-medium">
-                                {formatCurrency(item.total_price, order.currency || 'RON')}
+                                {formatCurrency(convertPrice(item.total_price), cur)}
                               </TableCell>
                             </TableRow>
                           ))}
@@ -911,8 +909,7 @@ export default function ServiceDetailPage() {
                     </p>
                   )}
                   <div className="flex justify-end pt-3 text-sm font-semibold">
-                    Subtotal Manoperă:{' '}
-                    {formatCurrency(order.labor_total || 0, order.currency || 'RON')}
+                    Subtotal Manoperă: {formatCurrency(convertPrice(order.labor_total || 0), cur)}
                   </div>
                 </CardContent>
               </Card>
@@ -947,10 +944,10 @@ export default function ServiceDetailPage() {
                               <TableCell className="font-medium">{part.part_name}</TableCell>
                               <TableCell className="text-right">{part.quantity}</TableCell>
                               <TableCell className="text-right">
-                                {formatCurrency(part.unit_price, order.currency || 'RON')}
+                                {formatCurrency(convertPrice(part.unit_price), cur)}
                               </TableCell>
                               <TableCell className="text-right font-medium">
-                                {formatCurrency(part.total_price, order.currency || 'RON')}
+                                {formatCurrency(convertPrice(part.total_price), cur)}
                               </TableCell>
                             </TableRow>
                           ))}
@@ -963,15 +960,14 @@ export default function ServiceDetailPage() {
                     </p>
                   )}
                   <div className="flex justify-end pt-3 text-sm font-semibold">
-                    Subtotal Piese:{' '}
-                    {formatCurrency(order.parts_total || 0, order.currency || 'RON')}
+                    Subtotal Piese: {formatCurrency(convertPrice(order.parts_total || 0), cur)}
                   </div>
                 </CardContent>
               </Card>
 
               {/* Grand Total */}
               <div className="flex justify-end text-lg font-bold border-t pt-3">
-                Total: {formatCurrency(computedTotal || 0, order.currency || 'RON')}
+                Total: {formatCurrency(convertPrice(computedTotal || 0), cur)}
               </div>
             </div>
           </TabsContent>
@@ -1356,19 +1352,19 @@ export default function ServiceDetailPage() {
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Manoperă</span>
               <span className="font-medium">
-                {formatCurrency(order.labor_total || 0, order.currency || 'RON')}
+                {formatCurrency(convertPrice(order.labor_total || 0), cur)}
               </span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Piese</span>
               <span className="font-medium">
-                {formatCurrency(order.parts_total || 0, order.currency || 'RON')}
+                {formatCurrency(convertPrice(order.parts_total || 0), cur)}
               </span>
             </div>
             <Separator />
             <div className="flex justify-between font-bold">
               <span>Total</span>
-              <span>{formatCurrency(computedTotal || 0, order.currency || 'RON')}</span>
+              <span>{formatCurrency(convertPrice(computedTotal || 0), cur)}</span>
             </div>
           </CardContent>
         </Card>
