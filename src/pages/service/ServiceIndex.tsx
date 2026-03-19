@@ -224,10 +224,24 @@ const ServiceIndex = () => {
         </Button>
       </div>
 
-      {/* Currency Toggle + KPI Cards */}
-      <div className="flex items-center justify-between">
-        <div />
-        <div className="inline-flex items-center rounded-md border text-xs">
+      {/* KPI Cards */}
+      <ServiceKPICards orders={orders} displayCurrency={displayCurrency} />
+
+      {/* Filters + Currency Toggle */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex-1 min-w-0">
+          <ServiceFiltersComponent
+            filters={filters}
+            onFiltersChange={setFilters}
+            onExport={handleExport}
+            selectedCount={selectedServiceIds.size}
+            onBatchExport={handleExport}
+            onBatchStatusChange={handleBatchStatusChange}
+            onBatchDelete={() => setShowBatchDeleteConfirm(true)}
+            onClearSelection={() => setSelectedServiceIds(new Set())}
+          />
+        </div>
+        <div className="inline-flex items-center rounded-md border text-xs shrink-0">
           <button
             type="button"
             onClick={() => setDisplayCurrency('EUR')}
@@ -252,19 +266,6 @@ const ServiceIndex = () => {
           </button>
         </div>
       </div>
-      <ServiceKPICards orders={orders} displayCurrency={displayCurrency} />
-
-      {/* Filters */}
-      <ServiceFiltersComponent
-        filters={filters}
-        onFiltersChange={setFilters}
-        onExport={handleExport}
-        selectedCount={selectedServiceIds.size}
-        onBatchExport={handleExport}
-        onBatchStatusChange={handleBatchStatusChange}
-        onBatchDelete={() => setShowBatchDeleteConfirm(true)}
-        onClearSelection={() => setSelectedServiceIds(new Set())}
-      />
 
       {/* List */}
       <ServiceList
