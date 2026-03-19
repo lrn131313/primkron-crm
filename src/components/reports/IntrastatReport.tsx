@@ -1,8 +1,15 @@
-import { Download, FileSpreadsheet } from 'lucide-react';
-import { useMemo } from 'react';
+import { Download, FileSpreadsheet, Info } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Table,
   TableBody,
@@ -22,18 +29,25 @@ interface IntrastatReportProps {
   exportSlotRef: HTMLDivElement | null;
 }
 
+type FlowType = 'introduceri' | 'expedieri';
+
 interface IntrastatRow {
   transport_date: string;
   vin: string;
   make: string;
   model: string;
   dealer: string;
+  nc8_code: string;
   engine_cc: string;
   horsepower: string;
-  weight_kg: string;
+  net_weight_kg: string;
   fuel_type: string;
   country_origin: string;
   country_dispatch: string;
+  invoice_value: string;
+  transport_mode: string;
+  delivery_conditions: string;
+  transaction_nature: string;
   seller: string;
 }
 
@@ -47,21 +61,41 @@ const FUEL_LABELS: Record<string, string> = {
   cng: 'GNC',
 };
 
+const TRANSPORT_LABELS: Record<string, string> = {
+  '1': 'Maritim',
+  '2': 'Feroviar',
+  '3': 'Rutier',
+  '4': 'Aerian',
+  '5': 'Poștal',
+  '7': 'Instalații fixe',
+  '8': 'Naval interior',
+  '9': 'Autopropulsie',
+};
+
+const NATURE_LABELS: Record<string, string> = {
+  '11': 'Vânzare/cumpărare definitivă',
+  '12': 'Vânzare/cumpărare directă PF',
+  '21': 'Retur de bunuri',
+  '22': 'Înlocuire bunuri returnate',
+  '31': 'Leasing financiar',
+  '91': 'Alte tranzacții',
+};
+
 export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps) {
   const { cars } = useCars({});
   const { profile } = useAuth();
   const dealershipName = profile?.dealership?.name || 'Dealership';
+  const [flow, setFlow] = useState<FlowType>('introduceri');
 
-  // Filter sold cars within date range
   const rows = useMemo<IntrastatRow[]>(() => {
     return cars
       .filter((car) => {
-        // Only sold cars with country_of_origin (international transactions)
         if (!car.country_of_origin) return false;
-        if (car.status !== 'sold' && car.status !== 'sold_pending') return false;
+        // Intrastat: only transacted cars (sold/sold_pending) or cars with invoice_date (acquired from EU)
+        if (car.status !== 'sold' && car.status !== 'sold_pending' && !car.invoice_date)
+          return false;
 
-        // Date filter based on sold_at or invoice_date
-        const dateStr = car.sold_at || car.invoice_date;
+        const dateStr = car.invoice_date || car.sold_at;
         if (!dateStr) return false;
 
         if (filters.from || filters.to) {
@@ -72,21 +106,38 @@ export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps
 
         return true;
       })
-      .map((car) => ({
-        transport_date: safeFormatDate(car.sold_at || car.invoice_date, 'dd.MM.yyyy'),
-        vin: car.vin || '',
-        make: car.make || '',
-        model: car.model || '',
-        dealer: dealershipName,
-        engine_cc: car.engine || '',
-        horsepower: car.horsepower ? String(car.horsepower) : '',
-        weight_kg: '',
-        fuel_type: FUEL_LABELS[car.fuel_type || ''] || car.fuel_type || '',
-        country_origin: car.country_of_origin || '',
-        country_dispatch: car.country_of_origin || '',
-        seller: profile?.full_name || '',
-      }));
+      .map((car) => {
+        const c = car as any;
+        return {
+          transport_date: safeFormatDate(car.sold_at || car.invoice_date, 'dd.MM.yyyy'),
+          vin: car.vin || '',
+          make: car.make || '',
+          model: car.model || '',
+          dealer: dealershipName,
+          nc8_code: c.nc8_code || '',
+          engine_cc: car.engine || '',
+          horsepower: car.horsepower ? String(car.horsepower) : '',
+          net_weight_kg: c.net_weight_kg ? String(c.net_weight_kg) : '',
+          fuel_type: FUEL_LABELS[car.fuel_type || ''] || car.fuel_type || '',
+          country_origin: car.country_of_origin || '',
+          country_dispatch: car.country_of_origin || '',
+          invoice_value: car.acquisition_cost ? String(Math.round(car.acquisition_cost)) : '',
+          transport_mode: c.transport_mode || '',
+          delivery_conditions: c.delivery_conditions || '',
+          transaction_nature: c.transaction_nature || '',
+          seller: profile?.full_name || '',
+        };
+      });
   }, [cars, filters, dealershipName, profile?.full_name]);
+
+  const missingFields = rows.filter(
+    (r) =>
+      !r.nc8_code ||
+      !r.net_weight_kg ||
+      !r.transport_mode ||
+      !r.delivery_conditions ||
+      !r.transaction_nature
+  );
 
   const handleExport = () => {
     exportToCSV(
@@ -97,30 +148,60 @@ export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps
         { header: 'Marca', accessor: (r) => r.make },
         { header: 'Model', accessor: (r) => r.model },
         { header: 'DEALER', accessor: (r) => r.dealer },
+        { header: 'Cod NC8', accessor: (r) => r.nc8_code },
         { header: 'Cilindree/CMC', accessor: (r) => r.engine_cc },
         { header: 'Putere/CP', accessor: (r) => r.horsepower },
-        { header: 'Masa proprie KG', accessor: (r) => r.weight_kg },
+        { header: 'Masa netă KG', accessor: (r) => r.net_weight_kg },
         { header: 'Combustibil', accessor: (r) => r.fuel_type },
-        { header: 'Tara origine auto', accessor: (r) => r.country_origin },
-        { header: 'Tara expediere auto', accessor: (r) => r.country_dispatch },
+        { header: 'Țara origine', accessor: (r) => r.country_origin },
+        {
+          header: flow === 'introduceri' ? 'Țara expediere' : 'Țara destinație',
+          accessor: (r) => r.country_dispatch,
+        },
+        { header: 'Valoare factură (lei)', accessor: (r) => r.invoice_value },
+        { header: 'Natura tranzacției', accessor: (r) => r.transaction_nature },
+        { header: 'Mod transport', accessor: (r) => r.transport_mode },
+        { header: 'Condiții livrare', accessor: (r) => r.delivery_conditions },
         { header: 'Vânzător', accessor: (r) => r.seller },
       ],
-      `raport_intrastat_${new Date().toISOString().slice(0, 10)}`
+      `raport_intrastat_${flow}_${new Date().toISOString().slice(0, 10)}`
     );
   };
 
   const exportButtons = (
-    <Button variant="outline" size="sm" className="rounded-md" onClick={handleExport}>
-      <Download className="h-4 w-4 mr-1" /> Export Intrastat
-    </Button>
+    <div className="flex items-center gap-2">
+      <Select value={flow} onValueChange={(v) => setFlow(v as FlowType)}>
+        <SelectTrigger className="w-[150px] h-8 text-sm">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="introduceri">Introduceri</SelectItem>
+          <SelectItem value="expedieri">Expedieri</SelectItem>
+        </SelectContent>
+      </Select>
+      <Button variant="outline" size="sm" className="rounded-md" onClick={handleExport}>
+        <Download className="h-4 w-4 mr-1" /> Export Intrastat
+      </Button>
+    </div>
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {exportSlotRef ? (
         createPortal(exportButtons, exportSlotRef)
       ) : (
         <div className="flex justify-end gap-2">{exportButtons}</div>
+      )}
+
+      {missingFields.length > 0 && (
+        <div className="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 rounded-md px-3 py-2 border border-amber-200 dark:border-amber-800">
+          <Info className="h-4 w-4 shrink-0 mt-0.5" />
+          <span>
+            {missingFields.length} din {rows.length} mașini au câmpuri Intrastat incomplete (cod
+            NC8, masă netă, mod transport, condiții livrare sau natura tranzacției). Completează-le
+            din formularul de editare mașină, tab-ul Detalii.
+          </span>
+        </div>
       )}
 
       <Card>
@@ -128,7 +209,8 @@ export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps
           <div className="flex items-center gap-2">
             <FileSpreadsheet className="h-5 w-5 text-muted-foreground" />
             <CardTitle className="text-base">
-              Raport Intrastat — {rows.length} înregistrări
+              Raport Intrastat ({flow === 'introduceri' ? 'Introduceri' : 'Expedieri'}) —{' '}
+              {rows.length} înregistrări
             </CardTitle>
           </div>
         </CardHeader>
@@ -138,18 +220,19 @@ export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px] [&>th]:whitespace-nowrap">
-                    <TableHead>Dată transport</TableHead>
-                    <TableHead>COD VIN</TableHead>
+                    <TableHead>Dată</TableHead>
+                    <TableHead>VIN</TableHead>
                     <TableHead>Marca</TableHead>
                     <TableHead>Model</TableHead>
-                    <TableHead>Dealer</TableHead>
-                    <TableHead>Cilindree</TableHead>
-                    <TableHead>Putere/CP</TableHead>
-                    <TableHead>Masa KG</TableHead>
+                    <TableHead>Cod NC8</TableHead>
+                    <TableHead>Masă (kg)</TableHead>
                     <TableHead>Combustibil</TableHead>
                     <TableHead>Țara origine</TableHead>
-                    <TableHead>Țara expediere</TableHead>
-                    <TableHead>Vânzător</TableHead>
+                    <TableHead>{flow === 'introduceri' ? 'Țara exped.' : 'Țara dest.'}</TableHead>
+                    <TableHead>Val. factură</TableHead>
+                    <TableHead>Natura tr.</TableHead>
+                    <TableHead>Transport</TableHead>
+                    <TableHead>Livrare</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -159,14 +242,29 @@ export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps
                       <TableCell className="font-mono text-xs">{row.vin}</TableCell>
                       <TableCell>{row.make}</TableCell>
                       <TableCell>{row.model}</TableCell>
-                      <TableCell>{row.dealer}</TableCell>
-                      <TableCell>{row.engine_cc}</TableCell>
-                      <TableCell>{row.horsepower}</TableCell>
-                      <TableCell>{row.weight_kg || '—'}</TableCell>
+                      <TableCell className="font-mono">
+                        {row.nc8_code || <span className="text-amber-500">—</span>}
+                      </TableCell>
+                      <TableCell>
+                        {row.net_weight_kg || <span className="text-amber-500">—</span>}
+                      </TableCell>
                       <TableCell>{row.fuel_type}</TableCell>
                       <TableCell>{row.country_origin}</TableCell>
                       <TableCell>{row.country_dispatch}</TableCell>
-                      <TableCell>{row.seller}</TableCell>
+                      <TableCell className="text-right">{row.invoice_value}</TableCell>
+                      <TableCell>
+                        {NATURE_LABELS[row.transaction_nature] || row.transaction_nature || (
+                          <span className="text-amber-500">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {TRANSPORT_LABELS[row.transport_mode] || row.transport_mode || (
+                          <span className="text-amber-500">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {row.delivery_conditions || <span className="text-amber-500">—</span>}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -174,7 +272,7 @@ export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps
             </div>
           ) : (
             <p className="text-sm text-muted-foreground text-center py-10">
-              Nu sunt mașini vândute cu țara de origine completată în perioada selectată.
+              Nu sunt mașini cu țara de origine completată în perioada selectată.
             </p>
           )}
         </CardContent>

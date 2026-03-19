@@ -168,6 +168,13 @@ const carFormSchema = z
     invoice_number: z.string().optional(),
     invoice_date: z.string().optional().nullable(),
     location_spot: z.string().optional(),
+
+    // Intrastat fields
+    nc8_code: z.string().optional(),
+    net_weight_kg: z.coerce.number().optional().nullable(),
+    transport_mode: z.string().optional(),
+    delivery_conditions: z.string().optional(),
+    transaction_nature: z.string().optional(),
     registered_in_romania: z.boolean().default(false),
     civ_series: z.string().optional(),
     registration_number: z.string().optional(),
@@ -485,6 +492,11 @@ export function CarFormDialog({
       invoice_number: '',
       invoice_date: null,
       location_spot: '',
+      nc8_code: '',
+      net_weight_kg: null,
+      transport_mode: '',
+      delivery_conditions: '',
+      transaction_nature: '',
       registered_in_romania: false,
       civ_series: '',
       registration_number: '',
@@ -596,6 +608,11 @@ export function CarFormDialog({
         invoice_number: car.invoice_number || '',
         invoice_date: car.invoice_date || null,
         location_spot: car.location_spot || '',
+        nc8_code: (car as any).nc8_code || '',
+        net_weight_kg: (car as any).net_weight_kg ?? null,
+        transport_mode: (car as any).transport_mode || '',
+        delivery_conditions: (car as any).delivery_conditions || '',
+        transaction_nature: (car as any).transaction_nature || '',
         registered_in_romania: car.registered_in_romania || false,
         civ_series: car.civ_series || '',
         registration_number: car.registration_number || '',
@@ -2651,6 +2668,132 @@ export function CarFormDialog({
                 </FormItem>
               )}
             />
+
+            {/* Intrastat section */}
+            <div className="pt-2">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+                Intrastat
+              </h3>
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="nc8_code"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Cod NC8</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="87032290" maxLength={8} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="net_weight_kg"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Masa Netă (kg)</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          placeholder="1500"
+                          value={field.value ?? ''}
+                          onChange={(e) =>
+                            field.onChange(e.target.value ? Number(e.target.value) : null)
+                          }
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="transport_mode"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Mod Transport</FormLabel>
+                      <Select value={field.value || ''} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selectează" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="1">1 — Maritim</SelectItem>
+                          <SelectItem value="2">2 — Feroviar</SelectItem>
+                          <SelectItem value="3">3 — Rutier</SelectItem>
+                          <SelectItem value="4">4 — Aerian</SelectItem>
+                          <SelectItem value="5">5 — Poștal</SelectItem>
+                          <SelectItem value="7">7 — Instalații fixe</SelectItem>
+                          <SelectItem value="8">8 — Naval interior</SelectItem>
+                          <SelectItem value="9">9 — Autopropulsie</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="delivery_conditions"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Condiții Livrare</FormLabel>
+                      <Select value={field.value || ''} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Incoterms" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="EXW">EXW — Ex Works</SelectItem>
+                          <SelectItem value="FCA">FCA — Free Carrier</SelectItem>
+                          <SelectItem value="CPT">CPT — Carriage Paid To</SelectItem>
+                          <SelectItem value="CIP">CIP — Carriage Insurance Paid</SelectItem>
+                          <SelectItem value="DAP">DAP — Delivered At Place</SelectItem>
+                          <SelectItem value="DPU">DPU — Delivered Place Unloaded</SelectItem>
+                          <SelectItem value="DDP">DDP — Delivered Duty Paid</SelectItem>
+                          <SelectItem value="FAS">FAS — Free Alongside Ship</SelectItem>
+                          <SelectItem value="FOB">FOB — Free On Board</SelectItem>
+                          <SelectItem value="CFR">CFR — Cost and Freight</SelectItem>
+                          <SelectItem value="CIF">CIF — Cost Insurance Freight</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="transaction_nature"
+                  render={({ field }) => (
+                    <FormItem className="col-span-2">
+                      <FormLabel>Natura Tranzacției</FormLabel>
+                      <Select value={field.value || ''} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selectează" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="11">11 — Vânzare/cumpărare definitivă</SelectItem>
+                          <SelectItem value="12">
+                            12 — Vânzare/cumpărare directă de la/la persoane fizice
+                          </SelectItem>
+                          <SelectItem value="21">21 — Retur de bunuri</SelectItem>
+                          <SelectItem value="22">22 — Înlocuire bunuri returnate</SelectItem>
+                          <SelectItem value="31">31 — Leasing financiar</SelectItem>
+                          <SelectItem value="91">91 — Alte tranzacții</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
 
             <FormField
               control={form.control}
