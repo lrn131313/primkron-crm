@@ -57,6 +57,7 @@ interface ServiceListProps {
   onAdd: () => void;
   selectedIds: Set<string>;
   onSelectionChange: (ids: Set<string>) => void;
+  displayCurrency?: 'EUR' | 'RON';
 }
 
 const ITEMS_PER_PAGE = 20;
@@ -71,6 +72,25 @@ const formatTotal = (amount: number, currency: string = 'RON') => {
   }
   return formatters.get(currency)?.format(amount);
 };
+
+function convertAmount(
+  amount: number,
+  orderCurrency: string,
+  targetCurrency: string | undefined,
+  exchangeRate: number | null
+): { value: number; currency: string } {
+  if (!targetCurrency || orderCurrency === targetCurrency) {
+    return { value: amount, currency: orderCurrency };
+  }
+  const rate = exchangeRate || 5.0;
+  if (orderCurrency === 'EUR' && targetCurrency === 'RON') {
+    return { value: amount * rate, currency: 'RON' };
+  }
+  if (orderCurrency === 'RON' && targetCurrency === 'EUR') {
+    return { value: amount / rate, currency: 'EUR' };
+  }
+  return { value: amount, currency: orderCurrency };
+}
 
 const getCarName = (car: ServiceOrderWithRelations['car']) => {
   if (!car) return 'Mașină necunoscută';
@@ -96,6 +116,7 @@ export function ServiceList({
   onAdd,
   selectedIds,
   onSelectionChange,
+  displayCurrency,
 }: ServiceListProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
@@ -178,10 +199,13 @@ export function ServiceList({
         {paginatedOrders.map((order) => {
           const carName = getCarName(order.car);
           const workDescription = getWorkDescription(order.service_items);
-          const formattedTotal = formatTotal(
+          const converted = convertAmount(
             Number(order.total_amount || 0),
-            order.currency || 'RON'
+            order.currency || 'RON',
+            displayCurrency,
+            order.exchange_rate
           );
+          const formattedTotal = formatTotal(converted.value, converted.currency);
           const formattedDate = safeFormatDate(order.reception_date, 'dd MMM yyyy');
 
           return (
@@ -360,7 +384,15 @@ export function ServiceList({
                     {workDescription}
                   </TableCell>
                   <TableCell className="font-medium">
-                    {formatTotal(Number(order.total_amount || 0), order.currency || 'RON')}
+                    {(() => {
+                      const c = convertAmount(
+                        Number(order.total_amount || 0),
+                        order.currency || 'RON',
+                        displayCurrency,
+                        order.exchange_rate
+                      );
+                      return formatTotal(c.value, c.currency);
+                    })()}
                   </TableCell>
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <Select

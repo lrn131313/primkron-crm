@@ -29,6 +29,7 @@ import {
 const ServiceIndex = () => {
   const navigate = useNavigate();
   const [filters, setFilters] = useState<ServiceFilters>({});
+  const [displayCurrency, setDisplayCurrency] = useState<'EUR' | 'RON'>('RON');
   const [detailsOrder, setDetailsOrder] = useState<ServiceOrderWithRelations | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [deleteOrderId, setDeleteOrderId] = useState<string | null>(null);
@@ -36,7 +37,7 @@ const ServiceIndex = () => {
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
 
-  const { orders, isLoading, error, kpis, updateStatus, deleteOrder } = useServiceOrders(filters);
+  const { orders, isLoading, error, updateStatus, deleteOrder } = useServiceOrders(filters);
 
   // ---- Form handlers ----
   const handleOpenForm = (order?: ServiceOrderWithRelations) => {
@@ -223,13 +224,35 @@ const ServiceIndex = () => {
         </Button>
       </div>
 
-      {/* KPI Cards */}
-      <ServiceKPICards
-        inProgress={kpis.inProgress}
-        scheduled={kpis.scheduled}
-        completed={kpis.completed}
-        totalValue={kpis.totalValue}
-      />
+      {/* Currency Toggle + KPI Cards */}
+      <div className="flex items-center justify-between">
+        <div />
+        <div className="inline-flex items-center rounded-md border text-xs">
+          <button
+            type="button"
+            onClick={() => setDisplayCurrency('EUR')}
+            className={`px-2.5 py-1 rounded-l-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'EUR' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+            aria-pressed={displayCurrency === 'EUR'}
+          >
+            {displayCurrency === 'EUR' && (
+              <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+            )}
+            EUR
+          </button>
+          <button
+            type="button"
+            onClick={() => setDisplayCurrency('RON')}
+            className={`px-2.5 py-1 rounded-r-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'RON' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+            aria-pressed={displayCurrency === 'RON'}
+          >
+            {displayCurrency === 'RON' && (
+              <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+            )}
+            RON
+          </button>
+        </div>
+      </div>
+      <ServiceKPICards orders={orders} displayCurrency={displayCurrency} />
 
       {/* Filters */}
       <ServiceFiltersComponent
@@ -254,6 +277,7 @@ const ServiceIndex = () => {
         onAdd={() => handleOpenForm()}
         selectedIds={selectedServiceIds}
         onSelectionChange={setSelectedServiceIds}
+        displayCurrency={displayCurrency}
       />
 
       {/* Details Sheet */}

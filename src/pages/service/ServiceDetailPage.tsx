@@ -732,32 +732,30 @@ export default function ServiceDetailPage() {
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-base">Sumar Financiar</CardTitle>
-                    {order.exchange_rate && order.exchange_rate > 0 && (
-                      <div className="inline-flex items-center rounded-md border text-xs">
-                        <button
-                          type="button"
-                          onClick={() => setDisplayCurrency('EUR')}
-                          className={`px-2.5 py-1 rounded-l-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'EUR' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-                          aria-pressed={displayCurrency === 'EUR'}
-                        >
-                          {displayCurrency === 'EUR' && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-                          )}
-                          EUR
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDisplayCurrency('RON')}
-                          className={`px-2.5 py-1 rounded-r-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'RON' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-                          aria-pressed={displayCurrency === 'RON'}
-                        >
-                          {displayCurrency === 'RON' && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-                          )}
-                          RON
-                        </button>
-                      </div>
-                    )}
+                    <div className="inline-flex items-center rounded-md border text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setDisplayCurrency('EUR')}
+                        className={`px-2.5 py-1 rounded-l-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'EUR' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+                        aria-pressed={displayCurrency === 'EUR'}
+                      >
+                        {displayCurrency === 'EUR' && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+                        )}
+                        EUR
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDisplayCurrency('RON')}
+                        className={`px-2.5 py-1 rounded-r-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'RON' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+                        aria-pressed={displayCurrency === 'RON'}
+                      >
+                        {displayCurrency === 'RON' && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+                        )}
+                        RON
+                      </button>
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-2">
