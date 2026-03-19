@@ -340,6 +340,30 @@ export default function ServiceDetailPage() {
                   <h1 className="text-lg font-bold font-mono">{order.order_number}</h1>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
+                  <div className="inline-flex items-center rounded-md border text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setDisplayCurrency('EUR')}
+                      className={`px-2.5 py-1 rounded-l-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'EUR' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+                      aria-pressed={displayCurrency === 'EUR'}
+                    >
+                      {displayCurrency === 'EUR' && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+                      )}
+                      EUR
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDisplayCurrency('RON')}
+                      className={`px-2.5 py-1 rounded-r-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'RON' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+                      aria-pressed={displayCurrency === 'RON'}
+                    >
+                      {displayCurrency === 'RON' && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+                      )}
+                      RON
+                    </button>
+                  </div>
                   <Select
                     value={order.status || 'scheduled'}
                     onValueChange={handleStatusChange}
@@ -372,30 +396,6 @@ export default function ServiceDetailPage() {
                       })}
                     </SelectContent>
                   </Select>
-                  <div className="inline-flex items-center rounded-md border text-xs">
-                    <button
-                      type="button"
-                      onClick={() => setDisplayCurrency('EUR')}
-                      className={`px-2.5 py-1 rounded-l-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'EUR' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-                      aria-pressed={displayCurrency === 'EUR'}
-                    >
-                      {displayCurrency === 'EUR' && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-                      )}
-                      EUR
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDisplayCurrency('RON')}
-                      className={`px-2.5 py-1 rounded-r-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'RON' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-                      aria-pressed={displayCurrency === 'RON'}
-                    >
-                      {displayCurrency === 'RON' && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-                      )}
-                      RON
-                    </button>
-                  </div>
                   <Button
                     variant="outline"
                     size="sm"
