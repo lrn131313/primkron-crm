@@ -223,7 +223,10 @@ const DealDetailPage = () => {
                     onValueChange={handleStageChange}
                     disabled={updateStage.isPending}
                   >
-                    <SelectTrigger className="w-[140px] h-8 text-sm" aria-label="Etapă deal">
+                    <SelectTrigger
+                      className="w-auto min-w-[140px] h-8 text-sm"
+                      aria-label="Etapă deal"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

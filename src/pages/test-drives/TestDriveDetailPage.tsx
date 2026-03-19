@@ -123,7 +123,7 @@ const getStatusBadge = (status: string | null) => {
       return (
         <Badge
           variant="outline"
-          className="rounded-md bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
+          className="rounded-md whitespace-nowrap bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
         >
           În desfășurare
         </Badge>
@@ -440,7 +440,10 @@ export default function TestDriveDetailPage() {
                     onValueChange={handleStatusChange}
                     disabled={updateStatus.isPending}
                   >
-                    <SelectTrigger className="w-[140px] h-8 text-sm" aria-label="Status test drive">
+                    <SelectTrigger
+                      className="w-auto min-w-[140px] h-8 text-sm"
+                      aria-label="Status test drive"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

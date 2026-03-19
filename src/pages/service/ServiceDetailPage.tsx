@@ -336,7 +336,10 @@ export default function ServiceDetailPage() {
                     onValueChange={handleStatusChange}
                     disabled={updateStatus.isPending}
                   >
-                    <SelectTrigger className="w-[140px] h-8 text-sm" aria-label="Status comandă">
+                    <SelectTrigger
+                      className="w-auto min-w-[140px] h-8 text-sm"
+                      aria-label="Status comandă"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

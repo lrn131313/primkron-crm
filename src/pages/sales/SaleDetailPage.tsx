@@ -499,7 +499,10 @@ export default function SaleDetailPage() {
                       }
                     }}
                   >
-                    <SelectTrigger className="w-[140px] h-8 text-sm" aria-label="Status vânzare">
+                    <SelectTrigger
+                      className="w-auto min-w-[140px] h-8 text-sm"
+                      aria-label="Status vânzare"
+                    >
                       <SelectValue placeholder="Schimbă status" />
                     </SelectTrigger>
                     <SelectContent>

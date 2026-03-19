@@ -505,7 +505,10 @@ const CustomerDetailsPage = () => {
                     }}
                     disabled={isUpdating}
                   >
-                    <SelectTrigger className="w-[140px] h-8 text-sm" aria-label="Status client">
+                    <SelectTrigger
+                      className="w-auto min-w-[140px] h-8 text-sm"
+                      aria-label="Status client"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

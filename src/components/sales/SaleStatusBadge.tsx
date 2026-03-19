@@ -9,7 +9,10 @@ interface SaleStatusBadgeProps {
 export function SaleStatusBadge({ status, className }: SaleStatusBadgeProps) {
   const found = SALE_STATUSES.find((s) => s.value === status);
   return (
-    <Badge variant="outline" className={`rounded-md ${found?.color || ''} ${className || ''}`}>
+    <Badge
+      variant="outline"
+      className={`rounded-md whitespace-nowrap ${found?.color || ''} ${className || ''}`}
+    >
       {found?.label || status}
     </Badge>
   );
@@ -23,7 +26,10 @@ interface FinancialBadgeProps {
 export function FinancialBadge({ financial, className }: FinancialBadgeProps) {
   const found = FINANCIAL_STATUSES.find((s) => s.value === financial);
   return (
-    <Badge variant="outline" className={`rounded-md ${found?.color || ''} ${className || ''}`}>
+    <Badge
+      variant="outline"
+      className={`rounded-md whitespace-nowrap ${found?.color || ''} ${className || ''}`}
+    >
       {found?.label || financial}
     </Badge>
   );
