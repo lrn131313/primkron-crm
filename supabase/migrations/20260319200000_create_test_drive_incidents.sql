@@ -52,7 +52,7 @@ CREATE INDEX idx_test_drive_incidents_service_order ON public.test_drive_inciden
 CREATE TRIGGER set_updated_at_test_drive_incidents
     BEFORE UPDATE ON public.test_drive_incidents
     FOR EACH ROW
-    EXECUTE FUNCTION public.moddatetime(updated_at);
+    EXECUTE FUNCTION extensions.moddatetime(updated_at);
 
 -- 2. Incident attachments (photos + documents)
 CREATE TABLE public.incident_attachments (
