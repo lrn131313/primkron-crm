@@ -55,7 +55,6 @@ const ITEMS_PER_PAGE = 20;
 
 const statusOptions = [
   { value: 'scheduled', label: 'Programat' },
-  { value: 'in_progress', label: 'În desfășurare' },
   { value: 'completed', label: 'Finalizat' },
   { value: 'cancelled', label: 'Anulat' },
   { value: 'no_show', label: 'Neprezentat' },
@@ -78,15 +77,6 @@ const getStatusBadge = (status: string | null) => {
           className="rounded-md bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
         >
           Anulat
-        </Badge>
-      );
-    case 'in_progress':
-      return (
-        <Badge
-          variant="outline"
-          className="rounded-md bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
-        >
-          În desfășurare
         </Badge>
       );
     case 'completed':
@@ -121,8 +111,6 @@ const getStatusBadge = (status: string | null) => {
 
 const statusTriggerClass = (status: string | null) => {
   switch (status) {
-    case 'in_progress':
-      return 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800';
     case 'completed':
       return 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
     case 'cancelled':

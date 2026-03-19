@@ -145,7 +145,6 @@ describe('Status colors (2.5)', () => {
   // Replicate statusOptions from TestDriveDetailPage
   const TD_STATUS_OPTIONS = [
     { value: 'scheduled', label: 'Programat', color: 'bg-blue-500' },
-    { value: 'in_progress', label: 'În desfășurare', color: 'bg-orange-500' },
     { value: 'completed', label: 'Finalizat', color: 'bg-green-500' },
     { value: 'cancelled', label: 'Anulat', color: 'bg-red-500' },
     { value: 'no_show', label: 'Neprezentat', color: 'bg-gray-500' },
@@ -219,9 +218,9 @@ describe('Status colors (2.5)', () => {
       }
     });
 
-    it('contains scheduled, in_progress, completed, cancelled, no_show', () => {
+    it('contains scheduled, completed, cancelled, no_show', () => {
       const values = TD_STATUS_OPTIONS.map((s) => s.value);
-      expect(values).toEqual(['scheduled', 'in_progress', 'completed', 'cancelled', 'no_show']);
+      expect(values).toEqual(['scheduled', 'completed', 'cancelled', 'no_show']);
     });
   });
 
@@ -274,24 +273,24 @@ describe('Test-drive active blocking (3.2)', () => {
   ): boolean {
     return allTestDrives.some(
       (td) =>
-        td.car_id === carId && td.status === 'in_progress' && (!isEditMode || td.id !== currentId)
+        td.car_id === carId && td.status === 'scheduled' && (!isEditMode || td.id !== currentId)
     );
   }
 
   const baseDrives: TestDriveEntry[] = [
-    { id: 'td-1', car_id: 'car-A', status: 'in_progress' },
+    { id: 'td-1', car_id: 'car-A', status: 'scheduled' },
     { id: 'td-2', car_id: 'car-A', status: 'completed' },
     { id: 'td-3', car_id: 'car-B', status: 'scheduled' },
     { id: 'td-4', car_id: 'car-C', status: 'cancelled' },
     { id: 'td-5', car_id: 'car-D', status: 'no_show' },
   ];
 
-  it('returns true if car has an in_progress test drive', () => {
+  it('returns true if car has a scheduled test drive', () => {
     expect(hasActiveTestDrive(baseDrives, 'car-A', false)).toBe(true);
   });
 
   it('returns false if all test drives for car are completed', () => {
-    const drives = baseDrives.filter((td) => td.id !== 'td-1'); // remove in_progress
+    const drives = baseDrives.filter((td) => td.id !== 'td-1'); // remove scheduled
     expect(hasActiveTestDrive(drives, 'car-A', false)).toBe(false);
   });
 
@@ -303,8 +302,8 @@ describe('Test-drive active blocking (3.2)', () => {
     expect(hasActiveTestDrive(baseDrives, 'car-D', false)).toBe(false);
   });
 
-  it('returns false for scheduled test drives', () => {
-    expect(hasActiveTestDrive(baseDrives, 'car-B', false)).toBe(false);
+  it('returns true for scheduled test drives', () => {
+    expect(hasActiveTestDrive(baseDrives, 'car-B', false)).toBe(true);
   });
 
   it('returns false for different car_id', () => {
@@ -312,11 +311,11 @@ describe('Test-drive active blocking (3.2)', () => {
   });
 
   it('skips self when editing (isEditMode + same id)', () => {
-    // td-1 is the in_progress drive for car-A; editing td-1 should skip it
+    // td-1 is the scheduled drive for car-A; editing td-1 should skip it
     expect(hasActiveTestDrive(baseDrives, 'car-A', true, 'td-1')).toBe(false);
   });
 
-  it('does NOT skip other in_progress drives when editing a different one', () => {
+  it('does NOT skip other scheduled drives when editing a different one', () => {
     // editing td-2 (completed) — td-1 is still blocking
     expect(hasActiveTestDrive(baseDrives, 'car-A', true, 'td-2')).toBe(true);
   });
@@ -368,7 +367,7 @@ describe('Reservation RPC — reserve_car migration (1.1)', () => {
         VALUES (p_car_id, p_customer_id, COALESCE(p_reserved_by, auth.uid()));
       UPDATE cars SET status = 'reserved', sold_to = p_customer_id WHERE id = p_car_id;
     END; $$;
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_test_drives_one_active_per_car ON test_drives (car_id) WHERE status = 'in_progress';
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_test_drives_one_active_per_car ON test_drives (car_id) WHERE status = 'scheduled';
   `;
 
   it('releases existing reservations on the target car before inserting', () => {
@@ -431,7 +430,7 @@ describe('Reservation RPC — reserve_car migration (1.1)', () => {
 
   it('creates unique index for one active test-drive per car (backend enforcement)', () => {
     expect(migrationSQL).toContain('idx_test_drives_one_active_per_car');
-    expect(migrationSQL).toContain("WHERE status = 'in_progress'");
+    expect(migrationSQL).toContain("WHERE status = 'scheduled'");
   });
 
   it('defaults reserved_by to auth.uid() if not provided', () => {

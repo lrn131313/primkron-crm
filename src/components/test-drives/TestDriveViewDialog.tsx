@@ -28,15 +28,6 @@ const safeFormat = (dateStr: string | null | undefined, fmt: string): string => 
 
 const getStatusBadge = (status: string | null) => {
   switch (status) {
-    case 'in_progress':
-      return (
-        <Badge
-          variant="outline"
-          className="rounded-md bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
-        >
-          În desfășurare
-        </Badge>
-      );
     case 'completed':
       return (
         <Badge

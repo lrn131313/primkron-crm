@@ -113,7 +113,7 @@ export const hasActiveTestDrive = (
   return allTestDrives.some(
     (td) =>
       td.car_id === carId &&
-      td.status === 'in_progress' &&
+      td.status === 'scheduled' &&
       (!editingTestDriveId || td.id !== editingTestDriveId)
   );
 };
@@ -550,7 +550,6 @@ export function TestDriveFormFields({
                 </FormControl>
                 <SelectContent>
                   <SelectItem value="scheduled">Programat</SelectItem>
-                  <SelectItem value="in_progress">În desfășurare</SelectItem>
                   <SelectItem value="completed">Finalizat</SelectItem>
                   <SelectItem value="cancelled">Anulat</SelectItem>
                   <SelectItem value="no_show">Neprezentat</SelectItem>

@@ -38,7 +38,6 @@ interface TestDrivesFiltersProps {
 
 const STATUS_OPTIONS = [
   { value: 'scheduled', label: 'Programat' },
-  { value: 'in_progress', label: 'În desfășurare' },
   { value: 'completed', label: 'Finalizat' },
   { value: 'cancelled', label: 'Anulat' },
   { value: 'no_show', label: 'Neprezentat' },
@@ -52,7 +51,6 @@ const accordOptions = [
 
 const batchStatusOptions = [
   { value: 'scheduled', label: 'Marchează Programat' },
-  { value: 'in_progress', label: 'Marchează În desfășurare' },
   { value: 'completed', label: 'Marchează Finalizat' },
   { value: 'cancelled', label: 'Marchează Anulat' },
   { value: 'no_show', label: 'Marchează Neprezentat' },

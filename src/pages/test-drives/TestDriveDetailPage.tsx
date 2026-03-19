@@ -119,15 +119,6 @@ const safeFormat = (dateStr: string | null | undefined, fmt: string): string => 
 
 const getStatusBadge = (status: string | null) => {
   switch (status) {
-    case 'in_progress':
-      return (
-        <Badge
-          variant="outline"
-          className="rounded-md whitespace-nowrap bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
-        >
-          În desfășurare
-        </Badge>
-      );
     case 'completed':
       return (
         <Badge
@@ -169,7 +160,6 @@ const getStatusBadge = (status: string | null) => {
 
 const statusLabels: Record<string, string> = {
   scheduled: 'Programat',
-  in_progress: 'În desfășurare',
   completed: 'Finalizat',
   cancelled: 'Anulat',
   no_show: 'Neprezentat',
@@ -177,7 +167,6 @@ const statusLabels: Record<string, string> = {
 
 const statusOptions = [
   { value: 'scheduled', label: 'Programat', color: 'bg-blue-500' },
-  { value: 'in_progress', label: 'În desfășurare', color: 'bg-orange-500' },
   { value: 'completed', label: 'Finalizat', color: 'bg-green-500' },
   { value: 'cancelled', label: 'Anulat', color: 'bg-red-500' },
   { value: 'no_show', label: 'Neprezentat', color: 'bg-gray-500' },

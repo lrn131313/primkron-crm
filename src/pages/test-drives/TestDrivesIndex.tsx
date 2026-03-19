@@ -235,7 +235,6 @@ const TestDrivesIndex = () => {
     const statusLabel = (s: string | null) => {
       const map: Record<string, string> = {
         scheduled: 'Programat',
-        in_progress: 'În desfășurare',
         completed: 'Finalizat',
         cancelled: 'Anulat',
         no_show: 'Neprezentat',

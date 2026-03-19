@@ -26,7 +26,6 @@ import type { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
 
 const statusOptions = [
   { value: 'scheduled', label: 'Programat' },
-  { value: 'in_progress', label: 'În desfășurare' },
   { value: 'completed', label: 'Finalizat' },
   { value: 'cancelled', label: 'Anulat' },
   { value: 'no_show', label: 'Neprezentat' },

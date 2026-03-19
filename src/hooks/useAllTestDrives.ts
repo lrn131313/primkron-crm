@@ -448,7 +448,6 @@ export function useUpdateTestDriveStatus() {
       if (profile?.dealership_id && profile?.id) {
         const statusLabels: Record<string, string> = {
           scheduled: 'Programat',
-          in_progress: 'În desfășurare',
           completed: 'Finalizat',
           cancelled: 'Anulat',
           no_show: 'Neprezentat',
