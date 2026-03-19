@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpDown, Download, Users } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowUpDown, Download, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -47,6 +47,12 @@ interface AgentRow {
   tasksTotal: number;
   tasksCompleted: number;
   tasksCompletionRate: number;
+  avgCloseDays: number;
+  weightedPipeline: number;
+  staleDeals: number;
+  tasksOnTime: number;
+  tasksOnTimeRate: number;
+  customersAdded: number;
 }
 
 interface PipelineDeal {
@@ -85,7 +91,9 @@ type SortKey =
   | 'dealsOpen'
   | 'conversionRate'
   | 'testDriveCount'
-  | 'tasksCompleted';
+  | 'tasksCompleted'
+  | 'weightedPipeline'
+  | 'customersAdded';
 
 // ---------- helpers ----------
 
@@ -165,12 +173,29 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
     staleTime: 5 * 60_000,
   });
 
+  // Fetch customers
+  const customersQ = useQuery({
+    queryKey: ['report-agent-customers', dealershipId],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('customers')
+        .select('id, added_by, created_at')
+        .eq('dealership_id', dealershipId!)
+        .is('deleted_at', null)
+        .limit(10000);
+      return (data || []) as { id: string; added_by: string | null; created_at: string }[];
+    },
+    enabled: !!dealershipId,
+    staleTime: 5 * 60_000,
+  });
+
   const isLoading =
     salesLoading ||
     profilesQ.isLoading ||
     pipelineQ.isLoading ||
     testDrivesQ.isLoading ||
-    tasksQ.isLoading;
+    tasksQ.isLoading ||
+    customersQ.isLoading;
 
   // Build agent rows
   const agentRows = useMemo(() => {
@@ -210,6 +235,52 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
 
         const tasksCompleted = agentTasks.filter((t) => t.status === 'completed').length;
 
+        // Avg close days
+        const wonDeals = agentDeals.filter((d) => d.stage === 'castigat' && d.closed_date);
+        const avgCloseDays =
+          wonDeals.length > 0
+            ? Math.round(
+                wonDeals.reduce((sum, d) => {
+                  const created = new Date(d.created_at).getTime();
+                  const closed = new Date(d.closed_date!).getTime();
+                  return sum + Math.max(0, (closed - created) / 86_400_000);
+                }, 0) / wonDeals.length
+              )
+            : 0;
+
+        // Weighted pipeline
+        const openDeals = agentDeals.filter((d) => d.stage !== 'castigat' && d.stage !== 'pierdut');
+        const weightedPipeline = openDeals.reduce(
+          (sum, d) => sum + (d.expected_price || 0) * ((d.probability_percentage || 0) / 100),
+          0
+        );
+
+        // Stale deals (no update in 14+ days)
+        const now = new Date();
+        const staleDeals = openDeals.filter((d) => {
+          const refDate = new Date(d.follow_up_date || d.created_at);
+          return (now.getTime() - refDate.getTime()) / 86_400_000 > 14;
+        }).length;
+
+        // Tasks on time
+        const completedTasksList = agentTasks.filter((t) => t.status === 'completed');
+        const tasksOnTime = completedTasksList.filter((t) => {
+          if (!t.due_date) return true;
+          const completed = new Date(t.created_at);
+          const due = new Date(t.due_date);
+          return completed <= due;
+        }).length;
+        const tasksOnTimeRate =
+          completedTasksList.length > 0
+            ? Math.round((tasksOnTime / completedTasksList.length) * 100)
+            : 0;
+
+        // Customers added
+        const agentCustomers = (customersQ.data || []).filter((c) => c.added_by === p.id);
+        const customersAdded = agentCustomers.filter((c) =>
+          inRange(c.created_at, filters.from, filters.to)
+        ).length;
+
         return {
           agentId: p.id,
           agentName: p.full_name || 'Agent',
@@ -229,11 +300,25 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
           tasksCompleted,
           tasksCompletionRate:
             agentTasks.length > 0 ? Math.round((tasksCompleted / agentTasks.length) * 100) : 0,
+          avgCloseDays,
+          weightedPipeline,
+          staleDeals,
+          tasksOnTime,
+          tasksOnTimeRate,
+          customersAdded,
         };
       });
 
     return rows;
-  }, [profiles, agentSales, pipelineQ.data, testDrivesQ.data, tasksQ.data, filters]);
+  }, [
+    profiles,
+    agentSales,
+    pipelineQ.data,
+    testDrivesQ.data,
+    tasksQ.data,
+    customersQ.data,
+    filters,
+  ]);
 
   // Sorted rows
   const sortedRows = useMemo(() => {
@@ -272,6 +357,21 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
     return { activeAgents, totalSales, avgConversion, tdCompleted };
   }, [agentRows]);
 
+  // Team averages for comparison
+  const teamAvg = useMemo(() => {
+    const count = agentRows.length || 1;
+    return {
+      salesCount: agentRows.reduce((s, a) => s + a.salesCount, 0) / count,
+      totalRevenue: agentRows.reduce((s, a) => s + a.totalRevenue, 0) / count,
+      totalMargin: agentRows.reduce((s, a) => s + a.totalMargin, 0) / count,
+      conversionRate: agentRows.reduce((s, a) => s + a.conversionRate, 0) / count,
+      testDriveCount: agentRows.reduce((s, a) => s + a.testDriveCount, 0) / count,
+      tasksCompletionRate: agentRows.reduce((s, a) => s + a.tasksCompletionRate, 0) / count,
+      avgCloseDays: agentRows.reduce((s, a) => s + a.avgCloseDays, 0) / count,
+      customersAdded: agentRows.reduce((s, a) => s + a.customersAdded, 0) / count,
+    };
+  }, [agentRows]);
+
   // Selected agent detail data
   const selectedAgent = agentRows.find((a) => a.agentId === selectedAgentId) || null;
   const selectedProfile = profiles.find((p) => p.id === selectedAgentId) || null;
@@ -284,6 +384,26 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
         (d) => d.assigned_to === selectedAgentId && d.stage !== 'castigat' && d.stage !== 'pierdut'
       )
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  }, [selectedAgentId, pipelineQ.data]);
+
+  // Stale deals detail list for selected agent
+  const staleDealsList = useMemo(() => {
+    if (!selectedAgentId) return [];
+    const pipeline = pipelineQ.data || [];
+    const now = new Date();
+    return pipeline
+      .filter((d) => {
+        if (d.assigned_to !== selectedAgentId) return false;
+        if (d.stage === 'castigat' || d.stage === 'pierdut') return false;
+        const refDate = new Date(d.follow_up_date || d.created_at);
+        return (now.getTime() - refDate.getTime()) / 86_400_000 > 14;
+      })
+      .map((d) => {
+        const refDate = new Date(d.follow_up_date || d.created_at);
+        const daysSince = Math.round((now.getTime() - refDate.getTime()) / 86_400_000);
+        return { id: d.id, name: d.deal_name || 'Deal fara nume', daysSince };
+      })
+      .sort((a, b) => b.daysSince - a.daysSince);
   }, [selectedAgentId, pipelineQ.data]);
 
   const recentActivity = useMemo(() => {
@@ -333,6 +453,16 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
         { header: 'Test drives', accessor: (r) => r.testDriveCount },
         { header: 'Tasks finalizate', accessor: (r) => r.tasksCompleted },
         { header: 'Tasks total', accessor: (r) => r.tasksTotal },
+        { header: 'Pipeline ponderat', accessor: (r) => currencyVal(r.weightedPipeline, currency) },
+        {
+          header: 'Viteză închidere (zile)',
+          accessor: (r) => r.avgCloseDays,
+        },
+        { header: 'Tasks la termen %', accessor: (r) => r.tasksOnTimeRate },
+        {
+          header: 'Clienți adăugați',
+          accessor: (r) => r.customersAdded,
+        },
       ],
       'raport_agenti'
     );
@@ -349,6 +479,29 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
       </div>
     );
   }
+
+  // ---------- Comparison indicator ----------
+  const CompareIndicator = ({
+    value,
+    avg,
+    suffix = '',
+    inverse = false,
+  }: {
+    value: number;
+    avg: number;
+    suffix?: string;
+    inverse?: boolean;
+  }) => {
+    if (avg === 0) return null;
+    const diff = Math.round(((value - avg) / avg) * 100);
+    if (diff === 0) return <span className="text-xs text-muted-foreground ml-1">= medie</span>;
+    const isGood = inverse ? diff < 0 : diff > 0;
+    return (
+      <span className={`text-xs ml-1 ${isGood ? 'text-green-600' : 'text-red-500'}`}>
+        {diff > 0 ? '\u2191' : '\u2193'} {Math.abs(diff)}%{suffix}
+      </span>
+    );
+  };
 
   // ---------- Agent Detail View ----------
   if (selectedAgent && selectedProfile) {
@@ -393,14 +546,17 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
           </CardContent>
         </Card>
 
-        {/* 6 KPI cards */}
-        <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+        {/* 10 KPI cards */}
+        <div className="grid gap-3 grid-cols-2 md:grid-cols-5">
           <Card className="rounded-md">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">Vânzări</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{selectedAgent.salesCount}</p>
+              <p className="text-2xl font-bold">
+                {selectedAgent.salesCount}
+                <CompareIndicator value={selectedAgent.salesCount} avg={teamAvg.salesCount} />
+              </p>
             </CardContent>
           </Card>
           <Card className="rounded-md">
@@ -408,7 +564,10 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
               <CardTitle className="text-sm font-medium text-muted-foreground">Venituri</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{fmt(selectedAgent.totalRevenue)}</p>
+              <p className="text-2xl font-bold">
+                {fmt(selectedAgent.totalRevenue)}
+                <CompareIndicator value={selectedAgent.totalRevenue} avg={teamAvg.totalRevenue} />
+              </p>
             </CardContent>
           </Card>
           <Card className="rounded-md">
@@ -418,17 +577,54 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{fmt(selectedAgent.avgMargin)}</p>
+              <p className="text-2xl font-bold">
+                {fmt(selectedAgent.avgMargin)}
+                <CompareIndicator value={selectedAgent.totalMargin} avg={teamAvg.totalMargin} />
+              </p>
             </CardContent>
           </Card>
           <Card className="rounded-md">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Deals activi
+                Rată conversie
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{selectedAgent.dealsOpen}</p>
+              <p className="text-2xl font-bold">
+                {selectedAgent.conversionRate}%
+                <CompareIndicator
+                  value={selectedAgent.conversionRate}
+                  avg={teamAvg.conversionRate}
+                />
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="rounded-md">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Viteză închidere
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-2xl font-bold">
+                {selectedAgent.avgCloseDays}{' '}
+                <span className="text-sm font-normal text-muted-foreground">zile</span>
+                <CompareIndicator
+                  value={selectedAgent.avgCloseDays}
+                  avg={teamAvg.avgCloseDays}
+                  inverse
+                />
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="rounded-md">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Pipeline ponderat
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-2xl font-bold">{fmt(selectedAgent.weightedPipeline)}</p>
             </CardContent>
           </Card>
           <Card className="rounded-md">
@@ -438,22 +634,91 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{selectedAgent.testDriveCount}</p>
+              <p className="text-2xl font-bold">
+                {selectedAgent.testDriveCount}
+                <CompareIndicator
+                  value={selectedAgent.testDriveCount}
+                  avg={teamAvg.testDriveCount}
+                />
+              </p>
             </CardContent>
           </Card>
           <Card className="rounded-md">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Tasks completate
+                Tasks la termen
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-2xl font-bold">
-                {selectedAgent.tasksCompleted}/{selectedAgent.tasksTotal}
+                {selectedAgent.tasksOnTimeRate}%{' '}
+                <span className="text-sm font-normal text-muted-foreground">
+                  ({selectedAgent.tasksOnTime}/{selectedAgent.tasksCompleted})
+                </span>
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="rounded-md">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Clienți adăugați
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-2xl font-bold">
+                {selectedAgent.customersAdded}
+                <CompareIndicator
+                  value={selectedAgent.customersAdded}
+                  avg={teamAvg.customersAdded}
+                />
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="rounded-md">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Deals stagnante
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p
+                className={`text-2xl font-bold ${
+                  selectedAgent.staleDeals > 3
+                    ? 'text-red-500'
+                    : selectedAgent.staleDeals > 0
+                      ? 'text-amber-500'
+                      : ''
+                }`}
+              >
+                {selectedAgent.staleDeals}
               </p>
             </CardContent>
           </Card>
         </div>
+
+        {/* Stale deals warning */}
+        {staleDealsList.length > 0 && (
+          <Card className="rounded-md border-amber-300 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-700">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                <AlertTriangle className="h-4 w-4" />
+                Deals stagnante ({staleDealsList.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-1">
+                {staleDealsList.map((d) => (
+                  <li key={d.id} className="text-sm flex items-center justify-between">
+                    <span className="font-medium">{d.name}</span>
+                    <span className="text-muted-foreground">
+                      {d.daysSince} zile fără activitate
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Active pipeline table */}
         <Card className="rounded-md">
@@ -665,6 +930,16 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
                   <button
                     type="button"
                     className="flex items-center gap-1 ml-auto"
+                    onClick={() => toggleSort('weightedPipeline')}
+                  >
+                    Pipeline ponderat
+                    <ArrowUpDown className="h-3.5 w-3.5" />
+                  </button>
+                </TableHead>
+                <TableHead className="bg-muted/40 rounded-md text-sm text-right">
+                  <button
+                    type="button"
+                    className="flex items-center gap-1 ml-auto"
                     onClick={() => toggleSort('conversionRate')}
                   >
                     Rată conversie
@@ -691,12 +966,25 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
                     <ArrowUpDown className="h-3.5 w-3.5" />
                   </button>
                 </TableHead>
+                <TableHead className="bg-muted/40 rounded-md text-sm text-right">
+                  <button
+                    type="button"
+                    className="flex items-center gap-1 ml-auto"
+                    onClick={() => toggleSort('customersAdded')}
+                  >
+                    Clienți
+                    <ArrowUpDown className="h-3.5 w-3.5" />
+                  </button>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {sortedRows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center text-sm text-muted-foreground py-8">
+                  <TableCell
+                    colSpan={10}
+                    className="text-center text-sm text-muted-foreground py-8"
+                  >
                     Niciun agent găsit.
                   </TableCell>
                 </TableRow>
@@ -722,11 +1010,15 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
                     <TableCell className="text-sm text-right">{fmt(row.totalRevenue)}</TableCell>
                     <TableCell className="text-sm text-right">{fmt(row.totalMargin)}</TableCell>
                     <TableCell className="text-sm text-right">{row.dealsOpen}</TableCell>
+                    <TableCell className="text-sm text-right">
+                      {fmt(row.weightedPipeline)}
+                    </TableCell>
                     <TableCell className="text-sm text-right">{row.conversionRate}%</TableCell>
                     <TableCell className="text-sm text-right">{row.testDriveCount}</TableCell>
                     <TableCell className="text-sm text-right">
                       {row.tasksCompleted}/{row.tasksTotal}
                     </TableCell>
+                    <TableCell className="text-sm text-right">{row.customersAdded}</TableCell>
                   </TableRow>
                 ))
               )}
