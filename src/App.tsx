@@ -110,11 +110,7 @@ const App = () => (
 
                     {/* Protected CRM Routes with shared layout */}
                     <Route
-                      element={
-                        <ProtectedRoute
-                          allowedRoles={['owner', 'agent', 'mechanic', 'saas_admin']}
-                        />
-                      }
+                      element={<ProtectedRoute allowedRoles={['owner', 'agent', 'saas_admin']} />}
                     >
                       <Route element={<ProtectedLayout />}>
                         <Route path="/dashboard" element={<Dashboard />} />

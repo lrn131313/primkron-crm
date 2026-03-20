@@ -12,7 +12,7 @@ interface CreateAgentData {
   position?: string;
   origin: string;
   avatarFile?: File;
-  role?: 'agent' | 'mechanic';
+  role?: 'agent';
 }
 
 export function useCreateAgent() {
@@ -209,7 +209,7 @@ export function useUpdateAgentRole() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ userId, role }: { userId: string; role: 'agent' | 'mechanic' }) => {
+    mutationFn: async ({ userId, role }: { userId: string; role: 'agent' }) => {
       if (!profile?.dealership_id) {
         throw new Error('Nu ești asociat cu un dealership');
       }
