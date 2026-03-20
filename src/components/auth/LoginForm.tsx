@@ -50,7 +50,8 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
       setError(null);
       setShowResendOption(false);
     }
-  }, [error]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [email, password]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
