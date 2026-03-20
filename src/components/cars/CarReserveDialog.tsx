@@ -1,5 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Check, ChevronsUpDown, Loader2, User, Users } from 'lucide-react';
+import { addHours, format } from 'date-fns';
+import { ro } from 'date-fns/locale';
+import {
+  AlertTriangle,
+  Banknote,
+  Check,
+  ChevronsUpDown,
+  Clock,
+  Loader2,
+  User,
+  Users,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -31,15 +43,23 @@ import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 import { cn } from '@/lib/utils';
 
+export interface ReserveParams {
+  carId: string;
+  customerId: string | null;
+  reservationType: 'temporary' | 'deposit';
+  depositAmount: number | null;
+}
+
 interface CarReserveDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   car: Car | null;
-  onReserve: (carId: string, customerId: string | null) => Promise<void>;
+  onReserve: (params: ReserveParams) => Promise<void>;
   isLoading?: boolean;
 }
 
 type ReserveType = 'general' | 'customer';
+type ReservationKind = 'temporary' | 'deposit';
 
 export function CarReserveDialog({
   open,
@@ -50,6 +70,8 @@ export function CarReserveDialog({
 }: CarReserveDialogProps) {
   const { profile } = useAuth();
   const [reserveType, setReserveType] = useState<ReserveType>('general');
+  const [reservationKind, setReservationKind] = useState<ReservationKind>('temporary');
+  const [depositAmount, setDepositAmount] = useState<string>('');
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -127,7 +149,17 @@ export function CarReserveDialog({
 
     try {
       const customerId = reserveType === 'customer' ? selectedCustomerId || null : null;
-      await onReserve(car.id, customerId);
+      const parsedDeposit =
+        reservationKind === 'deposit' && depositAmount
+          ? Number.parseFloat(depositAmount)
+          : null;
+
+      await onReserve({
+        carId: car.id,
+        customerId,
+        reservationType: reservationKind,
+        depositAmount: parsedDeposit,
+      });
 
       if (reserveType === 'customer' && selectedCustomer) {
         toast.success(`Mașină rezervată pentru ${getCustomerDisplayName(selectedCustomer)}`);
@@ -137,6 +169,8 @@ export function CarReserveDialog({
 
       // Reset state
       setReserveType('general');
+      setReservationKind('temporary');
+      setDepositAmount('');
       setSelectedCustomerId('');
       setSearch('');
       onOpenChange(false);
@@ -155,6 +189,8 @@ export function CarReserveDialog({
       {
         onSuccess: () => {
           setReserveType('general');
+          setReservationKind('temporary');
+          setDepositAmount('');
           setSelectedCustomerId('');
           setSearch('');
           onOpenChange(false);
@@ -167,6 +203,8 @@ export function CarReserveDialog({
     if (!open) {
       // Reset state when closing
       setReserveType('general');
+      setReservationKind('temporary');
+      setDepositAmount('');
       setSelectedCustomerId('');
       setSearch('');
     }
@@ -178,10 +216,15 @@ export function CarReserveDialog({
     selectedCustomerId &&
     customersWithReservation.has(selectedCustomerId);
 
+  const depositValid =
+    reservationKind !== 'deposit' ||
+    (depositAmount !== '' && Number.parseFloat(depositAmount) > 0);
+
   const canConfirm =
     !isAlreadyReserved &&
     (reserveType === 'general' || (reserveType === 'customer' && selectedCustomerId)) &&
-    !selectedCustomerHasReservation;
+    !selectedCustomerHasReservation &&
+    depositValid;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -417,6 +460,77 @@ export function CarReserveDialog({
                       </Command>
                     </PopoverContent>
                   </Popover>
+                </div>
+              )}
+
+              {/* Reservation kind: temporary (48h) vs deposit */}
+              <div className="space-y-2 pt-2">
+                <Label className="text-sm font-medium">Tip rezervare</Label>
+                <RadioGroup
+                  value={reservationKind}
+                  onValueChange={(value) => setReservationKind(value as ReservationKind)}
+                  className="space-y-2"
+                >
+                  <Label
+                    htmlFor="kind-temporary"
+                    className="flex items-start gap-3 p-3 rounded-md border cursor-pointer hover:bg-muted/50 transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/5"
+                  >
+                    <RadioGroupItem value="temporary" id="kind-temporary" className="mt-0.5" />
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-medium">Temporară (48h)</span>
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Expiră automat după 48 de ore
+                      </p>
+                    </div>
+                  </Label>
+
+                  <Label
+                    htmlFor="kind-deposit"
+                    className="flex items-start gap-3 p-3 rounded-md border cursor-pointer hover:bg-muted/50 transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/5"
+                  >
+                    <RadioGroupItem value="deposit" id="kind-deposit" className="mt-0.5" />
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <Banknote className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-medium">Cu avans</span>
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Rezervare permanentă cu avans depus
+                      </p>
+                    </div>
+                  </Label>
+                </RadioGroup>
+              </div>
+
+              {/* Deposit amount input */}
+              {reservationKind === 'deposit' && (
+                <div className="space-y-2">
+                  <Label htmlFor="deposit-amount">Suma avans (RON)</Label>
+                  <Input
+                    id="deposit-amount"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="ex: 500"
+                    value={depositAmount}
+                    onChange={(e) => setDepositAmount(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {/* Expiration info */}
+              {reservationKind === 'temporary' && (
+                <div className="flex items-start gap-2 p-3 rounded-md border border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/50">
+                  <Clock className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+                  <p className="text-sm text-blue-700 dark:text-blue-300">
+                    Rezervarea va expira automat pe{' '}
+                    <strong>
+                      {format(addHours(new Date(), 48), 'dd MMM yyyy, HH:mm', { locale: ro })}
+                    </strong>
+                  </p>
                 </div>
               )}
             </div>

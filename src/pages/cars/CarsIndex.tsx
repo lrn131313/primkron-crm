@@ -294,10 +294,17 @@ const CarsIndex = () => {
     setIsReserveDialogOpen(true);
   };
 
-  const handleConfirmReserve = async (carId: string, customerId: string | null) => {
+  const handleConfirmReserve = async (params: {
+    carId: string;
+    customerId: string | null;
+    reservationType: 'temporary' | 'deposit';
+    depositAmount: number | null;
+  }) => {
     await reserveCarRpc.mutateAsync({
-      p_car_id: carId,
-      p_customer_id: customerId,
+      p_car_id: params.carId,
+      p_customer_id: params.customerId,
+      p_reservation_type: params.reservationType,
+      p_deposit_amount: params.depositAmount,
     });
   };
 

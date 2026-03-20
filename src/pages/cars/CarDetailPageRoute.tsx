@@ -176,11 +176,18 @@ const CarDetailPageRoute = () => {
     queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
   };
 
-  const handleConfirmReserve = async (carId: string, customerId?: string) => {
+  const handleConfirmReserve = async (params: {
+    carId: string;
+    customerId: string | null;
+    reservationType: 'temporary' | 'deposit';
+    depositAmount: number | null;
+  }) => {
     try {
       await reserveCarRpc.mutateAsync({
-        p_car_id: carId,
-        p_customer_id: customerId || null,
+        p_car_id: params.carId,
+        p_customer_id: params.customerId,
+        p_reservation_type: params.reservationType,
+        p_deposit_amount: params.depositAmount,
       });
       invalidateActivityLog();
       setIsReserveDialogOpen(false);

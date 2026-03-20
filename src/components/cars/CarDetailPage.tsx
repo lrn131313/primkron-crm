@@ -2587,6 +2587,14 @@ export function CarDetailPage({
                             : `${res.customer.first_name || ''} ${res.customer.last_name || ''}`.trim() ||
                               'Client'
                           : null;
+
+                        // Compute time remaining for temporary reservations
+                        const expiresAt = res.expires_at ? new Date(res.expires_at) : null;
+                        const now = new Date();
+                        const hoursLeft = expiresAt
+                          ? Math.max(0, Math.round((expiresAt.getTime() - now.getTime()) / 3600000))
+                          : null;
+
                         return (
                           <div
                             key={res.id}
@@ -2614,6 +2622,34 @@ export function CarDetailPage({
                                 <span className="text-sm font-medium">
                                   {clientName ? `Rezervare: ${clientName}` : 'Rezervare generală'}
                                 </span>
+                                {res.reservation_type === 'temporary' && hoursLeft !== null && (
+                                  <Badge
+                                    variant="outline"
+                                    className={cn(
+                                      'text-[10px] px-1.5 py-0 h-4 shrink-0',
+                                      hoursLeft <= 6
+                                        ? 'border-red-300 text-red-600'
+                                        : hoursLeft <= 24
+                                          ? 'border-amber-300 text-amber-600'
+                                          : 'border-blue-300 text-blue-600'
+                                    )}
+                                  >
+                                    {hoursLeft === 0
+                                      ? 'Expiră curând'
+                                      : `Expiră în ${hoursLeft}h`}
+                                  </Badge>
+                                )}
+                                {res.reservation_type === 'deposit' && (
+                                  <Badge
+                                    variant="outline"
+                                    className="text-[10px] px-1.5 py-0 h-4 border-green-300 text-green-600 shrink-0"
+                                  >
+                                    Cu avans
+                                    {res.deposit_amount
+                                      ? ` (${new Intl.NumberFormat('ro-RO').format(res.deposit_amount)} RON)`
+                                      : ''}
+                                  </Badge>
+                                )}
                               </div>
                               <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                                 {res.reserved_at && (
@@ -2689,6 +2725,16 @@ export function CarDetailPage({
                             : `${res.customer.first_name || ''} ${res.customer.last_name || ''}`.trim() ||
                               'Client'
                           : null;
+
+                        const releaseLabel =
+                          res.release_reason === 'expired'
+                            ? 'Expirată'
+                            : res.release_reason === 'sold'
+                              ? 'Vândut'
+                              : res.release_reason === 'replaced'
+                                ? 'Înlocuită'
+                                : 'Anulată';
+
                         return (
                           <div
                             key={res.id}
@@ -2704,6 +2750,27 @@ export function CarDetailPage({
                                 <span className="text-sm font-medium">
                                   {clientName ? `Rezervare: ${clientName}` : 'Rezervare generală'}
                                 </span>
+                                <Badge
+                                  variant="outline"
+                                  className={cn(
+                                    'text-[10px] px-1.5 py-0 h-4 shrink-0',
+                                    res.release_reason === 'expired'
+                                      ? 'border-red-300 text-red-600'
+                                      : res.release_reason === 'sold'
+                                        ? 'border-green-300 text-green-600'
+                                        : 'border-muted-foreground/30 text-muted-foreground'
+                                  )}
+                                >
+                                  {releaseLabel}
+                                </Badge>
+                                {res.reservation_type === 'deposit' && res.deposit_amount && (
+                                  <Badge
+                                    variant="outline"
+                                    className="text-[10px] px-1.5 py-0 h-4 border-green-300 text-green-600 shrink-0"
+                                  >
+                                    Avans: {new Intl.NumberFormat('ro-RO').format(res.deposit_amount)} RON
+                                  </Badge>
+                                )}
                               </div>
                               <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                                 {res.reserved_at && (

@@ -13,6 +13,9 @@ export interface CarReservation {
   reserved_at: string;
   released_at: string | null;
   release_reason: string | null;
+  reservation_type: 'temporary' | 'deposit';
+  expires_at: string | null;
+  deposit_amount: number | null;
   created_at: string;
   car?: {
     id: string;
@@ -33,6 +36,9 @@ export interface CarReservationByCar {
   reserved_at: string;
   released_at: string | null;
   release_reason: string | null;
+  reservation_type: 'temporary' | 'deposit';
+  expires_at: string | null;
+  deposit_amount: number | null;
   created_at: string;
   customer?: {
     id: string;
@@ -119,10 +125,17 @@ export function useCarReservationMutations() {
   });
 
   const reserveCarRpc = useMutation({
-    mutationFn: async (input: { p_car_id: string; p_customer_id: string | null }) => {
+    mutationFn: async (input: {
+      p_car_id: string;
+      p_customer_id: string | null;
+      p_reservation_type?: 'temporary' | 'deposit';
+      p_deposit_amount?: number | null;
+    }) => {
       const { data, error } = await supabase.rpc('reserve_car', {
         p_car_id: input.p_car_id,
         p_customer_id: input.p_customer_id,
+        p_reservation_type: input.p_reservation_type || 'temporary',
+        p_deposit_amount: input.p_deposit_amount ?? null,
       });
       if (error) throw error;
       return data;
