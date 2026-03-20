@@ -26,6 +26,29 @@ const getInitials = (name: string): string => {
     .slice(0, 2);
 };
 
+// Generate a consistent color from a string (name or ID)
+const NAME_COLORS = [
+  'text-blue-600 dark:text-blue-400',
+  'text-emerald-600 dark:text-emerald-400',
+  'text-violet-600 dark:text-violet-400',
+  'text-orange-600 dark:text-orange-400',
+  'text-pink-600 dark:text-pink-400',
+  'text-cyan-600 dark:text-cyan-400',
+  'text-amber-600 dark:text-amber-400',
+  'text-rose-600 dark:text-rose-400',
+  'text-teal-600 dark:text-teal-400',
+  'text-indigo-600 dark:text-indigo-400',
+];
+
+const getNameColor = (id: string): string => {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash << 5) - hash + id.charCodeAt(i);
+    hash |= 0;
+  }
+  return NAME_COLORS[Math.abs(hash) % NAME_COLORS.length];
+};
+
 export const MessageBubble = ({
   message,
   isOwn,
@@ -38,11 +61,12 @@ export const MessageBubble = ({
   const displayName = senderName ?? message.sender?.full_name ?? 'Utilizator';
   const avatarUrl = message.sender?.avatar_url ?? null;
   const initials = getInitials(displayName);
+  const nameColor = isOwn ? 'text-primary' : getNameColor(message.sender_id || 'unknown');
 
   const timestamp = format(new Date(message.created_at), 'HH:mm', { locale: ro });
 
   return (
-    <div className={`group flex gap-2 px-4 py-1 ${isOwn ? 'bg-primary/5' : ''}`}>
+    <div className="group flex gap-2.5 px-4 py-1.5 hover:bg-muted/30 transition-colors">
       <Avatar className="h-8 w-8 shrink-0 mt-0.5">
         {avatarUrl && <AvatarImage src={avatarUrl} alt={displayName} />}
         <AvatarFallback className="text-xs">{initials}</AvatarFallback>
@@ -50,8 +74,8 @@ export const MessageBubble = ({
 
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-2 mb-0.5">
-          <span className="font-medium text-sm">{displayName}</span>
-          <span className="text-xs text-muted-foreground">{timestamp}</span>
+          <span className={`font-semibold text-sm ${nameColor}`}>{isOwn ? 'Tu' : displayName}</span>
+          <span className="text-[11px] text-muted-foreground">{timestamp}</span>
         </div>
 
         {message.reply_to && (
