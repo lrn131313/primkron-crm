@@ -44,8 +44,7 @@ export function useTeamMessages(channelId: string | null) {
         .from('team_messages')
         .select(`
           *,
-          sender:profiles!team_messages_sender_profile_fkey(id, full_name, avatar_url),
-          reply_to:team_messages!team_messages_reply_to_id_fkey(id, content, sender_id)
+          sender:profiles!team_messages_sender_profile_fkey(id, full_name, avatar_url)
         `)
         .eq('channel_id', channelId!)
         .is('deleted_at', null)
@@ -58,7 +57,17 @@ export function useTeamMessages(channelId: string | null) {
 
       const { data: messages, error } = await query;
       if (error) throw error;
-      return (messages || []) as TeamMessage[];
+
+      // Resolve reply_to references from the same result set
+      const messageMap = new Map((messages || []).map((m: any) => [m.id, m]));
+      return (messages || []).map((m: any) => {
+        let reply_to = null;
+        if (m.reply_to_id && messageMap.has(m.reply_to_id)) {
+          const ref = messageMap.get(m.reply_to_id);
+          reply_to = { id: ref.id, content: ref.content, sender_id: ref.sender_id };
+        }
+        return { ...m, reply_to } as TeamMessage;
+      });
     },
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage: TeamMessage[]) => {
