@@ -263,6 +263,39 @@ async function handleSend(req: Request, supabase: ReturnType<typeof createClient
     });
   }
 
+  // 6b. Check suppression list
+  const allRecipients = [
+    ...(Array.isArray(to) ? to : [to]),
+    ...(cc || []),
+    ...(bcc || []),
+  ].map((addr: string) => addr.toLowerCase());
+
+  if (allRecipients.length > 0) {
+    const { data: suppressed } = await supabase
+      .from('email_suppression_list')
+      .select('email_address')
+      .eq('dealership_id', account.dealership_id)
+      .in('email_address', allRecipients);
+
+    if (suppressed && suppressed.length > 0) {
+      const suppressedAddrs = suppressed.map((s: { email_address: string }) => s.email_address);
+      await supabase.from('emails').update({ status: 'failed' }).eq('id', email!.id);
+      return new Response(
+        JSON.stringify({
+          error: `Adresă dezactivată (bounce): ${suppressedAddrs.join(', ')}`,
+        }),
+        { status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+  }
+
+  // 6c. Read tracking settings
+  const { data: dsTrackingSettings } = await supabase
+    .from('dealership_settings')
+    .select('email_open_tracking, email_click_tracking')
+    .eq('dealership_id', account.dealership_id)
+    .single();
+
   // 7. Send via Resend API
   const resendPayload: Record<string, unknown> = {
     from: `${fromName} <${fromAddress}>`,
@@ -278,6 +311,12 @@ async function handleSend(req: Request, supabase: ReturnType<typeof createClient
   };
   if (cc) resendPayload.cc = cc;
   if (bcc) resendPayload.bcc = bcc;
+
+  // Apply tracking settings
+  const tracking: Record<string, boolean> = {};
+  if (dsTrackingSettings?.email_open_tracking) tracking.opens = true;
+  if (dsTrackingSettings?.email_click_tracking) tracking.clicks = true;
+  if (Object.keys(tracking).length > 0) resendPayload.tracking = tracking;
 
   const resendRes = await fetch(`${RESEND_API_URL}/emails`, {
     method: 'POST',
@@ -327,14 +366,58 @@ async function handleSend(req: Request, supabase: ReturnType<typeof createClient
 
 async function handleWebhook(req: Request, supabase: ReturnType<typeof createClient>) {
   const body = await req.text();
+
+  // Verify webhook signature (svix)
+  const svixIdHeader = req.headers.get('svix-id');
+  const svixTimestamp = req.headers.get('svix-timestamp');
+  const svixSignature = req.headers.get('svix-signature');
+
+  if (RESEND_WEBHOOK_SECRET && svixIdHeader && svixTimestamp && svixSignature) {
+    // Verify timestamp is within 5 minutes
+    const timestampSeconds = parseInt(svixTimestamp, 10);
+    const now = Math.floor(Date.now() / 1000);
+    if (Math.abs(now - timestampSeconds) > 300) {
+      return new Response(JSON.stringify({ error: 'Webhook timestamp too old' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Verify signature using HMAC-SHA256
+    const signedContent = `${svixIdHeader}.${svixTimestamp}.${body}`;
+    const secret = RESEND_WEBHOOK_SECRET.startsWith('whsec_')
+      ? RESEND_WEBHOOK_SECRET.substring(6)
+      : RESEND_WEBHOOK_SECRET;
+    const secretBytes = Uint8Array.from(atob(secret), c => c.charCodeAt(0));
+
+    const key = await crypto.subtle.importKey(
+      'raw', secretBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    );
+    const signatureBytes = new Uint8Array(
+      await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(signedContent))
+    );
+    const computedSignature = btoa(String.fromCharCode(...signatureBytes));
+
+    // Svix sends multiple signatures separated by spaces, each prefixed with version
+    const expectedSignatures = svixSignature.split(' ').map(s => s.split(',')[1]);
+    const isValid = expectedSignatures.some(sig => sig === computedSignature);
+
+    if (!isValid) {
+      console.error('Invalid webhook signature');
+      return new Response(JSON.stringify({ error: 'Invalid signature' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+  } else if (RESEND_WEBHOOK_SECRET && (!svixIdHeader || !svixTimestamp || !svixSignature)) {
+    return new Response(JSON.stringify({ error: 'Missing signature headers' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
   const payload = JSON.parse(body);
-
-  // TODO: Verify svix signature in production
-  // const svixId = req.headers.get('svix-id');
-  // const svixTimestamp = req.headers.get('svix-timestamp');
-  // const svixSignature = req.headers.get('svix-signature');
-
-  const svixId = req.headers.get('svix-id') || payload.data?.email_id || crypto.randomUUID();
+  const svixId = svixIdHeader || payload.data?.email_id || crypto.randomUUID();
 
   // Idempotency check
   const { data: existing } = await supabase
@@ -610,6 +693,77 @@ async function hydrateEmail(
     });
   }
 
+  // Auto-reply: check if recipient agent has OOO enabled
+  if (notifyUserId) {
+    const { data: agentAutoReply } = await supabase
+      .from('profiles')
+      .select('email_auto_reply_enabled, email_auto_reply_message, email_auto_reply_start, email_auto_reply_end')
+      .eq('id', notifyUserId)
+      .single();
+
+    if (agentAutoReply?.email_auto_reply_enabled && agentAutoReply.email_auto_reply_message) {
+      const now = new Date();
+      const start = agentAutoReply.email_auto_reply_start ? new Date(agentAutoReply.email_auto_reply_start) : null;
+      const end = agentAutoReply.email_auto_reply_end ? new Date(agentAutoReply.email_auto_reply_end) : null;
+      const inRange = (!start || now >= start) && (!end || now <= end);
+
+      if (inRange) {
+        const replyFromAddress = `${account.email_handle}@${DOMAIN}`;
+        const replyMessageId = generateMessageId();
+        const replySubject = currentEmail.subject.startsWith('Re:') ? currentEmail.subject : `Re: ${currentEmail.subject}`;
+
+        // Send auto-reply via Resend
+        const autoReplyPayload = {
+          from: `${account.display_name || replyFromAddress} <${replyFromAddress}>`,
+          to: [currentEmail.from_address],
+          subject: replySubject,
+          html: `<div>${agentAutoReply.email_auto_reply_message}</div>`,
+          text: agentAutoReply.email_auto_reply_message,
+          headers: {
+            'Message-ID': replyMessageId,
+            'In-Reply-To': currentEmail.subject,
+            'Auto-Submitted': 'auto-replied',
+          },
+        };
+
+        try {
+          const autoReplyRes = await fetch(`${RESEND_API_URL}/emails`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${RESEND_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(autoReplyPayload),
+          });
+
+          if (autoReplyRes.ok) {
+            const autoReplyData = await autoReplyRes.json();
+            // Save auto-reply email
+            await supabase.from('emails').insert({
+              dealership_id: dealershipId,
+              thread_id: finalThreadId,
+              account_id: account.id as string,
+              direction: 'outbound',
+              from_address: replyFromAddress,
+              from_name: (account.display_name as string) || replyFromAddress,
+              to_addresses: [currentEmail.from_address],
+              subject: replySubject,
+              body_html: `<div>${agentAutoReply.email_auto_reply_message}</div>`,
+              body_text: agentAutoReply.email_auto_reply_message,
+              message_id: replyMessageId,
+              status: 'sent',
+              sent_at: new Date().toISOString(),
+              sender_user_id: notifyUserId,
+              resend_message_id: autoReplyData.id,
+            });
+          }
+        } catch (err) {
+          console.error('Auto-reply failed:', err);
+        }
+      }
+    }
+  }
+
   // Handle attachments
   const attachments = webhookData
     ? ((webhookData.attachments as Array<Record<string, unknown>>) || [])
@@ -776,6 +930,21 @@ async function handleBounce(supabase: ReturnType<typeof createClient>, data: Rec
       related_entity_type: 'email_thread',
       related_entity_id: email.thread_id,
     });
+  }
+
+  // Add bounced address to suppression list
+  if (email?.dealership_id && email.to_addresses?.length > 0) {
+    for (const addr of email.to_addresses) {
+      await supabase.from('email_suppression_list').upsert(
+        {
+          dealership_id: email.dealership_id,
+          email_address: addr.toLowerCase(),
+          reason: 'hard_bounce',
+          bounced_at: new Date().toISOString(),
+        },
+        { onConflict: 'dealership_id,email_address' }
+      );
+    }
   }
 }
 
