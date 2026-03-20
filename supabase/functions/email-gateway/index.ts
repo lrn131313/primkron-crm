@@ -1,0 +1,597 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+const RESEND_API_URL = 'https://api.resend.com';
+const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') || '';
+const RESEND_WEBHOOK_SECRET = Deno.env.get('RESEND_WEBHOOK_SECRET') || '';
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+const DOMAIN = 'primkron.ro';
+
+// Rate limit: simple in-memory counter (resets on cold start — acceptable for Edge Functions)
+const rateLimits = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(key: string, maxPerHour: number): boolean {
+  const now = Date.now();
+  const entry = rateLimits.get(key);
+  if (!entry || entry.resetAt < now) {
+    rateLimits.set(key, { count: 1, resetAt: now + 3600000 });
+    return true;
+  }
+  if (entry.count >= maxPerHour) return false;
+  entry.count++;
+  return true;
+}
+
+function sanitizeHtml(html: string): string {
+  // Server-side: strip dangerous elements
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<iframe[\s\S]*?<\/iframe>/gi, '')
+    .replace(/<object[\s\S]*?<\/object>/gi, '')
+    .replace(/<embed[\s\S]*?>/gi, '')
+    .replace(/\bon\w+\s*=\s*["'][^"']*["']/gi, '')
+    .replace(/javascript\s*:/gi, '')
+    .replace(/data\s*:[^;]*;base64/gi, 'data:blocked');
+}
+
+function generateMessageId(): string {
+  const id = crypto.randomUUID().replace(/-/g, '');
+  return `<${id}@${DOMAIN}>`;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const url = new URL(req.url);
+  const action = url.searchParams.get('action');
+
+  const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  try {
+    switch (action) {
+      case 'send':
+        return await handleSend(req, supabaseAdmin);
+      case 'webhook':
+        return await handleWebhook(req, supabaseAdmin);
+      default:
+        return new Response(JSON.stringify({ error: 'Invalid action' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+    }
+  } catch (error) {
+    console.error('email-gateway error:', error);
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
+
+async function handleSend(req: Request, supabase: ReturnType<typeof createClient>) {
+  // 1. Auth: extract user from JWT
+  const authHeader = req.headers.get('Authorization');
+  if (!authHeader?.startsWith('Bearer ')) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  const { data: { user }, error: authError } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''));
+  if (authError || !user) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  const body = await req.json();
+  const { account_id, to, cc, bcc, subject, body_html, body_text, in_reply_to, references, thread_id } = body;
+
+  // 2. Verify user owns or has access to account
+  const { data: account } = await supabase
+    .from('email_accounts')
+    .select('*')
+    .eq('id', account_id)
+    .single();
+
+  if (!account || !account.is_active) {
+    return new Response(JSON.stringify({ error: 'Account not found or inactive' }), {
+      status: 403,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  // Verify user belongs to same dealership
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('dealership_id')
+    .eq('id', user.id)
+    .single();
+
+  if (!profile || profile.dealership_id !== account.dealership_id) {
+    return new Response(JSON.stringify({ error: 'Not authorized for this account' }), {
+      status: 403,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  // If agent account, verify user owns it
+  if (account.user_id && account.user_id !== user.id) {
+    // Check if owner
+    const { data: role } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', user.id)
+      .single();
+    if (role?.role !== 'owner' && role?.role !== 'saas_admin') {
+      return new Response(JSON.stringify({ error: 'Not authorized for this account' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+  }
+
+  // 3. Rate limit
+  if (!checkRateLimit(`dealership:${account.dealership_id}`, 50)) {
+    return new Response(JSON.stringify({ error: 'Rate limit exceeded (50/hr per dealership)' }), {
+      status: 429,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+  if (!checkRateLimit(`agent:${user.id}`, 10)) {
+    return new Response(JSON.stringify({ error: 'Rate limit exceeded (10/hr per agent)' }), {
+      status: 429,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  const fromAddress = `${account.email_handle}@${DOMAIN}`;
+  const fromName = account.display_name || fromAddress;
+  const messageId = generateMessageId();
+  const idempotencyKey = crypto.randomUUID();
+
+  // 4. Find or create thread
+  let finalThreadId = thread_id;
+  if (!finalThreadId) {
+    const { data: newThread } = await supabase
+      .from('email_threads')
+      .insert({
+        dealership_id: account.dealership_id,
+        account_id: account.id,
+        subject,
+        last_message_at: new Date().toISOString(),
+        message_count: 0,
+      })
+      .select('id')
+      .single();
+    finalThreadId = newThread?.id;
+  }
+
+  // 5. Save email with status='sending' (outbox pattern)
+  const { data: email, error: insertError } = await supabase
+    .from('emails')
+    .insert({
+      dealership_id: account.dealership_id,
+      thread_id: finalThreadId,
+      account_id: account.id,
+      direction: 'outbound',
+      from_address: fromAddress,
+      from_name: fromName,
+      to_addresses: Array.isArray(to) ? to : [to],
+      cc_addresses: cc || null,
+      bcc_addresses: bcc || null,
+      subject,
+      body_html: body_html || null,
+      body_text: body_text || null,
+      message_id: messageId,
+      in_reply_to: in_reply_to || null,
+      references_header: references || null,
+      status: 'sending',
+      sent_at: new Date().toISOString(),
+      sender_user_id: user.id,
+    })
+    .select('id')
+    .single();
+
+  if (insertError) {
+    return new Response(JSON.stringify({ error: 'Failed to save email' }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  // 6. Send via Resend API
+  const resendPayload: Record<string, unknown> = {
+    from: `${fromName} <${fromAddress}>`,
+    to: Array.isArray(to) ? to : [to],
+    subject,
+    html: body_html || undefined,
+    text: body_text || undefined,
+    headers: {
+      'Message-ID': messageId,
+      ...(in_reply_to ? { 'In-Reply-To': in_reply_to } : {}),
+      ...(references ? { References: references } : {}),
+    },
+  };
+  if (cc) resendPayload.cc = cc;
+  if (bcc) resendPayload.bcc = bcc;
+
+  const resendRes = await fetch(`${RESEND_API_URL}/emails`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': idempotencyKey,
+    },
+    body: JSON.stringify(resendPayload),
+  });
+
+  if (!resendRes.ok) {
+    // Mark as failed
+    await supabase.from('emails').update({ status: 'failed' }).eq('id', email!.id);
+    const errBody = await resendRes.text();
+    return new Response(JSON.stringify({ error: 'Failed to send email', details: errBody }), {
+      status: 502,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  const resendData = await resendRes.json();
+
+  // 7. Update email status to 'sent'
+  await supabase
+    .from('emails')
+    .update({ status: 'sent', resend_message_id: resendData.id })
+    .eq('id', email!.id);
+
+  // 8. Update thread
+  await supabase
+    .from('email_threads')
+    .update({
+      last_message_at: new Date().toISOString(),
+      message_count: await getThreadMessageCount(supabase, finalThreadId),
+    })
+    .eq('id', finalThreadId);
+
+  // 9. Auto-link to customer
+  await autoLinkCustomer(supabase, finalThreadId, account.dealership_id, to);
+
+  return new Response(JSON.stringify({ id: email!.id, resend_id: resendData.id }), {
+    status: 200,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
+
+async function handleWebhook(req: Request, supabase: ReturnType<typeof createClient>) {
+  const body = await req.text();
+  const payload = JSON.parse(body);
+
+  // TODO: Verify svix signature in production
+  // const svixId = req.headers.get('svix-id');
+  // const svixTimestamp = req.headers.get('svix-timestamp');
+  // const svixSignature = req.headers.get('svix-signature');
+
+  const svixId = req.headers.get('svix-id') || payload.data?.email_id || crypto.randomUUID();
+
+  // Idempotency check
+  const { data: existing } = await supabase
+    .from('email_webhook_events')
+    .select('svix_id')
+    .eq('svix_id', svixId)
+    .single();
+
+  if (existing) {
+    return new Response(JSON.stringify({ status: 'already_processed' }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  // Record event
+  await supabase.from('email_webhook_events').insert({
+    svix_id: svixId,
+    event_type: payload.type,
+  });
+
+  switch (payload.type) {
+    case 'email.received':
+      await handleInboundEmail(payload.data, supabase);
+      break;
+    case 'email.delivered':
+      await updateEmailStatus(supabase, payload.data.email_id, 'delivered');
+      break;
+    case 'email.bounced':
+      await handleBounce(supabase, payload.data);
+      break;
+    case 'email.opened':
+      await updateEmailOpened(supabase, payload.data.email_id);
+      break;
+    default:
+      break;
+  }
+
+  return new Response(JSON.stringify({ status: 'ok' }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+async function handleInboundEmail(data: Record<string, unknown>, supabase: ReturnType<typeof createClient>) {
+  const toAddresses = (data.to as string[]) || [];
+  const fromAddress = data.from as string;
+  const subject = (data.subject as string) || '(fără subiect)';
+  const htmlBody = sanitizeHtml((data.html as string) || '');
+  const textBody = (data.text as string) || '';
+  const inboundMessageId = data.message_id as string;
+  const inReplyTo = data.in_reply_to as string | undefined;
+  const referencesHeader = data.references as string | undefined;
+
+  // Parse envelope recipient to find dealership + agent
+  const recipientAddress = toAddresses[0] || '';
+  const localPart = recipientAddress.split('@')[0];
+
+  let dealershipHandle: string;
+  let agentHandle: string | null = null;
+
+  if (localPart.includes('-')) {
+    const firstHyphen = localPart.indexOf('-');
+    agentHandle = localPart.substring(0, firstHyphen);
+    dealershipHandle = localPart.substring(firstHyphen + 1);
+  } else {
+    dealershipHandle = localPart;
+  }
+
+  // Find dealership by handle
+  const { data: settings } = await supabase
+    .from('dealership_settings')
+    .select('dealership_id')
+    .eq('email_handle', dealershipHandle)
+    .single();
+
+  if (!settings) {
+    console.error(`Unknown email handle: ${dealershipHandle}`);
+    return; // Bounce — unknown recipient
+  }
+
+  const dealershipId = settings.dealership_id;
+
+  // Find account
+  const targetHandle = agentHandle ? `${agentHandle}-${dealershipHandle}` : dealershipHandle;
+  const { data: account } = await supabase
+    .from('email_accounts')
+    .select('*')
+    .eq('email_handle', targetHandle)
+    .single();
+
+  if (!account) {
+    console.error(`Unknown email account: ${targetHandle}`);
+    return; // Bounce — unknown agent
+  }
+
+  // Thread matching: In-Reply-To → References → subject fallback
+  let threadId: string | null = null;
+
+  if (inReplyTo) {
+    const { data: parentEmail } = await supabase
+      .from('emails')
+      .select('thread_id')
+      .eq('message_id', inReplyTo)
+      .eq('dealership_id', dealershipId)
+      .single();
+    if (parentEmail) threadId = parentEmail.thread_id;
+  }
+
+  if (!threadId && referencesHeader) {
+    const refs = referencesHeader.split(/\s+/);
+    for (const ref of refs) {
+      const { data: refEmail } = await supabase
+        .from('emails')
+        .select('thread_id')
+        .eq('message_id', ref)
+        .eq('dealership_id', dealershipId)
+        .single();
+      if (refEmail) {
+        threadId = refEmail.thread_id;
+        break;
+      }
+    }
+  }
+
+  // Create new thread if no match
+  if (!threadId) {
+    const { data: newThread } = await supabase
+      .from('email_threads')
+      .insert({
+        dealership_id: dealershipId,
+        account_id: account.id,
+        subject,
+        last_message_at: new Date().toISOString(),
+        message_count: 0,
+      })
+      .select('id')
+      .single();
+    threadId = newThread!.id;
+  }
+
+  // Save email
+  await supabase.from('emails').insert({
+    dealership_id: dealershipId,
+    thread_id: threadId,
+    account_id: account.id,
+    direction: 'inbound',
+    from_address: fromAddress,
+    from_name: null,
+    to_addresses: toAddresses,
+    subject,
+    body_html: htmlBody,
+    body_text: textBody,
+    message_id: inboundMessageId,
+    in_reply_to: inReplyTo || null,
+    references_header: referencesHeader || null,
+    status: 'received',
+    received_at: new Date().toISOString(),
+  });
+
+  // Update thread
+  await supabase
+    .from('email_threads')
+    .update({
+      last_message_at: new Date().toISOString(),
+      message_count: await getThreadMessageCount(supabase, threadId),
+    })
+    .eq('id', threadId);
+
+  // Mark thread as unread for all users with access
+  await supabase
+    .from('email_thread_user_state')
+    .update({ is_read: false })
+    .eq('thread_id', threadId);
+
+  // Auto-link customer
+  await autoLinkCustomer(supabase, threadId, dealershipId, [fromAddress]);
+
+  // Notification
+  const notifyUserId = account.user_id;
+  if (notifyUserId) {
+    await supabase.from('notifications').insert({
+      user_id: notifyUserId,
+      dealership_id: dealershipId,
+      type: 'email_received',
+      title: 'Email nou',
+      message: `Ai primit un email de la ${fromAddress}: ${subject}`,
+      action_url: `/messages?tab=email&thread=${threadId}`,
+      related_entity_type: 'email_thread',
+      related_entity_id: threadId,
+    });
+  }
+
+  // Handle attachments from webhook payload
+  const attachments = (data.attachments as Array<Record<string, unknown>>) || [];
+  for (const att of attachments) {
+    const filename = (att.filename as string) || 'attachment';
+    const contentType = (att.content_type as string) || 'application/octet-stream';
+    const content = att.content as string; // base64
+    if (!content) continue;
+
+    const ALLOWED_MIME = ['image/', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats', 'text/plain', 'text/csv'];
+    if (!ALLOWED_MIME.some(m => contentType.startsWith(m))) continue;
+
+    const buffer = Uint8Array.from(atob(content), c => c.charCodeAt(0));
+    if (buffer.length > 10485760) continue; // 10MB max
+
+    const storageFilename = crypto.randomUUID();
+    const storagePath = `${dealershipId}/${threadId}/${storageFilename}`;
+
+    await supabase.storage
+      .from('email-attachments')
+      .upload(storagePath, buffer, { contentType });
+
+    await supabase.from('email_attachments').insert({
+      email_id: (await supabase.from('emails').select('id').eq('message_id', inboundMessageId).single()).data!.id,
+      dealership_id: dealershipId,
+      filename,
+      storage_filename: storageFilename,
+      content_type: contentType,
+      size_bytes: buffer.length,
+      storage_path: storagePath,
+    });
+  }
+}
+
+async function updateEmailStatus(supabase: ReturnType<typeof createClient>, resendId: string, status: string) {
+  // Monotonic: only advance forward
+  const { data: email } = await supabase
+    .from('emails')
+    .select('id, status')
+    .eq('resend_message_id', resendId)
+    .single();
+
+  if (!email) return;
+
+  const ORDER = ['draft', 'sending', 'sent', 'delivered', 'bounced', 'failed', 'received'];
+  if (ORDER.indexOf(status) <= ORDER.indexOf(email.status)) return;
+
+  await supabase.from('emails').update({ status }).eq('id', email.id);
+}
+
+async function updateEmailOpened(supabase: ReturnType<typeof createClient>, resendId: string) {
+  await supabase
+    .from('emails')
+    .update({ opened_at: new Date().toISOString() })
+    .eq('resend_message_id', resendId)
+    .is('opened_at', null);
+}
+
+async function handleBounce(supabase: ReturnType<typeof createClient>, data: Record<string, unknown>) {
+  const resendId = data.email_id as string;
+  await updateEmailStatus(supabase, resendId, 'bounced');
+
+  // Find email and notify sender
+  const { data: email } = await supabase
+    .from('emails')
+    .select('id, sender_user_id, dealership_id, thread_id, to_addresses')
+    .eq('resend_message_id', resendId)
+    .single();
+
+  if (email?.sender_user_id) {
+    await supabase.from('notifications').insert({
+      user_id: email.sender_user_id,
+      dealership_id: email.dealership_id,
+      type: 'email_bounced',
+      title: 'Email respins',
+      message: `Email-ul către ${email.to_addresses[0]} a fost respins`,
+      action_url: `/messages?tab=email&thread=${email.thread_id}`,
+      related_entity_type: 'email_thread',
+      related_entity_id: email.thread_id,
+    });
+  }
+}
+
+async function getThreadMessageCount(supabase: ReturnType<typeof createClient>, threadId: string): Promise<number> {
+  const { count } = await supabase
+    .from('emails')
+    .select('*', { count: 'exact', head: true })
+    .eq('thread_id', threadId);
+  return count || 0;
+}
+
+async function autoLinkCustomer(supabase: ReturnType<typeof createClient>, threadId: string, dealershipId: string, emailAddresses: string[]) {
+  // Check if thread already has customer
+  const { data: thread } = await supabase
+    .from('email_threads')
+    .select('customer_id')
+    .eq('id', threadId)
+    .single();
+
+  if (thread?.customer_id) return;
+
+  // Try to match by email
+  for (const email of emailAddresses) {
+    const { data: customer } = await supabase
+      .from('customers')
+      .select('id')
+      .eq('dealership_id', dealershipId)
+      .eq('email', email)
+      .single();
+
+    if (customer) {
+      await supabase
+        .from('email_threads')
+        .update({ customer_id: customer.id })
+        .eq('id', threadId);
+      break;
+    }
+  }
+}
