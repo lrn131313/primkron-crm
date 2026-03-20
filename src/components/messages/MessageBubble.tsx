@@ -74,7 +74,7 @@ export const MessageBubble = ({
 
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-2 mb-0.5">
-          <span className={`font-semibold text-sm ${nameColor}`}>{isOwn ? 'Tu' : displayName}</span>
+          <span className={`font-semibold text-sm ${nameColor}`}>{isOwn ? 'Eu' : displayName}</span>
           <span className="text-[11px] text-muted-foreground">{timestamp}</span>
         </div>
 

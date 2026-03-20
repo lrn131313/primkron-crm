@@ -17,7 +17,7 @@ const formatSize = (bytes: number | null): string => {
 
 const isImage = (type: string | null): boolean => {
   if (!type) return false;
-  return type.startsWith('image/');
+  return type === 'image' || type.startsWith('image/');
 };
 
 export const MessageAttachment = ({ url, type, name, sizeBytes }: MessageAttachmentProps) => {
