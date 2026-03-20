@@ -96,7 +96,7 @@ export const MessageBubble = ({
       <div className="group flex justify-end gap-1.5 px-4 py-1">
         {actions}
         <div className="max-w-[75%]">
-          <div className="bg-primary/10 rounded-md rounded-tr-none px-3 py-2">
+          <div className="bg-muted/50 rounded-md rounded-tr-none px-3 py-2">
             <div className="flex items-baseline gap-2 mb-0.5">
               <span className="font-semibold text-sm text-primary">Eu</span>
               <span className="text-[11px] text-muted-foreground">{timestamp}</span>
