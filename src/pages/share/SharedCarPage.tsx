@@ -25,16 +25,16 @@ interface SharedCarData {
     year: number;
     price_eur: number | null;
     price_ron: number | null;
-    mileage_km: number | null;
+    mileage: number | null;
     fuel_type: string | null;
     transmission: string | null;
-    engine_size: string | null;
-    power_hp: number | null;
+    engine_capacity_cc: number | null;
+    horsepower: number | null;
     color: string | null;
     body_type: string | null;
     doors: number | null;
     seats: number | null;
-    drive_type: string | null;
+    drivetrain: string | null;
     vin: string | null;
     primary_image_url: string | null;
     features: string[] | null;
@@ -159,8 +159,8 @@ export default function SharedCarPage() {
   const transLabel = car.transmission
     ? TRANSMISSION_LABELS[car.transmission.toLowerCase()] || car.transmission
     : null;
-  const driveLabel = car.drive_type
-    ? DRIVE_LABELS[car.drive_type.toLowerCase()] || car.drive_type
+  const driveLabel = car.drivetrain
+    ? DRIVE_LABELS[car.drivetrain.toLowerCase()] || car.drivetrain
     : null;
 
   const dealershipAddress = [dealership.address, dealership.city, dealership.county]
@@ -209,15 +209,15 @@ export default function SharedCarPage() {
             <SpecItem
               icon={Gauge}
               label="Rulaj"
-              value={car.mileage_km != null ? `${formatNumber(car.mileage_km)} km` : null}
+              value={car.mileage != null ? `${formatNumber(car.mileage)} km` : null}
             />
             <SpecItem icon={Fuel} label="Combustibil" value={fuelLabel} />
             <SpecItem icon={Settings2} label="Transmisie" value={transLabel} />
-            <SpecItem icon={Cog} label="Motor" value={car.engine_size || null} />
+            <SpecItem icon={Cog} label="Motor" value={car.engine_capacity_cc ? `${car.engine_capacity_cc} cc` : null || null} />
             <SpecItem
               icon={Gauge}
               label="Putere"
-              value={car.power_hp != null ? `${car.power_hp} CP` : null}
+              value={car.horsepower != null ? `${car.horsepower} CP` : null}
             />
             <SpecItem icon={Palette} label="Culoare" value={car.color} />
             <SpecItem icon={Car} label="Caroserie" value={car.body_type} />
