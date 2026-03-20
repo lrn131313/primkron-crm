@@ -330,7 +330,7 @@ export function SalesList({
                       >
                         <SelectTrigger
                           className={cn(
-                            'h-7 w-[140px] text-xs font-medium',
+                            'h-7 w-[155px] text-xs font-medium [&>span]:line-clamp-none [&>span]:truncate',
                             saleStatusTriggerClass(sale.status)
                           )}
                         >
