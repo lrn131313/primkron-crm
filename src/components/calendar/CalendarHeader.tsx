@@ -1,13 +1,25 @@
 import { endOfWeek, format, startOfWeek } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, User, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { type CalendarEventType, EVENT_COLORS, EVENT_LABELS } from '@/hooks/useCalendarEvents';
 import { cn } from '@/lib/utils';
 
 export type CalendarViewType = 'month' | 'week' | 'day';
 export type EventTypeFilter = CalendarEventType;
+
+export interface AgentOption {
+  id: string;
+  fullName: string;
+}
 
 interface CalendarHeaderProps {
   view: CalendarViewType;
@@ -16,8 +28,9 @@ interface CalendarHeaderProps {
   onNavigate: (direction: 'prev' | 'next' | 'today') => void;
   activeFilters: EventTypeFilter[];
   onToggleFilter: (filter: EventTypeFilter) => void;
-  showOnlyMine: boolean;
-  onToggleShowOnlyMine: () => void;
+  selectedAgent: string;
+  onAgentChange: (value: string) => void;
+  agents: AgentOption[];
   isMobile?: boolean;
 }
 
@@ -62,8 +75,9 @@ export function CalendarHeader({
   onNavigate,
   activeFilters,
   onToggleFilter,
-  showOnlyMine,
-  onToggleShowOnlyMine,
+  selectedAgent,
+  onAgentChange,
+  agents,
   isMobile,
 }: CalendarHeaderProps) {
   const viewOptions = isMobile ? MOBILE_VIEW_OPTIONS : VIEW_OPTIONS;
@@ -100,18 +114,20 @@ export function CalendarHeader({
               ))}
             </ToggleGroup>
             <div className="flex items-center gap-1.5">
-              <button
-                onClick={onToggleShowOnlyMine}
-                className={cn(
-                  'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors border h-10',
-                  showOnlyMine
-                    ? 'bg-primary/10 text-primary border-primary/30'
-                    : 'bg-muted text-muted-foreground border-transparent hover:opacity-75'
-                )}
-              >
-                {showOnlyMine ? <User className="h-3 w-3" /> : <Users className="h-3 w-3" />}
-                {showOnlyMine ? 'Eu' : 'Toți'}
-              </button>
+              <Select value={selectedAgent} onValueChange={onAgentChange}>
+                <SelectTrigger className="h-10 w-[120px] text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Toți agenții</SelectItem>
+                  <SelectItem value="mine">Doar ale mele</SelectItem>
+                  {agents.map((a) => (
+                    <SelectItem key={a.id} value={a.id}>
+                      {a.fullName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Button
                 variant="outline"
                 size="icon"
@@ -225,18 +241,20 @@ export function CalendarHeader({
         })}
         {!isMobile && (
           <div className="flex items-center gap-2 shrink-0 ml-auto">
-            <button
-              onClick={onToggleShowOnlyMine}
-              className={cn(
-                'inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors border whitespace-nowrap',
-                showOnlyMine
-                  ? 'bg-primary/10 text-primary border-primary/30'
-                  : 'bg-muted text-muted-foreground border-transparent hover:opacity-75'
-              )}
-            >
-              {showOnlyMine ? <User className="h-3 w-3" /> : <Users className="h-3 w-3" />}
-              {showOnlyMine ? 'Doar ale mele' : 'Toate'}
-            </button>
+            <Select value={selectedAgent} onValueChange={onAgentChange}>
+              <SelectTrigger className="h-7 w-[160px] text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toți agenții</SelectItem>
+                <SelectItem value="mine">Doar ale mele</SelectItem>
+                {agents.map((a) => (
+                  <SelectItem key={a.id} value={a.id}>
+                    {a.fullName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="h-0.5 w-4 bg-red-500 rounded-full" />
               Ora curentă

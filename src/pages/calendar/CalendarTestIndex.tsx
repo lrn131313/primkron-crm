@@ -16,6 +16,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
+  type AgentOption,
   CalendarHeader,
   type CalendarViewType,
   type EventTypeFilter,
@@ -25,12 +26,13 @@ import { FullCalendarView } from '@/components/calendar/FullCalendarView';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
 import { useCalendarEvents } from '@/hooks/useCalendarEvents';
+import { useTeamMembers } from '@/hooks/useTeamMembers';
 
 const ALL_FILTERS: EventTypeFilter[] = ['test_drive', 'service', 'sale', 'task'];
 
 const LS_KEY_VIEW = 'calendar-view';
 const LS_KEY_FILTERS = 'calendar-filters';
-const LS_KEY_ONLY_MINE = 'calendar-only-mine';
+const LS_KEY_AGENT = 'calendar-agent';
 
 function loadFilters(): EventTypeFilter[] {
   try {
@@ -46,11 +48,11 @@ function loadFilters(): EventTypeFilter[] {
   }
 }
 
-function loadShowOnlyMine(): boolean {
+function loadAgent(): string {
   try {
-    return localStorage.getItem(LS_KEY_ONLY_MINE) === 'true';
+    return localStorage.getItem(LS_KEY_AGENT) || 'all';
   } catch {
-    return false;
+    return 'all';
   }
 }
 
@@ -112,7 +114,13 @@ const CalendarTestIndex = () => {
     parseUrlDate(searchParams.get('date'))
   );
   const [activeFilters, setActiveFilters] = useState<EventTypeFilter[]>(loadFilters);
-  const [showOnlyMine, setShowOnlyMine] = useState(loadShowOnlyMine);
+  const [selectedAgent, setSelectedAgent] = useState(loadAgent);
+  const { members } = useTeamMembers();
+
+  const agents: AgentOption[] = useMemo(
+    () => members.map((m) => ({ id: m.id, fullName: m.full_name })),
+    [members]
+  );
 
   // On mobile, force week view to day view (week not available on mobile)
   useEffect(() => {
@@ -132,10 +140,10 @@ const CalendarTestIndex = () => {
     localStorage.setItem(LS_KEY_FILTERS, JSON.stringify(activeFilters));
   }, [activeFilters]);
 
-  // Persist showOnlyMine to localStorage
+  // Persist selected agent to localStorage
   useEffect(() => {
-    localStorage.setItem(LS_KEY_ONLY_MINE, String(showOnlyMine));
-  }, [showOnlyMine]);
+    localStorage.setItem(LS_KEY_AGENT, selectedAgent);
+  }, [selectedAgent]);
 
   // Switching view preserves current date (no reset to today)
   const setView = useCallback((newView: CalendarViewType) => {
@@ -147,12 +155,13 @@ const CalendarTestIndex = () => {
     [view, currentDate]
   );
 
-  const { events, isLoading } = useCalendarEvents(
-    dealershipId,
-    startDate,
-    endDate,
-    showOnlyMine ? profile?.id : null
-  );
+  const agentUserId = useMemo(() => {
+    if (selectedAgent === 'all') return null;
+    if (selectedAgent === 'mine') return profile?.id || null;
+    return selectedAgent;
+  }, [selectedAgent, profile?.id]);
+
+  const { events, isLoading } = useCalendarEvents(dealershipId, startDate, endDate, agentUserId);
 
   const filteredEvents = useMemo(
     () => events.filter((e) => activeFilters.includes(e.type)),
@@ -206,8 +215,9 @@ const CalendarTestIndex = () => {
         onNavigate={handleNavigate}
         activeFilters={activeFilters}
         onToggleFilter={handleToggleFilter}
-        showOnlyMine={showOnlyMine}
-        onToggleShowOnlyMine={() => setShowOnlyMine((prev) => !prev)}
+        selectedAgent={selectedAgent}
+        onAgentChange={setSelectedAgent}
+        agents={agents}
         isMobile={isMobile}
       />
 
