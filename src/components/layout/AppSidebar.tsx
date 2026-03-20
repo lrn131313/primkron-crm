@@ -8,6 +8,7 @@ import {
   GitCompareArrows,
   HandCoins,
   LayoutDashboard,
+  MessageSquare,
   Moon,
   Receipt,
   Settings,
@@ -58,6 +59,9 @@ const salesItems = [
 
 // SERVICE
 const serviceItems = [{ title: 'Service', url: '/service', icon: Wrench }];
+
+// COMUNICARE
+const comunicareItems = [{ title: 'Mesaje', icon: MessageSquare, url: '/messages' }];
 
 // ADMIN
 const adminItems = [
@@ -149,6 +153,14 @@ export const AppSidebar = () => {
           <SidebarGroupLabel>Service</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>{renderNavItems(serviceItems)}</SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {/* COMUNICARE */}
+        <SidebarGroup>
+          <SidebarGroupLabel>Comunicare</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>{renderNavItems(comunicareItems)}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 

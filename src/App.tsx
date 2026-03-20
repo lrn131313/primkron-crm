@@ -58,6 +58,7 @@ const SalesIndex = lazy(() => import('./pages/sales/SalesIndex'));
 const ServiceDetailPage = lazy(() => import('./pages/service/ServiceDetailPage'));
 const ServiceFormPage = lazy(() => import('./pages/service/ServiceFormPage'));
 const ServiceIndex = lazy(() => import('./pages/service/ServiceIndex'));
+const MessagesPage = lazy(() => import('./pages/messages/MessagesPage'));
 
 const queryClient = new QueryClient();
 
@@ -216,6 +217,7 @@ const App = () => (
                         <Route path="/service/:id/edit" element={<ServiceFormPage />} />
                         <Route path="/alerte" element={<AlertsPage />} />
                         <Route path="/calendar" element={<CalendarTestIndex />} />
+                        <Route path="/messages" element={<MessagesPage />} />
                       </Route>
                     </Route>
 
