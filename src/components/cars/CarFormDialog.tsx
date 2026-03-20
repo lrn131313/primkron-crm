@@ -2748,17 +2748,17 @@ export function CarFormDialog({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="EXW">EXW — Ex Works</SelectItem>
-                          <SelectItem value="FCA">FCA — Free Carrier</SelectItem>
-                          <SelectItem value="CPT">CPT — Carriage Paid To</SelectItem>
-                          <SelectItem value="CIP">CIP — Carriage Insurance Paid</SelectItem>
-                          <SelectItem value="DAP">DAP — Delivered At Place</SelectItem>
-                          <SelectItem value="DPU">DPU — Delivered Place Unloaded</SelectItem>
-                          <SelectItem value="DDP">DDP — Delivered Duty Paid</SelectItem>
-                          <SelectItem value="FAS">FAS — Free Alongside Ship</SelectItem>
-                          <SelectItem value="FOB">FOB — Free On Board</SelectItem>
-                          <SelectItem value="CFR">CFR — Cost and Freight</SelectItem>
-                          <SelectItem value="CIF">CIF — Cost Insurance Freight</SelectItem>
+                          <SelectItem value="EXW">EXW — Franco fabrică</SelectItem>
+                          <SelectItem value="FCA">FCA — Franco transportator</SelectItem>
+                          <SelectItem value="CPT">CPT — Transport plătit până la</SelectItem>
+                          <SelectItem value="CIP">CIP — Transport și asigurare plătite</SelectItem>
+                          <SelectItem value="DAP">DAP — Livrat la destinație</SelectItem>
+                          <SelectItem value="DPU">DPU — Livrat la destinație descărcat</SelectItem>
+                          <SelectItem value="DDP">DDP — Livrat cu taxe vamale plătite</SelectItem>
+                          <SelectItem value="FAS">FAS — Franco de-a lungul navei</SelectItem>
+                          <SelectItem value="FOB">FOB — Franco la bord</SelectItem>
+                          <SelectItem value="CFR">CFR — Cost și navlu</SelectItem>
+                          <SelectItem value="CIF">CIF — Cost, asigurare, navlu</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
