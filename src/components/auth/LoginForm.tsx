@@ -1,9 +1,9 @@
 import { Turnstile } from '@marsidev/react-turnstile';
-import { AlertCircle, Eye, EyeOff, Loader2, Mail } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Mail } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { z } from 'zod';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -25,9 +25,7 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
     window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showResendOption, setShowResendOption] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string>(isLocalhost ? 'localhost-bypass' : '');
   const captchaRef = useRef<any>(null);
@@ -37,21 +35,12 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
 
   useEffect(() => {
     const handler = () => {
-      setError('Contul tău a fost dezactivat. Contactează administratorul.');
+      toast.error('Contul tău a fost dezactivat. Contactează administratorul.');
       setIsSubmitting(false);
     };
     window.addEventListener('account-deactivated', handler);
     return () => window.removeEventListener('account-deactivated', handler);
   }, []);
-
-  // Clear error when user edits email or password
-  useEffect(() => {
-    if (error) {
-      setError(null);
-      setShowResendOption(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [email, password]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,18 +67,18 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
       }
 
       if (signInError) {
-        // Handle specific error messages
         if (signInError?.message?.includes('Invalid login credentials')) {
-          setError('Email sau parolă incorecte');
-          setShowResendOption(false);
+          toast.error('Email sau parolă incorecte');
         } else if (signInError?.message?.includes('Email not confirmed')) {
-          setError(
-            'Contul tău nu a fost confirmat. Verifică inbox-ul și folderul spam pentru email-ul de confirmare.'
-          );
-          setShowResendOption(true);
+          toast.error('Contul tău nu a fost confirmat. Verifică inbox-ul și folderul spam.', {
+            duration: 8000,
+            action: {
+              label: 'Retrimite',
+              onClick: () => resend(),
+            },
+          });
         } else {
-          setError('A apărut o eroare. Încearcă din nou.');
-          setShowResendOption(false);
+          toast.error('A apărut o eroare. Încearcă din nou.');
         }
         setIsSubmitting(false);
         return;
@@ -100,39 +89,13 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
       setIsSubmitting(false);
       navigate('/', { replace: true });
     } catch (_err) {
-      setError('A apărut o eroare neașteptată.');
+      toast.error('A apărut o eroare neașteptată.');
       setIsSubmitting(false);
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {error && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            {error}
-            {showResendOption && (
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                className="h-auto p-0 ml-2 text-destructive underline"
-                onClick={resend}
-                disabled={isResending || cooldown > 0}
-              >
-                <Mail className="h-3 w-3 mr-1" />
-                {isResending
-                  ? 'Se retrimite...'
-                  : cooldown > 0
-                    ? `Retrimite (${cooldown}s)`
-                    : 'Retrimite email-ul'}
-              </Button>
-            )}
-          </AlertDescription>
-        </Alert>
-      )}
-
       <div className="space-y-2">
         <Label htmlFor="login-email">Email</Label>
         <Input
