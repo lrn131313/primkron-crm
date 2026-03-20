@@ -3,8 +3,8 @@ CREATE TABLE IF NOT EXISTS public.car_shares (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   dealership_id UUID NOT NULL REFERENCES public.dealerships(id) ON DELETE CASCADE,
   car_id UUID NOT NULL REFERENCES public.cars(id) ON DELETE CASCADE,
-  created_by UUID NOT NULL REFERENCES auth.users(id) ON DELETE SET NULL,
-  token TEXT NOT NULL UNIQUE DEFAULT encode(gen_random_bytes(16), 'hex'),
+  created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  token TEXT NOT NULL UNIQUE DEFAULT replace(gen_random_uuid()::text, '-', ''),
   is_active BOOLEAN NOT NULL DEFAULT true,
   views_count INT NOT NULL DEFAULT 0,
   expires_at TIMESTAMPTZ, -- NULL = never expires
