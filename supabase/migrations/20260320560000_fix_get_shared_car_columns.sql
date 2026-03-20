@@ -39,7 +39,7 @@ BEGIN
       'transmission', v_car.transmission,
       'engine_capacity_cc', v_car.engine_capacity_cc,
       'horsepower', v_car.horsepower,
-      'color', v_car.color,
+      'color', v_car.color_exterior,
       'body_type', v_car.body_type,
       'doors', v_car.doors,
       'seats', v_car.seats,
