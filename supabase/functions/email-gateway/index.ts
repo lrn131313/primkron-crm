@@ -162,7 +162,22 @@ async function handleSend(req: Request, supabase: ReturnType<typeof createClient
   const messageId = generateMessageId();
   const idempotencyKey = crypto.randomUUID();
 
-  // 4. Find or create thread
+  // 4. Verify thread ownership if thread_id provided
+  if (thread_id) {
+    const { data: existingThread } = await supabase
+      .from('email_threads')
+      .select('dealership_id')
+      .eq('id', thread_id)
+      .single();
+    if (!existingThread || existingThread.dealership_id !== account.dealership_id) {
+      return new Response(JSON.stringify({ error: 'Invalid thread' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+  }
+
+  // 5. Find or create thread
   let finalThreadId = thread_id;
   if (!finalThreadId) {
     const { data: newThread } = await supabase
@@ -179,7 +194,7 @@ async function handleSend(req: Request, supabase: ReturnType<typeof createClient
     finalThreadId = newThread?.id;
   }
 
-  // 5. Save email with status='sending' (outbox pattern)
+  // 6. Save email with status='sending' (outbox pattern)
   const { data: email, error: insertError } = await supabase
     .from('emails')
     .insert({
@@ -212,7 +227,7 @@ async function handleSend(req: Request, supabase: ReturnType<typeof createClient
     });
   }
 
-  // 6. Send via Resend API
+  // 7. Send via Resend API
   const resendPayload: Record<string, unknown> = {
     from: `${fromName} <${fromAddress}>`,
     to: Array.isArray(to) ? to : [to],
@@ -250,13 +265,13 @@ async function handleSend(req: Request, supabase: ReturnType<typeof createClient
 
   const resendData = await resendRes.json();
 
-  // 7. Update email status to 'sent'
+  // 8. Update email status to 'sent'
   await supabase
     .from('emails')
     .update({ status: 'sent', resend_message_id: resendData.id })
     .eq('id', email!.id);
 
-  // 8. Update thread
+  // 9. Update thread
   await supabase
     .from('email_threads')
     .update({
@@ -265,7 +280,7 @@ async function handleSend(req: Request, supabase: ReturnType<typeof createClient
     })
     .eq('id', finalThreadId);
 
-  // 9. Auto-link to customer
+  // 10. Auto-link to customer
   await autoLinkCustomer(supabase, finalThreadId, account.dealership_id, to);
 
   return new Response(JSON.stringify({ id: email!.id, resend_id: resendData.id }), {
@@ -346,9 +361,9 @@ async function handleInboundEmail(data: Record<string, unknown>, supabase: Retur
   let agentHandle: string | null = null;
 
   if (localPart.includes('-')) {
-    const firstHyphen = localPart.indexOf('-');
-    agentHandle = localPart.substring(0, firstHyphen);
-    dealershipHandle = localPart.substring(firstHyphen + 1);
+    const lastHyphen = localPart.lastIndexOf('-');
+    agentHandle = localPart.substring(0, lastHyphen);
+    dealershipHandle = localPart.substring(lastHyphen + 1);
   } else {
     dealershipHandle = localPart;
   }
@@ -394,18 +409,16 @@ async function handleInboundEmail(data: Record<string, unknown>, supabase: Retur
   }
 
   if (!threadId && referencesHeader) {
-    const refs = referencesHeader.split(/\s+/);
-    for (const ref of refs) {
+    const refs = referencesHeader.split(/\s+/).filter(Boolean);
+    if (refs.length > 0) {
       const { data: refEmail } = await supabase
         .from('emails')
         .select('thread_id')
-        .eq('message_id', ref)
         .eq('dealership_id', dealershipId)
+        .in('message_id', refs)
+        .limit(1)
         .single();
-      if (refEmail) {
-        threadId = refEmail.thread_id;
-        break;
-      }
+      if (refEmail) threadId = refEmail.thread_id;
     }
   }
 
@@ -425,8 +438,8 @@ async function handleInboundEmail(data: Record<string, unknown>, supabase: Retur
     threadId = newThread!.id;
   }
 
-  // Save email
-  await supabase.from('emails').insert({
+  // Save email — capture inserted ID for attachments
+  const { data: savedEmail } = await supabase.from('emails').insert({
     dealership_id: dealershipId,
     thread_id: threadId,
     account_id: account.id,
@@ -442,7 +455,7 @@ async function handleInboundEmail(data: Record<string, unknown>, supabase: Retur
     references_header: referencesHeader || null,
     status: 'received',
     received_at: new Date().toISOString(),
-  });
+  }).select('id').single();
 
   // Update thread
   await supabase
@@ -499,7 +512,7 @@ async function handleInboundEmail(data: Record<string, unknown>, supabase: Retur
       .upload(storagePath, buffer, { contentType });
 
     await supabase.from('email_attachments').insert({
-      email_id: (await supabase.from('emails').select('id').eq('message_id', inboundMessageId).single()).data!.id,
+      email_id: savedEmail!.id,
       dealership_id: dealershipId,
       filename,
       storage_filename: storageFilename,
