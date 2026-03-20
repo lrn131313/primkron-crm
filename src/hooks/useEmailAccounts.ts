@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { queryKeys } from '@/lib/queryKeys';
 import type { EmailAccount } from '@/types/email';
 
 export function useEmailAccounts(dealershipId: string | undefined) {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const accountsQuery = useQuery({
     queryKey: queryKeys.emailAccounts(dealershipId || ''),
@@ -21,9 +23,7 @@ export function useEmailAccounts(dealershipId: string | undefined) {
     enabled: !!dealershipId,
   });
 
-  const myAccount = accountsQuery.data?.find(
-    (a) => a.user_id === (supabase as any).auth.getUser?.()?.data?.user?.id
-  );
+  const myAccount = accountsQuery.data?.find((a) => a.user_id === user?.id);
 
   const primaryAccount = accountsQuery.data?.find((a) => a.is_primary);
 
