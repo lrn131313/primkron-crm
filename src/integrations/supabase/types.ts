@@ -4787,6 +4787,20 @@ export type Database = {
             referencedRelation: 'team_messages';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'team_messages_sender_profile_fkey';
+            columns: ['sender_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_messages_sender_profile_fkey';
+            columns: ['sender_id'];
+            isOneToOne: false;
+            referencedRelation: 'user_task_workload';
+            referencedColumns: ['user_id'];
+          },
         ];
       };
       test_drive_incidents: {

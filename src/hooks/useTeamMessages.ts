@@ -44,7 +44,7 @@ export function useTeamMessages(channelId: string | null) {
         .from('team_messages')
         .select(`
           *,
-          sender:profiles!team_messages_sender_id_fkey(id, full_name, avatar_url),
+          sender:profiles!team_messages_sender_profile_fkey(id, full_name, avatar_url),
           reply_to:team_messages!team_messages_reply_to_id_fkey(id, content, sender_id)
         `)
         .eq('channel_id', channelId!)
