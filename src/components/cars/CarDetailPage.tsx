@@ -36,6 +36,7 @@ import {
   Plus,
   Search,
   Settings,
+  Share2,
   StickyNote,
   Tag,
   Trash2,
@@ -118,6 +119,7 @@ import { cn, safeFormatDate } from '@/lib/utils';
 import { CustomerTypeBadge } from '../customers/CustomerTypeBadge';
 import { CarStatusBadge } from './CarStatusBadge';
 import { ItpRcaAlerts } from './ItpRcaBadge';
+import { ShareCarDialog } from './ShareCarDialog';
 
 interface CarDetailPageProps {
   car: Car;
@@ -318,6 +320,7 @@ export function CarDetailPage({
   const { profile } = useAuth();
   const { addCar, isSelected } = useCompare();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showShareDialog, setShowShareDialog] = useState(false);
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [displayCurrency, setDisplayCurrency] = useState<'EUR' | 'RON'>('EUR');
@@ -711,6 +714,15 @@ export function CarDetailPage({
                     ))}
                   </SelectContent>
                 </Select>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                  onClick={() => setShowShareDialog(true)}
+                >
+                  <Share2 className="h-3.5 w-3.5 mr-1.5" />
+                  Distribuie
+                </Button>
                 <Button variant="outline" size="sm" className="h-8" onClick={() => onEdit(car)}>
                   <Pencil className="h-3.5 w-3.5 mr-1.5" />
                   Editeaza
@@ -3917,6 +3929,9 @@ export function CarDetailPage({
           </CardContent>
         </Card>
       </div>
+
+      {/* Share Dialog */}
+      <ShareCarDialog car={car} open={showShareDialog} onOpenChange={setShowShareDialog} />
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>

@@ -12,6 +12,7 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  Share2,
   Trash2,
   UserPlus,
   UserX,
@@ -55,6 +56,7 @@ import { cn } from '@/lib/utils';
 import { CustomerTypeBadge } from '../customers/CustomerTypeBadge';
 import { CarStatusBadge } from './CarStatusBadge';
 import { ItpRcaAlerts } from './ItpRcaBadge';
+import { ShareCarDialog } from './ShareCarDialog';
 
 interface CarsListProps {
   cars: Car[];
@@ -107,6 +109,7 @@ interface CarActionsDropdownProps {
   onCreateDocument?: (car: Car, type?: string) => void;
   onShowReservation: (car: Car) => void;
   onCopyVIN: (car: Car, e: React.MouseEvent) => void;
+  onShare: (car: Car) => void;
   triggerClassName?: string;
 }
 
@@ -120,6 +123,7 @@ const CarActionsDropdown = ({
   onCreateDocument,
   onShowReservation,
   onCopyVIN,
+  onShare,
   triggerClassName,
 }: CarActionsDropdownProps) => {
   const navigate = useNavigate();
@@ -207,6 +211,15 @@ const CarActionsDropdown = ({
         >
           <Wrench className="h-4 w-4 mr-2" />
           Adaugă la service
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onShare(car);
+          }}
+        >
+          <Share2 className="h-4 w-4 mr-2" />
+          Distribuie
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
@@ -301,6 +314,7 @@ export const CarsList = ({
 
   const [currentPage, setCurrentPage] = useState(1);
   const [reservationCar, setReservationCar] = useState<Car | null>(null);
+  const [shareCar, setShareCar] = useState<Car | null>(null);
   const tableRef = useRef<HTMLDivElement>(null);
   const _navigate = useNavigate();
 
@@ -494,6 +508,7 @@ export const CarsList = ({
                   onCreateDocument={onCreateDocument}
                   onShowReservation={setReservationCar}
                   onCopyVIN={handleCopyVIN}
+                  onShare={setShareCar}
                   triggerClassName="h-8 w-8 shrink-0"
                 />
               </div>
@@ -692,6 +707,7 @@ export const CarsList = ({
                       onCreateDocument={onCreateDocument}
                       onShowReservation={setReservationCar}
                       onCopyVIN={handleCopyVIN}
+                      onShare={setShareCar}
                     />
                   </div>
                 </TableCell>
@@ -795,6 +811,14 @@ export const CarsList = ({
           )}
         </DialogContent>
       </Dialog>
+      {/* Share dialog */}
+      {shareCar && (
+        <ShareCarDialog
+          car={shareCar}
+          open={!!shareCar}
+          onOpenChange={(open) => !open && setShareCar(null)}
+        />
+      )}
     </div>
   );
 };
