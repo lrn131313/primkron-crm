@@ -60,59 +60,11 @@ export const ETRANSPORT_STATUS_COLORS: Record<string, string> = {
 };
 
 // ============================================================================
-// XML Generator (e-Transport specific XML, NOT UBL)
-// ============================================================================
-
-function generateEtransportXml(
-  data: EtransportData,
-  sale: { sale_price: number; car_make?: string; car_model?: string; car_vin?: string },
-  supplier: { cui: string; name: string }
-): string {
-  const tara = escapeXml(data.tara_org || 'RO');
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<eTransport xmlns="mfp:anaf:dgti:eTransport:declaratie:v2">
-  <decl codBirouVamal="" codOperatiune="${escapeXml(data.tip_operatiune)}" scopOperatiune="${escapeXml(data.scop_operatiune)}">
-    <notifTraseu>
-      <vehiculRutier nr="${escapeXml(data.nr_vehicul)}"${data.nr_remorca ? ` nrRemorca="${escapeXml(data.nr_remorca)}"` : ''} taraOrg="${tara}" />
-      <locStartTraseu>
-        <adresa>${escapeXml(data.loc_start_addr)}</adresa>
-        <localitate>${escapeXml(data.loc_start_city)}</localitate>
-        <judet>${escapeXml(data.loc_start_county)}</judet>
-        <tara>${tara}</tara>
-      </locStartTraseu>
-      <locFinalTraseu>
-        <adresa>${escapeXml(data.loc_end_addr)}</adresa>
-        <localitate>${escapeXml(data.loc_end_city)}</localitate>
-        <judet>${escapeXml(data.loc_end_county)}</judet>
-        <tara>${tara}</tara>
-      </locFinalTraseu>
-      <dataTransport>${escapeXml(data.data_transport.split('T')[0])}</dataTransport>
-    </notifTraseu>
-    <parteneri>
-      <furnizor cif="${escapeXml(supplier.cui)}" denumire="${escapeXml(supplier.name)}" />
-    </parteneri>
-    <bunuriTransportate>
-      <bun codNC="${escapeXml(data.cod_nc)}" denumireMarfa="${escapeXml(`${sale.car_make || ''} ${sale.car_model || ''}`.trim() || 'Autoturism')}" greutateBruta="${data.greutate_bruta}" valoare="${sale.sale_price}"${sale.car_vin ? ` codIdentificare="${escapeXml(sale.car_vin)}"` : ''} />
-    </bunuriTransportate>
-  </decl>
-</eTransport>`;
-}
-
-function escapeXml(s: string | null | undefined): string {
-  return String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
-// ============================================================================
 // HOOKS
 // ============================================================================
 
 /**
- * Save e-Transport data on a sale and optionally generate + send XML.
+ * Save e-Transport data on a sale as draft (no ANAF submission).
  */
 export function useSaveEtransportData() {
   const { profile } = useAuth();
@@ -154,65 +106,27 @@ export function useSaveEtransportData() {
 }
 
 /**
- * Generate e-Transport XML, send to ANAF, and update sale.
+ * Submit e-Transport declaration to ANAF via etransport-proxy Edge Function.
+ * The Edge Function builds XML from sale's etransport_data and updates the sale record.
  */
 export function useSendEtransportDeclaration() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({
-      saleId,
-      data,
-      sale,
-      supplier,
-    }: {
-      saleId: string;
-      data: EtransportData;
-      sale: { sale_price: number; car_make?: string; car_model?: string; car_vin?: string };
-      supplier: { cui: string; name: string };
-    }) => {
+    mutationFn: async ({ saleId }: { saleId: string }) => {
       if (!profile?.dealership_id) throw new Error('No dealership');
 
-      const xml = generateEtransportXml(data, sale, supplier);
-
-      // Send to ANAF via proxy
-      const { data: response, error } = await supabase.functions.invoke('anaf-proxy', {
+      const { data: response, error } = await supabase.functions.invoke('etransport-proxy', {
         body: {
-          action: 'etransport_upload',
-          cui: supplier.cui,
-          xml,
+          action: 'upload',
+          saleId,
           dealershipId: profile.dealership_id,
         },
       });
 
       if (error) throw error;
       if (response?.error) throw new Error(response.error);
-
-      // Update sale with response
-      const updateData: Record<string, unknown> = {
-        etransport_status: 'sent',
-        etransport_sent_at: new Date().toISOString(),
-        etransport_data: data,
-      };
-
-      // ANAF returns index_incarcare on success
-      if (response?.index_incarcare) {
-        updateData.etransport_upload_id = String(response.index_incarcare);
-      }
-      // If UIT is returned immediately
-      if (response?.UIT) {
-        updateData.etransport_uit = response.UIT;
-        updateData.etransport_status = 'confirmed';
-      }
-
-      const { error: updateErr } = await supabase
-        .from('sales')
-        .update(updateData)
-        .eq('id', saleId)
-        .eq('dealership_id', profile.dealership_id);
-
-      if (updateErr) throw updateErr;
 
       return response;
     },
@@ -225,75 +139,55 @@ export function useSendEtransportDeclaration() {
           dealershipId: profile.dealership_id,
           userId: profile.id,
           userName: profile.full_name || '',
-          actionType: data?.UIT ? 'etransport_confirmed' : 'etransport_sent',
+          actionType: data?.uit ? 'etransport_confirmed' : 'etransport_sent',
           entityType: 'sale',
           entityId: variables.saleId,
-          description: data?.UIT
-            ? `Declarație e-Transport confirmată. UIT: ${data.UIT}`
+          description: data?.uit
+            ? `Declarație e-Transport confirmată. UIT: ${data.uit}`
             : 'Declarație e-Transport trimisă la ANAF',
-          metadata: { uit: data?.UIT, upload_id: data?.index_incarcare },
+          metadata: { uit: data?.uit, upload_id: data?.upload_id },
         });
       }
 
-      if (data?.UIT) {
-        toast.success(`Declarație e-Transport trimisă. UIT: ${data.UIT}`);
+      if (data?.uit) {
+        toast.success(`Declarație e-Transport trimisă. UIT: ${data.uit}`);
       } else {
         toast.success('Declarație e-Transport trimisă la ANAF');
       }
     },
     onError: (error) => {
       console.error('e-Transport send error:', error);
-      toast.error('Eroare la trimiterea declarației e-Transport');
+      toast.error(error.message || 'Eroare la trimiterea declarației e-Transport');
     },
   });
 }
 
 /**
- * Check e-Transport declaration status and update UIT code.
+ * Check e-Transport declaration status via etransport-proxy Edge Function.
+ * The Edge Function fetches status from ANAF and updates the sale record.
  */
 export function useCheckEtransportStatus() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ saleId, uploadId }: { saleId: string; uploadId: string }) => {
+    mutationFn: async ({ saleId }: { saleId: string }) => {
       if (!profile?.dealership_id) throw new Error('No dealership');
 
-      const { data: response, error } = await supabase.functions.invoke('anaf-proxy', {
+      const { data: response, error } = await supabase.functions.invoke('etransport-proxy', {
         body: {
-          action: 'etransport_status',
-          indexIncarcare: uploadId,
+          action: 'status',
+          saleId,
           dealershipId: profile.dealership_id,
         },
       });
 
       if (error) throw error;
-
-      const updateData: Record<string, unknown> = {};
-
-      if (response?.UIT) {
-        updateData.etransport_uit = response.UIT;
-        updateData.etransport_status = 'confirmed';
-      } else if (response?.stare === 'nok' || response?.Errors) {
-        updateData.etransport_status = 'error';
-        updateData.etransport_error =
-          response?.Errors?.[0]?.errorMessage || 'Declarație respinsă de ANAF';
-      }
-
-      if (Object.keys(updateData).length > 0) {
-        const { error: updateErr } = await supabase
-          .from('sales')
-          .update(updateData)
-          .eq('id', saleId)
-          .eq('dealership_id', profile.dealership_id);
-        if (updateErr) throw updateErr;
-      }
-
       return response;
     },
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.sale() });
-      if (data?.UIT && profile?.dealership_id) {
+      if (data?.uit && profile?.dealership_id) {
         logActivity({
           dealershipId: profile.dealership_id,
           userId: profile.id,
@@ -301,10 +195,12 @@ export function useCheckEtransportStatus() {
           actionType: 'etransport_confirmed',
           entityType: 'sale',
           entityId: variables.saleId,
-          description: `UIT primit de la ANAF: ${data.UIT}`,
-          metadata: { uit: data.UIT },
+          description: `UIT primit de la ANAF: ${data.uit}`,
+          metadata: { uit: data.uit },
         });
-        toast.success(`UIT primit: ${data.UIT}`);
+        toast.success(`UIT primit: ${data.uit}`);
+      } else if (data?.error) {
+        toast.error(`Eroare ANAF: ${data.error}`);
       } else {
         toast.info('Status verificat');
       }

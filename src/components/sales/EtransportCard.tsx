@@ -1,4 +1,4 @@
-import { Loader2, RefreshCw, Send, Truck } from 'lucide-react';
+import { AlertTriangle, Loader2, RefreshCw, Send, Truck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useDealershipInfo } from '@/hooks/useDealershipSettings';
 import {
   ETRANSPORT_STATUS_COLORS,
   ETRANSPORT_STATUS_LABELS,
@@ -34,6 +33,7 @@ interface EtransportCardProps {
   etransportUit: string | null;
   etransportUploadId: string | null;
   etransportData: EtransportData | null;
+  etransportError?: string | null;
   deliveryAddress?: string;
   disabled?: boolean;
 }
@@ -57,23 +57,17 @@ const EMPTY_DATA: EtransportData = {
 export function EtransportCard({
   saleId,
   salePrice,
-  carMake,
-  carModel,
-  carVin,
   etransportStatus,
   etransportUit,
   etransportUploadId,
   etransportData,
+  etransportError,
   deliveryAddress,
   disabled,
 }: EtransportCardProps) {
   const saveData = useSaveEtransportData();
   const sendDeclaration = useSendEtransportDeclaration();
   const checkStatus = useCheckEtransportStatus();
-  const { data: dealership } = useDealershipInfo();
-
-  const supplierCui = dealership?.cui || '';
-  const supplierName = dealership?.company_name || '';
 
   const [form, setForm] = useState<EtransportData>(() => ({
     ...EMPTY_DATA,
@@ -95,23 +89,26 @@ export function EtransportCard({
   const statusLabel = ETRANSPORT_STATUS_LABELS[etransportStatus] || etransportStatus;
   const statusColor = ETRANSPORT_STATUS_COLORS[etransportStatus] || '';
 
+  const isEditable = !disabled && etransportStatus !== 'confirmed';
+
   const handleSave = () => {
     saveData.mutate({ saleId, data: form });
   };
 
   const handleSend = () => {
-    sendDeclaration.mutate({
-      saleId,
-      data: form,
-      sale: { sale_price: salePrice, car_make: carMake, car_model: carModel, car_vin: carVin },
-      supplier: { cui: supplierCui, name: supplierName },
-    });
+    // First save the form data, then submit to ANAF
+    saveData.mutate(
+      { saleId, data: form },
+      {
+        onSuccess: () => {
+          sendDeclaration.mutate({ saleId });
+        },
+      }
+    );
   };
 
   const handleCheckStatus = () => {
-    if (etransportUploadId) {
-      checkStatus.mutate({ saleId, uploadId: etransportUploadId });
-    }
+    checkStatus.mutate({ saleId });
   };
 
   const updateField = (field: keyof EtransportData, value: string | number) => {
@@ -145,6 +142,19 @@ export function EtransportCard({
         )}
       </CardHeader>
 
+      {/* Error display */}
+      {etransportStatus === 'error' && etransportError && (
+        <CardContent className="pt-0 pb-3">
+          <div className="flex items-start gap-2 rounded-md bg-red-50 border border-red-200 p-3">
+            <AlertTriangle className="h-4 w-4 text-red-500 mt-0.5 shrink-0" />
+            <div>
+              <p className="text-sm font-medium text-red-700">Eroare ANAF</p>
+              <p className="text-xs text-red-600 mt-0.5">{etransportError}</p>
+            </div>
+          </div>
+        </CardContent>
+      )}
+
       {expanded && (
         <CardContent className="space-y-4">
           {/* Vehicle transport */}
@@ -155,7 +165,7 @@ export function EtransportCard({
                 placeholder="ex: B-123-ABC"
                 value={form.nr_vehicul}
                 onChange={(e) => updateField('nr_vehicul', e.target.value)}
-                disabled={disabled || etransportStatus === 'confirmed'}
+                disabled={!isEditable}
               />
             </div>
             <div className="space-y-1">
@@ -164,7 +174,7 @@ export function EtransportCard({
                 placeholder="ex: B-456-DEF"
                 value={form.nr_remorca || ''}
                 onChange={(e) => updateField('nr_remorca', e.target.value)}
-                disabled={disabled || etransportStatus === 'confirmed'}
+                disabled={!isEditable}
               />
             </div>
           </div>
@@ -177,19 +187,19 @@ export function EtransportCard({
                 placeholder="Adresă"
                 value={form.loc_start_addr}
                 onChange={(e) => updateField('loc_start_addr', e.target.value)}
-                disabled={disabled || etransportStatus === 'confirmed'}
+                disabled={!isEditable}
               />
               <Input
                 placeholder="Localitate"
                 value={form.loc_start_city}
                 onChange={(e) => updateField('loc_start_city', e.target.value)}
-                disabled={disabled || etransportStatus === 'confirmed'}
+                disabled={!isEditable}
               />
               <Input
                 placeholder="Județ"
                 value={form.loc_start_county}
                 onChange={(e) => updateField('loc_start_county', e.target.value)}
-                disabled={disabled || etransportStatus === 'confirmed'}
+                disabled={!isEditable}
               />
             </div>
           </div>
@@ -202,19 +212,19 @@ export function EtransportCard({
                 placeholder="Adresă"
                 value={form.loc_end_addr}
                 onChange={(e) => updateField('loc_end_addr', e.target.value)}
-                disabled={disabled || etransportStatus === 'confirmed'}
+                disabled={!isEditable}
               />
               <Input
                 placeholder="Localitate"
                 value={form.loc_end_city}
                 onChange={(e) => updateField('loc_end_city', e.target.value)}
-                disabled={disabled || etransportStatus === 'confirmed'}
+                disabled={!isEditable}
               />
               <Input
                 placeholder="Județ"
                 value={form.loc_end_county}
                 onChange={(e) => updateField('loc_end_county', e.target.value)}
-                disabled={disabled || etransportStatus === 'confirmed'}
+                disabled={!isEditable}
               />
             </div>
           </div>
@@ -227,7 +237,7 @@ export function EtransportCard({
                 type="date"
                 value={form.data_transport}
                 onChange={(e) => updateField('data_transport', e.target.value)}
-                disabled={disabled || etransportStatus === 'confirmed'}
+                disabled={!isEditable}
               />
             </div>
             <div className="space-y-1">
@@ -236,7 +246,7 @@ export function EtransportCard({
                 type="number"
                 value={form.greutate_bruta}
                 onChange={(e) => updateField('greutate_bruta', Number(e.target.value))}
-                disabled={disabled || etransportStatus === 'confirmed'}
+                disabled={!isEditable}
               />
             </div>
           </div>
@@ -247,7 +257,7 @@ export function EtransportCard({
               <Select
                 value={form.scop_operatiune}
                 onValueChange={(v) => updateField('scop_operatiune', v)}
-                disabled={disabled || etransportStatus === 'confirmed'}
+                disabled={!isEditable}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -266,7 +276,7 @@ export function EtransportCard({
               <Select
                 value={form.tip_operatiune}
                 onValueChange={(v) => updateField('tip_operatiune', v)}
-                disabled={disabled || etransportStatus === 'confirmed'}
+                disabled={!isEditable}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -283,7 +293,7 @@ export function EtransportCard({
           </div>
 
           {/* Actions */}
-          {etransportStatus !== 'confirmed' && !disabled && (
+          {isEditable && (
             <div className="flex gap-2 pt-2">
               <Button
                 variant="outline"
@@ -299,6 +309,7 @@ export function EtransportCard({
                 onClick={handleSend}
                 disabled={
                   sendDeclaration.isPending ||
+                  saveData.isPending ||
                   !form.nr_vehicul ||
                   !form.loc_start_addr ||
                   !form.loc_end_addr
@@ -311,21 +322,22 @@ export function EtransportCard({
                 )}
                 Trimite la ANAF
               </Button>
-              {etransportStatus === 'sent' && etransportUploadId && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleCheckStatus}
-                  disabled={checkStatus.isPending}
-                >
-                  {checkStatus.isPending ? (
-                    <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-4 w-4 mr-1" />
-                  )}
-                  Verifică status
-                </Button>
-              )}
+              {(etransportStatus === 'sent' || etransportStatus === 'error') &&
+                etransportUploadId && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleCheckStatus}
+                    disabled={checkStatus.isPending}
+                  >
+                    {checkStatus.isPending ? (
+                      <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-4 w-4 mr-1" />
+                    )}
+                    Verifică status
+                  </Button>
+                )}
             </div>
           )}
         </CardContent>

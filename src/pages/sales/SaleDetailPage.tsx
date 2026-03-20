@@ -1653,6 +1653,7 @@ export default function SaleDetailPage() {
                   etransportData={
                     sale.etransport_data as import('@/hooks/useEtransport').EtransportData | null
                   }
+                  etransportError={sale.etransport_error ?? null}
                   deliveryAddress={sale.delivery_address || ''}
                   disabled={sale.status === 'cancelled'}
                 />
