@@ -1,4 +1,4 @@
-import { Download, FileSpreadsheet, Info, X } from 'lucide-react';
+import { Archive, Download, FileSpreadsheet, Info, Loader2, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/table';
 import { useCars } from '@/hooks/useCars';
 import { useAuth } from '@/hooks/useAuth';
+import { useIntrastatReports } from '@/hooks/useIntrastatReports';
 import { type ReportFilters } from '@/hooks/useReportData';
 import { exportToCSV } from '@/lib/reportExport';
 import { safeFormatDate } from '@/lib/utils';
@@ -93,6 +94,31 @@ function getMonthOptions(): { value: string; label: string }[] {
   return options;
 }
 
+function getCSVColumns(flow: FlowType) {
+  return [
+    { header: 'Dată transport', accessor: (r: IntrastatRow) => r.transport_date },
+    { header: 'COD VIN', accessor: (r: IntrastatRow) => r.vin },
+    { header: 'Marca', accessor: (r: IntrastatRow) => r.make },
+    { header: 'Model', accessor: (r: IntrastatRow) => r.model },
+    { header: 'DEALER', accessor: (r: IntrastatRow) => r.dealer },
+    { header: 'Cod NC8', accessor: (r: IntrastatRow) => r.nc8_code },
+    { header: 'Cilindree/CMC', accessor: (r: IntrastatRow) => r.engine_cc },
+    { header: 'Putere/CP', accessor: (r: IntrastatRow) => r.horsepower },
+    { header: 'Masa netă KG', accessor: (r: IntrastatRow) => r.net_weight_kg },
+    { header: 'Combustibil', accessor: (r: IntrastatRow) => r.fuel_type },
+    { header: 'Țara origine', accessor: (r: IntrastatRow) => r.country_origin },
+    {
+      header: flow === 'introduceri' ? 'Țara expediere' : 'Țara destinație',
+      accessor: (r: IntrastatRow) => r.country_dispatch,
+    },
+    { header: 'Valoare factură (lei)', accessor: (r: IntrastatRow) => r.invoice_value },
+    { header: 'Natura tranzacției', accessor: (r: IntrastatRow) => r.transaction_nature },
+    { header: 'Mod transport', accessor: (r: IntrastatRow) => r.transport_mode },
+    { header: 'Condiții livrare', accessor: (r: IntrastatRow) => r.delivery_conditions },
+    { header: 'Vânzător', accessor: (r: IntrastatRow) => r.seller },
+  ];
+}
+
 export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps) {
   const { cars } = useCars({});
   const { profile } = useAuth();
@@ -100,6 +126,14 @@ export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps
   const [flow, setFlow] = useState<FlowType>('introduceri');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [selectedCountry, setSelectedCountry] = useState<string>('all');
+
+  const {
+    reports,
+    isLoading: isLoadingReports,
+    saveReport,
+    isSaving,
+    deleteReport,
+  } = useIntrastatReports();
 
   // Get unique countries from cars
   const availableCountries = useMemo(() => {
@@ -174,29 +208,36 @@ export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps
   const handleExport = () => {
     exportToCSV(
       rows,
-      [
-        { header: 'Dată transport', accessor: (r) => r.transport_date },
-        { header: 'COD VIN', accessor: (r) => r.vin },
-        { header: 'Marca', accessor: (r) => r.make },
-        { header: 'Model', accessor: (r) => r.model },
-        { header: 'DEALER', accessor: (r) => r.dealer },
-        { header: 'Cod NC8', accessor: (r) => r.nc8_code },
-        { header: 'Cilindree/CMC', accessor: (r) => r.engine_cc },
-        { header: 'Putere/CP', accessor: (r) => r.horsepower },
-        { header: 'Masa netă KG', accessor: (r) => r.net_weight_kg },
-        { header: 'Combustibil', accessor: (r) => r.fuel_type },
-        { header: 'Țara origine', accessor: (r) => r.country_origin },
-        {
-          header: flow === 'introduceri' ? 'Țara expediere' : 'Țara destinație',
-          accessor: (r) => r.country_dispatch,
-        },
-        { header: 'Valoare factură (lei)', accessor: (r) => r.invoice_value },
-        { header: 'Natura tranzacției', accessor: (r) => r.transaction_nature },
-        { header: 'Mod transport', accessor: (r) => r.transport_mode },
-        { header: 'Condiții livrare', accessor: (r) => r.delivery_conditions },
-        { header: 'Vânzător', accessor: (r) => r.seller },
-      ],
+      getCSVColumns(flow),
       `raport_intrastat_${flow}_${new Date().toISOString().slice(0, 10)}`
+    );
+  };
+
+  const handleSave = async () => {
+    if (rows.length === 0) return;
+    const totalValue = rows.reduce((sum, r) => sum + (Number(r.invoice_value) || 0), 0);
+    await saveReport({
+      flow,
+      report_month: selectedMonth !== 'all' ? selectedMonth : null,
+      filter_country: selectedCountry !== 'all' ? selectedCountry : null,
+      row_count: rows.length,
+      total_value: totalValue || null,
+      snapshot_data: rows,
+    });
+  };
+
+  const handleDownloadSnapshot = (report: {
+    flow: string;
+    snapshot_data: unknown;
+    created_at: string;
+  }) => {
+    const snapshotRows = report.snapshot_data as IntrastatRow[];
+    const reportFlow = report.flow as FlowType;
+    const dateStr = new Date(report.created_at).toISOString().slice(0, 10);
+    exportToCSV(
+      snapshotRows,
+      getCSVColumns(reportFlow),
+      `raport_intrastat_${reportFlow}_${dateStr}`
     );
   };
 
@@ -213,6 +254,20 @@ export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps
       </Select>
       <Button variant="outline" size="sm" className="rounded-md" onClick={handleExport}>
         <Download className="h-4 w-4 mr-1" /> Export Intrastat
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        className="rounded-md"
+        onClick={handleSave}
+        disabled={isSaving || rows.length === 0}
+      >
+        {isSaving ? (
+          <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+        ) : (
+          <Archive className="h-4 w-4 mr-1" />
+        )}
+        Salvează Raport
       </Button>
     </div>
   );
@@ -348,6 +403,83 @@ export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps
           ) : (
             <p className="text-sm text-muted-foreground text-center py-10">
               Nu sunt mașini cu țara de origine completată în perioada selectată.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Saved reports history */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center gap-2">
+            <Archive className="h-5 w-5 text-muted-foreground" />
+            <CardTitle className="text-base">Rapoarte Salvate</CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {isLoadingReports ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            </div>
+          ) : reports.length > 0 ? (
+            <div className="rounded-md border overflow-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px] [&>th]:whitespace-nowrap">
+                    <TableHead>Data</TableHead>
+                    <TableHead>Flux</TableHead>
+                    <TableHead>Luna</TableHead>
+                    <TableHead>Țara</TableHead>
+                    <TableHead className="text-right">Înregistrări</TableHead>
+                    <TableHead className="text-right">Valoare totală</TableHead>
+                    <TableHead className="text-right">Acțiuni</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {reports.map((report) => (
+                    <TableRow key={report.id}>
+                      <TableCell className="whitespace-nowrap">
+                        {safeFormatDate(report.created_at, 'dd.MM.yyyy HH:mm')}
+                      </TableCell>
+                      <TableCell className="capitalize">{report.flow}</TableCell>
+                      <TableCell>{report.report_month || 'Toate'}</TableCell>
+                      <TableCell>{report.filter_country || 'Toate'}</TableCell>
+                      <TableCell className="text-right">{report.row_count}</TableCell>
+                      <TableCell className="text-right">
+                        {report.total_value
+                          ? Number(report.total_value).toLocaleString('ro-RO')
+                          : '—'}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 w-7 p-0"
+                            onClick={() => handleDownloadSnapshot(report)}
+                            title="Descarcă CSV"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+                            onClick={() => deleteReport(report.id)}
+                            title="Șterge raport"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground text-center py-6">
+              Nu ai rapoarte salvate. Folosește butonul „Salvează Raport" pentru a crea un snapshot.
             </p>
           )}
         </CardContent>

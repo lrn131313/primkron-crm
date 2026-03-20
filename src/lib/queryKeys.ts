@@ -171,6 +171,7 @@ export const queryKeys = {
   reportStageTransitions: (dealershipId?: string) =>
     ['report-stage-transitions', dealershipId] as const,
   reportTopBrandsRpc: (dealershipId?: string) => ['report-top-brands-rpc', dealershipId] as const,
+  intrastatReports: (dealershipId?: string) => ['intrastat-reports', dealershipId] as const,
 
   // Automation
   automationRules: (dealershipId?: string) => ['automation-rules', dealershipId] as const,
