@@ -31,6 +31,7 @@ interface CalendarHeaderProps {
   selectedAgent: string;
   onAgentChange: (value: string) => void;
   agents: AgentOption[];
+  canFilterAgents?: boolean;
   isMobile?: boolean;
 }
 
@@ -78,6 +79,7 @@ export function CalendarHeader({
   selectedAgent,
   onAgentChange,
   agents,
+  canFilterAgents = true,
   isMobile,
 }: CalendarHeaderProps) {
   const viewOptions = isMobile ? MOBILE_VIEW_OPTIONS : VIEW_OPTIONS;
@@ -114,20 +116,22 @@ export function CalendarHeader({
               ))}
             </ToggleGroup>
             <div className="flex items-center gap-1.5">
-              <Select value={selectedAgent} onValueChange={onAgentChange}>
-                <SelectTrigger className="h-10 w-[120px] text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Toți agenții</SelectItem>
-                  <SelectItem value="mine">Doar ale mele</SelectItem>
-                  {agents.map((a) => (
-                    <SelectItem key={a.id} value={a.id}>
-                      {a.fullName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {canFilterAgents && (
+                <Select value={selectedAgent} onValueChange={onAgentChange}>
+                  <SelectTrigger className="h-10 w-[120px] text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Toți agenții</SelectItem>
+                    <SelectItem value="mine">Doar ale mele</SelectItem>
+                    {agents.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.fullName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
               <Button
                 variant="outline"
                 size="icon"
@@ -241,20 +245,22 @@ export function CalendarHeader({
         })}
         {!isMobile && (
           <div className="flex items-center gap-2 shrink-0 ml-auto">
-            <Select value={selectedAgent} onValueChange={onAgentChange}>
-              <SelectTrigger className="h-7 w-[160px] text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Toți agenții</SelectItem>
-                <SelectItem value="mine">Doar ale mele</SelectItem>
-                {agents.map((a) => (
-                  <SelectItem key={a.id} value={a.id}>
-                    {a.fullName}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {canFilterAgents && (
+              <Select value={selectedAgent} onValueChange={onAgentChange}>
+                <SelectTrigger className="h-7 w-[160px] text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Toți agenții</SelectItem>
+                  <SelectItem value="mine">Doar ale mele</SelectItem>
+                  {agents.map((a) => (
+                    <SelectItem key={a.id} value={a.id}>
+                      {a.fullName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="h-0.5 w-4 bg-red-500 rounded-full" />
               Ora curentă

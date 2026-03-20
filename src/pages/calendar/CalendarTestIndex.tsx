@@ -105,7 +105,8 @@ function parseUrlDate(dateStr: string | null): Date {
 const VALID_VIEWS: CalendarViewType[] = ['month', 'week', 'day'];
 
 const CalendarTestIndex = () => {
-  const { dealershipId, profile } = useAuth();
+  const { dealershipId, profile, role } = useAuth();
+  const canFilterAgents = role === 'owner' || role === 'saas_admin';
   const [searchParams, setSearchParams] = useSearchParams();
   const isMobile = useIsMobile();
 
@@ -156,10 +157,11 @@ const CalendarTestIndex = () => {
   );
 
   const agentUserId = useMemo(() => {
+    if (!canFilterAgents) return profile?.id || null;
     if (selectedAgent === 'all') return null;
     if (selectedAgent === 'mine') return profile?.id || null;
     return selectedAgent;
-  }, [selectedAgent, profile?.id]);
+  }, [selectedAgent, profile?.id, canFilterAgents]);
 
   const { events, isLoading } = useCalendarEvents(dealershipId, startDate, endDate, agentUserId);
 
@@ -215,9 +217,10 @@ const CalendarTestIndex = () => {
         onNavigate={handleNavigate}
         activeFilters={activeFilters}
         onToggleFilter={handleToggleFilter}
-        selectedAgent={selectedAgent}
+        selectedAgent={canFilterAgents ? selectedAgent : 'mine'}
         onAgentChange={setSelectedAgent}
-        agents={agents}
+        agents={canFilterAgents ? agents : []}
+        canFilterAgents={canFilterAgents}
         isMobile={isMobile}
       />
 
