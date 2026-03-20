@@ -302,7 +302,7 @@ export const useContract = (id: string) => {
           customer:customers!contracts_customer_id_fkey(
             id, first_name, last_name, company_name, customer_type, email, phone,
             city, county, street, street_number, building, staircase, floor, apartment,
-            postal_code, cnp_cui, cnp, cui, representative_cnp, representative_id_series, representative_id_number, id_series, id_number, reg_commerce, representative_name, representative_first_name, representative_last_name,
+            postal_code, cnp, cui, representative_cnp, representative_id_series, representative_id_number, id_series, id_number, reg_commerce, representative_first_name, representative_last_name,
             iban, bank
           ),
           car:cars!contracts_car_id_fkey(
@@ -481,134 +481,19 @@ export const useUpdateContract = () => {
         }
       }
 
-      // When a SALES contract is signed, sync car + pipeline + customer
-      // Only sales contracts (cvcs, cvc_cadru) should cascade — other document types
-      // (oferta, test_drive, pvr, ditl_*, atestare, anexa_spec) should NOT mark the car as sold
+      // When a SALES contract is signed, cascade via RPC (atomic, server-side)
       const SALES_CONTRACT_TYPES = ['cvcs', 'cvc_cadru'];
       const isSalesContract = SALES_CONTRACT_TYPES.includes(data.document_type);
 
-      if (input.status === 'signed' && isSalesContract) {
-        const rollbackSteps: (() => Promise<void>)[] = [];
+      if (input.status === 'signed' && isSalesContract && data.car_id && data.customer_id) {
+        const { error: cascadeError } = await supabase.rpc('apply_sold_car_cascade', {
+          p_car_id: data.car_id,
+          p_customer_id: data.customer_id,
+          p_dealership_id: data.dealership_id,
+        });
 
-        try {
-          // Step 1: Mark car as sold
-          if (data.car_id) {
-            // Fetch current car status for potential rollback
-            const { data: prevCar } = await supabase
-              .from('cars')
-              .select('status, sold_at, sold_to')
-              .eq('id', data.car_id)
-              .single();
-
-            const { error: carError } = await supabase
-              .from('cars')
-              .update({
-                status: 'sold',
-                sold_at: new Date().toISOString(),
-                sold_to: data.customer_id || null,
-              })
-              .eq('id', data.car_id);
-
-            if (carError) {
-              throw new Error(`Statusul mașinii nu a putut fi actualizat: ${carError.message}`);
-            }
-
-            // Register rollback for car status
-            rollbackSteps.push(async () => {
-              await supabase
-                .from('cars')
-                .update({
-                  status: prevCar?.status ?? 'available',
-                  sold_at: prevCar?.sold_at ?? null,
-                  sold_to: prevCar?.sold_to ?? null,
-                })
-                .eq('id', data.car_id!);
-            });
-          }
-
-          // Step 2: Sync pipeline deal → castigat (filter by car_id to target the specific deal)
-          if (data.customer_id && data.dealership_id) {
-            let pipelineQuery = supabase
-              .from('sales_pipeline')
-              .select('id, stage, closed_date, probability_percentage')
-              .eq('customer_id', data.customer_id)
-              .eq('dealership_id', data.dealership_id)
-              .is('closed_date', null);
-
-            // Filter by car_id to target the specific deal, not all deals for this customer
-            if (data.car_id) {
-              pipelineQuery = pipelineQuery.eq('car_id', data.car_id);
-            }
-
-            const { data: matchingDeals } = await pipelineQuery;
-
-            if (matchingDeals && matchingDeals.length > 0) {
-              const dealIds = matchingDeals.map((d) => d.id);
-              const { error: pipelineError } = await supabase
-                .from('sales_pipeline')
-                .update({
-                  stage: 'castigat',
-                  probability_percentage: 100,
-                  stage_changed_at: new Date().toISOString(),
-                  closed_date: new Date().toISOString().split('T')[0],
-                })
-                .in('id', dealIds);
-
-              if (pipelineError) {
-                throw new Error(`Pipeline-ul nu a putut fi actualizat: ${pipelineError.message}`);
-              }
-
-              // Register rollback for pipeline deals
-              rollbackSteps.push(async () => {
-                for (const deal of matchingDeals) {
-                  await supabase
-                    .from('sales_pipeline')
-                    .update({
-                      stage: deal.stage,
-                      closed_date: deal.closed_date,
-                      probability_percentage: deal.probability_percentage,
-                    })
-                    .eq('id', deal.id);
-                }
-              });
-            }
-
-            // Step 3: Sync customer lead_status → client
-            const { data: prevCustomer } = await supabase
-              .from('customers')
-              .select('lead_status')
-              .eq('id', data.customer_id)
-              .single();
-
-            const { error: customerError } = await supabase
-              .from('customers')
-              .update({ lead_status: 'client' })
-              .eq('id', data.customer_id);
-
-            if (customerError) {
-              throw new Error(
-                `Statusul clientului nu a putut fi actualizat: ${customerError.message}`
-              );
-            }
-
-            rollbackSteps.push(async () => {
-              await supabase
-                .from('customers')
-                .update({ lead_status: prevCustomer?.lead_status ?? 'nou' })
-                .eq('id', data.customer_id!);
-            });
-          }
-        } catch (syncError) {
-          // Rollback all previous successful steps in reverse order
-          for (let i = rollbackSteps.length - 1; i >= 0; i--) {
-            try {
-              await rollbackSteps[i]();
-            } catch (rollbackErr) {
-              console.error('Rollback step failed:', rollbackErr);
-            }
-          }
-
-          // Revert the contract status back to its original value
+        if (cascadeError) {
+          // Revert contract status
           await supabase
             .from('contracts')
             .update({
@@ -616,80 +501,26 @@ export const useUpdateContract = () => {
               signed_date: prevContract?.signed_date ?? null,
             })
             .eq('id', id);
-
-          throw new Error(
-            syncError instanceof Error
-              ? `Semnarea contractului a eșuat: ${syncError.message}`
-              : 'Semnarea contractului a eșuat. Toate modificările au fost anulate.'
-          );
+          throw new Error(`Semnarea contractului a eșuat: ${cascadeError.message}`);
         }
       }
 
-      // Reverse cascade: when a signed sales contract is cancelled/reverted,
-      // undo the car→sold, pipeline→won, customer→client changes
+      // Reverse cascade: when a signed sales contract is reverted, undo via RPC
       const REVERSE_SALES_TYPES = ['cvcs', 'cvc_cadru'];
       const wasSignedSalesContract =
         prevContract?.status === 'signed' &&
         REVERSE_SALES_TYPES.includes(prevContract?.document_type);
       const isNoLongerSigned = input.status && input.status !== 'signed';
 
-      if (wasSignedSalesContract && isNoLongerSigned) {
+      if (wasSignedSalesContract && isNoLongerSigned && prevContract.car_id) {
         try {
-          // Step 1: Revert car status back to available
-          if (prevContract.car_id) {
-            await supabase
-              .from('cars')
-              .update({ status: 'available', sold_at: null, sold_to: null })
-              .eq('id', prevContract.car_id);
-          }
-
-          // Step 2: Revert pipeline deal (reopen it)
-          if (prevContract.customer_id && prevContract.dealership_id) {
-            let pipelineQuery = supabase
-              .from('sales_pipeline')
-              .select('id')
-              .eq('customer_id', prevContract.customer_id)
-              .eq('dealership_id', prevContract.dealership_id)
-              .eq('stage', 'castigat');
-
-            if (prevContract.car_id) {
-              pipelineQuery = pipelineQuery.eq('car_id', prevContract.car_id);
-            }
-
-            const { data: wonDeals } = await pipelineQuery;
-            if (wonDeals && wonDeals.length > 0) {
-              await supabase
-                .from('sales_pipeline')
-                .update({
-                  stage: 'negociere',
-                  probability_percentage: 50,
-                  stage_changed_at: new Date().toISOString(),
-                  closed_date: null,
-                })
-                .in(
-                  'id',
-                  wonDeals.map((d) => d.id)
-                );
-            }
-          }
-
-          // Step 3: Revert customer lead_status (only if they have no other signed sales contracts)
-          if (prevContract.customer_id) {
-            const { count } = await supabase
-              .from('contracts')
-              .select('id', { count: 'exact', head: true })
-              .eq('customer_id', prevContract.customer_id)
-              .eq('status', 'signed')
-              .in('document_type', REVERSE_SALES_TYPES)
-              .neq('id', id);
-
-            if (!count || count === 0) {
-              await supabase
-                .from('customers')
-                .update({ lead_status: 'activ' })
-                .eq('id', prevContract.customer_id);
-            }
-          }
+          // RPC clears sold_at/sold_to, revokes contracts, reverts deals+customer
+          await supabase.rpc('revert_sold_car_cascade', {
+            p_car_id: prevContract.car_id,
+            p_dealership_id: prevContract.dealership_id,
+          });
+          // Also revert car status to available
+          await supabase.from('cars').update({ status: 'available' }).eq('id', prevContract.car_id);
         } catch (reverseError) {
           console.error('Reverse cascade failed:', reverseError);
           // Non-blocking — contract status change already succeeded

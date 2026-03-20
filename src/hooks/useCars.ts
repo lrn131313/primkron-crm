@@ -27,6 +27,26 @@ export async function checkIncidentServiceOrder(carId: string): Promise<string |
   return so?.id || null;
 }
 
+export async function checkSoldContracts(carId: string, dealershipId: string): Promise<number> {
+  const { count } = await supabase
+    .from('contracts')
+    .select('id', { count: 'exact', head: true })
+    .eq('car_id', carId)
+    .eq('dealership_id', dealershipId)
+    .eq('status', 'signed')
+    .in('document_type', ['cvcs', 'cvc_cadru']);
+  return count ?? 0;
+}
+
+export async function revertSoldCascade(carId: string, dealershipId: string) {
+  const { data, error } = await supabase.rpc('revert_sold_car_cascade', {
+    p_car_id: carId,
+    p_dealership_id: dealershipId,
+  });
+  if (error) throw error;
+  return data;
+}
+
 const CAR_STATUS_LABELS: Record<string, string> = {
   available: 'Disponibil',
   reserved: 'Rezervat',

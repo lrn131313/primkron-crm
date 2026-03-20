@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { CarDetailPage } from '@/components/cars/CarDetailPage';
 import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
 import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
+import { SoldCascadeDialog } from '@/components/cars/SoldCascadeDialog';
 import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
 import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
 import {
@@ -21,9 +22,17 @@ import { ErrorCard } from '@/components/ui/error-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useCarReservationMutations } from '@/hooks/useCarReservations';
-import { type Car, checkIncidentServiceOrder, useCarById, useCarMutations } from '@/hooks/useCars';
+import {
+  type Car,
+  checkIncidentServiceOrder,
+  checkSoldContracts,
+  revertSoldCascade,
+  useCarById,
+  useCarMutations,
+} from '@/hooks/useCars';
 import type { ContractType } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 const CarDetailPageRoute = () => {
   const { id } = useParams<{ id: string }>();
@@ -58,6 +67,10 @@ const CarDetailPageRoute = () => {
   } | null>(null);
   const [activeServiceOrderId, setActiveServiceOrderId] = useState<string | null>(null);
 
+  // Sold cascade dialog state
+  const [soldDialogOpen, setSoldDialogOpen] = useState(false);
+  const [soldContractCount, setSoldContractCount] = useState(0);
+
   const applyStatusChange = async (carId: string, status: string) => {
     if (car?.status === 'reserved' && status !== 'reserved') {
       await unreserveCarRpc.mutateAsync({
@@ -75,6 +88,19 @@ const CarDetailPageRoute = () => {
       setCarToReserve(car);
       setIsReserveDialogOpen(true);
       return;
+    }
+
+    // Check if changing FROM sold — needs cascade confirmation
+    if (car?.status === 'sold' && status !== 'sold') {
+      try {
+        const contractCount = await checkSoldContracts(carId, profile?.dealership_id || '');
+        setSoldContractCount(contractCount);
+        setPendingStatusChange({ carId, newStatus: status });
+        setSoldDialogOpen(true);
+        return;
+      } catch {
+        // If check fails, proceed anyway
+      }
     }
 
     // Check if changing FROM in_compliance — might have an active incident service order
@@ -123,6 +149,21 @@ const CarDetailPageRoute = () => {
     setIncidentDialogOpen(false);
     setPendingStatusChange(null);
     setActiveServiceOrderId(null);
+  };
+
+  const handleSoldCascadeConfirm = async () => {
+    setSoldDialogOpen(false);
+    if (!pendingStatusChange) return;
+    try {
+      await revertSoldCascade(pendingStatusChange.carId, profile?.dealership_id || '');
+      await applyStatusChange(pendingStatusChange.carId, pendingStatusChange.newStatus);
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+    } catch {
+      toast.error('Eroare la actualizarea statusului');
+    }
+    setPendingStatusChange(null);
   };
 
   const handleReserve = (car: Car) => {
@@ -275,6 +316,14 @@ const CarDetailPageRoute = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <SoldCascadeDialog
+        open={soldDialogOpen}
+        onOpenChange={setSoldDialogOpen}
+        newStatus={pendingStatusChange?.newStatus || ''}
+        contractCount={soldContractCount}
+        onConfirm={handleSoldCascadeConfirm}
+      />
 
       <IncidentServiceOrderDialog
         open={incidentDialogOpen}

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { LayoutGrid, LayoutList, Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -6,6 +7,7 @@ import { CarDetailPage } from '@/components/cars/CarDetailPage';
 import { CarFormDialog } from '@/components/cars/CarFormDialog';
 import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
 import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
+import { SoldCascadeDialog } from '@/components/cars/SoldCascadeDialog';
 import { type AlertFilterType, CarsFilters } from '@/components/cars/CarsFilters';
 import { CarsGridView } from '@/components/cars/CarsGridView';
 import { CarsKpiCards } from '@/components/cars/CarsKpiCards';
@@ -25,9 +27,18 @@ import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useCarReservationMutations } from '@/hooks/useCarReservations';
-import { type Car, type CarsFilters as FiltersType, checkIncidentServiceOrder, useCars } from '@/hooks/useCars';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  type Car,
+  type CarsFilters as FiltersType,
+  checkIncidentServiceOrder,
+  checkSoldContracts,
+  revertSoldCascade,
+  useCars,
+} from '@/hooks/useCars';
 import type { ContractType } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 type ViewMode = 'list' | 'grid';
 type PageView = 'list' | 'form' | 'detail';
@@ -42,6 +53,8 @@ const CAR_STATUS_OPTIONS = [
 
 const CarsIndex = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     const saved = localStorage.getItem('cars-view-mode');
     return saved === 'grid' ? 'grid' : 'list';
@@ -80,6 +93,10 @@ const CarsIndex = () => {
     wasReserved: boolean;
   } | null>(null);
   const [activeServiceOrderId, setActiveServiceOrderId] = useState<string | null>(null);
+
+  // Sold cascade dialog state
+  const [soldDialogOpen, setSoldDialogOpen] = useState(false);
+  const [soldContractCount, setSoldContractCount] = useState(0);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const {
@@ -177,8 +194,21 @@ const CarsIndex = () => {
       return;
     }
 
-    // Check if changing FROM in_compliance — might have an active incident service order
+    // Check if changing FROM sold — needs cascade confirmation
     const car = cars.find((c) => c.id === carId);
+    if (car?.status === 'sold' && status !== 'sold') {
+      try {
+        const contractCount = await checkSoldContracts(carId, profile?.dealership_id || '');
+        setSoldContractCount(contractCount);
+        setPendingStatusChange({ carId, newStatus: status, wasReserved: false });
+        setSoldDialogOpen(true);
+        return;
+      } catch {
+        // If check fails, proceed anyway
+      }
+    }
+
+    // Check if changing FROM in_compliance — might have an active incident service order
     if (car?.status === 'in_compliance' && status !== 'in_compliance') {
       try {
         const serviceOrderId = await checkIncidentServiceOrder(carId);
@@ -231,6 +261,21 @@ const CarsIndex = () => {
     setIncidentDialogOpen(false);
     setPendingStatusChange(null);
     setActiveServiceOrderId(null);
+  };
+
+  const handleSoldCascadeConfirm = async () => {
+    setSoldDialogOpen(false);
+    if (!pendingStatusChange) return;
+    try {
+      await revertSoldCascade(pendingStatusChange.carId, profile?.dealership_id || '');
+      await applyStatusChange(pendingStatusChange.carId, pendingStatusChange.newStatus);
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+    } catch {
+      toast.error('Eroare la actualizarea statusului');
+    }
+    setPendingStatusChange(null);
   };
 
   const handleEdit = (car: Car) => {
@@ -749,6 +794,15 @@ const CarsIndex = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Sold Cascade Confirmation */}
+      <SoldCascadeDialog
+        open={soldDialogOpen}
+        onOpenChange={setSoldDialogOpen}
+        newStatus={pendingStatusChange?.newStatus || ''}
+        contractCount={soldContractCount}
+        onConfirm={handleSoldCascadeConfirm}
+      />
 
       {/* Incident Service Order Confirmation */}
       <IncidentServiceOrderDialog
