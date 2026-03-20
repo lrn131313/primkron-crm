@@ -108,7 +108,6 @@ import { useCarReservationMutations, useCarReservations } from '@/hooks/useCarRe
 import { useCars } from '@/hooks/useCars';
 import { useContracts } from '@/hooks/useContracts';
 import { useCustomerActivityLog } from '@/hooks/useCustomerActivityLog';
-import { useCustomerEmailThreads } from '@/hooks/useCustomerEmailThreads';
 import { useCustomerNotes } from '@/hooks/useCustomerNotes';
 import { CUSTOMER_STATUSES, type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
 import { ANAF_STATUSES, useInvoicesByCustomer } from '@/hooks/useInvoices';
@@ -141,7 +140,6 @@ const CustomerDetailsPage = () => {
     'reserved',
     'notes',
     'communication',
-    'email',
     'facturi',
     'service',
     'tasks',
@@ -324,10 +322,6 @@ const CustomerDetailsPage = () => {
 
   // Persistent activity log from DB
   const { data: activityLog = [] } = useCustomerActivityLog(id);
-
-  // Email threads for this customer
-  const { data: customerEmailThreads = [], isLoading: emailThreadsLoading } =
-    useCustomerEmailThreads(id);
 
   const handleEdit = async (data: Omit<CustomerInsert, 'dealership_id' | 'added_by'>) => {
     if (!customer) return;
@@ -745,12 +739,6 @@ const CustomerDetailsPage = () => {
                     Comunicare
                   </span>
                 </SelectItem>
-                <SelectItem value="email">
-                  <span className="flex items-center gap-2">
-                    <Mail className="h-4 w-4" />
-                    Email-uri
-                  </span>
-                </SelectItem>
                 <SelectItem value="facturi">
                   <span className="flex items-center gap-2">
                     <Receipt className="h-4 w-4" />
@@ -809,10 +797,6 @@ const CustomerDetailsPage = () => {
             <TabsTrigger value="communication" className="gap-1.5 px-3">
               <Phone className="h-4 w-4" />
               Comunicare
-            </TabsTrigger>
-            <TabsTrigger value="email" className="gap-1.5 px-3">
-              <Mail className="h-4 w-4" />
-              Email-uri
             </TabsTrigger>
             <TabsTrigger value="facturi" className="gap-1.5 px-3">
               <Receipt className="h-4 w-4" />
@@ -1629,67 +1613,6 @@ const CustomerDetailsPage = () => {
             {id && <CustomerCommunicationTab customerId={id} />}
           </TabsContent>
 
-          {/* Email Tab */}
-          <TabsContent
-            value="email"
-            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
-          >
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between shrink-0">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Mail className="h-4 w-4" />
-                  Email-uri ({customerEmailThreads.length})
-                </CardTitle>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1.5 rounded-md"
-                  onClick={() =>
-                    navigate(
-                      `/messages?tab=email&compose=true&to=${encodeURIComponent(customer.email || '')}`
-                    )
-                  }
-                  disabled={!customer.email}
-                >
-                  <Plus className="h-4 w-4" />
-                  Trimite Email
-                </Button>
-              </CardHeader>
-              <CardContent>
-                {emailThreadsLoading ? (
-                  <div className="flex items-center justify-center py-6">
-                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                  </div>
-                ) : customerEmailThreads.length === 0 ? (
-                  <EmptyTabState icon={Mail} message="Niciun email pentru acest client." />
-                ) : (
-                  <div className="space-y-2">
-                    {customerEmailThreads.map((thread) => (
-                      <div
-                        key={thread.id}
-                        className="flex items-center justify-between rounded-md border p-3 cursor-pointer hover:bg-muted/50 transition-colors"
-                        onClick={() =>
-                          navigate(`/messages?tab=email&thread=${thread.id}`)
-                        }
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium truncate">
-                            {thread.subject || '(Fără subiect)'}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {safeFormatDate(thread.last_message_at)} · {thread.message_count}{' '}
-                            {thread.message_count === 1 ? 'mesaj' : 'mesaje'}
-                          </p>
-                        </div>
-                        <ExternalLink className="h-4 w-4 text-muted-foreground shrink-0 ml-2" />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
           {/* Service Tab */}
           <TabsContent
             value="service"
@@ -1972,6 +1895,28 @@ const CustomerDetailsPage = () => {
                                   <Lock className="h-3 w-3 mr-1" />
                                   Rezervat
                                 </Badge>
+                                {matchingRes?.reservation_type === 'temporary' && matchingRes.expires_at && (() => {
+                                  const hoursLeft = Math.max(0, Math.round((new Date(matchingRes.expires_at).getTime() - Date.now()) / 3600000));
+                                  return (
+                                    <Badge
+                                      variant="outline"
+                                      className={`text-[10px] px-1.5 py-0 h-4 shrink-0 ${hoursLeft <= 6 ? 'border-red-300 text-red-600' : hoursLeft <= 24 ? 'border-amber-300 text-amber-600' : 'border-blue-300 text-blue-600'}`}
+                                    >
+                                      {hoursLeft === 0 ? 'Expiră curând' : `Expiră în ${hoursLeft}h`}
+                                    </Badge>
+                                  );
+                                })()}
+                                {matchingRes?.reservation_type === 'deposit' && (
+                                  <Badge
+                                    variant="outline"
+                                    className="text-[10px] px-1.5 py-0 h-4 border-green-300 text-green-600 shrink-0"
+                                  >
+                                    Cu avans
+                                    {matchingRes.deposit_amount
+                                      ? ` (${new Intl.NumberFormat('ro-RO').format(matchingRes.deposit_amount)} RON)`
+                                      : ''}
+                                  </Badge>
+                                )}
                               </div>
                               <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                                 {car.stock_number && <span>Stoc: {car.stock_number}</span>}
@@ -2061,6 +2006,20 @@ const CustomerDetailsPage = () => {
                                     ? `${res.car.make} ${res.car.model} (${res.car.year})`
                                     : 'Mașină ștearsă'}
                                 </span>
+                                <Badge
+                                  variant="outline"
+                                  className={`text-[10px] px-1.5 py-0 h-4 shrink-0 ${res.release_reason === 'expired' ? 'border-red-300 text-red-600' : res.release_reason === 'sold' ? 'border-green-300 text-green-600' : 'border-muted-foreground/30 text-muted-foreground'}`}
+                                >
+                                  {res.release_reason === 'expired' ? 'Expirată' : res.release_reason === 'sold' ? 'Vândut' : res.release_reason === 'replaced' ? 'Înlocuită' : 'Anulată'}
+                                </Badge>
+                                {res.reservation_type === 'deposit' && res.deposit_amount && (
+                                  <Badge
+                                    variant="outline"
+                                    className="text-[10px] px-1.5 py-0 h-4 border-green-300 text-green-600 shrink-0"
+                                  >
+                                    Avans: {new Intl.NumberFormat('ro-RO').format(res.deposit_amount)} RON
+                                  </Badge>
+                                )}
                               </div>
                               <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                                 {res.car?.stock_number && <span>Stoc: {res.car.stock_number}</span>}

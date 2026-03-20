@@ -182,12 +182,4 @@ export const queryKeys = {
   teamMessages: (channelId: string) => ['team-messages', channelId] as const,
   teamUnread: (dealershipId: string) => ['team-unread', dealershipId] as const,
 
-  // Email
-  emailAccounts: (dealershipId: string) => ['email-accounts', dealershipId] as const,
-  emailThreads: (accountId: string, filter?: string) => ['email-threads', accountId, filter] as const,
-  emailMessages: (threadId: string) => ['email-messages', threadId] as const,
-  emailTemplates: (dealershipId: string) => ['email-templates', dealershipId] as const,
-  emailUnread: (dealershipId: string) => ['email-unread', dealershipId] as const,
-  emailHandleCheck: (handle: string) => ['email-handle-check', handle] as const,
-  emailSearch: (query: string, accountId?: string) => ['email-search', query, accountId] as const,
 } as const;

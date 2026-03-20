@@ -55,10 +55,6 @@
     "@radix-ui/react-tooltip": "^1.2.7",
     "@supabase/supabase-js": "^2.94.0",
     "@tanstack/react-query": "^5.83.0",
-    "@tiptap/extension-link": "^3.20.4",
-    "@tiptap/extension-placeholder": "^3.20.4",
-    "@tiptap/react": "^3.20.4",
-    "@tiptap/starter-kit": "^3.20.4",
     "@types/dompurify": "^3.0.5",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -84,7 +80,11 @@
     "zod": "^3.25.76"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx,json,css}": "biome check --no-errors-on-unmatched --diagnostic-level=error"
+    "*.{ts,tsx}": [
+      "biome check --no-errors-on-unmatched --diagnostic-level=error",
+      "bash -c 'npx tsc --noEmit'"
+    ],
+    "*.{js,jsx,json,css}": "biome check --no-errors-on-unmatched --diagnostic-level=error"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.7",
