@@ -63,6 +63,8 @@ Deno.serve(async (req) => {
         return await handleSend(req, supabaseAdmin);
       case 'webhook':
         return await handleWebhook(req, supabaseAdmin);
+      case 'hydrate':
+        return await handleHydrate(req, supabaseAdmin);
       default:
         return new Response(JSON.stringify({ error: 'Invalid action' }), {
           status: 400,
@@ -162,6 +164,40 @@ async function handleSend(req: Request, supabase: ReturnType<typeof createClient
   const messageId = generateMessageId();
   const idempotencyKey = crypto.randomUUID();
 
+  // 3b. Fetch signatures (agent personal + dealership-wide)
+  let finalBodyHtml = body_html || '';
+  if (finalBodyHtml) {
+    // Agent personal signature
+    const { data: agentProfile } = await supabase
+      .from('profiles')
+      .select('email_signature')
+      .eq('id', user.id)
+      .single();
+
+    // Dealership signature + footer
+    const { data: dsSettings } = await supabase
+      .from('dealership_settings')
+      .select('email_signature, email_footer')
+      .eq('dealership_id', account.dealership_id)
+      .single();
+
+    const parts: string[] = [finalBodyHtml];
+
+    if (agentProfile?.email_signature) {
+      parts.push(`<div class="email-signature" style="margin-top:16px;border-top:1px solid #e5e7eb;padding-top:12px">${agentProfile.email_signature}</div>`);
+    }
+
+    if (dsSettings?.email_signature) {
+      parts.push(`<div class="dealership-signature" style="margin-top:12px">${dsSettings.email_signature}</div>`);
+    }
+
+    if (dsSettings?.email_footer) {
+      parts.push(`<div class="email-footer" style="margin-top:16px;font-size:11px;color:#6b7280">${dsSettings.email_footer}</div>`);
+    }
+
+    finalBodyHtml = parts.join('\n');
+  }
+
   // 4. Verify thread ownership if thread_id provided
   if (thread_id) {
     const { data: existingThread } = await supabase
@@ -208,7 +244,7 @@ async function handleSend(req: Request, supabase: ReturnType<typeof createClient
       cc_addresses: cc || null,
       bcc_addresses: bcc || null,
       subject,
-      body_html: body_html || null,
+      body_html: finalBodyHtml || null,
       body_text: body_text || null,
       message_id: messageId,
       in_reply_to: in_reply_to || null,
@@ -232,7 +268,7 @@ async function handleSend(req: Request, supabase: ReturnType<typeof createClient
     from: `${fromName} <${fromAddress}>`,
     to: Array.isArray(to) ? to : [to],
     subject,
-    html: body_html || undefined,
+    html: finalBodyHtml || undefined,
     text: body_text || undefined,
     headers: {
       'Message-ID': messageId,
@@ -346,41 +382,9 @@ async function handleWebhook(req: Request, supabase: ReturnType<typeof createCli
 async function handleInboundEmail(data: Record<string, unknown>, supabase: ReturnType<typeof createClient>) {
   const toAddresses = (data.to as string[]) || [];
   const fromAddress = data.from as string;
-  const subject = (data.subject as string) || '(fără subiect)';
+  const subject = (data.subject as string) || '(fara subiect)';
   const resendEmailId = data.email_id as string;
   const inboundMessageId = data.message_id as string;
-
-  // Webhook only contains metadata — fetch full body + headers via Resend API
-  let htmlBody = '';
-  let textBody = '';
-  let inReplyTo: string | undefined;
-  let referencesHeader: string | undefined;
-
-  if (resendEmailId && RESEND_API_KEY) {
-    try {
-      const emailRes = await fetch(`${RESEND_API_URL}/emails/${resendEmailId}`, {
-        headers: { Authorization: `Bearer ${RESEND_API_KEY}` },
-      });
-      if (emailRes.ok) {
-        const emailData = await emailRes.json();
-        htmlBody = sanitizeHtml(emailData.html || '');
-        textBody = emailData.text || '';
-        // Extract threading headers if available
-        if (emailData.headers) {
-          const headers = emailData.headers as Record<string, string>;
-          inReplyTo = headers['In-Reply-To'] || headers['in-reply-to'];
-          referencesHeader = headers['References'] || headers['references'];
-        }
-        // Fallback: check top-level fields
-        if (!inReplyTo && emailData.in_reply_to) inReplyTo = emailData.in_reply_to;
-        if (!referencesHeader && emailData.references) referencesHeader = emailData.references;
-      } else {
-        console.error(`Failed to fetch email body from Resend: ${emailRes.status}`);
-      }
-    } catch (err) {
-      console.error('Error fetching email body from Resend:', err);
-    }
-  }
 
   // Parse envelope recipient to find dealership + agent
   const recipientAddress = toAddresses[0] || '';
@@ -424,8 +428,96 @@ async function handleInboundEmail(data: Record<string, unknown>, supabase: Retur
     return; // Bounce — unknown agent
   }
 
-  // Thread matching: In-Reply-To → References → subject fallback
-  let threadId: string | null = null;
+  // --- STAGE 1: Save stub with metadata only (pending_hydration) ---
+  // Create a new thread (we don't have headers yet to match threads)
+  const { data: newThread } = await supabase
+    .from('email_threads')
+    .insert({
+      dealership_id: dealershipId,
+      account_id: account.id,
+      subject,
+      last_message_at: new Date().toISOString(),
+      message_count: 0,
+    })
+    .select('id')
+    .single();
+  const stubThreadId = newThread!.id;
+
+  const { data: savedEmail } = await supabase.from('emails').insert({
+    dealership_id: dealershipId,
+    thread_id: stubThreadId,
+    account_id: account.id,
+    direction: 'inbound',
+    from_address: fromAddress,
+    from_name: null,
+    to_addresses: toAddresses,
+    subject,
+    body_html: '',
+    body_text: '',
+    message_id: inboundMessageId,
+    resend_message_id: resendEmailId,
+    status: 'pending_hydration',
+    received_at: new Date().toISOString(),
+  }).select('id').single();
+
+  if (!savedEmail) {
+    console.error('Failed to save email stub');
+    return;
+  }
+
+  // --- STAGE 2: Try to hydrate immediately ---
+  const hydrated = await hydrateEmail(supabase, savedEmail.id, resendEmailId, dealershipId, account, data);
+
+  // If hydration failed, email stays as pending_hydration — pg_cron will retry
+  if (!hydrated) {
+    console.warn(`Email ${savedEmail.id} saved as pending_hydration — will retry later`);
+  }
+}
+
+// Shared hydration logic — used by both immediate hydration and retry endpoint
+async function hydrateEmail(
+  supabase: ReturnType<typeof createClient>,
+  emailId: string,
+  resendEmailId: string,
+  dealershipId: string,
+  account: Record<string, unknown>,
+  webhookData?: Record<string, unknown>,
+): Promise<boolean> {
+  let htmlBody = '';
+  let textBody = '';
+  let inReplyTo: string | undefined;
+  let referencesHeader: string | undefined;
+
+  if (!resendEmailId || !RESEND_API_KEY) return false;
+
+  try {
+    const emailRes = await fetch(`${RESEND_API_URL}/emails/${resendEmailId}`, {
+      headers: { Authorization: `Bearer ${RESEND_API_KEY}` },
+    });
+    if (!emailRes.ok) {
+      console.error(`Failed to fetch email body from Resend: ${emailRes.status}`);
+      return false;
+    }
+
+    const emailData = await emailRes.json();
+    htmlBody = sanitizeHtml(emailData.html || '');
+    textBody = emailData.text || '';
+
+    // Extract threading headers
+    if (emailData.headers) {
+      const headers = emailData.headers as Record<string, string>;
+      inReplyTo = headers['In-Reply-To'] || headers['in-reply-to'];
+      referencesHeader = headers['References'] || headers['references'];
+    }
+    if (!inReplyTo && emailData.in_reply_to) inReplyTo = emailData.in_reply_to;
+    if (!referencesHeader && emailData.references) referencesHeader = emailData.references;
+  } catch (err) {
+    console.error('Error fetching email body from Resend:', err);
+    return false;
+  }
+
+  // Thread matching: In-Reply-To → References
+  let matchedThreadId: string | null = null;
 
   if (inReplyTo) {
     const { data: parentEmail } = await supabase
@@ -434,10 +526,10 @@ async function handleInboundEmail(data: Record<string, unknown>, supabase: Retur
       .eq('message_id', inReplyTo)
       .eq('dealership_id', dealershipId)
       .single();
-    if (parentEmail) threadId = parentEmail.thread_id;
+    if (parentEmail) matchedThreadId = parentEmail.thread_id;
   }
 
-  if (!threadId && referencesHeader) {
+  if (!matchedThreadId && referencesHeader) {
     const refs = referencesHeader.split(/\s+/).filter(Boolean);
     if (refs.length > 0) {
       const { data: refEmail } = await supabase
@@ -447,80 +539,81 @@ async function handleInboundEmail(data: Record<string, unknown>, supabase: Retur
         .in('message_id', refs)
         .limit(1)
         .single();
-      if (refEmail) threadId = refEmail.thread_id;
+      if (refEmail) matchedThreadId = refEmail.thread_id;
     }
   }
 
-  // Create new thread if no match
-  if (!threadId) {
-    const { data: newThread } = await supabase
-      .from('email_threads')
-      .insert({
-        dealership_id: dealershipId,
-        account_id: account.id,
-        subject,
-        last_message_at: new Date().toISOString(),
-        message_count: 0,
-      })
-      .select('id')
-      .single();
-    threadId = newThread!.id;
+  // Get current email to find its stub thread
+  const { data: currentEmail } = await supabase
+    .from('emails')
+    .select('thread_id, from_address, subject')
+    .eq('id', emailId)
+    .single();
+
+  if (!currentEmail) return false;
+
+  const stubThreadId = currentEmail.thread_id;
+  let finalThreadId = stubThreadId;
+
+  // If we found a matching thread, move email to it and delete the stub thread
+  if (matchedThreadId && matchedThreadId !== stubThreadId) {
+    finalThreadId = matchedThreadId;
   }
 
-  // Save email — capture inserted ID for attachments
-  const { data: savedEmail } = await supabase.from('emails').insert({
-    dealership_id: dealershipId,
-    thread_id: threadId,
-    account_id: account.id,
-    direction: 'inbound',
-    from_address: fromAddress,
-    from_name: null,
-    to_addresses: toAddresses,
-    subject,
+  // Update email with body + headers + final thread + status
+  const updateData: Record<string, unknown> = {
     body_html: htmlBody,
     body_text: textBody,
-    message_id: inboundMessageId,
     in_reply_to: inReplyTo || null,
     references_header: referencesHeader || null,
     status: 'received',
-    received_at: new Date().toISOString(),
-  }).select('id').single();
+    thread_id: finalThreadId,
+  };
+
+  await supabase.from('emails').update(updateData).eq('id', emailId);
+
+  // If we moved to a different thread, delete the empty stub thread
+  if (finalThreadId !== stubThreadId) {
+    await supabase.from('email_threads').delete().eq('id', stubThreadId);
+  }
 
   // Update thread
   await supabase
     .from('email_threads')
     .update({
       last_message_at: new Date().toISOString(),
-      message_count: await getThreadMessageCount(supabase, threadId),
+      message_count: await getThreadMessageCount(supabase, finalThreadId),
     })
-    .eq('id', threadId);
+    .eq('id', finalThreadId);
 
-  // Mark thread as unread for all users with access
+  // Mark thread as unread
   await supabase
     .from('email_thread_user_state')
     .update({ is_read: false })
-    .eq('thread_id', threadId);
+    .eq('thread_id', finalThreadId);
 
   // Auto-link customer
-  await autoLinkCustomer(supabase, threadId, dealershipId, [fromAddress]);
+  await autoLinkCustomer(supabase, finalThreadId, dealershipId, [currentEmail.from_address]);
 
   // Notification
-  const notifyUserId = account.user_id;
+  const notifyUserId = account.user_id as string | null;
   if (notifyUserId) {
     await supabase.from('notifications').insert({
       user_id: notifyUserId,
       dealership_id: dealershipId,
       type: 'email_received',
       title: 'Email nou',
-      message: `Ai primit un email de la ${fromAddress}: ${subject}`,
-      action_url: `/messages?tab=email&thread=${threadId}`,
+      message: `Ai primit un email de la ${currentEmail.from_address}: ${currentEmail.subject}`,
+      action_url: `/messages?tab=email&thread=${finalThreadId}`,
       related_entity_type: 'email_thread',
-      related_entity_id: threadId,
+      related_entity_id: finalThreadId,
     });
   }
 
-  // Handle attachments — webhook gives metadata only, fetch content via Resend API
-  const attachments = (data.attachments as Array<Record<string, unknown>>) || [];
+  // Handle attachments
+  const attachments = webhookData
+    ? ((webhookData.attachments as Array<Record<string, unknown>>) || [])
+    : [];
   const ALLOWED_MIME = ['image/', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats', 'text/plain', 'text/csv'];
 
   for (const att of attachments) {
@@ -532,7 +625,6 @@ async function handleInboundEmail(data: Record<string, unknown>, supabase: Retur
     if (!ALLOWED_MIME.some(m => contentType.startsWith(m))) continue;
 
     try {
-      // Fetch attachment content from Resend API
       const attRes = await fetch(`${RESEND_API_URL}/emails/${resendEmailId}/attachments/${attachmentId}`, {
         headers: { Authorization: `Bearer ${RESEND_API_KEY}` },
       });
@@ -545,14 +637,14 @@ async function handleInboundEmail(data: Record<string, unknown>, supabase: Retur
       if (buffer.length > 10485760) continue; // 10MB max
 
       const storageFilename = crypto.randomUUID();
-      const storagePath = `${dealershipId}/${threadId}/${storageFilename}`;
+      const storagePath = `${dealershipId}/${finalThreadId}/${storageFilename}`;
 
       await supabase.storage
         .from('email-attachments')
         .upload(storagePath, buffer, { contentType });
 
       await supabase.from('email_attachments').insert({
-        email_id: savedEmail!.id,
+        email_id: emailId,
         dealership_id: dealershipId,
         filename,
         storage_filename: storageFilename,
@@ -564,6 +656,78 @@ async function handleInboundEmail(data: Record<string, unknown>, supabase: Retur
       console.error(`Error processing attachment ${attachmentId}:`, err);
     }
   }
+
+  return true;
+}
+
+// Hydrate endpoint: retry stuck pending_hydration emails
+async function handleHydrate(req: Request, supabase: ReturnType<typeof createClient>) {
+  // Auth: only service_role or specific email_id
+  const body = await req.json().catch(() => ({}));
+  const specificEmailId = body.email_id as string | undefined;
+
+  let emailsToHydrate: Array<{ id: string; resend_email_id: string }> = [];
+
+  if (specificEmailId) {
+    // Hydrate a specific email
+    const { data } = await supabase
+      .from('emails')
+      .select('id, resend_message_id')
+      .eq('id', specificEmailId)
+      .eq('status', 'pending_hydration')
+      .single();
+    if (data && data.resend_message_id) {
+      emailsToHydrate = [{ id: data.id, resend_email_id: data.resend_message_id }];
+    }
+  } else {
+    // Batch: get all stuck emails via RPC
+    const { data } = await supabase.rpc('get_pending_hydration_emails');
+    if (data) {
+      emailsToHydrate = data as Array<{ id: string; resend_email_id: string }>;
+    }
+  }
+
+  const results: Array<{ id: string; success: boolean }> = [];
+
+  for (const email of emailsToHydrate) {
+    // Get email details for hydration
+    const { data: emailRow } = await supabase
+      .from('emails')
+      .select('dealership_id, account_id')
+      .eq('id', email.id)
+      .single();
+
+    if (!emailRow) {
+      results.push({ id: email.id, success: false });
+      continue;
+    }
+
+    // Get account details
+    const { data: account } = await supabase
+      .from('email_accounts')
+      .select('*')
+      .eq('id', emailRow.account_id)
+      .single();
+
+    if (!account) {
+      results.push({ id: email.id, success: false });
+      continue;
+    }
+
+    const success = await hydrateEmail(
+      supabase,
+      email.id,
+      email.resend_email_id,
+      emailRow.dealership_id,
+      account,
+    );
+    results.push({ id: email.id, success });
+  }
+
+  return new Response(JSON.stringify({ hydrated: results }), {
+    status: 200,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
 }
 
 async function updateEmailStatus(supabase: ReturnType<typeof createClient>, resendId: string, status: string) {
@@ -576,7 +740,7 @@ async function updateEmailStatus(supabase: ReturnType<typeof createClient>, rese
 
   if (!email) return;
 
-  const ORDER = ['draft', 'sending', 'sent', 'delivered', 'bounced', 'failed', 'received'];
+  const ORDER = ['draft', 'pending_hydration', 'sending', 'sent', 'delivered', 'bounced', 'failed', 'received'];
   if (ORDER.indexOf(status) <= ORDER.indexOf(email.status)) return;
 
   await supabase.from('emails').update({ status }).eq('id', email.id);
