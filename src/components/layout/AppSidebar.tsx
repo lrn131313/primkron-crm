@@ -36,6 +36,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { useAuth } from '@/hooks/useAuth';
+import { useEmailUnread } from '@/hooks/useEmailThreads';
 import { useTeamUnread } from '@/hooks/useTeamUnread';
 
 // PRINCIPAL
@@ -75,8 +76,10 @@ export const AppSidebar = () => {
   const { theme, setTheme } = useTheme();
   const { state, setOpen } = useSidebar();
   const location = useLocation();
-  const { role } = useAuth();
+  const { role, dealershipId } = useAuth();
   const { totalUnread } = useTeamUnread();
+  const { unreadCount: emailUnread } = useEmailUnread(dealershipId || undefined);
+  const combinedUnread = totalUnread + emailUnread;
   const collapsed = state === 'collapsed';
 
   const isActive = (path: string) =>
@@ -173,9 +176,9 @@ export const AppSidebar = () => {
                   >
                     <MessageSquare className="h-[22px] w-[22px]" />
                     <span className="font-medium flex-1">Mesaje</span>
-                    {totalUnread > 0 && (
+                    {combinedUnread > 0 && (
                       <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-medium text-primary-foreground">
-                        {totalUnread > 99 ? '99+' : totalUnread}
+                        {combinedUnread > 99 ? '99+' : combinedUnread}
                       </span>
                     )}
                   </NavLink>

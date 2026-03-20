@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,11 @@ const agentSchema = z.object({
   last_name: z.string().min(2, 'Numele trebuie să aibă cel puțin 2 caractere'),
   phone: z.string().optional(),
   position: z.string().optional(),
+  email_handle: z
+    .string()
+    .regex(/^[a-z0-9]{2,20}$/, 'Doar litere mici și cifre, 2-20 caractere')
+    .optional()
+    .or(z.literal('')),
   role: z.enum(['agent']).default('agent'),
 });
 
@@ -30,17 +35,20 @@ interface EditAgentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   member: TeamMember;
+  dealershipHandle?: string;
 }
 
-export function EditAgentDialog({ open, onOpenChange, member }: EditAgentDialogProps) {
+export function EditAgentDialog({ open, onOpenChange, member, dealershipHandle }: EditAgentDialogProps) {
   const updateAgent = useUpdateAgent();
   const updateAgentRole = useUpdateAgentRole();
+  const [emailHandle, setEmailHandle] = useState('');
 
   const {
     register,
     handleSubmit,
     formState: { errors },
     reset,
+    watch,
   } = useForm<AgentFormData>({
     resolver: zodResolver(agentSchema),
     defaultValues: {
@@ -48,9 +56,15 @@ export function EditAgentDialog({ open, onOpenChange, member }: EditAgentDialogP
       last_name: member.last_name || '',
       phone: member.phone || '',
       position: member.position || '',
+      email_handle: '',
       role: 'agent' as const,
     },
   });
+
+  const watchedHandle = watch('email_handle');
+  const previewEmail = watchedHandle
+    ? `${watchedHandle}${dealershipHandle ? `-${dealershipHandle}` : ''}@primkron.ro`
+    : '';
 
   // Reset form when member changes
   useEffect(() => {
@@ -59,6 +73,7 @@ export function EditAgentDialog({ open, onOpenChange, member }: EditAgentDialogP
       last_name: member.last_name || '',
       phone: member.phone || '',
       position: member.position || '',
+      email_handle: '',
       role: 'agent' as const,
     });
   }, [member, reset]);
@@ -141,6 +156,29 @@ export function EditAgentDialog({ open, onOpenChange, member }: EditAgentDialogP
           <div className="space-y-2">
             <Label htmlFor="position">Poziție</Label>
             <Input id="position" {...register('position')} placeholder="Agent Vânzări" />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="email_handle">Email Handle</Label>
+            <Input
+              id="email_handle"
+              {...register('email_handle')}
+              placeholder="andrei"
+              onChange={(e) => {
+                const val = e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '');
+                e.target.value = val;
+                register('email_handle').onChange(e);
+              }}
+            />
+            {errors.email_handle && (
+              <p className="text-sm text-destructive">{errors.email_handle.message}</p>
+            )}
+            {previewEmail && (
+              <div className="rounded-md bg-muted/50 px-3 py-1.5 text-xs">
+                <span className="text-muted-foreground">Email: </span>
+                <span className="font-medium">{previewEmail}</span>
+              </div>
+            )}
           </div>
 
           <DialogFooter>
