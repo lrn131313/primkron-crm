@@ -120,6 +120,7 @@ export function EmailInbox() {
           onFilterChange={handleFilterChange}
           onCompose={() => setComposeOpen(true)}
           onToggleStar={handleToggleStar}
+          accountId={activeAccount?.id}
         />
         {activeAccount && composeOpen && (
           <EmailCompose
@@ -146,6 +147,7 @@ export function EmailInbox() {
           onFilterChange={handleFilterChange}
           onCompose={() => setComposeOpen(true)}
           onToggleStar={handleToggleStar}
+          accountId={activeAccount?.id}
         />
       </div>
 

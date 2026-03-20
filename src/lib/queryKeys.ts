@@ -189,4 +189,5 @@ export const queryKeys = {
   emailTemplates: (dealershipId: string) => ['email-templates', dealershipId] as const,
   emailUnread: (dealershipId: string) => ['email-unread', dealershipId] as const,
   emailHandleCheck: (handle: string) => ['email-handle-check', handle] as const,
+  emailSearch: (query: string, accountId?: string) => ['email-search', query, accountId] as const,
 } as const;

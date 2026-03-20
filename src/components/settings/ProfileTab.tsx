@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Calendar, Camera, Clock, Key, Mail, Moon, Pencil, Sun, Trash2, User } from 'lucide-react';
+import { Calendar, Camera, Clock, Key, Mail, Moon, Pencil, Plane, Sun, Trash2, User } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -40,10 +40,28 @@ export function ProfileTab() {
   const [signatureLoaded, setSignatureLoaded] = useState(false);
   const [isSavingSignature, setIsSavingSignature] = useState(false);
 
+  // Out-of-Office state
+  const [oooEnabled, setOooEnabled] = useState(false);
+  const [oooMessage, setOooMessage] = useState('');
+  const [oooStart, setOooStart] = useState('');
+  const [oooEnd, setOooEnd] = useState('');
+  const [oooLoaded, setOooLoaded] = useState(false);
+  const [isSavingOoo, setIsSavingOoo] = useState(false);
+
   // Sync from profile when it loads
   if (profile?.email_signature !== undefined && !signatureLoaded) {
     setEmailSignature(profile.email_signature ?? '');
     setSignatureLoaded(true);
+  }
+
+  // Sync OOO from profile
+  if (profile && !oooLoaded) {
+    const p = profile as unknown as Record<string, unknown>;
+    setOooEnabled(!!p.email_auto_reply_enabled);
+    setOooMessage((p.email_auto_reply_message as string) ?? '');
+    setOooStart(p.email_auto_reply_start ? (p.email_auto_reply_start as string).slice(0, 16) : '');
+    setOooEnd(p.email_auto_reply_end ? (p.email_auto_reply_end as string).slice(0, 16) : '');
+    setOooLoaded(true);
   }
 
   const handleSaveEmailSignature = async () => {
@@ -60,6 +78,28 @@ export function ProfileTab() {
       toast.error('Eroare la salvarea semnăturii');
     } finally {
       setIsSavingSignature(false);
+    }
+  };
+
+  const handleSaveOoo = async () => {
+    if (!profile?.id) return;
+    setIsSavingOoo(true);
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          email_auto_reply_enabled: oooEnabled,
+          email_auto_reply_message: oooMessage || null,
+          email_auto_reply_start: oooStart ? new Date(oooStart).toISOString() : null,
+          email_auto_reply_end: oooEnd ? new Date(oooEnd).toISOString() : null,
+        } as Record<string, unknown>)
+        .eq('id', profile.id);
+      if (error) throw error;
+      toast.success('Setările Out-of-Office au fost salvate!');
+    } catch {
+      toast.error('Eroare la salvarea setărilor OOO');
+    } finally {
+      setIsSavingOoo(false);
     }
   };
 
@@ -309,6 +349,76 @@ export function ProfileTab() {
               disabled={isSavingSignature}
             >
               {isSavingSignature ? 'Se salvează...' : 'Salvează semnătura'}
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Out-of-Office */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Plane className="h-5 w-5" />
+              Out of Office
+            </CardTitle>
+            <CardDescription>
+              Răspuns automat când ești plecat. Emailurile primite vor primi un răspuns automat.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium">Răspuns automat</p>
+                <p className="text-xs text-muted-foreground">
+                  {oooEnabled ? 'Activat' : 'Dezactivat'}
+                </p>
+              </div>
+              <Switch
+                checked={oooEnabled}
+                onCheckedChange={setOooEnabled}
+              />
+            </div>
+            {oooEnabled && (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Data început</Label>
+                    <input
+                      type="datetime-local"
+                      value={oooStart}
+                      onChange={(e) => setOooStart(e.target.value)}
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Data sfârșit</Label>
+                    <input
+                      type="datetime-local"
+                      value={oooEnd}
+                      onChange={(e) => setOooEnd(e.target.value)}
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Mesaj automat</Label>
+                  <Textarea
+                    placeholder="Ex: Sunt în concediu până pe 25 martie. Voi răspunde la întoarcere."
+                    value={oooMessage}
+                    onChange={(e) => setOooMessage(e.target.value)}
+                    rows={3}
+                    className="rounded-md text-sm"
+                  />
+                </div>
+              </>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-md"
+              onClick={handleSaveOoo}
+              disabled={isSavingOoo}
+            >
+              {isSavingOoo ? 'Se salvează...' : 'Salvează setările OOO'}
             </Button>
           </CardContent>
         </Card>

@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale/ro';
-import { Search, Plus, Star, Inbox, Send, Archive } from 'lucide-react';
+import { Loader2, Search, Plus, Star, Inbox, Send, Archive } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { supabase } from '@/integrations/supabase/client';
 import type { EmailFilter, EmailThread } from '@/types/email';
 
 interface EmailSidebarProps {
@@ -16,6 +18,7 @@ interface EmailSidebarProps {
   onFilterChange: (filter: EmailFilter) => void;
   onCompose: () => void;
   onToggleStar: (threadId: string, starred: boolean) => void;
+  accountId?: string;
 }
 
 const FILTERS: { value: EmailFilter; label: string; icon: typeof Inbox }[] = [
@@ -30,6 +33,15 @@ function truncate(text: string, maxLen: number): string {
   return text.length > maxLen ? `${text.slice(0, maxLen)}...` : text;
 }
 
+function useDebounce(value: string, delay: number): string {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debouncedValue;
+}
+
 export function EmailSidebar({
   threads,
   activeThreadId,
@@ -38,17 +50,53 @@ export function EmailSidebar({
   onFilterChange,
   onCompose,
   onToggleStar,
+  accountId,
 }: EmailSidebarProps) {
   const [search, setSearch] = useState('');
-  const lowerSearch = search.toLowerCase();
+  const debouncedSearch = useDebounce(search.trim(), 300);
 
-  const filteredThreads = threads.filter((t) => {
-    if (!search) return true;
-    const subject = (t.subject || '').toLowerCase();
-    const fromName = (t.last_email?.from_name || '').toLowerCase();
-    const fromAddress = (t.last_email?.from_address || '').toLowerCase();
-    return subject.includes(lowerSearch) || fromName.includes(lowerSearch) || fromAddress.includes(lowerSearch);
+  // Server-side full-text search via RPC
+  const searchQuery = useQuery({
+    queryKey: ['email-search', debouncedSearch, accountId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('search_emails', {
+        p_query: debouncedSearch,
+        p_account_id: accountId || null,
+      });
+      if (error) throw error;
+
+      // Group results by thread_id for display
+      const threadMap = new Map<string, EmailThread>();
+      for (const email of (data || []) as Array<Record<string, unknown>>) {
+        const threadId = email.thread_id as string;
+        if (!threadMap.has(threadId)) {
+          threadMap.set(threadId, {
+            id: threadId,
+            dealership_id: email.dealership_id as string,
+            account_id: email.account_id as string,
+            customer_id: null,
+            subject: email.subject as string,
+            last_message_at: (email.sent_at || email.received_at || email.created_at) as string,
+            message_count: 1,
+            assigned_agent_id: null,
+            created_at: email.created_at as string,
+            last_email: {
+              from_name: email.from_name as string | null,
+              from_address: email.from_address as string,
+              body_text: email.body_text as string | null,
+              direction: email.direction as 'inbound' | 'outbound',
+            },
+          });
+        }
+      }
+      return Array.from(threadMap.values());
+    },
+    enabled: debouncedSearch.length >= 2,
   });
+
+  const isSearching = debouncedSearch.length >= 2;
+  const searchResults = searchQuery.data || [];
+  const filteredThreads = isSearching ? searchResults : threads;
 
   return (
     <div className="flex h-full w-full flex-col border-r">
@@ -95,7 +143,11 @@ export function EmailSidebar({
       {/* Thread list */}
       <ScrollArea className="flex-1">
         <div className="px-2 pb-4">
-          {filteredThreads.length === 0 ? (
+          {isSearching && searchQuery.isLoading ? (
+            <div className="flex items-center justify-center py-6">
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            </div>
+          ) : filteredThreads.length === 0 ? (
             <p className="px-2.5 py-4 text-sm text-muted-foreground text-center">
               {search ? 'Niciun rezultat' : 'Niciun email'}
             </p>

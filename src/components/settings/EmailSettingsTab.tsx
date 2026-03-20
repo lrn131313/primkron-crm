@@ -34,6 +34,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
 import { useDealershipSettings, useUpdateDealershipSettings } from '@/hooks/useDealershipSettings';
@@ -78,11 +79,24 @@ export function EmailSettingsTab() {
   const [footer, setFooter] = useState(dsSettings?.email_footer ?? '');
   const [signatureLoaded, setSignatureLoaded] = useState(false);
 
+  // Tracking settings
+  const [openTracking, setOpenTracking] = useState(true);
+  const [clickTracking, setClickTracking] = useState(false);
+  const [trackingLoaded, setTrackingLoaded] = useState(false);
+
   // Sync from server when dsSettings loads
   if (dsSettings && !signatureLoaded) {
     setSignature(dsSettings.email_signature ?? '');
     setFooter(dsSettings.email_footer ?? '');
     setSignatureLoaded(true);
+  }
+
+  // Sync tracking settings
+  if (dsSettings && !trackingLoaded) {
+    const ds = dsSettings as unknown as Record<string, unknown>;
+    setOpenTracking(ds.email_open_tracking !== false);
+    setClickTracking(!!ds.email_click_tracking);
+    setTrackingLoaded(true);
   }
 
   const handleSaveSignatureAndFooter = async () => {
@@ -110,6 +124,38 @@ export function EmailSettingsTab() {
       toast.success('Semnătura și footer-ul au fost salvate!');
     } catch {
       toast.error('Eroare la salvarea semnăturii');
+    }
+  };
+
+  const handleSaveTrackingSettings = async () => {
+    if (!dealershipId) return;
+    try {
+      const { data: existing } = await supabase
+        .from('dealership_settings')
+        .select('id')
+        .eq('dealership_id', dealershipId)
+        .single();
+
+      const trackingData = {
+        email_open_tracking: openTracking,
+        email_click_tracking: clickTracking,
+      } as Record<string, unknown>;
+
+      if (existing) {
+        const { error } = await supabase
+          .from('dealership_settings')
+          .update(trackingData)
+          .eq('dealership_id', dealershipId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('dealership_settings')
+          .insert([{ dealership_id: dealershipId, ...trackingData }]);
+        if (error) throw error;
+      }
+      toast.success('Setările de urmărire au fost salvate!');
+    } catch {
+      toast.error('Eroare la salvarea setărilor de urmărire');
     }
   };
 
@@ -404,7 +450,50 @@ export function EmailSettingsTab() {
         </CardContent>
       </Card>
 
-      {/* Card 4: Șabloane Email */}
+      {/* Card 4: Urmărire Email */}
+      <Card className="rounded-md">
+        <CardHeader>
+          <CardTitle className="text-base">Urmărire Email</CardTitle>
+          <CardDescription>Urmărește deschiderile și click-urile pe emailurile trimise.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium">Urmărire deschideri</p>
+              <p className="text-xs text-muted-foreground">
+                Primește notificări când destinatarii deschid emailurile.
+              </p>
+            </div>
+            <Switch
+              checked={openTracking}
+              onCheckedChange={setOpenTracking}
+            />
+          </div>
+          <Separator />
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium">Urmărire click-uri</p>
+              <p className="text-xs text-muted-foreground">
+                Urmărește click-urile pe link-urile din emailuri.
+              </p>
+            </div>
+            <Switch
+              checked={clickTracking}
+              onCheckedChange={setClickTracking}
+            />
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-md"
+            onClick={handleSaveTrackingSettings}
+          >
+            Salvează setările de urmărire
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Card 5: Șabloane Email */}
       <Card className="rounded-md">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>

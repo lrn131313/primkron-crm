@@ -1,11 +1,16 @@
+import { useCallback, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { useDealershipSettings } from '@/hooks/useDealershipSettings';
 import { queryKeys } from '@/lib/queryKeys';
 import type { ComposeEmailData } from '@/types/email';
 
 export function useEmailCompose() {
   const queryClient = useQueryClient();
+  const { data: dsSettings } = useDealershipSettings();
+  const pendingSendRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelledRef = useRef(false);
 
   const sendMutation = useMutation({
     mutationFn: async (data: ComposeEmailData & { thread_id?: string }) => {
@@ -28,7 +33,6 @@ export function useEmailCompose() {
       return result;
     },
     onSuccess: (_, variables) => {
-      toast.success('Email trimis!');
       // Invalidate relevant queries
       queryClient.invalidateQueries({ queryKey: ['email-threads'] });
       if (variables.thread_id) {
@@ -40,8 +44,83 @@ export function useEmailCompose() {
     },
   });
 
+  const sendEmailWithUndo = useCallback(
+    (data: ComposeEmailData & { thread_id?: string }) => {
+      const delaySeconds = (dsSettings as Record<string, unknown> | null)?.send_delay_seconds as number | undefined;
+      const delay = typeof delaySeconds === 'number' && delaySeconds > 0 ? delaySeconds : 0;
+
+      if (delay === 0) {
+        // No delay — send immediately
+        sendMutation.mutateAsync(data).then(() => {
+          toast.success('Email trimis!');
+        });
+        return;
+      }
+
+      // Undo send: show toast with cancel button, delay actual send
+      cancelledRef.current = false;
+      let remaining = delay;
+
+      const toastId = toast('Email trimis', {
+        description: `Se trimite în ${remaining}s...`,
+        duration: delay * 1000 + 500,
+        action: {
+          label: 'Anulează',
+          onClick: () => {
+            cancelledRef.current = true;
+            if (pendingSendRef.current) {
+              clearTimeout(pendingSendRef.current);
+              pendingSendRef.current = null;
+            }
+            toast.dismiss(toastId);
+            toast.info('Trimitere anulată');
+          },
+        },
+      });
+
+      // Countdown update
+      const countdownInterval = setInterval(() => {
+        remaining--;
+        if (remaining > 0 && !cancelledRef.current) {
+          toast('Email trimis', {
+            id: toastId,
+            description: `Se trimite în ${remaining}s...`,
+            duration: remaining * 1000 + 500,
+            action: {
+              label: 'Anulează',
+              onClick: () => {
+                cancelledRef.current = true;
+                if (pendingSendRef.current) {
+                  clearTimeout(pendingSendRef.current);
+                  pendingSendRef.current = null;
+                }
+                clearInterval(countdownInterval);
+                toast.dismiss(toastId);
+                toast.info('Trimitere anulată');
+              },
+            },
+          });
+        } else {
+          clearInterval(countdownInterval);
+        }
+      }, 1000);
+
+      pendingSendRef.current = setTimeout(() => {
+        clearInterval(countdownInterval);
+        pendingSendRef.current = null;
+        if (!cancelledRef.current) {
+          toast.dismiss(toastId);
+          sendMutation.mutateAsync(data).then(() => {
+            toast.success('Email trimis!');
+          });
+        }
+      }, delay * 1000);
+    },
+    [dsSettings, sendMutation]
+  );
+
   return {
-    sendEmail: sendMutation.mutateAsync,
+    sendEmail: sendEmailWithUndo,
     isSending: sendMutation.isPending,
   };
 }
