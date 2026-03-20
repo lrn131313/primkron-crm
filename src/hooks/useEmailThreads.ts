@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { queryKeys } from '@/lib/queryKeys';
 import type { EmailFilter, EmailThread } from '@/types/email';
 
 export function useEmailThreads(accountId: string | undefined, filter: EmailFilter = 'inbox') {
   const queryClient = useQueryClient();
+  const { user, dealershipId } = useAuth();
 
   const threadsQuery = useQuery({
     queryKey: queryKeys.emailThreads(accountId || '', filter),
@@ -55,12 +57,13 @@ export function useEmailThreads(accountId: string | undefined, filter: EmailFilt
 
   const markAsRead = useMutation({
     mutationFn: async (threadId: string) => {
+      if (!user?.id || !dealershipId) throw new Error('Not authenticated');
       const { error } = await supabase
         .from('email_thread_user_state')
         .upsert({
           thread_id: threadId,
-          user_id: (await supabase.auth.getUser()).data.user!.id,
-          dealership_id: threadsQuery.data?.find(t => t.id === threadId)?.dealership_id || '',
+          user_id: user.id,
+          dealership_id: dealershipId,
           is_read: true,
           last_read_at: new Date().toISOString(),
         });
@@ -68,18 +71,19 @@ export function useEmailThreads(accountId: string | undefined, filter: EmailFilt
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.emailThreads(accountId || '', filter) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.emailUnread(accountId || '') });
+      queryClient.invalidateQueries({ queryKey: queryKeys.emailUnread(dealershipId || '') });
     },
   });
 
   const toggleStar = useMutation({
     mutationFn: async ({ threadId, starred }: { threadId: string; starred: boolean }) => {
+      if (!user?.id || !dealershipId) throw new Error('Not authenticated');
       const { error } = await supabase
         .from('email_thread_user_state')
         .upsert({
           thread_id: threadId,
-          user_id: (await supabase.auth.getUser()).data.user!.id,
-          dealership_id: threadsQuery.data?.find(t => t.id === threadId)?.dealership_id || '',
+          user_id: user.id,
+          dealership_id: dealershipId,
           is_starred: starred,
         });
       if (error) throw error;
@@ -91,12 +95,13 @@ export function useEmailThreads(accountId: string | undefined, filter: EmailFilt
 
   const toggleArchive = useMutation({
     mutationFn: async ({ threadId, archived }: { threadId: string; archived: boolean }) => {
+      if (!user?.id || !dealershipId) throw new Error('Not authenticated');
       const { error } = await supabase
         .from('email_thread_user_state')
         .upsert({
           thread_id: threadId,
-          user_id: (await supabase.auth.getUser()).data.user!.id,
-          dealership_id: threadsQuery.data?.find(t => t.id === threadId)?.dealership_id || '',
+          user_id: user.id,
+          dealership_id: dealershipId,
           is_archived: archived,
         });
       if (error) throw error;

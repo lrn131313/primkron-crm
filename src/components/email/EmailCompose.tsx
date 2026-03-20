@@ -62,7 +62,7 @@ export function EmailCompose({
         .from('customers')
         .select('id, first_name, last_name, email')
         .not('email', 'is', null)
-        .or(`first_name.ilike.%${customerSearch}%,last_name.ilike.%${customerSearch}%,email.ilike.%${customerSearch}%`)
+        .or(`first_name.ilike.%${customerSearch.replace(/,/g, '')}%,last_name.ilike.%${customerSearch.replace(/,/g, '')}%,email.ilike.%${customerSearch.replace(/,/g, '')}%`)
         .limit(5);
       if (error) return [];
       return data || [];

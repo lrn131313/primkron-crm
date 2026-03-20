@@ -57,7 +57,7 @@ export function EmailMessageItem({ email, dealershipId, defaultExpanded = false 
 
   const sanitizedBody = email.body_html ? sanitizeEmailHtml(email.body_html) : null;
   const iframeContent = sanitizedBody
-    ? `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;padding:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.5;color:#333;word-wrap:break-word;}a{color:#2563eb;}img{max-width:100%;height:auto;}</style></head><body>${sanitizedBody}</body></html>`
+    ? `<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"><style>body{margin:0;padding:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.5;color:#333;word-wrap:break-word;}a{color:#2563eb;}img{max-width:100%;height:auto;}</style></head><body>${sanitizedBody}</body></html>`
     : null;
 
   return (
@@ -107,7 +107,7 @@ export function EmailMessageItem({ email, dealershipId, defaultExpanded = false 
           {iframeContent ? (
             <iframe
               srcDoc={iframeContent}
-              sandbox="allow-same-origin"
+              sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
               className="w-full border-0 mt-2 rounded-md"
               style={{ minHeight: '100px' }}
               title="Email body"

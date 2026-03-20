@@ -88,6 +88,7 @@ export function EmailInbox() {
             variant="ghost"
             size="icon"
             className="h-8 w-8"
+            aria-label="Înapoi la conversații"
             onClick={() => setMobileShowThread(false)}
           >
             <ArrowLeft className="h-4 w-4" />
@@ -120,7 +121,7 @@ export function EmailInbox() {
           onCompose={() => setComposeOpen(true)}
           onToggleStar={handleToggleStar}
         />
-        {activeAccount && (
+        {activeAccount && composeOpen && (
           <EmailCompose
             open={composeOpen}
             onOpenChange={setComposeOpen}
@@ -166,8 +167,8 @@ export function EmailInbox() {
         )}
       </div>
 
-      {/* Compose dialog */}
-      {activeAccount && (
+      {/* Compose dialog — conditional mount to force remount and reset state */}
+      {activeAccount && composeOpen && (
         <EmailCompose
           open={composeOpen}
           onOpenChange={setComposeOpen}
