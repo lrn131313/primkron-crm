@@ -26,7 +26,6 @@ const getInitials = (name: string): string => {
     .slice(0, 2);
 };
 
-// Generate a consistent color from a string (name or ID)
 const NAME_COLORS = [
   'text-blue-600 dark:text-blue-400',
   'text-emerald-600 dark:text-emerald-400',
@@ -65,57 +64,97 @@ export const MessageBubble = ({
 
   const timestamp = format(new Date(message.created_at), 'HH:mm', { locale: ro });
 
+  // Actions buttons (hover reveal)
+  const actions = (
+    <div className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity self-start mt-0.5 flex gap-0.5">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-7 w-7"
+        onClick={() => onReply(message.id)}
+        title="Răspunde"
+      >
+        <Reply className="h-3.5 w-3.5" />
+      </Button>
+      {canDelete && onDelete && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 text-destructive hover:text-destructive"
+          onClick={() => onDelete(message.id)}
+          title="Șterge"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      )}
+    </div>
+  );
+
+  if (isOwn) {
+    // Own messages: right-aligned, bubble style
+    return (
+      <div className="group flex justify-end gap-1.5 px-4 py-1">
+        {actions}
+        <div className="max-w-[75%]">
+          <div className="bg-primary/10 rounded-md rounded-tr-none px-3 py-2">
+            <div className="flex items-baseline gap-2 mb-0.5">
+              <span className="font-semibold text-sm text-primary">Eu</span>
+              <span className="text-[11px] text-muted-foreground">{timestamp}</span>
+            </div>
+
+            {message.reply_to && (
+              <MessageReplyQuote replyTo={message.reply_to} senderName={replyToSenderName} />
+            )}
+
+            <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
+
+            {message.attachment_url && (
+              <MessageAttachment
+                url={message.attachment_url}
+                type={message.attachment_type}
+                name={message.attachment_name}
+                sizeBytes={message.attachment_size_bytes}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Other users: left-aligned with avatar
   return (
-    <div className="group flex gap-2.5 px-4 py-1.5 hover:bg-muted/30 transition-colors">
+    <div className="group flex gap-2.5 px-4 py-1">
       <Avatar className="h-8 w-8 shrink-0 mt-0.5">
         {avatarUrl && <AvatarImage src={avatarUrl} alt={displayName} />}
         <AvatarFallback className="text-xs">{initials}</AvatarFallback>
       </Avatar>
 
-      <div className="flex-1 min-w-0">
-        <div className="flex items-baseline gap-2 mb-0.5">
-          <span className={`font-semibold text-sm ${nameColor}`}>{isOwn ? 'Eu' : displayName}</span>
-          <span className="text-[11px] text-muted-foreground">{timestamp}</span>
+      <div className="max-w-[75%]">
+        <div className="bg-muted/50 rounded-md rounded-tl-none px-3 py-2">
+          <div className="flex items-baseline gap-2 mb-0.5">
+            <span className={`font-semibold text-sm ${nameColor}`}>{displayName}</span>
+            <span className="text-[11px] text-muted-foreground">{timestamp}</span>
+          </div>
+
+          {message.reply_to && (
+            <MessageReplyQuote replyTo={message.reply_to} senderName={replyToSenderName} />
+          )}
+
+          <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
+
+          {message.attachment_url && (
+            <MessageAttachment
+              url={message.attachment_url}
+              type={message.attachment_type}
+              name={message.attachment_name}
+              sizeBytes={message.attachment_size_bytes}
+            />
+          )}
         </div>
-
-        {message.reply_to && (
-          <MessageReplyQuote replyTo={message.reply_to} senderName={replyToSenderName} />
-        )}
-
-        <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
-
-        {message.attachment_url && (
-          <MessageAttachment
-            url={message.attachment_url}
-            type={message.attachment_type}
-            name={message.attachment_name}
-            sizeBytes={message.attachment_size_bytes}
-          />
-        )}
       </div>
 
-      <div className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity self-start mt-0.5 flex gap-0.5">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7"
-          onClick={() => onReply(message.id)}
-          title="Răspunde"
-        >
-          <Reply className="h-3.5 w-3.5" />
-        </Button>
-        {canDelete && onDelete && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 text-destructive hover:text-destructive"
-            onClick={() => onDelete(message.id)}
-            title="Șterge"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
-        )}
-      </div>
+      {actions}
     </div>
   );
 };

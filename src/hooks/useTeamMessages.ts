@@ -81,20 +81,29 @@ export function useTeamMessages(channelId: string | null) {
   // Flatten pages into single array, reversed for chronological display
   const messages: TeamMessage[] = (data?.pages || []).flat().reverse();
 
-  // Subscribe to realtime broadcasts for this channel
+  // Subscribe to realtime postgres_changes for this channel
   useEffect(() => {
     if (!channelId) return;
 
-    const channel = supabase.channel(`team_channel_${channelId}`);
-    channel
-      .on('broadcast', { event: 'new_message' }, () => {
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.teamMessages(channelId),
-        });
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.teamUnread(dealershipId || ''),
-        });
-      })
+    const channel = supabase
+      .channel(`team_messages_${channelId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'team_messages',
+          filter: `channel_id=eq.${channelId}`,
+        },
+        () => {
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.teamMessages(channelId),
+          });
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.teamUnread(dealershipId || ''),
+          });
+        }
+      )
       .subscribe();
 
     return () => {
