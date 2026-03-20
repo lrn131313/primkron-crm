@@ -1,14 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Hash, Loader2, Mail, MessageSquare, Phone } from 'lucide-react';
+import { ArrowLeft, Loader2, Mail, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
 import { useAuth } from '@/hooks/useAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useTeamChat } from '@/hooks/useTeamChat';
@@ -205,60 +199,36 @@ const MessagesPage = () => {
   };
 
   return (
-    <TooltipProvider>
-      <Tabs
-        value={activeTab}
-        onValueChange={handleTabChange}
-        className="flex h-[calc(100vh-8rem)] flex-col"
+    <Tabs
+      value={activeTab}
+      onValueChange={handleTabChange}
+      className="flex h-[calc(100vh-8rem)] flex-col"
+    >
+      <TabsList className="w-full justify-start shrink-0 gap-1">
+        <TabsTrigger value="chat" className="gap-1.5 px-3">
+          <MessageSquare className="h-4 w-4" />
+          Chat
+        </TabsTrigger>
+        <TabsTrigger value="email" className="gap-1.5 px-3">
+          <Mail className="h-4 w-4" />
+          Email
+        </TabsTrigger>
+      </TabsList>
+
+      <TabsContent
+        value="chat"
+        className="flex-1 min-h-0 data-[state=inactive]:hidden"
       >
-        <TabsList className="w-full justify-start shrink-0 gap-1">
-          <TabsTrigger value="chat" className="gap-1.5 px-3">
-            <MessageSquare className="h-4 w-4" />
-            Chat
-          </TabsTrigger>
-          <TabsTrigger value="email" className="gap-1.5 px-3">
-            <Mail className="h-4 w-4" />
-            Email
-          </TabsTrigger>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span>
-                <TabsTrigger value="whatsapp" className="gap-1.5 px-3" disabled>
-                  <Phone className="h-4 w-4" />
-                  WhatsApp
-                </TabsTrigger>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>În curând</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span>
-                <TabsTrigger value="slack" className="gap-1.5 px-3" disabled>
-                  <Hash className="h-4 w-4" />
-                  Slack
-                </TabsTrigger>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>În curând</TooltipContent>
-          </Tooltip>
-        </TabsList>
+        {renderChatContent()}
+      </TabsContent>
 
-        <TabsContent
-          value="chat"
-          className="flex-1 min-h-0 data-[state=inactive]:hidden"
-        >
-          {renderChatContent()}
-        </TabsContent>
-
-        <TabsContent
-          value="email"
-          className="flex-1 min-h-0 data-[state=inactive]:hidden"
-        >
-          <EmailInbox />
-        </TabsContent>
-      </Tabs>
-    </TooltipProvider>
+      <TabsContent
+        value="email"
+        className="flex-1 min-h-0 data-[state=inactive]:hidden"
+      >
+        <EmailInbox />
+      </TabsContent>
+    </Tabs>
   );
 };
 

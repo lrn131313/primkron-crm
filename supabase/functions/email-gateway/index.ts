@@ -347,11 +347,40 @@ async function handleInboundEmail(data: Record<string, unknown>, supabase: Retur
   const toAddresses = (data.to as string[]) || [];
   const fromAddress = data.from as string;
   const subject = (data.subject as string) || '(fără subiect)';
-  const htmlBody = sanitizeHtml((data.html as string) || '');
-  const textBody = (data.text as string) || '';
+  const resendEmailId = data.email_id as string;
   const inboundMessageId = data.message_id as string;
-  const inReplyTo = data.in_reply_to as string | undefined;
-  const referencesHeader = data.references as string | undefined;
+
+  // Webhook only contains metadata — fetch full body + headers via Resend API
+  let htmlBody = '';
+  let textBody = '';
+  let inReplyTo: string | undefined;
+  let referencesHeader: string | undefined;
+
+  if (resendEmailId && RESEND_API_KEY) {
+    try {
+      const emailRes = await fetch(`${RESEND_API_URL}/emails/${resendEmailId}`, {
+        headers: { Authorization: `Bearer ${RESEND_API_KEY}` },
+      });
+      if (emailRes.ok) {
+        const emailData = await emailRes.json();
+        htmlBody = sanitizeHtml(emailData.html || '');
+        textBody = emailData.text || '';
+        // Extract threading headers if available
+        if (emailData.headers) {
+          const headers = emailData.headers as Record<string, string>;
+          inReplyTo = headers['In-Reply-To'] || headers['in-reply-to'];
+          referencesHeader = headers['References'] || headers['references'];
+        }
+        // Fallback: check top-level fields
+        if (!inReplyTo && emailData.in_reply_to) inReplyTo = emailData.in_reply_to;
+        if (!referencesHeader && emailData.references) referencesHeader = emailData.references;
+      } else {
+        console.error(`Failed to fetch email body from Resend: ${emailRes.status}`);
+      }
+    } catch (err) {
+      console.error('Error fetching email body from Resend:', err);
+    }
+  }
 
   // Parse envelope recipient to find dealership + agent
   const recipientAddress = toAddresses[0] || '';
@@ -490,36 +519,50 @@ async function handleInboundEmail(data: Record<string, unknown>, supabase: Retur
     });
   }
 
-  // Handle attachments from webhook payload
+  // Handle attachments — webhook gives metadata only, fetch content via Resend API
   const attachments = (data.attachments as Array<Record<string, unknown>>) || [];
+  const ALLOWED_MIME = ['image/', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats', 'text/plain', 'text/csv'];
+
   for (const att of attachments) {
+    const attachmentId = att.id as string;
     const filename = (att.filename as string) || 'attachment';
     const contentType = (att.content_type as string) || 'application/octet-stream';
-    const content = att.content as string; // base64
-    if (!content) continue;
 
-    const ALLOWED_MIME = ['image/', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats', 'text/plain', 'text/csv'];
+    if (!attachmentId) continue;
     if (!ALLOWED_MIME.some(m => contentType.startsWith(m))) continue;
 
-    const buffer = Uint8Array.from(atob(content), c => c.charCodeAt(0));
-    if (buffer.length > 10485760) continue; // 10MB max
+    try {
+      // Fetch attachment content from Resend API
+      const attRes = await fetch(`${RESEND_API_URL}/emails/${resendEmailId}/attachments/${attachmentId}`, {
+        headers: { Authorization: `Bearer ${RESEND_API_KEY}` },
+      });
+      if (!attRes.ok) {
+        console.error(`Failed to fetch attachment ${attachmentId}: ${attRes.status}`);
+        continue;
+      }
 
-    const storageFilename = crypto.randomUUID();
-    const storagePath = `${dealershipId}/${threadId}/${storageFilename}`;
+      const buffer = new Uint8Array(await attRes.arrayBuffer());
+      if (buffer.length > 10485760) continue; // 10MB max
 
-    await supabase.storage
-      .from('email-attachments')
-      .upload(storagePath, buffer, { contentType });
+      const storageFilename = crypto.randomUUID();
+      const storagePath = `${dealershipId}/${threadId}/${storageFilename}`;
 
-    await supabase.from('email_attachments').insert({
-      email_id: savedEmail!.id,
-      dealership_id: dealershipId,
-      filename,
-      storage_filename: storageFilename,
-      content_type: contentType,
-      size_bytes: buffer.length,
-      storage_path: storagePath,
-    });
+      await supabase.storage
+        .from('email-attachments')
+        .upload(storagePath, buffer, { contentType });
+
+      await supabase.from('email_attachments').insert({
+        email_id: savedEmail!.id,
+        dealership_id: dealershipId,
+        filename,
+        storage_filename: storageFilename,
+        content_type: contentType,
+        size_bytes: buffer.length,
+        storage_path: storagePath,
+      });
+    } catch (err) {
+      console.error(`Error processing attachment ${attachmentId}:`, err);
+    }
   }
 }
 
