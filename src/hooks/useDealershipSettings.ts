@@ -29,6 +29,8 @@ export interface DealershipSettings {
   signature_url: string | null;
   contract_template: unknown | null;
   custom_clauses: string[] | null;
+  email_signature: string | null;
+  email_footer: string | null;
 }
 
 export interface FullDealershipData {

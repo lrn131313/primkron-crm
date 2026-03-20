@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Calendar, Camera, Clock, Key, Moon, Pencil, Sun, Trash2, User } from 'lucide-react';
+import { Calendar, Camera, Clock, Key, Mail, Moon, Pencil, Sun, Trash2, User } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -16,10 +16,13 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { useDeleteAvatar, useResetPassword, useUploadAvatar } from '@/hooks/useProfile';
 import { ProfileEditDialog } from './ProfileEditDialog';
 import { getInitials, RoleBadge } from './shared-utils';
@@ -33,6 +36,32 @@ export function ProfileTab() {
   const uploadAvatar = useUploadAvatar();
   const deleteAvatar = useDeleteAvatar();
   const { resetPassword, isLoading: isResettingPassword } = useResetPassword();
+  const [emailSignature, setEmailSignature] = useState(profile?.email_signature ?? '');
+  const [signatureLoaded, setSignatureLoaded] = useState(false);
+  const [isSavingSignature, setIsSavingSignature] = useState(false);
+
+  // Sync from profile when it loads
+  if (profile?.email_signature !== undefined && !signatureLoaded) {
+    setEmailSignature(profile.email_signature ?? '');
+    setSignatureLoaded(true);
+  }
+
+  const handleSaveEmailSignature = async () => {
+    if (!profile?.id) return;
+    setIsSavingSignature(true);
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ email_signature: emailSignature || null })
+        .eq('id', profile.id);
+      if (error) throw error;
+      toast.success('Semnătura email a fost salvată!');
+    } catch {
+      toast.error('Eroare la salvarea semnăturii');
+    } finally {
+      setIsSavingSignature(false);
+    }
+  };
 
   const handleAvatarClick = () => {
     fileInputRef.current?.click();
@@ -247,6 +276,40 @@ export function ProfileTab() {
                 })()}
               </span>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Email Signature */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Mail className="h-5 w-5" />
+              Semnătură Email
+            </CardTitle>
+            <CardDescription>
+              Semnătura ta personală, adăugată automat la emailurile pe care le trimiți.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="space-y-2">
+              <Label>Semnătură (HTML)</Label>
+              <Textarea
+                placeholder="Ex: <p>Cu stimă,<br/>Ion Popescu<br/>Agent Vânzări</p>"
+                value={emailSignature}
+                onChange={(e) => setEmailSignature(e.target.value)}
+                rows={4}
+                className="rounded-md font-mono text-xs"
+              />
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-md"
+              onClick={handleSaveEmailSignature}
+              disabled={isSavingSignature}
+            >
+              {isSavingSignature ? 'Se salvează...' : 'Salvează semnătura'}
+            </Button>
           </CardContent>
         </Card>
 

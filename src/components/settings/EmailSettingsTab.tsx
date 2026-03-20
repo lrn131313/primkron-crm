@@ -36,8 +36,10 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
+import { useDealershipSettings, useUpdateDealershipSettings } from '@/hooks/useDealershipSettings';
 import { useEmailAccounts, useCheckEmailHandle } from '@/hooks/useEmailAccounts';
 import { useEmailTemplates } from '@/hooks/useEmailTemplates';
+import { supabase } from '@/integrations/supabase/client';
 import type { EmailTemplate } from '@/types/email';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -66,10 +68,50 @@ export function EmailSettingsTab() {
     deleteTemplate,
   } = useEmailTemplates(dealershipId || undefined);
 
+  const { data: dsSettings } = useDealershipSettings();
+  const updateSettings = useUpdateDealershipSettings();
+
   // Handle setup
   const [handle, setHandle] = useState('');
   const { data: isAvailable, isLoading: isChecking } = useCheckEmailHandle(handle);
-  const [signature, setSignature] = useState('');
+  const [signature, setSignature] = useState(dsSettings?.email_signature ?? '');
+  const [footer, setFooter] = useState(dsSettings?.email_footer ?? '');
+  const [signatureLoaded, setSignatureLoaded] = useState(false);
+
+  // Sync from server when dsSettings loads
+  if (dsSettings && !signatureLoaded) {
+    setSignature(dsSettings.email_signature ?? '');
+    setFooter(dsSettings.email_footer ?? '');
+    setSignatureLoaded(true);
+  }
+
+  const handleSaveSignatureAndFooter = async () => {
+    if (!dealershipId) return;
+    try {
+      // Use upsert pattern from existing hook
+      const { data: existing } = await supabase
+        .from('dealership_settings')
+        .select('id')
+        .eq('dealership_id', dealershipId)
+        .single();
+
+      if (existing) {
+        const { error } = await supabase
+          .from('dealership_settings')
+          .update({ email_signature: signature || null, email_footer: footer || null })
+          .eq('dealership_id', dealershipId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('dealership_settings')
+          .insert([{ dealership_id: dealershipId, email_signature: signature || null, email_footer: footer || null }]);
+        if (error) throw error;
+      }
+      toast.success('Semnătura și footer-ul au fost salvate!');
+    } catch {
+      toast.error('Eroare la salvarea semnăturii');
+    }
+  };
 
   // Template dialog
   const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
@@ -323,27 +365,41 @@ export function EmailSettingsTab() {
         </CardContent>
       </Card>
 
-      {/* Card 3: Semnătură */}
+      {/* Card 3: Semnătură Dealership */}
       <Card className="rounded-md">
         <CardHeader>
-          <CardTitle className="text-base">Semnătură</CardTitle>
-          <CardDescription>Semnătura implicită adăugată la emailurile trimise.</CardDescription>
+          <CardTitle className="text-base">Semnătură Dealership</CardTitle>
+          <CardDescription>Semnătura companiei adăugată la toate emailurile trimise de echipă.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <Textarea
-            placeholder="Ex: Cu stimă, Echipa AutoLux"
-            value={signature}
-            onChange={(e) => setSignature(e.target.value)}
-            rows={4}
-            className="rounded-md"
-          />
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label>Semnătură (HTML)</Label>
+            <Textarea
+              placeholder="Ex: <p>Cu stimă,<br/>Echipa AutoLux</p>"
+              value={signature}
+              onChange={(e) => setSignature(e.target.value)}
+              rows={4}
+              className="rounded-md font-mono text-xs"
+            />
+          </div>
+          <Separator />
+          <div className="space-y-2">
+            <Label>Footer legal (disclaimer)</Label>
+            <Textarea
+              placeholder="Ex: Acest email este confidențial. Dacă nu sunteți destinatarul, vă rugăm să îl ștergeți."
+              value={footer}
+              onChange={(e) => setFooter(e.target.value)}
+              rows={3}
+              className="rounded-md text-xs"
+            />
+          </div>
           <Button
             variant="outline"
             size="sm"
             className="rounded-md"
-            onClick={() => toast.success('Semnătură salvată!')}
+            onClick={handleSaveSignatureAndFooter}
           >
-            Salvează semnătura
+            Salvează semnătura și footer
           </Button>
         </CardContent>
       </Card>

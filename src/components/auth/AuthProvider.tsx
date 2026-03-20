@@ -26,6 +26,7 @@ interface Profile {
   is_active: boolean | null;
   created_at: string | null;
   last_login: string | null;
+  email_signature: string | null;
 }
 
 interface AuthContextType {
