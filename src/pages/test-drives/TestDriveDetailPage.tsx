@@ -719,12 +719,12 @@ export default function TestDriveDetailPage() {
                           {td.customer.representative_id_number || '—'}
                         </p>
                       )}
-                    {(td.customer?.cnp || td.customer?.cui || td.customer?.cnp_cui) && (
+                    {(td.customer?.cnp || td.customer?.cui) && (
                       <p className="text-xs text-muted-foreground font-mono">
                         {td.customer.customer_type === 'business' ? 'CUI' : 'CNP'}:{' '}
                         {td.customer.customer_type === 'business'
-                          ? td.customer.cui || td.customer.cnp_cui
-                          : td.customer.cnp || td.customer.cnp_cui}
+                          ? td.customer.cui
+                          : td.customer.cnp}
                       </p>
                     )}
                     {td.customer?.phone && (

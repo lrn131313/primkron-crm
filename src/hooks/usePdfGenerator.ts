@@ -27,9 +27,9 @@ async function fetchPdfData(contractId: string, dealershipId: string, fullName: 
     .select(`
       *,
       customer:customers!contracts_customer_id_fkey(
-        id, first_name, last_name, company_name, customer_type, cnp_cui, cnp, cui, representative_cnp,
+        id, first_name, last_name, company_name, customer_type, cnp, cui, representative_cnp,
         representative_id_series, representative_id_number,
-        id_series, id_number, reg_commerce, representative_name, representative_first_name, representative_last_name,
+        id_series, id_number, reg_commerce, representative_first_name, representative_last_name,
         street, street_number, building, staircase, floor, apartment,
         city, county, postal_code, phone, email, iban, bank
       ),
@@ -115,31 +115,15 @@ async function fetchPdfData(contractId: string, dealershipId: string, fullName: 
         first_name: contract.customer.first_name,
         last_name: contract.customer.last_name,
         company_name: contract.customer.company_name,
-        // For individuals: cnp column, fallback to cnp_cui (legacy individual rows)
-        // For businesses: cui column, fallback to cnp_cui (legacy business rows)
         cnp:
-          contract.customer.customer_type !== 'business'
-            ? (contract.customer.cnp ?? contract.customer.cnp_cui ?? null)
-            : null,
+          contract.customer.customer_type !== 'business' ? (contract.customer.cnp ?? null) : null,
         cui:
-          contract.customer.customer_type === 'business'
-            ? (contract.customer.cui ?? contract.customer.cnp_cui ?? null)
-            : null,
-        // deprecated – kept for backward compat
-        cnp_cui: contract.customer.cnp_cui,
+          contract.customer.customer_type === 'business' ? (contract.customer.cui ?? null) : null,
         id_series: contract.customer.id_series,
         id_number: contract.customer.id_number,
         reg_commerce: contract.customer.reg_commerce,
-        // Use split fields; fall back to splitting legacy representative_name
-        representative_first_name:
-          contract.customer.representative_first_name ??
-          contract.customer.representative_name?.split(' ')[0] ??
-          null,
-        representative_last_name:
-          contract.customer.representative_last_name ??
-          (contract.customer.representative_name?.split(' ').slice(1).join(' ') || null),
-        // deprecated – kept for backward compat
-        representative_name: contract.customer.representative_name,
+        representative_first_name: contract.customer.representative_first_name ?? null,
+        representative_last_name: contract.customer.representative_last_name ?? null,
         representative_id_series: contract.customer.representative_id_series,
         representative_id_number: contract.customer.representative_id_number,
         street: contract.customer.street,

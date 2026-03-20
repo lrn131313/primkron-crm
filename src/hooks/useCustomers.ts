@@ -175,7 +175,6 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
             c.phone,
             c.cnp,
             c.cui,
-            c.cnp_cui,
             c.city,
             c.county,
           ].filter(Boolean) as string[];

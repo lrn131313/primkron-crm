@@ -84,7 +84,7 @@ interface ContractDetailCustomer {
   apartment: string | null;
   postal_code: string | null;
   cnp: string | null;
-  cnp_cui: string | null;
+  // cnp and cui are the canonical fields
   cui: string | null;
   id_series: string | null;
   id_number: string | null;
@@ -94,7 +94,7 @@ interface ContractDetailCustomer {
   representative_id_number: string | null;
   representative_first_name: string | null;
   representative_last_name: string | null;
-  representative_name: string | null;
+  // representative split into first_name and last_name
   iban: string | null;
   bank: string | null;
 }
@@ -704,16 +704,13 @@ const DocumentDetailPage = () => {
                           <InfoRow label="Firmă" value={contract.customer.company_name} />
                         )}
                       {((contract.customer as ContractDetailCustomer).cnp ||
-                        (contract.customer as ContractDetailCustomer).cui ||
-                        (contract.customer as ContractDetailCustomer).cnp_cui) && (
+                        (contract.customer as ContractDetailCustomer).cui) && (
                         <InfoRow
                           label={contract.customer.customer_type === 'business' ? 'CUI' : 'CNP'}
                           value={
                             contract.customer.customer_type === 'business'
-                              ? (contract.customer as ContractDetailCustomer).cui ||
-                                (contract.customer as ContractDetailCustomer).cnp_cui
-                              : (contract.customer as ContractDetailCustomer).cnp ||
-                                (contract.customer as ContractDetailCustomer).cnp_cui
+                              ? (contract.customer as ContractDetailCustomer).cui
+                              : (contract.customer as ContractDetailCustomer).cnp
                           }
                           mono
                         />
@@ -1261,10 +1258,10 @@ const DocumentDetailPage = () => {
                       <p className="font-medium">{s.company_name as string}</p>
                     </div>
                   )}
-                  {(s.cnp || s.cnp_cui) && (
+                  {s.cnp && (
                     <div>
                       <p className="text-xs text-muted-foreground">CNP</p>
-                      <p className="font-medium font-mono">{(s.cnp || s.cnp_cui) as string}</p>
+                      <p className="font-medium font-mono">{s.cnp as string}</p>
                     </div>
                   )}
                   {s.cui && (
@@ -1281,15 +1278,11 @@ const DocumentDetailPage = () => {
                       </p>
                     </div>
                   )}
-                  {(s.representative_first_name ||
-                    s.representative_last_name ||
-                    s.representative_name) && (
+                  {(s.representative_first_name || s.representative_last_name) && (
                     <div>
                       <p className="text-xs text-muted-foreground">Reprezentant</p>
                       <p className="font-medium">
-                        {s.representative_first_name || s.representative_last_name
-                          ? `${s.representative_first_name || ''} ${s.representative_last_name || ''}`.trim()
-                          : (s.representative_name as string)}
+                        {`${s.representative_first_name || ''} ${s.representative_last_name || ''}`.trim()}
                       </p>
                     </div>
                   )}

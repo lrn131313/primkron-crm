@@ -267,10 +267,10 @@ describe('MESSAGE_TYPE_LABELS mapping', () => {
 });
 
 // =============================================================================
-// 9. Customer matching logic: sender_cui matches customer cnp_cui
+// 9. Customer matching logic: sender_cui matches customer cui
 // =============================================================================
 
-describe('Customer matching logic (sender_cui to cnp_cui)', () => {
+describe('Customer matching logic (sender_cui to cui)', () => {
   // Replicate the matching logic from useReceivedInvoices
   interface SimpleCustomer {
     id: string;
@@ -278,7 +278,7 @@ describe('Customer matching logic (sender_cui to cnp_cui)', () => {
     last_name: string;
     company_name: string | null;
     customer_type: 'individual' | 'business';
-    cnp_cui: string | null;
+    cui: string | null;
   }
 
   interface MatchedCustomer {
@@ -289,12 +289,12 @@ describe('Customer matching logic (sender_cui to cnp_cui)', () => {
   function buildCustomerMap(customers: SimpleCustomer[]): Record<string, MatchedCustomer> {
     const map: Record<string, MatchedCustomer> = {};
     for (const c of customers) {
-      if (c.cnp_cui) {
+      if (c.cui) {
         const name =
           c.customer_type === 'business'
             ? c.company_name || `${c.first_name} ${c.last_name}`
             : `${c.first_name} ${c.last_name}`;
-        map[c.cnp_cui] = { id: c.id, name: name.trim() };
+        map[c.cui] = { id: c.id, name: name.trim() };
       }
     }
     return map;
@@ -307,7 +307,7 @@ describe('Customer matching logic (sender_cui to cnp_cui)', () => {
       last_name: 'Popescu',
       company_name: null,
       customer_type: 'individual',
-      cnp_cui: 'RO12345678',
+      cui: 'RO12345678',
     },
     {
       id: '2',
@@ -315,7 +315,7 @@ describe('Customer matching logic (sender_cui to cnp_cui)', () => {
       last_name: 'SRL',
       company_name: 'SC Auto SRL',
       customer_type: 'business',
-      cnp_cui: 'RO87654321',
+      cui: 'RO87654321',
     },
     {
       id: '3',
@@ -323,24 +323,24 @@ describe('Customer matching logic (sender_cui to cnp_cui)', () => {
       last_name: 'Ionescu',
       company_name: null,
       customer_type: 'individual',
-      cnp_cui: null,
+      cui: null,
     },
   ];
 
-  it('matches individual customer by cnp_cui', () => {
+  it('matches individual customer by cui', () => {
     const map = buildCustomerMap(testCustomers);
     expect(map['RO12345678']).toBeDefined();
     expect(map['RO12345678'].id).toBe('1');
     expect(map['RO12345678'].name).toBe('Ion Popescu');
   });
 
-  it('matches business customer by cnp_cui using company_name', () => {
+  it('matches business customer by cui using company_name', () => {
     const map = buildCustomerMap(testCustomers);
     expect(map['RO87654321']).toBeDefined();
     expect(map['RO87654321'].name).toBe('SC Auto SRL');
   });
 
-  it('skips customers without cnp_cui', () => {
+  it('skips customers without cui', () => {
     const map = buildCustomerMap(testCustomers);
     expect(Object.keys(map)).toHaveLength(2);
     expect(Object.values(map).find((c) => c.id === '3')).toBeUndefined();
@@ -368,7 +368,7 @@ describe('Customer matching logic (sender_cui to cnp_cui)', () => {
         last_name: 'Doe',
         company_name: null,
         customer_type: 'business',
-        cnp_cui: 'RO11111111',
+        cui: 'RO11111111',
       },
     ];
     const map = buildCustomerMap(customers);

@@ -153,7 +153,7 @@ export default function SaleDetailPage() {
         .from('sales')
         .select(
           `*,
-          customer:customers!customer_id(id, first_name, last_name, company_name, customer_type, phone, email, cnp_cui, cnp, cui, representative_cnp, representative_id_series, representative_id_number, representative_name, representative_first_name, representative_last_name, city, county, lead_status),
+          customer:customers!customer_id(id, first_name, last_name, company_name, customer_type, phone, email, cnp, cui, representative_cnp, representative_id_series, representative_id_number, representative_first_name, representative_last_name, city, county, lead_status),
           car:cars!car_id(id, make, model, year, stock_number, vin, status, vehicle_condition, horsepower, fuel_type, transmission, mileage, list_price, primary_image_url),
           agent:profiles!fk_sale_agent(id, full_name, avatar_url),
           trade_in_car:cars!fk_sale_trade_in_car(id, make, model, year, vin, stock_number, status)`
@@ -793,12 +793,12 @@ export default function SaleDetailPage() {
                         {sale.customer.representative_id_number || '—'}
                       </p>
                     )}
-                  {(sale.customer?.cnp || sale.customer?.cui || sale.customer?.cnp_cui) && (
+                  {(sale.customer?.cnp || sale.customer?.cui) && (
                     <p className="text-xs text-muted-foreground font-mono">
                       {sale.customer.customer_type === 'business' ? 'CUI' : 'CNP'}:{' '}
                       {sale.customer.customer_type === 'business'
-                        ? sale.customer.cui || sale.customer.cnp_cui
-                        : sale.customer.cnp || sale.customer.cnp_cui}
+                        ? sale.customer.cui
+                        : sale.customer.cnp}
                     </p>
                   )}
                   {sale.customer?.phone && (

@@ -869,7 +869,7 @@ const CustomerDetailsPage = () => {
                 <CardContent className="space-y-0">
                   {customer.customer_type === 'individual' ? (
                     <>
-                      <InfoRow label="CNP" value={customer.cnp || customer.cnp_cui} mono />
+                      <InfoRow label="CNP" value={customer.cnp} mono />
                       <InfoRow
                         label="CI"
                         value={
@@ -886,24 +886,16 @@ const CustomerDetailsPage = () => {
                     </>
                   ) : (
                     <>
-                      <InfoRow label="CUI" value={customer.cui || customer.cnp_cui} mono />
+                      <InfoRow label="CUI" value={customer.cui} mono />
                       <InfoRow label="Plătitor TVA" value={customer.vat_payer ? 'Da' : 'Nu'} />
                       <InfoRow label="Nr. Reg. Comerțului" value={customer.reg_commerce} />
                       <InfoRow
                         label="Prenume Reprezentant"
-                        value={
-                          customer.representative_first_name ||
-                          customer.representative_name?.split(' ').slice(0, -1).join(' ') ||
-                          null
-                        }
+                        value={customer.representative_first_name || null}
                       />
                       <InfoRow
                         label="Nume Reprezentant"
-                        value={
-                          customer.representative_last_name ||
-                          customer.representative_name?.split(' ').slice(-1)[0] ||
-                          null
-                        }
+                        value={customer.representative_last_name || null}
                       />
                       <InfoRow label="Funcție" value={customer.representative_position} />
                       {customer.representative_cnp && (

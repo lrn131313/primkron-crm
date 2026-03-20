@@ -192,8 +192,6 @@ export interface TemplateData {
     type: string;
     cnp: string | null;
     cui: string | null;
-    /** @deprecated kept for backward compat */
-    cnp_cui?: string | null;
     id_series: string | null;
     id_number: string | null;
     address: string;

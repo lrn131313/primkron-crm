@@ -158,7 +158,7 @@ export const CustomerDetailsSheet = ({
                 <>
                   <div>
                     <p className="text-xs text-muted-foreground">CNP</p>
-                    <p className="text-sm font-medium">{customer.cnp || customer.cnp_cui || '—'}</p>
+                    <p className="text-sm font-medium">{customer.cnp || '—'}</p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">CI</p>
@@ -173,7 +173,7 @@ export const CustomerDetailsSheet = ({
                 <>
                   <div>
                     <p className="text-xs text-muted-foreground">CUI</p>
-                    <p className="text-sm font-medium">{customer.cui || customer.cnp_cui || '—'}</p>
+                    <p className="text-sm font-medium">{customer.cui || '—'}</p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Plătitor TVA</p>

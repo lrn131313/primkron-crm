@@ -347,7 +347,7 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
       *,
       customer:customers!customer_id(
         id, first_name, last_name, company_name, customer_type,
-        phone, email, cnp_cui, cnp, cui, address, city, county
+        phone, email, cnp, cui, address, city, county
       ),
       car:cars!car_id(
         id, make, model, year, vin, list_price, stock_number
@@ -404,15 +404,9 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
     supplier_phone: dealership.phone,
     supplier_email: dealership.email,
     customer_name: customerName,
-    // B2B: use CUI; B2C: use CNP — prefer new columns, fall back to legacy cnp_cui
-    customer_cui:
-      customer?.customer_type === 'business'
-        ? (customer?.cui as string | null) || (customer?.cnp_cui as string | null)
-        : null,
+    customer_cui: customer?.customer_type === 'business' ? (customer?.cui as string | null) : null,
     customer_cnp:
-      customer?.customer_type === 'individual'
-        ? (customer?.cnp as string | null) || (customer?.cnp_cui as string | null)
-        : null,
+      customer?.customer_type === 'individual' ? (customer?.cnp as string | null) : null,
     customer_address: customer?.address as string | null,
     customer_city: customer?.city as string | null,
     customer_county: customer?.county as string | null,

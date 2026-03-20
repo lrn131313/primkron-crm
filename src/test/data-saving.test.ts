@@ -49,7 +49,8 @@ const customerFormSchema = z.object({
   city: z.string().min(1),
   // New business fields
   reg_commerce: z.string().optional(),
-  representative_name: z.string().optional(),
+  representative_first_name: z.string().optional(),
+  representative_last_name: z.string().optional(),
   representative_position: z.string().optional(),
 });
 
@@ -197,9 +198,15 @@ describe('Customer new fields - type compatibility', () => {
   it('CustomerRow includes all 3 new fields', () => {
     const checkRow = (row: CustomerRow) => {
       const _reg_commerce: string | null = row.reg_commerce;
-      const _representative_name: string | null = row.representative_name;
+      const _representative_first_name: string | null = row.representative_first_name;
+      const _representative_last_name: string | null = row.representative_last_name;
       const _representative_position: string | null = row.representative_position;
-      return [_reg_commerce, _representative_name, _representative_position];
+      return [
+        _reg_commerce,
+        _representative_first_name,
+        _representative_last_name,
+        _representative_position,
+      ];
     };
     expect(checkRow).toBeDefined();
   });
@@ -214,11 +221,13 @@ describe('Customer new fields - type compatibility', () => {
       customer_type: 'business',
       // New fields
       reg_commerce: 'J08/1234/2024',
-      representative_name: 'Ion Popescu',
+      representative_first_name: 'Ion',
+      representative_last_name: 'Popescu',
       representative_position: 'Administrator',
     };
     expect(insert.reg_commerce).toBe('J08/1234/2024');
-    expect(insert.representative_name).toBe('Ion Popescu');
+    expect(insert.representative_first_name).toBe('Ion');
+    expect(insert.representative_last_name).toBe('Popescu');
     expect(insert.representative_position).toBe('Administrator');
   });
 });
@@ -236,13 +245,15 @@ describe('Customer form schema validation', () => {
     const result = customerFormSchema.safeParse({
       ...validBusiness,
       reg_commerce: 'J08/1234/2024',
-      representative_name: 'Ion Popescu',
+      representative_first_name: 'Ion',
+      representative_last_name: 'Popescu',
       representative_position: 'Administrator',
     });
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.reg_commerce).toBe('J08/1234/2024');
-      expect(result.data.representative_name).toBe('Ion Popescu');
+      expect(result.data.representative_first_name).toBe('Ion');
+      expect(result.data.representative_last_name).toBe('Popescu');
       expect(result.data.representative_position).toBe('Administrator');
     }
   });
@@ -262,7 +273,8 @@ describe('Customer form schema validation', () => {
       phone: '0740123456',
       city: 'Cluj',
       reg_commerce: 'J08/1234/2024', // should be cleared
-      representative_name: 'Ion', // should be cleared
+      representative_first_name: 'Ion', // should be cleared
+      representative_last_name: 'Popescu', // should be cleared
       representative_position: 'Admin', // should be cleared
     };
 
@@ -274,11 +286,13 @@ describe('Customer form schema validation', () => {
       const cleaned = { ...result.data };
       if (cleaned.customer_type === 'individual') {
         cleaned.reg_commerce = undefined;
-        cleaned.representative_name = undefined;
+        cleaned.representative_first_name = undefined;
+        cleaned.representative_last_name = undefined;
         cleaned.representative_position = undefined;
       }
       expect(cleaned.reg_commerce).toBeUndefined();
-      expect(cleaned.representative_name).toBeUndefined();
+      expect(cleaned.representative_first_name).toBeUndefined();
+      expect(cleaned.representative_last_name).toBeUndefined();
       expect(cleaned.representative_position).toBeUndefined();
     }
   });

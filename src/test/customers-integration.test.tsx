@@ -23,7 +23,8 @@ function applySearchFilter<
     company_name: string | null;
     email: string;
     phone: string;
-    cnp_cui: string | null;
+    cnp: string | null;
+    cui: string | null;
     city: string;
     county: string | null;
   },
@@ -37,7 +38,8 @@ function applySearchFilter<
       c.company_name,
       c.email,
       c.phone,
-      c.cnp_cui,
+      c.cnp,
+      c.cui,
       c.city,
       c.county,
     ].filter(Boolean) as string[];
@@ -56,7 +58,8 @@ const mockCustomers = [
     company_name: null,
     email: 'ion@test.com',
     phone: '0712345678',
-    cnp_cui: '1900101123456',
+    cnp: '1900101123456',
+    cui: null,
     city: 'București',
     county: 'București',
     customer_type: 'individual' as const,
@@ -70,7 +73,8 @@ const mockCustomers = [
     company_name: 'SC Mărțișor SRL',
     email: 'contact@martisor.ro',
     phone: '0212345678',
-    cnp_cui: '12345678',
+    cnp: null,
+    cui: '12345678',
     city: 'Timișoara',
     county: 'Timiș',
     customer_type: 'business' as const,
@@ -84,7 +88,8 @@ const mockCustomers = [
     company_name: null,
     email: 'stefan@gmail.com',
     phone: '0723456789',
-    cnp_cui: null,
+    cnp: null,
+    cui: null,
     city: 'Iași',
     county: 'Iași',
     customer_type: 'individual' as const,
@@ -98,7 +103,8 @@ const mockCustomers = [
     company_name: null,
     email: 'anghel@yahoo.com',
     phone: '0734567890',
-    cnp_cui: null,
+    cnp: null,
+    cui: null,
     city: 'Cluj',
     county: 'Cluj',
     customer_type: 'individual' as const,

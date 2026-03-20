@@ -452,47 +452,140 @@ export type Database = {
           },
         ];
       };
-      car_reservation_waitlist: {
+      car_price_history: {
         Row: {
-          id: string;
           car_id: string;
-          customer_id: string;
-          dealership_id: string;
-          requested_by: string | null;
-          position: number;
-          status: string;
-          notes: string | null;
+          changed_at: string;
+          changed_by: string | null;
           created_at: string;
-          notified_at: string | null;
-          expires_at: string | null;
+          dealership_id: string;
+          id: string;
+          new_price: number | null;
+          old_price: number | null;
+          price_field: string;
         };
         Insert: {
-          id?: string;
           car_id: string;
-          customer_id: string;
-          dealership_id: string;
-          requested_by?: string | null;
-          position?: number;
-          status?: string;
-          notes?: string | null;
+          changed_at?: string;
+          changed_by?: string | null;
           created_at?: string;
-          notified_at?: string | null;
-          expires_at?: string | null;
+          dealership_id: string;
+          id?: string;
+          new_price?: number | null;
+          old_price?: number | null;
+          price_field?: string;
         };
         Update: {
-          id?: string;
           car_id?: string;
-          customer_id?: string;
-          dealership_id?: string;
-          requested_by?: string | null;
-          position?: number;
-          status?: string;
-          notes?: string | null;
+          changed_at?: string;
+          changed_by?: string | null;
           created_at?: string;
-          notified_at?: string | null;
-          expires_at?: string | null;
+          dealership_id?: string;
+          id?: string;
+          new_price?: number | null;
+          old_price?: number | null;
+          price_field?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'car_price_history_car_id_fkey';
+            columns: ['car_id'];
+            isOneToOne: false;
+            referencedRelation: 'active_inventory_with_profit';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'car_price_history_car_id_fkey';
+            columns: ['car_id'];
+            isOneToOne: false;
+            referencedRelation: 'cars';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'car_price_history_changed_by_fkey';
+            columns: ['changed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'car_price_history_changed_by_fkey';
+            columns: ['changed_by'];
+            isOneToOne: false;
+            referencedRelation: 'user_task_workload';
+            referencedColumns: ['user_id'];
+          },
+          {
+            foreignKeyName: 'car_price_history_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'dealerships';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'car_price_history_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_dealers_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'car_price_history_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_pending_approvals';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      car_reservation_waitlist: {
+        Row: {
+          car_id: string;
+          created_at: string;
+          customer_id: string;
+          dealership_id: string;
+          expires_at: string | null;
+          id: string;
+          notes: string | null;
+          notified_at: string | null;
+          position: number;
+          requested_by: string | null;
+          status: string;
+        };
+        Insert: {
+          car_id: string;
+          created_at?: string;
+          customer_id: string;
+          dealership_id: string;
+          expires_at?: string | null;
+          id?: string;
+          notes?: string | null;
+          notified_at?: string | null;
+          position?: number;
+          requested_by?: string | null;
+          status?: string;
+        };
+        Update: {
+          car_id?: string;
+          created_at?: string;
+          customer_id?: string;
+          dealership_id?: string;
+          expires_at?: string | null;
+          id?: string;
+          notes?: string | null;
+          notified_at?: string | null;
+          position?: number;
+          requested_by?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'car_reservation_waitlist_car_id_fkey';
+            columns: ['car_id'];
+            isOneToOne: false;
+            referencedRelation: 'active_inventory_with_profit';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'car_reservation_waitlist_car_id_fkey';
             columns: ['car_id'];
@@ -512,6 +605,20 @@ export type Database = {
             columns: ['dealership_id'];
             isOneToOne: false;
             referencedRelation: 'dealerships';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'car_reservation_waitlist_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_dealers_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'car_reservation_waitlist_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_pending_approvals';
             referencedColumns: ['id'];
           },
         ];
@@ -607,6 +714,7 @@ export type Database = {
           created_at: string | null;
           dealership_id: string;
           deleted_at: string | null;
+          delivery_conditions: string | null;
           doors: number | null;
           drivetrain: string | null;
           emission_standard: string | null;
@@ -643,7 +751,9 @@ export type Database = {
           mileage: number | null;
           model: string;
           msrp: number | null;
+          nc8_code: string | null;
           negotiable: boolean | null;
+          net_weight_kg: number | null;
           no_accident: boolean | null;
           notes: string | null;
           num_keys: number | null;
@@ -666,7 +776,9 @@ export type Database = {
           supplier: string | null;
           total_cost: number | null;
           trade_in_value: number | null;
+          transaction_nature: string | null;
           transmission: string | null;
+          transport_mode: string | null;
           trim: string | null;
           tuning: boolean | null;
           tva_la_marja: boolean | null;
@@ -714,6 +826,7 @@ export type Database = {
           created_at?: string | null;
           dealership_id: string;
           deleted_at?: string | null;
+          delivery_conditions?: string | null;
           doors?: number | null;
           drivetrain?: string | null;
           emission_standard?: string | null;
@@ -750,7 +863,9 @@ export type Database = {
           mileage?: number | null;
           model: string;
           msrp?: number | null;
+          nc8_code?: string | null;
           negotiable?: boolean | null;
+          net_weight_kg?: number | null;
           no_accident?: boolean | null;
           notes?: string | null;
           num_keys?: number | null;
@@ -773,7 +888,9 @@ export type Database = {
           supplier?: string | null;
           total_cost?: number | null;
           trade_in_value?: number | null;
+          transaction_nature?: string | null;
           transmission?: string | null;
+          transport_mode?: string | null;
           trim?: string | null;
           tuning?: boolean | null;
           tva_la_marja?: boolean | null;
@@ -821,6 +938,7 @@ export type Database = {
           created_at?: string | null;
           dealership_id?: string;
           deleted_at?: string | null;
+          delivery_conditions?: string | null;
           doors?: number | null;
           drivetrain?: string | null;
           emission_standard?: string | null;
@@ -857,7 +975,9 @@ export type Database = {
           mileage?: number | null;
           model?: string;
           msrp?: number | null;
+          nc8_code?: string | null;
           negotiable?: boolean | null;
+          net_weight_kg?: number | null;
           no_accident?: boolean | null;
           notes?: string | null;
           num_keys?: number | null;
@@ -880,7 +1000,9 @@ export type Database = {
           supplier?: string | null;
           total_cost?: number | null;
           trade_in_value?: number | null;
+          transaction_nature?: string | null;
           transmission?: string | null;
+          transport_mode?: string | null;
           trim?: string | null;
           tuning?: boolean | null;
           tva_la_marja?: boolean | null;
@@ -1134,6 +1256,69 @@ export type Database = {
           },
         ];
       };
+      contract_party_snapshots: {
+        Row: {
+          contract_id: string;
+          created_at: string | null;
+          customer_id: string;
+          dealership_id: string;
+          id: string;
+          snapshot_data: Json;
+        };
+        Insert: {
+          contract_id: string;
+          created_at?: string | null;
+          customer_id: string;
+          dealership_id: string;
+          id?: string;
+          snapshot_data: Json;
+        };
+        Update: {
+          contract_id?: string;
+          created_at?: string | null;
+          customer_id?: string;
+          dealership_id?: string;
+          id?: string;
+          snapshot_data?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'contract_party_snapshots_contract_id_fkey';
+            columns: ['contract_id'];
+            isOneToOne: false;
+            referencedRelation: 'contracts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contract_party_snapshots_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'customers';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contract_party_snapshots_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'dealerships';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contract_party_snapshots_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_dealers_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contract_party_snapshots_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_pending_approvals';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       contracts: {
         Row: {
           assigned_agent_id: string | null;
@@ -1316,69 +1501,6 @@ export type Database = {
           },
         ];
       };
-      contract_party_snapshots: {
-        Row: {
-          contract_id: string;
-          created_at: string | null;
-          customer_id: string;
-          dealership_id: string;
-          id: string;
-          snapshot_data: Json;
-        };
-        Insert: {
-          contract_id: string;
-          created_at?: string | null;
-          customer_id: string;
-          dealership_id: string;
-          id?: string;
-          snapshot_data: Json;
-        };
-        Update: {
-          contract_id?: string;
-          created_at?: string | null;
-          customer_id?: string;
-          dealership_id?: string;
-          id?: string;
-          snapshot_data?: Json;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'contract_party_snapshots_contract_id_fkey';
-            columns: ['contract_id'];
-            isOneToOne: false;
-            referencedRelation: 'contracts';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'contract_party_snapshots_customer_id_fkey';
-            columns: ['customer_id'];
-            isOneToOne: false;
-            referencedRelation: 'customers';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'contract_party_snapshots_dealership_id_fkey';
-            columns: ['dealership_id'];
-            isOneToOne: false;
-            referencedRelation: 'dealerships';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'contract_party_snapshots_dealership_id_fkey';
-            columns: ['dealership_id'];
-            isOneToOne: false;
-            referencedRelation: 'saas_dealers_overview';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'contract_party_snapshots_dealership_id_fkey';
-            columns: ['dealership_id'];
-            isOneToOne: false;
-            referencedRelation: 'saas_pending_approvals';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
       cui_cache: {
         Row: {
           cached_at: string;
@@ -1480,7 +1602,6 @@ export type Database = {
           building: string | null;
           city: string;
           cnp: string | null;
-          cnp_cui: string | null;
           company_name: string | null;
           country: string | null;
           county: string | null;
@@ -1509,7 +1630,7 @@ export type Database = {
           lead_source: string | null;
           lead_status: string | null;
           legal_form: string | null;
-          marketing_consent: boolean;
+          marketing_consent: boolean | null;
           marketing_consent_channels: string[] | null;
           marketing_consent_date: string | null;
           notes: string | null;
@@ -1524,7 +1645,6 @@ export type Database = {
           representative_id_number: string | null;
           representative_id_series: string | null;
           representative_last_name: string | null;
-          representative_name: string | null;
           representative_position: string | null;
           staircase: string | null;
           street: string | null;
@@ -1541,7 +1661,6 @@ export type Database = {
           building?: string | null;
           city: string;
           cnp?: string | null;
-          cnp_cui?: string | null;
           company_name?: string | null;
           country?: string | null;
           county?: string | null;
@@ -1559,6 +1678,9 @@ export type Database = {
           gdpr_consent_date?: string | null;
           iban?: string | null;
           id?: string;
+          id_expiry_date?: string | null;
+          id_issue_date?: string | null;
+          id_issued_by?: string | null;
           id_number?: string | null;
           id_series?: string | null;
           last_contact_date?: string | null;
@@ -1566,7 +1688,8 @@ export type Database = {
           last_name?: string | null;
           lead_source?: string | null;
           lead_status?: string | null;
-          marketing_consent?: boolean;
+          legal_form?: string | null;
+          marketing_consent?: boolean | null;
           marketing_consent_channels?: string[] | null;
           marketing_consent_date?: string | null;
           notes?: string | null;
@@ -1575,10 +1698,12 @@ export type Database = {
           reg_commerce?: string | null;
           representative_cnp?: string | null;
           representative_first_name?: string | null;
+          representative_id_expiry_date?: string | null;
+          representative_id_issue_date?: string | null;
+          representative_id_issued_by?: string | null;
           representative_id_number?: string | null;
           representative_id_series?: string | null;
           representative_last_name?: string | null;
-          representative_name?: string | null;
           representative_position?: string | null;
           staircase?: string | null;
           street?: string | null;
@@ -1595,7 +1720,6 @@ export type Database = {
           building?: string | null;
           city?: string;
           cnp?: string | null;
-          cnp_cui?: string | null;
           company_name?: string | null;
           country?: string | null;
           county?: string | null;
@@ -1613,6 +1737,9 @@ export type Database = {
           gdpr_consent_date?: string | null;
           iban?: string | null;
           id?: string;
+          id_expiry_date?: string | null;
+          id_issue_date?: string | null;
+          id_issued_by?: string | null;
           id_number?: string | null;
           id_series?: string | null;
           last_contact_date?: string | null;
@@ -1620,7 +1747,8 @@ export type Database = {
           last_name?: string | null;
           lead_source?: string | null;
           lead_status?: string | null;
-          marketing_consent?: boolean;
+          legal_form?: string | null;
+          marketing_consent?: boolean | null;
           marketing_consent_channels?: string[] | null;
           marketing_consent_date?: string | null;
           notes?: string | null;
@@ -1629,10 +1757,12 @@ export type Database = {
           reg_commerce?: string | null;
           representative_cnp?: string | null;
           representative_first_name?: string | null;
+          representative_id_expiry_date?: string | null;
+          representative_id_issue_date?: string | null;
+          representative_id_issued_by?: string | null;
           representative_id_number?: string | null;
           representative_id_series?: string | null;
           representative_last_name?: string | null;
-          representative_name?: string | null;
           representative_position?: string | null;
           staircase?: string | null;
           street?: string | null;
@@ -2092,6 +2222,129 @@ export type Database = {
           name?: string;
         };
         Relationships: [];
+      };
+      incident_attachments: {
+        Row: {
+          created_at: string;
+          dealership_id: string;
+          file_name: string;
+          file_size: number | null;
+          file_type: string;
+          file_url: string;
+          id: string;
+          incident_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          dealership_id: string;
+          file_name: string;
+          file_size?: number | null;
+          file_type: string;
+          file_url: string;
+          id?: string;
+          incident_id: string;
+        };
+        Update: {
+          created_at?: string;
+          dealership_id?: string;
+          file_name?: string;
+          file_size?: number | null;
+          file_type?: string;
+          file_url?: string;
+          id?: string;
+          incident_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'incident_attachments_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'dealerships';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'incident_attachments_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_dealers_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'incident_attachments_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_pending_approvals';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'incident_attachments_incident_id_fkey';
+            columns: ['incident_id'];
+            isOneToOne: false;
+            referencedRelation: 'test_drive_incidents';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      intrastat_reports: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          dealership_id: string;
+          filter_country: string | null;
+          flow: string;
+          id: string;
+          report_month: string | null;
+          row_count: number;
+          snapshot_data: Json;
+          total_value: number | null;
+        };
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          dealership_id: string;
+          filter_country?: string | null;
+          flow: string;
+          id?: string;
+          report_month?: string | null;
+          row_count?: number;
+          snapshot_data: Json;
+          total_value?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          dealership_id?: string;
+          filter_country?: string | null;
+          flow?: string;
+          id?: string;
+          report_month?: string | null;
+          row_count?: number;
+          snapshot_data?: Json;
+          total_value?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'intrastat_reports_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'dealerships';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'intrastat_reports_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_dealers_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'intrastat_reports_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_pending_approvals';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       invoice_lines: {
         Row: {
@@ -2626,6 +2879,24 @@ export type Database = {
           },
         ];
       };
+      rate_limits: {
+        Row: {
+          key: string;
+          request_count: number;
+          window_start: string;
+        };
+        Insert: {
+          key: string;
+          request_count?: number;
+          window_start?: string;
+        };
+        Update: {
+          key?: string;
+          request_count?: number;
+          window_start?: string;
+        };
+        Relationships: [];
+      };
       received_invoices: {
         Row: {
           anaf_created_at: string | null;
@@ -2633,6 +2904,7 @@ export type Database = {
           anaf_upload_index: string | null;
           created_at: string;
           currency: string | null;
+          customer_id: string | null;
           dealership_id: string;
           downloaded_at: string | null;
           id: string;
@@ -2657,6 +2929,7 @@ export type Database = {
           anaf_upload_index?: string | null;
           created_at?: string;
           currency?: string | null;
+          customer_id?: string | null;
           dealership_id: string;
           downloaded_at?: string | null;
           id?: string;
@@ -2681,6 +2954,7 @@ export type Database = {
           anaf_upload_index?: string | null;
           created_at?: string;
           currency?: string | null;
+          customer_id?: string | null;
           dealership_id?: string;
           downloaded_at?: string | null;
           id?: string;
@@ -2700,6 +2974,13 @@ export type Database = {
           xml_storage_path?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'received_invoices_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'customers';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'received_invoices_dealership_id_fkey';
             columns: ['dealership_id'];
@@ -4271,6 +4552,110 @@ export type Database = {
           },
         ];
       };
+      test_drive_incidents: {
+        Row: {
+          car_id: string;
+          created_at: string;
+          damage_zones: string | null;
+          dealership_id: string;
+          description: string;
+          id: string;
+          insurance_company: string | null;
+          insurance_policy_number: string | null;
+          insurance_type: string | null;
+          police_report_number: string | null;
+          reported_by: string;
+          responsible_party: string;
+          service_order_id: string | null;
+          test_drive_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          car_id: string;
+          created_at?: string;
+          damage_zones?: string | null;
+          dealership_id: string;
+          description: string;
+          id?: string;
+          insurance_company?: string | null;
+          insurance_policy_number?: string | null;
+          insurance_type?: string | null;
+          police_report_number?: string | null;
+          reported_by: string;
+          responsible_party: string;
+          service_order_id?: string | null;
+          test_drive_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          car_id?: string;
+          created_at?: string;
+          damage_zones?: string | null;
+          dealership_id?: string;
+          description?: string;
+          id?: string;
+          insurance_company?: string | null;
+          insurance_policy_number?: string | null;
+          insurance_type?: string | null;
+          police_report_number?: string | null;
+          reported_by?: string;
+          responsible_party?: string;
+          service_order_id?: string | null;
+          test_drive_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'test_drive_incidents_car_id_fkey';
+            columns: ['car_id'];
+            isOneToOne: false;
+            referencedRelation: 'active_inventory_with_profit';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'test_drive_incidents_car_id_fkey';
+            columns: ['car_id'];
+            isOneToOne: false;
+            referencedRelation: 'cars';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'test_drive_incidents_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'dealerships';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'test_drive_incidents_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_dealers_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'test_drive_incidents_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_pending_approvals';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'test_drive_incidents_service_order_id_fkey';
+            columns: ['service_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'service_orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'test_drive_incidents_test_drive_id_fkey';
+            columns: ['test_drive_id'];
+            isOneToOne: true;
+            referencedRelation: 'test_drives';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       test_drive_notes: {
         Row: {
           content: string;
@@ -4703,8 +5088,24 @@ export type Database = {
       };
     };
     Functions: {
+      apply_sold_car_cascade: {
+        Args: {
+          p_car_id: string;
+          p_customer_id: string;
+          p_dealership_id: string;
+        };
+        Returns: Json;
+      };
       can_manage_users: { Args: { _user_id: string }; Returns: boolean };
       check_itp_rca_expiring: { Args: never; Returns: Json };
+      check_rate_limit: {
+        Args: {
+          p_key: string;
+          p_max_requests?: number;
+          p_window_seconds?: number;
+        };
+        Returns: boolean;
+      };
       create_owner_dealership: {
         Args: { p_email: string; p_user_id: string };
         Returns: string;
@@ -4796,7 +5197,24 @@ export type Database = {
         Args: { p_dealership_id: string; p_merge_data: Json };
         Returns: undefined;
       };
+      next_stock_number: { Args: { p_dealership_id: string }; Returns: string };
       notify_overdue_tasks: { Args: never; Returns: undefined };
+      promote_waitlist: {
+        Args: { p_waitlist_entry_id: string };
+        Returns: undefined;
+      };
+      reserve_car: {
+        Args: {
+          p_car_id: string;
+          p_customer_id?: string;
+          p_reserved_by?: string;
+        };
+        Returns: undefined;
+      };
+      revert_sold_car_cascade: {
+        Args: { p_car_id: string; p_dealership_id: string };
+        Returns: Json;
+      };
       search_test_drives: {
         Args: {
           p_accord?: string;
@@ -4843,6 +5261,18 @@ export type Database = {
         }[];
       };
       unaccent: { Args: { '': string }; Returns: string };
+      unreserve_car: {
+        Args: { p_car_id: string; p_new_status?: string };
+        Returns: undefined;
+      };
+      update_reservation_customer: {
+        Args: {
+          p_car_id?: string;
+          p_customer_id?: string;
+          p_reservation_id: string;
+        };
+        Returns: undefined;
+      };
       user_belongs_to_dealership: {
         Args: { _dealership_id: string; _user_id: string };
         Returns: boolean;
@@ -4894,7 +5324,6 @@ export type Database = {
       subscription_plan_type: 'basic' | 'premium' | 'enterprise';
       task_priority: 'low' | 'medium' | 'high';
       task_status: 'pending' | 'in_progress' | 'completed' | 'overdue' | 'cancelled';
-      task_type: 'call' | 'email' | 'meeting' | 'follow-up' | 'document_review' | 'other';
       vehicle_body_type:
         | 'Sedan'
         | 'SUV'
@@ -5080,7 +5509,6 @@ export const Constants = {
       subscription_plan_type: ['basic', 'premium', 'enterprise'],
       task_priority: ['low', 'medium', 'high'],
       task_status: ['pending', 'in_progress', 'completed', 'overdue', 'cancelled'],
-      task_type: ['call', 'email', 'meeting', 'follow-up', 'document_review', 'other'],
       vehicle_body_type: [
         'Sedan',
         'SUV',
