@@ -59,6 +59,7 @@ const ServiceDetailPage = lazy(() => import('./pages/service/ServiceDetailPage')
 const ServiceFormPage = lazy(() => import('./pages/service/ServiceFormPage'));
 const ServiceIndex = lazy(() => import('./pages/service/ServiceIndex'));
 const MessagesPage = lazy(() => import('./pages/messages/MessagesPage'));
+const SharedCarPage = lazy(() => import('./pages/share/SharedCarPage'));
 
 const queryClient = new QueryClient();
 
@@ -82,6 +83,14 @@ const App = () => (
                     <Route path="/" element={<Index />} />
                     <Route path="/login" element={<Navigate to="/" replace />} />
                     <Route path="/reset-password" element={<ResetPasswordPage />} />
+                    <Route
+                      path="/share/car/:token"
+                      element={
+                        <Suspense fallback={<SuspenseFallback />}>
+                          <SharedCarPage />
+                        </Suspense>
+                      }
+                    />
 
                     {/* Onboarding - Owner only, no onboarding check */}
                     <Route
