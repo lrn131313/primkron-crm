@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Reply } from 'lucide-react';
+import { Reply, Trash2 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { type TeamMessage } from '@/hooks/useTeamMessages';
@@ -11,6 +11,8 @@ interface MessageBubbleProps {
   message: TeamMessage;
   isOwn: boolean;
   onReply: (messageId: string) => void;
+  onDelete?: (messageId: string) => void;
+  canDelete: boolean;
   senderName?: string;
   replyToSenderName?: string;
 }
@@ -28,6 +30,8 @@ export const MessageBubble = ({
   message,
   isOwn,
   onReply,
+  onDelete,
+  canDelete,
   senderName,
   replyToSenderName,
 }: MessageBubbleProps) => {
@@ -66,7 +70,7 @@ export const MessageBubble = ({
         )}
       </div>
 
-      <div className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity self-start mt-0.5">
+      <div className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity self-start mt-0.5 flex gap-0.5">
         <Button
           variant="ghost"
           size="icon"
@@ -76,6 +80,17 @@ export const MessageBubble = ({
         >
           <Reply className="h-3.5 w-3.5" />
         </Button>
+        {canDelete && onDelete && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-destructive hover:text-destructive"
+            onClick={() => onDelete(message.id)}
+            title="Șterge"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        )}
       </div>
     </div>
   );

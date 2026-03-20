@@ -28,6 +28,7 @@ interface ChatPanelProps {
   }) => Promise<string>;
   isSending: boolean;
   onTyping: () => void;
+  onDelete: (params: { messageId: string; channelId: string }) => Promise<string>;
   isOwner: boolean;
   dealershipId: string;
 }
@@ -41,6 +42,7 @@ export const ChatPanel = ({
   onSend,
   isSending,
   onTyping,
+  onDelete,
   isOwner,
   dealershipId,
 }: ChatPanelProps) => {
@@ -70,6 +72,15 @@ export const ChatPanel = ({
       markAsRead();
     }
   }, [channelId, messages.length, markAsRead]);
+
+  // Handle delete
+  const handleDelete = useCallback(
+    async (messageId: string) => {
+      if (!channelId) return;
+      await onDelete({ messageId, channelId });
+    },
+    [channelId, onDelete]
+  );
 
   // Handle reply
   const handleReply = useCallback(
@@ -167,6 +178,8 @@ export const ChatPanel = ({
               message={message}
               isOwn={message.sender_id === profile?.id}
               onReply={handleReply}
+              onDelete={handleDelete}
+              canDelete={message.sender_id === profile?.id || isOwner}
               senderName={message.sender?.full_name}
             />
           ))

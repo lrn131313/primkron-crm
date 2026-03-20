@@ -105,6 +105,22 @@ export function useTeamChat() {
     },
   });
 
+  // Delete message (soft-delete via RPC — own messages or owner can delete any)
+  const deleteMessageMutation = useMutation({
+    mutationFn: async ({ messageId, channelId }: { messageId: string; channelId: string }) => {
+      const { error } = await supabase.rpc('delete_team_message', {
+        p_message_id: messageId,
+      });
+      if (error) throw error;
+      return channelId;
+    },
+    onSuccess: (channelId) => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.teamMessages(channelId),
+      });
+    },
+  });
+
   // Open or create private channel
   const openPrivateChannel = useCallback(
     async (otherUserId: string): Promise<string> => {
@@ -195,6 +211,7 @@ export function useTeamChat() {
     typingUsers: Object.entries(typingUsers).map(([userId, { name }]) => ({ userId, name })),
     sendMessage: sendMessageMutation.mutateAsync,
     isSending: sendMessageMutation.isPending,
+    deleteMessage: deleteMessageMutation.mutateAsync,
     openPrivateChannel,
     sendTypingIndicator,
     subscribeTyping,

@@ -5361,6 +5361,10 @@ export type Database = {
         Args: { p_email: string; p_user_id: string };
         Returns: string;
       };
+      delete_team_message: {
+        Args: { p_message_id: string };
+        Returns: undefined;
+      };
       get_dealership_stats: {
         Args: { p_dealership_id: string };
         Returns: {
@@ -5457,6 +5461,7 @@ export type Database = {
         Args: { p_dealership_id: string };
         Returns: undefined;
       };
+      is_channel_member: { Args: { p_channel_id: string }; Returns: boolean };
       is_dealership_owner: { Args: { _user_id?: string }; Returns: boolean };
       is_saas_admin: { Args: { _user_id: string }; Returns: boolean };
       mark_channel_read: {

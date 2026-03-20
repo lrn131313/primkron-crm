@@ -12,7 +12,7 @@ import { useResendEmail } from '@/hooks/useResendEmail';
 
 const loginSchema = z.object({
   email: z.string().email('Adresa de email invalidă'),
-  password: z.string().min(8, 'Parola trebuie să aibă minim 8 caractere'),
+  password: z.string().min(1, 'Introdu parola'),
 });
 
 interface LoginFormProps {
@@ -44,12 +44,11 @@ export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
 
     // Validate input
     const validation = loginSchema.safeParse({ email, password });
     if (!validation.success) {
-      setError(validation.error.errors[0].message);
+      toast.error(validation.error.errors[0].message);
       return;
     }
 

@@ -20,6 +20,7 @@ const MessagesPage = () => {
     typingUsers,
     sendMessage,
     isSending,
+    deleteMessage,
     openPrivateChannel,
     sendTypingIndicator,
     subscribeTyping,
@@ -120,6 +121,7 @@ const MessagesPage = () => {
             onSend={sendMessage}
             isSending={isSending}
             onTyping={handleTyping}
+            onDelete={deleteMessage}
             isOwner={isOwner}
             dealershipId={dealershipId || ''}
           />
