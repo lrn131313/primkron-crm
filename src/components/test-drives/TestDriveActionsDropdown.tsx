@@ -1,6 +1,7 @@
 import {
   Car,
   Eye,
+  FilePlus,
   Gauge,
   Handshake,
   MoreVertical,
@@ -81,6 +82,20 @@ export const TestDriveActionsDropdown = ({
               Completează KM Final
             </DropdownMenuItem>
           ))}
+
+        {testDrive.customer_id && (
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(
+                `/documente/generator?customerId=${testDrive.customer_id}${testDrive.car_id ? `&carId=${testDrive.car_id}` : ''}`
+              );
+            }}
+          >
+            <FilePlus className="h-4 w-4 mr-2" />
+            Generare Acord
+          </DropdownMenuItem>
+        )}
 
         {testDrive.customer_id && testDrive.status === 'completed' && (
           <DropdownMenuItem
