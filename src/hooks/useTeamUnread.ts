@@ -16,7 +16,7 @@ export function useTeamUnread() {
     queryKey: queryKeys.teamUnread(dealershipId || ''),
     queryFn: async (): Promise<UnreadCounts> => {
       if (!dealershipId) return {};
-      const { data, error } = await (supabase.rpc as any)('get_unread_counts', {
+      const { data, error } = await supabase.rpc('get_unread_counts', {
         p_dealership_id: dealershipId,
       });
       if (error) throw error;

@@ -36,6 +36,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { useAuth } from '@/hooks/useAuth';
+import { useTeamUnread } from '@/hooks/useTeamUnread';
 
 // PRINCIPAL
 const principalItems = [
@@ -75,6 +76,7 @@ export const AppSidebar = () => {
   const { state, setOpen } = useSidebar();
   const location = useLocation();
   const { role } = useAuth();
+  const { totalUnread } = useTeamUnread();
   const collapsed = state === 'collapsed';
 
   const isActive = (path: string) =>
@@ -160,7 +162,26 @@ export const AppSidebar = () => {
         <SidebarGroup>
           <SidebarGroupLabel>Comunicare</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>{renderNavItems(comunicareItems)}</SidebarMenu>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={isActive('/messages')} tooltip="Mesaje">
+                  <NavLink
+                    to="/messages"
+                    className="flex items-center gap-3"
+                    activeClassName="bg-accent text-accent-foreground"
+                    onClick={handleNavClick}
+                  >
+                    <MessageSquare className="h-[22px] w-[22px]" />
+                    <span className="font-medium flex-1">Mesaje</span>
+                    {totalUnread > 0 && (
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-medium text-primary-foreground">
+                        {totalUnread > 99 ? '99+' : totalUnread}
+                      </span>
+                    )}
+                  </NavLink>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 

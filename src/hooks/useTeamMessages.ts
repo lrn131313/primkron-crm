@@ -40,7 +40,7 @@ export function useTeamMessages(channelId: string | null) {
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: queryKeys.teamMessages(channelId || ''),
     queryFn: async ({ pageParam }: { pageParam: string | null }) => {
-      let query = (supabase as any)
+      let query = supabase
         .from('team_messages')
         .select(`
           *,
@@ -99,7 +99,7 @@ export function useTeamMessages(channelId: string | null) {
     const lastMessage = messages[messages.length - 1];
     if (!lastMessage) return;
 
-    await (supabase as any).rpc('mark_channel_read', {
+    await supabase.rpc('mark_channel_read', {
       p_channel_id: channelId,
       p_last_message_id: lastMessage.id,
     });

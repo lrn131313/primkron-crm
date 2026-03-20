@@ -32,7 +32,7 @@ export function useTeamChat() {
   const { data: channels = [], isLoading: channelsLoading } = useQuery({
     queryKey: queryKeys.teamChannels(dealershipId || ''),
     queryFn: async (): Promise<TeamChannel[]> => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('team_channels')
         .select('*')
         .order('type', { ascending: true })
@@ -67,7 +67,7 @@ export function useTeamChat() {
     }) => {
       const messageId = crypto.randomUUID();
 
-      const { error: msgError } = await (supabase as any).from('team_messages').insert({
+      const { error: msgError } = await supabase.from('team_messages').insert({
         id: messageId,
         channel_id: channelId,
         sender_id: profile!.id,
@@ -87,7 +87,7 @@ export function useTeamChat() {
           user_id: userId,
           dealership_id: dealershipId!,
         }));
-        const { error: mentionError } = await (supabase as any)
+        const { error: mentionError } = await supabase
           .from('team_message_mentions')
           .insert(mentionRows);
         if (mentionError) throw mentionError;
@@ -108,7 +108,7 @@ export function useTeamChat() {
   // Open or create private channel
   const openPrivateChannel = useCallback(
     async (otherUserId: string): Promise<string> => {
-      const { data, error } = await (supabase as any).rpc('get_or_create_private_channel', {
+      const { data, error } = await supabase.rpc('get_or_create_private_channel', {
         p_other_user_id: otherUserId,
         p_dealership_id: dealershipId!,
       });

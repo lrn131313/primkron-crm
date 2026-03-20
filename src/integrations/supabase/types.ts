@@ -4552,6 +4552,243 @@ export type Database = {
           },
         ];
       };
+      team_channel_members: {
+        Row: {
+          channel_id: string;
+          dealership_id: string;
+          joined_at: string;
+          last_read_message_id: string | null;
+          user_id: string;
+        };
+        Insert: {
+          channel_id: string;
+          dealership_id: string;
+          joined_at?: string;
+          last_read_message_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          channel_id?: string;
+          dealership_id?: string;
+          joined_at?: string;
+          last_read_message_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'fk_last_read';
+            columns: ['last_read_message_id'];
+            isOneToOne: false;
+            referencedRelation: 'team_messages';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_channel_members_channel_id_fkey';
+            columns: ['channel_id'];
+            isOneToOne: false;
+            referencedRelation: 'team_channels';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_channel_members_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'dealerships';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_channel_members_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_dealers_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_channel_members_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_pending_approvals';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      team_channels: {
+        Row: {
+          created_at: string;
+          dealership_id: string;
+          id: string;
+          name: string | null;
+          type: string;
+        };
+        Insert: {
+          created_at?: string;
+          dealership_id: string;
+          id?: string;
+          name?: string | null;
+          type: string;
+        };
+        Update: {
+          created_at?: string;
+          dealership_id?: string;
+          id?: string;
+          name?: string | null;
+          type?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'team_channels_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'dealerships';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_channels_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_dealers_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_channels_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_pending_approvals';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      team_message_mentions: {
+        Row: {
+          dealership_id: string;
+          message_id: string;
+          user_id: string;
+        };
+        Insert: {
+          dealership_id: string;
+          message_id: string;
+          user_id: string;
+        };
+        Update: {
+          dealership_id?: string;
+          message_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'team_message_mentions_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'dealerships';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_message_mentions_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_dealers_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_message_mentions_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_pending_approvals';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_message_mentions_message_id_fkey';
+            columns: ['message_id'];
+            isOneToOne: false;
+            referencedRelation: 'team_messages';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      team_messages: {
+        Row: {
+          attachment_name: string | null;
+          attachment_size_bytes: number | null;
+          attachment_type: string | null;
+          attachment_url: string | null;
+          channel_id: string;
+          content: string;
+          created_at: string;
+          dealership_id: string;
+          deleted_at: string | null;
+          id: string;
+          reply_to_id: string | null;
+          sender_id: string | null;
+          updated_at: string | null;
+        };
+        Insert: {
+          attachment_name?: string | null;
+          attachment_size_bytes?: number | null;
+          attachment_type?: string | null;
+          attachment_url?: string | null;
+          channel_id: string;
+          content: string;
+          created_at?: string;
+          dealership_id: string;
+          deleted_at?: string | null;
+          id?: string;
+          reply_to_id?: string | null;
+          sender_id?: string | null;
+          updated_at?: string | null;
+        };
+        Update: {
+          attachment_name?: string | null;
+          attachment_size_bytes?: number | null;
+          attachment_type?: string | null;
+          attachment_url?: string | null;
+          channel_id?: string;
+          content?: string;
+          created_at?: string;
+          dealership_id?: string;
+          deleted_at?: string | null;
+          id?: string;
+          reply_to_id?: string | null;
+          sender_id?: string | null;
+          updated_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'team_messages_channel_id_fkey';
+            columns: ['channel_id'];
+            isOneToOne: false;
+            referencedRelation: 'team_channels';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_messages_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'dealerships';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_messages_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_dealers_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_messages_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'saas_pending_approvals';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_messages_reply_to_id_fkey';
+            columns: ['reply_to_id'];
+            isOneToOne: false;
+            referencedRelation: 'team_messages';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       test_drive_incidents: {
         Row: {
           car_id: string;
@@ -5130,6 +5367,10 @@ export type Database = {
         }[];
       };
       get_my_dealership_id: { Args: never; Returns: string };
+      get_or_create_private_channel: {
+        Args: { p_dealership_id: string; p_other_user_id: string };
+        Returns: string;
+      };
       get_overdue_tasks: {
         Args: { p_dealership_id: string };
         Returns: {
@@ -5179,6 +5420,13 @@ export type Database = {
           sold_count: number;
         }[];
       };
+      get_unread_counts: {
+        Args: { p_dealership_id: string };
+        Returns: {
+          channel_id: string;
+          unread_count: number;
+        }[];
+      };
       get_user_dealership_id: { Args: { _user_id: string }; Returns: string };
       get_user_role: {
         Args: { _user_id: string };
@@ -5191,8 +5439,16 @@ export type Database = {
         };
         Returns: boolean;
       };
+      init_dealership_channels: {
+        Args: { p_dealership_id: string };
+        Returns: undefined;
+      };
       is_dealership_owner: { Args: { _user_id?: string }; Returns: boolean };
       is_saas_admin: { Args: { _user_id: string }; Returns: boolean };
+      mark_channel_read: {
+        Args: { p_channel_id: string; p_last_message_id: string };
+        Returns: undefined;
+      };
       merge_contract_template: {
         Args: { p_dealership_id: string; p_merge_data: Json };
         Returns: undefined;
@@ -5310,7 +5566,9 @@ export type Database = {
         | 'new_lead'
         | 'service_completed'
         | 'test_drive_scheduled'
-        | 'task_due_soon';
+        | 'task_due_soon'
+        | 'team_mention'
+        | 'team_announcement';
       payment_method: 'cash' | 'bank_transfer' | 'financing' | 'leasing';
       pipeline_stage:
         | 'prospect'
@@ -5494,6 +5752,8 @@ export const Constants = {
         'service_completed',
         'test_drive_scheduled',
         'task_due_soon',
+        'team_mention',
+        'team_announcement',
       ],
       payment_method: ['cash', 'bank_transfer', 'financing', 'leasing'],
       pipeline_stage: [
