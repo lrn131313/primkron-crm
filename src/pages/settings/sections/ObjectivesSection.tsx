@@ -15,15 +15,11 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/hooks/useAuth';
 import {
+  useCurrentTargets,
   useGamificationSettings,
-  useUpdateGamificationSettings,
-  useUpsertTargets,
+  useSaveObjectives,
 } from '@/hooks/useGamification';
-import {
-  type GamificationPeriod,
-  PERIOD_LABELS,
-  getPeriodBounds,
-} from '@/lib/gamificationPeriod';
+import { type GamificationPeriod, PERIOD_LABELS, getPeriodBounds } from '@/lib/gamificationPeriod';
 
 const METRIC_FIELDS = [
   { key: 'sales_count', label: 'Vânzări', type: 'number' },
@@ -38,9 +34,8 @@ type MetricKey = (typeof METRIC_FIELDS)[number]['key'];
 
 const ObjectivesSection = () => {
   const { profile } = useAuth();
-  const { data: settings, isLoading } = useGamificationSettings();
-  const updateSettings = useUpdateGamificationSettings();
-  const upsertTargets = useUpsertTargets();
+  const { data: settings, isLoading: settingsLoading } = useGamificationSettings();
+  const saveObjectives = useSaveObjectives();
 
   const [period, setPeriod] = useState<GamificationPeriod>('monthly');
   const [leaderboardVisible, setLeaderboardVisible] = useState(true);
@@ -53,7 +48,7 @@ const ObjectivesSection = () => {
     task_completion_rate: '',
   });
 
-  // Sync from server
+  // Sync settings from server
   useEffect(() => {
     if (settings) {
       const validPeriods: GamificationPeriod[] = ['weekly', 'monthly', 'quarterly', 'yearly'];
@@ -63,33 +58,49 @@ const ObjectivesSection = () => {
     }
   }, [settings]);
 
-  const isSaving = updateSettings.isPending || upsertTargets.isPending;
+  // Fetch existing targets for the current period
+  const bounds = getPeriodBounds(period);
+  const { data: existingTargets, isLoading: targetsLoading } = useCurrentTargets(
+    bounds.start,
+    bounds.end
+  );
+
+  // Pre-populate target inputs from DB
+  useEffect(() => {
+    if (existingTargets) {
+      setTargets({
+        sales_count: existingTargets.sales_count?.toString() ?? '',
+        revenue: existingTargets.revenue?.toString() ?? '',
+        test_drives_completed: existingTargets.test_drives_completed?.toString() ?? '',
+        deals_won: existingTargets.deals_won?.toString() ?? '',
+        new_customers: existingTargets.new_customers?.toString() ?? '',
+        task_completion_rate: existingTargets.task_completion_rate?.toString() ?? '',
+      });
+    }
+  }, [existingTargets]);
+
+  const isLoading = settingsLoading || targetsLoading;
+  const isSaving = saveObjectives.isPending;
 
   const handleSave = async () => {
     try {
-      const bounds = getPeriodBounds(period);
-
       // Build targets array (global, agent_id = null)
-      const targetEntries = METRIC_FIELDS
-        .filter((f) => targets[f.key] !== '' && Number(targets[f.key]) > 0)
-        .map((f) => ({
-          agent_id: null,
-          metric: f.key,
-          target_value: Number(targets[f.key]),
-          period_start: bounds.start,
-          period_end: bounds.end,
-        }));
+      const targetEntries = METRIC_FIELDS.filter(
+        (f) => targets[f.key] !== '' && Number(targets[f.key]) > 0
+      ).map((f) => ({
+        agent_id: null,
+        metric: f.key,
+        target_value: Number(targets[f.key]),
+        period_start: bounds.start,
+        period_end: bounds.end,
+      }));
 
-      // Run both mutations
-      await Promise.all([
-        updateSettings.mutateAsync({
-          period,
-          leaderboard_visible: leaderboardVisible,
-        }),
-        targetEntries.length > 0
-          ? upsertTargets.mutateAsync(targetEntries)
-          : Promise.resolve(),
-      ]);
+      // Atomic save — settings + targets in one RPC
+      await saveObjectives.mutateAsync({
+        period,
+        leaderboard_visible: leaderboardVisible,
+        targets: targetEntries,
+      });
 
       toast.success('Obiectivele au fost salvate');
     } catch (err) {
@@ -130,7 +141,7 @@ const ObjectivesSection = () => {
                       <SelectItem key={value} value={value}>
                         {label}
                       </SelectItem>
-                    ),
+                    )
                   )}
                 </SelectContent>
               </Select>
@@ -155,8 +166,8 @@ const ObjectivesSection = () => {
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Obiective Globale</CardTitle>
           <CardDescription>
-            Setează țintele pentru perioada curentă ({PERIOD_LABELS[period].toLowerCase()}).
-            Aceste obiective se aplică tuturor agenților.
+            Setează țintele pentru perioada curentă ({PERIOD_LABELS[period].toLowerCase()}). Aceste
+            obiective se aplică tuturor agenților.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -173,9 +184,7 @@ const ObjectivesSection = () => {
                   placeholder="0"
                   className="rounded-md"
                   value={targets[field.key]}
-                  onChange={(e) =>
-                    setTargets((prev) => ({ ...prev, [field.key]: e.target.value }))
-                  }
+                  onChange={(e) => setTargets((prev) => ({ ...prev, [field.key]: e.target.value }))}
                 />
               </div>
             ))}
@@ -185,16 +194,8 @@ const ObjectivesSection = () => {
 
       {/* Salvare */}
       <div className="flex justify-end">
-        <Button
-          onClick={handleSave}
-          disabled={isSaving}
-          className="rounded-md gap-2"
-        >
-          {isSaving ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Save className="h-4 w-4" />
-          )}
+        <Button onClick={handleSave} disabled={isSaving} className="rounded-md gap-2">
+          {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           Salvează obiectivele
         </Button>
       </div>

@@ -96,7 +96,21 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
       if (profileError) {
         if (profileError.code === 'PGRST116') {
-          // Profile not found — only allow new user flow if account was created recently (< 5 min)
+          // Profile not found — check if this is an OAuth user without an account
+          const {
+            data: { session: currentSession },
+          } = await supabase.auth.getSession();
+          const isOAuth = currentSession?.user?.app_metadata?.provider !== 'email';
+
+          if (isOAuth) {
+            // OAuth user without profile = no account in our system
+            console.error('OAuth user has no account — signing out');
+            await supabase.auth.signOut();
+            window.dispatchEvent(new CustomEvent('oauth-no-account'));
+            return false;
+          }
+
+          // Email/password: only allow new user flow if account was created recently (< 5 min)
           // This prevents an existing user whose profile was deleted from re-entering signup flow
           if (userCreatedAt) {
             const createdAt = new Date(userCreatedAt).getTime();
@@ -206,8 +220,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
                 .then(async (success) => {
                   if (success) {
                     // Check MFA on every session restore (prevents bypass on refresh)
-                    const { data: aal } =
-                      await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+                    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
                     if (aal?.nextLevel === 'aal2' && aal?.currentLevel === 'aal1') {
                       setMfaRequired(true);
                     }
@@ -278,8 +291,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       // Check MFA immediately BEFORE returning (prevents dashboard navigation race)
       let needsMfa = false;
       try {
-        const { data: aal } =
-          await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+        const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
         if (aal?.nextLevel === 'aal2' && aal?.currentLevel === 'aal1') {
           setMfaRequired(true);
           needsMfa = true;
@@ -291,9 +303,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       // Record login event only when login is fully complete (no pending MFA)
       if (!needsMfa) {
         try {
-          supabase.rpc('record_login_event' as string, {
-            p_user_agent: navigator.userAgent,
-          }).then(null, () => {});
+          supabase
+            .rpc('record_login_event' as string, {
+              p_user_agent: navigator.userAgent,
+            })
+            .then(null, () => {});
         } catch {
           // Silently ignore
         }

@@ -197,5 +197,6 @@ export const queryKeys = {
     ['leaderboard', dealershipId, metric, periodStart] as const,
   gamificationSettings: (dealershipId?: string) => ['gamification-settings', dealershipId] as const,
   agentAchievements: (agentId?: string) => ['agent-achievements', agentId] as const,
-
+  currentTargets: (dealershipId?: string, periodStart?: string) =>
+    ['current-targets', dealershipId, periodStart] as const,
 } as const;

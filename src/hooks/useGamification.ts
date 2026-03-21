@@ -91,46 +91,54 @@ export function useGamificationSettings() {
   });
 }
 
-export function useUpsertTargets() {
+export function useCurrentTargets(periodStart?: string, periodEnd?: string) {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+
+  return useQuery({
+    queryKey: queryKeys.currentTargets(dealershipId, periodStart),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_current_targets' as string, {
+        p_dealership_id: dealershipId,
+        p_period_start: periodStart,
+        p_period_end: periodEnd,
+      });
+      if (error) throw error;
+      return (data as unknown as Record<string, number>) ?? {};
+    },
+    enabled: !!dealershipId && !!periodStart && !!periodEnd,
+  });
+}
+
+export function useSaveObjectives() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (targets: Array<{
-      agent_id: string | null;
-      metric: string;
-      target_value: number;
-      period_start: string;
-      period_end: string;
-    }>) => {
-      const { error } = await supabase.rpc('upsert_agent_targets' as string, {
+    mutationFn: async (params: {
+      period: string;
+      leaderboard_visible: boolean;
+      targets: Array<{
+        agent_id: string | null;
+        metric: string;
+        target_value: number;
+        period_start: string;
+        period_end: string;
+      }>;
+    }) => {
+      const { error } = await supabase.rpc('save_gamification_objectives' as string, {
         p_dealership_id: profile?.dealership_id,
-        p_targets: targets,
+        p_period: params.period,
+        p_leaderboard_visible: params.leaderboard_visible,
+        p_targets: params.targets,
       });
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['agent-performance'] });
       queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
-    },
-  });
-}
-
-export function useUpdateGamificationSettings() {
-  const { profile } = useAuth();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (params: { period: string; leaderboard_visible: boolean }) => {
-      const { error } = await supabase.rpc('update_gamification_settings' as string, {
-        p_dealership_id: profile?.dealership_id,
-        p_period: params.period,
-        p_leaderboard_visible: params.leaderboard_visible,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['gamification-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['current-targets'] });
     },
   });
 }
