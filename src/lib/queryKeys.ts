@@ -181,6 +181,10 @@ export const queryKeys = {
   mySessions: ['my-sessions'] as const,
   myLoginHistory: ['my-login-history'] as const,
 
+  // Referral
+  myReferralCode: ['my-referral-code'] as const,
+  myReferralStats: ['my-referral-stats'] as const,
+
   // Team Chat
   teamChannels: (dealershipId: string) => ['team-channels', dealershipId] as const,
   teamMessages: (channelId: string) => ['team-messages', channelId] as const,
