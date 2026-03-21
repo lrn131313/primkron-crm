@@ -4,10 +4,13 @@ import {
   Car,
   CarFront,
   CheckSquare,
+  ChevronsUpDown,
+  CreditCard,
   FileText,
   GitCompareArrows,
   HandCoins,
   LayoutDashboard,
+  LogOut,
   MessageSquare,
   Moon,
   Receipt,
@@ -15,12 +18,22 @@ import {
   ShieldAlert,
   Sun,
   Target,
+  User,
   Users,
   Wrench,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { NavLink } from '@/components/NavLink';
+import { getInitials } from '@/components/settings/shared-utils';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   Sidebar,
   SidebarContent,
@@ -61,21 +74,18 @@ const salesItems = [
 // SERVICE
 const serviceItems = [{ title: 'Service', url: '/service', icon: Wrench }];
 
-// COMUNICARE
-const comunicareItems = [{ title: 'Mesaje', icon: MessageSquare, url: '/messages' }];
-
 // ADMIN
 const adminItems = [
   { title: 'Task-uri', url: '/tasks', icon: CheckSquare },
   { title: 'Rapoarte', url: '/reports', icon: BarChart3 },
-  { title: 'Setări', url: '/settings', icon: Settings },
 ];
 
 export const AppSidebar = () => {
-  const { theme, setTheme } = useTheme();
+  const { setTheme, resolvedTheme } = useTheme();
   const { state, setOpen } = useSidebar();
   const location = useLocation();
-  const { role } = useAuth();
+  const navigate = useNavigate();
+  const { profile, role, signOut } = useAuth();
   const { totalUnread } = useTeamUnread();
   const collapsed = state === 'collapsed';
 
@@ -121,6 +131,9 @@ export const AppSidebar = () => {
         </SidebarMenuItem>
       );
     });
+
+  const roleLabel =
+    role === 'owner' ? 'Proprietar' : role === 'saas_admin' ? 'SaaS Admin' : 'Agent';
 
   return (
     <Sidebar collapsible="icon" className="border-r">
@@ -190,38 +203,75 @@ export const AppSidebar = () => {
           <SidebarGroup>
             <SidebarGroupLabel>Admin</SidebarGroupLabel>
             <SidebarGroupContent>
-              <SidebarMenu>
-                {renderNavItems(adminItems)}
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setTheme(theme === 'dark' ? 'light' : 'dark');
-                    }}
-                    tooltip={theme === 'dark' ? 'Mod Luminos' : 'Mod Întunecat'}
-                  >
-                    {theme === 'dark' ? (
-                      <Sun className="h-[22px] w-[22px]" />
-                    ) : (
-                      <Moon className="h-[22px] w-[22px]" />
-                    )}
-                    <span className="font-medium">
-                      {theme === 'dark' ? 'Mod Luminos' : 'Mod Întunecat'}
-                    </span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
+              <SidebarMenu>{renderNavItems(adminItems)}</SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         )}
       </SidebarContent>
 
-      <SidebarFooter className="border-t px-4 py-3">
-        {!collapsed && (
-          <p className="text-[11px] text-muted-foreground text-center">
-            &copy; {new Date().getFullYear()} Primkron
-          </p>
-        )}
+      <SidebarFooter className="border-t p-2">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <SidebarMenuButton
+                  size="lg"
+                  className="data-[state=open]:bg-accent data-[state=open]:text-accent-foreground"
+                  tooltip={profile?.full_name || 'Contul meu'}
+                >
+                  <Avatar className="h-8 w-8 rounded-md">
+                    <AvatarImage src={profile?.avatar_url || undefined} />
+                    <AvatarFallback className="rounded-md bg-primary/10 text-primary text-xs">
+                      {getInitials(profile?.full_name)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="grid flex-1 text-left text-sm leading-tight">
+                    <span className="truncate font-semibold">
+                      {profile?.full_name || 'Utilizator'}
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground">{roleLabel}</span>
+                  </div>
+                  <ChevronsUpDown className="ml-auto h-4 w-4 shrink-0 opacity-50" />
+                </SidebarMenuButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-md"
+                side={collapsed ? 'right' : 'top'}
+                align="start"
+                sideOffset={4}
+              >
+                <DropdownMenuItem onClick={() => navigate('/settings/profil')}>
+                  <User className="mr-2 h-4 w-4" />
+                  Profil
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate('/settings')}>
+                  <Settings className="mr-2 h-4 w-4" />
+                  Setări
+                </DropdownMenuItem>
+                {(role === 'owner' || role === 'saas_admin') && (
+                  <DropdownMenuItem onClick={() => navigate('/settings/plan')}>
+                    <CreditCard className="mr-2 h-4 w-4" />
+                    Plan & Utilizare
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
+                  {resolvedTheme === 'dark' ? (
+                    <Sun className="mr-2 h-4 w-4" />
+                  ) : (
+                    <Moon className="mr-2 h-4 w-4" />
+                  )}
+                  {resolvedTheme === 'dark' ? 'Mod Luminos' : 'Mod Întunecat'}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => signOut()} className="text-destructive">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Deconectare
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
   );

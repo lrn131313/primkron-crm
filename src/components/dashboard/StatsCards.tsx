@@ -331,7 +331,7 @@ export const StatsCards = () => {
       icon: Clock,
       color: 'text-violet-600',
       bgColor: 'bg-violet-100 dark:bg-violet-950',
-      href: '/settings',
+      href: '/settings/automatizari',
     },
   ];
 

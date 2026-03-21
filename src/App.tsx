@@ -40,7 +40,22 @@ const DealDetailPageRoute = lazy(() => import('./pages/pipeline/DealDetailPageRo
 const DealFormPage = lazy(() => import('./pages/pipeline/DealFormPage'));
 const PipelineIndex = lazy(() => import('./pages/pipeline/PipelineIndex'));
 const ReportsIndex = lazy(() => import('./pages/reports/ReportsIndex'));
-const SettingsIndex = lazy(() => import('./pages/settings/SettingsIndex'));
+const SettingsLayout = lazy(() => import('./pages/settings/SettingsLayout'));
+const ProfileSection = lazy(() => import('./pages/settings/sections/ProfileSection'));
+const PreferencesSection = lazy(() => import('./pages/settings/sections/PreferencesSection'));
+const NotificationsSection = lazy(() => import('./pages/settings/sections/NotificationsSection'));
+const SecuritySection = lazy(() => import('./pages/settings/sections/SecuritySection'));
+const CompanySection = lazy(() => import('./pages/settings/sections/CompanySection'));
+const TeamSection = lazy(() => import('./pages/settings/sections/TeamSection'));
+const BranchesSection = lazy(() => import('./pages/settings/sections/BranchesSection'));
+const SeriesSection = lazy(() => import('./pages/settings/sections/SeriesSection'));
+const AutomationsSection = lazy(() => import('./pages/settings/sections/AutomationsSection'));
+const EfacturaSection = lazy(() => import('./pages/settings/sections/EfacturaSection'));
+const PlanSection = lazy(() => import('./pages/settings/sections/PlanSection'));
+const BillingSection = lazy(() => import('./pages/settings/sections/BillingSection'));
+const ReferralSection = lazy(() => import('./pages/settings/sections/ReferralSection'));
+const SecurityOrgSection = lazy(() => import('./pages/settings/sections/SecurityOrgSection'));
+const PricingPage = lazy(() => import('./pages/pricing/PricingPage'));
 const TaskDetailPage = lazy(() => import('./pages/tasks/TaskDetailPage'));
 const TaskFormPage = lazy(() => import('./pages/tasks/TaskFormPage'));
 const TasksIndex = lazy(() => import('./pages/tasks/TasksIndex'));
@@ -227,13 +242,32 @@ const App = () => (
                         <Route path="/alerte" element={<AlertsPage />} />
                         <Route path="/calendar" element={<CalendarTestIndex />} />
                         <Route path="/messages" element={<MessagesPage />} />
-                      </Route>
-                    </Route>
 
-                    {/* Settings - Owner and Agent only (SaaS admins use admin panel) */}
-                    <Route element={<ProtectedRoute allowedRoles={['owner', 'agent']} />}>
-                      <Route element={<ProtectedLayout />}>
-                        <Route path="/settings" element={<SettingsIndex />} />
+                        {/* Settings — unified with sidebar navigation */}
+                        <Route path="/settings" element={<SettingsLayout />}>
+                          <Route index element={<Navigate to="/settings/profil" replace />} />
+                          <Route path="profil" element={<ProfileSection />} />
+                          <Route path="preferinte" element={<PreferencesSection />} />
+                          <Route path="notificari" element={<NotificationsSection />} />
+                          <Route path="securitate" element={<SecuritySection />} />
+                          <Route path="firma" element={<CompanySection />} />
+                          <Route path="echipa" element={<TeamSection />} />
+                          <Route path="puncte-de-lucru" element={<BranchesSection />} />
+                          <Route path="serii" element={<SeriesSection />} />
+                          <Route path="automatizari" element={<AutomationsSection />} />
+                          <Route path="efactura" element={<EfacturaSection />} />
+                          <Route path="plan" element={<PlanSection />} />
+                          <Route path="facturare" element={<BillingSection />} />
+                          <Route path="recomanda" element={<ReferralSection />} />
+                          <Route path="securitate-org" element={<SecurityOrgSection />} />
+                        </Route>
+
+                        {/* Pricing — separate full page */}
+                        <Route path="/planuri" element={<PricingPage />} />
+
+                        {/* Backward-compatible redirects */}
+                        <Route path="/profil" element={<Navigate to="/settings/profil" replace />} />
+                        <Route path="/cont" element={<Navigate to="/settings/plan" replace />} />
                       </Route>
                     </Route>
 

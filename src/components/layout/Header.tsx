@@ -204,7 +204,7 @@ export const Header = () => {
               {getRoleBadge()}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => navigate('/settings?tab=profile')}>
+            <DropdownMenuItem onClick={() => navigate('/settings/profil')}>
               <User className="mr-2 h-4 w-4" />
               Profil
             </DropdownMenuItem>
