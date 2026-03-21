@@ -260,7 +260,7 @@ export default function InvoicesPage() {
           Pentru a folosi secțiunea de facturi, conectează-te mai întâi la ANAF SPV din setările
           e-Factura. Poți folosi un token manual sau conectarea automată OAuth2.
         </p>
-        <Button onClick={() => navigate('/settings?tab=efactura')} className="gap-2">
+        <Button onClick={() => navigate('/settings/efactura')} className="gap-2">
           <Settings className="h-4 w-4" />
           Mergi la Setări e-Factura
         </Button>

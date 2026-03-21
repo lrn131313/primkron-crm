@@ -177,6 +177,10 @@ export const queryKeys = {
   automationRules: (dealershipId?: string) => ['automation-rules', dealershipId] as const,
   automationHistory: (dealershipId?: string) => ['automation-history', dealershipId] as const,
 
+  // Security
+  mySessions: ['my-sessions'] as const,
+  myLoginHistory: ['my-login-history'] as const,
+
   // Team Chat
   teamChannels: (dealershipId: string) => ['team-channels', dealershipId] as const,
   teamMessages: (channelId: string) => ['team-messages', channelId] as const,

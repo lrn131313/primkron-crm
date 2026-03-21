@@ -37,6 +37,8 @@ interface AuthContextType {
   dealershipId: string | null;
   isLoading: boolean;
   isEmailConfirmed: boolean;
+  mfaRequired: boolean;
+  setMfaRequired: (required: boolean) => void;
   signIn: (
     email: string,
     password: string,
@@ -65,6 +67,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [mfaRequired, setMfaRequired] = useState(false);
   const initialLoadComplete = useRef(false);
 
   const updateLastLogin = async (userId: string) => {
@@ -199,10 +202,21 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           setIsLoading(true);
           setTimeout(() => {
             if (latestUserId === userId) {
-              fetchUserData(userId, isSignIn, session.user.created_at).finally(() => {
-                setIsLoading(false);
-                initialLoadComplete.current = true;
-              });
+              fetchUserData(userId, isSignIn, session.user.created_at)
+                .then(async (success) => {
+                  if (success) {
+                    // Check MFA on every session restore (prevents bypass on refresh)
+                    const { data: aal } =
+                      await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+                    if (aal?.nextLevel === 'aal2' && aal?.currentLevel === 'aal1') {
+                      setMfaRequired(true);
+                    }
+                  }
+                })
+                .finally(() => {
+                  setIsLoading(false);
+                  initialLoadComplete.current = true;
+                });
             }
           }, 0);
         } else {
@@ -217,8 +231,18 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           setTimeout(() => {
             if (latestUserId === userId) {
               fetchUserData(userId, false, session.user.created_at)
-                .then((success) => {
-                  if (success) silentRetryCount = 0; // Reset on success
+                .then(async (success) => {
+                  if (success) {
+                    silentRetryCount = 0; // Reset on success
+                    // Check MFA on fresh sign-in (not just initial load)
+                    if (isSignIn) {
+                      const { data: aal } =
+                        await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+                      if (aal?.nextLevel === 'aal2' && aal?.currentLevel === 'aal1') {
+                        setMfaRequired(true);
+                      }
+                    }
+                  }
                 })
                 .finally(() => {
                   fetchInFlight = false;
@@ -235,6 +259,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         latestUserId = null;
         setProfile(null);
         setRole(null);
+        setMfaRequired(false);
         setIsLoading(false);
         initialLoadComplete.current = true;
       }
@@ -249,6 +274,31 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       password,
       options: { captchaToken },
     });
+    if (!error) {
+      // Check MFA immediately BEFORE returning (prevents dashboard navigation race)
+      let needsMfa = false;
+      try {
+        const { data: aal } =
+          await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (aal?.nextLevel === 'aal2' && aal?.currentLevel === 'aal1') {
+          setMfaRequired(true);
+          needsMfa = true;
+        }
+      } catch {
+        // MFA check failed — continue without MFA
+      }
+
+      // Record login event only when login is fully complete (no pending MFA)
+      if (!needsMfa) {
+        try {
+          supabase.rpc('record_login_event' as string, {
+            p_user_agent: navigator.userAgent,
+          }).then(null, () => {});
+        } catch {
+          // Silently ignore
+        }
+      }
+    }
     return { error: error as Error | null };
   };
 
@@ -324,6 +374,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       dealershipId: profile?.dealership_id ?? null,
       isLoading,
       isEmailConfirmed: user?.email_confirmed_at != null,
+      mfaRequired,
+      setMfaRequired,
       signIn,
       signUp,
       signOut,
@@ -331,7 +383,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       refreshProfile,
       ensureDealershipExists,
     }),
-    [user, session, profile, role, isLoading, signOut]
+    [user, session, profile, role, isLoading, mfaRequired, signOut]
   );
 
   // Don't render children until context is ready

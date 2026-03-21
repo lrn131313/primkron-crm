@@ -17,7 +17,7 @@ export const ProtectedRoute = ({
   allowedRoles,
   requireOnboarding = true,
 }: ProtectedRouteProps) => {
-  const { user, role, isLoading: authLoading, isEmailConfirmed, signOut } = useAuth();
+  const { user, role, isLoading: authLoading, isEmailConfirmed, mfaRequired, signOut } = useAuth();
   const { onboardingStatus, isLoading: onboardingLoading, refetch } = useOnboarding();
   const location = useLocation();
 
@@ -58,24 +58,39 @@ export const ProtectedRoute = ({
     );
   }
 
+  // Guard: never Navigate to "/" if already there (prevents infinite redirect loops)
+  const notAtRoot = location.pathname !== '/';
+
   if (!user) {
-    return <Navigate to="/" state={{ from: location }} replace />;
+    return notAtRoot ? <Navigate to="/" state={{ from: location }} replace /> : null;
+  }
+
+  // MFA verification pending — redirect to index which shows MfaVerifyScreen
+  if (mfaRequired) {
+    return notAtRoot ? <Navigate to="/" replace /> : null;
   }
 
   // Email not confirmed
   if (!isEmailConfirmed) {
-    return <Navigate to="/" replace />;
+    return notAtRoot ? <Navigate to="/" replace /> : null;
   }
 
-  // If user exists but role is still null after auth loaded, redirect to index for setup
+  // If user exists but role is still null after auth loaded, show loader
+  // (avoids redirect loop during the brief gap between session restore and profile fetch)
   if (user && !role && !authLoading) {
-    return <Navigate to="/" replace />;
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4" role="status">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <span className="sr-only">Se încarcă...</span>
+        </div>
+      </div>
+    );
   }
 
   // If specific roles are required, check them
   if (allowedRoles && !allowedRoles.includes(role as (typeof allowedRoles)[number])) {
-    // Redirect to index (public page) to avoid redirect loops
-    return <Navigate to="/" replace />;
+    return notAtRoot ? <Navigate to="/" replace /> : null;
   }
 
   // Maintenance mode — block all non-admin users
@@ -101,7 +116,7 @@ export const ProtectedRoute = ({
   // If onboarding data failed to load after loading completed, deny access
   // This prevents bypassing payment/onboarding checks when onboardingStatus is null
   if (requireOnboarding && !onboardingLoading && !onboardingStatus && role !== 'saas_admin') {
-    return <Navigate to="/" replace />;
+    return notAtRoot ? <Navigate to="/" replace /> : null;
   }
 
   // Check payment access for owners/agents - if no payment access, ALWAYS redirect to index (will show PaymentRequired)
@@ -111,7 +126,7 @@ export const ProtectedRoute = ({
     onboardingStatus &&
     !onboardingStatus.hasPaymentAccess
   ) {
-    return <Navigate to="/" replace />;
+    return notAtRoot ? <Navigate to="/" replace /> : null;
   }
 
   // Check onboarding if required (only if they have payment access)

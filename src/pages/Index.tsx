@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthPage } from '@/components/auth/AuthPage';
 import { EmailConfirmationPending } from '@/components/auth/EmailConfirmationPending';
+import { MfaVerifyScreen } from '@/components/auth/MfaVerifyScreen';
 import { PaymentRequiredPage } from '@/components/auth/PaymentRequiredPage';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -14,6 +15,8 @@ const Index = () => {
     role,
     isLoading: authLoading,
     isEmailConfirmed,
+    mfaRequired,
+    setMfaRequired,
     ensureDealershipExists,
     refreshProfile,
     signOut,
@@ -52,6 +55,11 @@ const Index = () => {
 
       // Not logged in - show AuthPage
       if (!authLoading && !user) {
+        return;
+      }
+
+      // MFA pending — don't navigate, render MfaVerifyScreen instead
+      if (mfaRequired) {
         return;
       }
 
@@ -127,12 +135,26 @@ const Index = () => {
     role,
     authLoading,
     isEmailConfirmed,
+    mfaRequired,
     onboardingDealershipId,
     onboardingIsComplete,
     onboardingHasPayment,
     onboardingLoading,
     navigate,
   ]);
+
+  // MFA verification required after login (check BEFORE loading to avoid spinner blocking)
+  if (user && mfaRequired) {
+    return (
+      <MfaVerifyScreen
+        onVerified={() => setMfaRequired(false)}
+        onCancel={async () => {
+          await signOut();
+          // mfaRequired is reset in AuthProvider's onAuthStateChange sign-out handler
+        }}
+      />
+    );
+  }
 
   // Show loading while checking auth state
   if (authLoading || (user && !createError && (onboardingLoading || isCreatingRef.current))) {
