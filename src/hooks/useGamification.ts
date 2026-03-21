@@ -1,0 +1,135 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from '@/hooks/useAuth';
+
+export interface PerformanceMetrics {
+  sales_count: number;
+  revenue: number;
+  test_drives_completed: number;
+  deals_won: number;
+  new_customers: number;
+  task_completion_rate: number;
+}
+
+export interface PerformanceData {
+  metrics: PerformanceMetrics;
+  targets: Record<string, number> | null;
+  streak: { current: number; longest: number };
+  achievement_count: number;
+}
+
+export interface LeaderboardEntry {
+  agent_id: string;
+  full_name: string;
+  avatar_url: string | null;
+  metric_value: number;
+  target_value: number | null;
+  rank: number;
+  is_current: boolean;
+}
+
+export function useAgentPerformance(agentId?: string, periodStart?: string, periodEnd?: string) {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+
+  return useQuery({
+    queryKey: queryKeys.agentPerformance(dealershipId, agentId, periodStart),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_agent_performance' as string, {
+        p_dealership_id: dealershipId,
+        p_agent_id: agentId,
+        p_period_start: periodStart,
+        p_period_end: periodEnd,
+      });
+      if (error) throw error;
+      return data as unknown as PerformanceData;
+    },
+    enabled: !!dealershipId && !!agentId && !!periodStart && !!periodEnd,
+    staleTime: 30_000,
+  });
+}
+
+export function useLeaderboard(metric?: string, periodStart?: string, periodEnd?: string) {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+
+  return useQuery({
+    queryKey: queryKeys.leaderboard(dealershipId, metric, periodStart),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_leaderboard' as string, {
+        p_dealership_id: dealershipId,
+        p_metric: metric,
+        p_period_start: periodStart,
+        p_period_end: periodEnd,
+      });
+      if (error) throw error;
+      return (data as unknown as LeaderboardEntry[]) || [];
+    },
+    enabled: !!dealershipId && !!metric && !!periodStart && !!periodEnd,
+    staleTime: 30_000,
+  });
+}
+
+export function useGamificationSettings() {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+
+  return useQuery({
+    queryKey: queryKeys.gamificationSettings(dealershipId),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('dealerships')
+        .select('gamification_period, leaderboard_visible')
+        .eq('id', dealershipId!)
+        .single();
+      if (error) throw error;
+      return data as { gamification_period: string; leaderboard_visible: boolean };
+    },
+    enabled: !!dealershipId,
+  });
+}
+
+export function useUpsertTargets() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (targets: Array<{
+      agent_id: string | null;
+      metric: string;
+      target_value: number;
+      period_start: string;
+      period_end: string;
+    }>) => {
+      const { error } = await supabase.rpc('upsert_agent_targets' as string, {
+        p_dealership_id: profile?.dealership_id,
+        p_targets: targets,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['agent-performance'] });
+      queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
+    },
+  });
+}
+
+export function useUpdateGamificationSettings() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (params: { period: string; leaderboard_visible: boolean }) => {
+      const { error } = await supabase.rpc('update_gamification_settings' as string, {
+        p_dealership_id: profile?.dealership_id,
+        p_period: params.period,
+        p_leaderboard_visible: params.leaderboard_visible,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['gamification-settings'] });
+    },
+  });
+}

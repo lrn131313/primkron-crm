@@ -190,4 +190,12 @@ export const queryKeys = {
   teamMessages: (channelId: string) => ['team-messages', channelId] as const,
   teamUnread: (dealershipId: string) => ['team-unread', dealershipId] as const,
 
+  // Gamification
+  agentPerformance: (dealershipId?: string, agentId?: string, periodStart?: string) =>
+    ['agent-performance', dealershipId, agentId, periodStart] as const,
+  leaderboard: (dealershipId?: string, metric?: string, periodStart?: string) =>
+    ['leaderboard', dealershipId, metric, periodStart] as const,
+  gamificationSettings: (dealershipId?: string) => ['gamification-settings', dealershipId] as const,
+  agentAchievements: (agentId?: string) => ['agent-achievements', agentId] as const,
+
 } as const;

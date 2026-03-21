@@ -11,6 +11,7 @@ import {
   Palette,
   Receipt,
   Shield,
+  Target,
   User,
   Users,
   Zap,
@@ -64,6 +65,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Automatizări', path: '/settings/automatizari', icon: Zap, ownerOnly: true },
       { label: 'e-Factura', path: '/settings/efactura', icon: Receipt, ownerOnly: true },
       { label: 'Securitate Org.', path: '/settings/securitate-org', icon: Shield, ownerOnly: true },
+      { label: 'Obiective', path: '/settings/obiective', icon: Target, ownerOnly: true },
     ],
   },
   {

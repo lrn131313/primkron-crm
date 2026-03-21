@@ -9,6 +9,7 @@ import { SalesTrendChart } from '@/components/dashboard/SalesTrendChart';
 import { StatsCards } from '@/components/dashboard/StatsCards';
 import { StockStatusChart } from '@/components/dashboard/StockStatusChart';
 import { TopBrandsChart } from '@/components/dashboard/TopBrandsChart';
+import { PerformanceWidget } from '@/components/dashboard/PerformanceWidget';
 import { UpcomingTestDrives } from '@/components/dashboard/UpcomingTestDrives';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -29,11 +30,12 @@ const Dashboard = () => {
       {/* Stats Cards */}
       <StatsCards />
 
-      {/* Test Drives + Tasks + Alerts ITP/RCA */}
-      <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+      {/* Test Drives + Tasks + Alerts ITP/RCA + Performance */}
+      <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
         <UpcomingTestDrives />
         <RecentTasks />
         <AlertsItpRcaCard />
+        <PerformanceWidget />
       </div>
 
       {/* Charts Row: Sales Trend + Stock Status + Top Brands */}

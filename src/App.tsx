@@ -55,6 +55,7 @@ const PlanSection = lazy(() => import('./pages/settings/sections/PlanSection'));
 const BillingSection = lazy(() => import('./pages/settings/sections/BillingSection'));
 const ReferralSection = lazy(() => import('./pages/settings/sections/ReferralSection'));
 const SecurityOrgSection = lazy(() => import('./pages/settings/sections/SecurityOrgSection'));
+const ObjectivesSection = lazy(() => import('./pages/settings/sections/ObjectivesSection'));
 const PricingPage = lazy(() => import('./pages/pricing/PricingPage'));
 const TaskDetailPage = lazy(() => import('./pages/tasks/TaskDetailPage'));
 const TaskFormPage = lazy(() => import('./pages/tasks/TaskFormPage'));
@@ -74,6 +75,7 @@ const ServiceDetailPage = lazy(() => import('./pages/service/ServiceDetailPage')
 const ServiceFormPage = lazy(() => import('./pages/service/ServiceFormPage'));
 const ServiceIndex = lazy(() => import('./pages/service/ServiceIndex'));
 const MessagesPage = lazy(() => import('./pages/messages/MessagesPage'));
+const PerformancePage = lazy(() => import('./pages/PerformancePage'));
 const SharedCarPage = lazy(() => import('./pages/share/SharedCarPage'));
 
 const queryClient = new QueryClient();
@@ -242,6 +244,7 @@ const App = () => (
                         <Route path="/alerte" element={<AlertsPage />} />
                         <Route path="/calendar" element={<CalendarTestIndex />} />
                         <Route path="/messages" element={<MessagesPage />} />
+                        <Route path="/performanta" element={<PerformancePage />} />
 
                         {/* Settings — unified with sidebar navigation */}
                         <Route path="/settings" element={<SettingsLayout />}>
@@ -260,6 +263,7 @@ const App = () => (
                           <Route path="facturare" element={<BillingSection />} />
                           <Route path="recomanda" element={<ReferralSection />} />
                           <Route path="securitate-org" element={<SecurityOrgSection />} />
+                          <Route path="obiective" element={<ObjectivesSection />} />
                         </Route>
 
                         {/* Pricing — separate full page */}
