@@ -69,6 +69,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [isLoading, setIsLoading] = useState(true);
   const [mfaRequired, setMfaRequired] = useState(false);
   const initialLoadComplete = useRef(false);
+  const latestUserIdRef = useRef<string | null>(null);
 
   const updateLastLogin = async (userId: string) => {
     try {
@@ -84,7 +85,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const fetchUserData = async (
     userId: string,
     shouldUpdateLastLogin = false,
-    userCreatedAt?: string
+    userCreatedAt?: string,
+    providerFromEvent?: string
   ): Promise<boolean> => {
     try {
       // Fetch profile
@@ -97,10 +99,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       if (profileError) {
         if (profileError.code === 'PGRST116') {
           // Profile not found — check if this is an OAuth user without an account
-          const {
-            data: { session: currentSession },
-          } = await supabase.auth.getSession();
-          const isOAuth = currentSession?.user?.app_metadata?.provider !== 'email';
+          const isOAuth = providerFromEvent != null && providerFromEvent !== 'email';
 
           if (isOAuth) {
             // OAuth user without profile = no account in our system
@@ -159,6 +158,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         await updateLastLogin(userId);
       }
 
+      // Stale-request guard: don't update state if user changed while fetching
+      if (latestUserIdRef.current !== userId) return false;
       setProfile(profileData);
 
       // Fetch role from user_roles table (prefer saas_admin if user has multiple roles)
@@ -176,6 +177,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       const roles = rolesData?.map((r) => r.role) || [];
       const rolePriority = ['saas_admin', 'owner', 'agent'] as const;
       const userRole = rolePriority.find((r) => roles.includes(r)) || null;
+      // Stale-request guard: don't update state if user changed while fetching
+      if (latestUserIdRef.current !== userId) return false;
       setRole(userRole);
       return true;
     } catch (error) {
@@ -210,13 +213,16 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         setSession(session);
         setUser(session?.user ?? null);
         latestUserId = userId;
+        latestUserIdRef.current = userId;
+
+        const provider = session.user.app_metadata?.provider as string | undefined;
 
         if (!initialLoadComplete.current) {
           // First load: show spinner, fetch data, then mark complete
           setIsLoading(true);
           setTimeout(() => {
             if (latestUserId === userId) {
-              fetchUserData(userId, isSignIn, session.user.created_at)
+              fetchUserData(userId, isSignIn, session.user.created_at, provider)
                 .then(async (success) => {
                   if (success) {
                     // Check MFA on every session restore (prevents bypass on refresh)
@@ -224,10 +230,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
                     if (aal?.nextLevel === 'aal2' && aal?.currentLevel === 'aal1') {
                       setMfaRequired(true);
                     }
+                    setIsLoading(false);
                   }
+                  // On failure (auth rejected / sign-out), let SIGNED_OUT event handle isLoading
                 })
                 .finally(() => {
-                  setIsLoading(false);
                   initialLoadComplete.current = true;
                 });
             }
@@ -243,7 +250,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           silentRetryCount++;
           setTimeout(() => {
             if (latestUserId === userId) {
-              fetchUserData(userId, false, session.user.created_at)
+              fetchUserData(userId, false, session.user.created_at, provider)
                 .then(async (success) => {
                   if (success) {
                     silentRetryCount = 0; // Reset on success
@@ -270,6 +277,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         setSession(null);
         setUser(null);
         latestUserId = null;
+        latestUserIdRef.current = null;
         setProfile(null);
         setRole(null);
         setMfaRequired(false);
