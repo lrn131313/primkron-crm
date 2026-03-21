@@ -56,7 +56,9 @@ const ObjectivesSection = () => {
   // Sync from server
   useEffect(() => {
     if (settings) {
-      setPeriod((settings.gamification_period as GamificationPeriod) || 'monthly');
+      const validPeriods: GamificationPeriod[] = ['weekly', 'monthly', 'quarterly', 'yearly'];
+      const p = settings.gamification_period as GamificationPeriod;
+      setPeriod(validPeriods.includes(p) ? p : 'monthly');
       setLeaderboardVisible(settings.leaderboard_visible ?? true);
     }
   }, [settings]);
@@ -166,6 +168,7 @@ const ObjectivesSection = () => {
                   id={`target-${field.key}`}
                   type="number"
                   min={0}
+                  max={field.key === 'task_completion_rate' ? 100 : undefined}
                   step={field.key === 'revenue' ? 100 : 1}
                   placeholder="0"
                   className="rounded-md"

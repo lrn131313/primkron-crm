@@ -78,10 +78,11 @@ export function useGamificationSettings() {
   return useQuery({
     queryKey: queryKeys.gamificationSettings(dealershipId),
     queryFn: async () => {
+      if (!dealershipId) throw new Error('dealershipId is required');
       const { data, error } = await supabase
         .from('dealerships')
         .select('gamification_period, leaderboard_visible')
-        .eq('id', dealershipId!)
+        .eq('id', dealershipId)
         .single();
       if (error) throw error;
       return data as { gamification_period: string; leaderboard_visible: boolean };
