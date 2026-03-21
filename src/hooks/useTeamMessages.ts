@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -81,6 +81,24 @@ export function useTeamMessages(channelId: string | null) {
   // Flatten pages into single array, reversed for chronological display
   const messages: TeamMessage[] = (data?.pages || []).flat().reverse();
 
+  // Get last_read_message_id for this channel to show "new messages" separator
+  const { data: lastReadMessageId } = useQuery({
+    queryKey: ['last-read', channelId, profile?.id],
+    queryFn: async () => {
+      if (!channelId || !profile?.id) return null;
+      const { data: row, error } = await supabase
+        .from('team_channel_members')
+        .select('last_read_message_id')
+        .eq('channel_id', channelId)
+        .eq('user_id', profile.id)
+        .maybeSingle();
+      if (error) return null;
+      return row?.last_read_message_id as string | null;
+    },
+    enabled: !!channelId && !!profile?.id,
+    staleTime: Infinity, // Only fetch once per channel visit
+  });
+
   // Subscribe to realtime postgres_changes for this channel
   useEffect(() => {
     if (!channelId) return;
@@ -99,9 +117,7 @@ export function useTeamMessages(channelId: string | null) {
           queryClient.invalidateQueries({
             queryKey: queryKeys.teamMessages(channelId),
           });
-          queryClient.invalidateQueries({
-            queryKey: queryKeys.teamUnread(dealershipId || ''),
-          });
+          // teamUnread invalidation handled by useTeamUnread broadcast listener
         }
       )
       .subscribe();
@@ -125,7 +141,20 @@ export function useTeamMessages(channelId: string | null) {
     queryClient.invalidateQueries({
       queryKey: queryKeys.teamUnread(dealershipId || ''),
     });
-  }, [channelId, messages, queryClient, dealershipId]);
+    // Update last-read pointer so "Mesaje noi" divider disappears
+    queryClient.setQueryData(['last-read', channelId, profile?.id], lastMessage.id);
+  }, [channelId, messages, queryClient, dealershipId, profile?.id]);
+
+  // Find first unread message
+  const lastReadIndex = lastReadMessageId
+    ? messages.findIndex((m) => m.id === lastReadMessageId)
+    : -1;
+  const firstUnreadIdx =
+    lastReadIndex === -1
+      ? (lastReadMessageId ? -1 : messages.length > 0 ? 0 : -1) // No pointer found: all unread if no lastRead, none if lastRead not in current page
+      : lastReadIndex + 1 < messages.length
+        ? lastReadIndex + 1
+        : -1;
 
   return {
     messages,
@@ -134,5 +163,7 @@ export function useTeamMessages(channelId: string | null) {
     loadMore: fetchNextPage,
     isLoadingMore: isFetchingNextPage,
     markAsRead,
+    firstUnreadMessageId: firstUnreadIdx >= 0 ? messages[firstUnreadIdx]?.id ?? null : null,
+    lastReadMessageId: lastReadMessageId ?? null,
   };
 }

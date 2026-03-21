@@ -2,9 +2,7 @@
 -- Drop all email integration tables, functions, columns, and storage
 -- =============================================================================
 
--- 1. Drop storage bucket policies and bucket
-DELETE FROM storage.objects WHERE bucket_id = 'email-attachments';
-DELETE FROM storage.buckets WHERE id = 'email-attachments';
+-- 1. Drop storage bucket (skip — must be deleted via Storage API or dashboard)
 
 -- 2. Drop triggers
 DROP TRIGGER IF EXISTS trg_email_accounts_updated_at ON public.email_accounts;

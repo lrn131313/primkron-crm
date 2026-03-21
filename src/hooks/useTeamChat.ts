@@ -11,6 +11,7 @@ export interface TeamChannel {
   type: 'announcements' | 'general' | 'private';
   name: string | null;
   created_at: string;
+  member_ids?: string[];
 }
 
 export interface TeamMemberContact {
@@ -34,14 +35,19 @@ export function useTeamChat() {
     queryFn: async (): Promise<TeamChannel[]> => {
       const { data, error } = await supabase
         .from('team_channels')
-        .select('*')
+        .select('*, team_channel_members(user_id)')
+        .eq('dealership_id', dealershipId!)
         .order('type', { ascending: true })
         .order('created_at', { ascending: true });
       if (error) throw error;
-      return (data || []) as TeamChannel[];
+      return (data || []).map((ch: Record<string, unknown>) => ({
+        ...ch,
+        member_ids: ((ch.team_channel_members as { user_id: string }[]) || []).map((m) => m.user_id),
+        team_channel_members: undefined,
+      })) as TeamChannel[];
     },
     enabled: isEnabled,
-    staleTime: 5 * 60_000,
+    staleTime: 30_000,
   });
 
   // Send message mutation

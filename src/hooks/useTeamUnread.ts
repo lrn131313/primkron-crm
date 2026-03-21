@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -27,9 +28,33 @@ export function useTeamUnread() {
       return counts;
     },
     enabled: isEnabled,
-    staleTime: 30_000,
-    refetchInterval: 60_000,
+    staleTime: 3_000,
+    refetchInterval: 30_000,
   });
+
+  // Realtime: listen on dealership-wide broadcast (bypasses RLS — SECURITY DEFINER trigger)
+  useEffect(() => {
+    if (!dealershipId || !profile?.id) return;
+
+    const channel = supabase
+      .channel(`dealership_msgs_${dealershipId}`)
+      .on('broadcast', { event: 'new_message' }, (payload) => {
+        const msg = payload.payload;
+        if (typeof msg !== 'object' || msg === null) return;
+        if ((msg as Record<string, unknown>).sender_id === profile.id) return;
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.teamUnread(dealershipId),
+        });
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.teamChannels(dealershipId),
+        });
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [dealershipId, profile?.id, queryClient]);
 
   const totalUnread = Object.values(channelUnread).reduce((sum, c) => sum + c, 0);
 

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import { useAuth } from '@/hooks/useAuth';
 import { ChannelListItem } from './ChannelListItem';
 import type { TeamChannel, TeamMemberContact } from '@/hooks/useTeamChat';
 
@@ -23,12 +24,25 @@ export const ChannelSidebar = ({
   onSelectContact,
   unreadCounts,
 }: ChannelSidebarProps) => {
+  const { profile } = useAuth();
   const [search, setSearch] = useState('');
   const lowerSearch = search.toLowerCase();
 
   // Split channels into pinned (system) and private
   const pinnedChannels = channels.filter((c) => c.type === 'announcements' || c.type === 'general');
   const privateChannels = channels.filter((c) => c.type === 'private');
+
+  // Map contact userId → private channel id (using member_ids)
+  const contactChannelMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const ch of privateChannels) {
+      if (ch.member_ids) {
+        const otherUserId = ch.member_ids.find((id) => id !== profile?.id);
+        if (otherUserId) map[otherUserId] = ch.id;
+      }
+    }
+    return map;
+  }, [privateChannels, profile?.id]);
 
   // Filter contacts by search
   const filteredContacts = contacts.filter((c) => c.full_name.toLowerCase().includes(lowerSearch));
@@ -88,14 +102,7 @@ export const ChannelSidebar = ({
               </p>
             ) : (
               filteredContacts.map((contact) => {
-                // Find existing private channel for this contact
-                // The parent component handles the contact→channel mapping via onSelectContact
-                const existingChannel = privateChannels.find(
-                  (ch) =>
-                    // Channel names may encode user IDs — resolved by parent
-                    ch.name === contact.id
-                );
-                const channelId = existingChannel?.id;
+                const channelId = contactChannelMap[contact.id];
 
                 return (
                   <ChannelListItem

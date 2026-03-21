@@ -148,6 +148,10 @@ export const MessageInput = ({
       toast.error('Eroare la trimiterea mesajului');
     } finally {
       setIsUploading(false);
+      // Focus after all state updates + re-render
+      requestAnimationFrame(() => {
+        textareaRef.current?.focus();
+      });
     }
   };
 
@@ -318,7 +322,7 @@ export const MessageInput = ({
           onChange={handleTextChange}
           onKeyDown={handleKeyDown}
           placeholder="Scrie un mesaj..."
-          disabled={isBusy || disabled}
+          disabled={disabled}
           rows={1}
           className="min-h-[36px] flex-1 resize-none overflow-hidden py-2 text-sm leading-5"
         />

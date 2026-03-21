@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, Megaphone, Hash, MessageSquare } from 'lucide-react';
+import { ArrowDown, Loader2, Megaphone, Hash, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAuth } from '@/hooks/useAuth';
 import { useTeamMessages } from '@/hooks/useTeamMessages';
 import type { TeamMessage } from '@/hooks/useTeamMessages';
@@ -47,31 +46,95 @@ export const ChatPanel = ({
   dealershipId,
 }: ChatPanelProps) => {
   const { profile } = useAuth();
-  const { messages, isLoading, hasMore, loadMore, isLoadingMore, markAsRead } =
+  const { messages, isLoading, hasMore, loadMore, isLoadingMore, markAsRead, firstUnreadMessageId } =
     useTeamMessages(channelId);
   const [replyTo, setReplyTo] = useState<{
     id: string;
     content: string;
     senderName?: string;
   } | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const unreadDividerRef = useRef<HTMLDivElement>(null);
   const prevMessageCountRef = useRef(0);
+  const prevChannelRef = useRef<string | null>(null);
+  const hasScrolledToUnreadRef = useRef(false);
+  const [showScrollButton, setShowScrollButton] = useState(false);
+  const [newMessageCount, setNewMessageCount] = useState(0);
 
-  // Auto-scroll to bottom on new messages (only if already near bottom)
+  // Check if user is near bottom of scroll
+  const isNearBottom = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return true;
+    return el.scrollHeight - el.scrollTop - el.clientHeight < 150;
+  }, []);
+
+  // Scroll to bottom
+  const scrollToBottom = useCallback((smooth = true) => {
+    bottomRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant' });
+    setShowScrollButton(false);
+    setNewMessageCount(0);
+  }, []);
+
+  // Reset on channel change
   useEffect(() => {
-    if (messages.length > prevMessageCountRef.current) {
-      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (channelId !== prevChannelRef.current) {
+      prevChannelRef.current = channelId;
+      prevMessageCountRef.current = 0;
+      hasScrolledToUnreadRef.current = false;
+      setNewMessageCount(0);
+      setShowScrollButton(false);
+    }
+  }, [channelId]);
+
+  // Auto-scroll on new messages (only if near bottom, skip during pagination)
+  useEffect(() => {
+    if (isLoadingMore) return; // Don't react to loadMore pagination
+    if (messages.length > prevMessageCountRef.current && prevMessageCountRef.current > 0) {
+      const newCount = messages.length - prevMessageCountRef.current;
+      if (isNearBottom()) {
+        scrollToBottom(true);
+      } else {
+        // User is scrolled up — show "new messages" button
+        setNewMessageCount((prev) => prev + newCount);
+        setShowScrollButton(true);
+      }
     }
     prevMessageCountRef.current = messages.length;
-  }, [messages.length]);
+  }, [messages.length, isNearBottom, scrollToBottom, isLoadingMore]);
 
-  // Mark as read when messages load or channel changes
+  // Scroll to first unread or bottom after initial load
   useEffect(() => {
-    if (messages.length > 0) {
+    if (!isLoading && messages.length > 0 && !hasScrolledToUnreadRef.current) {
+      hasScrolledToUnreadRef.current = true;
+      requestAnimationFrame(() => {
+        if (firstUnreadMessageId && unreadDividerRef.current) {
+          // Scroll to the "new messages" divider
+          unreadDividerRef.current.scrollIntoView({ behavior: 'instant', block: 'center' });
+        } else {
+          scrollToBottom(false);
+        }
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoading, messages.length, firstUnreadMessageId]);
+
+  // Track scroll position to show/hide scroll button
+  const handleScroll = useCallback(() => {
+    if (isNearBottom()) {
+      setShowScrollButton(false);
+      setNewMessageCount(0);
+    } else if (messages.length > 0) {
+      setShowScrollButton(true);
+    }
+  }, [isNearBottom, messages.length]);
+
+  // Mark as read only when user is near bottom (viewing latest messages)
+  useEffect(() => {
+    if (messages.length > 0 && isNearBottom()) {
       markAsRead();
     }
-  }, [channelId, messages.length, markAsRead]);
+  }, [channelId, messages.length, markAsRead, isNearBottom]);
 
   // Handle delete
   const handleDelete = useCallback(
@@ -110,13 +173,13 @@ export const ChatPanel = ({
       if (!channelId) throw new Error('No channel selected');
       const result = await onSend({ channelId, ...params });
       setReplyTo(null);
-      // Scroll to bottom after sending
+      // Scroll to bottom after sending own message
       setTimeout(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+        scrollToBottom(true);
       }, 100);
       return result;
     },
-    [channelId, onSend]
+    [channelId, onSend, scrollToBottom]
   );
 
   // No channel selected — empty state
@@ -149,7 +212,11 @@ export const ChatPanel = ({
       </div>
 
       {/* Messages area */}
-      <div className="flex-1 overflow-y-auto px-4 py-2" ref={scrollRef}>
+      <div
+        className="relative flex-1 overflow-y-auto px-4 py-2"
+        ref={scrollContainerRef}
+        onScroll={handleScroll}
+      >
         {/* Load more button */}
         {hasMore && (
           <div className="flex justify-center py-2">
@@ -173,15 +240,28 @@ export const ChatPanel = ({
           </div>
         ) : (
           messages.map((message) => (
-            <MessageBubble
-              key={message.id}
-              message={message}
-              isOwn={message.sender_id === profile?.id}
-              onReply={handleReply}
-              onDelete={handleDelete}
-              canDelete={message.sender_id === profile?.id || isOwner}
-              senderName={message.sender?.full_name}
-            />
+            <div key={message.id}>
+              {message.id === firstUnreadMessageId && (
+                <div
+                  ref={unreadDividerRef}
+                  className="flex items-center gap-3 my-3"
+                >
+                  <div className="flex-1 h-px bg-primary/50" />
+                  <span className="text-xs font-medium text-primary shrink-0">
+                    Mesaje noi
+                  </span>
+                  <div className="flex-1 h-px bg-primary/50" />
+                </div>
+              )}
+              <MessageBubble
+                message={message}
+                isOwn={message.sender_id === profile?.id}
+                onReply={handleReply}
+                onDelete={handleDelete}
+                canDelete={message.sender_id === profile?.id || isOwner}
+                senderName={message.sender?.full_name}
+              />
+            </div>
           ))
         )}
 
@@ -191,6 +271,22 @@ export const ChatPanel = ({
         {/* Scroll anchor */}
         <div ref={bottomRef} />
       </div>
+
+      {/* Scroll to bottom button */}
+      {showScrollButton && (
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => scrollToBottom(true)}
+            className="absolute -top-12 right-4 flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-lg hover:bg-primary/90 transition-colors z-10"
+          >
+            <ArrowDown className="h-3.5 w-3.5" />
+            {newMessageCount > 0
+              ? `${newMessageCount} ${newMessageCount === 1 ? 'mesaj nou' : 'mesaje noi'}`
+              : 'Ultimele mesaje'}
+          </button>
+        </div>
+      )}
 
       {/* Input area */}
       {canWrite ? (
