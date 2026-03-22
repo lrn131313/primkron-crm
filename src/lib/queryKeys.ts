@@ -190,6 +190,9 @@ export const queryKeys = {
   teamMessages: (channelId: string) => ['team-messages', channelId] as const,
   teamUnread: (dealershipId: string) => ['team-unread', dealershipId] as const,
 
+  // Subscription
+  subscriptionStatus: (dealershipId?: string) => ['subscription-status', dealershipId] as const,
+
   // Gamification
   agentPerformance: (dealershipId?: string, agentId?: string, periodStart?: string) =>
     ['agent-performance', dealershipId, agentId, periodStart] as const,
