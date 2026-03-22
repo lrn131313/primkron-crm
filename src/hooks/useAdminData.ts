@@ -20,10 +20,15 @@ export interface DealerWithAccess {
   company_name: string;
   email: string;
   created_at: string;
-  onboarding_progress: {
-    step_payment_method: boolean;
-    is_complete: boolean;
+  is_active: boolean;
+  subscription: {
+    id: string;
+    status: string;
+    plan_name: string;
+    plan_code: string;
+    current_period_end: string;
   } | null;
+  onboarding_complete: boolean;
   owner_email: string | null;
   user_count: number;
   car_count: number;
@@ -60,22 +65,23 @@ export const useAdminStats = () =>
   useQuery({
     queryKey: queryKeys.adminStats,
     queryFn: async (): Promise<AdminStats> => {
-      const [dealershipsRes, onboardingRes, usersRes, carsRes, featuresRes] = await Promise.all([
+      const [dealershipsRes, activeRes, usersRes, carsRes, featuresRes] = await Promise.all([
         supabase
           .from('dealerships')
           .select('*', { count: 'exact', head: true })
           .is('deleted_at', null),
         supabase
-          .from('onboarding_progress')
+          .from('dealerships')
           .select('*', { count: 'exact', head: true })
-          .eq('step_payment_method', true),
+          .is('deleted_at', null)
+          .eq('is_active' as string, true),
         supabase.from('profiles').select('*', { count: 'exact', head: true }),
         supabase.from('cars').select('*', { count: 'exact', head: true }),
         supabase.from('feature_definitions').select('*', { count: 'exact', head: true }),
       ]);
 
       const totalDealerships = dealershipsRes.count || 0;
-      const activeDealerships = onboardingRes.count || 0;
+      const activeDealerships = activeRes.count || 0;
 
       return {
         totalDealerships,
@@ -112,7 +118,8 @@ export const useAdminDealers = () =>
         .from('dealerships')
         .select(`
           id, company_name, email, created_at,
-          onboarding_progress ( step_payment_method, is_complete )
+          subscriptions ( id, status, current_period_end, subscription_plans ( name, code ) ),
+          onboarding_progress ( is_complete )
         `)
         .is('deleted_at', null)
         .order('created_at', { ascending: false });
@@ -157,11 +164,39 @@ export const useAdminDealers = () =>
           (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
         );
 
+        // Extract subscription info — take the most recent active/trial/suspended one
+        const subs = Array.isArray((dealer as Record<string, unknown>).subscriptions)
+          ? ((dealer as Record<string, unknown>).subscriptions as Array<Record<string, unknown>>)
+          : [];
+        const activeSub = subs
+          .filter((s) => ['trial', 'active', 'suspended', 'grace'].includes(s.status as string))
+          .sort((a, b) => new Date(b.current_period_end as string).getTime() - new Date(a.current_period_end as string).getTime())[0]
+          || subs[0] // fallback to any subscription
+          || null;
+
+        const plan = activeSub?.subscription_plans as { name: string; code: string } | null;
+        const hasActiveSub = activeSub && ['trial', 'active', 'suspended', 'grace'].includes(activeSub.status as string);
+
+        const onb = Array.isArray((dealer as Record<string, unknown>).onboarding_progress)
+          ? ((dealer as Record<string, unknown>).onboarding_progress as Array<{ is_complete: boolean }>)[0]
+          : (dealer as Record<string, unknown>).onboarding_progress as { is_complete: boolean } | null;
+
         return {
-          ...dealer,
-          onboarding_progress: Array.isArray(dealer.onboarding_progress)
-            ? dealer.onboarding_progress[0] || null
-            : dealer.onboarding_progress,
+          id: dealer.id,
+          company_name: dealer.company_name,
+          email: dealer.email,
+          created_at: dealer.created_at,
+          is_active: !!hasActiveSub,
+          subscription: activeSub
+            ? {
+                id: activeSub.id as string,
+                status: activeSub.status as string,
+                plan_name: plan?.name || 'Necunoscut',
+                plan_code: plan?.code || 'basic',
+                current_period_end: activeSub.current_period_end as string,
+              }
+            : null,
+          onboarding_complete: !!onb?.is_complete,
           owner_email: sorted[0]?.email || null,
           user_count: dealerProfiles.length,
           car_count: carCountByDealer.get(dealer.id) || 0,
@@ -207,29 +242,110 @@ export const useDealershipFeatures = () =>
 
 // ─── Mutations ───────────────────────────────────────────────────────────────
 
-export const useToggleAccess = () => {
+export const useAdminActivate = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      planCode,
+      durationDays,
+    }: {
+      userId: string;
+      planCode: string;
+      durationDays: number;
+    }) => {
+      const { data, error } = await supabase.rpc('admin_activate_subscription' as string, {
+        p_user_id: userId,
+        p_plan_code: planCode,
+        p_duration_days: durationDays,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      toast.success('Abonament activat cu succes');
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Eroare la activarea abonamentului');
+    },
+  });
+};
+
+export const useAdminExtend = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async ({
       dealershipId,
-      currentAccess,
+      days,
     }: {
       dealershipId: string;
-      currentAccess: boolean;
+      days: number;
     }) => {
-      const { error } = await supabase
-        .from('onboarding_progress')
-        .update({ step_payment_method: !currentAccess })
-        .eq('dealership_id', dealershipId);
+      const { data, error } = await supabase.rpc('admin_extend_subscription' as string, {
+        p_dealership_id: dealershipId,
+        p_days: days,
+      });
       if (error) throw error;
+      return data;
     },
-    onSuccess: (_, { currentAccess }) => {
-      toast.success(currentAccess ? 'Acces revocat' : 'Acces acordat');
+    onSuccess: () => {
+      toast.success('Abonament extins cu succes');
       queryClient.invalidateQueries({ queryKey: queryKeys.admin });
     },
-    onError: () => {
-      toast.error('Eroare la actualizarea accesului');
+    onError: (error: Error) => {
+      toast.error(error.message || 'Eroare la extinderea abonamentului');
+    },
+  });
+};
+
+export const useAdminChangePlan = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      dealershipId,
+      planCode,
+    }: {
+      dealershipId: string;
+      planCode: string;
+    }) => {
+      const { data, error } = await supabase.rpc('admin_change_plan' as string, {
+        p_dealership_id: dealershipId,
+        p_plan_code: planCode,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      toast.success('Plan schimbat cu succes');
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Eroare la schimbarea planului');
+    },
+  });
+};
+
+export const useAdminDeactivate = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ dealershipId }: { dealershipId: string }) => {
+      const { data, error } = await supabase.rpc('admin_deactivate_subscription' as string, {
+        p_dealership_id: dealershipId,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      toast.success('Abonament dezactivat');
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Eroare la dezactivarea abonamentului');
     },
   });
 };
@@ -578,7 +694,8 @@ export const useAdminReportData = () =>
         .from('dealerships')
         .select(`
           id, company_name, created_at,
-          onboarding_progress ( step_payment_method, is_complete )
+          subscriptions ( status ),
+          onboarding_progress ( is_complete )
         `)
         .is('deleted_at', null)
         .order('created_at', { ascending: false });
@@ -656,6 +773,12 @@ export const useAdminReportData = () =>
         const onb = Array.isArray(d.onboarding_progress)
           ? d.onboarding_progress[0]
           : d.onboarding_progress;
+        const subs = Array.isArray((d as Record<string, unknown>).subscriptions)
+          ? ((d as Record<string, unknown>).subscriptions as Array<{ status: string }>)
+          : [];
+        const hasActiveSub = subs.some((s) =>
+          ['trial', 'active', 'suspended', 'grace'].includes(s.status)
+        );
         return {
           id: d.id,
           company_name: d.company_name,
@@ -665,7 +788,7 @@ export const useAdminReportData = () =>
           sold_count: soldByDealer.get(d.id) || 0,
           revenue: revenueByDealer.get(d.id) || 0,
           contract_count: contractCountByDealer.get(d.id) || 0,
-          has_access: !!onb?.step_payment_method,
+          has_access: hasActiveSub,
           is_complete: !!onb?.is_complete,
         };
       });

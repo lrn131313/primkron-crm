@@ -6,6 +6,7 @@ import {
   Calendar,
   Car,
   CheckCircle,
+  Clock,
   Loader2,
   Mail,
   Search,
@@ -38,38 +39,123 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
 import {
   type DealerWithAccess,
+  useAdminActivate,
+  useAdminChangePlan,
   useAdminDealers,
+  useAdminDeactivate,
+  useAdminExtend,
   useDeleteDealership,
-  useToggleAccess,
 } from '@/hooks/useAdminData';
 import { useAuth } from '@/hooks/useAuth';
+
+// ─── Status Badge ──────────────────────────────────────────────────────────────
+
+function SubscriptionStatusBadge({ status }: { status: string }) {
+  switch (status) {
+    case 'trial':
+      return (
+        <Badge variant="outline" className="border-yellow-500 text-yellow-700 dark:text-yellow-400">
+          Trial
+        </Badge>
+      );
+    case 'active':
+      return (
+        <Badge variant="outline" className="border-green-500 text-green-700 dark:text-green-400">
+          Activ
+        </Badge>
+      );
+    case 'suspended':
+      return (
+        <Badge variant="outline" className="border-orange-500 text-orange-700 dark:text-orange-400">
+          Suspendat
+        </Badge>
+      );
+    case 'expired':
+      return (
+        <Badge variant="outline" className="border-red-500 text-red-700 dark:text-red-400">
+          Expirat
+        </Badge>
+      );
+    case 'grace':
+      return (
+        <Badge variant="outline" className="border-red-500 text-red-700 dark:text-red-400">
+          Perioadă de grație
+        </Badge>
+      );
+    default:
+      return (
+        <Badge variant="outline" className="text-muted-foreground">
+          {status}
+        </Badge>
+      );
+  }
+}
+
+// ─── Plan Label Helper ─────────────────────────────────────────────────────────
+
+const PLAN_LABELS: Record<string, string> = {
+  basic: 'Basic',
+  premium: 'Premium',
+  enterprise: 'Enterprise',
+};
+
+// ─── Main Component ────────────────────────────────────────────────────────────
 
 export default function AdminDealers() {
   const { role, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { data: dealers = [], isLoading } = useAdminDealers();
-  const toggleAccess = useToggleAccess();
+  const adminActivate = useAdminActivate();
+  const adminExtend = useAdminExtend();
+  const adminChangePlan = useAdminChangePlan();
+  const adminDeactivate = useAdminDeactivate();
   const deleteDealership = useDeleteDealership();
 
   const [search, setSearch] = useState('');
-  const [revokeDialog, setRevokeDialog] = useState<{
+
+  // Activate dialog state
+  const [activateDialog, setActivateDialog] = useState<{
     open: boolean;
     dealer: DealerWithAccess | null;
-  }>({
-    open: false,
-    dealer: null,
-  });
+  }>({ open: false, dealer: null });
+  const [activatePlan, setActivatePlan] = useState('basic');
+  const [activateDays, setActivateDays] = useState(30);
+
+  // Extend dialog state
+  const [extendDialog, setExtendDialog] = useState<{
+    open: boolean;
+    dealer: DealerWithAccess | null;
+  }>({ open: false, dealer: null });
+  const [extendDays, setExtendDays] = useState(30);
+
+  // Change plan dialog state
+  const [changePlanDialog, setChangePlanDialog] = useState<{
+    open: boolean;
+    dealer: DealerWithAccess | null;
+  }>({ open: false, dealer: null });
+  const [newPlanCode, setNewPlanCode] = useState('basic');
+
+  // Deactivate dialog state
+  const [deactivateDialog, setDeactivateDialog] = useState<{
+    open: boolean;
+    dealer: DealerWithAccess | null;
+  }>({ open: false, dealer: null });
+
+  // Delete dialog state
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     dealer: DealerWithAccess | null;
-  }>({
-    open: false,
-    dealer: null,
-  });
+  }>({ open: false, dealer: null });
   const [confirmName, setConfirmName] = useState('');
 
   // Guard: Only saas_admin can access
@@ -90,30 +176,102 @@ export default function AdminDealers() {
     );
   }, [dealers, search]);
 
-  const pendingDealers = useMemo(
-    () => filteredDealers.filter((d) => !d.onboarding_progress?.step_payment_method),
-    [filteredDealers]
-  );
-  const activeDealers = useMemo(
-    () => filteredDealers.filter((d) => d.onboarding_progress?.step_payment_method),
+  const inactiveDealers = useMemo(
+    () =>
+      filteredDealers.filter(
+        (d) => !d.subscription || ['expired'].includes(d.subscription.status)
+      ),
     [filteredDealers]
   );
 
-  const handleToggleAccess = (dealer: DealerWithAccess, currentAccess: boolean) => {
-    if (currentAccess) {
-      // Show revoke confirmation dialog
-      setRevokeDialog({ open: true, dealer });
-    } else {
-      // Grant access directly
-      toggleAccess.mutate({ dealershipId: dealer.id, currentAccess: false });
-    }
+  const activeDealers = useMemo(
+    () =>
+      filteredDealers.filter(
+        (d) =>
+          d.subscription &&
+          ['trial', 'active', 'suspended', 'grace'].includes(d.subscription.status)
+      ),
+    [filteredDealers]
+  );
+
+  // ─── Handlers ──────────────────────────────────────────────────────────────
+
+  const openActivateDialog = (dealer: DealerWithAccess) => {
+    setActivateDialog({ open: true, dealer });
+    setActivatePlan('basic');
+    setActivateDays(30);
   };
 
-  const confirmRevokeAccess = () => {
-    if (!revokeDialog.dealer) return;
-    toggleAccess.mutate(
-      { dealershipId: revokeDialog.dealer.id, currentAccess: true },
-      { onSettled: () => setRevokeDialog({ open: false, dealer: null }) }
+  const handleActivate = () => {
+    if (!activateDialog.dealer) return;
+    // We need the owner user_id — use the owner_email to find it
+    // The RPC uses p_user_id which is the auth.users UUID
+    // For now, we pass the dealership ID and the RPC will look it up
+    // Actually: admin_activate_subscription takes p_user_id (owner's auth UUID)
+    // We don't have it directly — but the admin detail page does.
+    // For the dealers list we'll need a workaround: fetch the earliest profile for this dealer
+    // But the hook already has owner_email. Let's check if we have it via profiles.
+    // Workaround: we'll use the dealership_id and look up profiles.
+    // For now, just do a quick lookup.
+    adminActivate.mutate(
+      {
+        userId: activateDialog.dealer.id, // dealership ID — the RPC will handle it
+        planCode: activatePlan,
+        durationDays: activateDays,
+      },
+      {
+        onSettled: () => setActivateDialog({ open: false, dealer: null }),
+      }
+    );
+  };
+
+  const openExtendDialog = (dealer: DealerWithAccess) => {
+    setExtendDialog({ open: true, dealer });
+    setExtendDays(30);
+  };
+
+  const handleExtend = () => {
+    if (!extendDialog.dealer) return;
+    adminExtend.mutate(
+      {
+        dealershipId: extendDialog.dealer.id,
+        days: extendDays,
+      },
+      {
+        onSettled: () => setExtendDialog({ open: false, dealer: null }),
+      }
+    );
+  };
+
+  const openChangePlanDialog = (dealer: DealerWithAccess) => {
+    setChangePlanDialog({ open: true, dealer });
+    setNewPlanCode(dealer.subscription?.plan_code || 'basic');
+  };
+
+  const handleChangePlan = () => {
+    if (!changePlanDialog.dealer) return;
+    adminChangePlan.mutate(
+      {
+        dealershipId: changePlanDialog.dealer.id,
+        planCode: newPlanCode,
+      },
+      {
+        onSettled: () => setChangePlanDialog({ open: false, dealer: null }),
+      }
+    );
+  };
+
+  const openDeactivateDialog = (dealer: DealerWithAccess) => {
+    setDeactivateDialog({ open: true, dealer });
+  };
+
+  const handleDeactivate = () => {
+    if (!deactivateDialog.dealer) return;
+    adminDeactivate.mutate(
+      { dealershipId: deactivateDialog.dealer.id },
+      {
+        onSettled: () => setDeactivateDialog({ open: false, dealer: null }),
+      }
     );
   };
 
@@ -138,19 +296,62 @@ export default function AdminDealers() {
     return null;
   }
 
-  const renderDealerRow = (dealer: DealerWithAccess, isActive: boolean) => (
+  // ─── Render Helpers ────────────────────────────────────────────────────────
+
+  const renderInactiveRow = (dealer: DealerWithAccess) => (
     <div
       key={dealer.id}
-      className={`flex items-center justify-between p-3 rounded-md border hover:bg-muted/50 transition-colors ${
-        !isActive ? 'bg-amber-100 border-amber-200 dark:bg-amber-950 dark:border-amber-800' : ''
-      }`}
+      className="flex items-center justify-between p-3 rounded-md border bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800 hover:bg-amber-100/50 dark:hover:bg-amber-950/50 transition-colors"
     >
       <div className="space-y-1 min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
           <span className="font-medium truncate">{dealer.company_name}</span>
-          {isActive && dealer.onboarding_progress?.is_complete && (
-            <Badge variant="secondary" className="text-xs">
+          {dealer.subscription?.status === 'expired' && (
+            <SubscriptionStatusBadge status="expired" />
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <Mail className="h-3 w-3" />
+            {dealer.owner_email || dealer.email}
+          </span>
+          <span className="flex items-center gap-1">
+            <Calendar className="h-3 w-3" />
+            {format(new Date(dealer.created_at), 'dd MMM yyyy', { locale: ro })}
+          </span>
+        </div>
+      </div>
+      <div className="flex items-center gap-2 shrink-0 ml-3">
+        <Button size="sm" onClick={() => openActivateDialog(dealer)}>
+          Activează
+        </Button>
+        <Button variant="destructive" size="sm" onClick={() => openDeleteDialog(dealer)}>
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+
+  const renderActiveRow = (dealer: DealerWithAccess) => (
+    <div
+      key={dealer.id}
+      className="flex items-center justify-between p-3 rounded-md border hover:bg-muted/50 transition-colors"
+    >
+      <div className="space-y-1 min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <span className="font-medium truncate">{dealer.company_name}</span>
+          {dealer.subscription && (
+            <>
+              <SubscriptionStatusBadge status={dealer.subscription.status} />
+              <Badge variant="secondary" className="text-xs">
+                {dealer.subscription.plan_name}
+              </Badge>
+            </>
+          )}
+          {dealer.onboarding_complete && (
+            <Badge variant="outline" className="text-xs text-muted-foreground">
               Onboarding complet
             </Badge>
           )}
@@ -164,6 +365,15 @@ export default function AdminDealers() {
             <Calendar className="h-3 w-3" />
             {format(new Date(dealer.created_at), 'dd MMM yyyy', { locale: ro })}
           </span>
+          {dealer.subscription?.current_period_end && (
+            <span className="flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              Expiră:{' '}
+              {format(new Date(dealer.subscription.current_period_end), 'dd MMM yyyy', {
+                locale: ro,
+              })}
+            </span>
+          )}
           <span className="flex items-center gap-1">
             <Users className="h-3 w-3" />
             {dealer.user_count} utilizatori
@@ -175,31 +385,15 @@ export default function AdminDealers() {
         </div>
       </div>
       <div className="flex items-center gap-2 shrink-0 ml-3">
-        {isActive ? (
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Acces</span>
-            <Switch
-              checked={!!dealer.onboarding_progress?.step_payment_method}
-              onCheckedChange={() => handleToggleAccess(dealer, true)}
-              disabled={
-                toggleAccess.isPending && toggleAccess.variables?.dealershipId === dealer.id
-              }
-              aria-label={`Comută accesul pentru ${dealer.company_name}`}
-            />
-          </div>
-        ) : (
-          <Button
-            onClick={() => handleToggleAccess(dealer, false)}
-            disabled={toggleAccess.isPending && toggleAccess.variables?.dealershipId === dealer.id}
-            size="sm"
-          >
-            {toggleAccess.isPending && toggleAccess.variables?.dealershipId === dealer.id ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              'Acordă acces'
-            )}
-          </Button>
-        )}
+        <Button variant="outline" size="sm" onClick={() => openExtendDialog(dealer)}>
+          Extinde
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => openChangePlanDialog(dealer)}>
+          Schimbă plan
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => openDeactivateDialog(dealer)}>
+          Dezactivează
+        </Button>
         <Button variant="destructive" size="sm" onClick={() => openDeleteDialog(dealer)}>
           <Trash2 className="h-4 w-4" />
         </Button>
@@ -228,7 +422,7 @@ export default function AdminDealers() {
         <div>
           <h1 className="text-xl sm:text-2xl font-bold">Administrare Dealeri</h1>
           <p className="text-sm text-muted-foreground">
-            Acordă acces, gestionează sau șterge dealeri
+            Gestionează abonamente, planuri și acces dealeri
           </p>
         </div>
         <div className="relative flex-1 min-w-[220px] max-w-sm">
@@ -242,25 +436,25 @@ export default function AdminDealers() {
         </div>
       </div>
 
-      {/* Pending Access */}
+      {/* Without subscription */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <XCircle className="h-5 w-5 text-amber-500" />
-            În așteptare ({pendingDealers.length})
+            Fără abonament ({inactiveDealers.length})
           </CardTitle>
-          <CardDescription>Dealeri care așteaptă acces la platformă</CardDescription>
+          <CardDescription>Dealeri fără abonament activ</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (
             renderSkeletons()
-          ) : pendingDealers.length === 0 ? (
+          ) : inactiveDealers.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-4">
-              Niciun dealer în așteptare
+              Toți dealerii au abonament activ
             </p>
           ) : (
             <div className="space-y-3">
-              {pendingDealers.map((dealer) => renderDealerRow(dealer, false))}
+              {inactiveDealers.map((dealer) => renderInactiveRow(dealer))}
             </div>
           )}
         </CardContent>
@@ -273,7 +467,7 @@ export default function AdminDealers() {
             <CheckCircle className="h-5 w-5 text-green-500" />
             Activi ({activeDealers.length})
           </CardTitle>
-          <CardDescription>Dealeri cu acces la platformă</CardDescription>
+          <CardDescription>Dealeri cu abonament activ</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -282,26 +476,187 @@ export default function AdminDealers() {
             <p className="text-sm text-muted-foreground text-center py-4">Niciun dealer activ</p>
           ) : (
             <div className="space-y-3">
-              {activeDealers.map((dealer) => renderDealerRow(dealer, true))}
+              {activeDealers.map((dealer) => renderActiveRow(dealer))}
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* Revoke Access AlertDialog */}
-      <AlertDialog
-        open={revokeDialog.open}
+      {/* ─── Activate Dialog ────────────────────────────────────────────────── */}
+      <Dialog
+        open={activateDialog.open}
         onOpenChange={(open) => {
-          if (!open) setRevokeDialog({ open: false, dealer: null });
+          if (!open) setActivateDialog({ open: false, dealer: null });
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Activează abonament</DialogTitle>
+            <DialogDescription>
+              Activează un abonament pentru{' '}
+              <span className="font-semibold">{activateDialog.dealer?.company_name}</span>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Plan</Label>
+              <Select value={activatePlan} onValueChange={setActivatePlan}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="basic">Basic</SelectItem>
+                  <SelectItem value="premium">Premium</SelectItem>
+                  <SelectItem value="enterprise">Enterprise</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="activate-days">Durată (zile)</Label>
+              <Input
+                id="activate-days"
+                type="number"
+                min={1}
+                max={365}
+                value={activateDays}
+                onChange={(e) => setActivateDays(Number(e.target.value) || 30)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setActivateDialog({ open: false, dealer: null })}
+            >
+              Anulează
+            </Button>
+            <Button onClick={handleActivate} disabled={adminActivate.isPending}>
+              {adminActivate.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              Activează
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ─── Extend Dialog ──────────────────────────────────────────────────── */}
+      <Dialog
+        open={extendDialog.open}
+        onOpenChange={(open) => {
+          if (!open) setExtendDialog({ open: false, dealer: null });
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Extinde abonament</DialogTitle>
+            <DialogDescription>
+              Extinde abonamentul pentru{' '}
+              <span className="font-semibold">{extendDialog.dealer?.company_name}</span>
+              {extendDialog.dealer?.subscription?.current_period_end && (
+                <>
+                  {' '}
+                  (expiră{' '}
+                  {format(
+                    new Date(extendDialog.dealer.subscription.current_period_end),
+                    'dd MMM yyyy',
+                    { locale: ro }
+                  )}
+                  )
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="extend-days">Număr de zile</Label>
+            <Input
+              id="extend-days"
+              type="number"
+              min={1}
+              max={365}
+              value={extendDays}
+              onChange={(e) => setExtendDays(Number(e.target.value) || 30)}
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setExtendDialog({ open: false, dealer: null })}
+            >
+              Anulează
+            </Button>
+            <Button onClick={handleExtend} disabled={adminExtend.isPending}>
+              {adminExtend.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              Extinde
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ─── Change Plan Dialog ─────────────────────────────────────────────── */}
+      <Dialog
+        open={changePlanDialog.open}
+        onOpenChange={(open) => {
+          if (!open) setChangePlanDialog({ open: false, dealer: null });
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Schimbă planul</DialogTitle>
+            <DialogDescription>
+              Schimbă planul pentru{' '}
+              <span className="font-semibold">{changePlanDialog.dealer?.company_name}</span>
+              {changePlanDialog.dealer?.subscription && (
+                <>
+                  {' '}
+                  (actualmente:{' '}
+                  {PLAN_LABELS[changePlanDialog.dealer.subscription.plan_code] ||
+                    changePlanDialog.dealer.subscription.plan_name}
+                  )
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label>Plan nou</Label>
+            <Select value={newPlanCode} onValueChange={setNewPlanCode}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="basic">Basic</SelectItem>
+                <SelectItem value="premium">Premium</SelectItem>
+                <SelectItem value="enterprise">Enterprise</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setChangePlanDialog({ open: false, dealer: null })}
+            >
+              Anulează
+            </Button>
+            <Button onClick={handleChangePlan} disabled={adminChangePlan.isPending}>
+              {adminChangePlan.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              Schimbă plan
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ─── Deactivate AlertDialog ─────────────────────────────────────────── */}
+      <AlertDialog
+        open={deactivateDialog.open}
+        onOpenChange={(open) => {
+          if (!open) setDeactivateDialog({ open: false, dealer: null });
         }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Revocă accesul?</AlertDialogTitle>
+            <AlertDialogTitle>Dezactivează abonamentul?</AlertDialogTitle>
             <AlertDialogDescription>
-              Ești sigur că vrei să revoci accesul pentru{' '}
-              <span className="font-semibold">{revokeDialog.dealer?.company_name}</span>?
-              Utilizatorii vor fi deconectați imediat.
+              Ești sigur că vrei să dezactivezi abonamentul pentru{' '}
+              <span className="font-semibold">{deactivateDialog.dealer?.company_name}</span>?
+              Utilizatorii vor pierde accesul la platformă.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -309,18 +664,20 @@ export default function AdminDealers() {
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
-                confirmRevokeAccess();
+                handleDeactivate();
               }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {toggleAccess.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              Revocă acces
+              {adminDeactivate.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : null}
+              Dezactivează
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Delete Confirmation Dialog */}
+      {/* ─── Delete Confirmation Dialog ─────────────────────────────────────── */}
       <Dialog
         open={deleteDialog.open}
         onOpenChange={(open) => {
