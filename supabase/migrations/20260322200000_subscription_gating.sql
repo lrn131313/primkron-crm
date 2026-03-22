@@ -731,8 +731,9 @@ CREATE INDEX IF NOT EXISTS idx_subscriptions_dealership_status_end
   ON public.subscriptions(dealership_id, status, current_period_end);
 
 -- Index for notification deduplication in expiry notification job
+-- Note: cannot use created_at::date in index (not IMMUTABLE), use plain created_at instead
 CREATE INDEX IF NOT EXISTS idx_notifications_expiry_dedup
-  ON public.notifications(user_id, dealership_id, type, (created_at::date))
+  ON public.notifications(user_id, dealership_id, type, created_at)
   WHERE type::text IN ('subscription_expiring', 'subscription_expired');
 
 -- ============================================================================
