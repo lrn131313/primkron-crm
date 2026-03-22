@@ -23,7 +23,9 @@ interface LoginFormProps {
 export const LoginForm = ({ onForgotPassword }: LoginFormProps) => {
   const turnstileSiteKey = '0x4AAAAAACqwwht14n4U_53l';
   const isLocalhost =
-    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    window.location.hostname.endsWith('.trycloudflare.com');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);

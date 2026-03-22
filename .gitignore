@@ -48,3 +48,6 @@ tmp-onrc/
 supabase/.temp/
 .lovable
 .vite/
+mockups/
+.superpowers/
+dealership-companion.env.example
