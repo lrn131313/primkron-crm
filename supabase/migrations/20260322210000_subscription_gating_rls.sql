@@ -1307,6 +1307,7 @@ CREATE POLICY service_notes_update ON public.service_notes FOR UPDATE
   WITH CHECK (
     (
       created_by = auth.uid()
+      AND dealership_id IN (SELECT p.dealership_id FROM public.profiles p WHERE p.id = auth.uid())
       AND (SELECT d.is_active FROM public.dealerships d WHERE d.id = dealership_id)
     )
     OR is_saas_admin(auth.uid())
@@ -2010,7 +2011,7 @@ CREATE POLICY "message_insert"
     OR is_saas_admin(auth.uid())
   );
 
--- message_update: only own messages, keep simple (is_active not strictly needed for edit/delete own)
+-- message_update: own messages only, WITH CHECK includes dealership membership to prevent cross-tenant
 DROP POLICY IF EXISTS "message_update" ON public.team_messages;
 CREATE POLICY "message_update"
   ON public.team_messages FOR UPDATE
@@ -2024,6 +2025,7 @@ CREATE POLICY "message_update"
   WITH CHECK (
     (
       sender_id = auth.uid()
+      AND dealership_id IN (SELECT p.dealership_id FROM public.profiles p WHERE p.id = auth.uid())
       AND (SELECT d.is_active FROM public.dealerships d WHERE d.id = dealership_id)
     )
     OR is_saas_admin(auth.uid())
