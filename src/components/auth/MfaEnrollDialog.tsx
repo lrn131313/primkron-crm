@@ -22,11 +22,7 @@ interface MfaEnrollDialogProps {
 
 type Step = 'loading' | 'scan' | 'verify';
 
-export function MfaEnrollDialog({
-  open,
-  onOpenChange,
-  onSuccess,
-}: MfaEnrollDialogProps) {
+export function MfaEnrollDialog({ open, onOpenChange, onSuccess }: MfaEnrollDialogProps) {
   const { enroll, challengeAndVerify, isLoading } = useMfa();
   const [step, setStep] = useState<Step>('loading');
   const [qrCode, setQrCode] = useState('');
@@ -91,7 +87,8 @@ export function MfaEnrollDialog({
   };
 
   const copySecret = () => {
-    navigator.clipboard.writeText(secret)
+    navigator.clipboard
+      .writeText(secret)
       .then(() => toast.success('Secret copiat'))
       .catch(() => toast.error('Nu s-a putut copia'));
   };
@@ -108,8 +105,7 @@ export function MfaEnrollDialog({
             {step === 'loading' && 'Se generează codul QR...'}
             {step === 'scan' &&
               'Scanează codul QR cu aplicația de autentificare (Google Authenticator, Authy, etc.)'}
-            {step === 'verify' &&
-              'Introdu codul din 6 cifre din aplicația de autentificare'}
+            {step === 'verify' && 'Introdu codul din 6 cifre din aplicația de autentificare'}
           </DialogDescription>
         </DialogHeader>
 
@@ -130,17 +126,8 @@ export function MfaEnrollDialog({
                 Sau introdu manual acest secret:
               </Label>
               <div className="flex gap-2">
-                <Input
-                  value={secret}
-                  readOnly
-                  className="font-mono text-xs"
-                />
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={copySecret}
-                  className="shrink-0"
-                >
+                <Input value={secret} readOnly className="font-mono text-xs" />
+                <Button variant="outline" size="icon" onClick={copySecret} className="shrink-0">
                   <Copy className="h-4 w-4" />
                 </Button>
               </div>
@@ -169,9 +156,7 @@ export function MfaEnrollDialog({
                 inputMode="numeric"
                 autoComplete="one-time-code"
               />
-              {error && (
-                <p className="text-sm text-destructive">{error}</p>
-              )}
+              {error && <p className="text-sm text-destructive">{error}</p>}
             </div>
           </div>
         )}
@@ -188,9 +173,7 @@ export function MfaEnrollDialog({
               disabled={code.length !== 6 || isLoading}
               className="w-full"
             >
-              {isLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
-              ) : null}
+              {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : null}
               Verifică și activează
             </Button>
           )}

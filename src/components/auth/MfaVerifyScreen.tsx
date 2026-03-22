@@ -53,10 +53,14 @@ export function MfaVerifyScreen({ onVerified, onCancel }: MfaVerifyScreenProps) 
 
     // Record login event now that MFA is complete
     try {
-      supabase.rpc('record_login_event' as string, {
-        p_user_agent: navigator.userAgent,
-      }).then(null, () => {});
-    } catch { /* ignore */ }
+      supabase
+        .rpc('record_login_event' as string, {
+          p_user_agent: navigator.userAgent,
+        })
+        .then(null, () => {});
+    } catch {
+      /* ignore */
+    }
 
     toast.success('Autentificare 2FA reușită');
     onVerified();
@@ -114,11 +118,7 @@ export function MfaVerifyScreen({ onVerified, onCancel }: MfaVerifyScreenProps) 
             Verifică
           </Button>
 
-          <Button
-            variant="ghost"
-            onClick={onCancel}
-            className="w-full text-muted-foreground"
-          >
+          <Button variant="ghost" onClick={onCancel} className="w-full text-muted-foreground">
             Înapoi la login
           </Button>
         </CardContent>

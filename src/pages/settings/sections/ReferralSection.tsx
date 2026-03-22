@@ -32,7 +32,10 @@ const STEPS = [
   },
 ];
 
-const STATUS_LABELS: Record<string, { label: string; variant: 'secondary' | 'outline' | 'default' }> = {
+const STATUS_LABELS: Record<
+  string,
+  { label: string; variant: 'secondary' | 'outline' | 'default' }
+> = {
   pending: { label: 'În așteptare', variant: 'secondary' },
   registered: { label: 'Înregistrat', variant: 'outline' },
   activated: { label: 'Activat', variant: 'default' },
@@ -60,7 +63,11 @@ interface ReferralStats {
 const ReferralSection = () => {
   const [copied, setCopied] = useState(false);
 
-  const { data: code, isLoading: codeLoading, error: codeError } = useQuery({
+  const {
+    data: code,
+    isLoading: codeLoading,
+    error: codeError,
+  } = useQuery({
     queryKey: queryKeys.myReferralCode,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_my_referral_code' as string);
@@ -69,7 +76,11 @@ const ReferralSection = () => {
     },
   });
 
-  const { data: stats, isLoading: statsLoading, error: statsError } = useQuery({
+  const {
+    data: stats,
+    isLoading: statsLoading,
+    error: statsError,
+  } = useQuery({
     queryKey: queryKeys.myReferralStats,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_my_referral_stats' as string);
@@ -89,7 +100,8 @@ const ReferralSection = () => {
       toast.error('Copierea nu este disponibilă în acest browser.');
       return;
     }
-    navigator.clipboard.writeText(referralUrl)
+    navigator.clipboard
+      .writeText(referralUrl)
       .then(() => {
         setCopied(true);
         toast.success('Link copiat!');
@@ -144,9 +156,14 @@ const ReferralSection = () => {
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Recomandări folosite</span>
-              <span>{usedCount} / {maxUses}</span>
+              <span>
+                {usedCount} / {maxUses}
+              </span>
             </div>
-            <Progress value={maxUses > 0 ? Math.min(100, (usedCount / maxUses) * 100) : 0} className="h-1.5" />
+            <Progress
+              value={maxUses > 0 ? Math.min(100, (usedCount / maxUses) * 100) : 0}
+              className="h-1.5"
+            />
             {remaining === 0 ? (
               <p className="text-xs text-amber-600 dark:text-amber-400">
                 Ai atins limita de recomandări.
@@ -207,7 +224,9 @@ const ReferralSection = () => {
         <CardContent>
           {statsLoading ? (
             <div className="space-y-3">
-              {[1, 2].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
+              {[1, 2].map((i) => (
+                <Skeleton key={i} className="h-10 w-full" />
+              ))}
             </div>
           ) : statsError ? (
             <p className="text-sm text-destructive py-4">Eroare la încărcarea istoricului.</p>
@@ -224,11 +243,12 @@ const ReferralSection = () => {
               {stats.referrals.map((ref) => {
                 const statusInfo = STATUS_LABELS[ref.status] || STATUS_LABELS.pending;
                 return (
-                  <div key={ref.id} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
+                  <div
+                    key={ref.id}
+                    className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
+                  >
                     <div>
-                      <p className="text-sm font-medium">
-                        {ref.email || 'Email necunoscut'}
-                      </p>
+                      <p className="text-sm font-medium">{ref.email || 'Email necunoscut'}</p>
                       <p className="text-xs text-muted-foreground">
                         {safeFormatDate(ref.created_at, 'dd MMM yyyy')}
                         {ref.activated_at && (

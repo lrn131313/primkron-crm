@@ -12,10 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
-import {
-  useAgentPerformance,
-  useGamificationSettings,
-} from '@/hooks/useGamification';
+import { useAgentPerformance, useGamificationSettings } from '@/hooks/useGamification';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { supabase } from '@/integrations/supabase/client';
 import { getPeriodBounds, type GamificationPeriod } from '@/lib/gamificationPeriod';
@@ -63,7 +60,7 @@ function PerformancePage() {
   const triggerLabel = isAll
     ? 'Toti agentii'
     : isSingle
-      ? members.find((m) => m.id === singleAgentId)?.full_name ?? 'Agent'
+      ? (members.find((m) => m.id === singleAgentId)?.full_name ?? 'Agent')
       : `${selectedIds.size} agenti selectati`;
 
   // 1. Get gamification settings (period type)
@@ -83,11 +80,7 @@ function PerformancePage() {
     isLoading: performanceLoading,
     error: performanceError,
     refetch: refetchPerformance,
-  } = useAgentPerformance(
-    isSingle || !isOwner ? agentId : undefined,
-    start,
-    end,
-  );
+  } = useAgentPerformance(isSingle || !isOwner ? agentId : undefined, start, end);
 
   // 3. Get unlocked achievements (only when single agent)
   const {
@@ -103,15 +96,14 @@ function PerformancePage() {
         .select('achievement_code')
         .eq('agent_id', agentId!);
       if (error) throw error;
-      return (data as Array<{ achievement_code: string }>).map(
-        (r) => r.achievement_code
-      );
+      return (data as Array<{ achievement_code: string }>).map((r) => r.achievement_code);
     },
     enabled: !!agentId && (isSingle || !isOwner),
   });
 
   const showPerAgent = isSingle || !isOwner;
-  const isLoading = settingsLoading || (showPerAgent && (performanceLoading || achievementsLoading));
+  const isLoading =
+    settingsLoading || (showPerAgent && (performanceLoading || achievementsLoading));
   const error = settingsError || (showPerAgent && (performanceError || achievementsError));
 
   const handleRetry = () => {
@@ -177,9 +169,7 @@ function PerformancePage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-sm text-muted-foreground capitalize">
-            {periodLabel}
-          </span>
+          <span className="text-sm text-muted-foreground capitalize">{periodLabel}</span>
           {isOwner && members.length > 0 && (
             <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
               <PopoverTrigger asChild>
@@ -195,10 +185,7 @@ function PerformancePage() {
                 <div className="space-y-1">
                   {/* Select All */}
                   <label className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-accent cursor-pointer">
-                    <Checkbox
-                      checked={isAll}
-                      onCheckedChange={toggleAll}
-                    />
+                    <Checkbox checked={isAll} onCheckedChange={toggleAll} />
                     <span className="text-sm font-medium">Toti agentii</span>
                   </label>
                   <div className="h-px bg-border my-1" />
@@ -224,10 +211,7 @@ function PerformancePage() {
 
       {/* Target Cards (only for single agent view) */}
       {showPerAgent && performance && (
-        <TargetCards
-          metrics={performance.metrics}
-          targets={performance.targets}
-        />
+        <TargetCards metrics={performance.metrics} targets={performance.targets} />
       )}
 
       {/* Leaderboard */}

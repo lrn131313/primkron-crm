@@ -60,22 +60,13 @@ function TargetPercent({ value, target }: { value: number; target: number | null
   }
   const percent = Math.round((value / target) * 100);
   const color =
-    percent >= 100
-      ? 'text-green-600'
-      : percent >= 75
-        ? 'text-yellow-600'
-        : 'text-red-500';
+    percent >= 100 ? 'text-green-600' : percent >= 75 ? 'text-yellow-600' : 'text-red-500';
   return <span className={cn('text-sm font-medium', color)}>{percent}%</span>;
 }
 
 function LeaderboardRow({ entry, metric }: { entry: LeaderboardEntry; metric: MetricKey }) {
   return (
-    <tr
-      className={cn(
-        'border-b last:border-0 transition-colors',
-        entry.is_current && 'bg-accent',
-      )}
-    >
+    <tr className={cn('border-b last:border-0 transition-colors', entry.is_current && 'bg-accent')}>
       <td className="py-3 pl-4 pr-2 w-10">
         <div className="flex items-center justify-center">
           <RankBadge rank={entry.rank} />
@@ -147,7 +138,7 @@ export default function LeaderboardTable({ periodStart, periodEnd }: Leaderboard
                 'px-3 py-1 text-xs font-medium rounded-md border transition-colors',
                 activeMetric === tab.key
                   ? 'bg-primary text-primary-foreground border-primary'
-                  : 'bg-background text-muted-foreground border-input hover:bg-accent hover:text-accent-foreground',
+                  : 'bg-background text-muted-foreground border-input hover:bg-accent hover:text-accent-foreground'
               )}
             >
               {tab.label}

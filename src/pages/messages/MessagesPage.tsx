@@ -37,10 +37,7 @@ const MessagesPage = () => {
     if (!activeChannelId && channels.length > 0) {
       const generalChannel = channels.find((c) => c.type === 'general');
       if (generalChannel) {
-        setSearchParams(
-          { channel: generalChannel.id },
-          { replace: true }
-        );
+        setSearchParams({ channel: generalChannel.id }, { replace: true });
       }
     }
   }, [activeChannelId, channels, setSearchParams]);

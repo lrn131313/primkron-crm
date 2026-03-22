@@ -57,14 +57,16 @@ export default function AchievementsGrid({ unlockedCodes }: AchievementsGridProp
                     'rounded-md transition-colors',
                     unlocked
                       ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/20'
-                      : 'border-dashed border-muted-foreground/30 opacity-60',
+                      : 'border-dashed border-muted-foreground/30 opacity-60'
                   )}
                 >
                   <CardContent className="flex items-start gap-3 p-4">
                     <div
                       className={cn(
                         'mt-0.5 shrink-0',
-                        unlocked ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground',
+                        unlocked
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-muted-foreground'
                       )}
                     >
                       <Icon className="h-8 w-8" />

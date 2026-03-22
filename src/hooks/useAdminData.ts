@@ -168,18 +168,31 @@ export const useAdminDealers = () =>
         const subs = Array.isArray((dealer as Record<string, unknown>).subscriptions)
           ? ((dealer as Record<string, unknown>).subscriptions as Array<Record<string, unknown>>)
           : [];
-        const activeSub = subs
-          .filter((s) => ['trial', 'active', 'suspended', 'grace'].includes(s.status as string))
-          .sort((a, b) => new Date(b.current_period_end as string).getTime() - new Date(a.current_period_end as string).getTime())[0]
-          || subs[0] // fallback to any subscription
-          || null;
+        const activeSub =
+          subs
+            .filter((s) => ['trial', 'active', 'suspended', 'grace'].includes(s.status as string))
+            .sort(
+              (a, b) =>
+                new Date(b.current_period_end as string).getTime() -
+                new Date(a.current_period_end as string).getTime()
+            )[0] ||
+          subs[0] || // fallback to any subscription
+          null;
 
         const plan = activeSub?.subscription_plans as { name: string; code: string } | null;
-        const hasActiveSub = activeSub && ['trial', 'active', 'suspended', 'grace'].includes(activeSub.status as string);
+        const hasActiveSub =
+          activeSub &&
+          ['trial', 'active', 'suspended', 'grace'].includes(activeSub.status as string);
 
         const onb = Array.isArray((dealer as Record<string, unknown>).onboarding_progress)
-          ? ((dealer as Record<string, unknown>).onboarding_progress as Array<{ is_complete: boolean }>)[0]
-          : (dealer as Record<string, unknown>).onboarding_progress as { is_complete: boolean } | null;
+          ? (
+              (dealer as Record<string, unknown>).onboarding_progress as Array<{
+                is_complete: boolean;
+              }>
+            )[0]
+          : ((dealer as Record<string, unknown>).onboarding_progress as {
+              is_complete: boolean;
+            } | null);
 
         return {
           id: dealer.id,
@@ -277,13 +290,7 @@ export const useAdminExtend = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({
-      dealershipId,
-      days,
-    }: {
-      dealershipId: string;
-      days: number;
-    }) => {
+    mutationFn: async ({ dealershipId, days }: { dealershipId: string; days: number }) => {
       const { data, error } = await supabase.rpc('admin_extend_subscription' as string, {
         p_dealership_id: dealershipId,
         p_days: days,
@@ -305,13 +312,7 @@ export const useAdminChangePlan = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({
-      dealershipId,
-      planCode,
-    }: {
-      dealershipId: string;
-      planCode: string;
-    }) => {
+    mutationFn: async ({ dealershipId, planCode }: { dealershipId: string; planCode: string }) => {
       const { data, error } = await supabase.rpc('admin_change_plan' as string, {
         p_dealership_id: dealershipId,
         p_plan_code: planCode,

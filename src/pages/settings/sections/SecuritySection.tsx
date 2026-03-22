@@ -75,7 +75,9 @@ function useIpGeo(ips: string[]) {
           }
 
           try {
-            const res = await fetch(`https://ipapi.co/${ip}/json/`, { signal: AbortSignal.timeout(5000) });
+            const res = await fetch(`https://ipapi.co/${ip}/json/`, {
+              signal: AbortSignal.timeout(5000),
+            });
             if (!res.ok) return;
             const data = await res.json();
             if (data.error) return;
@@ -96,7 +98,9 @@ function useIpGeo(ips: string[]) {
     };
 
     resolve();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [ips.join(',')]);
 
   return geo;
@@ -125,7 +129,13 @@ function actionLabel(action: string): { label: string; icon: typeof LogIn } {
 
 function SecuritySection() {
   const { resetPassword, isLoading: isResettingPassword } = useResetPassword();
-  const { listFactors, challengeAndVerify, unenroll, signOutGlobal, isLoading: mfaLoading } = useMfa();
+  const {
+    listFactors,
+    challengeAndVerify,
+    unenroll,
+    signOutGlobal,
+    isLoading: mfaLoading,
+  } = useMfa();
   const { data: sessions, isLoading: sessionsLoading, error: sessionsError } = useSessions();
   const { data: loginHistory, isLoading: historyLoading, error: historyError } = useLoginHistory();
 
@@ -175,7 +185,9 @@ function SecuritySection() {
       toast.error(error.message || 'Eroare la dezactivarea 2FA');
       return;
     }
-    toast.success('2FA dezactivat. Nu uita să ștergi intrarea din aplicația de autentificare.', { duration: 8000 });
+    toast.success('2FA dezactivat. Nu uita să ștergi intrarea din aplicația de autentificare.', {
+      duration: 8000,
+    });
     setUnenrollOpen(false);
     setUnenrollCode('');
     fetchFactors();
@@ -243,11 +255,15 @@ function SecuritySection() {
 
               {hasMfa ? (
                 <>
-                  <Button variant="outline" disabled={mfaLoading} onClick={() => {
-                    setUnenrollOpen(true);
-                    setUnenrollCode('');
-                    setUnenrollError('');
-                  }}>
+                  <Button
+                    variant="outline"
+                    disabled={mfaLoading}
+                    onClick={() => {
+                      setUnenrollOpen(true);
+                      setUnenrollCode('');
+                      setUnenrollError('');
+                    }}
+                  >
                     <ShieldOff className="h-4 w-4 mr-1.5" />
                     Dezactivează 2FA
                   </Button>
@@ -256,7 +272,8 @@ function SecuritySection() {
                       <DialogHeader>
                         <DialogTitle>Dezactivează 2FA</DialogTitle>
                         <DialogDescription>
-                          Introdu codul din aplicația de autentificare pentru a confirma dezactivarea.
+                          Introdu codul din aplicația de autentificare pentru a confirma
+                          dezactivarea.
                         </DialogDescription>
                       </DialogHeader>
                       <div className="space-y-3">
@@ -302,11 +319,7 @@ function SecuritySection() {
         </CardContent>
       </Card>
 
-      <MfaEnrollDialog
-        open={enrollOpen}
-        onOpenChange={setEnrollOpen}
-        onSuccess={fetchFactors}
-      />
+      <MfaEnrollDialog open={enrollOpen} onOpenChange={setEnrollOpen} onSuccess={fetchFactors} />
 
       {/* Active Sessions */}
       <Card>
@@ -324,20 +337,19 @@ function SecuritySection() {
               ))}
             </div>
           ) : sessionsError ? (
-            <p className="text-sm text-destructive py-4">
-              Eroare la încărcarea sesiunilor.
-            </p>
+            <p className="text-sm text-destructive py-4">Eroare la încărcarea sesiunilor.</p>
           ) : !sessions?.length ? (
-            <p className="text-sm text-muted-foreground py-4">
-              Nicio sesiune activă.
-            </p>
+            <p className="text-sm text-muted-foreground py-4">Nicio sesiune activă.</p>
           ) : (
             <div className="divide-y max-h-[340px] overflow-y-auto">
               {sessions.map((session) => {
                 const { device, browser } = parseUserAgent(session.user_agent);
                 const isCurrent = session.is_current;
                 return (
-                  <div key={session.session_id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                  <div
+                    key={session.session_id}
+                    className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                  >
                     <Monitor className="h-5 w-5 text-muted-foreground shrink-0" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
@@ -400,19 +412,18 @@ function SecuritySection() {
               ))}
             </div>
           ) : historyError ? (
-            <p className="text-sm text-destructive py-4">
-              Eroare la încărcarea istoricului.
-            </p>
+            <p className="text-sm text-destructive py-4">Eroare la încărcarea istoricului.</p>
           ) : !loginHistory?.length ? (
-            <p className="text-sm text-muted-foreground py-4">
-              Niciun eveniment înregistrat.
-            </p>
+            <p className="text-sm text-muted-foreground py-4">Niciun eveniment înregistrat.</p>
           ) : (
             <div className="divide-y">
               {loginHistory.slice(0, 15).map((entry) => {
                 const { label, icon: Icon } = actionLabel(entry.action);
                 return (
-                  <div key={entry.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <div
+                    key={entry.id}
+                    className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
+                  >
                     <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
                     <div className="flex-1 min-w-0">
                       <span className="text-sm">{label}</span>
@@ -459,8 +470,8 @@ function SecuritySection() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Deconectare globală?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Vei fi deconectat de pe toate dispozitivele, inclusiv acesta.
-                  Va trebui să te autentifici din nou.
+                  Vei fi deconectat de pe toate dispozitivele, inclusiv acesta. Va trebui să te
+                  autentifici din nou.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

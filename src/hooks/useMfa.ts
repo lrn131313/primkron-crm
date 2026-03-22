@@ -10,8 +10,7 @@ export function useMfa() {
   }, []);
 
   const getAal = useCallback(async () => {
-    const { data, error } =
-      await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     return { data, error };
   }, []);
 
@@ -28,26 +27,24 @@ export function useMfa() {
     }
   }, []);
 
-  const challengeAndVerify = useCallback(
-    async (factorId: string, code: string) => {
-      setIsLoading(true);
-      try {
-        const { data: challenge, error: challengeError } =
-          await supabase.auth.mfa.challenge({ factorId });
-        if (challengeError) return { error: challengeError };
+  const challengeAndVerify = useCallback(async (factorId: string, code: string) => {
+    setIsLoading(true);
+    try {
+      const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({
+        factorId,
+      });
+      if (challengeError) return { error: challengeError };
 
-        const { data, error } = await supabase.auth.mfa.verify({
-          factorId,
-          challengeId: challenge.id,
-          code,
-        });
-        return { data, error };
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    []
-  );
+      const { data, error } = await supabase.auth.mfa.verify({
+        factorId,
+        challengeId: challenge.id,
+        code,
+      });
+      return { data, error };
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   const unenroll = useCallback(async (factorId: string) => {
     setIsLoading(true);

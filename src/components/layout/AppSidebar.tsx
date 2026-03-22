@@ -257,7 +257,9 @@ export const AppSidebar = () => {
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
+                <DropdownMenuItem
+                  onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                >
                   {resolvedTheme === 'dark' ? (
                     <Sun className="mr-2 h-4 w-4" />
                   ) : (

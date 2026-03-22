@@ -178,9 +178,7 @@ export default function AdminDealers() {
 
   const inactiveDealers = useMemo(
     () =>
-      filteredDealers.filter(
-        (d) => !d.subscription || ['expired'].includes(d.subscription.status)
-      ),
+      filteredDealers.filter((d) => !d.subscription || ['expired'].includes(d.subscription.status)),
     [filteredDealers]
   );
 
@@ -668,9 +666,7 @@ export default function AdminDealers() {
               }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {adminDeactivate.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              ) : null}
+              {adminDeactivate.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
               Dezactivează
             </AlertDialogAction>
           </AlertDialogFooter>

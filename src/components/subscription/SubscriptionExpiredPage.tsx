@@ -10,7 +10,11 @@ interface SubscriptionExpiredPageProps {
   onRefresh: () => void;
 }
 
-export function SubscriptionExpiredPage({ planName, role, onRefresh }: SubscriptionExpiredPageProps) {
+export function SubscriptionExpiredPage({
+  planName,
+  role,
+  onRefresh,
+}: SubscriptionExpiredPageProps) {
   const { signOut } = useAuth();
   const isOwner = role === 'owner';
 

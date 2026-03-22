@@ -213,7 +213,11 @@ export default function SharedCarPage() {
             />
             <SpecItem icon={Fuel} label="Combustibil" value={fuelLabel} />
             <SpecItem icon={Settings2} label="Transmisie" value={transLabel} />
-            <SpecItem icon={Cog} label="Motor" value={car.engine_capacity_cc ? `${car.engine_capacity_cc} cc` : null || null} />
+            <SpecItem
+              icon={Cog}
+              label="Motor"
+              value={car.engine_capacity_cc ? `${car.engine_capacity_cc} cc` : null || null}
+            />
             <SpecItem
               icon={Gauge}
               label="Putere"

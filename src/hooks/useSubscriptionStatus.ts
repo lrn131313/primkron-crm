@@ -28,10 +28,7 @@ interface SubscriptionRow {
   status: string;
   current_period_end: string;
   trial_ends_at: string | null;
-  subscription_plans:
-    | { name: string; code: string }
-    | { name: string; code: string }[]
-    | null;
+  subscription_plans: { name: string; code: string } | { name: string; code: string }[] | null;
 }
 
 function deriveState(

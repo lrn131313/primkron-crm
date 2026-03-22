@@ -150,9 +150,7 @@ export function CarReserveDialog({
     try {
       const customerId = reserveType === 'customer' ? selectedCustomerId || null : null;
       const parsedDeposit =
-        reservationKind === 'deposit' && depositAmount
-          ? Number.parseFloat(depositAmount)
-          : null;
+        reservationKind === 'deposit' && depositAmount ? Number.parseFloat(depositAmount) : null;
 
       await onReserve({
         carId: car.id,
@@ -217,8 +215,7 @@ export function CarReserveDialog({
     customersWithReservation.has(selectedCustomerId);
 
   const depositValid =
-    reservationKind !== 'deposit' ||
-    (depositAmount !== '' && Number.parseFloat(depositAmount) > 0);
+    reservationKind !== 'deposit' || (depositAmount !== '' && Number.parseFloat(depositAmount) > 0);
 
   const canConfirm =
     !isAlreadyReserved &&

@@ -59,9 +59,7 @@ export default function TargetCards({ metrics, targets }: TargetCardsProps) {
         const target = targets?.[key] ?? null;
 
         const percentage =
-          target != null && target > 0
-            ? Math.min(Math.round((current / target) * 100), 100)
-            : null;
+          target != null && target > 0 ? Math.min(Math.round((current / target) * 100), 100) : null;
 
         const isComplete = percentage != null && percentage >= 100;
 
@@ -70,12 +68,8 @@ export default function TargetCards({ metrics, targets }: TargetCardsProps) {
             <CardContent className="pt-5 pb-4 px-5">
               {/* Header row */}
               <div className="mb-3 flex items-center justify-between">
-                <span className="text-sm font-medium text-muted-foreground">
-                  {config.label}
-                </span>
-                {isComplete && (
-                  <CheckCircle className="h-4 w-4 text-emerald-500" />
-                )}
+                <span className="text-sm font-medium text-muted-foreground">{config.label}</span>
+                {isComplete && <CheckCircle className="h-4 w-4 text-emerald-500" />}
               </div>
 
               {/* Value row */}
@@ -95,21 +89,14 @@ export default function TargetCards({ metrics, targets }: TargetCardsProps) {
                 <>
                   <div className="relative h-2 w-full overflow-hidden rounded-full bg-secondary">
                     <div
-                      className={cn(
-                        'h-full transition-all',
-                        config.color,
-                      )}
+                      className={cn('h-full transition-all', config.color)}
                       style={{ width: `${percentage}%` }}
                     />
                   </div>
-                  <p className="mt-1.5 text-xs text-muted-foreground">
-                    {percentage}% din obiectiv
-                  </p>
+                  <p className="mt-1.5 text-xs text-muted-foreground">{percentage}% din obiectiv</p>
                 </>
               ) : (
-                <p className="text-xs text-muted-foreground">
-                  Niciun obiectiv setat
-                </p>
+                <p className="text-xs text-muted-foreground">Niciun obiectiv setat</p>
               )}
             </CardContent>
           </Card>

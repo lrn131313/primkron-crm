@@ -42,7 +42,9 @@ export function useTeamChat() {
       if (error) throw error;
       return (data || []).map((ch: Record<string, unknown>) => ({
         ...ch,
-        member_ids: ((ch.team_channel_members as { user_id: string }[]) || []).map((m) => m.user_id),
+        member_ids: ((ch.team_channel_members as { user_id: string }[]) || []).map(
+          (m) => m.user_id
+        ),
         team_channel_members: undefined,
       })) as TeamChannel[];
     },

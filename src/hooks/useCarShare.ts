@@ -24,7 +24,9 @@ export function useCarShare(carId: string | undefined) {
   // Create a new share link
   const createShare = useMutation({
     mutationFn: async (params: { carId: string; expiresInDays?: number }) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       const { data: profile } = await supabase
         .from('profiles')
         .select('dealership_id')

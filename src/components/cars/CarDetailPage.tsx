@@ -2634,9 +2634,7 @@ export function CarDetailPage({
                                           : 'border-blue-300 text-blue-600'
                                     )}
                                   >
-                                    {hoursLeft === 0
-                                      ? 'Expiră curând'
-                                      : `Expiră în ${hoursLeft}h`}
+                                    {hoursLeft === 0 ? 'Expiră curând' : `Expiră în ${hoursLeft}h`}
                                   </Badge>
                                 )}
                                 {res.reservation_type === 'deposit' && (
@@ -2768,7 +2766,8 @@ export function CarDetailPage({
                                     variant="outline"
                                     className="text-[10px] px-1.5 py-0 h-4 border-green-300 text-green-600 shrink-0"
                                   >
-                                    Avans: {new Intl.NumberFormat('ro-RO').format(res.deposit_amount)} RON
+                                    Avans:{' '}
+                                    {new Intl.NumberFormat('ro-RO').format(res.deposit_amount)} RON
                                   </Badge>
                                 )}
                               </div>

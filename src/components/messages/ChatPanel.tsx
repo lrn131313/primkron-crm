@@ -46,8 +46,15 @@ export const ChatPanel = ({
   dealershipId,
 }: ChatPanelProps) => {
   const { profile } = useAuth();
-  const { messages, isLoading, hasMore, loadMore, isLoadingMore, markAsRead, firstUnreadMessageId } =
-    useTeamMessages(channelId);
+  const {
+    messages,
+    isLoading,
+    hasMore,
+    loadMore,
+    isLoadingMore,
+    markAsRead,
+    firstUnreadMessageId,
+  } = useTeamMessages(channelId);
   const [replyTo, setReplyTo] = useState<{
     id: string;
     content: string;
@@ -242,14 +249,9 @@ export const ChatPanel = ({
           messages.map((message) => (
             <div key={message.id}>
               {message.id === firstUnreadMessageId && (
-                <div
-                  ref={unreadDividerRef}
-                  className="flex items-center gap-3 my-3"
-                >
+                <div ref={unreadDividerRef} className="flex items-center gap-3 my-3">
                   <div className="flex-1 h-px bg-primary/50" />
-                  <span className="text-xs font-medium text-primary shrink-0">
-                    Mesaje noi
-                  </span>
+                  <span className="text-xs font-medium text-primary shrink-0">Mesaje noi</span>
                   <div className="flex-1 h-px bg-primary/50" />
                 </div>
               )}

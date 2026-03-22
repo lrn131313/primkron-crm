@@ -151,7 +151,11 @@ export function useTeamMessages(channelId: string | null) {
     : -1;
   const firstUnreadIdx =
     lastReadIndex === -1
-      ? (lastReadMessageId ? -1 : messages.length > 0 ? 0 : -1) // No pointer found: all unread if no lastRead, none if lastRead not in current page
+      ? lastReadMessageId
+        ? -1
+        : messages.length > 0
+          ? 0
+          : -1 // No pointer found: all unread if no lastRead, none if lastRead not in current page
       : lastReadIndex + 1 < messages.length
         ? lastReadIndex + 1
         : -1;
@@ -163,7 +167,7 @@ export function useTeamMessages(channelId: string | null) {
     loadMore: fetchNextPage,
     isLoadingMore: isFetchingNextPage,
     markAsRead,
-    firstUnreadMessageId: firstUnreadIdx >= 0 ? messages[firstUnreadIdx]?.id ?? null : null,
+    firstUnreadMessageId: firstUnreadIdx >= 0 ? (messages[firstUnreadIdx]?.id ?? null) : null,
     lastReadMessageId: lastReadMessageId ?? null,
   };
 }

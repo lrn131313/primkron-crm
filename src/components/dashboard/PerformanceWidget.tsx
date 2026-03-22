@@ -20,11 +20,7 @@ export function PerformanceWidget() {
   const period = (settings?.gamification_period as GamificationPeriod) ?? 'monthly';
   const bounds = getPeriodBounds(period);
 
-  const { data, isLoading } = useAgentPerformance(
-    profile?.id,
-    bounds.start,
-    bounds.end,
-  );
+  const { data, isLoading } = useAgentPerformance(profile?.id, bounds.start, bounds.end);
 
   if (isLoading) {
     return (
@@ -73,7 +69,9 @@ export function PerformanceWidget() {
                 <span className="text-muted-foreground">{label}</span>
                 <span className="font-medium">
                   {key === 'revenue' ? value.toLocaleString('ro-RO') : value}
-                  {target ? ` / ${key === 'revenue' ? target.toLocaleString('ro-RO') : target}` : ''}
+                  {target
+                    ? ` / ${key === 'revenue' ? target.toLocaleString('ro-RO') : target}`
+                    : ''}
                 </span>
               </div>
               {target ? (
@@ -85,10 +83,7 @@ export function PerformanceWidget() {
           );
         })}
 
-        <Link
-          to="/performanta"
-          className="block text-sm text-primary hover:underline pt-1"
-        >
+        <Link to="/performanta" className="block text-sm text-primary hover:underline pt-1">
           Vezi detalii
         </Link>
       </CardContent>

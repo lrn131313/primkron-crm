@@ -1895,17 +1895,27 @@ const CustomerDetailsPage = () => {
                                   <Lock className="h-3 w-3 mr-1" />
                                   Rezervat
                                 </Badge>
-                                {matchingRes?.reservation_type === 'temporary' && matchingRes.expires_at && (() => {
-                                  const hoursLeft = Math.max(0, Math.round((new Date(matchingRes.expires_at).getTime() - Date.now()) / 3600000));
-                                  return (
-                                    <Badge
-                                      variant="outline"
-                                      className={`text-[10px] px-1.5 py-0 h-4 shrink-0 ${hoursLeft <= 6 ? 'border-red-300 text-red-600' : hoursLeft <= 24 ? 'border-amber-300 text-amber-600' : 'border-blue-300 text-blue-600'}`}
-                                    >
-                                      {hoursLeft === 0 ? 'Expiră curând' : `Expiră în ${hoursLeft}h`}
-                                    </Badge>
-                                  );
-                                })()}
+                                {matchingRes?.reservation_type === 'temporary' &&
+                                  matchingRes.expires_at &&
+                                  (() => {
+                                    const hoursLeft = Math.max(
+                                      0,
+                                      Math.round(
+                                        (new Date(matchingRes.expires_at).getTime() - Date.now()) /
+                                          3600000
+                                      )
+                                    );
+                                    return (
+                                      <Badge
+                                        variant="outline"
+                                        className={`text-[10px] px-1.5 py-0 h-4 shrink-0 ${hoursLeft <= 6 ? 'border-red-300 text-red-600' : hoursLeft <= 24 ? 'border-amber-300 text-amber-600' : 'border-blue-300 text-blue-600'}`}
+                                      >
+                                        {hoursLeft === 0
+                                          ? 'Expiră curând'
+                                          : `Expiră în ${hoursLeft}h`}
+                                      </Badge>
+                                    );
+                                  })()}
                                 {matchingRes?.reservation_type === 'deposit' && (
                                   <Badge
                                     variant="outline"
@@ -2010,14 +2020,21 @@ const CustomerDetailsPage = () => {
                                   variant="outline"
                                   className={`text-[10px] px-1.5 py-0 h-4 shrink-0 ${res.release_reason === 'expired' ? 'border-red-300 text-red-600' : res.release_reason === 'sold' ? 'border-green-300 text-green-600' : 'border-muted-foreground/30 text-muted-foreground'}`}
                                 >
-                                  {res.release_reason === 'expired' ? 'Expirată' : res.release_reason === 'sold' ? 'Vândut' : res.release_reason === 'replaced' ? 'Înlocuită' : 'Anulată'}
+                                  {res.release_reason === 'expired'
+                                    ? 'Expirată'
+                                    : res.release_reason === 'sold'
+                                      ? 'Vândut'
+                                      : res.release_reason === 'replaced'
+                                        ? 'Înlocuită'
+                                        : 'Anulată'}
                                 </Badge>
                                 {res.reservation_type === 'deposit' && res.deposit_amount && (
                                   <Badge
                                     variant="outline"
                                     className="text-[10px] px-1.5 py-0 h-4 border-green-300 text-green-600 shrink-0"
                                   >
-                                    Avans: {new Intl.NumberFormat('ro-RO').format(res.deposit_amount)} RON
+                                    Avans:{' '}
+                                    {new Intl.NumberFormat('ro-RO').format(res.deposit_amount)} RON
                                   </Badge>
                                 )}
                               </div>

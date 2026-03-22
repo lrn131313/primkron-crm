@@ -270,7 +270,10 @@ const App = () => (
                         <Route path="/planuri" element={<PricingPage />} />
 
                         {/* Backward-compatible redirects */}
-                        <Route path="/profil" element={<Navigate to="/settings/profil" replace />} />
+                        <Route
+                          path="/profil"
+                          element={<Navigate to="/settings/profil" replace />}
+                        />
                         <Route path="/cont" element={<Navigate to="/settings/plan" replace />} />
                       </Route>
                     </Route>

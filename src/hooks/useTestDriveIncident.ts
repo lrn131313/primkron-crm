@@ -373,11 +373,12 @@ export function useDeleteIncidentFile() {
           const url = new URL(fileUrl);
           const marker = '/object/public/incident-files/';
           const signedMarker = '/object/sign/incident-files/';
-          const idx = url.pathname.indexOf(marker) !== -1
-            ? url.pathname.indexOf(marker) + marker.length
-            : url.pathname.indexOf(signedMarker) !== -1
-              ? url.pathname.indexOf(signedMarker) + signedMarker.length
-              : -1;
+          const idx =
+            url.pathname.indexOf(marker) !== -1
+              ? url.pathname.indexOf(marker) + marker.length
+              : url.pathname.indexOf(signedMarker) !== -1
+                ? url.pathname.indexOf(signedMarker) + signedMarker.length
+                : -1;
           if (idx > 0) storagePath = decodeURIComponent(url.pathname.slice(idx));
         }
         await supabase.storage.from('incident-files').remove([storagePath]);
