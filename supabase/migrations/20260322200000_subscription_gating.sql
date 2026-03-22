@@ -33,8 +33,8 @@ WHERE d.deleted_at IS NULL
     SELECT 1
     FROM public.subscriptions s
     WHERE s.dealership_id = d.id
-      AND s.status IN ('trial', 'active')
-      AND s.current_period_end > now()
+      AND s.status IN ('trial', 'active', 'suspended')
+      AND s.current_period_end + INTERVAL '7 days' > now()
   );
 
 -- ============================================================================
@@ -49,27 +49,53 @@ SET search_path = ''
 AS $$
 DECLARE
   v_dealership_id UUID;
+  v_old_dealership_id UUID;
   v_has_active    BOOLEAN;
 BEGIN
-  -- Determine which dealership_id changed
+  -- Determine which dealership_id(s) changed
   IF TG_OP = 'DELETE' THEN
     v_dealership_id := OLD.dealership_id;
   ELSE
     v_dealership_id := NEW.dealership_id;
   END IF;
 
+  -- Handle UPDATE that moves subscription to a different dealership
+  IF TG_OP = 'UPDATE' AND OLD.dealership_id IS DISTINCT FROM NEW.dealership_id THEN
+    v_old_dealership_id := OLD.dealership_id;
+  END IF;
+
+  -- Serialize concurrent updates for this dealership
+  PERFORM pg_advisory_xact_lock(hashtext('dealership_active:' || v_dealership_id::TEXT));
+
   -- Recompute: is there any live subscription for this dealership?
   SELECT EXISTS (
     SELECT 1
     FROM public.subscriptions s
     WHERE s.dealership_id = v_dealership_id
-      AND s.status IN ('trial', 'active')
-      AND s.current_period_end > now()
+      AND s.status IN ('trial', 'active', 'suspended')
+      AND s.current_period_end + INTERVAL '7 days' > now()
   ) INTO v_has_active;
 
   UPDATE public.dealerships
   SET is_active = v_has_active
   WHERE id = v_dealership_id;
+
+  -- If dealership_id was reassigned, also recompute the old dealership
+  IF v_old_dealership_id IS NOT NULL THEN
+    PERFORM pg_advisory_xact_lock(hashtext('dealership_active:' || v_old_dealership_id::TEXT));
+
+    SELECT EXISTS (
+      SELECT 1
+      FROM public.subscriptions s
+      WHERE s.dealership_id = v_old_dealership_id
+        AND s.status IN ('trial', 'active', 'suspended')
+        AND s.current_period_end + INTERVAL '7 days' > now()
+    ) INTO v_has_active;
+
+    UPDATE public.dealerships
+    SET is_active = v_has_active
+    WHERE id = v_old_dealership_id;
+  END IF;
 
   IF TG_OP = 'DELETE' THEN
     RETURN OLD;
@@ -376,7 +402,7 @@ BEGIN
   SELECT id INTO v_existing_sub
   FROM public.subscriptions
   WHERE dealership_id = v_dealership_id
-    AND status IN ('trial', 'active')
+    AND status IN ('trial', 'active', 'suspended')
   LIMIT 1;
 
   IF v_existing_sub IS NOT NULL THEN
@@ -405,10 +431,7 @@ BEGIN
   )
   RETURNING id INTO v_sub_id;
 
-  -- Activate the dealership
-  UPDATE public.dealerships
-  SET is_active = true
-  WHERE id = v_dealership_id;
+  -- Note: trigger trg_sync_dealership_active_status automatically sets is_active = true
 
   -- Audit log
   INSERT INTO public.admin_audit_log (admin_id, action, entity_type, entity_id, entity_name, details)
@@ -510,10 +533,7 @@ BEGIN
     updated_at         = now()
   WHERE id = v_sub_id;
 
-  -- Activate dealership
-  UPDATE public.dealerships
-  SET is_active = true
-  WHERE id = p_dealership_id;
+  -- Note: trigger trg_sync_dealership_active_status automatically sets is_active = true
 
   -- Audit log
   INSERT INTO public.admin_audit_log (admin_id, action, entity_type, entity_id, entity_name, details)
@@ -586,13 +606,13 @@ BEGIN
     RAISE EXCEPTION 'Plan inexistent sau inactiv: %', p_plan_code;
   END IF;
 
-  -- Find active subscription
+  -- Find active/suspended subscription
   SELECT s.id, sp.code::text
   INTO v_sub_id, v_old_plan
   FROM public.subscriptions s
   JOIN public.subscription_plans sp ON sp.id = s.plan_id
   WHERE s.dealership_id = p_dealership_id
-    AND s.status IN ('trial', 'active')
+    AND s.status IN ('trial', 'active', 'suspended')
   ORDER BY s.created_at DESC
   LIMIT 1;
 
@@ -660,11 +680,11 @@ BEGIN
     RAISE EXCEPTION 'Acces interzis: doar saas_admin poate dezactiva abonamente.';
   END IF;
 
-  -- Find the active subscription
+  -- Find the active/suspended subscription
   SELECT id, status INTO v_sub_id, v_old_status
   FROM public.subscriptions
   WHERE dealership_id = p_dealership_id
-    AND status IN ('trial', 'active')
+    AND status IN ('trial', 'active', 'suspended')
   ORDER BY created_at DESC
   LIMIT 1;
 
@@ -672,16 +692,11 @@ BEGIN
     RAISE EXCEPTION 'Dealership-ul nu are un abonament activ de dezactivat.';
   END IF;
 
-  -- Expire subscription
+  -- Expire subscription (trigger will automatically set dealerships.is_active = false)
   UPDATE public.subscriptions
   SET status     = 'expired',
       updated_at = now()
   WHERE id = v_sub_id;
-
-  -- Deactivate dealership
-  UPDATE public.dealerships
-  SET is_active = false
-  WHERE id = p_dealership_id;
 
   -- Audit log
   INSERT INTO public.admin_audit_log (admin_id, action, entity_type, entity_id, entity_name, details)
@@ -715,6 +730,11 @@ GRANT  EXECUTE ON FUNCTION public.admin_deactivate_subscription(UUID) TO authent
 CREATE INDEX IF NOT EXISTS idx_subscriptions_dealership_status_end
   ON public.subscriptions(dealership_id, status, current_period_end);
 
+-- Index for notification deduplication in expiry notification job
+CREATE INDEX IF NOT EXISTS idx_notifications_expiry_dedup
+  ON public.notifications(user_id, dealership_id, type, (created_at::date))
+  WHERE type::text IN ('subscription_expiring', 'subscription_expired');
+
 -- ============================================================================
 -- 8. Data cleanup
 -- ============================================================================
@@ -742,4 +762,8 @@ WHERE p.dealership_id IS NOT NULL
   AND EXISTS (
     SELECT 1 FROM public.user_roles ur
     WHERE ur.user_id = p.id AND ur.role = 'saas_admin'
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM public.user_roles ur
+    WHERE ur.user_id = p.id AND ur.role IN ('owner', 'agent')
   );
