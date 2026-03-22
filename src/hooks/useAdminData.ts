@@ -29,6 +29,7 @@ export interface DealerWithAccess {
     current_period_end: string;
   } | null;
   onboarding_complete: boolean;
+  owner_id: string | null;
   owner_email: string | null;
   user_count: number;
   car_count: number;
@@ -210,6 +211,7 @@ export const useAdminDealers = () =>
               }
             : null,
           onboarding_complete: !!onb?.is_complete,
+          owner_id: sorted[0]?.id || null,
           owner_email: sorted[0]?.email || null,
           user_count: dealerProfiles.length,
           car_count: carCountByDealer.get(dealer.id) || 0,

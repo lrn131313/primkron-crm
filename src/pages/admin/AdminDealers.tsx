@@ -202,18 +202,13 @@ export default function AdminDealers() {
 
   const handleActivate = () => {
     if (!activateDialog.dealer) return;
-    // We need the owner user_id — use the owner_email to find it
-    // The RPC uses p_user_id which is the auth.users UUID
-    // For now, we pass the dealership ID and the RPC will look it up
-    // Actually: admin_activate_subscription takes p_user_id (owner's auth UUID)
-    // We don't have it directly — but the admin detail page does.
-    // For the dealers list we'll need a workaround: fetch the earliest profile for this dealer
-    // But the hook already has owner_email. Let's check if we have it via profiles.
-    // Workaround: we'll use the dealership_id and look up profiles.
-    // For now, just do a quick lookup.
+    if (!activateDialog.dealer.owner_id) {
+      toast.error('Dealership-ul nu are un owner valid.');
+      return;
+    }
     adminActivate.mutate(
       {
-        userId: activateDialog.dealer.id, // dealership ID — the RPC will handle it
+        userId: activateDialog.dealer.owner_id,
         planCode: activatePlan,
         durationDays: activateDays,
       },
