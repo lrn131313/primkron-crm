@@ -52,6 +52,12 @@ const PlanSection = () => {
   const showGraceWarning = sub?.state === 'grace' || sub?.state === 'suspended';
   // Show trial warning
   const showTrialWarning = sub?.state === 'trial' && (sub.daysRemaining ?? 0) <= 14;
+  // Show pre-expiry warning (active, ≤7 days remaining)
+  const showExpiryWarning =
+    sub?.state === 'active' &&
+    sub.daysRemaining !== null &&
+    sub.daysRemaining <= 7 &&
+    sub.daysRemaining > 0;
 
   return (
     <div className="space-y-6">
@@ -180,6 +186,35 @@ const PlanSection = () => {
             {isOwner && (
               <Button
                 className="rounded-md bg-red-600 hover:bg-red-700 text-white"
+                onClick={() => window.open('https://primkron.ro/planuri', '_blank')}
+              >
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Reînnoiește
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Pre-expiry warning (active, ≤7 days) */}
+      {showExpiryWarning && sub && (
+        <Card className="rounded-md border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30">
+          <CardContent className="flex flex-col items-center gap-3 py-6 sm:flex-row sm:justify-between">
+            <div className="flex items-center gap-3">
+              <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+              <div>
+                <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                  Abonamentul expiră în {sub.daysRemaining}{' '}
+                  {sub.daysRemaining === 1 ? 'zi' : 'zile'}
+                </p>
+                <p className="text-xs text-amber-600 dark:text-amber-400">
+                  Reînnoiește înainte de {expiryLabel} pentru acces neîntrerupt.
+                </p>
+              </div>
+            </div>
+            {isOwner && (
+              <Button
+                className="rounded-md bg-amber-600 hover:bg-amber-700 text-white"
                 onClick={() => window.open('https://primkron.ro/planuri', '_blank')}
               >
                 <RefreshCw className="h-4 w-4 mr-2" />

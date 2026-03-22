@@ -2,14 +2,23 @@ import { Loader2 } from 'lucide-react';
 import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { SubscriptionBanner } from '@/components/subscription/SubscriptionBanner';
+import { useAuth } from '@/hooks/useAuth';
+import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { AppSidebar } from './AppSidebar';
 import { Header } from './Header';
 
 export const ProtectedLayout = () => {
+  const { dealershipId } = useAuth();
+  const { data: subscription } = useSubscriptionStatus();
+
   return (
     <SidebarProvider defaultOpen={false}>
       <div className="fixed inset-0 flex w-full flex-col overflow-hidden">
         <Header />
+        {subscription && dealershipId && (
+          <SubscriptionBanner subscription={subscription} dealershipId={dealershipId} />
+        )}
         <div className="flex flex-1 overflow-hidden">
           <AppSidebar />
           <main
