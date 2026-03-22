@@ -132,7 +132,7 @@ export const useAdminDealers = () =>
       const [profilesRes, carsRes] = await Promise.all([
         supabase
           .from('profiles')
-          .select('dealership_id, email, created_at')
+          .select('id, dealership_id, email, created_at')
           .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
         supabase
           .from('cars')
