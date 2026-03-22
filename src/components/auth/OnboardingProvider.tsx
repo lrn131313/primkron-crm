@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -28,7 +27,6 @@ interface OnboardingProgress {
 
 interface OnboardingStatus {
   isComplete: boolean;
-  hasPaymentAccess: boolean;
   currentStep: number;
   dealershipId: string | null;
   progress: OnboardingProgress | null;
@@ -67,11 +65,9 @@ interface OnboardingProviderProps {
 }
 
 export function OnboardingProvider({ children }: OnboardingProviderProps) {
-  const { user, dealershipId, role, isLoading: authLoading, signOut } = useAuth();
+  const { user, dealershipId, isLoading: authLoading } = useAuth();
   const [onboardingStatus, setOnboardingStatus] = useState<OnboardingStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const previousAccessRef = useRef<boolean | null>(null);
-  const fetchRef = useRef<() => Promise<void>>(null!);
 
   // Keep refs in sync so fetchOnboardingStatus doesn't need user/dealershipId as deps
   const userRef = useRef(user);
@@ -90,7 +86,6 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     if (!currentUser || !currentDealershipId) {
       setOnboardingStatus({
         isComplete: false,
-        hasPaymentAccess: false,
         currentStep: 1,
         dealershipId: null,
         progress: null,
@@ -110,7 +105,6 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
         console.error('Error fetching onboarding progress:', error);
         setOnboardingStatus({
           isComplete: false,
-          hasPaymentAccess: false,
           currentStep: 1,
           dealershipId: currentDealershipId,
           progress: null,
@@ -124,7 +118,6 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
 
         setOnboardingStatus({
           isComplete: progress.is_complete || false,
-          hasPaymentAccess: progress.step_payment_method || false,
           currentStep,
           dealershipId: currentDealershipId,
           progress: progress as OnboardingProgress,
@@ -132,7 +125,6 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
       } else {
         setOnboardingStatus({
           isComplete: false,
-          hasPaymentAccess: false,
           currentStep: 1,
           dealershipId: currentDealershipId,
           progress: null,
@@ -144,10 +136,6 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
       setIsLoading(false);
     }
   }, []);
-
-  useEffect(() => {
-    fetchRef.current = fetchOnboardingStatus;
-  }, [fetchOnboardingStatus]);
 
   // Fetch when auth finishes loading, or when dealershipId actually changes value
   const prevDealershipId = useRef(dealershipId);
@@ -161,50 +149,6 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     }
   }, [authLoading, dealershipId, fetchOnboardingStatus, isLoading]);
 
-  // Track previous access status to detect revocation
-  useEffect(() => {
-    if (onboardingStatus) {
-      previousAccessRef.current = onboardingStatus.hasPaymentAccess;
-    }
-  }, [onboardingStatus]);
-
-  // Real-time subscription to detect access revocation — set up only ONCE per dealership
-  useEffect(() => {
-    if (!dealershipId || role === 'saas_admin') return;
-
-    const channel = supabase
-      .channel(`onboarding-access-${dealershipId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'onboarding_progress',
-          filter: `dealership_id=eq.${dealershipId}`,
-        },
-        async (payload) => {
-          console.log('Onboarding progress changed:', payload);
-          const newData = payload.new as { step_payment_method?: boolean };
-
-          // Check if access was revoked (had access before, no access now)
-          if (previousAccessRef.current === true && newData.step_payment_method === false) {
-            console.log('Access revoked - signing out user');
-            toast.error('Accesul tău a fost revocat. Te rugăm să contactezi administratorul.');
-            await signOut();
-            return;
-          }
-
-          // Refetch to get updated status
-          fetchRef.current();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [dealershipId, role, signOut]);
-
   const updateStep = async (
     stepName: keyof Pick<
       OnboardingProgress,
@@ -217,7 +161,6 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     >
   ): Promise<{ error: Error | null }> => {
     if (!dealershipId) return { error: new Error('No dealership ID') };
-    if (!onboardingStatus?.hasPaymentAccess) return { error: new Error('No payment access') };
 
     const { error } = await supabase
       .from('onboarding_progress')
@@ -231,12 +174,8 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     return { error: error as Error | null };
   };
 
-  // Sets all 6 non-payment step flags. step_payment_method is already true
-  // (enforced by hasPaymentAccess check). DB trigger counts all 7 flags
-  // and sets is_complete = (7 = total_steps).
   const completeOnboarding = async (): Promise<{ error: Error | null }> => {
     if (!dealershipId) return { error: new Error('No dealership ID') };
-    if (!onboardingStatus?.hasPaymentAccess) return { error: new Error('No payment access') };
 
     const { error } = await supabase
       .from('onboarding_progress')

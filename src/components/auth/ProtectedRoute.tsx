@@ -119,17 +119,7 @@ export const ProtectedRoute = ({
     return notAtRoot ? <Navigate to="/" replace /> : null;
   }
 
-  // Check payment access for owners/agents - if no payment access, ALWAYS redirect to index (will show PaymentRequired)
-  // This applies even if onboarding was previously completed - access can be revoked anytime
-  if (
-    (role === 'owner' || role === 'agent') &&
-    onboardingStatus &&
-    !onboardingStatus.hasPaymentAccess
-  ) {
-    return notAtRoot ? <Navigate to="/" replace /> : null;
-  }
-
-  // Check onboarding if required (only if they have payment access)
+  // Check onboarding if required
   if (
     requireOnboarding &&
     onboardingStatus &&

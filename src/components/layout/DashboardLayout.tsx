@@ -1,4 +1,7 @@
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { SubscriptionBanner } from '@/components/subscription/SubscriptionBanner';
+import { useAuth } from '@/hooks/useAuth';
+import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { AppSidebar } from './AppSidebar';
 import { Header } from './Header';
 
@@ -7,13 +10,16 @@ interface DashboardLayoutProps {
 }
 
 export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
+  const { dealershipId } = useAuth();
+  const { data: subscription } = useSubscriptionStatus();
+
   return (
     <SidebarProvider>
       <div className="flex h-[100dvh] w-full flex-col">
-        {/* Header PRIMA - ocupă 100% lățime */}
         <Header />
-
-        {/* Zona de sub header - sidebar + content */}
+        {subscription && dealershipId && (
+          <SubscriptionBanner subscription={subscription} dealershipId={dealershipId} />
+        )}
         <div className="flex flex-1 overflow-hidden">
           <AppSidebar />
           <main

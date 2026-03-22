@@ -52,7 +52,6 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   resendConfirmation: (email: string) => Promise<{ error: Error | null }>;
   refreshProfile: () => Promise<void>;
-  ensureDealershipExists: () => Promise<string | null>;
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null);
@@ -358,35 +357,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     }
   };
 
-  const ensureDealershipExists = async (): Promise<string | null> => {
-    if (!user) return null;
-
-    // If already has dealership, return it
-    if (profile?.dealership_id) {
-      return profile.dealership_id;
-    }
-
-    try {
-      // Call the RPC function to create dealership
-      const { data, error } = await supabase.rpc('create_owner_dealership', {
-        p_user_id: user.id,
-        p_email: user.email || '',
-      });
-
-      if (error) {
-        console.error('Error creating dealership:', error);
-        return null;
-      }
-
-      // Refresh profile to get the new dealership
-      await fetchUserData(user.id, false);
-      return data as string;
-    } catch (error) {
-      console.error('Error in ensureDealershipExists:', error);
-      return null;
-    }
-  };
-
   const value = useMemo<AuthContextType>(
     () => ({
       user,
@@ -403,7 +373,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       signOut,
       resendConfirmation,
       refreshProfile,
-      ensureDealershipExists,
     }),
     [user, session, profile, role, isLoading, mfaRequired, signOut]
   );

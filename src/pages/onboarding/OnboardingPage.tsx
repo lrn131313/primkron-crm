@@ -37,12 +37,6 @@ export default function OnboardingPage() {
     // Don't redirect if showing success screen - user will click to go to dashboard
     if (onboardingLoading || showSuccess) return;
 
-    // No payment access and not complete - redirect to index (will show PaymentRequired)
-    if (!onboardingStatus?.hasPaymentAccess && !onboardingStatus?.isComplete) {
-      navigate('/', { replace: true });
-      return;
-    }
-
     // Already complete - redirect to dashboard
     if (onboardingStatus?.isComplete) {
       navigate('/dashboard', { replace: true });
