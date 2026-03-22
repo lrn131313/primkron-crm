@@ -9,7 +9,6 @@ import { SalesTrendChart } from '@/components/dashboard/SalesTrendChart';
 import { StatsCards } from '@/components/dashboard/StatsCards';
 import { StockStatusChart } from '@/components/dashboard/StockStatusChart';
 import { TopBrandsChart } from '@/components/dashboard/TopBrandsChart';
-import { PerformanceWidget } from '@/components/dashboard/PerformanceWidget';
 import { UpcomingTestDrives } from '@/components/dashboard/UpcomingTestDrives';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -21,35 +20,52 @@ const Dashboard = () => {
     <div className="space-y-6">
       {/* Welcome + Date */}
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold">
+        <h1 className="text-lg sm:text-xl font-bold">
           Bine ai venit, {profile?.full_name?.split(' ')[0] || 'Utilizator'}!
         </h1>
-        <p className="text-sm text-muted-foreground capitalize">{today}</p>
+        <p className="text-xs text-muted-foreground capitalize">{today}</p>
       </div>
 
       {/* Stats Cards */}
       <StatsCards />
 
-      {/* Test Drives + Tasks + Alerts ITP/RCA + Performance */}
-      <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
-        <UpcomingTestDrives />
-        <RecentTasks />
-        <AlertsItpRcaCard />
-        <PerformanceWidget />
+      {/* — Activitate Curentă — */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <div className="w-1 h-5 rounded-full bg-orange-500" />
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Activitate Curentă</h2>
+        </div>
+        <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+          <UpcomingTestDrives />
+          <RecentTasks />
+          <AlertsItpRcaCard />
+        </div>
       </div>
 
-      {/* Charts Row: Sales Trend + Stock Status + Top Brands */}
-      <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 [&>*]:h-[300px] md:[&>*]:h-[350px]">
-        <SalesTrendChart />
-        <StockStatusChart />
-        <TopBrandsChart />
+      {/* — Statistici — */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <div className="w-1 h-5 rounded-full bg-blue-500" />
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Statistici</h2>
+        </div>
+        <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 [&>*]:h-[300px] md:[&>*]:h-[350px]">
+          <SalesTrendChart />
+          <StockStatusChart />
+          <TopBrandsChart />
+        </div>
       </div>
 
-      {/* Inventory Age + Recent Sales + Recent Activity */}
-      <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 [&>*]:h-[350px] md:[&>*]:h-[400px]">
-        <InventoryAgeCard />
-        <RecentSalesCard />
-        <RecentActivity />
+      {/* — Detalii Operaționale — */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <div className="w-1 h-5 rounded-full bg-green-500" />
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Detalii Operaționale</h2>
+        </div>
+        <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 [&>*]:h-[350px] md:[&>*]:h-[400px]">
+          <InventoryAgeCard />
+          <RecentSalesCard />
+          <RecentActivity />
+        </div>
       </div>
     </div>
   );

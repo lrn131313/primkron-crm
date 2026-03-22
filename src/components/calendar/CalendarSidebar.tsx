@@ -74,10 +74,10 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
     <>
       {/* Period Summary */}
       <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Sumar Perioadă</CardTitle>
+        <CardHeader className="pb-2 pt-3 px-3">
+          <CardTitle className="text-sm">Sumar Perioadă</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-1.5">
+        <CardContent className="space-y-1 px-3 pb-3">
           {(Object.keys(summary) as CalendarEventType[]).map((type) => {
             const Icon = TYPE_ICONS[type];
             const colors = EVENT_COLORS[type];
@@ -86,21 +86,15 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
               <div
                 key={type}
                 className={cn(
-                  'flex items-center justify-between px-3 py-2.5 rounded-md',
+                  'flex items-center justify-between px-2.5 py-2 rounded-md',
                   ICON_BG[type]
                 )}
               >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={cn(
-                      'h-8 w-8 rounded-full flex items-center justify-center bg-white dark:bg-background shadow-sm'
-                    )}
-                  >
-                    <Icon className={cn('h-4 w-4', ICON_COLOR[type])} />
-                  </div>
-                  <span className="text-sm font-medium">{EVENT_LABELS[type]}</span>
+                <div className="flex items-center gap-2">
+                  <Icon className={cn('h-3.5 w-3.5', ICON_COLOR[type])} />
+                  <span className="text-[13px] font-medium">{EVENT_LABELS[type]}</span>
                 </div>
-                <span className={cn('text-lg font-bold tabular-nums', colors.text)}>{count}</span>
+                <span className={cn('text-sm font-bold tabular-nums', colors.text)}>{count}</span>
               </div>
             );
           })}
@@ -108,11 +102,11 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
       </Card>
 
       {/* Upcoming Events */}
-      <Card className="md:min-h-[320px] flex flex-col">
-        <CardHeader className="pb-2 shrink-0">
-          <CardTitle className="text-base">Următoarele Evenimente</CardTitle>
+      <Card className="md:min-h-[280px] flex flex-col">
+        <CardHeader className="pb-2 pt-3 px-3 shrink-0">
+          <CardTitle className="text-sm">Următoarele Evenimente</CardTitle>
         </CardHeader>
-        <CardContent className="p-3 pt-0 flex-1 min-h-0">
+        <CardContent className="px-3 pb-3 pt-0 flex-1 min-h-0">
           <div className="space-y-1.5 overflow-y-auto h-full md:max-h-[260px] max-h-[200px] pr-1">
             {upcomingEvents.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-3">
@@ -233,7 +227,7 @@ export function CalendarSidebar({ events, isMobile }: CalendarSidebarProps) {
 
   // Desktop: static sidebar
   return (
-    <div className="hidden lg:flex flex-col gap-4 w-96 shrink-0 sticky top-0 self-start">
+    <div className="hidden lg:flex flex-col gap-3 w-72 shrink-0 sticky top-0 self-start">
       <SidebarContent events={events} />
     </div>
   );

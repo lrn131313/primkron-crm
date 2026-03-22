@@ -40,8 +40,8 @@ export function SalesTrendChart() {
     return (
       <Card className="h-full flex flex-col">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <TrendingUp className="h-5 w-5 text-[#FF4500]" />
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <TrendingUp className="h-4 w-4 text-[#FF4500]" />
             Trend Vânzări (12 Luni)
           </CardTitle>
         </CardHeader>
@@ -58,8 +58,8 @@ export function SalesTrendChart() {
     return (
       <Card className="h-full flex flex-col">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <TrendingUp className="h-5 w-5 text-[#FF4500]" />
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <TrendingUp className="h-4 w-4 text-[#FF4500]" />
             Trend Vânzări (12 Luni)
           </CardTitle>
         </CardHeader>
@@ -80,8 +80,8 @@ export function SalesTrendChart() {
   return (
     <Card className="h-full flex flex-col">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <TrendingUp className="h-5 w-5 text-[#FF4500]" />
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <TrendingUp className="h-4 w-4 text-[#FF4500]" />
           Trend Vânzări (12 Luni)
         </CardTitle>
       </CardHeader>

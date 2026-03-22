@@ -3,8 +3,6 @@ import { formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import { HandCoins, ShoppingCart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
@@ -15,6 +13,7 @@ interface RecentSaleRow {
   sale_price: number;
   status: string;
   created_at: string;
+  actual_delivery_date: string | null;
   customer: {
     first_name: string | null;
     last_name: string | null;
@@ -52,13 +51,13 @@ export function RecentSalesCard() {
       const { data, error } = await supabase
         .from('sales')
         .select(
-          `id, sale_price, status, created_at,
+          `id, sale_price, status, created_at, actual_delivery_date,
            customer:customers!customer_id(first_name, last_name, company_name, customer_type),
            car:cars!car_id(make, model)`
         )
         .eq('dealership_id', dealershipId!)
-        .neq('status', 'cancelled')
-        .order('created_at', { ascending: false })
+        .eq('status', 'delivered')
+        .order('actual_delivery_date', { ascending: false })
         .limit(5);
 
       if (error) throw error;
@@ -72,8 +71,8 @@ export function RecentSalesCard() {
     return (
       <Card className="h-full flex flex-col">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <HandCoins className="h-5 w-5 text-[#FF4500]" />
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <HandCoins className="h-4 w-4 text-[#FF4500]" />
             Vânzări recente
           </CardTitle>
         </CardHeader>
@@ -92,8 +91,8 @@ export function RecentSalesCard() {
     return (
       <Card className="h-full flex flex-col">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <HandCoins className="h-5 w-5 text-[#FF4500]" />
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <HandCoins className="h-4 w-4 text-[#FF4500]" />
             Vânzări recente
           </CardTitle>
         </CardHeader>
@@ -108,45 +107,35 @@ export function RecentSalesCard() {
   return (
     <Card className="h-full flex flex-col">
       <CardHeader className="shrink-0">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <HandCoins className="h-5 w-5 text-[#FF4500]" />
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <HandCoins className="h-4 w-4 text-[#FF4500]" />
           Vânzări recente
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex-1 overflow-hidden">
-        <div className="space-y-3 h-full overflow-y-auto pr-1">
-          {sales.map((sale) => (
-            <div key={sale.id} className="flex items-center justify-between rounded-md border p-3">
+      <CardContent className="flex-1 flex flex-col">
+        <div className="space-y-2">
+          {sales.slice(0, 5).map((sale) => (
+            <div
+              key={sale.id}
+              className="flex items-center justify-between rounded-md p-2.5 cursor-pointer transition-all hover:ring-1 hover:ring-border bg-muted/50"
+              onClick={() => navigate(`/sales/${sale.id}`)}
+            >
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium truncate">{getCustomerName(sale.customer)}</p>
-                <p className="text-xs text-muted-foreground truncate">
+                <p className="text-[13px] font-medium truncate">{getCustomerName(sale.customer)}</p>
+                <p className="text-[11px] text-muted-foreground truncate">
                   {sale.car ? `${sale.car.make} ${sale.car.model}` : '—'}
-                </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
+                  {' · '}
                   {formatDistanceToNow(new Date(sale.created_at), {
                     addSuffix: true,
                     locale: ro,
                   })}
                 </p>
               </div>
-              <div className="flex flex-col items-end gap-1 shrink-0 ml-3">
-                <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-                  {formatCurrency(sale.sale_price)}
-                </span>
-                <SaleStatusBadge status={sale.status} className="text-[10px]" />
-              </div>
+              <span className="text-[13px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0 ml-3">
+                {formatCurrency(sale.sale_price)}
+              </span>
             </div>
           ))}
-        </div>
-        <div className="shrink-0 border-t pt-3 mt-2 px-1">
-          <Button
-            variant="link"
-            size="sm"
-            className="text-xs text-muted-foreground hover:text-foreground p-0 h-auto"
-            onClick={() => navigate('/sales')}
-          >
-            Vezi toate &rarr;
-          </Button>
         </div>
       </CardContent>
     </Card>

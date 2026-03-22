@@ -1,8 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Activity, Car, CheckSquare, FileText, TrendingUp, Users } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Activity } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
@@ -16,23 +15,6 @@ interface ActivityItem {
   user_name: string | null;
   created_at: string | null;
 }
-
-const getActivityIcon = (entityType: string | null) => {
-  switch (entityType) {
-    case 'cars':
-      return Car;
-    case 'customers':
-      return Users;
-    case 'contracts':
-      return FileText;
-    case 'tasks':
-      return CheckSquare;
-    case 'sales_pipeline':
-      return TrendingUp;
-    default:
-      return Activity;
-  }
-};
 
 const translateDescription = (desc: string | null): string | null => {
   if (!desc) return desc;
@@ -56,7 +38,7 @@ const getActionBadge = (actionType: string) => {
     return (
       <Badge
         variant="outline"
-        className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
+        className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5 bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
       >
         Creat
       </Badge>
@@ -64,7 +46,7 @@ const getActionBadge = (actionType: string) => {
   }
   if (actionType.includes('updated')) {
     return (
-      <Badge variant="outline" className="rounded-md">
+      <Badge variant="outline" className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">
         Modificat
       </Badge>
     );
@@ -73,21 +55,20 @@ const getActionBadge = (actionType: string) => {
     return (
       <Badge
         variant="outline"
-        className="rounded-md bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
+        className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5 bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
       >
         Șters
       </Badge>
     );
   }
   return (
-    <Badge variant="outline" className="rounded-md">
+    <Badge variant="outline" className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">
       Acțiune
     </Badge>
   );
 };
 
 export const RecentActivity = () => {
-  const navigate = useNavigate();
   const { dealershipId } = useAuth();
 
   const { data: activities, isLoading } = useQuery({
@@ -111,7 +92,10 @@ export const RecentActivity = () => {
     return (
       <Card className="h-full flex flex-col">
         <CardHeader className="shrink-0">
-          <CardTitle className="text-base">Activitate Recentă</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <Activity className="h-4 w-4 text-[#FF4500]" />
+            Activitate Recentă
+          </CardTitle>
         </CardHeader>
         <CardContent className="flex-1 flex flex-col items-center justify-center text-muted-foreground">
           <Activity className="h-10 w-10 mb-3" />
@@ -124,28 +108,22 @@ export const RecentActivity = () => {
   return (
     <Card className="h-full flex flex-col">
       <CardHeader className="shrink-0">
-        <CardTitle className="text-base">Activitate Recentă</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-sm">
+            <Activity className="h-4 w-4 text-[#FF4500]" />
+            Activitate Recentă
+          </CardTitle>
       </CardHeader>
-      <CardContent className="p-0 flex-1 overflow-hidden">
-        <div className="h-full overflow-y-auto px-6 pb-6 space-y-4">
-          {(activities ?? []).map((activity) => {
-            const Icon = getActivityIcon(activity.entity_type);
-            return (
-              <div key={activity.id} className="flex items-start gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted">
-                  <Icon className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium">
-                      {activity.user_name || 'Utilizator'}
-                    </span>
-                    {getActionBadge(activity.action_type)}
-                  </div>
-                  <p className="text-sm text-muted-foreground truncate">
+      <CardContent className="flex-1 flex flex-col">
+        <div className="space-y-2">
+          {(activities ?? []).slice(0, 5).map((activity) => (
+              <div key={activity.id} className="flex items-center justify-between rounded-md p-2.5 bg-muted/50">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium truncate">
                     {translateDescription(activity.description) || activity.action_type}
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {activity.user_name || 'Utilizator'}
+                    {' · '}
                     {activity.created_at
                       ? formatDistanceToNow(new Date(activity.created_at), {
                           addSuffix: true,
@@ -154,17 +132,9 @@ export const RecentActivity = () => {
                       : ''}
                   </p>
                 </div>
+                {getActionBadge(activity.action_type)}
               </div>
-            );
-          })}
-        </div>
-        <div className="shrink-0 flex items-center justify-between border-t pt-3 mt-2 px-6">
-          <button
-            onClick={() => navigate('/reports')}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Rapoarte →
-          </button>
+          ))}
         </div>
       </CardContent>
     </Card>

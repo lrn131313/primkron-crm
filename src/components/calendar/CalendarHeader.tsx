@@ -1,7 +1,10 @@
 import { endOfWeek, format, startOfWeek } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronsUpDown, X } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Select,
   SelectContent,
@@ -69,6 +72,16 @@ function getPeriodLabel(view: CalendarViewType, date: Date): string {
   }
 }
 
+function getViewLabel(view: CalendarViewType): string {
+  return VIEW_OPTIONS.find((o) => o.value === view)?.label ?? 'Lună';
+}
+
+function getFilterLabel(activeFilters: EventTypeFilter[]): string {
+  if (activeFilters.length === 0 || activeFilters.length === FILTER_OPTIONS.length) return 'Tip eveniment';
+  if (activeFilters.length === 1) return EVENT_LABELS[activeFilters[0]];
+  return `${activeFilters.length} tipuri`;
+}
+
 export function CalendarHeader({
   view,
   onViewChange,
@@ -83,42 +96,36 @@ export function CalendarHeader({
   isMobile,
 }: CalendarHeaderProps) {
   const viewOptions = isMobile ? MOBILE_VIEW_OPTIONS : VIEW_OPTIONS;
+  const [filterOpen, setFilterOpen] = useState(false);
+  const hasTypeFilter = activeFilters.length > 0 && activeFilters.length < FILTER_OPTIONS.length;
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-4">
-      {/* Top row: view toggle + period label + navigation */}
-      {/* Mobile: stacked in 2 rows */}
+    <div className="flex flex-col gap-2.5">
       {isMobile ? (
         <>
-          {/* Mobile row 1: period label centered */}
           <div className="text-center select-none">
             <h2 className="text-base font-bold capitalize">{getPeriodLabel(view, currentDate)}</h2>
             <p className="text-[11px] text-muted-foreground mt-0.5">
               Azi: {format(new Date(), 'EEEE, d MMMM', { locale: ro })}
             </p>
           </div>
-          {/* Mobile row 2: view toggle + nav + doar ale mele */}
           <div className="flex items-center justify-between gap-2">
-            <ToggleGroup
-              type="single"
-              value={view}
-              onValueChange={(val) => val && onViewChange(val as CalendarViewType)}
-              className="bg-muted rounded-md p-1 shrink-0"
-            >
-              {viewOptions.map((opt) => (
-                <ToggleGroupItem
-                  key={opt.value}
-                  value={opt.value}
-                  className="text-xs px-3 py-1.5 data-[state=on]:bg-background data-[state=on]:shadow-sm rounded-md"
-                >
-                  {opt.label}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+            <Select value={view} onValueChange={(v) => onViewChange(v as CalendarViewType)}>
+              <SelectTrigger className="h-8 w-[90px] text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {viewOptions.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <div className="flex items-center gap-1.5">
               {canFilterAgents && (
                 <Select value={selectedAgent} onValueChange={onAgentChange}>
-                  <SelectTrigger className="h-10 w-[120px] text-xs">
+                  <SelectTrigger className="h-8 w-[110px] text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -132,122 +139,117 @@ export function CalendarHeader({
                   </SelectContent>
                 </Select>
               )}
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-10 w-10"
-                onClick={() => onNavigate('prev')}
-              >
-                <ChevronLeft className="h-4 w-4" />
+              <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => onNavigate('prev')}>
+                <ChevronLeft className="h-3.5 w-3.5" />
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-xs px-3 h-10"
-                onClick={() => onNavigate('today')}
-              >
+              <Button variant="outline" size="sm" className="text-xs px-2.5 h-8" onClick={() => onNavigate('today')}>
                 Azi
               </Button>
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-10 w-10"
-                onClick={() => onNavigate('next')}
-              >
-                <ChevronRight className="h-4 w-4" />
+              <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => onNavigate('next')}>
+                <ChevronRight className="h-3.5 w-3.5" />
               </Button>
             </div>
           </div>
         </>
       ) : (
-        /* Desktop: single row */
-        <div className="flex items-center justify-between gap-4">
-          <ToggleGroup
-            type="single"
-            value={view}
-            onValueChange={(val) => val && onViewChange(val as CalendarViewType)}
-            className="bg-muted rounded-md p-1 shrink-0"
-          >
-            {viewOptions.map((opt) => (
-              <ToggleGroupItem
-                key={opt.value}
-                value={opt.value}
-                className="text-xs sm:text-sm px-3 py-1.5 data-[state=on]:bg-background data-[state=on]:shadow-sm rounded-md"
-              >
-                {opt.label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-
-          <div className="text-center min-w-[280px] select-none">
-            <h2 className="text-lg sm:text-xl font-bold capitalize">
-              {getPeriodLabel(view, currentDate)}
-            </h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Azi: {format(new Date(), 'EEEE, d MMMM yyyy', { locale: ro })}
-            </p>
+        <>
+          {/* Row 1: toggle left + period label centered (counterweight right) */}
+          <div className="grid grid-cols-[auto_1fr_auto] items-center">
+            <ToggleGroup
+              type="single"
+              value={view}
+              onValueChange={(val) => val && onViewChange(val as CalendarViewType)}
+              className="bg-muted rounded-md p-0.5 shrink-0"
+            >
+              {viewOptions.map((opt) => (
+                <ToggleGroupItem
+                  key={opt.value}
+                  value={opt.value}
+                  className="text-xs px-2.5 py-1 data-[state=on]:bg-background data-[state=on]:shadow-sm rounded-md"
+                >
+                  {opt.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <div className="text-center select-none">
+              <h2 className="text-base font-bold capitalize">
+                {getPeriodLabel(view, currentDate)}
+              </h2>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                Azi: {format(new Date(), 'EEEE, d MMMM yyyy', { locale: ro })}
+              </p>
+            </div>
+            {/* Invisible counterweight — same width as toggle group */}
+            <div className="invisible">
+              <ToggleGroup type="single" value="" className="bg-muted rounded-md p-0.5">
+                {viewOptions.map((opt) => (
+                  <ToggleGroupItem key={opt.value} value={opt.value} className="text-xs px-2.5 py-1">
+                    {opt.label}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-9 w-9"
-              onClick={() => onNavigate('prev')}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-sm px-4"
-              onClick={() => onNavigate('today')}
-            >
-              Azi
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-9 w-9"
-              onClick={() => onNavigate('next')}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      )}
+          {/* Row 2: filters left + navigation right */}
+          <div className="flex items-center gap-2">
+            {/* Event type filter */}
+            <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  className={cn(
+                    'sm:w-[150px] justify-between font-normal',
+                    hasTypeFilter && 'border-primary/50'
+                  )}
+                >
+                  {getFilterLabel(activeFilters)}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[200px] p-0" align="start">
+                <div className="flex flex-col">
+                  {FILTER_OPTIONS.map((filter) => {
+                    const isActive = activeFilters.includes(filter);
+                    return (
+                      <button
+                        key={filter}
+                        type="button"
+                        className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                        onClick={() => onToggleFilter(filter)}
+                      >
+                        <Checkbox
+                          checked={isActive}
+                          className="pointer-events-none"
+                        />
+                        {EVENT_LABELS[filter]}
+                      </button>
+                    );
+                  })}
+                  {hasTypeFilter && (
+                    <>
+                      <div className="border-t" />
+                      <button
+                        type="button"
+                        className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                        onClick={() => {
+                          activeFilters.forEach((f) => onToggleFilter(f));
+                          setFilterOpen(false);
+                        }}
+                      >
+                        <X className="h-3.5 w-3.5" /> Resetează
+                      </button>
+                    </>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
 
-      {/* Filter badges — scrollable on mobile */}
-      <div
-        className={cn(
-          'flex items-center gap-2',
-          isMobile ? 'overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none' : 'flex-wrap'
-        )}
-      >
-        {FILTER_OPTIONS.map((filter) => {
-          const colors = EVENT_COLORS[filter];
-          const isActive = activeFilters.includes(filter);
-          return (
-            <button
-              key={filter}
-              onClick={() => onToggleFilter(filter)}
-              className={cn(
-                'inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors border whitespace-nowrap shrink-0',
-                isActive
-                  ? cn(colors.bg, colors.text, colors.border)
-                  : 'bg-muted text-muted-foreground border-transparent opacity-50 hover:opacity-75'
-              )}
-            >
-              <span className={cn('h-2 w-2 rounded-full', colors.dot)} />
-              {EVENT_LABELS[filter]}
-            </button>
-          );
-        })}
-        {!isMobile && (
-          <div className="flex items-center gap-2 shrink-0 ml-auto">
+            {/* Agent filter */}
             {canFilterAgents && (
               <Select value={selectedAgent} onValueChange={onAgentChange}>
-                <SelectTrigger className="h-7 w-[160px] text-xs">
+                <SelectTrigger className="sm:w-[140px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -261,13 +263,27 @@ export function CalendarHeader({
                 </SelectContent>
               </Select>
             )}
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span className="h-0.5 w-4 bg-red-500 rounded-full" />
+
+            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+              <span className="h-0.5 w-3 bg-red-500 rounded-full" />
               Ora curentă
             </span>
+
+            {/* Navigation — right side */}
+            <div className="flex items-center gap-1.5 ml-auto shrink-0">
+              <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => onNavigate('prev')}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="sm" className="text-sm px-4 h-9" onClick={() => onNavigate('today')}>
+                Azi
+              </Button>
+              <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => onNavigate('next')}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 }

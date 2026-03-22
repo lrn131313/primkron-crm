@@ -91,8 +91,8 @@ export function InventoryAgeCard() {
     return (
       <Card className="h-full flex flex-col">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Clock className="h-5 w-5" />
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <Clock className="h-4 w-4 text-[#FF4500]" />
             Distribuție Vechime Stoc
           </CardTitle>
           <CardDescription>Nu există mașini în inventar</CardDescription>
@@ -104,8 +104,8 @@ export function InventoryAgeCard() {
   return (
     <Card className="h-full flex flex-col">
       <CardHeader className="pb-3 shrink-0">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <TrendingDown className="h-5 w-5" />
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <TrendingDown className="h-4 w-4 text-[#FF4500]" />
           Distribuție Vechime Stoc
         </CardTitle>
         <CardDescription>Analiza duratei mașinilor în inventar</CardDescription>

@@ -562,10 +562,10 @@ export function FullCalendarView({
       // Month view: pill with time + label
       return (
         <div
-          className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs w-full overflow-hidden cursor-pointer"
+          className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] w-full overflow-hidden cursor-pointer"
           style={{ backgroundColor: `${hexColor}22` }}
         >
-          <TypeIcon className="h-3 w-3 shrink-0" style={{ color: hexColor }} />
+          <TypeIcon className="h-2.5 w-2.5 shrink-0" style={{ color: hexColor }} />
           <span className="truncate font-medium" style={{ color: hexColor }}>
             {arg.timeText && `${arg.timeText} `}
             {label}
@@ -652,9 +652,9 @@ export function FullCalendarView({
         }}
       >
         {selectedDay && (
-          <DialogContent className="sm:max-w-lg max-h-[60vh] flex flex-col">
+          <DialogContent className="sm:max-w-md max-h-[60vh] flex flex-col">
             <DialogHeader className="shrink-0">
-              <DialogTitle className="text-lg font-bold capitalize">
+              <DialogTitle className="text-sm font-bold capitalize">
                 {format(selectedDay, 'EEEE, d MMMM', { locale: ro })}
               </DialogTitle>
               <DialogDescription className="sr-only">
@@ -663,29 +663,28 @@ export function FullCalendarView({
               <Button
                 variant="outline"
                 size="sm"
-                className="gap-1.5 text-xs w-fit mt-1"
+                className="gap-1 text-[11px] w-fit mt-1 h-7"
                 onClick={() => goToDay(selectedDay)}
               >
                 Vezi ziua
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3 w-3" />
               </Button>
             </DialogHeader>
 
-            <div className="flex-1 overflow-y-auto space-y-3 pr-1 min-h-0">
+            <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
               {dayEvents.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-8">
+                <p className="text-xs text-muted-foreground text-center py-6">
                   Niciun eveniment în această zi
                 </p>
               ) : (
                 dayEvents.map((event) => {
                   const hexColor = TYPE_HEX_COLORS[event.type];
                   const TypeIcon = TYPE_ICONS[event.type];
-                  const duration = DEFAULT_DURATION_MINUTES[event.type];
 
                   return (
                     <div
                       key={event.id}
-                      className="rounded-md p-3 border-l-4 cursor-pointer hover:bg-muted/50 transition-colors"
+                      className="rounded-md p-2.5 border-l-3 cursor-pointer hover:bg-muted/50 transition-colors"
                       style={{
                         borderLeftColor: hexColor,
                         backgroundColor: `${hexColor}10`,
@@ -696,11 +695,11 @@ export function FullCalendarView({
                       }}
                     >
                       {/* Header: type badge + time */}
-                      <div className="flex items-center justify-between mb-1.5">
-                        <div className="flex items-center gap-1.5">
-                          <TypeIcon className="h-3.5 w-3.5" style={{ color: hexColor }} />
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center gap-1">
+                          <TypeIcon className="h-3 w-3" style={{ color: hexColor }} />
                           <span
-                            className="text-xs font-bold uppercase tracking-wide"
+                            className="text-[10px] font-bold uppercase tracking-wide"
                             style={{ color: hexColor }}
                           >
                             {event.type === 'task' && event.taskSubType
@@ -708,34 +707,19 @@ export function FullCalendarView({
                               : EVENT_LABELS[event.type]}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <Clock className="h-3 w-3" />
+                        <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                          <Clock className="h-2.5 w-2.5" />
                           {format(event.date, 'HH:mm')}
                         </div>
                       </div>
 
                       {/* Customer name */}
-                      <p className="text-sm font-semibold">{event.customerName || event.title}</p>
+                      <p className="text-[13px] font-semibold">{event.customerName || event.title}</p>
 
                       {/* Details */}
-                      <div className="text-xs text-muted-foreground space-y-0.5 mt-1">
-                        {event.carInfo && <p>{event.carInfo}</p>}
-                        {event.assignedTo && <p>Agent: {event.assignedTo}</p>}
-                        <p>Durată: {duration} min</p>
+                      <div className="text-[11px] text-muted-foreground mt-0.5">
+                        {event.carInfo && <span>{event.carInfo}</span>}
                       </div>
-
-                      {/* Action link */}
-                      <button
-                        className="text-xs font-medium mt-2 flex items-center gap-1 hover:underline"
-                        style={{ color: hexColor }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedDay(null);
-                          navigate(event.actionUrl);
-                        }}
-                      >
-                        Deschide <ArrowRight className="h-3 w-3" />
-                      </button>
                     </div>
                   );
                 })

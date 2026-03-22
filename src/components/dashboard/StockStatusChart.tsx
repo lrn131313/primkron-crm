@@ -59,8 +59,8 @@ export function StockStatusChart() {
     return (
       <Card className="h-full flex flex-col">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Warehouse className="h-5 w-5 text-[#FF4500]" />
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <Warehouse className="h-4 w-4 text-[#FF4500]" />
             Stoc per Status
           </CardTitle>
         </CardHeader>
@@ -77,8 +77,8 @@ export function StockStatusChart() {
     return (
       <Card className="h-full flex flex-col">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Warehouse className="h-5 w-5 text-[#FF4500]" />
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <Warehouse className="h-4 w-4 text-[#FF4500]" />
             Stoc per Status
           </CardTitle>
         </CardHeader>
@@ -97,16 +97,16 @@ export function StockStatusChart() {
   return (
     <Card className="h-full flex flex-col">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Warehouse className="h-5 w-5 text-[#FF4500]" />
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <Warehouse className="h-4 w-4 text-[#FF4500]" />
           Stoc per Status
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 overflow-hidden">
-        <div className="flex items-center justify-center gap-6 h-full">
+        <div className="flex items-center justify-center gap-4 h-full">
           {/* Donut Chart */}
           <div className="shrink-0">
-            <ChartContainer config={chartConfig} className="h-[240px] w-[240px]">
+            <ChartContainer config={chartConfig} className="h-[200px] w-[200px]">
               <PieChart>
                 <Pie
                   data={statusData}
@@ -114,8 +114,8 @@ export function StockStatusChart() {
                   nameKey="status"
                   cx="50%"
                   cy="50%"
-                  innerRadius={72}
-                  outerRadius={100}
+                  innerRadius={60}
+                  outerRadius={85}
                   paddingAngle={2}
                   strokeWidth={2}
                   stroke="hsl(var(--background))"
@@ -124,10 +124,10 @@ export function StockStatusChart() {
                   <Label
                     content={() => (
                       <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle">
-                        <tspan x="50%" dy="-8" className="fill-foreground text-3xl font-bold">
+                        <tspan x="50%" dy="-6" className="fill-foreground text-2xl font-bold">
                           {total}
                         </tspan>
-                        <tspan x="50%" dy="22" className="fill-muted-foreground text-xs">
+                        <tspan x="50%" dy="18" className="fill-muted-foreground text-[10px]">
                           mașini
                         </tspan>
                       </text>
@@ -166,20 +166,20 @@ export function StockStatusChart() {
           </div>
 
           {/* Legend */}
-          <div className="space-y-2.5">
+          <div className="space-y-2 min-w-0">
             {statusData?.map((entry) => {
               const config = STATUS_CONFIG[entry.status];
               const pct = Math.round((entry.count / total) * 100);
               return (
-                <div key={entry.status} className="flex items-center gap-2.5 text-sm">
+                <div key={entry.status} className="flex items-center gap-2 text-[13px]">
                   <div
-                    className="h-3 w-3 rounded-sm shrink-0"
+                    className="h-2.5 w-2.5 rounded-sm shrink-0"
                     style={{ backgroundColor: config?.color || '#94a3b8' }}
                   />
-                  <span className="text-muted-foreground min-w-[100px]">
+                  <span className="text-muted-foreground truncate">
                     {config?.label || entry.status}
                   </span>
-                  <span className="font-semibold tabular-nums text-right min-w-[60px]">
+                  <span className="font-semibold tabular-nums whitespace-nowrap ml-auto">
                     {entry.count} ({pct}%)
                   </span>
                 </div>

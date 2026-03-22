@@ -64,7 +64,7 @@ const TasksIndex = () => {
     return {
       ...filters,
       status: ['pending', 'completed', 'cancelled'] as TasksFilters['status'],
-      hideCompleted: false,
+      showCompleted: true,
     };
   }, [viewMode, filters]);
 
@@ -110,8 +110,7 @@ const TasksIndex = () => {
     setFilters((prev) => ({
       ...prev,
       status: undefined,
-      hideCompleted: true,
-      dueDateTo: yesterday.toISOString().slice(0, 10),
+      overdueOnly: true,
     }));
   }, [searchParams]);
   const { members } = useTeamMembers();

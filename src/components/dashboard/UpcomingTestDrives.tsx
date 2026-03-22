@@ -37,8 +37,8 @@ export function UpcomingTestDrives() {
     <Card className="h-full flex flex-col">
       {/* ── header ── */}
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Car className="h-5 w-5" />
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <Car className="h-4 w-4 text-[#FF4500]" />
           Test Drive-uri Programate
           {total > 0 && (
             <Badge variant="secondary" className="ml-auto rounded-md text-xs">
@@ -46,8 +46,8 @@ export function UpcomingTestDrives() {
             </Badge>
           )}
         </CardTitle>
-        <Button size="sm" variant="outline" onClick={() => navigate('/test-drives/new')}>
-          <Plus className="h-4 w-4" />
+        <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => navigate('/test-drives/new')}>
+          <Plus className="h-3.5 w-3.5" />
         </Button>
       </CardHeader>
 
@@ -94,17 +94,13 @@ export function UpcomingTestDrives() {
                   >
                     {/* left: icon + text */}
                     <div className="flex items-center gap-2 min-w-0">
-                      <Car className="h-4 w-4 shrink-0 text-muted-foreground" />
                       <div className="min-w-0">
-                        <p className="text-sm font-medium truncate">
+                        <p className="text-[13px] font-medium truncate">
                           {getCustomerName(td.customer)}
-                          {td.car && (
-                            <span className="text-muted-foreground font-normal ml-1">
-                              {td.car.make} {td.car.model}
-                            </span>
-                          )}
                         </p>
-                        <p className="text-xs text-muted-foreground truncate">
+                        <p className="text-[11px] text-muted-foreground truncate">
+                          {td.car && `${td.car.make} ${td.car.model}`}
+                          {td.car && date && isValid(date) && ' · '}
                           {date && isValid(date) && format(date, 'HH:mm', { locale: ro })}
                         </p>
                       </div>
@@ -112,9 +108,9 @@ export function UpcomingTestDrives() {
 
                     {/* right: badge */}
                     {today ? (
-                      <Badge className="shrink-0 rounded-md text-xs">Azi</Badge>
+                      <Badge className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">Azi</Badge>
                     ) : date && isValid(date) ? (
-                      <Badge variant="outline" className="shrink-0 rounded-md text-xs">
+                      <Badge variant="outline" className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">
                         {format(date, 'EEE d', { locale: ro })}
                       </Badge>
                     ) : null}

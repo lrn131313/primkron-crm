@@ -110,12 +110,11 @@ async function fetchTestDrives(
   userId?: string | null
 ): Promise<CalendarEvent[]> {
   let query = supabase
-    .from('contracts')
+    .from('test_drives')
     .select(
-      'id, test_drive_date, status, customer:customers(first_name, last_name, company_name, customer_type), car:cars(make, model, stock_number)'
+      'id, test_drive_date, status, customer:customers!test_drives_customer_id_fkey(first_name, last_name, company_name, customer_type), car:cars!test_drives_car_id_fkey(make, model, stock_number)'
     )
     .eq('dealership_id', dealershipId)
-    .eq('document_type', 'test_drive')
     .not('test_drive_date', 'is', null)
     .gte('test_drive_date', startDate)
     .lte('test_drive_date', endDate);

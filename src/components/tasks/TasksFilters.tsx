@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   CalendarDays,
   CheckCircle2,
   ChevronsUpDown,
@@ -202,6 +203,7 @@ export function TasksFilters({
   const [statusOpen, setStatusOpen] = useState(false);
   const [priorityOpen, setPriorityOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
+  const [viewOpen, setViewOpen] = useState(false);
 
   // Keep a ref to the latest filters to avoid stale closures in debounce
   const filtersRef = useRef(filters);
@@ -237,6 +239,8 @@ export function TasksFilters({
     onFiltersChange({ ...filters, agentOnly: !filters.agentOnly });
   };
 
+  const hasViewFilter = !!filters.showCompleted || !!filters.overdueOnly;
+
   const hasActiveFilters = !!(
     filters.search ||
     selectedPriorities.length > 0 ||
@@ -245,7 +249,8 @@ export function TasksFilters({
     filters.dueDateFrom ||
     filters.dueDateTo ||
     selectedStatuses.length > 0 ||
-    filters.agentOnly
+    filters.agentOnly ||
+    hasViewFilter
   );
 
   const activeFilterCount = [
@@ -255,11 +260,12 @@ export function TasksFilters({
     selectedTypes.length > 0,
     hasDateFilter,
     filters.agentOnly,
+    hasViewFilter,
   ].filter(Boolean).length;
 
   const clearFilters = () => {
     setSearchValue('');
-    onFiltersChange({ hideCompleted: filters.hideCompleted });
+    onFiltersChange({});
   };
 
   const clearDateRange = () => {
@@ -267,7 +273,11 @@ export function TasksFilters({
   };
 
   const toggleHideCompleted = () => {
-    onFiltersChange({ ...filters, hideCompleted: !filters.hideCompleted });
+    onFiltersChange({ ...filters, showCompleted: !filters.showCompleted });
+  };
+
+  const toggleOverdueOnly = () => {
+    onFiltersChange({ ...filters, overdueOnly: !filters.overdueOnly });
   };
 
   // Multi-select toggle helpers
@@ -332,6 +342,66 @@ export function TasksFilters({
         onReset={() => onFiltersChange({ ...filters, assignedTo: undefined })}
       />
 
+      {/* Vizualizare dropdown — finalizate + restante */}
+      <Popover open={viewOpen} onOpenChange={setViewOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            role="combobox"
+            className={cn(
+              'sm:w-[140px] justify-between font-normal',
+              hasViewFilter && 'border-primary/50'
+            )}
+          >
+            <span className="truncate">
+              {filters.overdueOnly && !!filters.showCompleted
+                ? '2 selectate'
+                : filters.overdueOnly
+                  ? 'Restante'
+                  : !!filters.showCompleted
+                    ? 'Finalizate'
+                    : 'Vizualizare'}
+            </span>
+            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[200px] p-0" align="start">
+          <div className="flex flex-col">
+            <button
+              type="button"
+              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+              onClick={() => onFiltersChange({ ...filters, showCompleted: !filters.showCompleted })}
+            >
+              <Checkbox checked={!!filters.showCompleted} className="pointer-events-none" />
+              Finalizate
+            </button>
+            <button
+              type="button"
+              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+              onClick={toggleOverdueOnly}
+            >
+              <Checkbox checked={!!filters.overdueOnly} className="pointer-events-none" />
+              Restante
+            </button>
+            {(!!filters.showCompleted || filters.overdueOnly) && (
+              <>
+                <div className="border-t" />
+                <button
+                  type="button"
+                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                  onClick={() => {
+                    onFiltersChange({ ...filters, showCompleted: false, overdueOnly: false });
+                    setViewOpen(false);
+                  }}
+                >
+                  <X className="h-3.5 w-3.5" /> Resetează
+                </button>
+              </>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
+
       {/* Date Range — single button with popover */}
       <Popover>
         <PopoverTrigger asChild>
@@ -390,27 +460,6 @@ export function TasksFilters({
         </PopoverContent>
       </Popover>
 
-      {/* Hide Completed toggle */}
-      <Button
-        variant={filters.hideCompleted ? 'secondary' : 'outline'}
-        size="sm"
-        className="h-9 gap-1.5"
-        onClick={toggleHideCompleted}
-      >
-        {filters.hideCompleted ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-        {filters.hideCompleted ? 'Finalizate ascunse' : 'Ascunde finalizate'}
-      </Button>
-
-      {/* Agent-only toggle */}
-      <Button
-        variant={filters.agentOnly ? 'secondary' : 'outline'}
-        size="sm"
-        className="h-9 gap-1.5"
-        onClick={toggleAgentOnly}
-      >
-        <UserCog className="h-4 w-4" />
-        {filters.agentOnly ? 'Doar agent ✓' : 'Doar agent'}
-      </Button>
     </>
   );
 
@@ -529,27 +578,29 @@ export function TasksFilters({
         )}
       </div>
 
-      {/* Hide Completed toggle */}
-      <Button
-        variant={filters.hideCompleted ? 'secondary' : 'outline'}
-        size="sm"
-        className="w-full gap-1.5"
-        onClick={toggleHideCompleted}
-      >
-        {filters.hideCompleted ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-        {filters.hideCompleted ? 'Finalizate ascunse' : 'Ascunde finalizate'}
-      </Button>
+      {/* Vizualizare — finalizate + restante */}
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-muted-foreground">Vizualizare</label>
+        <div className="flex flex-col rounded-md border">
+          <button
+            type="button"
+            className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+            onClick={() => onFiltersChange({ ...filters, showCompleted: !filters.showCompleted })}
+          >
+            <Checkbox checked={!!filters.showCompleted} className="pointer-events-none" />
+            Finalizate
+          </button>
+          <button
+            type="button"
+            className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+            onClick={toggleOverdueOnly}
+          >
+            <Checkbox checked={!!filters.overdueOnly} className="pointer-events-none" />
+            Restante
+          </button>
+        </div>
+      </div>
 
-      {/* Agent-only toggle */}
-      <Button
-        variant={filters.agentOnly ? 'secondary' : 'outline'}
-        size="sm"
-        className="w-full gap-1.5"
-        onClick={toggleAgentOnly}
-      >
-        <UserCog className="h-4 w-4" />
-        {filters.agentOnly ? 'Doar agent ✓' : 'Doar agent'}
-      </Button>
     </>
   );
 

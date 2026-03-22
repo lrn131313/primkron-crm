@@ -39,8 +39,8 @@ export function TopBrandsChart() {
     return (
       <Card className="h-full flex flex-col">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Trophy className="h-5 w-5 text-[#FF4500]" />
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <Trophy className="h-4 w-4 text-[#FF4500]" />
             Top Mărci Vândute
           </CardTitle>
         </CardHeader>
@@ -55,8 +55,8 @@ export function TopBrandsChart() {
     return (
       <Card className="h-full flex flex-col">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Trophy className="h-5 w-5 text-[#FF4500]" />
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <Trophy className="h-4 w-4 text-[#FF4500]" />
             Top Mărci Vândute
           </CardTitle>
         </CardHeader>
@@ -71,8 +71,8 @@ export function TopBrandsChart() {
   return (
     <Card className="h-full flex flex-col">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Trophy className="h-5 w-5 text-[#FF4500]" />
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <Trophy className="h-4 w-4 text-[#FF4500]" />
           Top Mărci Vândute
         </CardTitle>
       </CardHeader>
@@ -96,7 +96,7 @@ export function TopBrandsChart() {
               dataKey="brand"
               tickLine={false}
               axisLine={false}
-              width={70}
+              width={100}
               className="text-xs"
             />
             <ChartTooltip content={<ChartTooltipContent />} />

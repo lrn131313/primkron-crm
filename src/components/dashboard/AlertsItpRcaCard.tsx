@@ -106,8 +106,8 @@ export function AlertsItpRcaCard() {
     <Card className="h-full flex flex-col">
       {/* ── header ── */}
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <ShieldAlert className="h-5 w-5" />
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <ShieldAlert className="h-4 w-4 text-[#FF4500]" />
           Alerte ITP / RCA
           {total > 0 && (
             <Badge variant="destructive" className="ml-auto rounded-md text-xs">
@@ -115,8 +115,8 @@ export function AlertsItpRcaCard() {
             </Badge>
           )}
         </CardTitle>
-        <Button size="sm" variant="outline" onClick={() => navigate('/alerte')}>
-          <ExternalLink className="h-4 w-4" />
+        <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => navigate('/alerte')}>
+          <ExternalLink className="h-3.5 w-3.5" />
         </Button>
       </CardHeader>
 
@@ -157,15 +157,11 @@ export function AlertsItpRcaCard() {
                   >
                     {/* left: icon + text */}
                     <div className="flex items-center gap-2 min-w-0">
-                      <AlertTriangle className="h-4 w-4 shrink-0 text-muted-foreground" />
                       <div className="min-w-0">
-                        <p className="text-sm font-medium truncate">
+                        <p className="text-[13px] font-medium truncate">
                           {alert.car.make} {alert.car.model}
-                          <span className="text-muted-foreground font-normal ml-1">
-                            #{alert.car.stock_number}
-                          </span>
                         </p>
-                        <p className="text-xs text-muted-foreground truncate">
+                        <p className="text-[11px] text-muted-foreground truncate">
                           {alert.type} —{' '}
                           {format(parseISO(alert.date), 'd MMM yyyy', { locale: ro })}
                         </p>
@@ -174,11 +170,11 @@ export function AlertsItpRcaCard() {
 
                     {/* right: badge */}
                     {alert.level === 'expired' ? (
-                      <Badge variant="destructive" className="shrink-0 rounded-md text-xs">
+                      <Badge variant="destructive" className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">
                         Expirat
                       </Badge>
                     ) : (
-                      <Badge variant="outline" className="shrink-0 rounded-md text-xs">
+                      <Badge variant="outline" className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">
                         {alert.daysLeft} {alert.daysLeft === 1 ? 'zi' : 'zile'}
                       </Badge>
                     )}

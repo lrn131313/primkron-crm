@@ -37,14 +37,15 @@ const LS_KEY_AGENT = 'calendar-agent';
 function loadFilters(): EventTypeFilter[] {
   try {
     const raw = localStorage.getItem(LS_KEY_FILTERS);
-    if (!raw) return [...ALL_FILTERS];
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as string[];
     const valid = parsed.filter((f) =>
       ALL_FILTERS.includes(f as EventTypeFilter)
     ) as EventTypeFilter[];
-    return valid.length > 0 ? valid : [...ALL_FILTERS];
+    // All selected = same as none (show all)
+    return valid.length === ALL_FILTERS.length ? [] : valid;
   } catch {
-    return [...ALL_FILTERS];
+    return [];
   }
 }
 
@@ -166,7 +167,7 @@ const CalendarTestIndex = () => {
   const { events, isLoading } = useCalendarEvents(dealershipId, startDate, endDate, agentUserId);
 
   const filteredEvents = useMemo(
-    () => events.filter((e) => activeFilters.includes(e.type)),
+    () => activeFilters.length === 0 ? events : events.filter((e) => activeFilters.includes(e.type)),
     [events, activeFilters]
   );
 
@@ -194,7 +195,6 @@ const CalendarTestIndex = () => {
   const handleToggleFilter = useCallback((filter: EventTypeFilter) => {
     setActiveFilters((prev) => {
       if (prev.includes(filter)) {
-        if (prev.length === 1) return prev;
         return prev.filter((f) => f !== filter);
       }
       return [...prev, filter];
@@ -204,7 +204,7 @@ const CalendarTestIndex = () => {
   return (
     <div className="space-y-4 md:space-y-6">
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold">Calendar</h1>
+        <h1 className="text-lg sm:text-xl font-bold">Calendar</h1>
         <p className="text-sm text-muted-foreground">
           {isLoading ? 'Se încarcă...' : `${filteredEvents.length} evenimente`}
         </p>

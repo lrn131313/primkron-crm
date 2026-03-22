@@ -232,17 +232,8 @@ export const StatsCards = () => {
     return `${value} RON`;
   };
 
-  // Order is deliberate: inventory, leads, urgent work, then activity and revenue.
+  // 5 operational KPIs — actionable at a glance
   const cards: StatCard[] = [
-    {
-      value: stats?.availableCars ?? 0,
-      label: 'Mașini Disponibile',
-      description: `din ${stats?.totalCars ?? 0} în stoc`,
-      icon: Car,
-      color: 'text-blue-600',
-      bgColor: 'bg-blue-100 dark:bg-blue-950',
-      href: '/cars',
-    },
     {
       value: stats?.activeLeads ?? 0,
       label: 'Lead-uri Active',
@@ -262,15 +253,6 @@ export const StatsCards = () => {
       href: '/tasks?scope=overdue',
     },
     {
-      value: stats?.testDrivesToday ?? 0,
-      label: 'Test Drive Azi',
-      description: `${stats?.testDrivesMonth ?? 0} luna aceasta`,
-      icon: CalendarCheck,
-      color: 'text-cyan-600',
-      bgColor: 'bg-cyan-100 dark:bg-cyan-950',
-      href: '/test-drives?date=today',
-    },
-    {
       value: formatRevenue(stats?.revenueThisMonth ?? 0),
       label: 'Vânzări Luna',
       description: `${stats?.soldThisMonth ?? 0} contracte semnate`,
@@ -278,15 +260,6 @@ export const StatsCards = () => {
       color: 'text-emerald-600',
       bgColor: 'bg-emerald-100 dark:bg-emerald-950',
       href: '/documente',
-    },
-    {
-      value: formatRevenue(stats?.pipelineValue ?? 0),
-      label: 'Valoare Pipeline',
-      description: `${stats?.activeDeals ?? 0} deal-uri deschise`,
-      icon: TrendingUp,
-      color: 'text-teal-600',
-      bgColor: 'bg-teal-100 dark:bg-teal-950',
-      href: '/pipeline',
     },
     {
       value: stats?.pendingDeliveries ?? 0,
@@ -308,31 +281,6 @@ export const StatsCards = () => {
       bgColor: 'bg-amber-100 dark:bg-amber-950',
       href: '/sales',
     },
-    {
-      value: stats?.receivedInvoices ?? 0,
-      label: 'Facturi Primite',
-      description: 'din SPV ANAF',
-      icon: Receipt,
-      color: 'text-teal-600',
-      bgColor: 'bg-teal-100 dark:bg-teal-950',
-      href: '/facturi',
-    },
-    {
-      value: stats?.cronLastRun
-        ? new Date(stats.cronLastRun).toLocaleDateString('ro-RO', {
-            day: '2-digit',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        : '—',
-      label: 'Ultima Automatizare',
-      description: stats?.cronLastRun ? 'Sincronizare automată activă' : 'Nicio rulare',
-      icon: Clock,
-      color: 'text-violet-600',
-      bgColor: 'bg-violet-100 dark:bg-violet-950',
-      href: '/settings/automatizari',
-    },
   ];
 
   if (isLoading && !stats) {
@@ -353,7 +301,7 @@ export const StatsCards = () => {
   }
 
   return (
-    <div className="grid gap-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
+    <div className="grid gap-3 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
       {cards.map((card) => (
         <Card
           key={card.label}
@@ -365,15 +313,14 @@ export const StatsCards = () => {
           className="cursor-pointer transition-colors hover:border-[#FF4500]/40"
           onClick={() => navigate(card.href)}
         >
-          <CardContent className="p-4">
-            <div className={`mb-3 w-fit rounded-md p-2 ${card.bgColor}`}>
-              <card.icon className={`h-4 w-4 ${card.color}`} />
+          <CardContent className="p-3">
+            <div className={`mb-2 w-fit rounded-md p-1.5 ${card.bgColor}`}>
+              <card.icon className={`h-3.5 w-3.5 ${card.color}`} />
             </div>
-            <div className="mb-1 text-lg font-bold leading-none">
+            <div className="mb-0.5 text-base font-bold leading-none">
               {typeof card.value === 'number' ? card.value.toLocaleString('ro-RO') : card.value}
             </div>
-            <p className="text-xs text-muted-foreground">{card.label}</p>
-            <p className="text-xs text-muted-foreground">{card.description}</p>
+            <p className="text-[11px] text-muted-foreground">{card.label}</p>
           </CardContent>
         </Card>
       ))}

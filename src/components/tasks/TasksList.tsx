@@ -256,7 +256,7 @@ export function TasksList({
                     ) : (
                       <TaskStatusBadge status={task.status} />
                     )}
-                    <span className={cn('text-sm', dueInfo.className)}>{dueInfo.text}</span>
+                    <span className={cn('text-sm', !isCompleted && dueInfo.className)}>{dueInfo.text}</span>
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
@@ -486,7 +486,7 @@ export function TasksList({
                     )}
                   </TableCell>
                   <TableCell>
-                    <span className={cn('text-sm', dueInfo.className)}>{dueInfo.text}</span>
+                    <span className={cn('text-sm', !isCompleted && dueInfo.className)}>{dueInfo.text}</span>
                   </TableCell>
                   <TableCell>
                     {customerName ? (

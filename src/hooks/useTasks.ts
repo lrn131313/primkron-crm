@@ -17,7 +17,8 @@ export interface TasksFilters {
   priority?: string[];
   assignedTo?: string[];
   taskType?: string[];
-  hideCompleted?: boolean;
+  showCompleted?: boolean;
+  overdueOnly?: boolean;
   dueDateFrom?: string;
   dueDateTo?: string;
   customerId?: string;
@@ -140,7 +141,14 @@ export function useTasks(filters: TasksFilters = {}) {
 
       if (filters.status && filters.status.length > 0) {
         query = query.in('status', expandTaskStatusesForQuery(filters.status));
-      } else if (filters.hideCompleted) {
+      } else if (filters.showCompleted && filters.overdueOnly) {
+        // Both selected: show completed + overdue (all statuses, date filter handles the rest)
+        query = query.neq('status', 'cancelled');
+      } else if (filters.showCompleted) {
+        // Show only completed tasks
+        query = query.eq('status', 'completed');
+      } else {
+        // Default: hide completed and cancelled
         query = query.neq('status', 'completed').neq('status', 'cancelled');
       }
 
@@ -178,7 +186,21 @@ export function useTasks(filters: TasksFilters = {}) {
         query = query.lte('due_date', endOfDay.toISOString());
       }
 
-      query = query.order('updated_at', { ascending: false, nullsFirst: false });
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+
+      if (filters.showCompleted && filters.overdueOnly) {
+        // Both selected: no date restriction — show all completed + all overdue
+      } else if (filters.overdueOnly) {
+        // Show only overdue tasks (due_date before today)
+        query = query.lt('due_date', todayStart.toISOString()).not('due_date', 'is', null);
+      } else if (!filters.dueDateFrom && !filters.dueDateTo && !filters.showCompleted) {
+        // Default: show today + future only (exclude overdue)
+        query = query.gte('due_date', todayStart.toISOString());
+      }
+
+      // Sort: due_date ascending (most urgent / closest first), nulls last
+      query = query.order('due_date', { ascending: true, nullsFirst: false });
 
       const { data, error } = await query;
 
