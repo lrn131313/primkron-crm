@@ -1,4 +1,5 @@
 import { Building2, CalendarPlus, PhoneForwarded, User, Users } from 'lucide-react';
+import { useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import type { Customer } from '@/hooks/useCustomers';
 
@@ -7,15 +8,18 @@ interface CustomersKpiCardsProps {
 }
 
 export const CustomersKpiCards = ({ customers }: CustomersKpiCardsProps) => {
-  const total = customers.length;
-  const pf = customers.filter((c) => c.customer_type === 'individual').length;
-  const pj = customers.filter((c) => c.customer_type === 'business').length;
-  const toRecontact = customers.filter((c) => c.lead_status === 'de_recontactat').length;
-  const now = new Date();
-  const monthStartUTC = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
-  const addedThisMonth = customers.filter(
-    (c) => c.created_at && new Date(c.created_at) >= monthStartUTC
-  ).length;
+  const { total, pf, pj, toRecontact, addedThisMonth } = useMemo(() => {
+    const total = customers.length;
+    const pf = customers.filter((c) => c.customer_type === 'individual').length;
+    const pj = customers.filter((c) => c.customer_type === 'business').length;
+    const toRecontact = customers.filter((c) => c.lead_status === 'de_recontactat').length;
+    const now = new Date();
+    const monthStartUTC = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
+    const addedThisMonth = customers.filter(
+      (c) => c.created_at && new Date(c.created_at) >= monthStartUTC
+    ).length;
+    return { total, pf, pj, toRecontact, addedThisMonth };
+  }, [customers]);
 
   const cards = [
     {
@@ -65,8 +69,8 @@ export const CustomersKpiCards = ({ customers }: CustomersKpiCardsProps) => {
                 <card.icon className={`h-5 w-5 ${card.color}`} />
               </div>
               <div>
-                <p className="text-lg font-bold">{card.value}</p>
-                <p className="text-xs text-muted-foreground">{card.label}</p>
+                <p className="text-lg font-bold leading-tight">{card.value}</p>
+                <p className="text-xs text-muted-foreground leading-tight">{card.label}</p>
               </div>
             </div>
           </CardContent>

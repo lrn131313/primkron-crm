@@ -523,61 +523,17 @@ export const CustomersFilters = ({
           </Button>
         )}
 
-        {/* Export / Batch actions — pushed to the right */}
-        {selectedCount > 0 ? (
-          <div className="ml-auto flex items-center gap-2 shrink-0">
-            <Badge variant="secondary" className="shrink-0 h-8 px-2.5 flex items-center text-xs">
-              {selectedCount} selectați
-            </Badge>
-            {onBatchStatusChange && (
-              <Select onValueChange={onBatchStatusChange}>
-                <SelectTrigger className="h-8 w-[140px] text-xs md:text-xs">
-                  <SelectValue placeholder="Schimbă status" />
-                </SelectTrigger>
-                <SelectContent>
-                  {CUSTOMER_STATUSES.map((s) => (
-                    <SelectItem key={s.value} value={s.value} className="text-xs">
-                      {s.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            {onBatchDelete && (
-              <Button
-                variant="destructive"
-                size="sm"
-                className="h-8 text-xs"
-                onClick={onBatchDelete}
-              >
-                <Trash2 className="h-3 w-3 mr-1" />
-                Șterge
-              </Button>
-            )}
-            {onClearSelection && (
-              <Button variant="ghost" size="sm" className="h-8 w-8 px-0" onClick={onClearSelection}>
-                <X className="h-3.5 w-3.5" />
-              </Button>
-            )}
-            {onBatchExport && (
-              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={onBatchExport}>
-                <Download className="h-3.5 w-3.5 mr-1" />
-                Export selectați
-              </Button>
-            )}
-          </div>
-        ) : (
-          onExport && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onExport}
-              className="ml-auto shrink-0 h-8 text-xs"
-            >
-              <Download className="h-3.5 w-3.5 mr-1" />
-              Export CSV
-            </Button>
-          )
+        {/* Export */}
+        {onExport && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onExport}
+            className="ml-auto shrink-0 h-8 text-xs"
+          >
+            <Download className="h-3.5 w-3.5 mr-1" />
+            Export CSV
+          </Button>
         )}
       </div>
     </div>

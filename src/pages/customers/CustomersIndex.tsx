@@ -90,6 +90,11 @@ const CustomersIndex = () => {
   const { customers, isLoading, updateCustomer, deleteCustomer, isDeleting, error } =
     useCustomers(filters);
 
+  // Clear selection when filters change
+  useEffect(() => {
+    setSelectedCustomerIds(new Set());
+  }, [filters]);
+
   // Fetch reserved cars to know which customers have active reservations
   const { data: reservedCars = [] } = useQuery({
     queryKey: ['reserved-cars-lookup', dealershipId],
@@ -249,7 +254,11 @@ const CustomersIndex = () => {
 
     const escCsv = (v: string | null | undefined | boolean | number) => {
       if (v === null || v === undefined) return '';
-      const s = String(v);
+      let s = String(v);
+      // Prevent CSV injection - prepend single quote for formula characters
+      if (/^[=+\-@\t\r]/.test(s)) {
+        s = "'" + s;
+      }
       if (s.includes(',') || s.includes('"') || s.includes('\n')) {
         return `"${s.replace(/"/g, '""')}"`;
       }
@@ -316,36 +325,50 @@ const CustomersIndex = () => {
     const ids = Array.from(selectedCustomerIds);
     setIsBatchDeleting(true);
     let deleted = 0;
+    const failedIds: string[] = [];
     for (const id of ids) {
       try {
         await deleteCustomer(id);
         deleted++;
       } catch {
-        /* continue */
+        failedIds.push(id);
       }
     }
     setIsBatchDeleting(false);
     setShowBatchDeleteConfirm(false);
-    setSelectedCustomerIds(new Set());
-    toast.success(`${deleted} clienți șterși`);
+    // Only keep failed items selected
+    setSelectedCustomerIds(new Set(failedIds));
+    if (deleted > 0) {
+      toast.success(`${deleted} clienți șterși`);
+    }
+    if (failedIds.length > 0) {
+      toast.error(`${failedIds.length} clienți nu au putut fi șterși`);
+    }
   };
 
   // === Batch Status Change ===
   const handleBatchStatusChange = async (status: string) => {
     const ids = Array.from(selectedCustomerIds);
     let updated = 0;
+    const failedIds: string[] = [];
     for (const id of ids) {
       try {
         await updateCustomer({ id, lead_status: status });
         updated++;
       } catch {
-        /* continue */
+        failedIds.push(id);
       }
     }
-    setSelectedCustomerIds(new Set());
-    toast.success(
-      `${updated} clienți actualizați la „${CUSTOMER_STATUSES.find((s) => s.value === status)?.label || status}"`
-    );
+    // Only keep failed items selected
+    setSelectedCustomerIds(new Set(failedIds));
+    if (updated > 0) {
+      toast.success(
+        `${updated} clienți actualizați la „${CUSTOMER_STATUSES.find((s) => s.value === status)?.label || status}"`
+      );
+    }
+    if (failedIds.length > 0) {
+      toast.error(`${failedIds.length} clienți nu au putut fi actualizați`);
+    }
   };
 
   if (error)
@@ -373,7 +396,9 @@ const CustomersIndex = () => {
       </div>
 
       {/* KPI Cards */}
-      <CustomersKpiCards customers={customers} />
+      <div className="border-b border-border/50 pb-3">
+        <CustomersKpiCards customers={customers} />
+      </div>
 
       {/* Filters */}
       <CustomersFilters
@@ -403,6 +428,9 @@ const CustomersIndex = () => {
         onAdd={() => navigate('/customers/new')}
         selectedIds={selectedCustomerIds}
         onSelectionChange={setSelectedCustomerIds}
+        onBatchStatusChange={handleBatchStatusChange}
+        onBatchDelete={() => setShowBatchDeleteConfirm(true)}
+        onBatchExport={handleExport}
       />
 
       {/* Delete Confirmation */}

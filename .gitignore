@@ -51,3 +51,4 @@ supabase/.temp/
 mockups/
 .superpowers/
 dealership-companion.env.example
+.playwright-mcp/
