@@ -159,25 +159,27 @@ export const ContractsFilters = ({
           <Button
             variant="outline"
             role="combobox"
+            size="sm"
             className={cn(
-              'sm:w-[150px] justify-between font-normal',
+              'sm:w-[150px] justify-between font-normal text-xs h-8',
               selectedStatuses.length > 0 && 'border-primary/50'
             )}
           >
             {getStatusLabel()}
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <ChevronsUpDown className="h-3.5 w-3.5 ml-1.5 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[200px] p-0" align="start">
+        <PopoverContent className="w-[180px] p-0" align="start">
           <div className="flex flex-col">
             {CONTRACT_STATUSES.map((status) => (
               <label
                 key={status.value}
-                className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left cursor-pointer"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left cursor-pointer"
               >
                 <Checkbox
                   checked={selectedStatuses.includes(status.value)}
                   onCheckedChange={() => toggleStatus(status.value)}
+                  className="h-3.5 w-3.5"
                 />
                 <span className="flex-1">{status.label}</span>
               </label>
@@ -187,13 +189,13 @@ export const ContractsFilters = ({
                 <div className="border-t" />
                 <button
                   type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
                   onClick={() => {
                     onFiltersChange({ ...filters, statuses: undefined });
                     setStatusOpen(false);
                   }}
                 >
-                  <X className="h-3.5 w-3.5" /> Resetează
+                  <X className="h-3 w-3" /> Resetează
                 </button>
               </>
             )}
@@ -207,13 +209,14 @@ export const ContractsFilters = ({
           <Button
             variant="outline"
             role="combobox"
+            size="sm"
             className={cn(
-              'sm:w-[260px] justify-between font-normal',
+              'sm:w-[260px] justify-between font-normal text-xs h-8',
               selectedTypes.length > 0 && 'border-primary/50'
             )}
           >
             {getTypeLabel()}
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <ChevronsUpDown className="h-3.5 w-3.5 ml-1.5 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[300px] p-0" align="start">
@@ -221,11 +224,12 @@ export const ContractsFilters = ({
             {CONTRACT_TYPES.map((type) => (
               <label
                 key={type.value}
-                className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left cursor-pointer"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left cursor-pointer"
               >
                 <Checkbox
                   checked={selectedTypes.includes(type.value)}
                   onCheckedChange={() => toggleType(type.value)}
+                  className="h-3.5 w-3.5"
                 />
                 <span className="flex-1">{type.label}</span>
               </label>
@@ -235,13 +239,13 @@ export const ContractsFilters = ({
                 <div className="border-t" />
                 <button
                   type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
                   onClick={() => {
                     onFiltersChange({ ...filters, documentTypes: undefined });
                     setTypeOpen(false);
                   }}
                 >
-                  <X className="h-3.5 w-3.5" /> Resetează
+                  <X className="h-3 w-3" /> Resetează
                 </button>
               </>
             )}
@@ -255,13 +259,14 @@ export const ContractsFilters = ({
           <Button
             variant="outline"
             role="combobox"
+            size="sm"
             className={cn(
-              'sm:w-[170px] justify-between font-normal',
+              'sm:w-[170px] justify-between font-normal text-xs h-8',
               selectedAgents.length > 0 && 'border-primary/50'
             )}
           >
             {getAgentLabel()}
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <ChevronsUpDown className="h-3.5 w-3.5 ml-1.5 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[220px] p-0" align="start">
@@ -269,11 +274,12 @@ export const ContractsFilters = ({
             {validMembers.map((member) => (
               <label
                 key={member.id}
-                className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left cursor-pointer"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left cursor-pointer"
               >
                 <Checkbox
                   checked={selectedAgents.includes(member.id)}
                   onCheckedChange={() => toggleAgent(member.id)}
+                  className="h-3.5 w-3.5"
                 />
                 <span className="flex-1">{member.full_name || 'Fără nume'}</span>
               </label>
@@ -283,13 +289,13 @@ export const ContractsFilters = ({
                 <div className="border-t" />
                 <button
                   type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
                   onClick={() => {
                     onFiltersChange({ ...filters, agentIds: undefined });
                     setAgentOpen(false);
                   }}
                 >
-                  <X className="h-3.5 w-3.5" /> Resetează
+                  <X className="h-3 w-3" /> Resetează
                 </button>
               </>
             )}
@@ -595,13 +601,13 @@ export const ContractsFilters = ({
 
       {/* Desktop: Search + filters inline */}
       <div className="hidden lg:flex lg:flex-wrap gap-2 items-center">
-        <div className="relative min-w-[220px] max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             placeholder="Caută după număr, client, mașină..."
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
-            className="pl-9"
+            className="pl-8 h-8 text-xs"
           />
         </div>
 
@@ -622,12 +628,12 @@ export const ContractsFilters = ({
             </Badge>
             {onBatchStatusChange && (
               <Select onValueChange={onBatchStatusChange}>
-                <SelectTrigger className="h-9 w-[155px] text-xs">
+                <SelectTrigger className="h-8 w-[155px] text-xs">
                   <SelectValue placeholder="Schimbă status" />
                 </SelectTrigger>
                 <SelectContent>
                   {STATUS_OPTIONS.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>
+                    <SelectItem key={s.value} value={s.value} className="text-xs">
                       {s.label}
                     </SelectItem>
                   ))}

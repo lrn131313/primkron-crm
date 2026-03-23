@@ -51,26 +51,34 @@ const MultiSelectPopover = ({
       <Button
         variant="outline"
         role="combobox"
+        size={mobileWidth ? undefined : 'sm'}
         className={cn(
           mobileWidth || width,
           'justify-between font-normal',
+          !mobileWidth && 'text-xs h-8',
           selected.length > 0 && 'border-primary/50'
         )}
       >
         {label}
-        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        <ChevronsUpDown className={cn(
+          'shrink-0 opacity-50',
+          mobileWidth ? 'ml-2 h-4 w-4' : 'h-3.5 w-3.5 ml-1.5'
+        )} />
       </Button>
     </PopoverTrigger>
-    <PopoverContent className="w-[200px] p-0" align="start">
+    <PopoverContent className={cn(mobileWidth ? 'w-[200px]' : 'w-[180px]', 'p-0')} align="start">
       <div className="flex flex-col max-h-[280px] overflow-auto">
         {items.map((item) => (
           <button
             key={item.value}
             type="button"
-            className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+            className={cn(
+              'flex items-center gap-2 hover:bg-muted transition-colors text-left',
+              mobileWidth ? 'px-3 py-2 text-sm' : 'px-2.5 py-1.5 text-xs'
+            )}
             onClick={() => onToggle(item.value)}
           >
-            <Checkbox checked={selected.includes(item.value)} className="pointer-events-none" />
+            <Checkbox checked={selected.includes(item.value)} className={cn('pointer-events-none', !mobileWidth && 'h-3.5 w-3.5')} />
             {item.label}
           </button>
         ))}
@@ -80,13 +88,16 @@ const MultiSelectPopover = ({
           <div className="border-t" />
           <button
             type="button"
-            className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
+            className={cn(
+              'flex items-center gap-2 text-muted-foreground hover:bg-muted transition-colors w-full',
+              mobileWidth ? 'px-3 py-2 text-sm' : 'px-2.5 py-1.5 text-xs'
+            )}
             onClick={() => {
               onReset();
               onOpenChange(false);
             }}
           >
-            <X className="h-3.5 w-3.5" /> Resetează
+            <X className={mobileWidth ? 'h-3.5 w-3.5' : 'h-3 w-3'} /> Resetează
           </button>
         </>
       )}
@@ -279,7 +290,7 @@ export const PipelineFilters = ({
           checked={filters.showClosed || false}
           onCheckedChange={(checked) => onFiltersChange({ ...filters, showClosed: checked })}
         />
-        <Label htmlFor="show-closed-desktop" className="text-sm cursor-pointer whitespace-nowrap">
+        <Label htmlFor="show-closed-desktop" className="text-xs cursor-pointer whitespace-nowrap">
           Închise
         </Label>
       </div>
@@ -488,13 +499,13 @@ export const PipelineFilters = ({
 
       {/* Desktop */}
       <div className="hidden lg:flex lg:flex-wrap gap-2 items-center">
-        <div className="relative flex-1 min-w-[220px] max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             placeholder="Caută lead..."
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
-            className="pl-9"
+            className="pl-8 h-8 text-xs"
           />
         </div>
 
@@ -515,12 +526,12 @@ export const PipelineFilters = ({
             </Badge>
             {onBatchStatusChange && (
               <Select onValueChange={onBatchStatusChange}>
-                <SelectTrigger className="h-9 w-[155px] text-xs">
+                <SelectTrigger className="h-8 w-[155px] text-xs">
                   <SelectValue placeholder="Schimbă etapă" />
                 </SelectTrigger>
                 <SelectContent>
                   {PIPELINE_STAGES.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>
+                    <SelectItem key={s.value} value={s.value} className="text-xs">
                       {s.label}
                     </SelectItem>
                   ))}

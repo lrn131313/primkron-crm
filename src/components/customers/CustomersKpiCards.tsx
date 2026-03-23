@@ -1,4 +1,3 @@
-import { startOfMonth } from 'date-fns';
 import { Building2, CalendarPlus, PhoneForwarded, User, Users } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import type { Customer } from '@/hooks/useCustomers';
@@ -12,9 +11,10 @@ export const CustomersKpiCards = ({ customers }: CustomersKpiCardsProps) => {
   const pf = customers.filter((c) => c.customer_type === 'individual').length;
   const pj = customers.filter((c) => c.customer_type === 'business').length;
   const toRecontact = customers.filter((c) => c.lead_status === 'de_recontactat').length;
-  const monthStart = startOfMonth(new Date());
+  const now = new Date();
+  const monthStartUTC = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
   const addedThisMonth = customers.filter(
-    (c) => c.created_at && new Date(c.created_at) >= monthStart
+    (c) => c.created_at && new Date(c.created_at) >= monthStartUTC
   ).length;
 
   const cards = [
@@ -50,13 +50,13 @@ export const CustomersKpiCards = ({ customers }: CustomersKpiCardsProps) => {
       label: 'De Recontactat',
       value: toRecontact,
       icon: PhoneForwarded,
-      color: 'text-amber-700 dark:text-amber-300',
-      bg: 'bg-amber-100 dark:bg-amber-950',
+      color: 'text-orange-700 dark:text-orange-300',
+      bg: 'bg-orange-100 dark:bg-orange-950',
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+    <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
       {cards.map((card) => (
         <Card key={card.label}>
           <CardContent className="pt-4 pb-4 px-4">

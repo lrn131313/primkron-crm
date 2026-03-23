@@ -94,6 +94,7 @@ export const CustomersFilters = ({
     (filters.leadSource && filters.leadSource.length > 0);
 
   const activeFilterCount = [
+    filters.search,
     filters.customerType,
     filters.leadStatus && filters.leadStatus.length > 0,
     filters.leadSource && filters.leadSource.length > 0,
@@ -126,7 +127,7 @@ export const CustomersFilters = ({
             size="sm"
             role="combobox"
             className={cn(
-              'sm:w-[140px] justify-between font-normal text-xs h-8',
+              'sm:w-[130px] justify-between font-normal text-xs h-8',
               selectedStatuses.length > 0 && 'border-primary/50'
             )}
           >
@@ -171,13 +172,15 @@ export const CustomersFilters = ({
 
       {/* Customer Type */}
       <Select value={filters.customerType || 'all'} onValueChange={handleTypeChange}>
-        <SelectTrigger className="sm:w-[140px] text-xs h-8">
+        <SelectTrigger className="sm:w-[130px] text-xs md:text-xs h-8">
           <SelectValue placeholder="Tip Client" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">Toate</SelectItem>
+          <SelectItem value="all" className="text-xs">
+            Toate
+          </SelectItem>
           {customerTypeOptions.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
+            <SelectItem key={option.value} value={option.value} className="text-xs">
               {option.label}
             </SelectItem>
           ))}
@@ -373,7 +376,7 @@ export const CustomersFilters = ({
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Caută nume, email, telefon, CNP/CUI..."
+            placeholder="Nume, email, telefon, CNP/CUI..."
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
             className="pl-9"
@@ -490,6 +493,7 @@ export const CustomersFilters = ({
             <button
               type="button"
               className="h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center text-lg font-bold hover:bg-primary/90 transition-colors"
+              aria-label={`Acțiuni pentru ${selectedCount} clienți selectați`}
               onClick={() => setMobileBatchOpen(!mobileBatchOpen)}
             >
               {selectedCount}
@@ -500,10 +504,10 @@ export const CustomersFilters = ({
 
       {/* Desktop */}
       <div className="hidden lg:flex lg:flex-wrap gap-2 items-center">
-        <div className="relative flex-1 min-w-[200px] max-w-sm">
+        <div className="relative flex-1 min-w-[160px] max-w-[250px]">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
-            placeholder="Caută nume, email, telefon, CNP/CUI..."
+            placeholder="Nume, email, telefon, CNP/CUI..."
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
             className="pl-8 h-8 text-xs"
@@ -513,8 +517,8 @@ export const CustomersFilters = ({
         {desktopFilterControls()}
 
         {hasActiveFilters && (
-          <Button variant="ghost" size="sm" onClick={resetFilters}>
-            <X className="h-4 w-4 mr-1" />
+          <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs h-8">
+            <X className="h-3 w-3 mr-1" />
             Resetează
           </Button>
         )}
@@ -522,17 +526,17 @@ export const CustomersFilters = ({
         {/* Export / Batch actions — pushed to the right */}
         {selectedCount > 0 ? (
           <div className="ml-auto flex items-center gap-2 shrink-0">
-            <Badge variant="secondary" className="shrink-0 h-9 px-3 flex items-center text-xs">
+            <Badge variant="secondary" className="shrink-0 h-8 px-2.5 flex items-center text-xs">
               {selectedCount} selectați
             </Badge>
             {onBatchStatusChange && (
               <Select onValueChange={onBatchStatusChange}>
-                <SelectTrigger className="h-9 w-[155px] text-xs">
+                <SelectTrigger className="h-8 w-[140px] text-xs md:text-xs">
                   <SelectValue placeholder="Schimbă status" />
                 </SelectTrigger>
                 <SelectContent>
                   {CUSTOMER_STATUSES.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>
+                    <SelectItem key={s.value} value={s.value} className="text-xs">
                       {s.label}
                     </SelectItem>
                   ))}
@@ -540,27 +544,37 @@ export const CustomersFilters = ({
               </Select>
             )}
             {onBatchDelete && (
-              <Button variant="destructive" size="sm" onClick={onBatchDelete}>
-                <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+              <Button
+                variant="destructive"
+                size="sm"
+                className="h-8 text-xs"
+                onClick={onBatchDelete}
+              >
+                <Trash2 className="h-3 w-3 mr-1" />
                 Șterge
               </Button>
             )}
             {onClearSelection && (
-              <Button variant="ghost" size="sm" className="px-2" onClick={onClearSelection}>
-                <X className="h-4 w-4" />
+              <Button variant="ghost" size="sm" className="h-8 w-8 px-0" onClick={onClearSelection}>
+                <X className="h-3.5 w-3.5" />
               </Button>
             )}
             {onBatchExport && (
-              <Button variant="outline" size="sm" onClick={onBatchExport}>
-                <Download className="h-4 w-4 mr-1.5" />
+              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={onBatchExport}>
+                <Download className="h-3.5 w-3.5 mr-1" />
                 Export selectați
               </Button>
             )}
           </div>
         ) : (
           onExport && (
-            <Button variant="outline" size="sm" onClick={onExport} className="ml-auto shrink-0">
-              <Download className="h-4 w-4 mr-1.5" />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onExport}
+              className="ml-auto shrink-0 h-8 text-xs"
+            >
+              <Download className="h-3.5 w-3.5 mr-1" />
               Export CSV
             </Button>
           )

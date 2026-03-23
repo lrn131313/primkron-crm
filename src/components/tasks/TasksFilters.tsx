@@ -62,26 +62,27 @@ function MultiSelectPopover({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
+          size="sm"
           role="combobox"
           className={cn(
-            'sm:w-[140px] justify-between font-normal',
+            'sm:w-[140px] justify-between font-normal text-xs h-8',
             selected.length > 0 && 'border-primary/50'
           )}
         >
           <span className="truncate">{label}</span>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[200px] p-0" align="start">
+      <PopoverContent className="w-[180px] p-0" align="start">
         <div className="flex flex-col">
           {options.map((option) => (
             <button
               key={option.value}
               type="button"
-              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+              className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
               onClick={() => onToggle(option.value)}
             >
-              <Checkbox checked={selected.includes(option.value)} className="pointer-events-none" />
+              <Checkbox checked={selected.includes(option.value)} className="pointer-events-none h-3.5 w-3.5" />
               {option.label}
             </button>
           ))}
@@ -90,13 +91,13 @@ function MultiSelectPopover({
               <div className="border-t" />
               <button
                 type="button"
-                className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
                 onClick={() => {
                   onReset();
                   onOpenChange(false);
                 }}
               >
-                <X className="h-3.5 w-3.5" /> Resetează
+                <X className="h-3 w-3" /> Resetează
               </button>
             </>
           )}
@@ -128,26 +129,27 @@ function AgentMultiSelect({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
+          size="sm"
           role="combobox"
           className={cn(
-            'sm:w-[140px] justify-between font-normal',
+            'sm:w-[140px] justify-between font-normal text-xs h-8',
             selected.length > 0 && 'border-primary/50'
           )}
         >
           <span className="truncate">{label}</span>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[220px] p-0" align="start">
+      <PopoverContent className="w-[180px] p-0" align="start">
         <div className="flex flex-col">
           {members.map((member) => (
             <button
               key={member.id}
               type="button"
-              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+              className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
               onClick={() => onToggle(member.id)}
             >
-              <Checkbox checked={selected.includes(member.id)} className="pointer-events-none" />
+              <Checkbox checked={selected.includes(member.id)} className="pointer-events-none h-3.5 w-3.5" />
               <span className="truncate">{member.full_name}</span>
             </button>
           ))}
@@ -156,13 +158,13 @@ function AgentMultiSelect({
               <div className="border-t" />
               <button
                 type="button"
-                className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
                 onClick={() => {
                   onReset();
                   onOpenChange(false);
                 }}
               >
-                <X className="h-3.5 w-3.5" /> Resetează
+                <X className="h-3 w-3" /> Resetează
               </button>
             </>
           )}
@@ -347,9 +349,10 @@ export function TasksFilters({
         <PopoverTrigger asChild>
           <Button
             variant="outline"
+            size="sm"
             role="combobox"
             className={cn(
-              'sm:w-[140px] justify-between font-normal',
+              'sm:w-[140px] justify-between font-normal text-xs h-8',
               hasViewFilter && 'border-primary/50'
             )}
           >
@@ -362,25 +365,25 @@ export function TasksFilters({
                     ? 'Finalizate'
                     : 'Vizualizare'}
             </span>
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[200px] p-0" align="start">
+        <PopoverContent className="w-[180px] p-0" align="start">
           <div className="flex flex-col">
             <button
               type="button"
-              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+              className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
               onClick={() => onFiltersChange({ ...filters, showCompleted: !filters.showCompleted })}
             >
-              <Checkbox checked={!!filters.showCompleted} className="pointer-events-none" />
+              <Checkbox checked={!!filters.showCompleted} className="pointer-events-none h-3.5 w-3.5" />
               Finalizate
             </button>
             <button
               type="button"
-              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+              className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
               onClick={toggleOverdueOnly}
             >
-              <Checkbox checked={!!filters.overdueOnly} className="pointer-events-none" />
+              <Checkbox checked={!!filters.overdueOnly} className="pointer-events-none h-3.5 w-3.5" />
               Restante
             </button>
             {(!!filters.showCompleted || filters.overdueOnly) && (
@@ -388,13 +391,13 @@ export function TasksFilters({
                 <div className="border-t" />
                 <button
                   type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
                   onClick={() => {
                     onFiltersChange({ ...filters, showCompleted: false, overdueOnly: false });
                     setViewOpen(false);
                   }}
                 >
-                  <X className="h-3.5 w-3.5" /> Resetează
+                  <X className="h-3 w-3" /> Resetează
                 </button>
               </>
             )}
@@ -408,9 +411,9 @@ export function TasksFilters({
           <Button
             variant={hasDateFilter ? 'secondary' : 'outline'}
             size="sm"
-            className="h-9 gap-1.5"
+            className="h-8 gap-1.5 text-xs"
           >
-            <CalendarDays className="h-4 w-4" />
+            <CalendarDays className="h-3.5 w-3.5" />
             {dateLabel || 'Perioadă'}
             {hasDateFilter && (
               <button
@@ -437,7 +440,7 @@ export function TasksFilters({
                 onChange={(e) =>
                   onFiltersChange({ ...filters, dueDateFrom: e.target.value || undefined })
                 }
-                className="w-[160px]"
+                className="w-[160px] h-8 text-xs"
               />
             </div>
             <div className="space-y-1">
@@ -448,7 +451,7 @@ export function TasksFilters({
                 onChange={(e) =>
                   onFiltersChange({ ...filters, dueDateTo: e.target.value || undefined })
                 }
-                className="w-[160px]"
+                className="w-[160px] h-8 text-xs"
               />
             </div>
             {hasDateFilter && (
@@ -747,21 +750,21 @@ export function TasksFilters({
 
       {/* Desktop: Search + filters inline */}
       <div className="hidden lg:flex lg:flex-wrap gap-2 items-center">
-        <div className="relative min-w-[220px] max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             placeholder="Cauta in task-uri..."
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
-            className="pl-9"
+            className="pl-8 h-8 text-xs"
           />
         </div>
 
         {desktopFilterControls()}
 
         {hasActiveFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
-            <X className="h-4 w-4 mr-1" />
+          <Button variant="ghost" size="sm" onClick={clearFilters} className="text-xs h-8">
+            <X className="h-3 w-3 mr-1" />
             Resetează
           </Button>
         )}

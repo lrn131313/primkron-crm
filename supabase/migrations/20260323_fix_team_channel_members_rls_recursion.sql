@@ -21,7 +21,7 @@ CREATE POLICY "member_select"
   USING (
     (
       (user_id = auth.uid() OR is_channel_member(channel_id))
-      AND (SELECT d.is_active FROM public.dealerships d WHERE d.id = dealership_id)
+      AND EXISTS (SELECT 1 FROM public.dealerships d WHERE d.id = team_channel_members.dealership_id AND d.is_active = true)
     )
     OR is_saas_admin(auth.uid())
   );

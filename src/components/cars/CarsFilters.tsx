@@ -254,26 +254,27 @@ export const CarsFilters = ({
             variant="outline"
             role="combobox"
             className={cn(
-              'sm:w-[140px] justify-between font-normal',
+              'sm:w-[140px] justify-between font-normal text-xs h-8',
               selectedStatuses.length > 0 && 'border-primary/50'
             )}
+            size="sm"
           >
             {getStatusLabel()}
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <ChevronsUpDown className="h-3.5 w-3.5 ml-1.5 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[200px] p-0" align="start">
+        <PopoverContent className="w-[180px] p-0" align="start">
           <div className="flex flex-col">
             {statusOptions.map((option) => (
               <button
                 key={option.value}
                 type="button"
-                className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
                 onClick={() => toggleStatus(option.value)}
               >
                 <Checkbox
                   checked={selectedStatuses.includes(option.value)}
-                  className="pointer-events-none"
+                  className="pointer-events-none h-3.5 w-3.5"
                 />
                 {option.label}
               </button>
@@ -283,13 +284,13 @@ export const CarsFilters = ({
                 <div className="border-t" />
                 <button
                   type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
                   onClick={() => {
                     onFiltersChange({ ...filters, status: undefined });
                     setStatusOpen(false);
                   }}
                 >
-                  <X className="h-3.5 w-3.5" /> Resetează
+                  <X className="h-3 w-3" /> Resetează
                 </button>
               </>
             )}
@@ -309,13 +310,14 @@ export const CarsFilters = ({
           <Button
             variant="outline"
             role="combobox"
+            size="sm"
             className={cn(
-              'sm:w-[160px] justify-between font-normal',
+              'sm:w-[160px] justify-between font-normal text-xs h-8',
               selectedMakes.length > 0 && 'border-primary/50'
             )}
           >
             {getMakeLabel()}
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <ChevronsUpDown className="h-3.5 w-3.5 ml-1.5 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[220px] p-0" align="start">
@@ -332,7 +334,7 @@ export const CarsFilters = ({
                   <CommandItem key={make} value={make} onSelect={() => toggleMake(make)}>
                     <Checkbox
                       checked={selectedMakes.includes(make)}
-                      className="mr-2 pointer-events-none"
+                      className="mr-2 pointer-events-none h-3.5 w-3.5"
                     />
                     {make}
                   </CommandItem>
@@ -345,14 +347,14 @@ export const CarsFilters = ({
               <div className="border-t" />
               <button
                 type="button"
-                className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors w-full"
                 onClick={() => {
                   onFiltersChange({ ...filters, make: undefined });
                   setMakeOpen(false);
                   setMakeSearch('');
                 }}
               >
-                <X className="h-3.5 w-3.5" /> Resetează
+                <X className="h-3 w-3" /> Resetează
               </button>
             </>
           )}
@@ -361,13 +363,13 @@ export const CarsFilters = ({
 
       {/* Condition */}
       <Select value={filters.condition || 'all'} onValueChange={handleConditionChange}>
-        <SelectTrigger className="sm:w-[140px]">
+        <SelectTrigger className="sm:w-[140px] text-xs md:text-xs h-8">
           {filters.condition ? <SelectValue /> : <span>Nou / SH</span>}
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">Toate</SelectItem>
+          <SelectItem value="all" className="text-xs">Toate</SelectItem>
           {conditionOptions.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
+            <SelectItem key={option.value} value={option.value} className="text-xs">
               {option.label}
             </SelectItem>
           ))}
@@ -377,7 +379,7 @@ export const CarsFilters = ({
       {/* Year Range */}
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="outline" className="sm:w-[130px] justify-between font-normal">
+          <Button variant="outline" size="sm" className="sm:w-[130px] justify-between font-normal text-xs h-8">
             {filters.yearFrom || filters.yearTo
               ? `${filters.yearFrom || '...'} – ${filters.yearTo || '...'}`
               : 'An fabricație'}
@@ -412,12 +414,12 @@ export const CarsFilters = ({
               <div className="border-t" />
               <button
                 type="button"
-                className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors w-full"
                 onClick={() =>
                   onFiltersChange({ ...filters, yearFrom: undefined, yearTo: undefined })
                 }
               >
-                <X className="h-3.5 w-3.5" /> Resetează
+                <X className="h-3 w-3" /> Resetează
               </button>
             </>
           )}
@@ -427,7 +429,7 @@ export const CarsFilters = ({
       {/* Price Range */}
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="outline" className="sm:w-[130px] justify-between font-normal">
+          <Button variant="outline" size="sm" className="sm:w-[130px] justify-between font-normal text-xs h-8">
             {filters.priceMin || filters.priceMax
               ? `${filters.priceMin?.toLocaleString('ro-RO') || '...'} – ${filters.priceMax?.toLocaleString('ro-RO') || '...'} €`
               : 'Preț (€)'}
@@ -460,14 +462,14 @@ export const CarsFilters = ({
               <div className="border-t" />
               <button
                 type="button"
-                className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors w-full"
                 onClick={() => {
                   setPriceMinValue('');
                   setPriceMaxValue('');
                   onFiltersChange({ ...filters, priceMin: undefined, priceMax: undefined });
                 }}
               >
-                <X className="h-3.5 w-3.5" /> Resetează
+                <X className="h-3 w-3" /> Resetează
               </button>
             </>
           )}
@@ -480,27 +482,28 @@ export const CarsFilters = ({
           <Button
             variant="outline"
             role="combobox"
+            size="sm"
             className={cn(
-              'sm:w-[140px] justify-between font-normal',
+              'sm:w-[140px] justify-between font-normal text-xs h-8',
               selectedAgeRanges.length > 0 && 'border-primary/50'
             )}
           >
             {getAgeLabel()}
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <ChevronsUpDown className="h-3.5 w-3.5 ml-1.5 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[200px] p-0" align="start">
+        <PopoverContent className="w-[180px] p-0" align="start">
           <div className="flex flex-col">
             {ageRangeOptions.map((option) => (
               <button
                 key={option.value}
                 type="button"
-                className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
                 onClick={() => toggleAgeRange(option.value)}
               >
                 <Checkbox
                   checked={selectedAgeRanges.includes(option.value)}
-                  className="pointer-events-none"
+                  className="pointer-events-none h-3.5 w-3.5"
                 />
                 {option.label}
               </button>
@@ -510,13 +513,13 @@ export const CarsFilters = ({
                 <div className="border-t" />
                 <button
                   type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
                   onClick={() => {
                     onFiltersChange({ ...filters, ageRange: undefined });
                     setAgeOpen(false);
                   }}
                 >
-                  <X className="h-3.5 w-3.5" /> Resetează
+                  <X className="h-3 w-3" /> Resetează
                 </button>
               </>
             )}
@@ -531,13 +534,14 @@ export const CarsFilters = ({
             <Button
               variant="outline"
               role="combobox"
+              size="sm"
               className={cn(
-                'sm:w-[140px] justify-between font-normal',
+                'sm:w-[140px] justify-between font-normal text-xs h-8',
                 alertFilters.length > 0 && 'border-primary/50'
               )}
             >
               {getAlertLabel()}
-              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              <ChevronsUpDown className="h-3.5 w-3.5 ml-1.5 shrink-0 opacity-50" />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-[220px] p-0" align="start">
@@ -546,12 +550,12 @@ export const CarsFilters = ({
                 <button
                   key={option.value}
                   type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
                   onClick={() => toggleAlert(option.value)}
                 >
                   <Checkbox
                     checked={alertFilters.includes(option.value)}
-                    className="pointer-events-none"
+                    className="pointer-events-none h-3.5 w-3.5"
                   />
                   {option.label}
                 </button>
@@ -561,13 +565,13 @@ export const CarsFilters = ({
                   <div className="border-t" />
                   <button
                     type="button"
-                    className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                    className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
                     onClick={() => {
                       onAlertFiltersChange([]);
                       setAlertOpen(false);
                     }}
                   >
-                    <X className="h-3.5 w-3.5" /> Resetează
+                    <X className="h-3 w-3" /> Resetează
                   </button>
                 </>
               )}
@@ -1020,13 +1024,13 @@ export const CarsFilters = ({
 
       {/* Desktop: Search + filters inline */}
       <div className="hidden lg:flex lg:flex-wrap gap-2 items-center">
-        <div className="relative min-w-[220px] max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             placeholder="Caută marcă, model, culoare, VIN..."
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
-            className="pl-9"
+            className="pl-8 h-8 text-xs"
           />
         </div>
 
@@ -1047,12 +1051,12 @@ export const CarsFilters = ({
             </Badge>
             {onBatchStatusChange && (
               <Select onValueChange={onBatchStatusChange}>
-                <SelectTrigger className="h-9 w-[155px] text-xs">
+                <SelectTrigger className="h-8 w-[155px] text-xs">
                   <SelectValue placeholder="Schimbă status" />
                 </SelectTrigger>
                 <SelectContent>
                   {statusOptions.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>
+                    <SelectItem key={s.value} value={s.value} className="text-xs">
                       {s.label}
                     </SelectItem>
                   ))}

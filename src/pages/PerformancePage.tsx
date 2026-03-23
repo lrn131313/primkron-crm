@@ -37,9 +37,15 @@ function PerformancePage() {
   // Toggle helpers
   const toggleAgent = (id: string) => {
     setSelectedIds((prev) => {
+      const wasAll = prev.size === 0 || prev.size === allIds.length;
+      if (wasAll) {
+        // Was "all" → user wants to deselect this one → select all except this
+        return new Set(allIds.filter((aid) => aid !== id));
+      }
       const next = new Set(prev);
       if (next.has(id)) {
         next.delete(id);
+        // If none left, means "all" again
       } else {
         next.add(id);
       }
@@ -185,8 +191,11 @@ function PerformancePage() {
               <PopoverContent className="w-[200px] p-2 rounded-md" align="end">
                 <div className="space-y-1">
                   {/* Select All */}
-                  <label className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-accent cursor-pointer">
-                    <Checkbox checked={isAll} onCheckedChange={toggleAll} />
+                  <label
+                    htmlFor="agent-all"
+                    className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-accent cursor-pointer"
+                  >
+                    <Checkbox id="agent-all" checked={isAll} onCheckedChange={toggleAll} />
                     <span className="text-sm font-medium">Toți agenții</span>
                   </label>
                   <div className="h-px bg-border my-1" />
@@ -194,9 +203,11 @@ function PerformancePage() {
                   {members.map((m) => (
                     <label
                       key={m.id}
+                      htmlFor={`agent-${m.id}`}
                       className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-accent cursor-pointer"
                     >
                       <Checkbox
+                        id={`agent-${m.id}`}
                         checked={isAll || selectedIds.has(m.id)}
                         onCheckedChange={() => toggleAgent(m.id)}
                       />

@@ -161,38 +161,54 @@ export default function AlertsPage() {
     setFilterStatus([]);
   };
 
-  /* ── Status Popover Content (shared desktop/mobile) ── */
+  /* ── Status Popover Content (desktop vs mobile) ── */
   const statusPopoverContent = (
     open: boolean,
     setOpen: (v: boolean) => void,
-    widthClass: string
+    widthClass: string,
+    compact = false
   ) => (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
+          size={compact ? 'sm' : 'default'}
           role="combobox"
           className={cn(
             `${widthClass} justify-between font-normal`,
+            compact && 'text-xs h-8',
             filterStatus.length > 0 && 'border-primary/50'
           )}
         >
           {getStatusLabel()}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDown
+            className={
+              compact
+                ? 'ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50'
+                : 'ml-2 h-4 w-4 shrink-0 opacity-50'
+            }
+          />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+      <PopoverContent
+        className={cn(compact ? 'w-[180px]' : 'w-[--radix-popover-trigger-width]', 'p-0')}
+        align="start"
+      >
         <div className="flex flex-col">
           {STATUS_OPTIONS.map((option) => (
             <button
               key={option.value}
               type="button"
-              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+              className={
+                compact
+                  ? 'flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left'
+                  : 'flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left'
+              }
               onClick={() => toggleStatus(option.value)}
             >
               <Checkbox
                 checked={filterStatus.includes(option.value)}
-                className="pointer-events-none"
+                className={compact ? 'pointer-events-none h-3.5 w-3.5' : 'pointer-events-none'}
               />
               {option.label}
             </button>
@@ -202,13 +218,17 @@ export default function AlertsPage() {
               <div className="border-t" />
               <button
                 type="button"
-                className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                className={
+                  compact
+                    ? 'flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors'
+                    : 'flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors'
+                }
                 onClick={() => {
                   setFilterStatus([]);
                   setOpen(false);
                 }}
               >
-                <X className="h-3.5 w-3.5" /> Resetează
+                <X className={compact ? 'h-3 w-3' : 'h-3.5 w-3.5'} /> Resetează
               </button>
             </>
           )}
@@ -353,33 +373,39 @@ export default function AlertsPage() {
         {/* Desktop */}
         <div className="hidden lg:flex lg:flex-wrap gap-2 items-center">
           <div className="relative flex-1 min-w-[220px] max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder="Caută mașină, VIN, nr. stoc..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+              className="pl-8 h-8 text-xs"
             />
           </div>
 
           {/* Type filter */}
           <Select value={filterType} onValueChange={(v) => setFilterType(v as FilterType)}>
-            <SelectTrigger className="sm:w-[160px]">
+            <SelectTrigger className="sm:w-[160px] text-xs md:text-xs h-8">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">ITP / RCA</SelectItem>
-              <SelectItem value="ITP">ITP</SelectItem>
-              <SelectItem value="RCA">RCA</SelectItem>
+              <SelectItem value="all" className="text-xs">
+                ITP / RCA
+              </SelectItem>
+              <SelectItem value="ITP" className="text-xs">
+                ITP
+              </SelectItem>
+              <SelectItem value="RCA" className="text-xs">
+                RCA
+              </SelectItem>
             </SelectContent>
           </Select>
 
           {/* Status filter */}
-          {statusPopoverContent(statusOpen, setStatusOpen, 'sm:w-[180px]')}
+          {statusPopoverContent(statusOpen, setStatusOpen, 'sm:w-[180px]', true)}
 
           {hasActiveFilters && (
-            <Button variant="ghost" size="sm" onClick={resetFilters}>
-              <X className="h-4 w-4 mr-1" />
+            <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs h-8">
+              <X className="h-3 w-3 mr-1" />
               Resetează
             </Button>
           )}
@@ -620,11 +646,15 @@ export default function AlertsPage() {
 function VinCopyButton({ vin }: { vin: string }) {
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(vin);
-    toast.success('VIN copiat!');
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(vin);
+      toast.success('VIN copiat!');
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error('Nu s-a putut copia');
+    }
   };
 
   return (

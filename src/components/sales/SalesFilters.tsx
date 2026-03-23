@@ -101,28 +101,29 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
         <PopoverTrigger asChild>
           <Button
             variant="outline"
+            size="sm"
             role="combobox"
             className={cn(
-              'sm:w-[150px] justify-between font-normal',
+              'sm:w-[150px] justify-between font-normal text-xs h-8',
               selectedStatuses.length > 0 && 'border-primary/50'
             )}
           >
             {getStatusLabel()}
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[200px] p-0" align="start">
+        <PopoverContent className="w-[180px] p-0" align="start">
           <div className="flex flex-col">
             {SALE_STATUSES.map((status) => (
               <button
                 key={status.value}
                 type="button"
-                className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
                 onClick={() => toggleStatus(status.value)}
               >
                 <Checkbox
                   checked={selectedStatuses.includes(status.value)}
-                  className="pointer-events-none"
+                  className="pointer-events-none h-3.5 w-3.5"
                 />
                 {status.label}
               </button>
@@ -132,13 +133,13 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
                 <div className="border-t" />
                 <button
                   type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
                   onClick={() => {
                     onFiltersChange({ ...filters, status: undefined });
                     setStatusOpen(false);
                   }}
                 >
-                  <X className="h-3.5 w-3.5" /> Resetează
+                  <X className="h-3 w-3" /> Resetează
                 </button>
               </>
             )}
@@ -150,14 +151,15 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
         <PopoverTrigger asChild>
           <Button
             variant="outline"
+            size="sm"
             role="combobox"
             className={cn(
-              'sm:w-[140px] justify-between font-normal',
+              'sm:w-[140px] justify-between font-normal text-xs h-8',
               selectedFinancial.length > 0 && 'border-primary/50'
             )}
           >
             {getFinancialLabel()}
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[180px] p-0" align="start">
@@ -166,12 +168,12 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
               <button
                 key={status.value}
                 type="button"
-                className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
                 onClick={() => toggleFinancial(status.value)}
               >
                 <Checkbox
                   checked={selectedFinancial.includes(status.value)}
-                  className="pointer-events-none"
+                  className="pointer-events-none h-3.5 w-3.5"
                 />
                 {status.label}
               </button>
@@ -181,13 +183,13 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
                 <div className="border-t" />
                 <button
                   type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
                   onClick={() => {
                     onFiltersChange({ ...filters, financialStatus: undefined });
                     setFinancialOpen(false);
                   }}
                 >
-                  <X className="h-3.5 w-3.5" /> Resetează
+                  <X className="h-3 w-3" /> Resetează
                 </button>
               </>
             )}
@@ -199,28 +201,29 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
         <PopoverTrigger asChild>
           <Button
             variant="outline"
+            size="sm"
             role="combobox"
             className={cn(
-              'sm:w-[150px] justify-between font-normal',
+              'sm:w-[150px] justify-between font-normal text-xs h-8',
               selectedAgents.length > 0 && 'border-primary/50'
             )}
           >
             {getAgentLabel()}
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[220px] p-0" align="start">
+        <PopoverContent className="w-[180px] p-0" align="start">
           <div className="flex flex-col">
             {members.map((member) => (
               <button
                 key={member.id}
                 type="button"
-                className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
                 onClick={() => toggleAgent(member.id)}
               >
                 <Checkbox
                   checked={selectedAgents.includes(member.id)}
-                  className="pointer-events-none"
+                  className="pointer-events-none h-3.5 w-3.5"
                 />
                 <span className="truncate">{member.full_name}</span>
               </button>
@@ -230,13 +233,13 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
                 <div className="border-t" />
                 <button
                   type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
                   onClick={() => {
                     onFiltersChange({ ...filters, agentIds: undefined });
                     setAgentOpen(false);
                   }}
                 >
-                  <X className="h-3.5 w-3.5" /> Resetează
+                  <X className="h-3 w-3" /> Resetează
                 </button>
               </>
             )}
@@ -406,19 +409,19 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
 
       {/* Desktop */}
       <div className="hidden lg:flex lg:flex-wrap gap-2 items-center">
-        <div className="relative flex-1 min-w-[220px] max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             placeholder="Caută client, mașină, VIN..."
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
-            className="pl-9"
+            className="pl-8 h-8 text-xs"
           />
         </div>
         {desktopFilterControls()}
         {hasActiveFilters && (
-          <Button variant="ghost" size="sm" onClick={resetFilters}>
-            <X className="h-4 w-4 mr-1" />
+          <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs h-8">
+            <X className="h-3 w-3 mr-1" />
             Resetează
           </Button>
         )}
