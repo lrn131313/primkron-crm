@@ -222,7 +222,7 @@ export default function AlertsPage() {
       {/* ── Header ── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold">Alerte ITP / RCA</h1>
+          <h1 className="text-xl font-bold">Alerte ITP / RCA</h1>
           <p className="text-sm text-muted-foreground">
             Monitorizare documente expirate sau aproape de expirare.
           </p>

@@ -317,16 +317,16 @@ export const CustomersList = ({
                 <TableCell>
                   <CustomerTypeBadge type={customer.customer_type} />
                 </TableCell>
-                <TableCell className="text-muted-foreground text-sm truncate">
+                <TableCell className="text-muted-foreground text-xs truncate">
                   {customer.customer_type === 'business' ? customer.cui || '—' : 'vezi detalii'}
                 </TableCell>
-                <TableCell className="text-muted-foreground text-sm truncate">
+                <TableCell className="text-muted-foreground text-xs truncate">
                   {customer.phone || '—'}
                 </TableCell>
-                <TableCell className="text-muted-foreground text-sm truncate">
+                <TableCell className="text-muted-foreground text-xs truncate">
                   {customer.email || '—'}
                 </TableCell>
-                <TableCell className="text-muted-foreground truncate">
+                <TableCell className="text-muted-foreground text-xs truncate">
                   {getLocation(customer)}
                 </TableCell>
                 <TableCell>

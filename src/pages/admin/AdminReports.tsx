@@ -84,7 +84,7 @@ export default function AdminReports() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold">Rapoarte Admin</h1>
+        <h1 className="text-xl font-bold">Rapoarte Admin</h1>
         <p className="text-sm text-muted-foreground">Statistici cross-dealership</p>
       </div>
 

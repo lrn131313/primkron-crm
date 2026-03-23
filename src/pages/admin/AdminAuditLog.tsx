@@ -183,7 +183,7 @@ export default function AdminAuditLog() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold">Jurnal Audit</h1>
+        <h1 className="text-xl font-bold">Jurnal Audit</h1>
         <p className="text-sm text-muted-foreground">
           Istoricul acțiunilor administrative din platformă
         </p>

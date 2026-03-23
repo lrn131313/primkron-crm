@@ -154,7 +154,7 @@ const CompareIndex = () => {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold">Comparare Vehicule</h1>
+          <h1 className="text-xl font-bold">Comparare Vehicule</h1>
           <p className="text-sm text-muted-foreground">
             Compară specificațiile a {MAX_CARS} mașini din inventar
           </p>

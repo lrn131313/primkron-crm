@@ -122,11 +122,11 @@
   border-color: hsl(var(--border));
 }
 
-/* Week/Day header: match month header height */
+/* Week/Day header: match month header */
 .fc .fc-timeGridWeek-view th,
 .fc .fc-timeGridDay-view th {
-  padding: 0.3rem 0;
-  font-size: 0.6rem;
+  padding: 0.5rem 0;
+  font-size: 0.65rem;
 }
 
 .fc td {

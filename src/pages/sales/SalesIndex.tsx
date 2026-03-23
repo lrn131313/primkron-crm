@@ -48,7 +48,7 @@ export default function SalesIndex() {
     <div className="space-y-4 md:space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold">Vânzări & Livrări</h1>
+          <h1 className="text-xl font-bold">Vânzări & Livrări</h1>
           <p className="text-sm text-muted-foreground">
             Gestionează vânzările din Pipeline și fluxul de livrare.
           </p>

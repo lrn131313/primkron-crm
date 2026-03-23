@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { BarChart3, CalendarIcon, ChevronsUpDown, Filter, X } from 'lucide-react';
+import { CalendarIcon, ChevronsUpDown, Filter, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AgentReports } from '@/components/reports/AgentReports';
@@ -173,14 +173,11 @@ const ReportsIndex = () => {
     <div className="space-y-4 md:space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <BarChart3 className="h-6 w-6" />
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold">Rapoarte</h1>
-            <p className="text-sm text-muted-foreground">
-              Analize detaliate inventar, vânzări, lead-uri, financiar și dashboard
-            </p>
-          </div>
+        <div>
+          <h1 className="text-xl font-bold">Rapoarte</h1>
+          <p className="text-sm text-muted-foreground">
+            Analize detaliate inventar, vânzări, lead-uri, financiar și dashboard
+          </p>
         </div>
         <div className="flex items-center gap-1 rounded-md border p-1">
           <Button

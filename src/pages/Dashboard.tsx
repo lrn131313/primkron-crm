@@ -20,10 +20,10 @@ const Dashboard = () => {
     <div className="space-y-6">
       {/* Welcome + Date */}
       <div>
-        <h1 className="text-lg sm:text-xl font-bold">
+        <h1 className="text-xl font-bold">
           Bine ai venit, {profile?.full_name?.split(' ')[0] || 'Utilizator'}!
         </h1>
-        <p className="text-xs text-muted-foreground capitalize">{today}</p>
+        <p className="text-sm text-muted-foreground capitalize">{today}</p>
       </div>
 
       {/* Stats Cards */}

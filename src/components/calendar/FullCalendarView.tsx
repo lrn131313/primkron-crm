@@ -456,10 +456,10 @@ export function FullCalendarView({
         return <span>{arg.text}</span>;
       }
       return (
-        <div className="fc-week-header-custom flex items-center justify-between w-full gap-1">
+        <div className="fc-week-header-custom flex items-center justify-between w-full gap-0.5 leading-none">
           <span>{arg.text}</span>
           <button
-            className="fc-goto-day-btn opacity-0 focus-visible:opacity-100 transition-opacity h-5 w-5 rounded flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground"
+            className="fc-goto-day-btn opacity-0 focus-visible:opacity-100 transition-opacity h-3.5 w-3.5 rounded flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground"
             title="Vezi ziua"
             onClick={(e) => {
               e.stopPropagation();
@@ -467,7 +467,7 @@ export function FullCalendarView({
               goToDay(arg.date);
             }}
           >
-            <ArrowRight className="h-3 w-3" />
+            <ArrowRight className="h-2.5 w-2.5" />
           </button>
         </div>
       );
@@ -594,13 +594,13 @@ export function FullCalendarView({
         >
           {/* Day view: custom date + event count bar (replaces hidden FC header) */}
           {view === 'day' && (
-            <div className="px-4 py-3 bg-muted border border-border border-b-0 rounded-t-md">
-              <h3 className="text-sm font-semibold capitalize">
+            <div className="flex items-center justify-between px-3 py-[0.5rem] bg-muted border border-border border-b-0 rounded-t-md">
+              <span className="text-[0.65rem] font-medium text-muted-foreground uppercase tracking-[0.05em]">
                 {format(currentDate, 'EEEE, d MMMM yyyy', { locale: ro })}
-              </h3>
-              <p className="text-xs text-primary">
+              </span>
+              <span className="text-[0.65rem] text-muted-foreground">
                 {dayEventCount} {dayEventCount === 1 ? 'eveniment' : 'evenimente'}
-              </p>
+              </span>
             </div>
           )}
           <FullCalendar
@@ -714,7 +714,9 @@ export function FullCalendarView({
                       </div>
 
                       {/* Customer name */}
-                      <p className="text-[13px] font-semibold">{event.customerName || event.title}</p>
+                      <p className="text-[13px] font-semibold">
+                        {event.customerName || event.title}
+                      </p>
 
                       {/* Details */}
                       <div className="text-[11px] text-muted-foreground mt-0.5">

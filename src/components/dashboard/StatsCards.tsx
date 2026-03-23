@@ -313,14 +313,18 @@ export const StatsCards = () => {
           className="cursor-pointer transition-colors hover:border-[#FF4500]/40"
           onClick={() => navigate(card.href)}
         >
-          <CardContent className="p-3">
-            <div className={`mb-2 w-fit rounded-md p-1.5 ${card.bgColor}`}>
-              <card.icon className={`h-3.5 w-3.5 ${card.color}`} />
+          <CardContent className="pt-4 pb-4 px-4">
+            <div className="flex items-center gap-3">
+              <div className={`rounded-md p-2 ${card.bgColor}`}>
+                <card.icon className={`h-5 w-5 ${card.color}`} />
+              </div>
+              <div>
+                <p className="text-lg font-bold">
+                  {typeof card.value === 'number' ? card.value.toLocaleString('ro-RO') : card.value}
+                </p>
+                <p className="text-xs text-muted-foreground">{card.label}</p>
+              </div>
             </div>
-            <div className="mb-0.5 text-base font-bold leading-none">
-              {typeof card.value === 'number' ? card.value.toLocaleString('ro-RO') : card.value}
-            </div>
-            <p className="text-[11px] text-muted-foreground">{card.label}</p>
           </CardContent>
         </Card>
       ))}

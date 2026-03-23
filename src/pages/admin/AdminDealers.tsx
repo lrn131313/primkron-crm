@@ -414,7 +414,7 @@ export default function AdminDealers() {
       {/* Page header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold">Administrare Dealeri</h1>
+          <h1 className="text-xl font-bold">Administrare Dealeri</h1>
           <p className="text-sm text-muted-foreground">
             Gestionează abonamente, planuri și acces dealeri
           </p>

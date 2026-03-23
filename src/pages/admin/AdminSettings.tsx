@@ -282,7 +282,7 @@ export default function AdminSettings() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold">Setări Sistem</h1>
+        <h1 className="text-xl font-bold">Setări Sistem</h1>
         <p className="text-sm text-muted-foreground">Configurare globală platformă</p>
       </div>
 

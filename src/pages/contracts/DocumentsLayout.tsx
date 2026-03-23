@@ -19,7 +19,7 @@ export default function DocumentsLayout() {
     <div className="space-y-4 md:space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold">Documente</h1>
+          <h1 className="text-xl font-bold">Documente</h1>
           <p className="text-sm text-muted-foreground">
             Gestioneaz&#x103; documentele de v&#xe2;nzare &#x219;i actele fiscale.
           </p>

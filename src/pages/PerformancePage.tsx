@@ -155,38 +155,39 @@ function PerformancePage() {
       : 'Performanta echipa';
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+        <div>
+          <h1 className="text-xl font-bold">{title}</h1>
+          <p className="text-sm text-muted-foreground">Urmărește performanța echipei.</p>
+        </div>
+        <div className="flex items-center gap-2">
           {showPerAgent && streak > 0 && (
             <Badge variant="secondary" className="gap-1 rounded-md">
               <Flame className="h-3.5 w-3.5 text-orange-500" />
               {streak} zile
             </Badge>
           )}
-        </div>
-
-        <div className="flex items-center gap-3">
           <span className="text-sm text-muted-foreground capitalize">{periodLabel}</span>
           {isOwner && members.length > 0 && (
             <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className="w-[220px] justify-between rounded-md font-normal"
+                  size="sm"
+                  className="w-[200px] justify-between rounded-md font-normal text-xs h-8"
                 >
                   <span className="truncate">{triggerLabel}</span>
-                  <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  <ChevronDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-[220px] p-2 rounded-md" align="end">
+              <PopoverContent className="w-[200px] p-2 rounded-md" align="end">
                 <div className="space-y-1">
                   {/* Select All */}
                   <label className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-accent cursor-pointer">
                     <Checkbox checked={isAll} onCheckedChange={toggleAll} />
-                    <span className="text-sm font-medium">Toti agentii</span>
+                    <span className="text-sm font-medium">Toți agenții</span>
                   </label>
                   <div className="h-px bg-border my-1" />
                   {/* Individual agents */}

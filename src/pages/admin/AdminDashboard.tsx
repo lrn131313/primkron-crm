@@ -45,7 +45,7 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold">Panou Admin</h1>
+        <h1 className="text-xl font-bold">Panou Admin</h1>
         <p className="text-sm text-muted-foreground">Administrare CRM Dealership</p>
       </div>
 

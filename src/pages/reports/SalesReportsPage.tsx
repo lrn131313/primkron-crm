@@ -1,12 +1,4 @@
-import {
-  Banknote,
-  BarChart3,
-  HandCoins,
-  Package,
-  ShoppingCart,
-  TrendingUp,
-  Users,
-} from 'lucide-react';
+import { Banknote, HandCoins, Package, ShoppingCart, TrendingUp, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -103,12 +95,9 @@ export default function SalesReportsPage() {
   if (isLoading) {
     return (
       <div className="space-y-4 md:space-y-6">
-        <div className="flex items-center gap-3">
-          <BarChart3 className="h-6 w-6" />
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold">Rapoarte & Analiză</h1>
-            <p className="text-sm text-muted-foreground">Analiză vânzări, plăți și performanță</p>
-          </div>
+        <div>
+          <h1 className="text-xl font-bold">Rapoarte & Analiză</h1>
+          <p className="text-sm text-muted-foreground">Analiză vânzări, plăți și performanță</p>
         </div>
         <div className="space-y-4">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -146,12 +135,9 @@ export default function SalesReportsPage() {
     <div className="space-y-4 md:space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <BarChart3 className="h-6 w-6" />
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold">Rapoarte & Analiză</h1>
-            <p className="text-sm text-muted-foreground">Analiză vânzări, plăți și performanță</p>
-          </div>
+        <div>
+          <h1 className="text-xl font-bold">Rapoarte & Analiză</h1>
+          <p className="text-sm text-muted-foreground">Analiză vânzări, plăți și performanță</p>
         </div>
       </div>
 

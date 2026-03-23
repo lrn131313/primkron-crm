@@ -637,7 +637,7 @@ const CarsIndex = () => {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold">Inventar</h1>
+          <h1 className="text-xl font-bold">Inventar</h1>
           <p className="text-sm text-muted-foreground">
             Gestionează inventarul de mașini al dealership-ului.
           </p>

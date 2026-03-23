@@ -1,4 +1,5 @@
-import { Building2, User, Users } from 'lucide-react';
+import { startOfMonth } from 'date-fns';
+import { Building2, CalendarPlus, PhoneForwarded, User, Users } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import type { Customer } from '@/hooks/useCustomers';
 
@@ -10,33 +11,52 @@ export const CustomersKpiCards = ({ customers }: CustomersKpiCardsProps) => {
   const total = customers.length;
   const pf = customers.filter((c) => c.customer_type === 'individual').length;
   const pj = customers.filter((c) => c.customer_type === 'business').length;
+  const toRecontact = customers.filter((c) => c.lead_status === 'de_recontactat').length;
+  const monthStart = startOfMonth(new Date());
+  const addedThisMonth = customers.filter(
+    (c) => c.created_at && new Date(c.created_at) >= monthStart
+  ).length;
 
   const cards = [
     {
       label: 'Total Clienți',
       value: total,
       icon: Users,
-      color: 'text-primary',
-      bg: 'bg-primary/10',
+      color: 'text-slate-700 dark:text-slate-300',
+      bg: 'bg-slate-100 dark:bg-slate-950',
     },
     {
       label: 'Persoane Fizice',
       value: pf,
       icon: User,
-      color: 'text-blue-600 dark:text-blue-400',
-      bg: 'bg-blue-100 dark:bg-blue-900/30',
+      color: 'text-blue-700 dark:text-blue-300',
+      bg: 'bg-blue-100 dark:bg-blue-950',
     },
     {
       label: 'Persoane Juridice',
       value: pj,
       icon: Building2,
-      color: 'text-amber-600 dark:text-amber-400',
-      bg: 'bg-amber-100 dark:bg-amber-900/30',
+      color: 'text-amber-700 dark:text-amber-300',
+      bg: 'bg-amber-100 dark:bg-amber-950',
+    },
+    {
+      label: 'Adăugați luna asta',
+      value: addedThisMonth,
+      icon: CalendarPlus,
+      color: 'text-green-700 dark:text-green-300',
+      bg: 'bg-green-100 dark:bg-green-950',
+    },
+    {
+      label: 'De Recontactat',
+      value: toRecontact,
+      icon: PhoneForwarded,
+      color: 'text-amber-700 dark:text-amber-300',
+      bg: 'bg-amber-100 dark:bg-amber-950',
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
       {cards.map((card) => (
         <Card key={card.label}>
           <CardContent className="pt-4 pb-4 px-4">

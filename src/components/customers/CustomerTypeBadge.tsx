@@ -44,9 +44,13 @@ export const CustomerTypeBadge = ({
   return (
     <Badge
       variant="outline"
-      className={cn('rounded-md gap-1 min-w-[52px] justify-center', config.className, className)}
+      className={cn(
+        'rounded-md gap-0.5 min-w-[42px] justify-center text-[10px] px-1.5 py-0',
+        config.className,
+        className
+      )}
     >
-      {showIcon && <Icon className="h-3 w-3" />}
+      {showIcon && <Icon className="h-2.5 w-2.5" />}
       <span className="sm:hidden">{config.label}</span>
       {showFullText ? (
         <span className="hidden sm:inline">{config.fullLabel}</span>
