@@ -2302,28 +2302,32 @@ export const CustomerFormDialog = ({
   if (mode === 'page') {
     if (!open) return null;
     return (
-      <div>
-        {/* ── STICKY PAGE HEADER ── */}
-        <div className="sticky top-0 z-10 bg-red-500 text-white px-3 md:px-6 py-2.5 border-b border-red-600 flex items-center">
-          <div className="flex items-center gap-2 text-sm min-w-0">
+      <div className="space-y-3">
+        {/* ── PAGE HEADER ── */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="flex items-center gap-1.5 text-white/80 hover:text-white transition-colors shrink-0"
+              className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-1"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Clienți
             </button>
-            <span className="text-white/50">/</span>
-            <span className="font-medium text-white truncate">
+            <h1 className="text-xl font-bold">
               {customer ? 'Editează Client' : 'Adaugă Client Nou'}
-            </span>
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {customer
+                ? 'Modifică datele clientului existent.'
+                : 'Completează datele pentru a adăuga un client nou.'}
+            </p>
           </div>
         </div>
 
         {/* ── TYPE SELECTION PRE-STEP ── */}
         {typeStep === 'select' && (
-          <div className="px-4 md:px-6 pt-10 pb-10 min-h-[60vh] flex items-start justify-center">
+          <div className="pt-6 pb-10 min-h-[50vh] flex items-start justify-center">
             <div className="w-full max-w-lg space-y-8">
               <div className="text-center space-y-2">
                 <h2 className="text-xl font-semibold text-foreground">Ce tip de client adaugi?</h2>
@@ -2379,8 +2383,8 @@ export const CustomerFormDialog = ({
 
         {/* ── FORM STEP ── */}
         {typeStep === 'form' && (
-          <div className="px-3 md:px-6 pt-4 pb-6">
-            <div className="max-w-3xl mx-auto">
+          <div className="pb-6">
+            <div className="max-w-3xl">
               {/* Schimbă tipul — link discret deasupra formularului, doar pentru clienți noi */}
               {!customer && (
                 <div className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
