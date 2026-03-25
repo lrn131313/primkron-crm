@@ -2304,7 +2304,7 @@ export const CustomerFormDialog = ({
     return (
       <div>
         {/* ── STICKY PAGE HEADER ── */}
-        <div className="sticky top-0 z-10 bg-red-500 text-white px-3 md:px-6 py-2.5 border-b border-red-600 flex items-center justify-between gap-2">
+        <div className="sticky top-0 z-10 bg-red-500 text-white px-3 md:px-6 py-2.5 border-b border-red-600 flex items-center">
           <div className="flex items-center gap-2 text-sm min-w-0">
             <button
               type="button"
@@ -2312,31 +2312,13 @@ export const CustomerFormDialog = ({
               className="flex items-center gap-1.5 text-white/80 hover:text-white transition-colors shrink-0"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span className="hidden xs:inline">Clienți</span>
+              Clienți
             </button>
-            <span className="text-white/50 hidden xs:inline">/</span>
+            <span className="text-white/50">/</span>
             <span className="font-medium text-white truncate">
               {customer ? 'Editează Client' : 'Adaugă Client Nou'}
             </span>
           </div>
-
-          {/* Type badge — visible only in form step for new customers */}
-          {typeStep === 'form' && !customer && (
-            <button
-              type="button"
-              onClick={handleRequestTypeChange}
-              className="flex items-center gap-1.5 text-xs text-white/80 hover:text-white transition-colors border border-white/30 hover:border-white/60 rounded-md px-2 py-1 shrink-0"
-              title="Schimbă tipul clientului"
-            >
-              {customerType === 'individual' ? (
-                <User2 className="h-3 w-3" />
-              ) : (
-                <Building2 className="h-3 w-3" />
-              )}
-              <span className="font-medium">{customerType === 'individual' ? 'PF' : 'PJ'}</span>
-              <span className="text-white/50 hidden sm:inline">· Schimbă</span>
-            </button>
-          )}
         </div>
 
         {/* ── TYPE SELECTION PRE-STEP ── */}
@@ -2356,7 +2338,7 @@ export const CustomerFormDialog = ({
                   type="button"
                   onClick={() => handleTypeSelect('individual')}
                   className={cn(
-                    'flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                    'flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                     preStepChoice === 'individual'
                       ? 'border-primary bg-primary/5'
                       : 'border-border bg-card'
@@ -2376,7 +2358,7 @@ export const CustomerFormDialog = ({
                   type="button"
                   onClick={() => handleTypeSelect('business')}
                   className={cn(
-                    'flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                    'flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                     preStepChoice === 'business'
                       ? 'border-primary bg-primary/5'
                       : 'border-border bg-card'
@@ -2397,8 +2379,29 @@ export const CustomerFormDialog = ({
 
         {/* ── FORM STEP ── */}
         {typeStep === 'form' && (
-          <div className="px-3 md:px-6 pt-6 pb-6">
-            <div className="max-w-3xl mx-auto">{formContent}</div>
+          <div className="px-3 md:px-6 pt-4 pb-6">
+            <div className="max-w-3xl mx-auto">
+              {/* Schimbă tipul — link discret deasupra formularului, doar pentru clienți noi */}
+              {!customer && (
+                <div className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
+                  {customerType === 'individual' ? (
+                    <User2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <Building2 className="h-3.5 w-3.5" />
+                  )}
+                  <span>{customerType === 'individual' ? 'Persoană Fizică' : 'Persoană Juridică'}</span>
+                  <span className="text-border">·</span>
+                  <button
+                    type="button"
+                    onClick={handleRequestTypeChange}
+                    className="text-primary hover:underline"
+                  >
+                    Schimbă tipul
+                  </button>
+                </div>
+              )}
+              {formContent}
+            </div>
           </div>
         )}
 
