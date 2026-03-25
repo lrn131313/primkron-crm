@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getSavedCustomerType } from '@/components/customers/CustomerFormDialog';
 import { z } from 'zod';
 
 // Replicate the exact validation schema from CustomerFormDialog.tsx
@@ -480,6 +481,32 @@ describe('customerFormSchema — full valid submission', () => {
       expect(result.data.company_name).toBe('SC Test SRL');
       expect(result.data.vat_payer).toBe(true);
     }
+  });
+});
+
+// ==========================================================================
+// getSavedCustomerType — localStorage helper
+// ==========================================================================
+describe('getSavedCustomerType', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('returns "individual" when nothing is saved', () => {
+    expect(getSavedCustomerType()).toBe('individual');
+  });
+
+  it('returns "business" when "business" is saved', () => {
+    localStorage.setItem('crm:last_customer_type', 'business');
+    expect(getSavedCustomerType()).toBe('business');
+  });
+
+  it('returns "individual" when "individual" is saved', () => {
+    localStorage.setItem('crm:last_customer_type', 'individual');
+    expect(getSavedCustomerType()).toBe('individual');
+  });
+
+  it('returns "individual" for unknown/invalid values', () => {
+    localStorage.setItem('crm:last_customer_type', 'company');
+    expect(getSavedCustomerType()).toBe('individual');
   });
 });
 
