@@ -2292,6 +2292,14 @@ export const CustomerFormDialog = ({
         {/* ── PAGE HEADER ── */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-1"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Clienți
+            </button>
             <h1 className="text-xl font-bold">
               {customer ? 'Editează Client' : 'Adaugă Client Nou'}
             </h1>
