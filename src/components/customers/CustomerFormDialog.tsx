@@ -246,20 +246,6 @@ export const CustomerFormDialog = ({
   const [countyOpen, setCountyOpen] = useState(false);
   const { profile } = useAuth();
 
-  // Full-bleed: strip main's padding/scrollbar-gutter when in page mode
-  useEffect(() => {
-    if (mode !== 'page') return;
-    const main = document.querySelector('main');
-    if (!main) return;
-    const origPadding = main.style.padding;
-    const origScrollbarGutter = main.style.scrollbarGutter;
-    main.style.padding = '0';
-    main.style.scrollbarGutter = 'auto';
-    return () => {
-      main.style.padding = origPadding;
-      main.style.scrollbarGutter = origScrollbarGutter;
-    };
-  }, [mode]);
   const {
     notes: customerNotes,
     isLoading: notesLoading,
