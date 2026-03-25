@@ -2329,7 +2329,7 @@ export const CustomerFormDialog = ({
                   type="button"
                   onClick={() => handleTypeSelect('individual')}
                   className={cn(
-                    'flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-colors hover:border-primary/30 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                    'flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                     preStepChoice === 'individual'
                       ? 'border-primary bg-primary/5'
                       : 'border-border bg-card'
@@ -2349,7 +2349,7 @@ export const CustomerFormDialog = ({
                   type="button"
                   onClick={() => handleTypeSelect('business')}
                   className={cn(
-                    'flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-colors hover:border-primary/30 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                    'flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                     preStepChoice === 'business'
                       ? 'border-primary bg-primary/5'
                       : 'border-border bg-card'
