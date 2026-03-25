@@ -2307,7 +2307,7 @@ export const CustomerFormDialog = ({
             Clienți
           </button>
           <span className="text-muted-foreground/50">/</span>
-          <span className="font-medium text-foreground">
+          <span className="font-semibold text-foreground">
             {customer ? 'Editează Client' : 'Adaugă Client Nou'}
           </span>
         </div>
