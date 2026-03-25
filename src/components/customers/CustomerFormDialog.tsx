@@ -2289,35 +2289,27 @@ export const CustomerFormDialog = ({
     if (!open) return null;
     return (
       <div className="space-y-3">
-        {/* ── PAGE HEADER ── */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-1"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Clienți
-            </button>
-            <h1 className="text-xl font-bold">
-              {customer ? 'Editează Client' : 'Adaugă Client Nou'}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {customer
-                ? 'Modifică datele clientului existent.'
-                : 'Completează datele pentru a adăuga un client nou.'}
-            </p>
-          </div>
-          <Button
+        {/* ── PAGE HEADER (breadcrumbs) ── */}
+        <div className="flex items-center gap-2 text-base">
+          <button
             type="button"
-            variant="outline"
-            size="sm"
             onClick={() => onOpenChange(false)}
+            className="text-muted-foreground hover:text-foreground transition-colors -ml-1 p-1 rounded-md hover:bg-muted/50"
+            title="Înapoi la Clienți"
           >
-            <ArrowLeft className="h-4 w-4 mr-1.5" />
-            Înapoi la Clienți
-          </Button>
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Clienți
+          </button>
+          <span className="text-muted-foreground/50">/</span>
+          <span className="font-medium text-foreground">
+            {customer ? 'Editează Client' : 'Adaugă Client Nou'}
+          </span>
         </div>
 
         {/* ── TYPE SELECTION PRE-STEP ── */}
@@ -2337,7 +2329,7 @@ export const CustomerFormDialog = ({
                   type="button"
                   onClick={() => handleTypeSelect('individual')}
                   className={cn(
-                    'flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                    'flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-colors hover:border-primary/30 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                     preStepChoice === 'individual'
                       ? 'border-primary bg-primary/5'
                       : 'border-border bg-card'
@@ -2357,7 +2349,7 @@ export const CustomerFormDialog = ({
                   type="button"
                   onClick={() => handleTypeSelect('business')}
                   className={cn(
-                    'flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                    'flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-colors hover:border-primary/30 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                     preStepChoice === 'business'
                       ? 'border-primary bg-primary/5'
                       : 'border-border bg-card'
@@ -2379,7 +2371,7 @@ export const CustomerFormDialog = ({
         {/* ── FORM STEP ── */}
         {typeStep === 'form' && (
           <div className="pb-6">
-            <div className="max-w-3xl">
+            <div className="max-w-3xl mx-auto">
               {/* Schimbă tipul — link discret deasupra formularului, doar pentru clienți noi */}
               {!customer && (
                 <div className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
