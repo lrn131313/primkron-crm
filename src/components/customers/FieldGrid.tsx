@@ -156,7 +156,7 @@ const FieldCell = ({
       tabIndex={isClickable ? 0 : undefined}
       onKeyDown={isClickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClick(); } } : undefined}
     >
-      <span className="text-sm text-muted-foreground w-[100px] shrink-0 text-right pr-3">{label}</span>
+      <span className="text-sm text-muted-foreground w-[120px] shrink-0 text-right pr-3">{label}</span>
       {renderValue()}
       {isClickable && (
         copied
