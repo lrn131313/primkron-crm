@@ -596,7 +596,7 @@ const CustomerDetailsPage = () => {
           >
             <SelectTrigger
               className={cn(
-                'h-8 text-sm px-3 gap-1.5 border rounded-md w-[200px] font-medium',
+                'h-8 text-sm px-3 gap-1.5 border rounded-md w-auto sm:w-[200px] font-medium whitespace-nowrap',
                 statusTriggerColors[currentStatus?.color ?? 'gray']
               )}
               aria-label="Status client"
