@@ -125,7 +125,7 @@ export const NotesTab = ({ customerId, enabled }: NotesTabProps) => {
           <p className="text-sm text-muted-foreground">Nicio notă pentru acest client.</p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {visibleNotes.map((note) => (
             <NoteCard
               key={note.id}
@@ -216,7 +216,7 @@ const NoteCard = ({
   onDelete: () => void;
 }) => {
   return (
-    <div className="group py-3 border border-border/20 last:border-b-0 hover:border-border/40 transition-colors rounded-md px-3 bg-background">
+    <div className="group py-3 border border-border/20 hover:border-border/40 transition-colors rounded-md px-3 bg-background">
       {isEditing ? (
         <div className="space-y-5">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">

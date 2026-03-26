@@ -115,7 +115,7 @@ export const CustomerQuickNote = ({
 
       {/* Recent notes preview */}
       {previewNotes.length > 0 && (
-        <div>
+        <div className="space-y-3">
           {previewNotes.map((note) => {
             const author = formatAuthor(note);
             const truncatedContent =
@@ -124,7 +124,7 @@ export const CustomerQuickNote = ({
             return (
               <div
                 key={note.id}
-                className="py-3 border-b border-border/40 last:border-b-0 px-3 bg-background rounded-md"
+                className="py-3 px-3 bg-background rounded-md border border-border/20"
               >
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">{author}</span>
