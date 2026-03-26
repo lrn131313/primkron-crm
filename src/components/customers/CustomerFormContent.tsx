@@ -1291,7 +1291,7 @@ export const CustomerFormContent = ({
                     <FormItem>
                       <FormLabel>Prenume</FormLabel>
                       <FormControl>
-                        <Input {...field} className="h-9 text-sm" placeholder="Alexandru" disabled={form.watch('contact_same_as_representative')} />
+                        <Input {...field} className="h-9 text-sm" placeholder="Alexandru" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1304,7 +1304,7 @@ export const CustomerFormContent = ({
                     <FormItem>
                       <FormLabel>Nume</FormLabel>
                       <FormControl>
-                        <Input {...field} className="h-9 text-sm" placeholder="Marin" disabled={form.watch('contact_same_as_representative')} />
+                        <Input {...field} className="h-9 text-sm" placeholder="Marin" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1319,7 +1319,7 @@ export const CustomerFormContent = ({
                     <FormItem>
                       <FormLabel>Telefon Contact</FormLabel>
                       <FormControl>
-                        <Input {...field} className="h-9 text-sm" placeholder="0740123456" disabled={form.watch('contact_same_as_representative')} />
+                        <Input {...field} className="h-9 text-sm" placeholder="0740123456" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
