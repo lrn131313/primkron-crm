@@ -8,6 +8,7 @@ import {
   Car,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronsUpDown,
   ClipboardList,
   Clock,
@@ -22,6 +23,7 @@ import {
   Mail,
   MapPin,
   MessageSquare,
+  MoreVertical,
   Pencil,
   Phone,
   Plus,
@@ -34,15 +36,18 @@ import {
   User as UserIcon,
   Wrench,
   X,
+  Zap,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import { CustomerContractsSection } from '@/components/customers/CustomerContractsSection';
 import { ContractReadinessBadge } from '@/components/customers/ContractReadinessBadge';
-import { CustomerEditForm } from '@/components/customers/CustomerEditForm';
+import { DealContextBlock } from '@/components/customers/DealContextBlock';
+import { FieldGrid } from '@/components/customers/FieldGrid';
+import { CustomerQuickNote } from '@/components/customers/CustomerQuickNote';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
 import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
@@ -81,6 +86,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { ErrorCard } from '@/components/ui/error-card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -109,7 +121,7 @@ import { useCars } from '@/hooks/useCars';
 import { useContracts } from '@/hooks/useContracts';
 import { useCustomerActivityLog } from '@/hooks/useCustomerActivityLog';
 import { useCustomerNotes } from '@/hooks/useCustomerNotes';
-import { CUSTOMER_STATUSES, type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
+import { CUSTOMER_STATUSES, type Customer, type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
 import { ANAF_STATUSES, useInvoicesByCustomer } from '@/hooks/useInvoices';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { SERVICE_STATUSES, useServiceOrders } from '@/hooks/useServiceOrders';
@@ -147,9 +159,16 @@ const CustomerDetailsPage = () => {
   ];
   const hashTab = location.hash.replace('#', '');
   const isDesktop = useMediaQuery('(min-width: 1024px)');
-  const resolvedHash = hashTab === 'activity' && isDesktop ? 'info' : hashTab;
+  const resolvedHash = hashTab;
   const activeTab = validTabs.includes(resolvedHash) ? resolvedHash : 'info';
   const changeTab = (val: string) => navigate(`#${val}`, { replace: true });
+
+  // Set #info in URL if no hash present (so URL always reflects active tab)
+  useEffect(() => {
+    if (!location.hash) {
+      navigate(`#info`, { replace: true });
+    }
+  }, [location.hash, navigate]);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   // Detect edit mode from URL path or navigation state
@@ -164,10 +183,57 @@ const CustomerDetailsPage = () => {
     }
   }, [location.pathname, location.state, id, navigate]);
 
+  // Remove main's padding + scrollbarGutter so customer page fills edge-to-edge (L-frame pattern)
+  const mainStyleRef = useRef<{ top: string; right: string; bottom: string; left: string; scrollbarGutter: string } | null>(null);
+  useEffect(() => {
+    const mainEl = document.querySelector('main') as HTMLElement | null;
+    if (!mainEl) return;
+    mainStyleRef.current = {
+      top: mainEl.style.paddingTop,
+      right: mainEl.style.paddingRight,
+      bottom: mainEl.style.paddingBottom,
+      left: mainEl.style.paddingLeft,
+      scrollbarGutter: mainEl.style.scrollbarGutter,
+    };
+    mainEl.style.paddingTop = '0';
+    mainEl.style.paddingRight = '0';
+    mainEl.style.paddingBottom = '0';
+    mainEl.style.paddingLeft = '0';
+    mainEl.style.scrollbarGutter = 'auto';
+    return () => {
+      if (!mainStyleRef.current) return;
+      mainEl.style.paddingTop = mainStyleRef.current.top;
+      mainEl.style.paddingRight = mainStyleRef.current.right;
+      mainEl.style.paddingBottom = mainStyleRef.current.bottom;
+      mainEl.style.paddingLeft = mainStyleRef.current.left;
+      mainEl.style.scrollbarGutter = mainStyleRef.current.scrollbarGutter;
+    };
+  }, []);
+
   const { profile } = useAuth();
+  const [dealContextEditing, setDealContextEditing] = useState(false);
   const [newNote, setNewNote] = useState('');
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
-  const [editingTask, setEditingTask] = useState<any>(null);
+  const [editingTask, setEditingTask] = useState<TaskWithRelations | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<{ message: string; onConfirm: () => void } | null>(null);
+
+  // Nav accordion — persisted in localStorage
+  const NAV_STORAGE_KEY = 'customer-nav-collapsed';
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem(NAV_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+  const toggleSection = (section: string) => {
+    setCollapsedSections((prev) => {
+      const next = { ...prev, [section]: !prev[section] };
+      localStorage.setItem(NAV_STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
+  };
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
   const [isReserveDialogOpen, setIsReserveDialogOpen] = useState(false);
@@ -186,6 +252,10 @@ const CustomerDetailsPage = () => {
   const [editTestDrive, setEditTestDrive] = useState<TestDriveWithRelations | null>(null);
   const [viewTask, setViewTask] = useState<TaskWithRelations | null>(null);
   const [isAddTestDriveOpen, setIsAddTestDriveOpen] = useState(false);
+  const [identExpanded, setIdentExpanded] = useState(false);
+  const [copiedAddress, setCopiedAddress] = useState(false);
+  const [copiedPhone, setCopiedPhone] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const { customers, isLoading, updateCustomer, deleteCustomer, isUpdating, isDeleting } =
     useCustomers({ customerId: id });
   const customer = customers[0] || null;
@@ -320,6 +390,19 @@ const CustomerDetailsPage = () => {
     (t) => t.status !== 'completed' && t.status !== 'cancelled'
   );
 
+  // KPI: days since last contact
+  const daysSinceContact = (() => {
+    const d = customer?.last_contact_date;
+    if (!d) return null;
+    const diff = Math.floor((Date.now() - new Date(d).getTime()) / (1000 * 60 * 60 * 24));
+    return Math.max(0, diff);
+  })();
+
+  // KPI: total unpaid amount across all non-cancelled sales
+  const totalUnpaid = customerSales
+    .filter((s) => s.status !== 'cancelled')
+    .reduce((sum, s) => sum + (s.remaining_amount || 0), 0);
+
   // Persistent activity log from DB
   const { data: activityLog = [] } = useCustomerActivityLog(id);
 
@@ -346,7 +429,7 @@ const CustomerDetailsPage = () => {
     }
   };
 
-  const handleTaskFormSubmit = async (data: any) => {
+  const handleTaskFormSubmit = async (data: Parameters<typeof addTask.mutateAsync>[0]) => {
     try {
       if (editingTask) {
         await updateTask.mutateAsync({
@@ -367,21 +450,33 @@ const CustomerDetailsPage = () => {
         toast.success('Task actualizat cu succes!');
       } else {
         const assignees = Array.isArray(data.assigned_to) ? data.assigned_to : [data.assigned_to];
-        for (const assignee of assignees) {
-          await addTask.mutateAsync({
-            title: data.title,
-            description: data.description || null,
-            task_type: data.task_type,
-            priority: data.priority,
-            status: data.status || 'pending',
-            assigned_to: assignee,
-            due_date: data.due_date?.toISOString() || null,
-            related_customer_id: id || null,
-            related_car_id: data.related_car_id || null,
-            recurrence_type: data.recurrence_type || 'none',
-            recurrence_interval: data.recurrence_interval || 1,
-            recurrence_end_date: data.recurrence_end_date?.toISOString() || null,
-          });
+        const results = await Promise.allSettled(
+          assignees.map((assignee) =>
+            addTask.mutateAsync({
+              title: data.title,
+              description: data.description || null,
+              task_type: data.task_type,
+              priority: data.priority,
+              status: data.status || 'pending',
+              assigned_to: assignee,
+              due_date: data.due_date?.toISOString() || null,
+              related_customer_id: id || null,
+              related_car_id: data.related_car_id || null,
+              recurrence_type: data.recurrence_type || 'none',
+              recurrence_interval: data.recurrence_interval || 1,
+              recurrence_end_date: data.recurrence_end_date?.toISOString() || null,
+            })
+          )
+        );
+        const failed = results.filter((r) => r.status === 'rejected').length;
+        const succeeded = results.length - failed;
+        if (failed > 0) {
+          if (succeeded > 0) {
+            toast.warning(`${succeeded} task-uri create, ${failed} eșuate`);
+          } else {
+            toast.error('Eroare la crearea task-urilor');
+          }
+          return;
         }
       }
       setEditingTask(null);
@@ -391,7 +486,7 @@ const CustomerDetailsPage = () => {
     }
   };
 
-  const handleEditTask = (task: any) => {
+  const handleEditTask = (task: TaskWithRelations) => {
     setEditingTask(task);
     setIsTaskFormOpen(true);
   };
@@ -414,16 +509,22 @@ const CustomerDetailsPage = () => {
     return <ErrorCard message="Clientul nu a fost găsit." onRetry={() => navigate('/customers')} />;
   }
 
-  if (isEditing) {
-    return (
-      <CustomerEditForm
-        customer={customer}
-        onSubmit={handleEdit}
-        onCancel={() => setIsEditing(false)}
-        isSubmitting={isUpdating}
-      />
-    );
-  }
+  // Edit mode now uses dedicated /customers/:id/edit route (CustomerEditPage)
+
+  const detailsStorageKey = `crm:details_expanded:${customer.id}`;
+  const [detailsExpanded, setDetailsExpanded] = useState(() => {
+    try {
+      const saved = localStorage.getItem(detailsStorageKey);
+      return saved !== null ? saved === 'true' : true;
+    } catch {
+      return true;
+    }
+  });
+  const toggleDetails = () => {
+    const next = !detailsExpanded;
+    setDetailsExpanded(next);
+    try { localStorage.setItem(detailsStorageKey, String(next)); } catch { /* ignore */ }
+  };
 
   const getDisplayName = () => {
     if (customer.customer_type === 'business') {
@@ -432,571 +533,673 @@ const CustomerDetailsPage = () => {
     return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || '—';
   };
 
-  const _getInitials = () => {
-    if (customer.customer_type === 'business') {
-      return (customer.company_name || 'PJ').substring(0, 2).toUpperCase();
-    }
-    const first = (customer.first_name || '')[0] || '';
-    const last = (customer.last_name || '')[0] || '';
-    return (first + last).toUpperCase() || 'CL';
-  };
 
-  const _getFormattedAddress = () => {
-    const parts = [];
-    if (customer.street) {
-      let streetPart = customer.street;
-      if (customer.street_number) streetPart += ` nr. ${customer.street_number}`;
-      parts.push(streetPart);
-    }
-    if (customer.building) {
-      let blockPart = `Bl. ${customer.building}`;
-      if (customer.staircase) blockPart += `, Sc. ${customer.staircase}`;
-      if (customer.floor) blockPart += `, Et. ${customer.floor}`;
-      if (customer.apartment) blockPart += `, Ap. ${customer.apartment}`;
-      parts.push(blockPart);
-    }
-    if (customer.city) {
-      let cityPart = customer.city;
-      if (customer.county) cityPart += `, ${customer.county}`;
-      parts.push(cityPart);
-    }
-    return parts.length > 0 ? parts.join(', ') : '—';
+  const statusTriggerColors: Record<string, string> = {
+    slate: 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200',
+    blue:  'bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-200',
+    green: 'bg-green-100 text-green-700 border-green-200 hover:bg-green-200',
+    gray:  'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200',
+    amber: 'bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-200',
+    red:   'bg-red-100 text-red-700 border-red-200 hover:bg-red-200',
   };
+  const currentStatus = CUSTOMER_STATUSES.find((s) => s.value === (customer?.lead_status ?? 'nou'));
 
   return (
-    <div className="flex gap-6 lg:h-[calc(100vh-100px)]">
-      {/* Left: Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col gap-6 overflow-auto lg:overflow-hidden">
-        {/* Back button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate('/customers')}
-          className="gap-2 shrink-0 self-start"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Înapoi la clienți
-        </Button>
+    <div className="h-full flex flex-col">
+      {/* ── CUSTOMER HEADER ── */}
+      <div className="bg-background px-3 md:px-6 pt-3 md:pt-6 pb-3 md:pb-5 border-b border-border/40 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* Identity */}
+        <div className="flex items-center gap-2 min-w-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 shrink-0"
+            onClick={() => navigate('/customers')}
+            aria-label="Înapoi la clienți"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <CustomerTypeBadge type={customer.customer_type} className="h-6 text-xs shrink-0" />
+          <h1 className="text-xl font-bold truncate">{getDisplayName()}</h1>
+        </div>
 
-        {/* Header */}
-        <Card className="shrink-0">
-          <CardContent className="p-4 sm:p-6 pt-4 sm:pt-6">
-            <div className="space-y-2">
-              {/* Top row: name+badge left, actions right on desktop; actions first on mobile */}
-              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <CustomerTypeBadge
-                    type={customer.customer_type}
-                    className="h-6 text-xs"
-                    showFullText
-                  />
-                  <h1 className="text-lg font-bold">{getDisplayName()}</h1>
-                </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Select
-                    value={customer.lead_status ?? 'nou'}
-                    onValueChange={async (value) => {
-                      try {
-                        await updateCustomer({ id: customer.id, lead_status: value });
-                        toast.success('Status actualizat');
-                      } catch {
-                        toast.error('Eroare la actualizarea statusului');
-                      }
-                    }}
-                    disabled={isUpdating}
-                  >
-                    <SelectTrigger
-                      className="w-auto min-w-[140px] h-8 text-sm"
-                      aria-label="Status client"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CUSTOMER_STATUSES.map((s) => {
-                        const dotColors: Record<string, string> = {
-                          slate: 'bg-slate-500',
-                          blue: 'bg-blue-500',
-                          green: 'bg-green-500',
-                          gray: 'bg-gray-500',
-                          amber: 'bg-amber-500',
-                          red: 'bg-red-500',
-                        };
-                        return (
-                          <SelectItem key={s.value} value={s.value}>
-                            <span className="flex items-center gap-2">
-                              <span
-                                className={`h-2 w-2 rounded-full ${dotColors[s.color] || 'bg-gray-500'}`}
-                              />
-                              {s.label}
-                            </span>
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8"
-                    onClick={() => setIsEditing(true)}
-                  >
-                    <Pencil className="h-3.5 w-3.5 mr-1.5" />
-                    Editează
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => setShowDeleteDialog(true)}
-                    aria-label="Șterge client"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              </div>
-              {customer.customer_type === 'business' && customer.first_name && (
-                <p className="text-sm text-muted-foreground">
-                  Contact: {customer.first_name} {customer.last_name}
-                </p>
+        {/* Actions — grouped right */}
+        <div className="flex items-center gap-2 shrink-0">
+          {customer.phone && (
+            <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+              <a href={`tel:${customer.phone.replace(/[^0-9+\-]/g, '')}`} aria-label="Sună clientul">
+                <Phone className="h-4 w-4" />
+              </a>
+            </Button>
+          )}
+          {customer.email && (
+            <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+              <a href={`mailto:${encodeURIComponent(customer.email)}`} aria-label="Trimite email">
+                <Mail className="h-4 w-4" />
+              </a>
+            </Button>
+          )}
+          <Separator orientation="vertical" className="h-5 mx-1" />
+          {/* Status select — styled same as action buttons */}
+          <Select
+            value={customer.lead_status ?? 'nou'}
+            onValueChange={async (value) => {
+              try {
+                await updateCustomer({ id: customer.id, lead_status: value });
+                toast.success('Status actualizat');
+              } catch {
+                toast.error('Eroare la actualizarea statusului');
+              }
+            }}
+            disabled={isUpdating}
+          >
+            <SelectTrigger
+              className={cn(
+                'h-8 text-sm px-3 gap-1.5 border rounded-md w-[200px] font-medium',
+                statusTriggerColors[currentStatus?.color ?? 'gray']
               )}
-              {/* Contact info — stacked */}
-              <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-                {customer.email && (
-                  <span className="flex items-center gap-1.5">
-                    <Mail className="h-3.5 w-3.5 shrink-0" />
-                    <a href={`mailto:${customer.email}`} className="hover:underline">
-                      {customer.email}
-                    </a>
-                  </span>
-                )}
-                {customer.phone && (
-                  <span className="flex items-center gap-1.5">
-                    <Phone className="h-3.5 w-3.5 shrink-0" />
-                    <a href={`tel:${customer.phone}`} className="hover:underline">
-                      {customer.phone}
-                    </a>
-                  </span>
-                )}
-                {customer.city && (
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5 shrink-0" />
-                    {customer.city}
-                    {customer.county ? `, ${customer.county}` : ''}
-                  </span>
-                )}
-              </div>
-              {/* Dates */}
-              <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
-                {customer.created_at && (
-                  <span>Adăugat: {safeFormatDate(customer.created_at, 'dd MMM yyyy')}</span>
-                )}
-                {customer.updated_at && customer.updated_at !== customer.created_at && (
-                  <span>
-                    Ultima modificare: {safeFormatDate(customer.updated_at, 'dd MMM yyyy')}
-                  </span>
-                )}
-              </div>
+              aria-label="Status client"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {CUSTOMER_STATUSES.map((s) => (
+                <SelectItem key={s.value} value={s.value}>
+                  {s.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {/* Acțiuni Rapide dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="h-8 text-sm gap-1.5">
+                <Zap className="h-3.5 w-3.5" />
+                Acțiuni
+                <ChevronDown className="h-3 w-3 text-muted-foreground" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem
+                className="gap-2 text-sm"
+                disabled={reservedCars.length > 0}
+                onSelect={() => {
+                  setReserveSearch('');
+                  setSelectedReserveCarId(null);
+                  setIsReserveDialogOpen(true);
+                }}
+              >
+                <Car className="h-3.5 w-3.5" />
+                Rezervă mașină
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="gap-2 text-sm"
+                onSelect={() => {
+                  setEditingTask(null);
+                  setIsTaskFormOpen(true);
+                }}
+              >
+                <ClipboardList className="h-3.5 w-3.5" />
+                Adaugă Task
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="gap-2 text-sm"
+                onSelect={() => setIsAddTestDriveOpen(true)}
+              >
+                <Key className="h-3.5 w-3.5" />
+                Programează Test Drive
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="gap-2 text-sm"
+                onSelect={() => navigate(`/documente/generator?customerId=${id}`)}
+              >
+                <FileText className="h-3.5 w-3.5" />
+                Generare Document
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button
+            variant="default"
+            size="sm"
+            className="h-8 text-sm gap-1.5"
+            onClick={() => navigate(`/customers/${id}/edit`)}
+          >
+            <Pencil className="h-3.5 w-3.5" />
+            Editează
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8">
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                className="gap-2 text-sm text-destructive focus:text-destructive"
+                onSelect={() => setShowDeleteDialog(true)}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Șterge client
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
 
-              {/* Initial note (set at creation) */}
-              {customer.notes && (
-                <div className="flex items-start gap-2 p-3 rounded-md border bg-muted/30 mt-2">
-                  <StickyNote className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-muted-foreground mb-0.5">
-                      Notă inițială
-                    </p>
-                    <p className="text-sm whitespace-pre-line break-words">{customer.notes}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Mini KPIs */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mt-6">
-              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">
-                  {new Intl.NumberFormat('ro-RO', {
-                    style: 'currency',
-                    currency: 'EUR',
-                    minimumFractionDigits: 0,
-                  }).format(totalSalesValue)}
-                </p>
-                <p className="text-xs text-muted-foreground">Vânzări</p>
-              </div>
-              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">
-                  {new Intl.NumberFormat('ro-RO', {
-                    style: 'currency',
-                    currency: 'RON',
-                    minimumFractionDigits: 0,
-                  }).format(customerServiceTotal)}
-                </p>
-                <p className="text-xs text-muted-foreground">Service</p>
-              </div>
-              <div className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-center">
-                <p className="text-lg font-bold text-primary">
-                  {new Intl.NumberFormat('ro-RO', {
-                    style: 'currency',
-                    currency: 'EUR',
-                    minimumFractionDigits: 0,
-                  }).format(totalSalesValue)}
-                  {customerServiceTotal > 0
-                    ? ` + ${new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON', minimumFractionDigits: 0 }).format(customerServiceTotal)}`
-                    : ''}
-                </p>
-                <p className="text-xs text-muted-foreground">Valoare Client</p>
-              </div>
-              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">{customerTestDrives.length}</p>
-                <p className="text-xs text-muted-foreground">Test Drive-uri</p>
-              </div>
-              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">{openTasks.length}</p>
-                <p className="text-xs text-muted-foreground">Task-uri deschise</p>
-              </div>
-              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">{reservedCars.length}</p>
-                <p className="text-xs text-muted-foreground">Rezervări mașini</p>
-              </div>
-              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">{customerNotes?.length || 0}</p>
-                <p className="text-xs text-muted-foreground">Notițe</p>
+      {/* ── BODY: left nav + main content ── */}
+      <div className="flex flex-1 min-h-0">
+        {/* Left nav column — full height bg, not inside scroll */}
+        <div className="hidden lg:flex flex-col w-44 shrink-0 border-r bg-background overflow-y-auto">
+        <nav className="flex flex-col pb-3 pt-5 px-3">
+          {/* General */}
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleSection('general')}
+              className={cn('w-full flex items-center justify-between px-0 py-5 text-xs font-semibold uppercase tracking-wider transition-colors', collapsedSections.general ? 'text-muted-foreground hover:text-foreground' : 'text-foreground')}
+            >
+              General
+              <ChevronDown className={cn('h-3 w-3 transition-transform duration-200', collapsedSections.general && '-rotate-90')} />
+            </button>
+            <div className={cn('grid transition-all duration-200', collapsedSections.general ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]')}>
+              <div className="overflow-hidden space-y-1 px-2">
+                {([
+                  { id: 'info', label: 'Informații', Icon: UserIcon },
+                  { id: 'notes', label: 'Note', Icon: MessageSquare, count: customerNotes?.length },
+                  { id: 'tasks', label: 'Sarcini', Icon: ClipboardList, count: openTasks.length || undefined },
+                  { id: 'communication', label: 'Comunicare', Icon: Phone },
+                ] as const).map(({ id, label, Icon, count }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => changeTab(id)}
+                    className={cn(
+                      'w-full flex items-center justify-between gap-2 py-2 px-2 text-sm transition-colors rounded-md',
+                      activeTab === id
+                        ? 'bg-primary/[0.07] text-primary font-medium'
+                        : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                    )}
+                  >
+                    <span className="flex items-center gap-2"><Icon className="h-3.5 w-3.5 shrink-0" />{label}</span>
+                    {count != null && count > 0 && (
+                      <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded-full', activeTab === id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{count}</span>
+                    )}
+                  </button>
+                ))}
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+          {/* Tranzacții */}
+          <hr className="border-border" />
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleSection('tranzactii')}
+              className={cn('w-full flex items-center justify-between px-0 py-5 text-xs font-semibold uppercase tracking-wider transition-colors', collapsedSections.tranzactii ? 'text-muted-foreground hover:text-foreground' : 'text-foreground')}
+            >
+              Tranzacții
+              <ChevronDown className={cn('h-3 w-3 transition-transform duration-200', collapsedSections.tranzactii && '-rotate-90')} />
+            </button>
+            <div className={cn('grid transition-all duration-200', collapsedSections.tranzactii ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]')}>
+              <div className="overflow-hidden space-y-1 px-2">
+                {([
+                  { id: 'contracts', label: 'Contracte', Icon: FileText },
+                  { id: 'sales', label: 'Vânzări', Icon: CreditCard },
+                  { id: 'facturi', label: 'Facturi', Icon: Receipt, count: customerInvoices.length || undefined },
+                ] as const).map(({ id, label, Icon, count }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => changeTab(id)}
+                    className={cn(
+                      'w-full flex items-center justify-between gap-2 py-2 px-2 text-sm transition-colors rounded-md',
+                      activeTab === id
+                        ? 'bg-primary/[0.07] text-primary font-medium'
+                        : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                    )}
+                  >
+                    <span className="flex items-center gap-2"><Icon className="h-3.5 w-3.5 shrink-0" />{label}</span>
+                    {count != null && count > 0 && (
+                      <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded-full', activeTab === id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{count}</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          {/* Activitate */}
+          <hr className="border-border" />
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleSection('activitate')}
+              className={cn('w-full flex items-center justify-between px-0 py-5 text-xs font-semibold uppercase tracking-wider transition-colors', collapsedSections.activitate ? 'text-muted-foreground hover:text-foreground' : 'text-foreground')}
+            >
+              Activitate
+              <ChevronDown className={cn('h-3 w-3 transition-transform duration-200', collapsedSections.activitate && '-rotate-90')} />
+            </button>
+            <div className={cn('grid transition-all duration-200', collapsedSections.activitate ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]')}>
+              <div className="overflow-hidden space-y-1 px-2">
+                {([
+                  { id: 'masini', label: 'Mașini', Icon: Car, count: customerCarsUnified.length || undefined },
+                  { id: 'reserved', label: 'Rezervări', Icon: Lock, count: allReservations.length || undefined },
+                  { id: 'testdrives', label: 'Test Drive', Icon: Key, count: customerTestDrives.length || undefined },
+                  { id: 'service', label: 'Service', Icon: Wrench, count: customerServiceOrders.length || undefined },
+                  { id: 'activity', label: 'Istoric', Icon: History },
+                ] as const).map(({ id, label, Icon, count }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => changeTab(id)}
+                  className={cn(
+                    'w-full flex items-center justify-between gap-2 py-2 px-2 text-sm transition-colors rounded-md',
+                    activeTab === id
+                      ? 'bg-primary/[0.07] text-primary font-medium'
+                      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                  )}
+                >
+                  <span className="flex items-center gap-2"><Icon className="h-3.5 w-3.5 shrink-0" />{label}</span>
+                  {count != null && count > 0 && (
+                    <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded-full', activeTab === id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{count}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        </nav>
+        </div>
 
-        {/* Tabs */}
+        {/* Main content */}
+        <div className="flex-1 min-w-0 flex flex-col">
+
+        {/* Mobile: dropdown select */}
+        <div className="lg:hidden shrink-0 p-3 border-b">
+          <Select
+            value={activeTab}
+            onValueChange={(val) => navigate(`#${val}`, { replace: true })}
+          >
+            <SelectTrigger className="w-full h-9">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="info"><span className="flex items-center gap-2"><UserIcon className="h-4 w-4" />Info</span></SelectItem>
+              <SelectItem value="sales"><span className="flex items-center gap-2"><CreditCard className="h-4 w-4" />Vânzări</span></SelectItem>
+              <SelectItem value="masini"><span className="flex items-center gap-2"><Car className="h-4 w-4" />Mașini ({customerCarsUnified.length})</span></SelectItem>
+              <SelectItem value="contracts"><span className="flex items-center gap-2"><FileText className="h-4 w-4" />Contracte</span></SelectItem>
+              <SelectItem value="testdrives"><span className="flex items-center gap-2"><Key className="h-4 w-4" />Test Drive</span></SelectItem>
+              <SelectItem value="reserved"><span className="flex items-center gap-2"><Lock className="h-4 w-4" />Rezervări mașini</span></SelectItem>
+              <SelectItem value="tasks"><span className="flex items-center gap-2"><ClipboardList className="h-4 w-4" />Task-uri</span></SelectItem>
+              <SelectItem value="notes"><span className="flex items-center gap-2"><MessageSquare className="h-4 w-4" />Note</span></SelectItem>
+              <SelectItem value="communication"><span className="flex items-center gap-2"><Phone className="h-4 w-4" />Comunicare</span></SelectItem>
+              <SelectItem value="facturi"><span className="flex items-center gap-2"><Receipt className="h-4 w-4" />Facturi</span></SelectItem>
+              <SelectItem value="service"><span className="flex items-center gap-2"><Wrench className="h-4 w-4" />Service</span></SelectItem>
+              <SelectItem value="activity"><span className="flex items-center gap-2"><History className="h-4 w-4" />Istoric</span></SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Tabs (controlled — no TabsList, nav stânga controlează) */}
         <Tabs
           value={activeTab}
           onValueChange={changeTab}
-          className="w-full flex-1 min-h-0 min-w-0 flex flex-col"
+          className="flex-1 min-h-0 flex flex-col"
         >
-          {/* Mobile: dropdown */}
-          <div className="sm:hidden shrink-0">
-            <Select
-              value={activeTab}
-              onValueChange={(val) => {
-                setActiveTab(val);
-                navigate(`#${val}`, { replace: true });
-              }}
-            >
-              <SelectTrigger className="w-full h-9">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="info">
-                  <span className="flex items-center gap-2">
-                    <UserIcon className="h-4 w-4" />
-                    Info
-                  </span>
-                </SelectItem>
-                <SelectItem value="sales">
-                  <span className="flex items-center gap-2">
-                    <CreditCard className="h-4 w-4" />
-                    Vânzări
-                  </span>
-                </SelectItem>
-                <SelectItem value="masini">
-                  <span className="flex items-center gap-2">
-                    <Car className="h-4 w-4" />
-                    Mașini ({customerCarsUnified.length})
-                  </span>
-                </SelectItem>
-                <SelectItem value="contracts">
-                  <span className="flex items-center gap-2">
-                    <FileText className="h-4 w-4" />
-                    Documente
-                  </span>
-                </SelectItem>
-                <SelectItem value="testdrives">
-                  <span className="flex items-center gap-2">
-                    <Car className="h-4 w-4" />
-                    Test Drive
-                  </span>
-                </SelectItem>
-                <SelectItem value="reserved">
-                  <span className="flex items-center gap-2">
-                    <Lock className="h-4 w-4" />
-                    Rezervări mașini
-                  </span>
-                </SelectItem>
-                <SelectItem value="tasks">
-                  <span className="flex items-center gap-2">
-                    <ClipboardList className="h-4 w-4" />
-                    Task-uri
-                  </span>
-                </SelectItem>
-                <SelectItem value="notes">
-                  <span className="flex items-center gap-2">
-                    <MessageSquare className="h-4 w-4" />
-                    Note
-                  </span>
-                </SelectItem>
-                <SelectItem value="communication">
-                  <span className="flex items-center gap-2">
-                    <Phone className="h-4 w-4" />
-                    Comunicare
-                  </span>
-                </SelectItem>
-                <SelectItem value="facturi">
-                  <span className="flex items-center gap-2">
-                    <Receipt className="h-4 w-4" />
-                    Facturi
-                  </span>
-                </SelectItem>
-                <SelectItem value="service">
-                  <span className="flex items-center gap-2">
-                    <Wrench className="h-4 w-4" />
-                    Service
-                  </span>
-                </SelectItem>
-                <SelectItem value="activity" className="lg:hidden">
-                  <span className="flex items-center gap-2">
-                    <History className="h-4 w-4" />
-                    Activitate
-                  </span>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          {/* Desktop: tabs */}
-          <TabsList className="w-full justify-start overflow-x-auto shrink-0 gap-1 hidden sm:flex">
-            <TabsTrigger value="info" className="gap-1.5 px-3">
-              <UserIcon className="h-4 w-4" />
-              Info
-            </TabsTrigger>
-            <TabsTrigger value="sales" className="gap-1.5 px-3">
-              <CreditCard className="h-4 w-4" />
-              Vânzări
-            </TabsTrigger>
-            <TabsTrigger value="masini" className="gap-1.5 px-3">
-              <Car className="h-4 w-4" />
-              Mașini ({customerCarsUnified.length})
-            </TabsTrigger>
-            <TabsTrigger value="contracts" className="gap-1.5 px-3">
-              <FileText className="h-4 w-4" />
-              Documente
-            </TabsTrigger>
-            <TabsTrigger value="testdrives" className="gap-1.5 px-3">
-              <Car className="h-4 w-4" />
-              Test Drive
-            </TabsTrigger>
-            <TabsTrigger value="reserved" className="gap-1.5 px-3">
-              <Lock className="h-4 w-4" />
-              Rezervări mașini
-            </TabsTrigger>
-            <TabsTrigger value="tasks" className="gap-1.5 px-3">
-              <ClipboardList className="h-4 w-4" />
-              Task-uri
-            </TabsTrigger>
-            <TabsTrigger value="notes" className="gap-1.5 px-3">
-              <MessageSquare className="h-4 w-4" />
-              Note
-            </TabsTrigger>
-            <TabsTrigger value="communication" className="gap-1.5 px-3">
-              <Phone className="h-4 w-4" />
-              Comunicare
-            </TabsTrigger>
-            <TabsTrigger value="facturi" className="gap-1.5 px-3">
-              <Receipt className="h-4 w-4" />
-              Facturi ({customerInvoices.length})
-            </TabsTrigger>
-            <TabsTrigger value="service" className="gap-1.5 px-3">
-              <Wrench className="h-4 w-4" />
-              Service ({customerServiceOrders.length})
-            </TabsTrigger>
-            <TabsTrigger value="activity" className="gap-1.5 px-3 lg:hidden">
-              <History className="h-4 w-4" />
-              Activitate
-            </TabsTrigger>
-          </TabsList>
 
           {/* Info Tab */}
           <TabsContent
             value="info"
-            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+            className="flex-1 min-h-0 overflow-y-scroll data-[state=inactive]:hidden px-4 pt-5 pb-4 mt-0"
+            style={{ scrollbarGutter: 'stable' }}
           >
-            <div className="mb-4">
+            {/* KPI Cards */}
+            <div className="grid gap-3 grid-cols-2 sm:grid-cols-4 mb-5">
+              <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => changeTab('communication')}>
+                <CardContent className="pt-4 pb-4 px-4">
+                  <div className="flex items-center gap-3">
+                    <div className="rounded-md p-2 bg-blue-100 dark:bg-blue-950">
+                      <Phone className="h-5 w-5 text-blue-600" />
+                    </div>
+                    <div>
+                      <p className="text-base font-bold leading-tight tabular-nums">
+                        {daysSinceContact === null ? '—' : daysSinceContact === 0 ? 'Azi' : `${daysSinceContact} zile`}
+                      </p>
+                      <p className="text-xs text-muted-foreground leading-tight">Ultimul Contact</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => changeTab('tasks')}>
+                <CardContent className="pt-4 pb-4 px-4">
+                  <div className="flex items-center gap-3">
+                    <div className="rounded-md p-2 bg-rose-100 dark:bg-rose-950">
+                      <ClipboardList className="h-5 w-5 text-rose-600" />
+                    </div>
+                    <div>
+                      <p className="text-base font-bold leading-tight tabular-nums">{openTasks.length}</p>
+                      <p className="text-xs text-muted-foreground leading-tight">Sarcini Deschise</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => changeTab('reserved')}>
+                <CardContent className="pt-4 pb-4 px-4">
+                  <div className="flex items-center gap-3">
+                    <div className="rounded-md p-2 bg-orange-100 dark:bg-orange-950">
+                      <Lock className="h-5 w-5 text-orange-600" />
+                    </div>
+                    <div>
+                      <p className="text-base font-bold leading-tight tabular-nums">{allReservations.length}</p>
+                      <p className="text-xs text-muted-foreground leading-tight">Rezervări Active</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => changeTab('facturi')}>
+                <CardContent className="pt-4 pb-4 px-4">
+                  <div className="flex items-center gap-3">
+                    <div className="rounded-md p-2 bg-amber-100 dark:bg-amber-950">
+                      <CreditCard className="h-5 w-5 text-amber-600" />
+                    </div>
+                    <div>
+                      <p className="text-base font-bold leading-tight tabular-nums">
+                        {totalUnpaid > 0
+                          ? new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON', minimumFractionDigits: 0 }).format(totalUnpaid)
+                          : '—'}
+                      </p>
+                      <p className="text-xs text-muted-foreground leading-tight">Rest de Plată</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+            <div className="mb-5">
               <ContractReadinessBadge customer={customer} />
             </div>
-            <div className="grid gap-6 md:grid-cols-2">
-              {/* Contact & Address */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Contact & Adresă</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-0">
-                  <InfoRow label="Email" value={customer.email} />
-                  <InfoRow label="Telefon" value={customer.phone} />
-                  {(customer.city ||
-                    customer.county ||
-                    customer.street ||
-                    customer.postal_code) && <Separator className="my-1" />}
-                  <InfoRow label="Oraș" value={customer.city} />
-                  <InfoRow label="Județ" value={customer.county} />
-                  {(() => {
-                    const parts = [];
-                    if (customer.street) {
-                      let s = customer.street;
-                      if (customer.street_number) s += ` nr. ${customer.street_number}`;
-                      parts.push(s);
-                    }
-                    if (customer.building) {
-                      let b = `Bl. ${customer.building}`;
-                      if (customer.staircase) b += `, Sc. ${customer.staircase}`;
-                      if (customer.floor) b += `, Et. ${customer.floor}`;
-                      if (customer.apartment) b += `, Ap. ${customer.apartment}`;
-                      parts.push(b);
-                    }
-                    const addr = parts.join(', ');
-                    return addr ? <InfoRow label="Adresă" value={addr} /> : null;
-                  })()}
-                  {customer.postal_code && (
-                    <InfoRow label="Cod poștal" value={customer.postal_code} />
-                  )}
-                  {customer.country && customer.country !== 'Romania' && (
-                    <InfoRow label="Țară" value={customer.country} />
-                  )}
-                </CardContent>
-              </Card>
+            {/* === Sidebar layout: date client left + status/context right === */}
+            <div className="grid grid-cols-[1fr_360px] gap-3 items-start">
 
-              {/* Identification */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Identificare</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-0">
-                  {customer.customer_type === 'individual' ? (
-                    <>
-                      <InfoRow label="CNP" value={customer.cnp} mono />
-                      <InfoRow
-                        label="CI"
-                        value={
-                          customer.id_series && customer.id_number
-                            ? `${customer.id_series} ${customer.id_number}`
-                            : null
-                        }
-                      />
-                      <InfoRow label="Nr. Permis" value={customer.driving_license_number} />
-                      <InfoRow
-                        label="Data Naștere"
-                        value={safeFormatDate(customer.birth_date, 'dd MMMM yyyy')}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <InfoRow label="CUI" value={customer.cui} mono />
-                      <InfoRow label="Plătitor TVA" value={customer.vat_payer ? 'Da' : 'Nu'} />
-                      <InfoRow label="Nr. Reg. Comerțului" value={customer.reg_commerce} />
-                      <InfoRow
-                        label="Prenume Reprezentant"
-                        value={customer.representative_first_name || null}
-                      />
-                      <InfoRow
-                        label="Nume Reprezentant"
-                        value={customer.representative_last_name || null}
-                      />
-                      <InfoRow label="Funcție" value={customer.representative_position} />
-                      {customer.representative_cnp && (
-                        <InfoRow
-                          label="CNP Reprezentant"
-                          value={customer.representative_cnp}
-                          mono
-                        />
-                      )}
-                      {(customer.representative_id_series || customer.representative_id_number) && (
-                        <InfoRow
-                          label="CI Reprezentant"
-                          value={`seria ${customer.representative_id_series || '—'} nr. ${customer.representative_id_number || '—'}`}
-                          mono
-                        />
-                      )}
-                      {customer.bank && (
-                        <InfoRow
-                          label="Bancă / IBAN"
-                          value={`${customer.bank}${customer.iban ? ` — ${customer.iban}` : ''}`}
-                        />
-                      )}
-                    </>
-                  )}
-                </CardContent>
-              </Card>
+              {/* LEFT — Date Client (contact + identificare + note) */}
+              <div className="space-y-5">
+                {/* Card: Date Client */}
+                <Card className="rounded-lg shadow-sm">
+                  <CardHeader className="py-3 px-4 border-b border-border/40">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-sm font-semibold">Date Client</CardTitle>
+                      <button
+                        type="button"
+                        onClick={toggleDetails}
+                        className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {detailsExpanded ? 'Ascunde Detalii' : 'Arată Detalii'}
+                        <ChevronDown className={cn('h-3 w-3 transition-transform duration-200', detailsExpanded && 'rotate-180')} />
+                      </button>
+                    </div>
+                  </CardHeader>
 
-              {/* Lead Info */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Informații Lead</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-0">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Status</span>
-                    <LeadStatusBadge status={customer.lead_status} />
-                  </div>
-                  <InfoRow label="Sursă" value={customer.lead_source} />
-                  {customer.last_contact_date && (
-                    <InfoRow
-                      label="Ultimul Contact"
-                      value={safeFormatDate(customer.last_contact_date, 'dd MMM yyyy, HH:mm')}
+                  {detailsExpanded && (
+                    <div className="px-4 pt-1 pb-4">
+                      {customer.customer_type === 'individual' ? (
+                        <>
+                          {/* PF: Contact */}
+                          <FieldGrid
+                            title="Contact"
+                            fields={[
+                              { label: 'Oraș', value: customer.city, copyable: true },
+                              { label: 'Județ', value: customer.county, copyable: true },
+                              {
+                                label: 'Stradă',
+                                value: customer.street
+                                  ? `${customer.street}${customer.street_number ? ` nr. ${customer.street_number}` : ''}`
+                                  : null,
+                                copyable: true,
+                              },
+                              {
+                                label: 'Bloc',
+                                value: customer.building != null
+                                  ? `${customer.building}${customer.staircase ? `, Sc. ${customer.staircase}` : ''}${customer.floor ? `, Et. ${customer.floor}` : ''}${customer.apartment ? `, Ap. ${customer.apartment}` : ''}`
+                                  : null,
+                              },
+                              { label: 'Cod Poștal', value: customer.postal_code },
+                              { label: 'Țară', value: customer.country },
+                              { label: 'Telefon', value: customer.phone, type: 'phone' },
+                              { label: 'Email', value: customer.email, type: 'email' },
+                              { label: 'Sursa Lead', value: customer.lead_source },
+                            ]}
+                          />
+
+                          {/* PF: Identificare */}
+                          <FieldGrid
+                            title="Identificare"
+                            fields={[
+                              { label: 'CNP', value: customer.cnp, type: 'mono', copyable: true },
+                              {
+                                label: 'CI',
+                                value: customer.id_series && customer.id_number
+                                  ? `${customer.id_series} ${customer.id_number}`
+                                  : null,
+                              },
+                              { label: 'Emis de', value: customer.id_issued_by },
+                              { label: 'Data emiterii', value: safeFormatDate(customer.id_issue_date, 'dd MMM yyyy') },
+                              { label: 'Data expirării', value: safeFormatDate(customer.id_expiry_date, 'dd MMM yyyy') },
+                              { label: 'Nr. Permis', value: customer.driving_license_number },
+                              { label: 'Data Naștere', value: safeFormatDate(customer.birth_date, 'dd MMM yyyy') },
+                            ]}
+                          />
+
+                          {/* PF: Date Bancare */}
+                          <FieldGrid
+                            title="Date Bancare"
+                            fields={[
+                              { label: 'Bancă', value: customer.bank },
+                              { label: 'IBAN', value: customer.iban, type: 'mono', copyable: true },
+                            ]}
+                          />
+                        </>
+                      ) : (
+                        <>
+                          {/* PJ: Contact */}
+                          <FieldGrid
+                            title="Contact"
+                            fields={[
+                              { label: 'Oraș', value: customer.city, copyable: true },
+                              { label: 'Județ', value: customer.county, copyable: true },
+                              {
+                                label: 'Stradă',
+                                value: customer.street
+                                  ? `${customer.street}${customer.street_number ? ` nr. ${customer.street_number}` : ''}`
+                                  : null,
+                                copyable: true,
+                              },
+                              {
+                                label: 'Bloc',
+                                value: customer.building != null
+                                  ? `${customer.building}${customer.staircase ? `, Sc. ${customer.staircase}` : ''}${customer.floor ? `, Et. ${customer.floor}` : ''}${customer.apartment ? `, Ap. ${customer.apartment}` : ''}`
+                                  : null,
+                              },
+                              { label: 'Cod Poștal', value: customer.postal_code },
+                              { label: 'Țară', value: customer.country },
+                              { label: 'Telefon', value: customer.phone, type: 'phone' },
+                              { label: 'Email', value: customer.email, type: 'email' },
+                              { label: 'Sursa Lead', value: customer.lead_source },
+                            ]}
+                          />
+
+                          {/* PJ: Date Firmă */}
+                          <FieldGrid
+                            title="Date Firmă"
+                            fields={[
+                              { label: 'CUI', value: customer.cui, type: 'mono', copyable: true },
+                              { label: 'Formă Juridică', value: customer.legal_form },
+                              { label: 'Plătitor TVA', value: customer.vat_payer != null ? (customer.vat_payer ? 'Da' : 'Nu') : null },
+                              { label: 'Reg. Comerț', value: customer.reg_commerce, type: 'mono', copyable: true },
+                            ]}
+                          />
+
+                          {/* PJ: Reprezentant Legal (collapsible) */}
+                          <FieldGrid
+                            title="Reprezentant Legal"
+                            collapsible
+                            storageKey={`crm:rep_expanded:${customer.id}`}
+                            fields={[
+                              {
+                                label: 'Nume',
+                                value: customer.representative_first_name
+                                  ? `${customer.representative_first_name} ${customer.representative_last_name || ''}`.trim()
+                                  : null,
+                              },
+                              { label: 'Funcție', value: customer.representative_position },
+                              { label: 'CNP', value: customer.representative_cnp, type: 'mono', copyable: true },
+                              {
+                                label: 'Data Naștere',
+                                value: safeFormatDate(
+                                  (customer as Record<string, unknown>).representative_birth_date as string | null,
+                                  'dd MMM yyyy'
+                                ),
+                              },
+                              {
+                                label: 'CI',
+                                value: customer.representative_id_series && customer.representative_id_number
+                                  ? `${customer.representative_id_series} ${customer.representative_id_number}`
+                                  : null,
+                              },
+                              { label: 'Emis de', value: customer.representative_id_issued_by },
+                              {
+                                label: 'Data emiterii',
+                                value: safeFormatDate(customer.representative_id_issue_date, 'dd MMM yyyy'),
+                              },
+                              {
+                                label: 'Data expirării',
+                                value: safeFormatDate(customer.representative_id_expiry_date, 'dd MMM yyyy'),
+                              },
+                              {
+                                label: 'Nr. Permis',
+                                value: (customer as Record<string, unknown>).representative_driving_license as string | null,
+                              },
+                            ]}
+                          />
+
+                          {/* PJ: Persoana de Contact */}
+                          <FieldGrid
+                            title="Persoană de Contact"
+                            fields={[
+                              {
+                                label: 'Nume',
+                                value: customer.first_name
+                                  ? `${customer.first_name} ${customer.last_name || ''}`.trim()
+                                  : null,
+                              },
+                              {
+                                label: 'Telefon',
+                                value: (customer as Record<string, unknown>).contact_phone as string | undefined,
+                                type: 'phone',
+                              },
+                              {
+                                label: 'Email',
+                                value: (customer as Record<string, unknown>).contact_email as string | undefined,
+                                type: 'email',
+                              },
+                            ]}
+                          />
+
+                          {/* PJ: Date Bancare */}
+                          <FieldGrid
+                            title="Date Bancare"
+                            fields={[
+                              { label: 'Bancă', value: customer.bank },
+                              { label: 'IBAN', value: customer.iban, type: 'mono', copyable: true },
+                            ]}
+                          />
+                        </>
+                      )}
+                    </div>
+                  )}
+                </Card>
+
+                {/* Card: Notă Rapidă */}
+                <Card className="rounded-lg shadow-sm">
+                  <CardHeader className="py-3 px-4 border-b border-border/40">
+                    <CardTitle className="text-sm font-semibold">Notă Rapidă</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-4">
+                    <CustomerQuickNote
+                      customerId={id || ''}
+                      recentNotes={(customerNotes || []).slice(0, 2)}
                     />
-                  )}
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              </div>
 
-              {/* GDPR & Timestamps */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">GDPR & Sistem</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-0">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Acord GDPR</span>
-                    {customer.gdpr_consent ? (
-                      <Badge className="bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800">
-                        <Shield className="h-3 w-3 mr-1" />
-                        Da
-                      </Badge>
-                    ) : (
-                      <Badge variant="destructive">
-                        <Shield className="h-3 w-3 mr-1" />
-                        Nu
-                      </Badge>
+              {/* RIGHT SIDEBAR — Status & GDPR + Context Vânzare */}
+              <div className="space-y-5">
+                <Card className="rounded-lg shadow-sm">
+                  <CardHeader className="py-3 px-4 border-b border-border/40">
+                    <CardTitle className="text-sm font-semibold">Status & GDPR</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-4 space-y-0.5">
+                    <div className="flex items-center justify-between py-1.5">
+                      <span className="text-sm text-muted-foreground">Lead</span>
+                      <LeadStatusBadge status={customer.lead_status} className="text-sm" />
+                    </div>
+                    <div className="flex items-center justify-between py-1.5">
+                      <span className="text-sm text-muted-foreground">GDPR</span>
+                      {customer.gdpr_consent ? (
+                        <Badge className="bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800 text-sm px-1.5 py-0 pointer-events-none">✓ Da</Badge>
+                      ) : (
+                        <Badge variant="destructive" className="text-sm px-1.5 py-0 pointer-events-none">✗ Nu</Badge>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between py-1.5">
+                      <span className="text-sm text-muted-foreground">Marketing</span>
+                      {customer.marketing_consent ? (
+                        <Badge className="bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800 text-sm px-1.5 py-0 pointer-events-none">✓ Da</Badge>
+                      ) : (
+                        <Badge className="bg-muted text-muted-foreground border-border text-sm px-1.5 py-0 pointer-events-none">Nu</Badge>
+                      )}
+                    </div>
+                    {customer.lead_source && (
+                      <div className="flex items-center justify-between py-1.5">
+                        <span className="text-sm text-muted-foreground">Sursă</span>
+                        <span className="text-sm font-medium">{customer.lead_source}</span>
+                      </div>
                     )}
-                  </div>
-                  {customer.gdpr_consent_date && (
-                    <InfoRow
-                      label="Data acord"
-                      value={safeFormatDate(customer.gdpr_consent_date, 'dd MMM yyyy, HH:mm')}
-                    />
-                  )}
-                  <Separator />
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Marketing</span>
-                    {customer.marketing_consent ? (
-                      <Badge className="bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800">
-                        Da
-                        {customer.marketing_consent_channels &&
-                        customer.marketing_consent_channels.length > 0
-                          ? ` (${customer.marketing_consent_channels.map((c: string) => (c === 'email' ? 'Email' : c === 'sms' ? 'SMS' : c === 'phone' ? 'Telefon' : c)).join(', ')})`
-                          : ''}
-                      </Badge>
-                    ) : (
-                      <Badge variant="secondary">Nu</Badge>
+                    {customer.last_contact_date && (
+                      <div className="flex items-center justify-between py-1.5">
+                        <span className="text-sm text-muted-foreground">Ul. contact</span>
+                        <span className="text-sm font-medium">{safeFormatDate(customer.last_contact_date, 'dd MMM yyyy')}</span>
+                      </div>
                     )}
-                  </div>
-                  <Separator />
-                  <InfoRow
-                    label="Adăugat la"
-                    value={safeFormatDate(customer.created_at, 'dd MMM yyyy, HH:mm')}
-                  />
-                  {customer.updated_at && customer.updated_at !== customer.created_at && (
-                    <InfoRow
-                      label="Actualizat"
-                      value={safeFormatDate(customer.updated_at, 'dd MMM yyyy, HH:mm')}
+                    <div className="flex items-center justify-between pt-2 mt-1 border-t border-border/30">
+                      <span className="text-sm text-muted-foreground/60">Adăugat</span>
+                      <span className="text-sm text-muted-foreground">{safeFormatDate(customer.created_at, 'dd MMM yyyy')}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="rounded-lg shadow-sm">
+                  <CardHeader className="flex flex-row items-center justify-between py-3 px-4 border-b border-border/40">
+                    <CardTitle className="text-sm font-semibold">Context Vânzare</CardTitle>
+                    {!dealContextEditing && (
+                      <button
+                        type="button"
+                        onClick={() => setDealContextEditing(true)}
+                        className="text-muted-foreground hover:text-foreground transition-colors"
+                        aria-label="Editează context vânzare"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </CardHeader>
+                  <CardContent className="p-4">
+                    <DealContextBlock
+                      customer={customer}
+                      editing={dealContextEditing}
+                      onEditingChange={setDealContextEditing}
                     />
-                  )}
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           </TabsContent>
 
@@ -1095,7 +1298,7 @@ const CustomerDetailsPage = () => {
                                   style: 'currency',
                                   currency: 'EUR',
                                   minimumFractionDigits: 0,
-                                }).format(contract.sale_price)}
+                                }).format(contract.sale_price || 0)}
                               </p>
                               {contract.signed_date && (
                                 <p className="text-xs text-muted-foreground">
@@ -1206,7 +1409,7 @@ const CustomerDetailsPage = () => {
           {/* Test Drives Tab */}
           <TabsContent
             value="testdrives"
-            className="flex-1 min-h-0 flex flex-col data-[state=inactive]:hidden"
+            className="flex-1 min-h-0 flex flex-col overflow-auto data-[state=inactive]:hidden"
           >
             <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Viitoare (Upcoming) */}
@@ -1324,8 +1527,10 @@ const CustomerDetailsPage = () => {
                                 title="Șterge"
                                 disabled={deleteTestDrive.isPending}
                                 onClick={() => {
-                                  if (window.confirm('Sigur vrei să ștergi acest test drive?'))
-                                    deleteTestDrive.mutate(td.id);
+                                  setConfirmDialog({
+                                    message: 'Sigur vrei să ștergi acest test drive?',
+                                    onConfirm: () => deleteTestDrive.mutate(td.id),
+                                  });
                                 }}
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -1460,8 +1665,10 @@ const CustomerDetailsPage = () => {
                                 title="Șterge"
                                 disabled={deleteTestDrive.isPending}
                                 onClick={() => {
-                                  if (window.confirm('Sigur vrei să ștergi acest test drive?'))
-                                    deleteTestDrive.mutate(td.id);
+                                  setConfirmDialog({
+                                    message: 'Sigur vrei să ștergi acest test drive?',
+                                    onConfirm: () => deleteTestDrive.mutate(td.id),
+                                  });
                                 }}
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -1756,7 +1963,7 @@ const CustomerDetailsPage = () => {
           {/* Reserved Cars Tab */}
           <TabsContent
             value="reserved"
-            className="flex-1 min-h-0 flex flex-col data-[state=inactive]:hidden"
+            className="flex-1 min-h-0 flex flex-col overflow-auto data-[state=inactive]:hidden"
           >
             <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Rezervări Active */}
@@ -1791,28 +1998,35 @@ const CustomerDetailsPage = () => {
                       size="sm"
                       variant="destructive"
                       disabled={isUpdatingCar}
-                      onClick={async () => {
-                        if (!window.confirm(`Anulezi ${selectedCancelCarIds.size} rezervări?`))
-                          return;
-                        const ids = Array.from(selectedCancelCarIds);
-                        try {
-                          await Promise.all(
-                            ids.map(async (carId) => {
-                              await unreserveCarRpc.mutateAsync({
-                                p_car_id: carId,
-                                p_new_status: 'available',
-                              });
-                            })
-                          );
-                          toast.success(
-                            ids.length === 1
-                              ? 'Rezervare anulată!'
-                              : `${ids.length} rezervări anulate!`
-                          );
-                          setSelectedCancelCarIds(new Set());
-                        } catch {
-                          toast.error('Eroare la anularea rezervărilor');
-                        }
+                      onClick={() => {
+                        setConfirmDialog({
+                          message: `Anulezi ${selectedCancelCarIds.size} rezervări?`,
+                          onConfirm: async () => {
+                            const ids = Array.from(selectedCancelCarIds);
+                            const results = await Promise.allSettled(
+                              ids.map((carId) =>
+                                unreserveCarRpc.mutateAsync({
+                                  p_car_id: carId,
+                                  p_new_status: 'available',
+                                })
+                              )
+                            );
+                            const failed = results.filter((r) => r.status === 'rejected').length;
+                            const succeeded = results.length - failed;
+                            if (failed === 0) {
+                              toast.success(
+                                ids.length === 1
+                                  ? 'Rezervare anulată!'
+                                  : `${ids.length} rezervări anulate!`
+                              );
+                            } else if (succeeded > 0) {
+                              toast.warning(`${succeeded} anulate, ${failed} eșuate`);
+                            } else {
+                              toast.error('Eroare la anularea rezervărilor');
+                            }
+                            setSelectedCancelCarIds(new Set());
+                          },
+                        });
                       }}
                     >
                       {isUpdatingCar && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
@@ -1954,23 +2168,22 @@ const CustomerDetailsPage = () => {
                                 size="icon"
                                 className="h-7 w-7 text-muted-foreground hover:text-destructive"
                                 title="Anulează rezervarea"
-                                onClick={async (e) => {
+                                onClick={(e) => {
                                   e.stopPropagation();
-                                  if (
-                                    !window.confirm(
-                                      `Anulezi rezervarea pentru ${car.make} ${car.model}?`
-                                    )
-                                  )
-                                    return;
-                                  try {
-                                    await unreserveCarRpc.mutateAsync({
-                                      p_car_id: car.id,
-                                      p_new_status: 'available',
-                                    });
-                                    toast.success('Rezervare anulată!');
-                                  } catch {
-                                    toast.error('Eroare la anulare');
-                                  }
+                                  setConfirmDialog({
+                                    message: `Anulezi rezervarea pentru ${car.make} ${car.model}?`,
+                                    onConfirm: async () => {
+                                      try {
+                                        await unreserveCarRpc.mutateAsync({
+                                          p_car_id: car.id,
+                                          p_new_status: 'available',
+                                        });
+                                        toast.success('Rezervare anulată!');
+                                      } catch {
+                                        toast.error('Eroare la anulare');
+                                      }
+                                    },
+                                  });
                                 }}
                               >
                                 <X className="h-3.5 w-3.5" />
@@ -2078,7 +2291,6 @@ const CustomerDetailsPage = () => {
                 if (!open) {
                   setViewingRes(null);
                   setIsEditingRes(false);
-                  setEditReserveType('car');
                   setEditCarId(null);
                   setEditCarSearch('');
                 }
@@ -2376,21 +2588,25 @@ const CustomerDetailsPage = () => {
                               <Button
                                 variant="destructive"
                                 size="sm"
-                                onClick={async () => {
-                                  if (!window.confirm('Anulezi această rezervare?')) return;
-                                  setIsSavingRes(true);
-                                  try {
-                                    await unreserveCarRpc.mutateAsync({
-                                      p_car_id: res.car_id,
-                                      p_new_status: 'available',
-                                    });
-                                    toast.success('Rezervare anulată!');
-                                    setViewingRes(null);
-                                  } catch {
-                                    toast.error('Eroare la anulare');
-                                  } finally {
-                                    setIsSavingRes(false);
-                                  }
+                                onClick={() => {
+                                  setConfirmDialog({
+                                    message: 'Anulezi această rezervare?',
+                                    onConfirm: async () => {
+                                      setIsSavingRes(true);
+                                      try {
+                                        await unreserveCarRpc.mutateAsync({
+                                          p_car_id: res.car_id,
+                                          p_new_status: 'available',
+                                        });
+                                        toast.success('Rezervare anulată!');
+                                        setViewingRes(null);
+                                      } catch {
+                                        toast.error('Eroare la anulare');
+                                      } finally {
+                                        setIsSavingRes(false);
+                                      }
+                                    },
+                                  });
                                 }}
                                 disabled={isSavingRes}
                               >
@@ -2417,16 +2633,25 @@ const CustomerDetailsPage = () => {
                                   setIsSavingRes(true);
                                   try {
                                     const newCustomerId = id!;
-                                    // If car changed, release old reservation and create new one
+                                    // If car changed, reserve new car first then release old one
                                     if (editCarId && editCarId !== res.car_id) {
-                                      await unreserveCarRpc.mutateAsync({
-                                        p_car_id: res.car_id,
-                                        p_new_status: 'available',
-                                      });
                                       await reserveCarRpc.mutateAsync({
                                         p_car_id: editCarId,
                                         p_customer_id: newCustomerId,
                                       });
+                                      try {
+                                        await unreserveCarRpc.mutateAsync({
+                                          p_car_id: res.car_id,
+                                          p_new_status: 'available',
+                                        });
+                                      } catch {
+                                        // Rollback: release the newly reserved car to avoid 2 active reservations
+                                        await unreserveCarRpc.mutateAsync({
+                                          p_car_id: editCarId,
+                                          p_new_status: 'available',
+                                        });
+                                        throw new Error('Swap rezervare eșuat — rollback efectuat');
+                                      }
                                     } else {
                                       await updateReservation.mutateAsync({
                                         id: res.id,
@@ -2462,7 +2687,7 @@ const CustomerDetailsPage = () => {
           {/* Tasks Tab */}
           <TabsContent
             value="tasks"
-            className="flex-1 min-h-0 flex flex-col data-[state=inactive]:hidden"
+            className="flex-1 min-h-0 flex flex-col overflow-auto data-[state=inactive]:hidden"
           >
             <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Active Tasks */}
@@ -2511,12 +2736,16 @@ const CustomerDetailsPage = () => {
                         size="sm"
                         variant="destructive"
                         disabled={deleteTask.isPending}
-                        onClick={async () => {
-                          if (!window.confirm(`Ștergi ${selectedTaskIds.size} task-uri?`)) return;
-                          const ids = Array.from(selectedTaskIds);
-                          await Promise.all(ids.map((tid) => deleteTask.mutateAsync(tid)));
-                          toast.success(`${ids.length} task-uri șterse!`);
-                          setSelectedTaskIds(new Set());
+                        onClick={() => {
+                          setConfirmDialog({
+                            message: `Ștergi ${selectedTaskIds.size} task-uri?`,
+                            onConfirm: async () => {
+                              const ids = Array.from(selectedTaskIds);
+                              await Promise.allSettled(ids.map((tid) => deleteTask.mutateAsync(tid)));
+                              toast.success(`${ids.length} task-uri șterse!`);
+                              setSelectedTaskIds(new Set());
+                            },
+                          });
                         }}
                       >
                         {deleteTask.isPending && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
@@ -2774,10 +3003,10 @@ const CustomerDetailsPage = () => {
             </div>
           </TabsContent>
 
-          {/* Activity Tab (mobile/tablet only) */}
+          {/* Activity Tab */}
           <TabsContent
             value="activity"
-            className="flex-1 min-h-0 flex flex-col data-[state=inactive]:hidden lg:hidden"
+            className="flex-1 min-h-0 flex flex-col overflow-auto data-[state=inactive]:hidden"
           >
             <Card className="flex flex-col min-h-[350px] max-h-[60vh]">
               <CardHeader className="pb-3 shrink-0">
@@ -2830,119 +3059,8 @@ const CustomerDetailsPage = () => {
             </Card>
           </TabsContent>
         </Tabs>
-      </div>
-
-      {/* Right Sidebar (desktop only) */}
-      <div className="hidden lg:flex lg:flex-col w-96 shrink-0 gap-4">
-        {/* Quick Actions */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Acțiuni Rapide</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full justify-start"
-              disabled={reservedCars.length > 0}
-              title={
-                reservedCars.length > 0
-                  ? 'Anulează rezervarea curentă pentru a face alta'
-                  : undefined
-              }
-              onClick={() => {
-                setReserveSearch('');
-                setSelectedReserveCarId(null);
-                setIsReserveDialogOpen(true);
-              }}
-            >
-              <Car className="h-4 w-4 mr-2" />
-              Rezervă mașină
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full justify-start"
-              onClick={() => {
-                setEditingTask(null);
-                setIsTaskFormOpen(true);
-              }}
-            >
-              <ClipboardList className="h-4 w-4 mr-2" />
-              Adaugă Task
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full justify-start"
-              onClick={() => setIsAddTestDriveOpen(true)}
-            >
-              <Key className="h-4 w-4 mr-2" />
-              Programează Test Drive
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full justify-start"
-              onClick={() => navigate(`/documente/generator?customerId=${id}`)}
-            >
-              <FileText className="h-4 w-4 mr-2" />
-              Generare Document
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Activity Log */}
-        <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <CardHeader className="pb-3 shrink-0">
-            <CardTitle className="text-base flex items-center gap-2">
-              <History className="h-4 w-4" />
-              Istoric Activitate
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex-1 overflow-auto pb-4">
-            {activityLog.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-8">
-                Nicio activitate înregistrată.
-              </p>
-            ) : (
-              <div className="relative pl-6 space-y-4">
-                <div className="absolute left-2 top-2 bottom-2 w-px bg-border" />
-                {activityLog.map((entry) => {
-                  const dotColor =
-                    entry.entity_type === 'contracts'
-                      ? 'bg-primary'
-                      : entry.entity_type === 'tasks'
-                        ? 'bg-amber-500'
-                        : entry.entity_type === 'notes'
-                          ? 'bg-purple-500'
-                          : entry.entity_type === 'cars'
-                            ? 'bg-blue-500'
-                            : entry.entity_type === 'service_orders'
-                              ? 'bg-green-500'
-                              : entry.entity_type === 'customer'
-                                ? 'bg-emerald-500'
-                                : 'bg-muted-foreground';
-                  return (
-                    <div key={entry.id} className="relative flex items-start gap-3">
-                      <div
-                        className={`absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background ${dotColor}`}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm">{entry.description}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {entry.user_name && <span>{entry.user_name} &middot; </span>}
-                          {safeFormatDate(entry.created_at, 'dd MMM yyyy, HH:mm')}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      </div>{/* /main content */}
+      </div>{/* /body flex */}
 
       {/* Reserve Car Dialog */}
       <Dialog open={isReserveDialogOpen} onOpenChange={setIsReserveDialogOpen}>
@@ -3107,6 +3225,27 @@ const CustomerDetailsPage = () => {
         </DialogContent>
       </Dialog>
 
+      {/* Generic Confirm Dialog */}
+      <AlertDialog open={!!confirmDialog} onOpenChange={(open) => { if (!open) setConfirmDialog(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmare</AlertDialogTitle>
+            <AlertDialogDescription>{confirmDialog?.message}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setConfirmDialog(null)}>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                confirmDialog?.onConfirm();
+                setConfirmDialog(null);
+              }}
+            >
+              Confirmă
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Delete Confirmation */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
@@ -3180,25 +3319,6 @@ const CustomerDetailsPage = () => {
 };
 
 /* Helper Components */
-const InfoRow = ({
-  label,
-  value,
-  mono,
-}: {
-  label: string;
-  value: string | null | undefined;
-  mono?: boolean;
-}) => {
-  if (value == null || value === '' || value === '—') return null;
-  return (
-    <div className="flex items-start justify-between py-1.5">
-      <span className="text-sm text-muted-foreground shrink-0">{label}</span>
-      <span className={`text-sm font-medium text-right max-w-[60%] ${mono ? 'font-mono' : ''}`}>
-        {value}
-      </span>
-    </div>
-  );
-};
 
 const EmptyTabState = ({ icon: Icon, message }: { icon: typeof FileText; message: string }) => (
   <div className="flex flex-col items-center justify-center py-12 text-center">
