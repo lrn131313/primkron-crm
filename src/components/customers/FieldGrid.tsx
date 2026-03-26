@@ -85,17 +85,17 @@ export const FieldGrid = ({
       </button>
 
       {/* Grid */}
-      <div className="grid grid-cols-2 mt-1">
+      <div className="grid grid-cols-1 md:grid-cols-2 mt-1">
         {visibleFields.map((field) => (
           <FieldCell key={field.label} field={field} onCopy={handleCopy} />
         ))}
         {collapsible ? (
           <div
             ref={contentRef}
-            className="col-span-2 grid grid-cols-2 overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
+            className="col-span-full grid grid-cols-1 md:grid-cols-2 overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
             style={{ gridTemplateRows: expanded ? '1fr' : '0fr' }}
           >
-            <div className="col-span-2 grid grid-cols-2 min-h-0">
+            <div className="col-span-full grid grid-cols-1 md:grid-cols-2 min-h-0">
               {collapsibleFields.map((field) => (
                 <FieldCell key={field.label} field={field} onCopy={handleCopy} />
               ))}
@@ -156,7 +156,7 @@ const FieldCell = ({
       tabIndex={isClickable ? 0 : undefined}
       onKeyDown={isClickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClick(); } } : undefined}
     >
-      <span className="text-sm text-muted-foreground w-[120px] shrink-0 text-right pr-3">{label}</span>
+      <span className="text-sm text-muted-foreground w-[80px] md:w-[120px] shrink-0 text-right pr-3">{label}</span>
       {renderValue()}
       {isClickable && (
         copied

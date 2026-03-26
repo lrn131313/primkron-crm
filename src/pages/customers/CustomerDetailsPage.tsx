@@ -546,7 +546,7 @@ const CustomerDetailsPage = () => {
   const currentStatus = CUSTOMER_STATUSES.find((s) => s.value === (customer?.lead_status ?? 'nou'));
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col overflow-x-hidden">
       {/* ── CUSTOMER HEADER ── */}
       <div className="bg-background px-3 md:px-6 pt-3 md:pt-6 pb-3 md:pb-5 border-b border-border/40 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {/* Identity */}
@@ -616,7 +616,7 @@ const CustomerDetailsPage = () => {
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="h-8 text-sm gap-1.5">
                 <Zap className="h-3.5 w-3.5" />
-                Acțiuni
+                <span className="hidden sm:inline">Acțiuni</span>
                 <ChevronDown className="h-3 w-3 text-muted-foreground" />
               </Button>
             </DropdownMenuTrigger>
@@ -667,7 +667,7 @@ const CustomerDetailsPage = () => {
             onClick={() => navigate(`/customers/${id}/edit`)}
           >
             <Pencil className="h-3.5 w-3.5" />
-            Editează
+            <span className="hidden sm:inline">Editează</span>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -919,7 +919,7 @@ const CustomerDetailsPage = () => {
               <ContractReadinessBadge customer={customer} />
             </div>
             {/* === Sidebar layout: date client left + status/context right === */}
-            <div className="grid grid-cols-[1fr_360px] gap-3 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-3 items-start">
 
               {/* LEFT — Date Client (contact + identificare + note) */}
               <div className="space-y-5">
