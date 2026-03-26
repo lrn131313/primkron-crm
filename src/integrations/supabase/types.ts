@@ -1895,6 +1895,7 @@ export type Database = {
           competitor: string | null
           contact_email: string | null
           contact_phone: string | null
+          contact_same_as_representative: boolean | null
           country: string | null
           county: string | null
           created_at: string | null
@@ -1942,6 +1943,7 @@ export type Database = {
           representative_id_series: string | null
           representative_last_name: string | null
           representative_position: string | null
+          secondary_phone: string | null
           staircase: string | null
           street: string | null
           street_number: string | null
@@ -1965,6 +1967,7 @@ export type Database = {
           competitor?: string | null
           contact_email?: string | null
           contact_phone?: string | null
+          contact_same_as_representative?: boolean | null
           country?: string | null
           county?: string | null
           created_at?: string | null
@@ -2012,6 +2015,7 @@ export type Database = {
           representative_id_series?: string | null
           representative_last_name?: string | null
           representative_position?: string | null
+          secondary_phone?: string | null
           staircase?: string | null
           street?: string | null
           street_number?: string | null
@@ -2035,6 +2039,7 @@ export type Database = {
           competitor?: string | null
           contact_email?: string | null
           contact_phone?: string | null
+          contact_same_as_representative?: boolean | null
           country?: string | null
           county?: string | null
           created_at?: string | null
@@ -2082,6 +2087,7 @@ export type Database = {
           representative_id_series?: string | null
           representative_last_name?: string | null
           representative_position?: string | null
+          secondary_phone?: string | null
           staircase?: string | null
           street?: string | null
           street_number?: string | null

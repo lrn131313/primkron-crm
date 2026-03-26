@@ -192,6 +192,7 @@ const CustomerFormPage = () => {
           setRepCnpStatus={hook.setRepCnpStatus}
           repCnpError={hook.repCnpError}
           setRepCnpError={hook.setRepCnpError}
+          syncContactFromRepresentative={hook.syncContactFromRepresentative}
         />
       </Form>
     </CustomerFormShell>

@@ -99,7 +99,7 @@ export const CustomerFormShell = ({
   return (
     <div className="space-y-3">
       {/* ── PAGE HEADER (breadcrumbs) ── */}
-      <div className="flex items-center justify-between gap-2 text-sm h-9">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -127,7 +127,7 @@ export const CustomerFormShell = ({
         </div>
         {/* Type pill — ADD mode */}
         {typeStep === 'form' && isAddMode && (
-          <div className="flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3 h-9 text-sm">
+          <div className="w-fit flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3 h-9 text-sm">
             {customerType === 'individual' ? (
               <User2 className="h-3 w-3 text-muted-foreground shrink-0" />
             ) : (
@@ -152,7 +152,7 @@ export const CustomerFormShell = ({
         )}
         {/* Type pill — EDIT mode (read-only) */}
         {customer && (
-          <div className="flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3 h-9 text-sm">
+          <div className="w-fit flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3 h-9 text-sm">
             {customerType === 'individual' ? (
               <User2 className="h-3 w-3 text-muted-foreground shrink-0" />
             ) : (
@@ -332,8 +332,9 @@ export const CustomerFormShell = ({
                   )}
                 </div>
                 <div className="flex gap-3">
-                  <Button type="button" variant="outline" size="sm" onClick={onClose}>
-                    Anulează
+                  <Button type="button" variant="outline" size="sm" onClick={onClose} aria-label="Anulează">
+                    <X className="h-4 w-4 sm:mr-2" />
+                    <span className="hidden sm:inline">Anulează</span>
                   </Button>
                   {customer && activeTab !== 'marketing' && (
                     <Button type="button" variant="default" size="sm" onClick={onSubmit} disabled={isSubmitting}>

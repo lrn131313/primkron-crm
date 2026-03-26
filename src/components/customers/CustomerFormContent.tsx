@@ -88,6 +88,7 @@ interface CustomerFormContentProps {
   setRepCnpStatus: (s: 'idle' | 'valid' | 'invalid') => void;
   repCnpError: string;
   setRepCnpError: (e: string) => void;
+  syncContactFromRepresentative: () => void;
 }
 
 export const CustomerFormContent = ({
@@ -109,6 +110,7 @@ export const CustomerFormContent = ({
   setRepCnpStatus,
   repCnpError,
   setRepCnpError,
+  syncContactFromRepresentative,
 }: CustomerFormContentProps) => {
   return (
     <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
@@ -145,7 +147,7 @@ export const CustomerFormContent = ({
                       : 'text-muted-foreground font-medium'
                   )}
                 >
-                  {step.label} {step.sublabel}
+                  {step.label}
                 </p>
               </button>
               {idx < STEPS.length - 1 && (
@@ -170,7 +172,7 @@ export const CustomerFormContent = ({
               <User2 className="h-4 w-4 text-primary" />
               Persoană Fizică
             </p>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="first_name"
@@ -198,7 +200,7 @@ export const CustomerFormContent = ({
                 )}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <FormField
                 control={form.control}
                 name="email"
@@ -260,7 +262,7 @@ export const CustomerFormContent = ({
                 </FormItem>
               )}
             />
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="legal_form"
@@ -297,7 +299,7 @@ export const CustomerFormContent = ({
                 )}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <FormField
                 control={form.control}
                 name="email"
@@ -305,7 +307,7 @@ export const CustomerFormContent = ({
                   <FormItem>
                     <FormLabel className="text-xs">Email *</FormLabel>
                     <FormControl>
-                      <Input {...field} className="h-10 text-sm" type="email" placeholder="office@firma.ro" />
+                      <Input {...field} className="h-10 text-sm" type="email" placeholder="office@firma.ro" onChange={(e) => { field.onChange(e); syncContactFromRepresentative(); }} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -318,7 +320,7 @@ export const CustomerFormContent = ({
                   <FormItem>
                     <FormLabel className="text-xs">Telefon *</FormLabel>
                     <FormControl>
-                      <Input {...field} className="h-10 text-sm" placeholder="0740123456" />
+                      <Input {...field} className="h-10 text-sm" placeholder="0740123456" onChange={(e) => { field.onChange(e); syncContactFromRepresentative(); }} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -374,7 +376,7 @@ export const CustomerFormContent = ({
             <MapPin className="h-4 w-4 text-primary" />
             Adresă
           </p>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="city"
@@ -445,12 +447,12 @@ export const CustomerFormContent = ({
               )}
             />
           </div>
-          <div className="grid grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <FormField
               control={form.control}
               name="street"
               render={({ field }) => (
-                <FormItem className="col-span-3">
+                <FormItem className="col-span-2 sm:col-span-3">
                   <FormLabel className="text-xs">Stradă</FormLabel>
                   <FormControl>
                     <Input {...field} className="h-10 text-sm" placeholder="Str. Mihai Eminescu" />
@@ -473,7 +475,7 @@ export const CustomerFormContent = ({
               )}
             />
           </div>
-          <div className="grid grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <FormField
               control={form.control}
               name="building"
@@ -527,7 +529,7 @@ export const CustomerFormContent = ({
               )}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="postal_code"
@@ -563,7 +565,7 @@ export const CustomerFormContent = ({
             <Target className="h-4 w-4 text-primary" />
             Lead
           </p>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="lead_source"
@@ -617,7 +619,7 @@ export const CustomerFormContent = ({
             <Car className="h-4 w-4 text-primary" />
             Interes Vehicul
           </p>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="model_interes"
@@ -651,7 +653,7 @@ export const CustomerFormContent = ({
               )}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="tip_finantare"
@@ -689,7 +691,7 @@ export const CustomerFormContent = ({
               )}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="competitor"
@@ -872,7 +874,7 @@ export const CustomerFormContent = ({
                 <CreditCard className="h-4 w-4 text-primary" />
                 Carte de Identitate
               </p>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="id_series"
@@ -900,7 +902,7 @@ export const CustomerFormContent = ({
                   )}
                 />
               </div>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <FormField
                   control={form.control}
                   name="id_issued_by"
@@ -962,7 +964,7 @@ export const CustomerFormContent = ({
                   </FormItem>
                 )}
               />
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="bank"
@@ -1000,7 +1002,7 @@ export const CustomerFormContent = ({
                 <Landmark className="h-4 w-4 text-primary" />
                 Date Bancare
               </p>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="bank"
@@ -1036,7 +1038,7 @@ export const CustomerFormContent = ({
                 <UserCheck className="h-4 w-4 text-primary" />
                 Reprezentant Legal
               </p>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="representative_first_name"
@@ -1044,7 +1046,7 @@ export const CustomerFormContent = ({
                     <FormItem>
                       <FormLabel>Prenume</FormLabel>
                       <FormControl>
-                        <Input {...field} className="h-9 text-sm" placeholder="Ion" />
+                        <Input {...field} className="h-9 text-sm" placeholder="Ion" onChange={(e) => { field.onChange(e); syncContactFromRepresentative(); }} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1057,28 +1059,26 @@ export const CustomerFormContent = ({
                     <FormItem>
                       <FormLabel>Nume</FormLabel>
                       <FormControl>
-                        <Input {...field} className="h-9 text-sm" placeholder="Popescu" />
+                        <Input {...field} className="h-9 text-sm" placeholder="Popescu" onChange={(e) => { field.onChange(e); syncContactFromRepresentative(); }} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="representative_position"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Funcție</FormLabel>
-                      <FormControl>
-                        <Input {...field} className="h-9 text-sm" placeholder="Administrator" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+              <FormField
+                control={form.control}
+                name="representative_position"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Funcție</FormLabel>
+                    <FormControl>
+                      <Input {...field} className="h-9 text-sm" placeholder="Administrator" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <FormField
                 control={form.control}
                 name="representative_cnp"
@@ -1149,7 +1149,7 @@ export const CustomerFormContent = ({
                   </FormItem>
                 )}
               />
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="representative_id_series"
@@ -1189,7 +1189,7 @@ export const CustomerFormContent = ({
                   )}
                 />
               </div>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <FormField
                   control={form.control}
                   name="representative_id_issued_by"
@@ -1264,11 +1264,7 @@ export const CustomerFormContent = ({
                         onCheckedChange={(checked) => {
                           field.onChange(checked);
                           if (checked) {
-                            // Sync name from representative, phone/email from company
-                            form.setValue('first_name', form.getValues('representative_first_name') || '', { shouldDirty: true });
-                            form.setValue('last_name', form.getValues('representative_last_name') || '', { shouldDirty: true });
-                            form.setValue('contact_phone', form.getValues('phone') || '', { shouldDirty: true });
-                            form.setValue('contact_email', form.getValues('email') || '', { shouldDirty: true });
+                            syncContactFromRepresentative(true);
                           }
                         }}
                       />
@@ -1283,7 +1279,7 @@ export const CustomerFormContent = ({
                   </FormItem>
                 )}
               />
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="first_name"
@@ -1311,7 +1307,7 @@ export const CustomerFormContent = ({
                   )}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="contact_phone"

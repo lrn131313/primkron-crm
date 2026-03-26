@@ -362,12 +362,7 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
         representative_driving_license: customer.representative_driving_license || '',
         contact_phone: customer.contact_phone || '',
         contact_email: customer.contact_email || '',
-        contact_same_as_representative: !!(
-          customer.representative_first_name &&
-          customer.first_name &&
-          customer.representative_first_name === customer.first_name &&
-          (customer.representative_last_name || '') === (customer.last_name || '')
-        ),
+        contact_same_as_representative: customer.contact_same_as_representative || false,
         email: customer.email,
         phone: customer.phone,
         city: customer.city,
@@ -416,20 +411,16 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
     }
   }, [customer, form, defaultType]);
 
-  // Reactive sync: when checkbox is active, keep contact fields in sync with sources
-  const contactSameAsRep = form.watch('contact_same_as_representative');
-  const repFirstName = form.watch('representative_first_name');
-  const repLastName = form.watch('representative_last_name');
-  const companyPhone = form.watch('phone');
-  const companyEmail = form.watch('email');
-
-  useEffect(() => {
-    if (!contactSameAsRep) return;
-    form.setValue('first_name', repFirstName || '', { shouldDirty: true });
-    form.setValue('last_name', repLastName || '', { shouldDirty: true });
-    form.setValue('contact_phone', companyPhone || '', { shouldDirty: true });
-    form.setValue('contact_email', companyEmail || '', { shouldDirty: true });
-  }, [contactSameAsRep, repFirstName, repLastName, companyPhone, companyEmail, form]);
+  // Sync contact person fields from representative/company when checkbox is active.
+  // Called explicitly from onChange handlers — NOT from useEffect (avoids reset conflicts).
+  // @param force — bypass checkbox check (used when checkbox itself is being toggled on)
+  const syncContactFromRepresentative = useCallback((force?: boolean) => {
+    if (!force && !form.getValues('contact_same_as_representative')) return;
+    form.setValue('first_name', form.getValues('representative_first_name') || '', { shouldDirty: true });
+    form.setValue('last_name', form.getValues('representative_last_name') || '', { shouldDirty: true });
+    form.setValue('contact_phone', form.getValues('phone') || '', { shouldDirty: true });
+    form.setValue('contact_email', form.getValues('email') || '', { shouldDirty: true });
+  }, [form]);
 
   // ── CUI Lookup ──
   const handleCheckCui = useCallback(async (): Promise<boolean> => {
@@ -620,6 +611,7 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
       submitData.representative_driving_license = null;
       submitData.contact_phone = null;
       submitData.contact_email = null;
+      submitData.contact_same_as_representative = false;
     } else {
       submitData.company_name = data.company_name || null;
       submitData.legal_form = data.legal_form || null;
@@ -649,6 +641,7 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
       submitData.representative_driving_license = data.representative_driving_license || null;
       submitData.contact_phone = data.contact_phone || null;
       submitData.contact_email = data.contact_email || null;
+      submitData.contact_same_as_representative = data.contact_same_as_representative || false;
     }
 
     // Check CNP/CUI uniqueness per dealership (for new customers, and for edits that change CNP/CUI)
@@ -734,6 +727,7 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
     confirmClose,
     handleFormSubmit,
     validateContactTab,
+    syncContactFromRepresentative,
     // Auth
     profile,
     customer,
