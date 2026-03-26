@@ -225,6 +225,19 @@ export const CustomerFormContent = ({
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name="secondary_phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">Telefon Secundar</FormLabel>
+                    <FormControl>
+                      <Input {...field} className="h-10 text-sm" placeholder="0740..." />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
           </div>
         ) : (
@@ -306,6 +319,19 @@ export const CustomerFormContent = ({
                     <FormLabel className="text-xs">Telefon *</FormLabel>
                     <FormControl>
                       <Input {...field} className="h-10 text-sm" placeholder="0740123456" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="secondary_phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">Telefon Secundar</FormLabel>
+                    <FormControl>
+                      <Input {...field} className="h-10 text-sm" placeholder="0740..." />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

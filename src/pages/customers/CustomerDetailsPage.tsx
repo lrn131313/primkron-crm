@@ -972,6 +972,7 @@ const CustomerDetailsPage = () => {
                               { label: 'Cod Poștal', value: customer.postal_code },
                               { label: 'Țară', value: customer.country },
                               { label: 'Telefon', value: customer.phone, copyable: true },
+                              { label: 'Tel. Secundar', value: customer.secondary_phone, copyable: true },
                               { label: 'Email', value: customer.email, copyable: true },
                               { label: 'Sursa Lead', value: customer.lead_source },
                             ]}
@@ -1038,6 +1039,7 @@ const CustomerDetailsPage = () => {
                               { label: 'Cod Poștal', value: customer.postal_code },
                               { label: 'Țară', value: customer.country },
                               { label: 'Telefon', value: customer.phone, copyable: true },
+                              { label: 'Tel. Secundar', value: customer.secondary_phone, copyable: true },
                               { label: 'Email', value: customer.email, copyable: true },
                               { label: 'Sursa Lead', value: customer.lead_source },
                             ]}
@@ -1074,7 +1076,7 @@ const CustomerDetailsPage = () => {
                               {
                                 label: 'Data Naștere',
                                 value: safeFormatDate(
-                                  (customer as Record<string, unknown>).representative_birth_date as string | null,
+                                  customer.representative_birth_date,
                                   'dd MMM yyyy'
                                 ),
                               },
@@ -1095,7 +1097,7 @@ const CustomerDetailsPage = () => {
                               },
                               {
                                 label: 'Nr. Permis',
-                                value: (customer as Record<string, unknown>).representative_driving_license as string | null,
+                                value: customer.representative_driving_license,
                               },
                             ]}
                           />
@@ -1115,12 +1117,12 @@ const CustomerDetailsPage = () => {
                               },
                               {
                                 label: 'Telefon',
-                                value: (customer as Record<string, unknown>).contact_phone as string | undefined,
+                                value: customer.contact_phone,
                                 copyable: true,
                               },
                               {
                                 label: 'Email',
-                                value: (customer as Record<string, unknown>).contact_email as string | undefined,
+                                value: customer.contact_email,
                                 copyable: true,
                               },
                             ]}

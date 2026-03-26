@@ -79,6 +79,7 @@ export const customerFormSchema = z
       .refine((val) => romanianPhoneRegex.test(val.replace(/\s/g, '')), {
         message: 'Număr de telefon invalid. Folosește formatul: 07XXXXXXXX',
       }),
+    secondary_phone: z.string().optional(),
     // Address
     city: z.string().min(1, 'Orașul este obligatoriu'),
     county: z.string().min(1, 'Județul este obligatoriu'),
@@ -223,6 +224,7 @@ const EMPTY_FORM_VALUES: CustomerFormData = {
   contact_same_as_representative: false,
   email: '',
   phone: '',
+  secondary_phone: '',
   city: '',
   county: '',
   street: '',
@@ -356,13 +358,10 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
         representative_id_issued_by: customer.representative_id_issued_by || '',
         representative_id_issue_date: (customer.representative_id_issue_date || '').split('T')[0],
         representative_id_expiry_date: (customer.representative_id_expiry_date || '').split('T')[0],
-        representative_birth_date: (
-          ((customer as Record<string, unknown>).representative_birth_date as string) || ''
-        ).split('T')[0],
-        representative_driving_license:
-          ((customer as Record<string, unknown>).representative_driving_license as string) || '',
-        contact_phone: ((customer as Record<string, unknown>).contact_phone as string) || '',
-        contact_email: ((customer as Record<string, unknown>).contact_email as string) || '',
+        representative_birth_date: (customer.representative_birth_date || '').split('T')[0],
+        representative_driving_license: customer.representative_driving_license || '',
+        contact_phone: customer.contact_phone || '',
+        contact_email: customer.contact_email || '',
         contact_same_as_representative: !!(
           customer.representative_first_name &&
           customer.first_name &&
@@ -389,13 +388,14 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
         lead_status: customer.lead_status || 'nou',
         lead_source: customer.lead_source || '',
         notes: '',
-        model_interes: (customer as Record<string, unknown>).model_interes as string || '',
-        buget: (customer as Record<string, unknown>).buget as number || undefined,
-        tip_finantare: (customer as Record<string, unknown>).tip_finantare as string || '',
-        trade_in: ((customer as Record<string, unknown>).trade_in as boolean) || false,
-        trade_in_descriere: (customer as Record<string, unknown>).trade_in_descriere as string || '',
-        competitor: (customer as Record<string, unknown>).competitor as string || '',
-        data_estimata_cumparare: (customer as Record<string, unknown>).data_estimata_cumparare as string || '',
+        secondary_phone: customer.secondary_phone || '',
+        model_interes: customer.model_interes || '',
+        buget: customer.buget ?? undefined,
+        tip_finantare: customer.tip_finantare || '',
+        trade_in: customer.trade_in || false,
+        trade_in_descriere: customer.trade_in_descriere || '',
+        competitor: customer.competitor || '',
+        data_estimata_cumparare: (customer.data_estimata_cumparare || '').split('T')[0],
       });
       // Reset CNP status when customer changes
       setCnpStatus('idle');
@@ -580,16 +580,16 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
       lead_status: data.lead_status || 'nou',
       lead_source: data.lead_source || null,
       notes: !customer && data.notes?.trim() ? data.notes.trim() : null,
-    } as Record<string, unknown> as Omit<CustomerInsert, 'dealership_id' | 'added_by'>;
-
-    // Vehicle interest fields
-    (submitData as Record<string, unknown>).model_interes = data.model_interes?.trim() || null;
-    (submitData as Record<string, unknown>).buget = data.buget ?? null;
-    (submitData as Record<string, unknown>).tip_finantare = data.tip_finantare || null;
-    (submitData as Record<string, unknown>).trade_in = data.trade_in || false;
-    (submitData as Record<string, unknown>).trade_in_descriere = data.trade_in ? (data.trade_in_descriere?.trim() || null) : null;
-    (submitData as Record<string, unknown>).competitor = data.competitor?.trim() || null;
-    (submitData as Record<string, unknown>).data_estimata_cumparare = data.data_estimata_cumparare || null;
+      secondary_phone: data.secondary_phone?.trim() || null,
+      // Vehicle interest fields
+      model_interes: data.model_interes?.trim() || null,
+      buget: data.buget ?? null,
+      tip_finantare: data.tip_finantare || null,
+      trade_in: data.trade_in || false,
+      trade_in_descriere: data.trade_in ? (data.trade_in_descriere?.trim() || null) : null,
+      competitor: data.competitor?.trim() || null,
+      data_estimata_cumparare: data.data_estimata_cumparare || null,
+    };
 
     if (data.customer_type === 'individual') {
       submitData.first_name = data.first_name || null;
@@ -616,10 +616,10 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
       submitData.representative_first_name = null;
       submitData.representative_last_name = null;
       submitData.representative_position = null;
-      (submitData as Record<string, unknown>).representative_birth_date = null;
-      (submitData as Record<string, unknown>).representative_driving_license = null;
-      (submitData as Record<string, unknown>).contact_phone = null;
-      (submitData as Record<string, unknown>).contact_email = null;
+      submitData.representative_birth_date = null;
+      submitData.representative_driving_license = null;
+      submitData.contact_phone = null;
+      submitData.contact_email = null;
     } else {
       submitData.company_name = data.company_name || null;
       submitData.legal_form = data.legal_form || null;
@@ -645,12 +645,10 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
       submitData.id_issued_by = null;
       submitData.id_issue_date = null;
       submitData.id_expiry_date = null;
-      (submitData as Record<string, unknown>).representative_birth_date =
-        data.representative_birth_date || null;
-      (submitData as Record<string, unknown>).representative_driving_license =
-        data.representative_driving_license || null;
-      (submitData as Record<string, unknown>).contact_phone = data.contact_phone || null;
-      (submitData as Record<string, unknown>).contact_email = data.contact_email || null;
+      submitData.representative_birth_date = data.representative_birth_date || null;
+      submitData.representative_driving_license = data.representative_driving_license || null;
+      submitData.contact_phone = data.contact_phone || null;
+      submitData.contact_email = data.contact_email || null;
     }
 
     // Check CNP/CUI uniqueness per dealership (for new customers, and for edits that change CNP/CUI)
