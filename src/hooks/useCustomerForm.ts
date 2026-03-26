@@ -411,17 +411,23 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
     }
   }, [customer, form, defaultType]);
 
-  // Reactive sync: when checkbox is checked, keep contact fields in sync with representative fields
+  // One-time sync: when checkbox is toggled ON, copy representative name + company phone/email
   const contactSameAsRep = form.watch('contact_same_as_representative');
-  const repFirstName = form.watch('representative_first_name');
-  const repLastName = form.watch('representative_last_name');
 
   useEffect(() => {
     if (contactSameAsRep) {
-      form.setValue('first_name', repFirstName || '', { shouldDirty: true });
-      form.setValue('last_name', repLastName || '', { shouldDirty: true });
+      const repFirst = form.getValues('representative_first_name');
+      const repLast = form.getValues('representative_last_name');
+      const companyPhone = form.getValues('phone');
+      const companyEmail = form.getValues('email');
+      form.setValue('first_name', repFirst || '', { shouldDirty: true });
+      form.setValue('last_name', repLast || '', { shouldDirty: true });
+      form.setValue('contact_phone', companyPhone || '', { shouldDirty: true });
+      form.setValue('contact_email', companyEmail || '', { shouldDirty: true });
     }
-  }, [contactSameAsRep, repFirstName, repLastName, form]);
+    // Only run when checkbox toggles — fields remain editable after sync
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contactSameAsRep]);
 
   // ── CUI Lookup ──
   const handleCheckCui = useCallback(async (): Promise<boolean> => {

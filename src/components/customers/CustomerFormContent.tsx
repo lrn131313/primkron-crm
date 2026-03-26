@@ -1236,15 +1236,11 @@ export const CustomerFormContent = ({
                         onCheckedChange={(checked) => {
                           field.onChange(checked);
                           if (checked) {
+                            // Sync name from representative, phone/email from company
                             form.setValue('first_name', form.getValues('representative_first_name') || '', { shouldDirty: true });
                             form.setValue('last_name', form.getValues('representative_last_name') || '', { shouldDirty: true });
-                            form.setValue('contact_phone', form.getValues('contact_phone') || '', { shouldDirty: true });
-                            form.setValue('contact_email', form.getValues('contact_email') || '', { shouldDirty: true });
-                          } else {
-                            form.setValue('first_name', '', { shouldDirty: true });
-                            form.setValue('last_name', '', { shouldDirty: true });
-                            form.setValue('contact_phone', '', { shouldDirty: true });
-                            form.setValue('contact_email', '', { shouldDirty: true });
+                            form.setValue('contact_phone', form.getValues('phone') || '', { shouldDirty: true });
+                            form.setValue('contact_email', form.getValues('email') || '', { shouldDirty: true });
                           }
                         }}
                       />
@@ -1309,8 +1305,7 @@ export const CustomerFormContent = ({
                           className="h-9 text-sm"
                           type="email"
                           placeholder="contact@firma.ro"
-                          disabled={form.watch('contact_same_as_representative')}
-                        />
+                                                 />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
