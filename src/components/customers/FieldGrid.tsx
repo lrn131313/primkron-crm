@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Copy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -137,7 +137,7 @@ const FieldCell = ({
   return (
     <div
       className={cn(
-        'flex items-center py-2.5 px-2 rounded-md transition-colors',
+        'group flex items-center py-2.5 px-2 rounded-md transition-colors',
         !isEmpty && 'hover:bg-muted/50',
         isClickable && 'cursor-pointer'
       )}
@@ -148,6 +148,9 @@ const FieldCell = ({
     >
       <span className="text-sm text-muted-foreground w-[100px] shrink-0">{label}</span>
       {renderValue()}
+      {isClickable && (
+        <Copy className="h-3.5 w-3.5 ml-2 shrink-0 text-muted-foreground/0 group-hover:text-muted-foreground transition-colors" />
+      )}
     </div>
   );
 };
