@@ -978,7 +978,7 @@ const CustomerDetailsPage = () => {
                           <FieldGrid
                             title="Identificare"
                             fields={[
-                              { label: 'CNP', value: customer.cnp, type: 'mono', copyable: true },
+                              { label: 'CNP', value: customer.cnp, copyable: true},
                               {
                                 label: 'CI',
                                 value: customer.id_series && customer.id_number
@@ -998,7 +998,7 @@ const CustomerDetailsPage = () => {
                             title="Date Bancare"
                             fields={[
                               { label: 'Bancă', value: customer.bank },
-                              { label: 'IBAN', value: customer.iban, type: 'mono', copyable: true },
+                              { label: 'IBAN', value: customer.iban, copyable: true},
                             ]}
                           />
                         </>
@@ -1035,10 +1035,10 @@ const CustomerDetailsPage = () => {
                           <FieldGrid
                             title="Date Firmă"
                             fields={[
-                              { label: 'CUI', value: customer.cui, type: 'mono', copyable: true },
+                              { label: 'CUI', value: customer.cui, copyable: true},
                               { label: 'Formă Juridică', value: customer.legal_form },
                               { label: 'Plătitor TVA', value: customer.vat_payer != null ? (customer.vat_payer ? 'Da' : 'Nu') : null },
-                              { label: 'Reg. Comerț', value: customer.reg_commerce, type: 'mono', copyable: true },
+                              { label: 'Reg. Comerț', value: customer.reg_commerce, copyable: true},
                             ]}
                           />
 
@@ -1055,7 +1055,7 @@ const CustomerDetailsPage = () => {
                                   : null,
                               },
                               { label: 'Funcție', value: customer.representative_position },
-                              { label: 'CNP', value: customer.representative_cnp, type: 'mono', copyable: true },
+                              { label: 'CNP', value: customer.representative_cnp, copyable: true},
                               {
                                 label: 'Data Naștere',
                                 value: safeFormatDate(
@@ -1113,7 +1113,7 @@ const CustomerDetailsPage = () => {
                             title="Date Bancare"
                             fields={[
                               { label: 'Bancă', value: customer.bank },
-                              { label: 'IBAN', value: customer.iban, type: 'mono', copyable: true },
+                              { label: 'IBAN', value: customer.iban, copyable: true},
                             ]}
                           />
                         </>

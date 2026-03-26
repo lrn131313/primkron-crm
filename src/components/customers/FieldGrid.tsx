@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 export interface FieldDef {
   label: string;
   value: string | null | undefined;
-  type?: 'text' | 'mono';
   copyable?: boolean;
 }
 
@@ -112,7 +111,7 @@ const FieldCell = ({
   field: FieldDef;
   onCopy: (label: string, value: string) => void;
 }) => {
-  const { label, value, type = 'text', copyable = false } = field;
+  const { label, value, copyable = false } = field;
   const isEmpty = value == null || value === '';
   const isClickable = !isEmpty && copyable;
 
@@ -126,10 +125,7 @@ const FieldCell = ({
       return <span className="text-muted-foreground/50">—</span>;
     }
 
-    const valueClasses = cn(
-      'text-sm font-medium truncate',
-      type === 'mono' && 'font-mono'
-    );
+    const valueClasses = 'text-sm font-medium truncate';
 
     return (
       <span className={valueClasses} title={value!}>
