@@ -1057,11 +1057,10 @@ const CustomerDetailsPage = () => {
                             ]}
                           />
 
-                          {/* PJ: Reprezentant Legal (collapsible, partial) */}
+                          {/* PJ: Reprezentant Legal (collapsible) */}
                           <FieldGrid
                             title="Reprezentant Legal"
                             collapsible
-                            alwaysVisibleCount={2}
                             storageKey={`crm:rep_expanded:${customer.id}`}
                             fields={[
                               {

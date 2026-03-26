@@ -67,7 +67,7 @@ export const FieldGrid = ({
         type="button"
         onClick={collapsible ? toggleExpanded : undefined}
         className={cn(
-          'flex items-center justify-between w-full border-l-[3px] border-primary/60 pl-2.5 py-1',
+          'flex items-center gap-1.5 border-l-[3px] border-primary/60 pl-2.5 py-1',
           collapsible ? 'cursor-pointer' : 'cursor-default'
         )}
       >
