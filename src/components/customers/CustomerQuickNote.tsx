@@ -124,7 +124,7 @@ export const CustomerQuickNote = ({
             return (
               <div
                 key={note.id}
-                className="py-3 border-b border-border/40 last:border-b-0 px-1"
+                className="py-3 border-b border-border/40 last:border-b-0 px-3 bg-background rounded-md"
               >
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">{author}</span>
