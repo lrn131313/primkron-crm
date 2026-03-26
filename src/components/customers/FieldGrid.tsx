@@ -61,7 +61,7 @@ export const FieldGrid = ({
   const collapsibleFields = collapsible && alwaysVisibleCount > 0 ? fields.slice(alwaysVisibleCount) : fields;
 
   return (
-    <div className="mt-6 first:mt-0">
+    <div className="mt-3 first:mt-0 bg-background rounded-md border border-border/20 p-3.5">
       {/* Section header — Zoho-style: bold text + left accent border */}
       <button
         type="button"

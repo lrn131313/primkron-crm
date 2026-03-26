@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
   ArrowLeft,
+  Building2,
   Calendar,
   CalendarClock,
   Car,
@@ -32,6 +33,7 @@ import {
   Shield,
   StickyNote,
   Tag,
+  Target,
   Trash2,
   User as UserIcon,
   Wrench,
@@ -919,10 +921,12 @@ const CustomerDetailsPage = () => {
               {/* LEFT — Date Client (contact + identificare + note) */}
               <div className="space-y-5">
                 {/* Card: Date Client */}
-                <Card className="rounded-lg shadow-sm">
-                  <CardHeader className="py-3 px-4 border-b border-border/40">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-sm font-semibold">Date Client</CardTitle>
+                <div className="rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-semibold flex items-center gap-2">
+                      {customer.customer_type === 'business' ? <Building2 className="h-4 w-4 text-primary" /> : <UserIcon className="h-4 w-4 text-primary" />}
+                      Date Client
+                    </h3>
                       <button
                         type="button"
                         onClick={toggleDetails}
@@ -931,15 +935,14 @@ const CustomerDetailsPage = () => {
                         {detailsExpanded ? 'Ascunde Detalii' : 'Arată Detalii'}
                         <ChevronDown className={cn('h-3 w-3 transition-transform duration-200', detailsExpanded && 'rotate-180')} />
                       </button>
-                    </div>
-                  </CardHeader>
+                  </div>
 
                   <div
                     className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
                     style={{ gridTemplateRows: detailsExpanded ? '1fr' : '0fr' }}
                   >
                     <div className="min-h-0 overflow-hidden">
-                    <div className="px-4 pt-3 pb-4">
+                    <div className="space-y-3">
                       {customer.customer_type === 'individual' ? (
                         <>
                           {/* PF: Contact */}
@@ -1139,29 +1142,29 @@ const CustomerDetailsPage = () => {
                     </div>
                     </div>
                   </div>
-                </Card>
+                </div>
 
                 {/* Notă Rapidă */}
-                <Card className="rounded-lg shadow-sm">
-                  <CardHeader className="py-3 px-4 border-b border-border/40">
-                    <CardTitle className="text-sm font-semibold">Notă Rapidă</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4">
-                    <CustomerQuickNote
-                      customerId={id || ''}
-                      recentNotes={(customerNotes || []).slice(0, 2)}
-                    />
-                  </CardContent>
-                </Card>
+                <div className="rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+                  <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4 text-primary" />
+                    Notă Rapidă
+                  </h3>
+                  <CustomerQuickNote
+                    customerId={id || ''}
+                    recentNotes={(customerNotes || []).slice(0, 2)}
+                  />
+                </div>
               </div>
 
               {/* RIGHT SIDEBAR — Status & GDPR + Context Vânzare */}
               <div className="space-y-5">
-                <Card className="rounded-lg shadow-sm">
-                  <CardHeader className="py-3 px-4 border-b border-border/40">
-                    <CardTitle className="text-sm font-semibold">Status & GDPR</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 space-y-0.5">
+                <div className="rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+                  <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
+                    <Shield className="h-4 w-4 text-primary" />
+                    Status & GDPR
+                  </h3>
+                  <div className="space-y-0.5">
                     <div className="flex items-center justify-between py-1.5">
                       <span className="text-sm text-muted-foreground">Lead</span>
                       <LeadStatusBadge status={customer.lead_status} className="text-sm" />
@@ -1198,12 +1201,15 @@ const CustomerDetailsPage = () => {
                       <span className="text-sm text-muted-foreground/60">Adăugat</span>
                       <span className="text-sm text-muted-foreground">{safeFormatDate(customer.created_at, 'dd MMM yyyy')}</span>
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
 
-                <Card className="rounded-lg shadow-sm">
-                  <CardHeader className="flex flex-row items-center justify-between py-3 px-4 border-b border-border/40">
-                    <CardTitle className="text-sm font-semibold">Context Vânzare</CardTitle>
+                <div className="rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-semibold flex items-center gap-2">
+                      <Target className="h-4 w-4 text-primary" />
+                      Context Vânzare
+                    </h3>
                     {!dealContextEditing && (
                       <button
                         type="button"
@@ -1214,15 +1220,13 @@ const CustomerDetailsPage = () => {
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
                     )}
-                  </CardHeader>
-                  <CardContent className="p-4">
-                    <DealContextBlock
-                      customer={customer}
-                      editing={dealContextEditing}
-                      onEditingChange={setDealContextEditing}
-                    />
-                  </CardContent>
-                </Card>
+                  </div>
+                  <DealContextBlock
+                    customer={customer}
+                    editing={dealContextEditing}
+                    onEditingChange={setDealContextEditing}
+                  />
+                </div>
               </div>
             </div>
           </TabsContent>
