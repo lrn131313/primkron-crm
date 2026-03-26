@@ -267,14 +267,25 @@ dark:bg-{color}-950 dark:text-{color}-300 dark:border-{color}-800
 
 ### 3.3 Butoane
 
+**Button sizes per page type:**
+| Page type | Size | Height | Used for |
+|-----------|------|--------|----------|
+| Detail pages | `xs` | 32px (`h-8`) | Editează, Acțiuni, status, tab actions |
+| Form pages (ADD/EDIT) | `sm` | 36px (`h-9`) | Salvează, Continuă, Anulează, Înapoi |
+| Index/List pages | `sm` | 36px (`h-9`) | Adaugă Client, export, filters |
+| Landing/Auth | `default` | 36px (`h-9`) | Login, CTA |
+
+**REGULA: Doar 32px (`xs`) si 36px (`sm`/`default`). Niciun buton nu e 40px+.**
+
+**Button variant guide:**
 | Context | Variant | Size | Extra |
 |---------|---------|------|-------|
-| Acțiune principală | `default` | `default` | — |
-| Acțiune secundară | `outline` | `sm` | `h-8` |
+| Acțiune principală (detail) | `default` | `xs` | — |
+| Acțiune principală (form) | `default` | `sm` | — |
+| Acțiune secundară | `outline` | `xs`/`sm` | per page type |
 | Icon în tabel | `ghost` | `icon` | `h-8 w-8` |
 | Delete icon | `destructive` | `icon` | `h-8 w-8` |
-| Back (detail) | `ghost` | `sm` | `gap-2 shrink-0 self-start` |
-| Back (form) | `default` | `sm` | — |
+| Back (detail) | `ghost` | `xs` | `gap-2 shrink-0 self-start` |
 | Inline small | `ghost` | `icon` | `h-7 w-7` |
 
 **Icon sizes:** header=`h-3.5 w-3.5`, tabel=`h-4 w-4`, empty state=`h-12 w-12`, dropdown=`h-4 w-4 mr-2`

@@ -48,6 +48,7 @@ import { ContractReadinessBadge } from '@/components/customers/ContractReadiness
 import { DealContextBlock } from '@/components/customers/DealContextBlock';
 import { FieldGrid } from '@/components/customers/FieldGrid';
 import { CustomerQuickNote } from '@/components/customers/CustomerQuickNote';
+import { NotesTab } from '@/components/customers/NotesTab';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
 import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
@@ -228,7 +229,6 @@ const CustomerDetailsPage = () => {
 
   const { profile } = useAuth();
   const [dealContextEditing, setDealContextEditing] = useState(false);
-  const [newNote, setNewNote] = useState('');
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithRelations | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{ message: string; onConfirm: () => void } | null>(null);
@@ -250,8 +250,6 @@ const CustomerDetailsPage = () => {
       return next;
     });
   };
-  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
-  const [editingNoteContent, setEditingNoteContent] = useState('');
   const [isReserveDialogOpen, setIsReserveDialogOpen] = useState(false);
   const [reserveSearch, setReserveSearch] = useState('');
   const [selectedReserveCarId, setSelectedReserveCarId] = useState<string | null>(null);
@@ -277,10 +275,6 @@ const CustomerDetailsPage = () => {
   const customer = customers[0] || null;
   const {
     notes: customerNotes,
-    isLoading: notesLoading,
-    addNote,
-    updateNote,
-    deleteNote,
   } = useCustomerNotes(id || null);
 
   const { data: contracts = [] } = useContracts({ customerId: id });
@@ -724,7 +718,7 @@ const CustomerDetailsPage = () => {
                   >
                     <span className="flex items-center gap-2"><Icon className="h-3.5 w-3.5 shrink-0" />{label}</span>
                     {count != null && count > 0 && (
-                      <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded-full', activeTab === id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{count}</span>
+                      <span className={cn('text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full', activeTab === id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{count}</span>
                     )}
                   </button>
                 ))}
@@ -762,7 +756,7 @@ const CustomerDetailsPage = () => {
                   >
                     <span className="flex items-center gap-2"><Icon className="h-3.5 w-3.5 shrink-0" />{label}</span>
                     {count != null && count > 0 && (
-                      <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded-full', activeTab === id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{count}</span>
+                      <span className={cn('text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full', activeTab === id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{count}</span>
                     )}
                   </button>
                 ))}
@@ -802,7 +796,7 @@ const CustomerDetailsPage = () => {
                 >
                   <span className="flex items-center gap-2"><Icon className="h-3.5 w-3.5 shrink-0" />{label}</span>
                   {count != null && count > 0 && (
-                    <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded-full', activeTab === id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{count}</span>
+                    <span className={cn('text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full', activeTab === id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{count}</span>
                   )}
                 </button>
               ))}
@@ -841,80 +835,81 @@ const CustomerDetailsPage = () => {
           </Select>
         </div>
 
-        {/* Tabs (controlled — no TabsList, nav stânga controlează) */}
-        <Tabs
-          value={activeTab}
-          onValueChange={changeTab}
-          className="flex-1 min-h-0 flex flex-col"
-        >
-
-          {/* Info Tab */}
-          <TabsContent
-            value="info"
-            className="flex-1 min-h-0 overflow-y-scroll data-[state=inactive]:hidden px-4 pt-5 pb-4 mt-0"
-            style={{ scrollbarGutter: 'stable' }}
+        {/* Scrollable content area: KPI + Tabs */}
+        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col" style={{ scrollbarGutter: 'stable' }}>
+          {/* KPI Cards — always visible regardless of active tab */}
+          <div className="grid gap-3 grid-cols-2 sm:grid-cols-4 px-4 pt-5 mb-5">
+            <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => changeTab('communication')}>
+              <CardContent className="pt-4 pb-4 px-4">
+                <div className="flex items-center gap-3">
+                  <div className="rounded-md p-2 bg-blue-100 dark:bg-blue-950">
+                    <Phone className="h-5 w-5 text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="text-base font-bold leading-tight tabular-nums">
+                      {daysSinceContact === null ? '—' : daysSinceContact === 0 ? 'Azi' : `${daysSinceContact} zile`}
+                    </p>
+                    <p className="text-xs text-muted-foreground leading-tight">Ultimul Contact</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => changeTab('tasks')}>
+              <CardContent className="pt-4 pb-4 px-4">
+                <div className="flex items-center gap-3">
+                  <div className="rounded-md p-2 bg-rose-100 dark:bg-rose-950">
+                    <ClipboardList className="h-5 w-5 text-rose-600" />
+                  </div>
+                  <div>
+                    <p className="text-base font-bold leading-tight tabular-nums">{openTasks.length}</p>
+                    <p className="text-xs text-muted-foreground leading-tight">Sarcini Deschise</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => changeTab('reserved')}>
+              <CardContent className="pt-4 pb-4 px-4">
+                <div className="flex items-center gap-3">
+                  <div className="rounded-md p-2 bg-orange-100 dark:bg-orange-950">
+                    <Lock className="h-5 w-5 text-orange-600" />
+                  </div>
+                  <div>
+                    <p className="text-base font-bold leading-tight tabular-nums">{allReservations.length}</p>
+                    <p className="text-xs text-muted-foreground leading-tight">Rezervări Active</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => changeTab('facturi')}>
+              <CardContent className="pt-4 pb-4 px-4">
+                <div className="flex items-center gap-3">
+                  <div className="rounded-md p-2 bg-amber-100 dark:bg-amber-950">
+                    <CreditCard className="h-5 w-5 text-amber-600" />
+                  </div>
+                  <div>
+                    <p className="text-base font-bold leading-tight tabular-nums">
+                      {totalUnpaid > 0
+                        ? new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON', minimumFractionDigits: 0 }).format(totalUnpaid)
+                        : '—'}
+                    </p>
+                    <p className="text-xs text-muted-foreground leading-tight">Rest de Plată</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+          {/* Tabs (controlled — no TabsList, nav stânga controlează) */}
+          <Tabs
+            value={activeTab}
+            onValueChange={changeTab}
+            className="flex-1 min-h-0 flex flex-col"
           >
-            {/* KPI Cards */}
-            <div className="grid gap-3 grid-cols-2 sm:grid-cols-4 mb-5">
-              <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => changeTab('communication')}>
-                <CardContent className="pt-4 pb-4 px-4">
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-md p-2 bg-blue-100 dark:bg-blue-950">
-                      <Phone className="h-5 w-5 text-blue-600" />
-                    </div>
-                    <div>
-                      <p className="text-base font-bold leading-tight tabular-nums">
-                        {daysSinceContact === null ? '—' : daysSinceContact === 0 ? 'Azi' : `${daysSinceContact} zile`}
-                      </p>
-                      <p className="text-xs text-muted-foreground leading-tight">Ultimul Contact</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => changeTab('tasks')}>
-                <CardContent className="pt-4 pb-4 px-4">
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-md p-2 bg-rose-100 dark:bg-rose-950">
-                      <ClipboardList className="h-5 w-5 text-rose-600" />
-                    </div>
-                    <div>
-                      <p className="text-base font-bold leading-tight tabular-nums">{openTasks.length}</p>
-                      <p className="text-xs text-muted-foreground leading-tight">Sarcini Deschise</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => changeTab('reserved')}>
-                <CardContent className="pt-4 pb-4 px-4">
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-md p-2 bg-orange-100 dark:bg-orange-950">
-                      <Lock className="h-5 w-5 text-orange-600" />
-                    </div>
-                    <div>
-                      <p className="text-base font-bold leading-tight tabular-nums">{allReservations.length}</p>
-                      <p className="text-xs text-muted-foreground leading-tight">Rezervări Active</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => changeTab('facturi')}>
-                <CardContent className="pt-4 pb-4 px-4">
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-md p-2 bg-amber-100 dark:bg-amber-950">
-                      <CreditCard className="h-5 w-5 text-amber-600" />
-                    </div>
-                    <div>
-                      <p className="text-base font-bold leading-tight tabular-nums">
-                        {totalUnpaid > 0
-                          ? new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON', minimumFractionDigits: 0 }).format(totalUnpaid)
-                          : '—'}
-                      </p>
-                      <p className="text-xs text-muted-foreground leading-tight">Rest de Plată</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+
+            {/* Info Tab */}
+            <TabsContent
+              value="info"
+              className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
+            >
             <div className="mb-5">
               <ContractReadinessBadge customer={customer} />
             </div>
@@ -1146,7 +1141,7 @@ const CustomerDetailsPage = () => {
                   </div>
                 </Card>
 
-                {/* Card: Notă Rapidă */}
+                {/* Notă Rapidă */}
                 <Card className="rounded-lg shadow-sm">
                   <CardHeader className="py-3 px-4 border-b border-border/40">
                     <CardTitle className="text-sm font-semibold">Notă Rapidă</CardTitle>
@@ -1716,129 +1711,9 @@ const CustomerDetailsPage = () => {
           {/* Notes Tab */}
           <TabsContent
             value="notes"
-            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+            className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
           >
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Note</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4 px-4 sm:px-6">
-                {/* Add note form */}
-                <div className="space-y-2">
-                  <Textarea
-                    value={newNote}
-                    onChange={(e) => setNewNote(e.target.value)}
-                    placeholder="Scrie o notă..."
-                    rows={3}
-                  />
-                  <div className="flex justify-end">
-                    <Button
-                      size="sm"
-                      disabled={!newNote.trim() || addNote.isPending}
-                      onClick={() => {
-                        if (!newNote.trim()) return;
-                        addNote.mutate(newNote.trim(), {
-                          onSuccess: () => setNewNote(''),
-                        });
-                      }}
-                    >
-                      {addNote.isPending ? 'Se adaugă...' : 'Adaugă notă'}
-                    </Button>
-                  </div>
-                </div>
-
-                <Separator />
-
-                {/* Notes list */}
-                {notesLoading ? (
-                  <div className="space-y-3">
-                    <Skeleton className="h-16 w-full" />
-                    <Skeleton className="h-16 w-full" />
-                  </div>
-                ) : customerNotes.length === 0 ? (
-                  <EmptyTabState icon={MessageSquare} message="Nicio notă pentru acest client." />
-                ) : (
-                  <div className="space-y-3">
-                    {customerNotes.map((note) => (
-                      <div
-                        key={note.id}
-                        className="rounded-md border p-3 space-y-2 overflow-hidden"
-                      >
-                        {editingNoteId === note.id ? (
-                          <div className="space-y-2">
-                            <Textarea
-                              value={editingNoteContent}
-                              onChange={(e) => setEditingNoteContent(e.target.value)}
-                              rows={3}
-                            />
-                            <div className="flex gap-2 justify-end">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-7"
-                                onClick={() => setEditingNoteId(null)}
-                              >
-                                <X className="h-3 w-3 mr-1" />
-                                Anulează
-                              </Button>
-                              <Button
-                                size="sm"
-                                className="h-7"
-                                disabled={!editingNoteContent.trim() || updateNote.isPending}
-                                onClick={() => {
-                                  updateNote.mutate(
-                                    { noteId: note.id, content: editingNoteContent.trim() },
-                                    { onSuccess: () => setEditingNoteId(null) }
-                                  );
-                                }}
-                              >
-                                <Check className="h-3 w-3 mr-1" />
-                                {updateNote.isPending ? 'Se salvează...' : 'Salvează'}
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <p className="text-sm whitespace-pre-line break-words">{note.content}</p>
-                        )}
-                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                          <span>
-                            {note.author?.full_name || 'Necunoscut'} &middot;{' '}
-                            {safeFormatDate(note.created_at, 'dd MMM yyyy, HH:mm')}
-                            {note.updated_at && note.updated_at !== note.created_at && ' (editat)'}
-                          </span>
-                          {note.created_by === profile?.id && editingNoteId !== note.id && (
-                            <div className="flex gap-1">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-2"
-                                onClick={() => {
-                                  setEditingNoteId(note.id);
-                                  setEditingNoteContent(note.content);
-                                }}
-                              >
-                                <Pencil className="h-3 w-3 mr-1" />
-                                Editează
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-2 text-destructive hover:text-destructive"
-                                onClick={() => deleteNote.mutate(note.id)}
-                                disabled={deleteNote.isPending}
-                              >
-                                <Trash2 className="h-3 w-3 mr-1" />
-                                Șterge
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <NotesTab customerId={id || ''} enabled={activeTab === 'notes'} />
           </TabsContent>
 
           {/* Communication Tab */}
@@ -3088,7 +2963,8 @@ const CustomerDetailsPage = () => {
             </Card>
           </TabsContent>
         </Tabs>
-      </div>{/* /main content */}
+        </div>{/* /scrollable content area */}
+      </div>{/* /main content -- stergem div-ul vechi care nu mai e necesar */}
       </div>{/* /body flex */}
 
       {/* Reserve Car Dialog */}

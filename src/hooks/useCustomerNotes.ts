@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -20,9 +21,12 @@ export interface CustomerNote {
   } | null;
 }
 
-export function useCustomerNotes(customerId: string | null) {
+const NOTES_PAGE_SIZE = 20;
+
+export function useCustomerNotes(customerId: string | null, options?: { enabled?: boolean }) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
+  const [visibleCount, setVisibleCount] = useState(NOTES_PAGE_SIZE);
 
   const { data: notes = [], isLoading } = useQuery({
     queryKey: queryKeys.customerNotes(customerId),
@@ -38,8 +42,13 @@ export function useCustomerNotes(customerId: string | null) {
       if (error) throw error;
       return data as CustomerNote[];
     },
-    enabled: !!customerId,
+    enabled: (options?.enabled ?? true) && !!customerId,
   });
+
+  const visibleNotes = notes.slice(0, visibleCount);
+  const hasMore = notes.length > visibleCount;
+  const loadMore = () => setVisibleCount((prev) => prev + NOTES_PAGE_SIZE);
+  const resetPagination = () => setVisibleCount(NOTES_PAGE_SIZE);
 
   const addNote = useMutation({
     mutationFn: async (content: string) => {
@@ -207,5 +216,16 @@ export function useCustomerNotes(customerId: string | null) {
     },
   });
 
-  return { notes, isLoading, addNote, updateNote, deleteNote };
+  return {
+    notes,
+    visibleNotes,
+    hasMore,
+    loadMore,
+    resetPagination,
+    totalCount: notes.length,
+    isLoading,
+    addNote,
+    updateNote,
+    deleteNote,
+  };
 }

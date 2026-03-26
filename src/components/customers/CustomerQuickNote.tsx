@@ -1,6 +1,3 @@
-import { format } from 'date-fns';
-import { ro } from 'date-fns/locale';
-import { StickyNote } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
@@ -8,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { formatRelativeDate } from '@/lib/utils';
 
 interface CustomerQuickNoteProps {
   customerId: string;
@@ -15,6 +13,7 @@ interface CustomerQuickNoteProps {
     id: string;
     content: string;
     created_at: string;
+    author?: { full_name: string } | null;
     profiles?: { first_name: string | null; last_name: string | null } | null;
   }>;
   onNoteAdded?: () => void;
@@ -32,7 +31,6 @@ export const CustomerQuickNote = ({
   const queryClient = useQueryClient();
 
   const previewNotes = recentNotes.slice(0, 2);
-  const showSectionTitle = previewNotes.length > 0 || expanded;
 
   const handleSave = async () => {
     const trimmed = content.trim();
@@ -61,83 +59,79 @@ export const CustomerQuickNote = ({
     }
   };
 
-  const handleCancel = () => {
-    setContent('');
-    setExpanded(false);
-  };
-
-  const formatAuthor = (
-    profiles: { first_name: string | null; last_name: string | null } | null | undefined,
-  ) => {
-    if (!profiles) return '';
-    const parts = [profiles.first_name, profiles.last_name].filter(Boolean);
-    return parts.length > 0 ? parts.join(' ') : '';
+  const formatAuthor = (note: (typeof previewNotes)[number]) => {
+    if (note.author?.full_name) return note.author.full_name;
+    if (note.profiles) {
+      const parts = [note.profiles.first_name, note.profiles.last_name].filter(Boolean);
+      if (parts.length > 0) return parts.join(' ');
+    }
+    return 'Necunoscut';
   };
 
   return (
-    <div>
-      {showSectionTitle && (
-        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground mb-3">
-          Note Rapide
-        </p>
-      )}
-
-      {!expanded && (
-        <button
-          type="button"
-          onClick={() => setExpanded(true)}
-          className="flex items-center gap-2 border border-dashed border-border/60 rounded-md px-3 py-2 w-full text-left hover:text-foreground transition-colors"
-        >
-          <StickyNote className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
-          <span className="text-sm text-muted-foreground">Adaugă notă rapidă...</span>
-        </button>
-      )}
-
-      {expanded && (
-        <div className="space-y-2">
+    <div className="space-y-4">
+      {/* Compact input */}
+      {expanded ? (
+        <div className="space-y-5">
           <Textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="Scrie o notă..."
-            className="text-sm min-h-[72px] resize-none rounded-md border"
             rows={3}
+            maxLength={2000}
             autoFocus
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                handleSave();
+              }
+              if (e.key === 'Escape') {
+                setContent('');
+                setExpanded(false);
+              }
+            }}
           />
-          <div className="flex items-center gap-2">
-            <Button size="sm" className="h-8 text-sm" onClick={handleSave} disabled={isSaving || !content.trim()}>
-              {isSaving ? 'Se salvează...' : 'Salvează'}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-8 text-sm"
-              onClick={handleCancel}
-            >
-              Anulează
-            </Button>
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-muted-foreground">{content.length}/2000</span>
+            <div className="flex gap-2">
+              <Button variant="ghost" size="xs" onClick={() => { setContent(''); setExpanded(false); }}>
+                Anulează
+              </Button>
+              <Button size="xs" onClick={handleSave} disabled={isSaving || !content.trim()}>
+                {isSaving ? 'Se salvează...' : 'Adaugă'}
+              </Button>
+            </div>
           </div>
         </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-background px-3 h-10 text-sm text-muted-foreground hover:border-border hover:bg-muted/30 transition-colors text-left"
+        >
+          Scrie o notă...
+        </button>
       )}
 
+      {/* Recent notes preview */}
       {previewNotes.length > 0 && (
-        <div className="mt-3 space-y-0">
-          {previewNotes.map((note, index) => {
-            const author = formatAuthor(note.profiles);
-            const date = format(new Date(note.created_at), 'd MMM yyyy', { locale: ro });
+        <div>
+          {previewNotes.map((note) => {
+            const author = formatAuthor(note);
             const truncatedContent =
               note.content.length > 80 ? `${note.content.slice(0, 80)}…` : note.content;
 
             return (
-              <div key={note.id}>
-                {index > 0 && <div className="border-t border-border/40 my-2" />}
-                <div>
-                  <p className="text-[12px] text-muted-foreground mb-0.5">
-                    {date}
-                    {author && ` · ${author}`}
-                  </p>
-                  <p className="text-sm">{truncatedContent}</p>
+              <div
+                key={note.id}
+                className="py-3 border-b border-border/40 last:border-b-0 px-1"
+              >
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">{author}</span>
+                  <span>·</span>
+                  <span>{formatRelativeDate(note.created_at)}</span>
                 </div>
+                <p className="text-sm mt-1 whitespace-pre-line break-words">{truncatedContent}</p>
               </div>
             );
           })}
