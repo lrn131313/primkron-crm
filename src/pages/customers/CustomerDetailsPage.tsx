@@ -950,6 +950,9 @@ const CustomerDetailsPage = () => {
                           {/* PF: Contact */}
                           <FieldGrid
                             title="Contact"
+                            collapsible
+                            defaultExpanded
+                            storageKey={`crm:section_pf_contact:${customer.id}`}
                             fields={[
                               { label: 'Oraș', value: customer.city, copyable: true },
                               { label: 'Județ', value: customer.county, copyable: true },
@@ -977,6 +980,9 @@ const CustomerDetailsPage = () => {
                           {/* PF: Identificare */}
                           <FieldGrid
                             title="Identificare"
+                            collapsible
+                            defaultExpanded
+                            storageKey={`crm:section_pf_ident:${customer.id}`}
                             fields={[
                               { label: 'CNP', value: customer.cnp, copyable: true},
                               {
@@ -996,6 +1002,9 @@ const CustomerDetailsPage = () => {
                           {/* PF: Date Bancare */}
                           <FieldGrid
                             title="Date Bancare"
+                            collapsible
+                            defaultExpanded
+                            storageKey={`crm:section_pf_bank:${customer.id}`}
                             fields={[
                               { label: 'Bancă', value: customer.bank },
                               { label: 'IBAN', value: customer.iban, copyable: true},
@@ -1007,6 +1016,9 @@ const CustomerDetailsPage = () => {
                           {/* PJ: Contact */}
                           <FieldGrid
                             title="Contact"
+                            collapsible
+                            defaultExpanded
+                            storageKey={`crm:section_pj_contact:${customer.id}`}
                             fields={[
                               { label: 'Oraș', value: customer.city, copyable: true },
                               { label: 'Județ', value: customer.county, copyable: true },
@@ -1034,6 +1046,9 @@ const CustomerDetailsPage = () => {
                           {/* PJ: Date Firmă */}
                           <FieldGrid
                             title="Date Firmă"
+                            collapsible
+                            defaultExpanded
+                            storageKey={`crm:section_pj_firma:${customer.id}`}
                             fields={[
                               { label: 'CUI', value: customer.cui, copyable: true},
                               { label: 'Formă Juridică', value: customer.legal_form },
@@ -1042,10 +1057,11 @@ const CustomerDetailsPage = () => {
                             ]}
                           />
 
-                          {/* PJ: Reprezentant Legal (collapsible) */}
+                          {/* PJ: Reprezentant Legal (collapsible, partial) */}
                           <FieldGrid
                             title="Reprezentant Legal"
                             collapsible
+                            alwaysVisibleCount={2}
                             storageKey={`crm:rep_expanded:${customer.id}`}
                             fields={[
                               {
@@ -1088,6 +1104,9 @@ const CustomerDetailsPage = () => {
                           {/* PJ: Persoana de Contact */}
                           <FieldGrid
                             title="Persoană de Contact"
+                            collapsible
+                            defaultExpanded
+                            storageKey={`crm:section_pj_contact_person:${customer.id}`}
                             fields={[
                               {
                                 label: 'Nume',
@@ -1111,6 +1130,9 @@ const CustomerDetailsPage = () => {
                           {/* PJ: Date Bancare */}
                           <FieldGrid
                             title="Date Bancare"
+                            collapsible
+                            defaultExpanded
+                            storageKey={`crm:section_pj_bank:${customer.id}`}
                             fields={[
                               { label: 'Bancă', value: customer.bank },
                               { label: 'IBAN', value: customer.iban, copyable: true},

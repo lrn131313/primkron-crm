@@ -15,6 +15,8 @@ interface FieldGridProps {
   collapsible?: boolean;
   defaultExpanded?: boolean;
   storageKey?: string;
+  /** Number of fields always visible when collapsed (default: 0 = hide all) */
+  alwaysVisibleCount?: number;
 }
 
 export const FieldGrid = ({
@@ -23,6 +25,7 @@ export const FieldGrid = ({
   collapsible = false,
   defaultExpanded = false,
   storageKey,
+  alwaysVisibleCount = 0,
 }: FieldGridProps) => {
   const [expanded, setExpanded] = useState(() => {
     if (!collapsible || !storageKey) return true;
@@ -53,9 +56,9 @@ export const FieldGrid = ({
     }
   };
 
-  // Split fields into always-visible (first 2 for collapsible) and collapsible rest
-  const visibleFields = collapsible ? fields.slice(0, 2) : fields;
-  const collapsibleFields = collapsible ? fields.slice(2) : [];
+  // Split fields: alwaysVisibleCount fields always shown, rest collapsible
+  const visibleFields = collapsible && alwaysVisibleCount > 0 ? fields.slice(0, alwaysVisibleCount) : [];
+  const collapsibleFields = collapsible && alwaysVisibleCount > 0 ? fields.slice(alwaysVisibleCount) : fields;
 
   return (
     <div className="mt-6 first:mt-0">
@@ -86,7 +89,7 @@ export const FieldGrid = ({
         {visibleFields.map((field) => (
           <FieldCell key={field.label} field={field} onCopy={handleCopy} />
         ))}
-        {collapsible && (
+        {collapsible ? (
           <div
             ref={contentRef}
             className="col-span-2 grid grid-cols-2 overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
@@ -98,6 +101,10 @@ export const FieldGrid = ({
               ))}
             </div>
           </div>
+        ) : (
+          collapsibleFields.map((field) => (
+            <FieldCell key={field.label} field={field} onCopy={handleCopy} />
+          ))
         )}
       </div>
     </div>
