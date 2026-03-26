@@ -171,6 +171,22 @@ const CustomerDetailsPage = () => {
   }, [location.hash, navigate]);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
+  // Card-level collapse toggle for Date Client (must be before conditional returns)
+  const detailsStorageKey = `crm:details_expanded:${id}`;
+  const [detailsExpanded, setDetailsExpanded] = useState(() => {
+    try {
+      const saved = localStorage.getItem(detailsStorageKey);
+      return saved !== null ? saved === 'true' : true;
+    } catch {
+      return true;
+    }
+  });
+  const toggleDetails = () => {
+    const next = !detailsExpanded;
+    setDetailsExpanded(next);
+    try { localStorage.setItem(detailsStorageKey, String(next)); } catch { /* ignore */ }
+  };
+
   // Detect edit mode from URL path or navigation state
   useEffect(() => {
     if (location.pathname.endsWith('/edit')) {
@@ -510,21 +526,6 @@ const CustomerDetailsPage = () => {
   }
 
   // Edit mode now uses dedicated /customers/:id/edit route (CustomerEditPage)
-
-  const detailsStorageKey = `crm:details_expanded:${customer.id}`;
-  const [detailsExpanded, setDetailsExpanded] = useState(() => {
-    try {
-      const saved = localStorage.getItem(detailsStorageKey);
-      return saved !== null ? saved === 'true' : true;
-    } catch {
-      return true;
-    }
-  });
-  const toggleDetails = () => {
-    const next = !detailsExpanded;
-    setDetailsExpanded(next);
-    try { localStorage.setItem(detailsStorageKey, String(next)); } catch { /* ignore */ }
-  };
 
   const getDisplayName = () => {
     if (customer.customer_type === 'business') {
