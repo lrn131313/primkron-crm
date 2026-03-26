@@ -54,6 +54,7 @@ interface MoreEventProps {
   _moreDay: Date;
   _moreHour: number;
   _dayColumn?: number;
+  _totalCols?: number;
 }
 
 // Hex colors matching Tailwind classes used in EVENT_COLORS
@@ -237,14 +238,31 @@ export function FullCalendarView({
         columnMap.set(event.id, assigned);
       }
 
+      // Compute concurrent column count per event (for dynamic width on mobile)
+      const totalColsMap = new Map<string, number>();
+      for (const event of sorted) {
+        const eStart = event.date.getTime();
+        const eEnd = eStart + DAY_PILL_MINUTES * 60000;
+        let maxCol = 0;
+        for (const other of sorted) {
+          const oStart = other.date.getTime();
+          const oEnd = oStart + DAY_PILL_MINUTES * 60000;
+          if (oStart < eEnd && oEnd > eStart) {
+            maxCol = Math.max(maxCol, columnMap.get(other.id) ?? 0);
+          }
+        }
+        totalColsMap.set(event.id, maxCol + 1);
+      }
+
       return sorted.map((event) => {
+        const col = columnMap.get(event.id) ?? 0;
         const end = new Date(event.date.getTime() + DAY_PILL_MINUTES * 60000);
         return {
           id: event.id,
           title: event.customerName || event.title,
           start: event.date,
           end,
-          extendedProps: { ...event, _dayColumn: columnMap.get(event.id) ?? 0 },
+          extendedProps: { ...event, _dayColumn: col, _totalCols: totalColsMap.get(event.id) ?? 1 },
           backgroundColor: 'transparent',
           borderColor: 'transparent',
         };
@@ -514,21 +532,23 @@ export function FullCalendarView({
       // overrides FC's inline positioning — runs on every render, not just mount.
       if (isDay) {
         const col = (event as unknown as MoreEventProps)._dayColumn ?? 0;
+        const totalCols = (event as unknown as MoreEventProps)._totalCols ?? 1;
         const startTime = format(event.date, 'HH:mm');
         return (
           <div
-            ref={
-              !isMobile
-                ? (el) => {
-                    if (!el) return;
-                    const harness = el.closest('.fc-timegrid-event-harness') as HTMLElement;
-                    if (harness) {
-                      harness.setAttribute('data-day-col', '');
-                      harness.style.setProperty('--day-col-left', `${col * 227}px`);
-                    }
-                  }
-                : undefined
-            }
+            ref={(el) => {
+              if (!el) return;
+              const harness = el.closest('.fc-timegrid-event-harness') as HTMLElement;
+              if (!harness) return;
+              harness.setAttribute('data-day-col', '');
+              if (isMobile) {
+                // Percentage-based side-by-side for mobile
+                harness.style.setProperty('--day-col-idx', String(col));
+                harness.style.setProperty('--day-col-total', String(totalCols));
+              } else {
+                harness.style.setProperty('--day-col-left', `${col * 227}px`);
+              }
+            }}
             className="flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs w-full overflow-hidden cursor-pointer transition-colors hover:bg-muted/50"
             style={{
               borderLeft: `3px solid ${hexColor}`,
@@ -592,8 +612,8 @@ export function FullCalendarView({
             isMobile && view !== 'day' && 'min-w-[700px]'
           )}
         >
-          {/* Day view: custom date + event count bar (replaces hidden FC header) */}
-          {view === 'day' && (
+          {/* Day view: custom date + event count bar (replaces hidden FC header) — hidden on mobile, CalendarHeader already shows the date */}
+          {view === 'day' && !isMobile && (
             <div className="flex items-center justify-between px-3 py-[0.5rem] bg-muted border border-border border-b-0 rounded-t-md">
               <span className="text-[0.65rem] font-medium text-muted-foreground uppercase tracking-[0.05em]">
                 {format(currentDate, 'EEEE, d MMMM yyyy', { locale: ro })}

@@ -32,6 +32,7 @@ const DocumentsGeneratorPage = lazy(() => import('./pages/contracts/DocumentsGen
 const DocumentsLayout = lazy(() => import('./pages/contracts/DocumentsLayout'));
 const DocumentsListPage = lazy(() => import('./pages/contracts/DocumentsListPage'));
 const CustomerDetailsPage = lazy(() => import('./pages/customers/CustomerDetailsPage'));
+const CustomerEditPage = lazy(() => import('./pages/customers/CustomerEditPage'));
 const CustomerFormPage = lazy(() => import('./pages/customers/CustomerFormPage'));
 const CustomersIndex = lazy(() => import('./pages/customers/CustomersIndex'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -162,7 +163,7 @@ const App = () => (
                             </ErrorBoundary>
                           }
                         />
-                        <Route path="/customers/:id/edit" element={<CustomerDetailsPage />} />
+                        <Route path="/customers/:id/edit" element={<CustomerEditPage />} />
                         <Route path="/tasks" element={<TasksIndex />} />
                         <Route path="/tasks/new" element={<TaskFormPage />} />
                         <Route path="/tasks/:id/edit" element={<TaskFormPage />} />

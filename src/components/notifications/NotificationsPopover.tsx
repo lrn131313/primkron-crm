@@ -1,6 +1,7 @@
-import { Bell, Check, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { Bell, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useNotifications } from '@/hooks/useNotifications';
 import { NotificationItem } from './NotificationItem';
 
@@ -18,65 +19,78 @@ export function NotificationsPopover({ onClose }: NotificationsPopoverProps) {
     dismiss,
     isMarkingAllAsRead,
   } = useNotifications();
+  const [tab, setTab] = useState('all');
+
+  const filtered = tab === 'unread' ? notifications.filter((n) => !n.is_read) : notifications;
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-40">
+      <div className="w-[380px] flex items-center justify-center h-40">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
   return (
-    <div className="w-96">
-      <div className="flex items-center justify-between p-3 border-b">
-        <div className="flex items-center gap-2">
-          <Bell className="h-4 w-4" />
-          <span className="font-medium">Notificări</span>
-          {unreadCount > 0 && (
-            <span className="text-xs bg-primary text-primary-foreground px-1.5 py-0.5 rounded-full">
-              {unreadCount}
-            </span>
+    <div className="w-[380px]">
+      {/* Header with tabs + mark all as read */}
+      <Tabs value={tab} onValueChange={setTab}>
+        <div className="flex items-center justify-between border-b px-3 py-3">
+          <TabsList className="bg-transparent p-0 h-auto gap-1">
+            <TabsTrigger
+              value="all"
+              className="text-xs h-6 px-2 data-[state=active]:bg-muted data-[state=active]:shadow-none rounded-md"
+            >
+              Toate
+            </TabsTrigger>
+            <TabsTrigger
+              value="unread"
+              className="text-xs h-6 px-2 data-[state=active]:bg-muted data-[state=active]:shadow-none rounded-md flex items-center gap-1.5"
+            >
+              Necitite
+              {unreadCount > 0 && (
+                <Badge className="h-4 min-w-4 px-1 text-[10px] leading-none">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </Badge>
+              )}
+            </TabsTrigger>
+          </TabsList>
+
+          <button
+            type="button"
+            onClick={() => markAllAsRead()}
+            disabled={isMarkingAllAsRead || unreadCount === 0}
+            className="text-xs text-foreground/60 hover:text-foreground hover:underline transition-colors disabled:opacity-30 disabled:cursor-default disabled:no-underline"
+          >
+            {isMarkingAllAsRead ? 'Se procesează...' : 'Marchează toate ca citite'}
+          </button>
+        </div>
+
+        {/* Notification list */}
+        <div className="max-h-80 overflow-y-auto">
+          {filtered.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-32 text-muted-foreground">
+              <Bell className="h-6 w-6 mb-2 opacity-40" />
+              <p className="text-xs">
+                {tab === 'unread' ? 'Nicio notificare necitită' : 'Nu ai notificări'}
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y">
+              {filtered.map((notification) => (
+                <NotificationItem
+                  key={notification.id}
+                  notification={notification}
+                  onMarkAsRead={markAsRead}
+                  onDismiss={dismiss}
+                  onClose={onClose}
+                />
+              ))}
+            </div>
           )}
         </div>
-        {unreadCount > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => markAllAsRead()}
-            disabled={isMarkingAllAsRead}
-            className="h-7 text-xs"
-          >
-            {isMarkingAllAsRead ? (
-              <Loader2 className="h-3 w-3 animate-spin mr-1" />
-            ) : (
-              <Check className="h-3 w-3 mr-1" />
-            )}
-            Marchează toate
-          </Button>
-        )}
-      </div>
+      </Tabs>
 
-      <ScrollArea className="h-80">
-        {notifications.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-40 text-muted-foreground">
-            <Bell className="h-8 w-8 mb-2 opacity-50" />
-            <p className="text-sm">Nu ai notificări</p>
-          </div>
-        ) : (
-          <div className="divide-y">
-            {notifications.map((notification) => (
-              <NotificationItem
-                key={notification.id}
-                notification={notification}
-                onMarkAsRead={markAsRead}
-                onDismiss={dismiss}
-                onClose={onClose}
-              />
-            ))}
-          </div>
-        )}
-      </ScrollArea>
     </div>
   );
 }

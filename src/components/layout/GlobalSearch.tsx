@@ -25,7 +25,7 @@ import {
   CommandList,
   CommandSeparator,
 } from '@/components/ui/command';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Modal, ModalContent, ModalTitle } from '@/components/ui/modal';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -471,46 +471,63 @@ export function GlobalSearch() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="hidden md:flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors w-64 lg:w-80"
+        className="hidden md:flex items-center gap-2 rounded-md border border-input bg-background px-2.5 h-8 text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors w-56 lg:w-72"
       >
-        <Search className="h-4 w-4" />
+        <Search className="h-3.5 w-3.5" />
         <span>Caută...</span>
-        <kbd className="pointer-events-none ml-auto hidden select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex">
-          <span className="text-xs">Ctrl</span>K
+        <kbd className="pointer-events-none ml-auto hidden select-none items-center gap-1 rounded border bg-muted px-1 font-mono text-[10px] font-medium opacity-100 sm:flex">
+          <span className="text-[10px]">Ctrl</span>K
         </kbd>
       </button>
 
       {/* Mobile: just icon */}
       <button
         onClick={() => setOpen(true)}
-        className="md:hidden flex items-center justify-center h-9 w-9 rounded-md hover:bg-accent transition-colors"
+        className="md:hidden flex items-center justify-center h-7 w-7 rounded-md hover:bg-accent transition-colors"
         aria-label="Caută"
       >
-        <Search className="h-5 w-5" />
+        <Search className="h-4 w-4" />
       </button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="overflow-hidden p-0 shadow-lg sm:max-w-[600px]">
+      <Modal open={open} onOpenChange={setOpen}>
+        <ModalContent className="overflow-hidden p-1 shadow-lg sm:max-w-[520px]">
+          <ModalTitle className="sr-only">Căutare</ModalTitle>
           <Command
             shouldFilter={false}
-            className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
+            className="rounded-md bg-background md:bg-card md:border [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-4 [&_[cmdk-input-wrapper]_svg]:w-4 [&_[cmdk-input]]:h-10 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-1.5 [&_[cmdk-item]_svg]:h-4 [&_[cmdk-item]_svg]:w-4"
           >
             <CommandInput
               placeholder="Caută mașini, clienți, documente, lead-uri..."
               value={query}
               onValueChange={setQuery}
             />
-            {!query && (
-              <p className="px-4 pb-2 text-xs text-muted-foreground">
-                Prefixe: <kbd className="rounded bg-muted px-1 font-mono text-[10px]">m:</kbd>{' '}
-                mașini, <kbd className="rounded bg-muted px-1 font-mono text-[10px]">c:</kbd>{' '}
-                clienți, <kbd className="rounded bg-muted px-1 font-mono text-[10px]">d:</kbd>{' '}
-                deal-uri, <kbd className="rounded bg-muted px-1 font-mono text-[10px]">t:</kbd>{' '}
-                documente
-              </p>
-            )}
-            <CommandList>
-              <CommandEmpty>{isSearching ? 'Se caută...' : 'Niciun rezultat găsit.'}</CommandEmpty>
+            <CommandList className="min-h-[380px] max-h-[380px] px-2 md:px-0">
+              {!query && (
+                <p className="px-2 pt-2 pb-1 text-xs text-muted-foreground">
+                  Prefixe: <kbd className="rounded bg-muted px-1 font-mono text-[10px]">m:</kbd>{' '}
+                  mașini, <kbd className="rounded bg-muted px-1 font-mono text-[10px]">c:</kbd>{' '}
+                  clienți, <kbd className="rounded bg-muted px-1 font-mono text-[10px]">d:</kbd>{' '}
+                  deal-uri, <kbd className="rounded bg-muted px-1 font-mono text-[10px]">t:</kbd>{' '}
+                  documente
+                </p>
+              )}
+              <CommandEmpty>
+                <div className="flex flex-col items-center justify-center gap-2 py-8 text-muted-foreground">
+                  <Search className="h-6 w-6 opacity-40" />
+                  <p className="text-sm">
+                    {isSearching ? 'Se caută...' : query ? `Niciun rezultat pentru „${query}"` : 'Niciun rezultat găsit.'}
+                  </p>
+                  {query && !isSearching && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery('')}
+                      className="text-xs text-primary hover:underline"
+                    >
+                      Șterge căutarea
+                    </button>
+                  )}
+                </div>
+              </CommandEmpty>
 
               {/* Cars results */}
               {cars.length > 0 && (
@@ -634,8 +651,8 @@ export function GlobalSearch() {
               )}
             </CommandList>
           </Command>
-        </DialogContent>
-      </Dialog>
+        </ModalContent>
+      </Modal>
     </>
   );
 }

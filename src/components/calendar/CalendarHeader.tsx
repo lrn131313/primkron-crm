@@ -104,15 +104,47 @@ export function CalendarHeader({
     <div className="flex flex-col gap-2.5">
       {isMobile ? (
         <>
-          <div className="text-center select-none">
-            <h2 className="text-base font-bold capitalize">{getPeriodLabel(view, currentDate)}</h2>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
-              Azi: {format(new Date(), 'EEEE, d MMMM', { locale: ro })}
-            </p>
-          </div>
+          {/* Row 1: title left + navigation right */}
           <div className="flex items-center justify-between gap-2">
+            <div className="flex-1 min-w-0 select-none">
+              <h2 className="text-sm font-bold capitalize truncate">
+                {getPeriodLabel(view, currentDate)}
+              </h2>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                Azi: {format(new Date(), 'EEEE, d MMMM', { locale: ro })}
+              </p>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => onNavigate('prev')}
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-sm px-2.5 h-8"
+                onClick={() => onNavigate('today')}
+              >
+                Azi
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => onNavigate('next')}
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+          {/* Row 2: filters */}
+          <div className="flex items-center gap-2">
             <Select value={view} onValueChange={(v) => onViewChange(v as CalendarViewType)}>
-              <SelectTrigger className="h-8 w-[90px] text-xs">
+              <SelectTrigger className="h-8 w-[75px] text-sm shrink-0">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -130,11 +162,11 @@ export function CalendarHeader({
                   size="sm"
                   role="combobox"
                   className={cn(
-                    'w-[120px] justify-between font-normal text-xs h-8',
+                    'flex-1 justify-between font-normal text-sm h-8 min-w-0',
                     hasTypeFilter && 'border-primary/50'
                   )}
                 >
-                  {getFilterLabel(activeFilters)}
+                  <span className="truncate">{getFilterLabel(activeFilters)}</span>
                   <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
@@ -146,7 +178,7 @@ export function CalendarHeader({
                       <button
                         key={filter}
                         type="button"
-                        className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
+                        className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
                         onClick={() => onToggleFilter(filter)}
                       >
                         <Checkbox checked={isActive} className="pointer-events-none h-3.5 w-3.5" />
@@ -159,7 +191,7 @@ export function CalendarHeader({
                       <div className="border-t" />
                       <button
                         type="button"
-                        className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
+                        className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors"
                         onClick={() => {
                           activeFilters.forEach((f) => onToggleFilter(f));
                           setFilterOpen(false);
@@ -172,48 +204,22 @@ export function CalendarHeader({
                 </div>
               </PopoverContent>
             </Popover>
-            <div className="flex items-center gap-1.5">
-              {canFilterAgents && (
-                <Select value={selectedAgent} onValueChange={onAgentChange}>
-                  <SelectTrigger className="h-8 w-[110px] text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Toți agenții</SelectItem>
-                    <SelectItem value="mine">Doar ale mele</SelectItem>
-                    {agents.map((a) => (
-                      <SelectItem key={a.id} value={a.id}>
-                        {a.fullName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => onNavigate('prev')}
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-xs px-2.5 h-8"
-                onClick={() => onNavigate('today')}
-              >
-                Azi
-              </Button>
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => onNavigate('next')}
-              >
-                <ChevronRight className="h-3.5 w-3.5" />
-              </Button>
-            </div>
+            {canFilterAgents && (
+              <Select value={selectedAgent} onValueChange={onAgentChange}>
+                <SelectTrigger className="h-8 flex-1 text-sm min-w-0">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Toți agenții</SelectItem>
+                  <SelectItem value="mine">Ale mele</SelectItem>
+                  {agents.map((a) => (
+                    <SelectItem key={a.id} value={a.id}>
+                      {a.fullName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         </>
       ) : (
@@ -230,7 +236,7 @@ export function CalendarHeader({
                 <ToggleGroupItem
                   key={opt.value}
                   value={opt.value}
-                  className="text-xs px-2.5 py-1 data-[state=on]:bg-background data-[state=on]:shadow-sm rounded-md"
+                  className="text-sm px-2.5 h-7 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-sm rounded-md"
                 >
                   {opt.label}
                 </ToggleGroupItem>
@@ -251,7 +257,7 @@ export function CalendarHeader({
                   <ToggleGroupItem
                     key={opt.value}
                     value={opt.value}
-                    className="text-xs px-2.5 py-1"
+                    className="text-sm px-2.5 py-1"
                   >
                     {opt.label}
                   </ToggleGroupItem>
@@ -270,7 +276,7 @@ export function CalendarHeader({
                   size="sm"
                   role="combobox"
                   className={cn(
-                    'sm:w-[140px] justify-between font-normal text-xs h-8',
+                    'sm:w-[140px] justify-between font-normal text-sm h-8',
                     hasTypeFilter && 'border-primary/50'
                   )}
                 >
@@ -286,7 +292,7 @@ export function CalendarHeader({
                       <button
                         key={filter}
                         type="button"
-                        className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
+                        className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
                         onClick={() => onToggleFilter(filter)}
                       >
                         <Checkbox checked={isActive} className="pointer-events-none h-3.5 w-3.5" />
@@ -299,7 +305,7 @@ export function CalendarHeader({
                       <div className="border-t" />
                       <button
                         type="button"
-                        className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
+                        className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors"
                         onClick={() => {
                           activeFilters.forEach((f) => onToggleFilter(f));
                           setFilterOpen(false);
@@ -316,7 +322,7 @@ export function CalendarHeader({
             {/* Agent filter */}
             {canFilterAgents && (
               <Select value={selectedAgent} onValueChange={onAgentChange}>
-                <SelectTrigger className="sm:w-[140px] text-xs md:text-xs h-8">
+                <SelectTrigger className="sm:w-[140px] text-sm md:text-sm h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -349,7 +355,7 @@ export function CalendarHeader({
               <Button
                 variant="outline"
                 size="sm"
-                className="text-xs px-3 h-8"
+                className="text-sm px-3 h-8"
                 onClick={() => onNavigate('today')}
               >
                 Azi

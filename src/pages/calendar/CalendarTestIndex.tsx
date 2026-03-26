@@ -202,7 +202,7 @@ const CalendarTestIndex = () => {
   }, []);
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <div className="space-y-5">
       <div>
         <h1 className="text-xl font-bold">Calendar</h1>
         <p className="text-sm text-muted-foreground">

@@ -214,8 +214,26 @@
 }
 
 /* Month view: day cell height */
-.fc .fc-daygrid-day-frame {
-  min-height: 140px;
+.fc .fc-dayGridMonth-view .fc-daygrid-day-frame {
+  min-height: 170px;
+}
+
+@media (max-width: 1600px) {
+  .fc .fc-dayGridMonth-view .fc-daygrid-day-frame {
+    min-height: 150px;
+  }
+}
+
+@media (max-width: 1400px) {
+  .fc .fc-dayGridMonth-view .fc-daygrid-day-frame {
+    min-height: 130px;
+  }
+}
+
+@media (max-width: 1280px) {
+  .fc .fc-dayGridMonth-view .fc-daygrid-day-frame {
+    min-height: 110px;
+  }
 }
 
 /* Only show the today circle in month view, NOT in week/day views */
@@ -236,7 +254,6 @@
 
 .fc .fc-day-other .fc-daygrid-day-number {
   color: hsl(var(--muted-foreground));
-  opacity: 0.6;
 }
 
 /* ============================================
@@ -322,6 +339,15 @@
   right: auto !important;
   width: 225px !important;
   margin-right: 0 !important;
+}
+
+/* Mobile: percentage-based side-by-side using --day-col-idx / --day-col-total */
+@media (max-width: 768px) {
+  .fc .fc-timeGridDay-view .fc-timegrid-event-harness[data-day-col] {
+    left: calc(var(--day-col-idx, 0) * 100% / var(--day-col-total, 1)) !important;
+    width: calc(100% / var(--day-col-total, 1)) !important;
+    margin-right: 0 !important;
+  }
 }
 
 /* Force side-by-side layout for overlapping events */
@@ -522,6 +548,12 @@
   .fc .fc-daygrid-day-frame {
     min-height: 80px;
   }
+
+  /* Smaller time slots on mobile — day view */
+  .fc .fc-timegrid-slot {
+    height: 2rem;
+  }
+
 }
 
 /* Hide scrollbar on filter strip */

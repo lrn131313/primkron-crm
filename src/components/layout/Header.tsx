@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import {
+  AlertTriangle,
   Bell,
-  Building2,
   CalendarPlus,
   Car,
   ClipboardList,
+  CreditCard,
   FileText,
   LogOut,
   Plus,
@@ -14,11 +15,8 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import logoDark from '@/assets/logos/logo-dark.webp';
-import logoLight from '@/assets/logos/logo-light.webp';
 import { BranchSelector } from '@/components/layout/BranchSelector';
 import { GlobalSearch } from '@/components/layout/GlobalSearch';
 import { NotificationsPopover } from '@/components/notifications/NotificationsPopover';
@@ -37,13 +35,14 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/hooks/useAuth';
 import { useNotifications } from '@/hooks/useNotifications';
+import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { supabase } from '@/integrations/supabase/client';
 
 export const Header = () => {
   const { profile, role, dealershipId, signOut } = useAuth();
-  const { resolvedTheme } = useTheme();
   const navigate = useNavigate();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const { data: subscription } = useSubscriptionStatus();
 
   const isSaasAdmin = role === 'saas_admin';
 
@@ -80,6 +79,55 @@ export const Header = () => {
       .slice(0, 2);
   };
 
+  const getSubscriptionPill = () => {
+    if (!subscription || !dealershipId || isSaasAdmin) return null;
+
+    if (subscription.state === 'grace') {
+      return (
+        <button
+          type="button"
+          onClick={() => navigate('/settings/plan')}
+          className="hidden sm:flex items-center gap-1 rounded-md bg-red-500/90 hover:bg-red-500 text-white text-xs font-medium px-2 py-0.5 whitespace-nowrap transition-colors cursor-pointer"
+        >
+          <AlertTriangle className="h-3 w-3 shrink-0" />
+          Abonament expirat · Reînnoiește
+        </button>
+      );
+    }
+
+    if (subscription.state === 'suspended') {
+      return (
+        <button
+          type="button"
+          onClick={() => navigate('/settings/plan')}
+          className="hidden sm:flex items-center gap-1 rounded-md bg-orange-500/90 hover:bg-orange-500 text-white text-xs font-medium px-2 py-0.5 whitespace-nowrap transition-colors cursor-pointer"
+        >
+          <CreditCard className="h-3 w-3 shrink-0" />
+          Abonament: plată eșuată · Actualizează
+        </button>
+      );
+    }
+
+    if (
+      (subscription.state === 'active' || subscription.state === 'trial') &&
+      subscription.daysRemaining !== null &&
+      subscription.daysRemaining <= 7
+    ) {
+      return (
+        <button
+          type="button"
+          onClick={() => navigate('/settings/plan')}
+          className="hidden sm:flex items-center gap-1 rounded-md bg-yellow-400/90 hover:bg-yellow-400 text-yellow-950 text-xs font-medium px-2 py-0.5 whitespace-nowrap transition-colors cursor-pointer"
+        >
+          <AlertTriangle className="h-3 w-3 shrink-0" />
+          Abonamentul expiră în {subscription.daysRemaining} {subscription.daysRemaining === 1 ? 'zi' : 'zile'}
+        </button>
+      );
+    }
+
+    return null;
+  };
+
   const getRoleBadge = () => {
     switch (role) {
       case 'owner':
@@ -94,25 +142,18 @@ export const Header = () => {
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 md:h-16 shrink-0 items-center justify-between border-b bg-background px-3 md:px-4">
-      <div className="flex items-center gap-2 md:gap-4">
+    <header className="sticky top-0 z-20 flex h-12 md:h-14 shrink-0 items-center justify-between border-b border-border bg-background px-3 md:px-4">
+      <div className="flex items-center gap-2 md:gap-3">
         {/* Mobile menu trigger */}
         <SidebarTrigger className="md:hidden" />
 
-        {/* Logo — switches between light/dark variants */}
-        <img
-          src={resolvedTheme === 'dark' ? logoDark : logoLight}
-          alt="PrimKron"
-          className="h-11 md:h-12 w-auto object-contain"
-        />
-
         {/* Separator vizual + Dealership info - hidden on small mobile */}
         {dealership && (
-          <div className="hidden sm:flex items-center gap-2 text-sm border-l border-border pl-3 md:pl-4">
-            <Building2 className="h-4 w-4 text-muted-foreground" />
-            <span className="font-medium truncate max-w-[150px] md:max-w-none">
+          <div className="hidden sm:flex items-center gap-3 text-xs">
+            <span className="font-semibold uppercase tracking-wide truncate max-w-[130px] md:max-w-none">
               {dealership.company_name}
             </span>
+            {getSubscriptionPill()}
           </div>
         )}
 
@@ -124,7 +165,7 @@ export const Header = () => {
         )}
       </div>
 
-      <div className="flex items-center gap-1 md:gap-3">
+      <div className="flex items-center gap-2 md:gap-3">
         {/* Global Search */}
         {!isSaasAdmin && <GlobalSearch />}
 
@@ -132,11 +173,16 @@ export const Header = () => {
         {!isSaasAdmin && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="relative" aria-label="Acțiuni rapide">
-                <Plus className="h-5 w-5" />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 relative"
+                aria-label="Acțiuni rapide"
+              >
+                <Plus className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuContent align="end" sideOffset={12} className="w-56">
               <DropdownMenuLabel>Acțiuni rapide</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => navigate('/cars/new')}>
@@ -167,16 +213,21 @@ export const Header = () => {
         {!isSaasAdmin && (
           <Popover open={notificationsOpen} onOpenChange={setNotificationsOpen}>
             <PopoverTrigger asChild>
-              <Button variant="ghost" size="icon" className="relative" aria-label="Notificări">
-                <Bell className="h-5 w-5" />
-                {unreadCount && unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-xs text-destructive-foreground">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 relative"
+                aria-label="Notificări"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount != null && unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[10px] text-destructive-foreground">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="p-0 w-auto">
+            <PopoverContent align="end" sideOffset={12} className="p-0 w-auto">
               <NotificationsPopover onClose={() => setNotificationsOpen(false)} />
             </PopoverContent>
           </Popover>
@@ -185,20 +236,19 @@ export const Header = () => {
         {/* User Menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="flex items-center gap-2 px-2">
-              <Avatar className="h-8 w-8">
+            <Button variant="ghost" className="flex items-center gap-1.5 px-1.5 h-7">
+              <Avatar className="h-6 w-6">
                 <AvatarImage src={profile?.avatar_url || undefined} />
-                <AvatarFallback>
+                <AvatarFallback className="text-[10px]">
                   {profile?.full_name ? getInitials(profile.full_name) : 'U'}
                 </AvatarFallback>
               </Avatar>
-              <div className="hidden flex-col items-start md:flex">
-                <span className="text-sm font-medium">{profile?.full_name || 'Utilizator'}</span>
-                <span className="text-xs text-muted-foreground">{profile?.email}</span>
-              </div>
+              <span className="hidden md:block text-xs font-medium">
+                {profile?.full_name || 'Utilizator'}
+              </span>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuContent align="end" sideOffset={12} className="w-56">
             <DropdownMenuLabel className="flex items-center justify-between">
               Contul meu
               {getRoleBadge()}

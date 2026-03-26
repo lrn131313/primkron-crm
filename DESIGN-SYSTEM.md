@@ -45,6 +45,22 @@
 | `gap-4` | 16px | Grid md:grid-cols-2 |
 | `gap-6` | 24px | Secțiuni principale |
 
+### Section Spacing
+
+| Direcție | Context | Clasă | Px |
+|----------|---------|-------|----|
+| **Vertical** | Între secțiuni/blocuri (header → KPI → filtre → tabel) | `space-y-5` | 20px |
+| **Vertical** | Între carduri formular | `space-y-5` | 20px |
+| **Vertical** | Padding intern card formular | `p-5` | 20px |
+| **Orizontal** | Între carduri în grid (KPI, dashboard cards) | `gap-3` | 12px |
+
+**Reguli OBLIGATORII — aplică PESTE TOT (pagini, formulare, dialoguri, popover, sidebar):**
+- **Vertical (sus-jos)**: mereu `20px` (`space-y-5`) — între orice secțiuni, blocuri, carduri
+- **Orizontal (stânga-dreapta)**: mereu `12px` (`gap-3`) — între carduri în grid/row
+- Card formular pattern: `rounded-xl border-border/40 bg-gradient-to-b from-muted/30 p-5`
+- **Inclusiv pagini noi** — orice pagină/componentă creată trebuie să respecte aceste valori
+- **Inclusiv popup/dialog/popover** — aceleași reguli de spacing
+
 ### Font Sizes
 
 | Element | Clasă |
@@ -104,29 +120,48 @@
 - Mobile (`lg:hidden`): grid cards `gap-3`
 - Desktop (`hidden lg:block`): tabel
 
-**Table wrapper:** `rounded-md border overflow-auto flex-1 min-h-0 bg-white dark:bg-background`
+**Outer wrapper:** `flex flex-col gap-4` cu `ref` pentru scroll reset
+
+**Table wrapper (desktop):** `hidden lg:block rounded-md border overflow-auto bg-white dark:bg-background` — NU `flex-1`, NU `min-h-*`. Tabelul crește cu conținutul.
 **Table:** `table-fixed w-full` cu `colgroup` (widths fixe %, pe o singură linie)
-**Header:** `sticky top-0 z-10 bg-muted/40`, row `[&>th]:py-1.5 [&>th]:text-[12.5px]`, cell `h-12 px-4 text-left font-medium text-muted-foreground`
-**Body cell:** `p-4 align-middle`
-**Body row:** `bg-white dark:bg-background hover:bg-muted/50 border-b`
-**Selected row:** `bg-primary/5`
-**Checkbox cell:** `pl-4`, cu `e.stopPropagation()`
-**Name cell:** `font-medium truncate cursor-pointer hover:underline`
-**Text cells:** `text-muted-foreground text-sm truncate` (adaugă `title` pt tooltip)
+
+**Header row:** `className="sticky top-0 z-10"` pe `<TableHeader>`
+**Header row inner:** `bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]`
+**Header cells:** `text-xs uppercase tracking-wider` (NU font-medium, NU text-muted-foreground pe cells)
+
+**Body row:** `bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30`
+**Selected row:** adaugă `bg-primary/5` (se aplică peste even)
+**Checkbox cell:** `pl-4`
+**Name cell:** `text-xs font-medium truncate`, `<button type="button" className="hover:underline">` onClick → onView (NU span — accesibilitate)
+**Text cells:** `text-muted-foreground text-xs truncate` (**text-xs, NU text-sm**)
 **Numeric cells:** `text-right` pe TableHead + TableCell
 **Sort:** text symbols `↑`/`↓`, nu icons
 **Items per page:** `ITEMS_PER_PAGE = 20`
 
-**Status dropdown în tabel:** `h-7 w-[140px] text-xs font-medium` + culoare dinamică
+**Status dropdown în tabel:**
+```tsx
+<SelectTrigger className={cn('h-7 w-[140px] text-xs md:text-xs font-medium px-2.5 py-1', colorClass(status))}>
+<SelectContent className="[&_*]:!text-xs">
+<SelectItem className="text-xs py-1 pl-6">
+```
+Culoarea trigger-ului se schimbă dinamic cu o funcție `statusTriggerClass(status)` care returnează clase Tailwind.
 
 **Acțiuni tabel (desktop):** `flex items-center gap-0.5`
-- Buttons: `variant="ghost" size="icon" className="h-8 w-8"`, icons `h-4 w-4`
-- Trash: `text-destructive hover:text-destructive`
-- MoreVertical dropdown (CustomerActionsDropdown pattern)
+- Doar 2 vizibile: Eye (detalii) + MoreVertical (dropdown cu edit, delete, doc, etc.)
+- Eye button: `variant="ghost" size="icon" className="h-7 w-7"`, icon `h-3.5 w-3.5 text-muted-foreground`
+- MoreVertical dropdown: `XxxActionsDropdown` pattern (componentă separată)
 
-**Paginare:** `flex flex-col items-center gap-2 px-2`
-- Buttons `variant="outline|default" size="sm"`, max 5 pagini vizibile
-- Text: `text-sm text-muted-foreground` — "Afișare {start}-{end} din {total}"
+**Acțiuni mobile card:** Doar `XxxActionsDropdown` — NU Pencil (redundant, edit e în dropdown)
+
+**Paginare** (vizibilă doar când `totalPages > 1`): `flex items-center justify-between gap-2 px-2`
+- Stânga: `text-sm text-muted-foreground` — "Afișare {start}-{end} din {total} {entități}"
+- Dreapta: `flex gap-1`
+- Prev/Next: `variant="outline" size="icon" className="h-8 w-8"`, `disabled` la capete
+- Pagini: `variant={curentă ? 'default' : 'outline'} size="icon" className="h-8 w-8"`
+- Elipsă: `<span className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground">…</span>`
+- Algoritm: ≤7 pagini → toate; >7 → prima + `…` + [cur-1, cur, cur+1] ∩ [2..n-1] + `…` + ultima
+- **Scroll to top la schimbare pagină:** `ref.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' })`
+- **Reset pagină la schimbare filtru:** `useEffect(() => setCurrentPage(1), [filtru])`
 
 **Empty state:** `py-16 text-center`, icon `h-12 w-12` în `rounded-full bg-muted p-4`, title `mt-4 text-lg font-semibold`, subtitle `mt-1 text-sm text-muted-foreground`, buton `mt-4`
 
@@ -263,11 +298,28 @@ dark:bg-{color}-950 dark:text-{color}-300 dark:border-{color}-800
 - Priority badge: `text-[10px] px-1.5 py-0`
 - Completed: `opacity-75 hover:opacity-100 transition-all`
 
-### 3.6 Bulk Selection
+### 3.6 Bulk Selection (Gmail pattern)
 
-**Desktop bar:** Badge `h-9 px-3`, status Select `h-9 w-[155px] text-xs`, delete `variant="destructive" size="sm"`, clear `variant="ghost" size="sm" px-2`
-**Mobile FAB:** `fixed right-4 z-30`, button `h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg`
-**Select all:** `label` cu Checkbox + "Selectează toate" `text-sm text-muted-foreground cursor-pointer`
+**Desktop — table header replacement:** Când rows selectate, `TableHead colSpan={8}` înlocuiește column headers cu:
+- Count: `text-xs font-medium whitespace-nowrap` — "{N} selectați"
+- Status: `DropdownMenu` (NU Select) — trigger `variant="outline" size="sm" className="h-7 text-xs px-2 gap-1"` + `ChevronDown h-3 w-3`; items `text-xs`; `onSelect={() => onChange(value)}`
+- Delete: `variant="outline" size="sm" className="h-7 text-xs text-destructive"`
+- Export: `variant="outline" size="sm" className="h-7 text-xs"`
+- Clear (X): `variant="ghost" size="sm" className="h-7 w-7 px-0"`
+- NU sticky bar, NU batch bar separată — totul în table header
+
+**Selectare header checkbox (comportament pagină curentă):**
+- Checkbox-ul din header selectează/deselectează DOAR înregistrările de pe pagina curentă (`paginatedItems`)
+- `allPageSelected = paginatedItems.every(item => selectedIds.has(item.id))`
+- `indeterminate` când `someSelected && !allPageSelected` (include și selecții din alte pagini)
+- Toggle: dacă `allPageSelected` → deselect pagina curentă; altfel → adaugă pagina curentă la selecție existentă
+- Export CSV (buton separat în filters) exportă TOATE înregistrările, indiferent de selecție
+
+**Mobile FAB:** `fixed right-4 z-50 md:hidden` (portal pe `document.body` — bypass parent transform), button `h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg`
+- Ascuns când Sheet-ul e deschis (`!mobileBatchOpen`)
+- Deschide un `Sheet side="bottom"` cu `rounded-t-xl`, drag handle `h-1.5 w-12 rounded-full bg-muted`, `SheetHeader` + `SheetTitle`, `pb-[env(safe-area-inset-bottom,0px)]`
+- Status buttons cu dot colorat (`STATUS_DOT_COLORS` const definit DUPĂ imports — Tailwind JIT)
+- Clear selection pe filter change (useEffect)
 
 ### 3.7 Loading & Skeleton
 
@@ -292,7 +344,7 @@ Card `p-4`, selected `ring-2 ring-primary`
 - Layout: `flex items-start justify-between gap-3`
 - Checkbox: `mt-1 shrink-0`
 - Content: `flex-1 min-w-0 space-y-2`
-- Name: `font-medium truncate cursor-pointer hover:underline`
+- Name: `<button type="button" className="font-medium truncate hover:underline text-left w-full block">` (NU span — accesibilitate + click target full-width)
 
 ---
 
@@ -340,11 +392,25 @@ Mobile only: `sm:hidden` · Tablet+: `hidden sm:flex` · Desktop: `hidden lg:blo
 ## 7. Checklist Pagină Nouă
 
 ### List Page
-- [ ] `ITEMS_PER_PAGE = 20`, empty state `py-16` icon `h-12 w-12`
-- [ ] Table: `rounded-md border`, `table-fixed w-full`, colgroup, header `sticky top-0 z-10 bg-muted/40`
-- [ ] Rows: `hover:bg-muted/50`, selected `bg-primary/5`
-- [ ] Status dropdown `h-7 w-[140px] text-xs font-medium`
-- [ ] Mobile cards `p-4`, selection `ring-2 ring-primary`
+- [ ] Outer wrapper: `flex flex-col gap-4` cu `ref` pt scroll reset
+- [ ] `ITEMS_PER_PAGE = 20`, empty state returnată înainte de tabel (early return)
+- [ ] Empty state: `py-16 text-center`, icon `h-12 w-12 rounded-full bg-muted p-4`, title `mt-4 text-lg font-semibold`, subtitle `mt-1 text-sm`
+- [ ] **Table wrapper:** `hidden lg:block rounded-md border overflow-auto bg-white dark:bg-background` — NU `flex-1`, NU `min-h-*`
+- [ ] **Table:** `table-fixed w-full`, `<colgroup>` cu widths % pe o singură linie
+- [ ] **Header:** `<TableHeader className="sticky top-0 z-10">`, row `bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]`, cells `text-xs uppercase tracking-wider`
+- [ ] **Body rows:** `bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30`, selected adaugă `bg-primary/5`
+- [ ] **Text cells:** `text-muted-foreground text-xs truncate` (**text-xs**, nu text-sm)
+- [ ] **Name cell:** `text-xs font-medium truncate`, span `cursor-pointer hover:underline`
+- [ ] **Status dropdown:** `h-7 w-[140px] text-xs md:text-xs font-medium px-2.5 py-1` + `statusTriggerClass()` dinamic; SelectContent `[&_*]:!text-xs`; SelectItem `text-xs py-1 pl-6`
+- [ ] **Desktop actions:** `flex items-center gap-0.5`, Eye `h-7 w-7 ghost`, icon `h-3.5 w-3.5 text-muted-foreground` + ActionsDropdown
+- [ ] **Mobile cards:** `grid gap-3 lg:hidden`, card `p-4`, selected `ring-2 ring-primary`; actions: Pencil `h-8 w-8` + ActionsDropdown
+- [ ] **Batch header checkbox:** selectează/deselectează doar pagina curentă; `indeterminate` când selecție mixtă
+- [ ] **Paginare:** `flex items-center justify-between gap-2 px-2`, vizibilă doar când `totalPages > 1`
+- [ ] Prev/Next: `size="icon" h-8 w-8 outline`, disabled la capete
+- [ ] Pagini: `size="icon" h-8 w-8`, `variant="default"` pe curentă
+- [ ] Elipsă: `<span className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground">…</span>`
+- [ ] Scroll to top la schimbare pagină via `ref.current?.closest('main')?.scrollTo(...)`
+- [ ] Reset `currentPage` la 1 când se schimbă filtrele (`useEffect`)
 
 ### Detail Page
 - [ ] Container `flex gap-6 lg:h-[calc(100vh-100px)]`
@@ -390,7 +456,81 @@ Mobile only: `sm:hidden` · Tablet+: `hidden sm:flex` · Desktop: `hidden lg:blo
 
 ---
 
-## 8. Page Index Pattern
+## 8. Compact Filters (Desktop — Gold Standard: Customers)
+
+**Container:** `hidden lg:flex lg:flex-wrap gap-2 items-center`
+
+**Search input:** `h-8 text-xs pl-8`, container `relative flex-1 min-w-[160px] max-w-[250px]`
+- Search icon: `absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground`
+
+**Trigger buttons (Popover):** `h-8 text-xs sm:w-[130px] justify-between font-normal`
+- Active: `border-primary/50`
+- Chevron: `ChevronsUpDown ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50`
+
+**Popover content:** `w-[180px] p-0`
+- Items: `px-2.5 py-1.5 text-xs hover:bg-muted transition-colors`
+- Checkbox: `h-3.5 w-3.5 pointer-events-none`
+- Reset button: `px-2.5 py-1.5 text-xs text-muted-foreground`, X `h-3 w-3`
+
+**Select (tip client):** `SelectTrigger className="sm:w-[130px] text-xs md:text-xs h-8"`
+- SelectItem: `className="text-xs"`
+
+**Reset filters:** `variant="ghost" size="sm" className="text-xs h-8"`, X `h-3 w-3 mr-1`
+**Export:** `variant="outline" size="sm" className="ml-auto shrink-0 h-8 text-xs"`
+
+**activeFilterCount:** include search în count
+
+**Mobile filters:** Sheet `w-[320px] sm:w-[380px]`, full-width buttons, `space-y-4`
+- Labels: `text-xs font-medium text-muted-foreground`
+- Filter badge: `h-5 w-5 rounded-full`
+
+**Mobile filter row (lg:hidden):** `flex gap-2 items-center`
+- "Filtre" button: `flex-1 h-10` (ocupă spațiul disponibil) cu badge activ `h-5 w-5 rounded-full`
+- Export: `size="icon" h-10 w-10 variant="outline"` (icon-only, fără text pe mobile)
+- Search: pe rând separat sau în Sheet
+
+---
+
+## 9. KPI Cards (Index Page — Gold Standard: Customers)
+
+**Grid:** `grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1`
+- Orphan fix: ultimul card span 2 coloane pe mobile, 1 coloană pe md+ (evită gap vizual)
+**Card:** `CardContent className="pt-4 pb-4 px-4"`
+**Layout:** `flex items-center gap-3` (icon stânga, text dreapta)
+**Icon container:** `rounded-md p-2 ${bgColor}` (ex: `bg-slate-100 dark:bg-slate-950`)
+**Icon:** `h-5 w-5 ${color}` (ex: `text-slate-700 dark:text-slate-300`)
+**Number:** `text-lg font-bold leading-tight`
+**Label:** `text-xs text-muted-foreground leading-tight`
+
+**Culori KPI (Customers):**
+- Total Clienți: slate
+- Persoane Fizice: blue
+- Persoane Juridice: amber
+- Adăugați luna asta: green
+- De Recontactat: orange
+
+**Section separator după KPI:** `border-b border-border/50 pb-3`
+**Page spacing:** `space-y-3`
+
+---
+
+## 10. "vezi detalii" Link Pattern
+
+**CNP/CUI column (PF):** `text-primary/70 hover:text-primary hover:underline cursor-pointer transition-colors`
+- GDPR: CNP nu se afișează în tabel, doar "vezi detalii" link → detail page
+
+---
+
+## 11. CSV Export Security
+
+**escCsv function:** Sanitizează formula injection characters
+- Prefix cu `'` dacă începe cu: `=`, `+`, `-`, `@`, `\t`, `\r`
+- Wrap în `""` dacă conține `,`, `"`, `\n`
+- UTF-8 BOM (`\uFEFF`) pentru compatibilitate Excel
+
+---
+
+## 12. Page Index Pattern
 
 **Header:** `flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`
 **Search:** `relative flex-1 min-w-[220px] max-w-sm`, debounce 300ms
@@ -402,7 +542,7 @@ Mobile only: `sm:hidden` · Tablet+: `hidden sm:flex` · Desktop: `hidden lg:blo
 
 ---
 
-## 9. Icon Mapping
+## 13. Icon Mapping
 
 ### Sidebar
 Dashboard=`LayoutDashboard`, Calendar=`Calendar`, Clienți=`Users`, Inventar=`Car`, Comparare=`GitCompareArrows`, Lead-uri=`Target`, Test Drive=`CarFront`, Documente=`FileText`, Service=`Wrench`, Tasks=`CheckSquare`, Rapoarte=`BarChart3`, Setări=`Settings`
@@ -428,7 +568,7 @@ info=`UserIcon`, sales=`CreditCard`, contracts=`FileText`, testdrives=`Car`, res
 
 ---
 
-## 10. URL / Routing
+## 14. URL / Routing
 
 ```
 /entity          → List   /entity/new    → Create
@@ -440,7 +580,7 @@ Entități: customers, cars, tasks, test-drives, service, pipeline (/pipeline/de
 
 ---
 
-## 11. Toast Messages (sonner)
+## 15. Toast Messages (sonner)
 
 | Acțiune | Success | Error |
 |---------|---------|-------|
@@ -454,7 +594,7 @@ Loading text: "Se salvează...", "Se șterge...", "Se adaugă..."
 
 ---
 
-## 12. Date & Currency
+## 16. Date & Currency
 
 **Date:** `date-fns` + `locale: ro`. ALWAYS `safeFormatDate()` (null-safe wrapper).
 - Tabel: `'dd MMM yyyy'` → `12 mar 2026`
@@ -465,7 +605,7 @@ Loading text: "Se salvează...", "Se șterge...", "Se adaugă..."
 
 ---
 
-## 13. Hover & Transitions
+## 17. Hover & Transitions
 
 | Element | Pattern |
 |---------|---------|
@@ -480,7 +620,7 @@ Loading text: "Se salvează...", "Se șterge...", "Se adaugă..."
 
 ---
 
-## 14. Animation Patterns
+## 18. Animation Patterns
 
 **Dialog/Sheet mount:** `data-[state=open]:animate-in fade-in-0 zoom-in-95`, `data-[state=closed]:animate-out fade-out-0 zoom-out-95`
 **Overlay:** fade only (no zoom)
@@ -492,7 +632,7 @@ Loading text: "Se salvează...", "Se șterge...", "Se adaugă..."
 
 ---
 
-## 15. Focus & Keyboard
+## 19. Focus & Keyboard
 
 **Focus ring (shadcn default, automat pe Button/Input/Checkbox/Select/Textarea):**
 `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2`
@@ -505,7 +645,7 @@ Loading text: "Se salvează...", "Se șterge...", "Se adaugă..."
 
 ---
 
-## 16. Mobile & Touch
+## 20. Mobile & Touch
 
 **Min touch target:** 40px (`h-10`). Small buttons (`h-7`, `h-8`) doar pe desktop.
 **Touch detection:** `"ontouchstart" in window || navigator.maxTouchPoints > 0`
@@ -514,7 +654,7 @@ Loading text: "Se salvează...", "Se șterge...", "Se adaugă..."
 
 ---
 
-## 17. Scrollbar
+## 21. Scrollbar
 
 **Hidden (horizontal):** `overflow-x-auto scrollbar-none` (CSS: `-ms-overflow-style:none; scrollbar-width:none; ::-webkit-scrollbar{display:none}`)
 **Vertical:** `ScrollArea` component, thumb `bg-border rounded-full`
@@ -522,7 +662,7 @@ Loading text: "Se salvează...", "Se șterge...", "Se adaugă..."
 
 ---
 
-## 18. Component State Matrix
+## 22. Component State Matrix
 
 ### Button
 Default → Hover `hover:bg-primary/90` → Focus `ring-2 ring-ring ring-offset-2` → Disabled `opacity-50 cursor-not-allowed` → Loading `disabled + Loader2 animate-spin`
@@ -547,7 +687,7 @@ Default `text-sm font-medium leading-none` → Error `text-destructive` → Disa
 
 ---
 
-## 19. Fișiere Referință
+## 23. Fișiere Referință
 
 | Pattern | Fișier Gold Standard |
 |---------|---------------------|

@@ -1,9 +1,16 @@
-import { Download, Eye, Mail, Pencil, Phone, Plus, Trash2, Users, X } from 'lucide-react';
+import React from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Eye, Mail, Phone, Plus, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { LogCommunicationDialog } from '@/components/customers/CustomerCommunicationTab';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   Select,
   SelectContent,
@@ -103,15 +110,13 @@ export const CustomersList = ({
     listRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Reset to last valid page when data changes (not page 1)
+  // Clamp page — single source of truth used everywhere in render
   const totalPages = Math.max(1, Math.ceil(customers.length / ITEMS_PER_PAGE));
-  const validPage = Math.min(currentPage, totalPages);
+  const page = Math.min(currentPage, totalPages);
   useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
+    if (currentPage > totalPages) setCurrentPage(totalPages);
   }, [totalPages, currentPage]);
-  const startIndex = (validPage - 1) * ITEMS_PER_PAGE;
+  const startIndex = (page - 1) * ITEMS_PER_PAGE;
   const paginatedCustomers = customers.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   const toggleSelect = (id: string) => {
@@ -119,14 +124,15 @@ export const CustomersList = ({
     next.has(id) ? next.delete(id) : next.add(id);
     onSelectionChange(next);
   };
-  const allSelected = customers.length > 0 && selectedIds.size === customers.length;
-  const someSelected = selectedIds.size > 0 && !allSelected;
+  const allPageSelected = paginatedCustomers.length > 0 && paginatedCustomers.every((c) => selectedIds.has(c.id));
+  const someSelected = selectedIds.size > 0;
 
   const toggleAll = () => {
-    if (allSelected) {
-      onSelectionChange(new Set());
+    if (allPageSelected) {
+      const pageIds = new Set(paginatedCustomers.map((c) => c.id));
+      onSelectionChange(new Set([...selectedIds].filter((id) => !pageIds.has(id))));
     } else {
-      onSelectionChange(new Set(customers.map((c) => c.id)));
+      onSelectionChange(new Set([...selectedIds, ...paginatedCustomers.map((c) => c.id)]));
     }
   };
 
@@ -148,19 +154,21 @@ export const CustomersList = ({
           <Users className="h-12 w-12 text-muted-foreground" />
         </div>
         <h3 className="mt-4 text-lg font-semibold">Nu există clienți</h3>
-        <p className="mt-1 text-sm text-muted-foreground">Adaugă primul client pentru a începe.</p>
         {onAdd && (
-          <Button className="mt-4" onClick={onAdd}>
-            <Plus className="mr-2 h-4 w-4" />
-            Adaugă client
-          </Button>
+          <>
+            <p className="mt-1 text-sm text-muted-foreground">Adaugă primul client pentru a începe.</p>
+            <Button className="mt-4" onClick={onAdd}>
+              <Plus className="mr-2 h-4 w-4" />
+              Adaugă client
+            </Button>
+          </>
         )}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4 flex-1 min-h-0" ref={listRef}>
+    <div className="flex flex-col gap-4" ref={listRef}>
       {/* Mobile & Tablet: Card view */}
       <div className="grid gap-3 lg:hidden">
         {paginatedCustomers.map((customer) => (
@@ -177,15 +185,16 @@ export const CustomersList = ({
               />
               <div className="flex-1 min-w-0 space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span
-                    className="font-medium truncate cursor-pointer hover:underline"
+                  <button
+                    type="button"
+                    className="font-medium truncate hover:underline text-left w-full"
                     onClick={(e) => {
                       e.stopPropagation();
                       onView(customer);
                     }}
                   >
                     {getDisplayName(customer)}
-                  </span>
+                  </button>
                   <CustomerTypeBadge type={customer.customer_type} />
                 </div>
                 <div className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -232,19 +241,6 @@ export const CustomersList = ({
                 </div>
               </div>
               <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onEdit(customer);
-                  }}
-                  title="Editează"
-                  aria-label="Editează clientul"
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
                 <CustomerActionsDropdown
                   customer={customer}
                   onView={onView}
@@ -268,7 +264,7 @@ export const CustomersList = ({
       </div>
 
       {/* Desktop: Table view */}
-      <div className="hidden lg:block rounded-md border overflow-auto flex-1 min-h-[50vh] bg-white dark:bg-background">
+      <div className="hidden lg:block rounded-md border overflow-auto bg-white dark:bg-background">
         <Table className="table-fixed w-full">
           <colgroup>
             <col style={{ width: '4%' }} />
@@ -285,12 +281,12 @@ export const CustomersList = ({
             <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
               <TableHead>
                 <Checkbox
-                  checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+                  checked={allPageSelected ? true : someSelected ? 'indeterminate' : false}
                   onCheckedChange={toggleAll}
                   aria-label="Selectează toți clienții"
                 />
               </TableHead>
-              {someSelected || allSelected ? (
+              {someSelected || allPageSelected ? (
                 <>
                   <TableHead colSpan={8}>
                     <div className="flex items-center gap-2">
@@ -298,18 +294,25 @@ export const CustomersList = ({
                         {selectedIds.size} selectați
                       </span>
                       {onBatchStatusChange && (
-                        <Select onValueChange={onBatchStatusChange}>
-                          <SelectTrigger className="h-7 w-[110px] text-xs md:text-xs px-2">
-                            <SelectValue placeholder="Status" />
-                          </SelectTrigger>
-                          <SelectContent className="[&_*]:!text-xs">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="outline" size="sm" className="h-7 text-xs px-2 gap-1">
+                              Status
+                              <ChevronDown className="h-3 w-3" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start" className="text-xs">
                             {CUSTOMER_STATUS_OPTIONS.map((o) => (
-                              <SelectItem key={o.value} value={o.value} className="text-xs py-1">
+                              <DropdownMenuItem
+                                key={o.value}
+                                className="text-xs"
+                                onSelect={() => onBatchStatusChange(o.value)}
+                              >
                                 {o.label}
-                              </SelectItem>
+                              </DropdownMenuItem>
                             ))}
-                          </SelectContent>
-                        </Select>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       )}
                       {onBatchDelete && (
                         <Button
@@ -470,62 +473,83 @@ export const CustomersList = ({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex flex-col items-center gap-2 px-2">
-          <div className="flex gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => goToPage(Math.max(1, currentPage - 1))}
-              disabled={currentPage === 1}
-            >
-              Anterior
-            </Button>
-            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-              let pageNum: number;
-              if (totalPages <= 5) {
-                pageNum = i + 1;
-              } else if (currentPage <= 3) {
-                pageNum = i + 1;
-              } else if (currentPage >= totalPages - 2) {
-                pageNum = totalPages - 4 + i;
-              } else {
-                pageNum = currentPage - 2 + i;
-              }
-              return (
-                <Button
-                  key={pageNum}
-                  variant={currentPage === pageNum ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => goToPage(pageNum)}
-                >
-                  {pageNum}
-                </Button>
-              );
-            })}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
-              disabled={currentPage === totalPages}
-            >
-              Următor
-            </Button>
-          </div>
+        <div className="flex items-center justify-between gap-2 px-2">
           <p className="text-sm text-muted-foreground">
             {customers.length === 0
               ? 'Niciun client'
               : `Afișare ${startIndex + 1}-${Math.min(startIndex + ITEMS_PER_PAGE, customers.length)} din ${customers.length} clienți`}
           </p>
+          <div className="flex gap-1">
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => goToPage(Math.max(1, page - 1))}
+              disabled={page === 1}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            {(() => {
+              const items: React.ReactNode[] = [];
+              if (totalPages <= 7) {
+                for (let p = 1; p <= totalPages; p++) {
+                  items.push(
+                    <Button key={p} variant={page === p ? 'default' : 'outline'} size="icon" className="h-8 w-8" onClick={() => goToPage(p)}>
+                      {p}
+                    </Button>
+                  );
+                }
+              } else {
+                items.push(
+                  <Button key={1} variant={page === 1 ? 'default' : 'outline'} size="icon" className="h-8 w-8" onClick={() => goToPage(1)}>
+                    1
+                  </Button>
+                );
+                if (page > 3) {
+                  items.push(<span key="ellipsis-left" className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground">…</span>);
+                }
+                const start = Math.max(2, page - 1);
+                const end = Math.min(totalPages - 1, page + 1);
+                for (let p = start; p <= end; p++) {
+                  items.push(
+                    <Button key={p} variant={page === p ? 'default' : 'outline'} size="icon" className="h-8 w-8" onClick={() => goToPage(p)}>
+                      {p}
+                    </Button>
+                  );
+                }
+                if (page < totalPages - 2) {
+                  items.push(<span key="ellipsis-right" className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground">…</span>);
+                }
+                items.push(
+                  <Button key={totalPages} variant={page === totalPages ? 'default' : 'outline'} size="icon" className="h-8 w-8" onClick={() => goToPage(totalPages)}>
+                    {totalPages}
+                  </Button>
+                );
+              }
+              return items;
+            })()}
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => goToPage(Math.min(totalPages, page + 1))}
+              disabled={page === totalPages}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       )}
 
-      <LogCommunicationDialog
-        open={!!logCustomerId}
-        onOpenChange={(open) => {
-          if (!open) setLogCustomerId(null);
-        }}
-        customerId={logCustomerId || ''}
-      />
+      {logCustomerId && (
+        <LogCommunicationDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setLogCustomerId(null);
+          }}
+          customerId={logCustomerId}
+        />
+      )}
     </div>
   );
 };

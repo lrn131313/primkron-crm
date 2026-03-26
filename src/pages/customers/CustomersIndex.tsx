@@ -380,7 +380,7 @@ const CustomersIndex = () => {
     );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -389,16 +389,14 @@ const CustomersIndex = () => {
             Gestionează clienții și lead-urile dealership-ului.
           </p>
         </div>
-        <Button size="sm" className="w-full sm:w-auto" onClick={() => navigate('/customers/new')}>
+        <Button size="sm" onClick={() => navigate('/customers/new')}>
           <Plus className="h-4 w-4 mr-2" />
           Adaugă Client
         </Button>
       </div>
 
       {/* KPI Cards */}
-      <div className="border-b border-border/50 pb-3">
-        <CustomersKpiCards customers={customers} />
-      </div>
+      <CustomersKpiCards customers={customers} />
 
       {/* Filters */}
       <CustomersFilters

@@ -22,6 +22,7 @@ const Spinner = ({ text = 'Se încarcă...' }: { text?: string }) => (
 const Index = () => {
   const {
     user,
+    profile,
     role,
     isLoading: authLoading,
     isEmailConfirmed,
@@ -102,6 +103,12 @@ const Index = () => {
   // Not logged in
   if (!user) {
     return <AuthPage />;
+  }
+
+  // User set but profile not yet loaded (login flow race — AuthProvider else branch
+  // doesn't set isLoading=true, so profile can be null for a brief render)
+  if (!profile && !mfaRequired) {
+    return <Spinner />;
   }
 
   // Email not confirmed

@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useLocation, useNavigate } from 'react-router-dom';
+import logoLight from '@/assets/logos/logo-crown-new.png';
+import logoDark from '@/assets/logos/logo-crown-dark.png';
 import { NavLink } from '@/components/NavLink';
 import { getInitials } from '@/components/settings/shared-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -139,13 +141,36 @@ export const AppSidebar = () => {
 
   return (
     <Sidebar collapsible="icon" className="border-r">
-      <SidebarHeader className="border-b px-4 py-3">
-        <div className="flex items-center gap-2">
-          <SidebarTrigger />
-          {!collapsed && (
-            <span className="text-[10px] text-muted-foreground/70 lg:hidden">Închide meniul</span>
-          )}
-        </div>
+      <SidebarHeader className="border-b p-0 gap-0">
+        {collapsed ? (
+          // Collapsed: logo → toggle on hover
+          <div className="group relative flex h-12 md:h-14 w-full items-center justify-center">
+            <img
+              src={resolvedTheme === 'dark' ? logoDark : logoLight}
+              alt="PrimKron"
+              className="h-7 w-auto max-w-[40px] object-contain transition-opacity duration-150 group-hover:opacity-0"
+            />
+            <SidebarTrigger className="absolute opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
+          </div>
+        ) : (
+          // Expanded: logo + wordmark left, trigger right
+          <div className="flex h-12 md:h-14 w-full items-center justify-between px-3">
+            <div className="flex items-center gap-2">
+              <img
+                src={resolvedTheme === 'dark' ? logoDark : logoLight}
+                alt="PrimKron"
+                className="h-8 w-auto object-contain"
+              />
+              <span
+                style={{ fontFamily: "'Montserrat', sans-serif" }}
+                className="text-sm font-normal tracking-wide leading-none text-foreground/80"
+              >
+                PrimKron
+              </span>
+            </div>
+            <SidebarTrigger />
+          </div>
+        )}
       </SidebarHeader>
 
       <SidebarContent>

@@ -14,9 +14,9 @@ export const CustomersKpiCards = ({ customers }: CustomersKpiCardsProps) => {
     const pj = customers.filter((c) => c.customer_type === 'business').length;
     const toRecontact = customers.filter((c) => c.lead_status === 'de_recontactat').length;
     const now = new Date();
-    const monthStartUTC = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const addedThisMonth = customers.filter(
-      (c) => c.created_at && new Date(c.created_at) >= monthStartUTC
+      (c) => c.created_at && new Date(c.created_at) >= monthStart
     ).length;
     return { total, pf, pj, toRecontact, addedThisMonth };
   }, [customers]);
@@ -60,7 +60,7 @@ export const CustomersKpiCards = ({ customers }: CustomersKpiCardsProps) => {
   ];
 
   return (
-    <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+    <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
       {cards.map((card) => (
         <Card key={card.label}>
           <CardContent className="pt-4 pb-4 px-4">
@@ -69,7 +69,7 @@ export const CustomersKpiCards = ({ customers }: CustomersKpiCardsProps) => {
                 <card.icon className={`h-5 w-5 ${card.color}`} />
               </div>
               <div>
-                <p className="text-lg font-bold leading-tight">{card.value}</p>
+                <p className="text-base font-bold leading-tight">{card.value}</p>
                 <p className="text-xs text-muted-foreground leading-tight">{card.label}</p>
               </div>
             </div>

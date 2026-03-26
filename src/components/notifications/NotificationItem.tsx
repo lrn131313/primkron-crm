@@ -57,7 +57,7 @@ export function NotificationItem({
     <button
       onClick={handleClick}
       className={cn(
-        'w-full flex items-start gap-3 p-3 text-left transition-colors hover:bg-muted/50 group',
+        'w-full flex items-start gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/50 group',
         !notification.is_read && 'bg-muted/30'
       )}
     >
@@ -65,20 +65,23 @@ export function NotificationItem({
         <NotificationIcon type={notification.type} />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <p className={cn('text-sm truncate', !notification.is_read && 'font-medium')}>
+        <div className="flex items-center gap-1.5">
+          <p className={cn(
+            'text-sm truncate',
+            !notification.is_read ? 'font-semibold text-foreground' : 'text-foreground/80'
+          )}>
             {notification.title}
           </p>
           {!notification.is_read && (
-            <span className="flex-shrink-0 w-2 h-2 rounded-full bg-primary" />
+            <span className="flex-shrink-0 w-1.5 h-1.5 rounded-full bg-primary" />
           )}
         </div>
-        <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{notification.message}</p>
-        <p className="text-xs text-muted-foreground mt-1">{timeAgo}</p>
+        <p className="text-xs text-muted-foreground line-clamp-1">{notification.message}</p>
+        <p className="text-[11px] text-muted-foreground/60">{timeAgo}</p>
       </div>
       <button
         onClick={handleDismiss}
-        className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted"
+        className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded hover:bg-muted"
         aria-label="Închide notificarea"
       >
         <X className="h-3 w-3 text-muted-foreground" />

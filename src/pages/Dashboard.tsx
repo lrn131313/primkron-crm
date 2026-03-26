@@ -17,7 +17,7 @@ const Dashboard = () => {
   const today = format(new Date(), 'EEEE, d MMMM yyyy', { locale: ro });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Welcome + Date */}
       <div>
         <h1 className="text-xl font-bold">
@@ -35,7 +35,7 @@ const Dashboard = () => {
           <div className="w-1 h-5 rounded-full bg-orange-500" />
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Activitate Curentă</h2>
         </div>
-        <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
           <UpcomingTestDrives />
           <RecentTasks />
           <AlertsItpRcaCard />
@@ -48,7 +48,7 @@ const Dashboard = () => {
           <div className="w-1 h-5 rounded-full bg-blue-500" />
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Statistici</h2>
         </div>
-        <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 [&>*]:h-[300px] md:[&>*]:h-[350px]">
+        <div className="grid gap-3 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 [&>*]:h-[300px] md:[&>*]:h-[350px]">
           <SalesTrendChart />
           <StockStatusChart />
           <TopBrandsChart />
@@ -61,7 +61,7 @@ const Dashboard = () => {
           <div className="w-1 h-5 rounded-full bg-green-500" />
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Detalii Operaționale</h2>
         </div>
-        <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 [&>*]:h-[350px] md:[&>*]:h-[400px]">
+        <div className="grid gap-3 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 [&>*]:h-[350px] md:[&>*]:h-[400px]">
           <InventoryAgeCard />
           <RecentSalesCard />
           <RecentActivity />

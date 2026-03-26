@@ -116,13 +116,15 @@ export function DatePicker({
             <span className="flex-1 truncate">{placeholder}</span>
           )}
           {value && !disabled && (
-            <X
-              className="h-4 w-4 opacity-50 hover:opacity-100"
-              role="button"
+            <button
+              type="button"
               aria-label="Șterge data"
+              className="shrink-0 rounded-sm p-0.5 hover:bg-muted"
               onClick={handleClear}
               onPointerDown={handleClearPointerDown}
-            />
+            >
+              <X className="h-3.5 w-3.5 opacity-50 hover:opacity-100" />
+            </button>
           )}
         </Button>
       </PopoverTrigger>

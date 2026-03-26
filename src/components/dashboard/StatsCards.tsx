@@ -319,7 +319,7 @@ export const StatsCards = () => {
                 <card.icon className={`h-5 w-5 ${card.color}`} />
               </div>
               <div>
-                <p className="text-lg font-bold leading-tight">
+                <p className="text-base font-bold leading-tight">
                   {typeof card.value === 'number' ? card.value.toLocaleString('ro-RO') : card.value}
                 </p>
                 <p className="text-xs text-muted-foreground leading-tight">{card.label}</p>
