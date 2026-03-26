@@ -363,7 +363,12 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
           ((customer as Record<string, unknown>).representative_driving_license as string) || '',
         contact_phone: ((customer as Record<string, unknown>).contact_phone as string) || '',
         contact_email: ((customer as Record<string, unknown>).contact_email as string) || '',
-        contact_same_as_representative: false,
+        contact_same_as_representative: !!(
+          customer.representative_first_name &&
+          customer.first_name &&
+          customer.representative_first_name === customer.first_name &&
+          (customer.representative_last_name || '') === (customer.last_name || '')
+        ),
         email: customer.email,
         phone: customer.phone,
         city: customer.city,
