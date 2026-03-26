@@ -939,8 +939,12 @@ const CustomerDetailsPage = () => {
                     </div>
                   </CardHeader>
 
-                  {detailsExpanded && (
-                    <div className="px-4 pt-1 pb-4">
+                  <div
+                    className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
+                    style={{ gridTemplateRows: detailsExpanded ? '1fr' : '0fr' }}
+                  >
+                    <div className="min-h-0 overflow-hidden">
+                    <div className="px-4 pt-3 pb-4">
                       {customer.customer_type === 'individual' ? (
                         <>
                           {/* PF: Contact */}
@@ -964,8 +968,8 @@ const CustomerDetailsPage = () => {
                               },
                               { label: 'Cod Poștal', value: customer.postal_code },
                               { label: 'Țară', value: customer.country },
-                              { label: 'Telefon', value: customer.phone, type: 'phone' },
-                              { label: 'Email', value: customer.email, type: 'email' },
+                              { label: 'Telefon', value: customer.phone, copyable: true },
+                              { label: 'Email', value: customer.email, copyable: true },
                               { label: 'Sursa Lead', value: customer.lead_source },
                             ]}
                           />
@@ -1021,8 +1025,8 @@ const CustomerDetailsPage = () => {
                               },
                               { label: 'Cod Poștal', value: customer.postal_code },
                               { label: 'Țară', value: customer.country },
-                              { label: 'Telefon', value: customer.phone, type: 'phone' },
-                              { label: 'Email', value: customer.email, type: 'email' },
+                              { label: 'Telefon', value: customer.phone, copyable: true },
+                              { label: 'Email', value: customer.email, copyable: true },
                               { label: 'Sursa Lead', value: customer.lead_source },
                             ]}
                           />
@@ -1094,12 +1098,12 @@ const CustomerDetailsPage = () => {
                               {
                                 label: 'Telefon',
                                 value: (customer as Record<string, unknown>).contact_phone as string | undefined,
-                                type: 'phone',
+                                copyable: true,
                               },
                               {
                                 label: 'Email',
                                 value: (customer as Record<string, unknown>).contact_email as string | undefined,
-                                type: 'email',
+                                copyable: true,
                               },
                             ]}
                           />
@@ -1115,7 +1119,8 @@ const CustomerDetailsPage = () => {
                         </>
                       )}
                     </div>
-                  )}
+                    </div>
+                  </div>
                 </Card>
 
                 {/* Card: Notă Rapidă */}

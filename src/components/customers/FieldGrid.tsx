@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 export interface FieldDef {
   label: string;
   value: string | null | undefined;
-  type?: 'text' | 'phone' | 'email' | 'mono';
+  type?: 'text' | 'mono';
   copyable?: boolean;
 }
 
@@ -35,6 +35,8 @@ export const FieldGrid = ({
     }
   });
 
+  const contentRef = useRef<HTMLDivElement>(null);
+
   const toggleExpanded = () => {
     const next = !expanded;
     setExpanded(next);
@@ -57,23 +59,23 @@ export const FieldGrid = ({
   const collapsibleFields = collapsible ? fields.slice(2) : [];
 
   return (
-    <div className="mt-4 first:mt-0">
-      {/* Section header */}
+    <div className="mt-6 first:mt-0">
+      {/* Section header — Zoho-style: bold text + left accent border */}
       <button
         type="button"
         onClick={collapsible ? toggleExpanded : undefined}
         className={cn(
-          'flex items-center justify-between w-full pb-1.5 mb-0.5 border-b border-border/40',
+          'flex items-center justify-between w-full border-l-[3px] border-primary/60 pl-2.5 py-1',
           collapsible ? 'cursor-pointer' : 'cursor-default'
         )}
       >
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
           {title}
         </span>
         {collapsible && (
           <ChevronDown
             className={cn(
-              'h-3 w-3 text-muted-foreground transition-transform duration-200',
+              'h-3.5 w-3.5 text-muted-foreground transition-transform duration-200',
               expanded && 'rotate-180'
             )}
           />
@@ -81,13 +83,23 @@ export const FieldGrid = ({
       </button>
 
       {/* Grid */}
-      <div className="grid grid-cols-2">
+      <div className="grid grid-cols-2 mt-1">
         {visibleFields.map((field) => (
           <FieldCell key={field.label} field={field} onCopy={handleCopy} />
         ))}
-        {collapsible && expanded && collapsibleFields.map((field) => (
-          <FieldCell key={field.label} field={field} onCopy={handleCopy} />
-        ))}
+        {collapsible && (
+          <div
+            ref={contentRef}
+            className="col-span-2 grid grid-cols-2 overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
+            style={{ gridTemplateRows: expanded ? '1fr' : '0fr' }}
+          >
+            <div className="col-span-2 grid grid-cols-2 min-h-0">
+              {collapsibleFields.map((field) => (
+                <FieldCell key={field.label} field={field} onCopy={handleCopy} />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -102,15 +114,11 @@ const FieldCell = ({
 }) => {
   const { label, value, type = 'text', copyable = false } = field;
   const isEmpty = value == null || value === '';
-  const isActionable = !isEmpty && (type === 'phone' || type === 'email');
-  const isClickable = !isEmpty && (copyable || isActionable);
+  const isClickable = !isEmpty && copyable;
 
   const handleClick = () => {
-    if (isEmpty) return;
-    if (copyable) {
-      onCopy(label, value!);
-    }
-    // phone/email actions are handled by <a> tag, not onClick
+    if (isEmpty || !copyable) return;
+    onCopy(label, value!);
   };
 
   const renderValue = () => {
@@ -120,25 +128,8 @@ const FieldCell = ({
 
     const valueClasses = cn(
       'text-sm font-medium truncate',
-      type === 'mono' && 'font-mono text-xs',
-      (type === 'phone' || type === 'email') && 'text-primary'
+      type === 'mono' && 'font-mono'
     );
-
-    if (type === 'phone') {
-      return (
-        <a href={`tel:${value}`} className={valueClasses} title={value!}>
-          {value}
-        </a>
-      );
-    }
-
-    if (type === 'email') {
-      return (
-        <a href={`mailto:${value}`} className={valueClasses} title={value!}>
-          {value}
-        </a>
-      );
-    }
 
     return (
       <span className={valueClasses} title={value!}>
