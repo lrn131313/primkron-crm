@@ -1,0 +1,14 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://localhost:8080",
+      "localStorage": [
+        {
+          "name": "sb-rlimecnytanppzmgbtlp-auth-token",
+          "value": "{\"access_token\":\"eyJhbGciOiJFUzI1NiIsImtpZCI6IjU4MTlmMmIyLTBhZGUtNDkwNy1hNzJlLThjNzkwYzY2NmQyMyIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL3JsaW1lY255dGFucHB6bWdidGxwLnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIzZWFhMzI3ZC1mMDg1LTRjMGYtOThmNC01ZGM3ZWNlNGFiYmMiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzc0MzgyMDQxLCJpYXQiOjE3NzQzNzg0NDEsImVtYWlsIjoicGluankxMzAyQGdtYWlsLmNvbSIsInBob25lIjoiIiwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiZW1haWwiLCJwcm92aWRlcnMiOlsiZW1haWwiXX0sInVzZXJfbWV0YWRhdGEiOnsiZW1haWwiOiJwaW5qeTEzMDJAZ21haWwuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsInBob25lX3ZlcmlmaWVkIjpmYWxzZSwic3ViIjoiM2VhYTMyN2QtZjA4NS00YzBmLTk4ZjQtNWRjN2VjZTRhYmJjIn0sInJvbGUiOiJhdXRoZW50aWNhdGVkIiwiYWFsIjoiYWFsMSIsImFtciI6W3sibWV0aG9kIjoicGFzc3dvcmQiLCJ0aW1lc3RhbXAiOjE3NzQzNzg0NDF9XSwic2Vzc2lvbl9pZCI6ImQ0YjgyM2Q3LWIyODctNDk1Yi05NGQyLTU1NjU2NmRlYmIxNSIsImlzX2Fub255bW91cyI6ZmFsc2V9.j6dgCN7jUqhHCtm_TBYBHJFD3_AXuaL4qm3-vTab1vfPK0gSgIx1po44CiVoRE0rJpT3R5vCqSnDJBTrDN7kHA\",\"token_type\":\"bearer\",\"expires_in\":3600,\"expires_at\":1774382041,\"refresh_token\":\"to2in2sm7oyw\",\"user\":{\"id\":\"3eaa327d-f085-4c0f-98f4-5dc7ece4abbc\",\"aud\":\"authenticated\",\"role\":\"authenticated\",\"email\":\"pinjy1302@gmail.com\",\"email_confirmed_at\":\"2026-02-06T19:58:54.1909Z\",\"phone\":\"\",\"confirmed_at\":\"2026-02-06T19:58:54.1909Z\",\"recovery_sent_at\":\"2026-03-14T23:56:48.515103Z\",\"last_sign_in_at\":\"2026-03-24T18:54:01.195084007Z\",\"app_metadata\":{\"provider\":\"email\",\"providers\":[\"email\"]},\"user_metadata\":{\"email\":\"pinjy1302@gmail.com\",\"email_verified\":true,\"phone_verified\":false,\"sub\":\"3eaa327d-f085-4c0f-98f4-5dc7ece4abbc\"},\"identities\":[{\"identity_id\":\"fdf96b13-aa79-4f3d-b95d-467947cf602d\",\"id\":\"3eaa327d-f085-4c0f-98f4-5dc7ece4abbc\",\"user_id\":\"3eaa327d-f085-4c0f-98f4-5dc7ece4abbc\",\"identity_data\":{\"email\":\"pinjy1302@gmail.com\",\"email_verified\":true,\"phone_verified\":false,\"sub\":\"3eaa327d-f085-4c0f-98f4-5dc7ece4abbc\"},\"provider\":\"email\",\"last_sign_in_at\":\"2026-02-06T19:58:34.812833Z\",\"created_at\":\"2026-02-06T19:58:34.813554Z\",\"updated_at\":\"2026-02-06T19:58:34.813554Z\",\"email\":\"pinjy1302@gmail.com\"}],\"created_at\":\"2026-02-06T19:58:34.79023Z\",\"updated_at\":\"2026-03-24T18:54:01.197427Z\",\"is_anonymous\":false},\"weak_password\":{\"message\":\"Password is known to be weak and easy to guess, please choose a different one.\",\"reasons\":[\"pwned\"]}}"
+        }
+      ]
+    }
+  ]
+}
