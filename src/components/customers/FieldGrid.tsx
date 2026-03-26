@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ChevronDown, Copy } from 'lucide-react';
+import { Check, ChevronDown, Copy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -114,10 +114,13 @@ const FieldCell = ({
   const { label, value, copyable = false } = field;
   const isEmpty = value == null || value === '';
   const isClickable = !isEmpty && copyable;
+  const [copied, setCopied] = useState(false);
 
   const handleClick = () => {
     if (isEmpty || !copyable) return;
     onCopy(label, value!);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const renderValue = () => {
@@ -149,7 +152,9 @@ const FieldCell = ({
       <span className="text-sm text-muted-foreground w-[100px] shrink-0">{label}</span>
       {renderValue()}
       {isClickable && (
-        <Copy className="h-3.5 w-3.5 ml-2 shrink-0 text-muted-foreground/0 group-hover:text-muted-foreground transition-colors" />
+        copied
+          ? <Check className="h-3.5 w-3.5 ml-2 shrink-0 text-green-600 dark:text-green-400 transition-colors" />
+          : <Copy className="h-3.5 w-3.5 ml-2 shrink-0 text-muted-foreground/0 group-hover:text-muted-foreground transition-colors" />
       )}
     </div>
   );
