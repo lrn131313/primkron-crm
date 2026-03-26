@@ -1229,8 +1229,10 @@ export const CustomerFormContent = ({
                 control={form.control}
                 name="contact_same_as_representative"
                 render={({ field }) => (
-                  <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4 bg-background">
-                    <FormControl>
+                  <FormItem>
+                    <label
+                      className={`flex items-center gap-3 rounded-md border h-10 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
+                    >
                       <Checkbox
                         checked={field.value}
                         onCheckedChange={(checked) => {
@@ -1244,10 +1246,8 @@ export const CustomerFormContent = ({
                           }
                         }}
                       />
-                    </FormControl>
-                    <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                      Aceeași cu reprezentantul legal
-                    </FormLabel>
+                      <span className="text-sm leading-none">Aceeași cu reprezentantul legal</span>
+                    </label>
                   </FormItem>
                 )}
               />
