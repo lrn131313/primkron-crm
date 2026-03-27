@@ -7,6 +7,7 @@
 -- ============================================================================
 
 -- Fix 1: task_assignees INSERT policy — remove anon bypass
+DROP POLICY IF EXISTS "Creators and owners can add task assignees" ON public.task_assignees;
 DROP POLICY IF EXISTS "Task creator and owner manage assignees" ON public.task_assignees;
 CREATE POLICY "Task creator and owner manage assignees"
 ON public.task_assignees FOR INSERT
