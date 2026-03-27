@@ -720,7 +720,7 @@ const CustomerDetailsPage = () => {
                   collapsedSections.general ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'
                 )}
               >
-                <div className="overflow-hidden space-y-1 px-2">
+                <div className="overflow-hidden space-y-1 px-2 pb-1">
                   {(
                     [
                       { id: 'info', label: 'Informații', Icon: UserIcon },
@@ -798,7 +798,7 @@ const CustomerDetailsPage = () => {
                   collapsedSections.tranzactii ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'
                 )}
               >
-                <div className="overflow-hidden space-y-1 px-2">
+                <div className="overflow-hidden space-y-1 px-2 pb-1">
                   {(
                     [
                       { id: 'contracts', label: 'Contracte', Icon: FileText },
@@ -870,7 +870,7 @@ const CustomerDetailsPage = () => {
                   collapsedSections.activitate ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'
                 )}
               >
-                <div className="overflow-hidden space-y-1 px-2">
+                <div className="overflow-hidden space-y-1 px-2 pb-1">
                   {(
                     [
                       {
@@ -2026,7 +2026,7 @@ const CustomerDetailsPage = () => {
               {/* Communication Tab */}
               <TabsContent
                 value="communication"
-                className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+                className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
               >
                 {id && <CustomerCommunicationTab customerId={id} />}
               </TabsContent>
