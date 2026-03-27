@@ -234,7 +234,7 @@ Deno.serve(async (req) => {
 
           // Insert with conflict handling via idx_tasks_dedup_pending unique index
           // If a duplicate pending/overdue task exists, the DB constraint silently rejects it
-          const { error: insertError } = await admin.from('tasks').insert({
+          const { data: newTask, error: insertError } = await admin.from('tasks').insert({
             dealership_id: ruleDealershipId,
             title: match.title,
             description: match.description,
@@ -246,7 +246,7 @@ Deno.serve(async (req) => {
             related_customer_id: match.customer_id,
             related_car_id: match.car_id,
             due_date: dueDate,
-          });
+          }).select('id').single();
 
           if (insertError) {
             // 23505 = unique_violation — expected for duplicates, skip silently
@@ -257,6 +257,9 @@ Deno.serve(async (req) => {
             errors.push(`${rule.name}: ${insertError.message}`);
             perDealershipCounts.get(ruleDealershipId)!.errors++;
           } else {
+            if (newTask) {
+              await admin.from('task_assignees').insert({ task_id: newTask.id, user_id: assignTo });
+            }
             totalCreated++;
             perDealershipCounts.get(ruleDealershipId)!.created++;
           }
