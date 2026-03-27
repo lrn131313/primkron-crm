@@ -181,20 +181,36 @@ export function useTasks(filters: TasksFilters = {}) {
     queryFn: async () => {
       if (!profile?.dealership_id) return [];
 
-      let query = supabase
-        .from('tasks')
-        .select(`
+      // Agent on /tasks page: filter to assigned tasks only via !inner join
+      // On customer/car pages: show all (dealership-scoped by RLS)
+      const isAgentFiltered = role === 'agent' && !!profile.id && !filters.customerId && !filters.carId;
+
+      const selectStr = isAgentFiltered
+        ? `
           *,
+          task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
+          my_assignment:task_assignees!inner(user_id),
           assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
           creator:profiles!tasks_created_by_fkey(id, full_name),
           customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
           car:cars(id, make, model, stock_number, deleted_at)
-        `)
+        `
+        : `
+          *,
+          task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
+          assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
+          creator:profiles!tasks_created_by_fkey(id, full_name),
+          customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
+          car:cars(id, make, model, stock_number, deleted_at)
+        `;
+
+      let query = supabase
+        .from('tasks')
+        .select(selectStr)
         .eq('dealership_id', profile.dealership_id);
 
-      // Agents can only see their own tasks, owners/admins see all
-      if (role === 'agent' && profile.id) {
-        query = query.eq('assigned_to', profile.id);
+      if (isAgentFiltered) {
+        query = query.eq('my_assignment.user_id', profile.id);
       }
 
       if (filters.status && filters.status.length > 0) {
@@ -214,9 +230,7 @@ export function useTasks(filters: TasksFilters = {}) {
         query = query.in('priority', filters.priority);
       }
 
-      if (filters.assignedTo && filters.assignedTo.length > 0) {
-        query = query.in('assigned_to', filters.assignedTo);
-      }
+      // assignedTo filter applied client-side (junction table can't filter parent rows server-side)
 
       if (filters.taskType && filters.taskType.length > 0) {
         query = query.in('task_type', filters.taskType);
@@ -286,11 +300,20 @@ export function useTasks(filters: TasksFilters = {}) {
 
       return cleaned as TaskWithRelations[];
     },
-    // Client-side search filtering (diacritic-insensitive) — no network refetch on typing
+    // Client-side filtering (search + assignedTo)
     select: (data) => {
-      if (!debouncedSearch?.trim()) return data;
+      let filtered = data;
+
+      // Client-side assignedTo filter (junction table)
+      if (filters.assignedTo && filters.assignedTo.length > 0) {
+        filtered = filtered.filter((t) =>
+          t.task_assignees?.some((a) => filters.assignedTo!.includes(a.user_id))
+        );
+      }
+
+      if (!debouncedSearch?.trim()) return filtered;
       const term = normalize(debouncedSearch.trim());
-      return data.filter((t) => {
+      return filtered.filter((t) => {
         const fields = [t.title, t.description].filter(Boolean) as string[];
         return fields.some((f) => normalize(f).includes(term));
       });
@@ -299,25 +322,30 @@ export function useTasks(filters: TasksFilters = {}) {
   });
 
   const addTask = useMutation({
-    mutationFn: async (task: Omit<TaskInsert, 'dealership_id' | 'created_by'>) => {
+    mutationFn: async ({
+      assignee_ids,
+      ...taskFields
+    }: Omit<TaskInsert, 'dealership_id' | 'created_by' | 'assigned_to'> & {
+      assignee_ids: string[];
+    }) => {
       if (!profile?.dealership_id || !profile?.id) {
         throw new Error('Nu sunteți autentificat');
       }
 
-      const { data, error } = await supabase
-        .from('tasks')
-        .insert({
-          ...task,
-          dealership_id: profile.dealership_id,
-          created_by: profile.id,
-        })
-        .select()
-        .single();
+      const taskPayload = {
+        ...taskFields,
+        dealership_id: profile.dealership_id,
+      };
+
+      const { data, error } = await supabase.rpc('create_task_with_assignees', {
+        task_payload: taskPayload,
+        assignee_ids,
+      });
 
       if (error) throw error;
-      return data;
+      return data as string; // Returns new task UUID
     },
-    onSuccess: async (data) => {
+    onSuccess: async (taskId) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Task creat cu succes.');
@@ -328,19 +356,9 @@ export function useTasks(filters: TasksFilters = {}) {
           userName: profile.full_name || 'Utilizator',
           actionType: 'task_created',
           entityType: 'tasks',
-          entityId: data.id,
-          customerId: data.related_customer_id || undefined,
-          carId: data.related_car_id || undefined,
-          description: `Task creat: ${data.title}`,
+          entityId: taskId,
+          description: 'Task creat',
         });
-      }
-      if (data.related_customer_id) {
-        queryClient.invalidateQueries({
-          queryKey: ['customer-activity-log', data.related_customer_id],
-        });
-      }
-      if (data.related_car_id) {
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.related_car_id] });
       }
     },
     onError: (error) => {
@@ -349,7 +367,7 @@ export function useTasks(filters: TasksFilters = {}) {
   });
 
   const updateTask = useMutation({
-    mutationFn: async ({ id, ...updates }: TaskUpdate & { id: string }) => {
+    mutationFn: async ({ id, assignee_ids, ...updates }: TaskUpdate & { id: string; assignee_ids?: string[] }) => {
       if (!profile?.dealership_id) throw new Error('Dealership invalid');
 
       const { data, error } = await supabase
@@ -361,6 +379,16 @@ export function useTasks(filters: TasksFilters = {}) {
         .single();
 
       if (error) throw error;
+
+      // Update assignees if provided
+      if (assignee_ids && assignee_ids.length > 0) {
+        const { error: assigneeError } = await supabase.rpc('update_task_assignees', {
+          p_task_id: id,
+          p_assignee_ids: assignee_ids,
+        });
+        if (assigneeError) throw assigneeError;
+      }
+
       return data;
     },
     onMutate: async ({ id, ...updates }) => {
@@ -550,6 +578,42 @@ export function useTasks(filters: TasksFilters = {}) {
     },
   });
 
+  const completeAssignedTask = useMutation({
+    mutationFn: async ({ id, status = 'completed' }: { id: string; status?: 'completed' | 'cancelled' }) => {
+      const { error } = await supabase.rpc('complete_assigned_task', {
+        p_task_id: id,
+        p_status: status,
+      });
+      if (error) throw error;
+      return id;
+    },
+    onMutate: async ({ id, status = 'completed' }) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.tasks });
+      const previousQueries = queryClient.getQueriesData<TaskWithRelations[]>({ queryKey: ['tasks'] });
+      queryClient.setQueriesData<TaskWithRelations[]>({ queryKey: queryKeys.tasks }, (old) => {
+        if (!old) return old;
+        const now = new Date().toISOString();
+        return old.map((t) => (t.id === id ? { ...t, status, completed_at: status === 'completed' ? now : null } : t));
+      });
+      return { previousQueries };
+    },
+    onError: (error, _vars, context) => {
+      if (context?.previousQueries) {
+        for (const [queryKey, data] of context.previousQueries) {
+          queryClient.setQueryData(queryKey, data);
+        }
+      }
+      toast.error(error.message || 'Nu s-a putut finaliza task-ul.');
+    },
+    onSuccess: () => {
+      toast.success('Task-ul a fost marcat ca finalizat.');
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+    },
+  });
+
   const bulkComplete = useMutation({
     mutationFn: async (ids: string[]) => {
       if (!profile?.dealership_id) throw new Error('Dealership invalid');
@@ -598,13 +662,19 @@ export function useTasks(filters: TasksFilters = {}) {
     mutationFn: async ({ ids, assignedTo }: { ids: string[]; assignedTo: string }) => {
       if (!profile?.dealership_id) throw new Error('Dealership invalid');
 
-      const { error } = await supabase
-        .from('tasks')
-        .update({ assigned_to: assignedTo })
-        .in('id', ids)
-        .eq('dealership_id', profile.dealership_id);
+      const results = await Promise.allSettled(
+        ids.map((id) =>
+          supabase.rpc('update_task_assignees', {
+            p_task_id: id,
+            p_assignee_ids: [assignedTo],
+          })
+        )
+      );
 
-      if (error) throw error;
+      const failed = results.filter((r) => r.status === 'rejected');
+      if (failed.length > 0) {
+        throw new Error(`${failed.length} din ${ids.length} task-uri nu au putut fi reasignate.`);
+      }
     },
     onSuccess: (_, { ids }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
@@ -624,6 +694,7 @@ export function useTasks(filters: TasksFilters = {}) {
     updateTask,
     deleteTask,
     completeTask,
+    completeAssignedTask,
     bulkComplete,
     bulkDelete,
     bulkReassign,
