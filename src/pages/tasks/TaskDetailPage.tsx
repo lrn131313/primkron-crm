@@ -69,6 +69,7 @@ import {
   canEditTask,
   formatAssigneeNames,
   normalizeTaskStatus,
+  useOwnerIds,
   TASK_STATUSES,
   TASK_TYPES,
   type TaskWithRelations,
@@ -127,6 +128,7 @@ export default function TaskDetailPage() {
 
   const { profile, role } = useAuth();
   const isOwner = role === 'owner' || role === 'admin';
+  const ownerIds = useOwnerIds();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isStatusChanging, setIsStatusChanging] = useState(false);
@@ -397,7 +399,8 @@ export default function TaskDetailPage() {
                   {canEditTask(
                     task as unknown as TaskWithRelations,
                     profile?.id || '',
-                    isOwner
+                    isOwner,
+                    ownerIds
                   ) && (
                     <Button
                       variant="outline"

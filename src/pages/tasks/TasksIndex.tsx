@@ -39,6 +39,7 @@ import {
   TASK_TYPES,
   type TasksFilters,
   type TaskWithRelations,
+  useOwnerIds,
   useTasks,
 } from '@/hooks/useTasks';
 import type { TaskTemplate } from '@/hooks/useTaskTemplates';
@@ -53,6 +54,7 @@ const TasksIndex = () => {
   const navigate = useNavigate();
   const { profile, role } = useAuth();
   const isOwner = role === 'owner' || role === 'admin';
+  const ownerIds = useOwnerIds();
   const [filters, setFilters] = useState<TasksFilters>({});
   const [viewMode, setViewMode] = useState<ViewMode>(
     () => (localStorage.getItem('tasks-view-mode') as ViewMode) || 'list'
@@ -123,7 +125,7 @@ const TasksIndex = () => {
 
   const handleOpenForm = (task?: TaskWithRelations) => {
     if (task) {
-      if (!canEditTask(task, profile?.id || '', isOwner)) return;
+      if (!canEditTask(task, profile?.id || '', isOwner, ownerIds)) return;
       navigate(`/tasks/${task.id}/edit`);
     } else {
       navigate('/tasks/new');

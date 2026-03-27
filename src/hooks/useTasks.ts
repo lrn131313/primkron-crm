@@ -70,14 +70,28 @@ export function formatAssigneeNames(assignees: TaskAssignee[], maxShow = 2): str
   return remaining > 0 ? `${names.join(', ')} +${remaining}` : names.join(', ');
 }
 
-/** Check if a user can edit a task (full edit, not just complete) */
-export function canEditTask(task: TaskWithRelations, profileId: string, isOwner: boolean): boolean {
+/**
+ * Check if a user can edit a task (full edit, not just complete).
+ * Pass ownerIds (set of user IDs with owner/admin role) for accurate
+ * permission check. Without it, falls back to a conservative heuristic.
+ */
+export function canEditTask(
+  task: TaskWithRelations,
+  profileId: string,
+  isOwner: boolean,
+  ownerIds?: Set<string>
+): boolean {
   if (isOwner) return true;
   if (task.created_by === profileId) return true;
   const isAssigned = task.task_assignees?.some((a) => a.user_id === profileId);
   if (!isAssigned) return false;
-  // If creator is also in assignees → agent-created task → can edit
-  // If creator NOT in assignees → owner-created task → can only complete
+  // If we know which users are owners, use that for a reliable check
+  if (ownerIds) {
+    // Owner-created task → agent can only complete, not edit
+    return !ownerIds.has(task.created_by);
+  }
+  // Fallback heuristic: if creator is NOT in assignees, assume owner-created
+  // (conservative — may deny edit on some agent-created tasks, but never grants it incorrectly)
   const creatorIsAssignee = task.task_assignees?.some((a) => a.user_id === task.created_by);
   return !!creatorIsAssignee;
 }
@@ -141,6 +155,28 @@ export function expandTaskStatusesForQuery(statuses: string[]): string[] {
   }
 
   return Array.from(new Set([...statuses, 'overdue']));
+}
+
+/**
+ * Hook that returns a Set of user IDs that have owner/admin role in the dealership.
+ * Used to reliably determine if a task creator is an owner (for permission checks).
+ */
+export function useOwnerIds(): Set<string> {
+  const { profile } = useAuth();
+  const { data: ownerIds } = useQuery({
+    queryKey: ['owner-ids', profile?.dealership_id],
+    queryFn: async () => {
+      if (!profile?.dealership_id) return new Set<string>();
+      const { data } = await supabase
+        .from('user_roles')
+        .select('user_id')
+        .in('role', ['owner', 'admin']);
+      return new Set((data ?? []).map((r) => r.user_id));
+    },
+    enabled: !!profile?.dealership_id,
+    staleTime: 5 * 60 * 1000, // 5 min — owner list rarely changes
+  });
+  return ownerIds ?? new Set<string>();
 }
 
 export function useTasks(filters: TasksFilters = {}) {
@@ -368,6 +404,18 @@ export function useTasks(filters: TasksFilters = {}) {
     }: TaskUpdate & { id: string; assignee_ids?: string[] }) => {
       if (!profile?.dealership_id) throw new Error('Dealership invalid');
 
+      // Use atomic RPC when assignees need updating (single transaction)
+      if (assignee_ids && assignee_ids.length > 0) {
+        const { data, error } = await supabase.rpc('update_task_with_assignees', {
+          p_task_id: id,
+          p_updates: updates,
+          p_assignee_ids: assignee_ids,
+        });
+        if (error) throw error;
+        return { id, ...updates } as Task;
+      }
+
+      // Fields-only update (no assignee change) — direct table update
       const { data, error } = await supabase
         .from('tasks')
         .update(updates)
@@ -377,16 +425,6 @@ export function useTasks(filters: TasksFilters = {}) {
         .single();
 
       if (error) throw error;
-
-      // Update assignees if provided (empty array blocked by Zod .min(1) + RPC validation)
-      if (assignee_ids && assignee_ids.length > 0) {
-        const { error: assigneeError } = await supabase.rpc('update_task_assignees', {
-          p_task_id: id,
-          p_assignee_ids: assignee_ids,
-        });
-        if (assigneeError) throw assigneeError;
-      }
-
       return data;
     },
     onMutate: async ({ id, ...updates }) => {

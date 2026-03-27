@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import {
   useTasks,
+  useOwnerIds,
   TASK_TYPES,
   formatAssigneeNames,
   canEditTask,
@@ -117,6 +118,7 @@ function groupTasks(tasks: TaskWithRelations[]): TaskGroup[] {
 export function TasksTab({ customerId, enabled }: TasksTabProps) {
   const { profile, role } = useAuth();
   const isOwner = role === 'owner' || role === 'admin';
+  const ownerIds = useOwnerIds();
 
   const {
     tasks: customerTasks,
@@ -253,7 +255,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                       onDelete={() => setDeletingTaskId(task.id)}
                       onClick={() => setViewTask(task)}
                       isCompleting={completeTask.isPending}
-                      canEdit={canEditTask(task, profile?.id || '', isOwner)}
+                      canEdit={canEditTask(task, profile?.id || '', isOwner, ownerIds)}
                       canComplete={canCompleteTask(task, profile?.id || '', isOwner)}
                       canDelete={canDeleteTask(task, profile?.id || '', isOwner)}
                       isViewOnly={!canCompleteTask(task, profile?.id || '', isOwner)}
@@ -314,7 +316,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                             >
                               {priority.label}
                             </span>
-                            {canEditTask(task, profile?.id || '', isOwner) && (
+                            {canEditTask(task, profile?.id || '', isOwner, ownerIds) && (
                               <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                                 <Button
                                   variant="ghost"
