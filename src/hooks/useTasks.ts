@@ -379,8 +379,8 @@ export function useTasks(filters: TasksFilters = {}) {
 
       if (error) throw error;
 
-      // Update assignees if provided
-      if (assignee_ids && assignee_ids.length > 0) {
+      // Update assignees if caller provided the field (even empty = clear all)
+      if (assignee_ids !== undefined) {
         const { error: assigneeError } = await supabase.rpc('update_task_assignees', {
           p_task_id: id,
           p_assignee_ids: assignee_ids,
@@ -671,7 +671,8 @@ export function useTasks(filters: TasksFilters = {}) {
     mutationFn: async ({ ids, assignedTo }: { ids: string[]; assignedTo: string }) => {
       if (!profile?.dealership_id) throw new Error('Dealership invalid');
 
-      const results = await Promise.allSettled(
+      // supabase.rpc resolves with {data, error} — never rejects
+      const results = await Promise.all(
         ids.map((id) =>
           supabase.rpc('update_task_assignees', {
             p_task_id: id,
@@ -680,9 +681,11 @@ export function useTasks(filters: TasksFilters = {}) {
         )
       );
 
-      const failed = results.filter((r) => r.status === 'rejected');
+      const failed = results.filter((r) => r.error);
       if (failed.length > 0) {
-        throw new Error(`${failed.length} din ${ids.length} task-uri nu au putut fi reasignate.`);
+        throw new Error(
+          `${failed.length} din ${ids.length} task-uri nu au putut fi reasignate.`
+        );
       }
     },
     onSuccess: (_, { ids }) => {
