@@ -4504,6 +4504,39 @@ export type Database = {
         }
         Relationships: []
       }
+      task_assignees: {
+        Row: {
+          task_id: string
+          user_id: string
+          created_at: string
+        }
+        Insert: {
+          task_id: string
+          user_id: string
+          created_at?: string
+        }
+        Update: {
+          task_id?: string
+          user_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_assignees_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_assignees_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_attachments: {
         Row: {
           created_at: string | null
@@ -4884,7 +4917,7 @@ export type Database = {
       }
       tasks: {
         Row: {
-          assigned_to: string
+          assigned_to: string | null
           branch_id: string | null
           completed_at: string | null
           created_at: string | null
@@ -4908,7 +4941,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
-          assigned_to: string
+          assigned_to?: string | null
           branch_id?: string | null
           completed_at?: string | null
           created_at?: string | null
@@ -4932,7 +4965,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
-          assigned_to?: string
+          assigned_to?: string | null
           branch_id?: string | null
           completed_at?: string | null
           created_at?: string | null

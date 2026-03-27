@@ -26,12 +26,23 @@ export interface TasksFilters {
   agentOnly?: boolean;
 }
 
+export interface TaskAssignee {
+  user_id: string;
+  profile: {
+    id: string;
+    full_name: string;
+    avatar_url: string | null;
+  } | null;
+}
+
 export interface TaskWithRelations extends Task {
+  /** @deprecated Use task_assignees instead — kept for transition period */
   assigned_profile: {
     id: string;
     full_name: string;
     avatar_url: string | null;
   } | null;
+  task_assignees: TaskAssignee[];
   creator: {
     id: string;
     full_name: string;
@@ -49,6 +60,53 @@ export interface TaskWithRelations extends Task {
     model: string;
     stock_number: string;
   } | null;
+}
+
+/** Format assignee names for display: "Name1", "Name1, Name2", "Name1, Name2 +1" */
+export function formatAssigneeNames(assignees: TaskAssignee[], maxShow = 2): string {
+  if (!assignees || assignees.length === 0) return '';
+  const names = assignees
+    .slice(0, maxShow)
+    .map((a) => a.profile?.full_name || 'Agent');
+  const remaining = assignees.length - maxShow;
+  return remaining > 0 ? `${names.join(', ')} +${remaining}` : names.join(', ');
+}
+
+/** Check if a user can edit a task (full edit, not just complete) */
+export function canEditTask(
+  task: TaskWithRelations,
+  profileId: string,
+  isOwner: boolean,
+): boolean {
+  if (isOwner) return true;
+  if (task.created_by === profileId) return true;
+  // Agent assigned to task created by another agent — can edit
+  const isAssigned = task.task_assignees?.some((a) => a.user_id === profileId);
+  const ownerCreated = !task.task_assignees?.some((a) => a.user_id === task.created_by);
+  if (isAssigned && !ownerCreated) return true;
+  return false;
+}
+
+/** Check if a user can complete a task */
+export function canCompleteTask(
+  task: TaskWithRelations,
+  profileId: string,
+  isOwner: boolean,
+): boolean {
+  if (isOwner) return true;
+  if (task.created_by === profileId) return true;
+  return task.task_assignees?.some((a) => a.user_id === profileId) ?? false;
+}
+
+/** Check if a user can delete a task */
+export function canDeleteTask(
+  task: TaskWithRelations,
+  profileId: string,
+  isOwner: boolean,
+): boolean {
+  if (isOwner) return true;
+  if (task.created_by === profileId) return true;
+  return false;
 }
 
 export const TASK_STATUSES = [
