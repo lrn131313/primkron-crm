@@ -20,7 +20,7 @@ import {
   Check,
   Loader2,
 } from 'lucide-react';
-import { useTasks, TASK_TYPES } from '@/hooks/useTasks';
+import { useTasks, TASK_TYPES, formatAssigneeNames } from '@/hooks/useTasks';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
@@ -164,7 +164,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
 
     if (editingTask) {
       updateTask.mutate(
-        { id: editingTask.id, ...taskData, assigned_to: assignees[0] as string },
+        { id: editingTask.id, ...taskData, assignee_ids: assignees as string[] },
         {
           onSuccess: () => {
             setIsFormOpen(false);
@@ -173,11 +173,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
         }
       );
     } else {
-      await Promise.allSettled(
-        assignees.map((assignee) =>
-          addTask.mutateAsync({ ...taskData, assigned_to: assignee as string })
-        )
-      );
+      await addTask.mutateAsync({ ...taskData, assignee_ids: assignees as string[] });
       setIsFormOpen(false);
     }
   };
@@ -276,7 +272,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                       const priority =
                         PRIORITY_STYLES[task.priority || 'medium'] || PRIORITY_STYLES.medium;
                       const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
-                      const agentName = task.assigned_profile?.full_name;
+                      const agentName = task.task_assignees?.length > 0 ? formatAssigneeNames(task.task_assignees) : task.assigned_profile?.full_name;
                       return (
                         <div
                           key={task.id}
@@ -417,7 +413,7 @@ function TaskCard({
   const priority = PRIORITY_STYLES[task.priority || 'medium'] || PRIORITY_STYLES.medium;
   const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
   const { label: dueLabel, variant: dueVariant } = formatTaskDueDate(task.due_date);
-  const agentName = task.assigned_profile?.full_name;
+  const agentName = task.task_assignees?.length > 0 ? formatAssigneeNames(task.task_assignees) : task.assigned_profile?.full_name;
 
   return (
     <div
