@@ -143,7 +143,12 @@ export const RecentTasks = () => {
             </Badge>
           )}
         </CardTitle>
-        <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => navigate('/tasks/new')}>
+        <Button
+          size="icon"
+          variant="outline"
+          className="h-7 w-7"
+          onClick={() => navigate('/tasks/new')}
+        >
           <Plus className="h-3.5 w-3.5" />
         </Button>
       </CardHeader>

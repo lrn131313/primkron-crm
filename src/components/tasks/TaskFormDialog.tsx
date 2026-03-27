@@ -77,7 +77,12 @@ export function TaskFormDialog({
         priority: task.priority || 'medium',
         task_type: task.task_type || 'other',
         due_date: task.due_date ? new Date(task.due_date) : null,
-        assigned_to: task.task_assignees?.length > 0 ? task.task_assignees.map((a) => a.user_id) : task.assigned_to ? [task.assigned_to] : [],
+        assigned_to:
+          task.task_assignees?.length > 0
+            ? task.task_assignees.map((a) => a.user_id)
+            : task.assigned_to
+              ? [task.assigned_to]
+              : [],
         related_customer_id: task.related_customer_id || null,
         related_car_id: task.related_car_id || null,
         recurrence_type: task.recurrence_type || 'none',

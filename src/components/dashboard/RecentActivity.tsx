@@ -109,31 +109,34 @@ export const RecentActivity = () => {
     <Card className="h-full flex flex-col">
       <CardHeader className="shrink-0">
         <CardTitle className="flex items-center gap-2 text-sm">
-            <Activity className="h-4 w-4 text-[#FF4500]" />
-            Activitate Recentă
-          </CardTitle>
+          <Activity className="h-4 w-4 text-[#FF4500]" />
+          Activitate Recentă
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col">
         <div className="space-y-2">
           {(activities ?? []).slice(0, 5).map((activity) => (
-              <div key={activity.id} className="flex items-center justify-between rounded-md p-2.5 bg-muted/50">
-                <div className="min-w-0">
-                  <p className="text-[13px] font-medium truncate">
-                    {translateDescription(activity.description) || activity.action_type}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground truncate">
-                    {activity.user_name || 'Utilizator'}
-                    {' · '}
-                    {activity.created_at
-                      ? formatDistanceToNow(new Date(activity.created_at), {
-                          addSuffix: true,
-                          locale: ro,
-                        })
-                      : ''}
-                  </p>
-                </div>
-                {getActionBadge(activity.action_type)}
+            <div
+              key={activity.id}
+              className="flex items-center justify-between rounded-md p-2.5 bg-muted/50"
+            >
+              <div className="min-w-0">
+                <p className="text-[13px] font-medium truncate">
+                  {translateDescription(activity.description) || activity.action_type}
+                </p>
+                <p className="text-[11px] text-muted-foreground truncate">
+                  {activity.user_name || 'Utilizator'}
+                  {' · '}
+                  {activity.created_at
+                    ? formatDistanceToNow(new Date(activity.created_at), {
+                        addSuffix: true,
+                        locale: ro,
+                      })
+                    : ''}
+                </p>
               </div>
+              {getActionBadge(activity.action_type)}
+            </div>
           ))}
         </div>
       </CardContent>

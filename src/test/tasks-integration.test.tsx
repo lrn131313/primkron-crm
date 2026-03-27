@@ -229,7 +229,10 @@ describe('task permission helpers', () => {
     assigned_to: null,
     assigned_profile: null,
     task_assignees: [
-      { user_id: 'creator-1', profile: { id: 'creator-1', full_name: 'Creator', avatar_url: null } },
+      {
+        user_id: 'creator-1',
+        profile: { id: 'creator-1', full_name: 'Creator', avatar_url: null },
+      },
       { user_id: 'agent-2', profile: { id: 'agent-2', full_name: 'Agent2', avatar_url: null } },
     ],
     creator: null,
@@ -308,7 +311,10 @@ describe('Task filtering with task_assignees', () => {
   const mockTasksWithAssignees = [
     {
       id: '1',
-      task_assignees: [{ user_id: 'agent-1', profile: null }, { user_id: 'agent-2', profile: null }],
+      task_assignees: [
+        { user_id: 'agent-1', profile: null },
+        { user_id: 'agent-2', profile: null },
+      ],
     },
     {
       id: '2',

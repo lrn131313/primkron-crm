@@ -180,7 +180,8 @@ async function fetchTasks(
     customerName: t.customer ? getCustomerName(t.customer) : undefined,
     carInfo: getCarInfo(t.car),
     priority: t.priority,
-    assignedTo: t.task_assignees?.[0]?.profile?.full_name || t.assigned_profile?.full_name || undefined,
+    assignedTo:
+      t.task_assignees?.[0]?.profile?.full_name || t.assigned_profile?.full_name || undefined,
     actionUrl: `/tasks/${t.id}`,
   }));
 }

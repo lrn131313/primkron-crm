@@ -115,7 +115,12 @@ export function AlertsItpRcaCard() {
             </Badge>
           )}
         </CardTitle>
-        <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => navigate('/alerte')}>
+        <Button
+          size="icon"
+          variant="outline"
+          className="h-7 w-7"
+          onClick={() => navigate('/alerte')}
+        >
           <ExternalLink className="h-3.5 w-3.5" />
         </Button>
       </CardHeader>
@@ -170,11 +175,17 @@ export function AlertsItpRcaCard() {
 
                     {/* right: badge */}
                     {alert.level === 'expired' ? (
-                      <Badge variant="destructive" className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">
+                      <Badge
+                        variant="destructive"
+                        className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5"
+                      >
                         Expirat
                       </Badge>
                     ) : (
-                      <Badge variant="outline" className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">
+                      <Badge
+                        variant="outline"
+                        className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5"
+                      >
                         {alert.daysLeft} {alert.daysLeft === 1 ? 'zi' : 'zile'}
                       </Badge>
                     )}

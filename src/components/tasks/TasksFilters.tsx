@@ -82,7 +82,10 @@ function MultiSelectPopover({
               className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
               onClick={() => onToggle(option.value)}
             >
-              <Checkbox checked={selected.includes(option.value)} className="pointer-events-none h-3.5 w-3.5" />
+              <Checkbox
+                checked={selected.includes(option.value)}
+                className="pointer-events-none h-3.5 w-3.5"
+              />
               {option.label}
             </button>
           ))}
@@ -149,7 +152,10 @@ function AgentMultiSelect({
               className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
               onClick={() => onToggle(member.id)}
             >
-              <Checkbox checked={selected.includes(member.id)} className="pointer-events-none h-3.5 w-3.5" />
+              <Checkbox
+                checked={selected.includes(member.id)}
+                className="pointer-events-none h-3.5 w-3.5"
+              />
               <span className="truncate">{member.full_name}</span>
             </button>
           ))}
@@ -375,7 +381,10 @@ export function TasksFilters({
               className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
               onClick={() => onFiltersChange({ ...filters, showCompleted: !filters.showCompleted })}
             >
-              <Checkbox checked={!!filters.showCompleted} className="pointer-events-none h-3.5 w-3.5" />
+              <Checkbox
+                checked={!!filters.showCompleted}
+                className="pointer-events-none h-3.5 w-3.5"
+              />
               Finalizate
             </button>
             <button
@@ -383,7 +392,10 @@ export function TasksFilters({
               className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
               onClick={toggleOverdueOnly}
             >
-              <Checkbox checked={!!filters.overdueOnly} className="pointer-events-none h-3.5 w-3.5" />
+              <Checkbox
+                checked={!!filters.overdueOnly}
+                className="pointer-events-none h-3.5 w-3.5"
+              />
               Restante
             </button>
             {(!!filters.showCompleted || filters.overdueOnly) && (
@@ -462,7 +474,6 @@ export function TasksFilters({
           </div>
         </PopoverContent>
       </Popover>
-
     </>
   );
 
@@ -603,7 +614,6 @@ export function TasksFilters({
           </button>
         </div>
       </div>
-
     </>
   );
 

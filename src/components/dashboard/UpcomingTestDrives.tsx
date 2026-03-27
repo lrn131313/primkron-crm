@@ -46,7 +46,12 @@ export function UpcomingTestDrives() {
             </Badge>
           )}
         </CardTitle>
-        <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => navigate('/test-drives/new')}>
+        <Button
+          size="icon"
+          variant="outline"
+          className="h-7 w-7"
+          onClick={() => navigate('/test-drives/new')}
+        >
           <Plus className="h-3.5 w-3.5" />
         </Button>
       </CardHeader>
@@ -110,7 +115,10 @@ export function UpcomingTestDrives() {
                     {today ? (
                       <Badge className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">Azi</Badge>
                     ) : date && isValid(date) ? (
-                      <Badge variant="outline" className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">
+                      <Badge
+                        variant="outline"
+                        className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5"
+                      >
                         {format(date, 'EEE d', { locale: ro })}
                       </Badge>
                     ) : null}

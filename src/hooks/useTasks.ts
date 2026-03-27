@@ -65,19 +65,13 @@ export interface TaskWithRelations extends Task {
 /** Format assignee names for display: "Name1", "Name1, Name2", "Name1, Name2 +1" */
 export function formatAssigneeNames(assignees: TaskAssignee[], maxShow = 2): string {
   if (!assignees || assignees.length === 0) return '';
-  const names = assignees
-    .slice(0, maxShow)
-    .map((a) => a.profile?.full_name || 'Agent');
+  const names = assignees.slice(0, maxShow).map((a) => a.profile?.full_name || 'Agent');
   const remaining = assignees.length - maxShow;
   return remaining > 0 ? `${names.join(', ')} +${remaining}` : names.join(', ');
 }
 
 /** Check if a user can edit a task (full edit, not just complete) */
-export function canEditTask(
-  task: TaskWithRelations,
-  profileId: string,
-  isOwner: boolean,
-): boolean {
+export function canEditTask(task: TaskWithRelations, profileId: string, isOwner: boolean): boolean {
   if (isOwner) return true;
   if (task.created_by === profileId) return true;
   // Agent assigned to task created by another agent — can edit
@@ -91,7 +85,7 @@ export function canEditTask(
 export function canCompleteTask(
   task: TaskWithRelations,
   profileId: string,
-  isOwner: boolean,
+  isOwner: boolean
 ): boolean {
   if (isOwner) return true;
   if (task.created_by === profileId) return true;
@@ -102,7 +96,7 @@ export function canCompleteTask(
 export function canDeleteTask(
   task: TaskWithRelations,
   profileId: string,
-  isOwner: boolean,
+  isOwner: boolean
 ): boolean {
   if (isOwner) return true;
   if (task.created_by === profileId) return true;
@@ -183,7 +177,8 @@ export function useTasks(filters: TasksFilters = {}) {
 
       // Agent on /tasks page: filter to assigned tasks only via !inner join
       // On customer/car pages: show all (dealership-scoped by RLS)
-      const isAgentFiltered = role === 'agent' && !!profile.id && !filters.customerId && !filters.carId;
+      const isAgentFiltered =
+        role === 'agent' && !!profile.id && !filters.customerId && !filters.carId;
 
       const selectStr = isAgentFiltered
         ? `
@@ -367,7 +362,11 @@ export function useTasks(filters: TasksFilters = {}) {
   });
 
   const updateTask = useMutation({
-    mutationFn: async ({ id, assignee_ids, ...updates }: TaskUpdate & { id: string; assignee_ids?: string[] }) => {
+    mutationFn: async ({
+      id,
+      assignee_ids,
+      ...updates
+    }: TaskUpdate & { id: string; assignee_ids?: string[] }) => {
       if (!profile?.dealership_id) throw new Error('Dealership invalid');
 
       const { data, error } = await supabase
@@ -579,7 +578,13 @@ export function useTasks(filters: TasksFilters = {}) {
   });
 
   const completeAssignedTask = useMutation({
-    mutationFn: async ({ id, status = 'completed' }: { id: string; status?: 'completed' | 'cancelled' }) => {
+    mutationFn: async ({
+      id,
+      status = 'completed',
+    }: {
+      id: string;
+      status?: 'completed' | 'cancelled';
+    }) => {
       const { error } = await supabase.rpc('complete_assigned_task', {
         p_task_id: id,
         p_status: status,
@@ -589,11 +594,15 @@ export function useTasks(filters: TasksFilters = {}) {
     },
     onMutate: async ({ id, status = 'completed' }) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.tasks });
-      const previousQueries = queryClient.getQueriesData<TaskWithRelations[]>({ queryKey: ['tasks'] });
+      const previousQueries = queryClient.getQueriesData<TaskWithRelations[]>({
+        queryKey: ['tasks'],
+      });
       queryClient.setQueriesData<TaskWithRelations[]>({ queryKey: queryKeys.tasks }, (old) => {
         if (!old) return old;
         const now = new Date().toISOString();
-        return old.map((t) => (t.id === id ? { ...t, status, completed_at: status === 'completed' ? now : null } : t));
+        return old.map((t) =>
+          t.id === id ? { ...t, status, completed_at: status === 'completed' ? now : null } : t
+        );
       });
       return { previousQueries };
     },

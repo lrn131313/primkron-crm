@@ -54,7 +54,12 @@ const TaskFormPage = () => {
         priority: existingTask.priority || 'medium',
         task_type: existingTask.task_type || 'other',
         due_date: existingTask.due_date ? new Date(existingTask.due_date) : null,
-        assigned_to: existingTask.task_assignees?.length > 0 ? existingTask.task_assignees.map((a) => a.user_id) : existingTask.assigned_to ? [existingTask.assigned_to] : [],
+        assigned_to:
+          existingTask.task_assignees?.length > 0
+            ? existingTask.task_assignees.map((a) => a.user_id)
+            : existingTask.assigned_to
+              ? [existingTask.assigned_to]
+              : [],
         related_customer_id: existingTask.related_customer_id || null,
         related_car_id: existingTask.related_car_id || null,
         recurrence_type: existingTask.recurrence_type || 'none',

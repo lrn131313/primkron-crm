@@ -272,7 +272,10 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                       const priority =
                         PRIORITY_STYLES[task.priority || 'medium'] || PRIORITY_STYLES.medium;
                       const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
-                      const agentName = task.task_assignees?.length > 0 ? formatAssigneeNames(task.task_assignees) : task.assigned_profile?.full_name;
+                      const agentName =
+                        task.task_assignees?.length > 0
+                          ? formatAssigneeNames(task.task_assignees)
+                          : task.assigned_profile?.full_name;
                       return (
                         <div
                           key={task.id}
@@ -413,7 +416,10 @@ function TaskCard({
   const priority = PRIORITY_STYLES[task.priority || 'medium'] || PRIORITY_STYLES.medium;
   const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
   const { label: dueLabel, variant: dueVariant } = formatTaskDueDate(task.due_date);
-  const agentName = task.task_assignees?.length > 0 ? formatAssigneeNames(task.task_assignees) : task.assigned_profile?.full_name;
+  const agentName =
+    task.task_assignees?.length > 0
+      ? formatAssigneeNames(task.task_assignees)
+      : task.assigned_profile?.full_name;
 
   return (
     <div
