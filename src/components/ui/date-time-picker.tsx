@@ -25,6 +25,8 @@ interface DateTimePickerProps {
   maxHour?: number;
   /** Maximum selectable minute for maxHour. Default: 55 */
   maxMinute?: number;
+  /** Additional classes for the trigger button (e.g. "h-8 text-xs" for compact mode) */
+  className?: string;
 }
 
 // Generate minutes in 5-minute intervals
@@ -38,6 +40,7 @@ export function DateTimePicker({
   minHour = 0,
   maxHour = 23,
   maxMinute = 55,
+  className: triggerClassName,
 }: DateTimePickerProps) {
   const [open, setOpen] = React.useState(false);
 
@@ -127,7 +130,8 @@ export function DateTimePicker({
           disabled={disabled}
           className={cn(
             'w-full justify-start text-left font-normal',
-            !value && 'text-muted-foreground'
+            !value && 'text-muted-foreground',
+            triggerClassName
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />

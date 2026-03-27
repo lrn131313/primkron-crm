@@ -1,4 +1,4 @@
-import { Check, ChevronsUpDown } from 'lucide-react';
+import { Check, ChevronsUpDown, X } from 'lucide-react';
 import { useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
@@ -55,13 +55,28 @@ interface TaskFormFieldsProps {
   fixedCarId?: string | null;
   /** Car ID to always include in the available cars list (e.g. already-linked car) */
   alwaysIncludeCarId?: string | null;
+  /** Compact mode for dialog usage — smaller inputs, denser layout */
+  compact?: boolean;
 }
+
+// Diacritic + case insensitive filter for Command/cmdk
+const normalize = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+const normalizeFilter = (value: string, search: string) => {
+  if (normalize(value).includes(normalize(search))) return 1;
+  return 0;
+};
 
 export function TaskFormFields({
   form,
   fixedCustomerId,
   fixedCarId,
   alwaysIncludeCarId,
+  compact,
 }: TaskFormFieldsProps) {
   const { members } = useTeamMembers();
   const { customers = [] } = useCustomers();
@@ -91,7 +106,11 @@ export function TaskFormFields({
           <FormItem>
             <FormLabel>Titlu *</FormLabel>
             <FormControl>
-              <Input placeholder="Ex: Sună clientul pentru follow-up" {...field} />
+              <Input
+                className={compact ? 'h-8' : undefined}
+                placeholder="Ex: Sună clientul pentru follow-up"
+                {...field}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -108,8 +127,8 @@ export function TaskFormFields({
             <FormControl>
               <Textarea
                 placeholder="Detalii suplimentare..."
-                className="resize-none"
-                rows={3}
+                className={compact ? 'resize-none min-h-[56px]' : 'resize-none'}
+                rows={compact ? 2 : 3}
                 {...field}
               />
             </FormControl>
@@ -118,7 +137,7 @@ export function TaskFormFields({
         )}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className={compact ? 'grid grid-cols-3 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
         {/* Status */}
         <FormField
           control={form.control}
@@ -128,7 +147,7 @@ export function TaskFormFields({
               <FormLabel>Status</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger className={compact ? 'h-8' : undefined}>
                     <SelectValue placeholder="Selectează" />
                   </SelectTrigger>
                 </FormControl>
@@ -154,7 +173,7 @@ export function TaskFormFields({
               <FormLabel>Prioritate</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger className={compact ? 'h-8' : undefined}>
                     <SelectValue placeholder="Selectează" />
                   </SelectTrigger>
                 </FormControl>
@@ -170,36 +189,72 @@ export function TaskFormFields({
             </FormItem>
           )}
         />
+
+        {/* Tip Task — in compact: same row as status/priority */}
+        {compact && (
+          <FormField
+            control={form.control}
+            name="task_type"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Tip</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger className="h-8">
+                      <SelectValue placeholder="Selectează" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {TASK_TYPES.map((type) => (
+                      <SelectItem key={type.value} value={type.value}>
+                        {type.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
       </div>
 
-      {/* Tip Task */}
-      <FormField
-        control={form.control}
-        name="task_type"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Tip Task</FormLabel>
-            <Select onValueChange={field.onChange} value={field.value}>
-              <FormControl>
-                <SelectTrigger>
-                  <SelectValue placeholder="Selectează" />
-                </SelectTrigger>
-              </FormControl>
-              <SelectContent>
-                {TASK_TYPES.map((type) => (
-                  <SelectItem key={type.value} value={type.value}>
-                    {type.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+      {/* Tip Task — full width on non-compact */}
+      {!compact && (
+        <FormField
+          control={form.control}
+          name="task_type"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Tip Task</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selectează" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {TASK_TYPES.map((type) => (
+                    <SelectItem key={type.value} value={type.value}>
+                      {type.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
 
       {/* Data și Ora + Agent */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+      <div
+        className={
+          compact
+            ? 'grid grid-cols-2 gap-3 items-end'
+            : 'grid grid-cols-1 sm:grid-cols-2 gap-4 items-end'
+        }
+      >
         {/* Due Date & Time */}
         <FormField
           control={form.control}
@@ -215,6 +270,7 @@ export function TaskFormFields({
                   minHour={6}
                   maxHour={22}
                   maxMinute={0}
+                  className={compact ? 'h-8' : undefined}
                 />
               </FormControl>
               <FormMessage />
@@ -251,6 +307,7 @@ export function TaskFormFields({
                         role="combobox"
                         className={cn(
                           'w-full justify-between font-normal',
+                          compact && 'h-8',
                           field.value.length === 0 && 'text-muted-foreground'
                         )}
                       >
@@ -289,12 +346,6 @@ export function TaskFormFields({
                     </ScrollArea>
                   </PopoverContent>
                 </Popover>
-                {field.value.length > 1 && (
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Se vor crea {field.value.length} task-uri separate, câte unul pentru fiecare
-                    agent selectat.
-                  </p>
-                )}
                 <FormMessage />
               </FormItem>
             );
@@ -302,11 +353,19 @@ export function TaskFormFields({
         />
       </div>
 
+      {/* Multi-agent notice — outside the grid to avoid layout break */}
+      {form.watch('assigned_to')?.length > 1 && (
+        <p className="text-xs text-muted-foreground bg-muted/50 rounded-md px-3 py-2 border border-border/40">
+          Se vor crea {form.watch('assigned_to').length} sarcini separate, câte una pentru fiecare
+          agent selectat.
+        </p>
+      )}
+
       <Separator />
 
       <p className="text-sm text-muted-foreground">Legături (opțional)</p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className={compact ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
         {/* Related Customer - Combobox */}
         <FormField
           control={form.control}
@@ -329,37 +388,50 @@ export function TaskFormFields({
                         disabled={!!fixedCustomerId}
                         className={cn(
                           'w-full justify-between font-normal',
+                          compact && 'h-8',
                           !field.value && 'text-muted-foreground'
                         )}
                       >
                         <span className="truncate">
-                          {selectedCustomer ? getCustomerDisplayName(selectedCustomer) : 'Niciunul'}
+                          {selectedCustomer
+                            ? getCustomerDisplayName(selectedCustomer)
+                            : 'Selectează client...'}
                         </span>
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                    <Command>
-                      <CommandInput placeholder="Caută client..." />
-                      <CommandList>
-                        <CommandEmpty>Niciun client găsit.</CommandEmpty>
-                        <CommandGroup>
-                          <CommandItem
-                            value="__none__"
-                            onSelect={() => {
+                        {field.value && !fixedCustomerId ? (
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            className="ml-2 shrink-0 opacity-50 hover:opacity-100 cursor-pointer"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              e.preventDefault();
                               field.onChange(null);
                               setCustomerOpen(false);
                             }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.stopPropagation();
+                                field.onChange(null);
+                              }
+                            }}
                           >
-                            <Check
-                              className={cn(
-                                'mr-2 h-4 w-4',
-                                !field.value ? 'opacity-100' : 'opacity-0'
-                              )}
-                            />
-                            Niciunul
-                          </CommandItem>
+                            <X className="h-4 w-4" />
+                          </span>
+                        ) : (
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        )}
+                      </Button>
+                    </FormControl>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    className="w-[--radix-popover-trigger-width] min-w-[280px] p-0"
+                    align="start"
+                  >
+                    <Command filter={normalizeFilter}>
+                      <CommandInput placeholder="Caută client..." />
+                      <CommandList className="max-h-[240px]">
+                        <CommandEmpty>Niciun client găsit.</CommandEmpty>
+                        <CommandGroup>
                           {customers.map((c) => {
                             const name = getCustomerDisplayName(c);
                             return (
@@ -414,46 +486,58 @@ export function TaskFormFields({
                         disabled={!!fixedCarId}
                         className={cn(
                           'w-full justify-between font-normal',
+                          compact && 'h-8',
                           !field.value && 'text-muted-foreground'
                         )}
                       >
                         <span className="truncate">
                           {selectedCar
-                            ? `${selectedCar.make} ${selectedCar.model} ${selectedCar.year ? `(${selectedCar.year})` : ''} ${selectedCar.stock_number ? `#${selectedCar.stock_number}` : ''}`.trim()
-                            : 'Niciuna'}
+                            ? `${selectedCar.make} ${selectedCar.model} (${selectedCar.year || ''})`
+                            : 'Selectează mașină...'}
                         </span>
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                    <Command>
-                      <CommandInput placeholder="Caută mașină..." />
-                      <CommandList>
-                        <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
-                        <CommandGroup>
-                          <CommandItem
-                            value="__none__"
-                            onSelect={() => {
+                        {field.value && !fixedCarId ? (
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            className="ml-2 shrink-0 opacity-50 hover:opacity-100 cursor-pointer"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              e.preventDefault();
                               field.onChange(null);
                               setCarOpen(false);
                             }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.stopPropagation();
+                                field.onChange(null);
+                              }
+                            }}
                           >
-                            <Check
-                              className={cn(
-                                'mr-2 h-4 w-4',
-                                !field.value ? 'opacity-100' : 'opacity-0'
-                              )}
-                            />
-                            Niciuna
-                          </CommandItem>
+                            <X className="h-4 w-4" />
+                          </span>
+                        ) : (
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        )}
+                      </Button>
+                    </FormControl>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    className="w-[--radix-popover-trigger-width] min-w-[280px] p-0"
+                    align="start"
+                  >
+                    <Command filter={normalizeFilter}>
+                      <CommandInput placeholder="Caută mașină..." />
+                      <CommandList className="max-h-[240px]">
+                        <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
+                        <CommandGroup className="[&_[cmdk-item]+[cmdk-item]]:border-t [&_[cmdk-item]+[cmdk-item]]:border-border/40">
                           {availableCars.map((c) => {
-                            const label =
-                              `${c.make} ${c.model} ${c.year ? `(${c.year})` : ''} ${c.stock_number ? `#${c.stock_number}` : ''}`.trim();
+                            const carTitle = `${c.make} ${c.model} (${c.year || ''})`;
+                            const vinDisplay = c.vin || '';
+                            const searchValue = `${carTitle} ${vinDisplay}`;
                             return (
                               <CommandItem
                                 key={c.id}
-                                value={label}
+                                value={searchValue}
                                 onSelect={() => {
                                   field.onChange(c.id);
                                   setCarOpen(false);
@@ -461,11 +545,18 @@ export function TaskFormFields({
                               >
                                 <Check
                                   className={cn(
-                                    'mr-2 h-4 w-4',
+                                    'mr-2 h-4 w-4 shrink-0',
                                     field.value === c.id ? 'opacity-100' : 'opacity-0'
                                   )}
                                 />
-                                {label}
+                                <div className="flex flex-col">
+                                  <span className="font-medium">{carTitle}</span>
+                                  {vinDisplay && (
+                                    <span className="text-xs text-muted-foreground">
+                                      {vinDisplay}
+                                    </span>
+                                  )}
+                                </div>
                               </CommandItem>
                             );
                           })}

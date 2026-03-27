@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
@@ -57,10 +57,17 @@ const FINANTARE_COLORS: Record<string, string> = {
   rate_dealer: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-400',
 };
 
-export const DealContextBlock = ({ customer, editing: editingProp, onEditingChange }: DealContextBlockProps) => {
+export const DealContextBlock = ({
+  customer,
+  editing: editingProp,
+  onEditingChange,
+}: DealContextBlockProps) => {
   const [editingInternal, setEditingInternal] = useState(false);
   const editing = editingProp ?? editingInternal;
-  const setEditing = (v: boolean) => { setEditingInternal(v); onEditingChange?.(v); };
+  const setEditing = (v: boolean) => {
+    setEditingInternal(v);
+    onEditingChange?.(v);
+  };
   const queryClient = useQueryClient();
 
   const [form, setForm] = useState({
@@ -73,16 +80,28 @@ export const DealContextBlock = ({ customer, editing: editingProp, onEditingChan
     data_estimata_cumparare: customer.data_estimata_cumparare ?? '',
   });
 
+  // Re-sync form when customer data changes (after save + query invalidation)
+  useEffect(() => {
+    if (!editing) {
+      setForm({
+        model_interes: customer.model_interes ?? '',
+        buget: customer.buget?.toString() ?? '',
+        tip_finantare: customer.tip_finantare ?? '',
+        trade_in: customer.trade_in ?? false,
+        trade_in_descriere: customer.trade_in_descriere ?? '',
+        competitor: customer.competitor ?? '',
+        data_estimata_cumparare: customer.data_estimata_cumparare ?? '',
+      });
+    }
+  }, [customer, editing]);
+
   const mutation = useMutation({
     mutationFn: async (data: Partial<DealContext>) => {
-      const { error } = await supabase
-        .from('customers')
-        .update(data)
-        .eq('id', customer.id);
+      const { error } = await supabase.from('customers').update(data).eq('id', customer.id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['customer', customer.id] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['customers'] });
       toast.success('Context actualizat');
       setEditing(false);
     },
@@ -111,7 +130,6 @@ export const DealContextBlock = ({ customer, editing: editingProp, onEditingChan
 
   return (
     <div>
-
       {editing ? (
         <div className="space-y-3">
           <div className="space-y-1">
@@ -192,22 +210,12 @@ export const DealContextBlock = ({ customer, editing: editingProp, onEditingChan
                 className="text-xs min-h-[56px] resize-none"
                 placeholder="ex: Dacia Logan 2018, 80.000 km, stare bună"
                 value={form.trade_in_descriere}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, trade_in_descriere: e.target.value }))
-                }
+                onChange={(e) => setForm((f) => ({ ...f, trade_in_descriere: e.target.value }))}
               />
             )}
           </div>
 
-          <div className="flex items-center gap-2 pt-1">
-            <Button
-              size="sm"
-              className="h-8 text-sm"
-              onClick={handleSave}
-              disabled={mutation.isPending}
-            >
-              Salvează
-            </Button>
+          <div className="flex items-center justify-end gap-2 pt-1">
             <Button
               type="button"
               variant="ghost"
@@ -216,6 +224,14 @@ export const DealContextBlock = ({ customer, editing: editingProp, onEditingChan
               onClick={() => setEditing(false)}
             >
               Anulează
+            </Button>
+            <Button
+              size="sm"
+              className="h-8 text-sm"
+              onClick={handleSave}
+              disabled={mutation.isPending}
+            >
+              Salvează
             </Button>
           </div>
         </div>
@@ -238,7 +254,9 @@ export const DealContextBlock = ({ customer, editing: editingProp, onEditingChan
                     <Car className="h-3.5 w-3.5" />
                     Model interes
                   </span>
-                  <span className="text-sm font-medium truncate" title={customer.model_interes}>{customer.model_interes}</span>
+                  <span className="text-sm font-medium truncate" title={customer.model_interes}>
+                    {customer.model_interes}
+                  </span>
                 </div>
               )}
               {customer.buget && (
@@ -264,7 +282,7 @@ export const DealContextBlock = ({ customer, editing: editingProp, onEditingChan
                   </span>
                   <span
                     className={cn(
-                      'text-xs font-semibold px-2 py-0.5 rounded-md',
+                      'text-sm font-semibold px-2 py-0.5 rounded-md',
                       FINANTARE_COLORS[customer.tip_finantare] ?? 'bg-muted text-muted-foreground'
                     )}
                   >
@@ -278,7 +296,10 @@ export const DealContextBlock = ({ customer, editing: editingProp, onEditingChan
                     <RefreshCw className="h-3.5 w-3.5" />
                     Trade-in
                   </span>
-                  <span className="text-sm font-medium truncate" title={customer.trade_in_descriere ?? 'Da'}>
+                  <span
+                    className="text-sm font-medium truncate"
+                    title={customer.trade_in_descriere ?? 'Da'}
+                  >
                     {customer.trade_in_descriere ?? 'Da'}
                   </span>
                 </div>

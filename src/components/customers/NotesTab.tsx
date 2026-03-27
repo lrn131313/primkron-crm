@@ -87,7 +87,10 @@ export const NotesTab = ({ customerId, enabled }: NotesTabProps) => {
               <Button
                 variant="ghost"
                 size="xs"
-                onClick={() => { setNewNote(''); setNoteInputFocused(false); }}
+                onClick={() => {
+                  setNewNote('');
+                  setNoteInputFocused(false);
+                }}
               >
                 Anulează
               </Button>
@@ -162,13 +165,14 @@ export const NotesTab = ({ customerId, enabled }: NotesTabProps) => {
       )}
 
       {/* Delete confirmation */}
-      <AlertDialog open={!!deletingNoteId} onOpenChange={(open) => !open && setDeletingNoteId(null)}>
+      <AlertDialog
+        open={!!deletingNoteId}
+        onOpenChange={(open) => !open && setDeletingNoteId(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Ștergi nota?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Această acțiune nu poate fi anulată.
-            </AlertDialogDescription>
+            <AlertDialogDescription>Această acțiune nu poate fi anulată.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Anulează</AlertDialogCancel>
@@ -216,11 +220,13 @@ const NoteCard = ({
   onDelete: () => void;
 }) => {
   return (
-    <div className="group py-3 border border-border/20 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-background">
+    <div className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-background">
       {isEditing ? (
         <div className="space-y-5">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
-            <span className="font-medium text-foreground">{note.author?.full_name || 'Necunoscut'}</span>
+            <span className="font-medium text-foreground">
+              {note.author?.full_name || 'Necunoscut'}
+            </span>
             <span>·</span>
             <span>{formatRelativeDate(note.created_at)}</span>
           </div>
@@ -238,11 +244,7 @@ const NoteCard = ({
             <Button variant="ghost" size="xs" onClick={onCancelEdit}>
               Anulează
             </Button>
-            <Button
-              size="xs"
-              disabled={!editingContent.trim() || isSaving}
-              onClick={onSaveEdit}
-            >
+            <Button size="xs" disabled={!editingContent.trim() || isSaving} onClick={onSaveEdit}>
               {isSaving ? 'Se salvează...' : 'Salvează'}
             </Button>
           </div>
@@ -251,7 +253,9 @@ const NoteCard = ({
         <>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">{note.author?.full_name || 'Necunoscut'}</span>
+              <span className="font-medium text-foreground">
+                {note.author?.full_name || 'Necunoscut'}
+              </span>
               <span>·</span>
               <span>{formatRelativeDate(note.created_at)}</span>
               {note.updated_at && note.updated_at !== note.created_at && (
@@ -260,12 +264,7 @@ const NoteCard = ({
             </div>
             {isOwner && (
               <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  onClick={onStartEdit}
-                >
+                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onStartEdit}>
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
                 <Button

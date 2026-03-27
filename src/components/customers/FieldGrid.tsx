@@ -43,7 +43,11 @@ export const FieldGrid = ({
     const next = !expanded;
     setExpanded(next);
     if (storageKey) {
-      try { localStorage.setItem(storageKey, String(next)); } catch { /* ignore */ }
+      try {
+        localStorage.setItem(storageKey, String(next));
+      } catch {
+        /* ignore */
+      }
     }
   };
 
@@ -57,11 +61,13 @@ export const FieldGrid = ({
   };
 
   // Split fields: alwaysVisibleCount fields always shown, rest collapsible
-  const visibleFields = collapsible && alwaysVisibleCount > 0 ? fields.slice(0, alwaysVisibleCount) : [];
-  const collapsibleFields = collapsible && alwaysVisibleCount > 0 ? fields.slice(alwaysVisibleCount) : fields;
+  const visibleFields =
+    collapsible && alwaysVisibleCount > 0 ? fields.slice(0, alwaysVisibleCount) : [];
+  const collapsibleFields =
+    collapsible && alwaysVisibleCount > 0 ? fields.slice(alwaysVisibleCount) : fields;
 
   return (
-    <div className="mt-3 first:mt-0 bg-background rounded-md border border-border/20 p-3.5">
+    <div className="mt-3 first:mt-0 bg-background rounded-md border border-border/60 p-3.5">
       {/* Section header — Zoho-style: bold text + left accent border */}
       <button
         type="button"
@@ -154,15 +160,27 @@ const FieldCell = ({
       onClick={handleClick}
       role={isClickable ? 'button' : undefined}
       tabIndex={isClickable ? 0 : undefined}
-      onKeyDown={isClickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClick(); } } : undefined}
+      onKeyDown={
+        isClickable
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleClick();
+              }
+            }
+          : undefined
+      }
     >
-      <span className="text-sm text-muted-foreground w-[80px] xl:w-[120px] shrink-0 text-right pr-3">{label}</span>
+      <span className="text-sm text-muted-foreground w-[80px] xl:w-[120px] shrink-0 text-right pr-3">
+        {label}
+      </span>
       {renderValue()}
-      {isClickable && (
-        copied
-          ? <Check className="h-3.5 w-3.5 ml-2 shrink-0 text-green-600 dark:text-green-400 transition-colors" />
-          : <Copy className="h-3.5 w-3.5 ml-2 shrink-0 text-muted-foreground/0 group-hover:text-muted-foreground transition-colors" />
-      )}
+      {isClickable &&
+        (copied ? (
+          <Check className="h-3.5 w-3.5 ml-2 shrink-0 text-green-600 dark:text-green-400 transition-colors" />
+        ) : (
+          <Copy className="h-3.5 w-3.5 ml-2 shrink-0 text-muted-foreground/0 group-hover:text-muted-foreground transition-colors" />
+        ))}
     </div>
   );
 };

@@ -125,25 +125,26 @@ export function TaskFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{task ? 'Editează Task' : 'Adaugă Task Nou'}</DialogTitle>
-          <DialogDescription className="sr-only">Formular task</DialogDescription>
+          <DialogTitle>{task ? 'Editează Sarcina' : 'Sarcină Nouă'}</DialogTitle>
+          <DialogDescription className="sr-only">Formular sarcină</DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-3">
             <TaskFormFields
               form={form}
               fixedCustomerId={fixedCustomerId}
               fixedCarId={fixedCarId}
               alwaysIncludeCarId={task?.related_car_id || fixedCarId}
+              compact
             />
 
-            <DialogFooter className="pt-4 border-t">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <DialogFooter className="pt-3 border-t">
+              <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>
                 Anulează
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Se salvează...' : task ? 'Salvează' : 'Adaugă Task'}
+              <Button type="submit" size="sm" disabled={isSubmitting}>
+                {isSubmitting ? 'Se salvează...' : task ? 'Salvează' : 'Adaugă Sarcină'}
               </Button>
             </DialogFooter>
           </form>

@@ -39,9 +39,62 @@ export function formatRelativeDate(dateStr: string | null | undefined): string {
     if (diffMin < 60) return `acum ${diffMin}m`;
     if (diffHours < 24) return `acum ${diffHours}h`;
     if (diffDays < 7) return format(date as Date, 'EEEE, HH:mm', { locale: ro });
-    if ((date as Date).getFullYear() === now.getFullYear()) return format(date as Date, 'dd MMM, HH:mm', { locale: ro });
+    if ((date as Date).getFullYear() === now.getFullYear())
+      return format(date as Date, 'dd MMM, HH:mm', { locale: ro });
     return format(date as Date, 'dd MMM yyyy, HH:mm', { locale: ro });
   } catch {
     return '';
+  }
+}
+
+/**
+ * Format a task due date as a relative label for the tasks feed.
+ * Overdue: "Ieri" / "Întârziat cu N zile" (red)
+ * Today: "Astăzi" (blue)
+ * Tomorrow: "Mâine"
+ * Within 7 days: day name ("Luni", "Marți"...)
+ * Later: "dd MMM" ("28 Mar")
+ * No date: "Fără termen"
+ */
+export function formatTaskDueDate(dateStr: string | null | undefined): {
+  label: string;
+  variant: 'overdue' | 'today' | 'default';
+} {
+  if (!dateStr) return { label: 'Fără termen', variant: 'default' };
+  try {
+    const date = typeof dateStr === 'string' ? parseISO(dateStr) : dateStr;
+    if (!isValid(date)) return { label: 'Fără termen', variant: 'default' };
+
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const dueDay = new Date(
+      (date as Date).getFullYear(),
+      (date as Date).getMonth(),
+      (date as Date).getDate()
+    );
+    const diffDays = Math.round((dueDay.getTime() - today.getTime()) / 86400000);
+
+    if (diffDays < -1)
+      return {
+        label: `Întârziat cu ${Math.abs(diffDays)} zile`,
+        variant: 'overdue',
+      };
+    if (diffDays === -1) return { label: 'Ieri', variant: 'overdue' };
+    if (diffDays === 0) return { label: 'Astăzi', variant: 'today' };
+    if (diffDays === 1) return { label: 'Mâine', variant: 'default' };
+    // Capitalize "luni, 30 martie" → "Luni, 30 Martie"
+    const capitalize = (s: string) =>
+      s.replace(/(^|\s)([a-ză-žîâșț])/g, (_, prefix, c) => prefix + c.toUpperCase());
+    if (diffDays <= 7)
+      return {
+        label: capitalize(format(date as Date, 'EEEE, d MMMM', { locale: ro })),
+        variant: 'default',
+      };
+    return {
+      label: capitalize(format(date as Date, 'EEEE, d MMMM', { locale: ro })),
+      variant: 'default',
+    };
+  } catch {
+    return { label: 'Fără termen', variant: 'default' };
   }
 }

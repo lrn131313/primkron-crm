@@ -94,7 +94,14 @@ export const CustomerQuickNote = ({
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted-foreground">{content.length}/2000</span>
             <div className="flex gap-2">
-              <Button variant="ghost" size="xs" onClick={() => { setContent(''); setExpanded(false); }}>
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => {
+                  setContent('');
+                  setExpanded(false);
+                }}
+              >
                 Anulează
               </Button>
               <Button size="xs" onClick={handleSave} disabled={isSaving || !content.trim()}>
@@ -124,7 +131,7 @@ export const CustomerQuickNote = ({
             return (
               <div
                 key={note.id}
-                className="py-3 px-3 bg-background rounded-md border border-border/20"
+                className="py-3 px-3 bg-background rounded-md border border-border/60"
               >
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">{author}</span>
