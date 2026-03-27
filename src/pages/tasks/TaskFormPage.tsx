@@ -3,7 +3,6 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import {
@@ -55,7 +54,7 @@ const TaskFormPage = () => {
         priority: existingTask.priority || 'medium',
         task_type: existingTask.task_type || 'other',
         due_date: existingTask.due_date ? new Date(existingTask.due_date) : null,
-        assigned_to: [existingTask.assigned_to],
+        assigned_to: existingTask.task_assignees?.length > 0 ? existingTask.task_assignees.map((a) => a.user_id) : existingTask.assigned_to ? [existingTask.assigned_to] : [],
         related_customer_id: existingTask.related_customer_id || null,
         related_car_id: existingTask.related_car_id || null,
         recurrence_type: existingTask.recurrence_type || 'none',
@@ -106,21 +105,10 @@ const TaskFormPage = () => {
         await updateTask.mutateAsync({
           id: existingTask.id,
           ...baseTaskData,
-          assigned_to: assignees[0],
+          assignee_ids: assignees,
         });
       } else {
-        let created = 0;
-        for (const assignee of assignees) {
-          try {
-            await addTask.mutateAsync({ ...baseTaskData, assigned_to: assignee });
-            created++;
-          } catch {
-            // Individual error already toasted by hook
-          }
-        }
-        if (created > 0 && created < assignees.length) {
-          toast.warning(`${created} din ${assignees.length} task-uri create. Unele au eșuat.`);
-        }
+        await addTask.mutateAsync({ ...baseTaskData, assignee_ids: assignees });
       }
       navigate(isEditMode ? `/tasks/${id}` : '/tasks');
     } finally {

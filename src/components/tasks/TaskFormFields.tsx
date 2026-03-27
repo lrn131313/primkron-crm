@@ -353,14 +353,6 @@ export function TaskFormFields({
         />
       </div>
 
-      {/* Multi-agent notice — outside the grid to avoid layout break */}
-      {form.watch('assigned_to')?.length > 1 && (
-        <p className="text-xs text-muted-foreground bg-muted/50 rounded-md px-3 py-2 border border-border/40">
-          Se vor crea {form.watch('assigned_to').length} sarcini separate, câte una pentru fiecare
-          agent selectat.
-        </p>
-      )}
-
       <Separator />
 
       <p className="text-sm text-muted-foreground">Legături (opțional)</p>
