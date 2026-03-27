@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
@@ -35,6 +35,19 @@ export interface TaskAssignee {
   } | null;
 }
 
+export interface TaskPermissions {
+  /** Can edit title, description, priority, assignees, etc. */
+  canEdit: boolean;
+  /** Can change status to completed/cancelled */
+  canComplete: boolean;
+  /** Can delete the task */
+  canDelete: boolean;
+  /** Must use RPC for status change (not direct UPDATE) */
+  needsRpcForStatus: boolean;
+  /** Task is view-only (no actions at all) */
+  isViewOnly: boolean;
+}
+
 export interface TaskWithRelations extends Task {
   /** @deprecated Use task_assignees instead — kept for transition period */
   assigned_profile: {
@@ -43,6 +56,8 @@ export interface TaskWithRelations extends Task {
     avatar_url: string | null;
   } | null;
   task_assignees: TaskAssignee[];
+  /** Computed permissions for the current user — populated by useTasks */
+  permissions: TaskPermissions;
   creator: {
     id: string;
     full_name: string;
@@ -71,51 +86,129 @@ export function formatAssigneeNames(assignees: TaskAssignee[], maxShow = 2): str
 }
 
 /**
- * Check if a user can edit a task (full edit, not just complete).
- * Pass ownerIds (set of user IDs with owner/admin role) for accurate
- * permission check. Without it, falls back to a conservative heuristic.
+ * Compute all permissions for a task in one place.
+ * Called once per task in useTasks, result stored on task.permissions.
+ *
+ * Permission matrix (from spec):
+ * | Who                                    | Edit | Complete | Delete |
+ * |----------------------------------------|------|----------|--------|
+ * | Owner/admin                            | YES  | YES      | YES    |
+ * | Agent (created the task)               | YES  | YES      | YES    |
+ * | Agent (assigned, created by agent)     | YES  | YES      | NO     |
+ * | Agent (assigned, created by owner)     | NO   | YES(RPC) | NO     |
+ * | Agent (not assigned)                   | NO   | NO       | NO     |
  */
+export function computeTaskPermissions(
+  task: Pick<TaskWithRelations, 'created_by' | 'task_assignees'>,
+  profileId: string,
+  isOwner: boolean,
+  ownerIds: Set<string>
+): TaskPermissions {
+  // Owner/admin — full access
+  if (isOwner) {
+    return {
+      canEdit: true,
+      canComplete: true,
+      canDelete: true,
+      needsRpcForStatus: false,
+      isViewOnly: false,
+    };
+  }
+
+  // Creator — full access (RLS also allows direct UPDATE for creators)
+  if (task.created_by === profileId) {
+    return {
+      canEdit: true,
+      canComplete: true,
+      canDelete: true,
+      needsRpcForStatus: false,
+      isViewOnly: false,
+    };
+  }
+
+  // Check if user is assigned
+  const isAssigned = task.task_assignees?.some((a) => a.user_id === profileId);
+  if (!isAssigned) {
+    return {
+      canEdit: false,
+      canComplete: false,
+      canDelete: false,
+      needsRpcForStatus: false,
+      isViewOnly: true,
+    };
+  }
+
+  // Assigned agent — check if task was created by owner or another agent
+  if (ownerIds.size > 0) {
+    // Reliable check: we know who the owners are
+    const createdByOwner = ownerIds.has(task.created_by);
+    if (createdByOwner) {
+      return {
+        canEdit: false,
+        canComplete: true,
+        canDelete: false,
+        needsRpcForStatus: true,
+        isViewOnly: false,
+      };
+    }
+    // Created by another agent → can edit + complete, not delete
+    return {
+      canEdit: true,
+      canComplete: true,
+      canDelete: false,
+      needsRpcForStatus: false,
+      isViewOnly: false,
+    };
+  }
+
+  // Fallback (ownerIds not loaded yet): use heuristic
+  // If creator is NOT in assignees → likely owner-created → conservative: deny edit
+  const creatorIsAssignee = task.task_assignees?.some((a) => a.user_id === task.created_by);
+  if (!creatorIsAssignee) {
+    return {
+      canEdit: false,
+      canComplete: true,
+      canDelete: false,
+      needsRpcForStatus: true,
+      isViewOnly: false,
+    };
+  }
+  // Creator IS in assignees → agent-created → allow edit
+  return {
+    canEdit: true,
+    canComplete: true,
+    canDelete: false,
+    needsRpcForStatus: false,
+    isViewOnly: false,
+  };
+}
+
+// Keep legacy exports for tests (thin wrappers over computeTaskPermissions)
 export function canEditTask(
-  task: TaskWithRelations,
+  task: Pick<TaskWithRelations, 'created_by' | 'task_assignees'>,
   profileId: string,
   isOwner: boolean,
   ownerIds?: Set<string>
 ): boolean {
-  if (isOwner) return true;
-  if (task.created_by === profileId) return true;
-  const isAssigned = task.task_assignees?.some((a) => a.user_id === profileId);
-  if (!isAssigned) return false;
-  // If we know which users are owners, use that for a reliable check
-  if (ownerIds) {
-    // Owner-created task → agent can only complete, not edit
-    return !ownerIds.has(task.created_by);
-  }
-  // Fallback heuristic: if creator is NOT in assignees, assume owner-created
-  // (conservative — may deny edit on some agent-created tasks, but never grants it incorrectly)
-  const creatorIsAssignee = task.task_assignees?.some((a) => a.user_id === task.created_by);
-  return !!creatorIsAssignee;
+  return computeTaskPermissions(task, profileId, isOwner, ownerIds ?? new Set()).canEdit;
 }
 
-/** Check if a user can complete a task */
 export function canCompleteTask(
-  task: TaskWithRelations,
+  task: Pick<TaskWithRelations, 'created_by' | 'task_assignees'>,
   profileId: string,
-  isOwner: boolean
+  isOwner: boolean,
+  ownerIds?: Set<string>
 ): boolean {
-  if (isOwner) return true;
-  if (task.created_by === profileId) return true;
-  return task.task_assignees?.some((a) => a.user_id === profileId) ?? false;
+  return computeTaskPermissions(task, profileId, isOwner, ownerIds ?? new Set()).canComplete;
 }
 
-/** Check if a user can delete a task */
 export function canDeleteTask(
-  task: TaskWithRelations,
+  task: Pick<TaskWithRelations, 'created_by' | 'task_assignees'>,
   profileId: string,
-  isOwner: boolean
+  isOwner: boolean,
+  ownerIds?: Set<string>
 ): boolean {
-  if (isOwner) return true;
-  if (task.created_by === profileId) return true;
-  return false;
+  return computeTaskPermissions(task, profileId, isOwner, ownerIds ?? new Set()).canDelete;
 }
 
 export const TASK_STATUSES = [
@@ -157,13 +250,13 @@ export function expandTaskStatusesForQuery(statuses: string[]): string[] {
   return Array.from(new Set([...statuses, 'overdue']));
 }
 
-/**
- * Hook that returns a Set of user IDs that have owner/admin role in the dealership.
- * Used to reliably determine if a task creator is an owner (for permission checks).
- */
-export function useOwnerIds(): Set<string> {
-  const { profile } = useAuth();
-  const { data: ownerIds } = useQuery({
+export function useTasks(filters: TasksFilters = {}) {
+  const { profile, role } = useAuth();
+  const queryClient = useQueryClient();
+  const isOwner = role === 'owner' || role === 'admin';
+
+  // Fetch owner/admin IDs for permission checks (cached 5min, rarely changes)
+  const { data: ownerIds = new Set<string>() } = useQuery({
     queryKey: ['owner-ids', profile?.dealership_id],
     queryFn: async () => {
       if (!profile?.dealership_id) return new Set<string>();
@@ -174,14 +267,8 @@ export function useOwnerIds(): Set<string> {
       return new Set((data ?? []).map((r) => r.user_id));
     },
     enabled: !!profile?.dealership_id,
-    staleTime: 5 * 60 * 1000, // 5 min — owner list rarely changes
+    staleTime: 5 * 60 * 1000,
   });
-  return ownerIds ?? new Set<string>();
-}
-
-export function useTasks(filters: TasksFilters = {}) {
-  const { profile, role } = useAuth();
-  const queryClient = useQueryClient();
 
   // Debounce search input to avoid firing a query on every keystroke
   const [debouncedSearch, setDebouncedSearch] = useState(filters.search || '');
@@ -350,6 +437,16 @@ export function useTasks(filters: TasksFilters = {}) {
     },
     enabled: !!profile?.dealership_id,
   });
+
+  // Attach permissions to every task — single source of truth
+  // Re-computes when tasks, ownerIds, profile, or role change (not a refetch)
+  const tasksWithPermissions = useMemo(() => {
+    const profileId = profile?.id || '';
+    return tasks.map((task) => ({
+      ...task,
+      permissions: computeTaskPermissions(task, profileId, isOwner, ownerIds),
+    }));
+  }, [tasks, ownerIds, profile?.id, isOwner]);
 
   const addTask = useMutation({
     mutationFn: async ({
@@ -735,7 +832,7 @@ export function useTasks(filters: TasksFilters = {}) {
   });
 
   return {
-    tasks,
+    tasks: tasksWithPermissions,
     isLoading,
     error,
     addTask,

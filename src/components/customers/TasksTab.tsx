@@ -20,15 +20,7 @@ import {
   Check,
   Loader2,
 } from 'lucide-react';
-import {
-  useTasks,
-  useOwnerIds,
-  TASK_TYPES,
-  formatAssigneeNames,
-  canEditTask,
-  canCompleteTask,
-  canDeleteTask,
-} from '@/hooks/useTasks';
+import { useTasks, TASK_TYPES, formatAssigneeNames } from '@/hooks/useTasks';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { useAuth } from '@/hooks/useAuth';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
@@ -130,9 +122,7 @@ function groupTasks(tasks: TaskWithRelations[], profileId: string): TaskGroup[] 
 
 // ── Main component ─────────────────────────────────
 export function TasksTab({ customerId, enabled }: TasksTabProps) {
-  const { profile, role } = useAuth();
-  const isOwner = role === 'owner' || role === 'admin';
-  const ownerIds = useOwnerIds();
+  const { profile } = useAuth();
 
   const {
     tasks: customerTasks,
@@ -272,10 +262,10 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                       onDelete={() => setDeletingTaskId(task.id)}
                       onClick={() => setViewTask(task)}
                       isCompleting={completeTask.isPending}
-                      canEdit={canEditTask(task, profile?.id || '', isOwner, ownerIds)}
-                      canComplete={canCompleteTask(task, profile?.id || '', isOwner)}
-                      canDelete={canDeleteTask(task, profile?.id || '', isOwner)}
-                      isViewOnly={!canCompleteTask(task, profile?.id || '', isOwner)}
+                      canEdit={task.permissions.canEdit}
+                      canComplete={task.permissions.canComplete}
+                      canDelete={task.permissions.canDelete}
+                      isViewOnly={task.permissions.isViewOnly}
                     />
                   ))}
                 </div>
@@ -333,7 +323,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                             >
                               {priority.label}
                             </span>
-                            {canEditTask(task, profile?.id || '', isOwner, ownerIds) && (
+                            {task.permissions.canEdit && (
                               <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                                 <Button
                                   variant="ghost"

@@ -64,12 +64,9 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
 import { useTaskHistory } from '@/hooks/useTaskHistory';
 import {
-  canCompleteTask,
-  canDeleteTask,
-  canEditTask,
+  computeTaskPermissions,
   formatAssigneeNames,
   normalizeTaskStatus,
-  useOwnerIds,
   TASK_STATUSES,
   TASK_TYPES,
   type TaskWithRelations,
@@ -128,7 +125,6 @@ export default function TaskDetailPage() {
 
   const { profile, role } = useAuth();
   const isOwner = role === 'owner' || role === 'admin';
-  const ownerIds = useOwnerIds();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isStatusChanging, setIsStatusChanging] = useState(false);
@@ -167,6 +163,39 @@ export default function TaskDetailPage() {
   // Activity history for sidebar
   const { history: activityLog } = useTaskHistory(id ?? null);
 
+  // Owner IDs for permission checks (same query as useTasks, shared cache key)
+  const { data: ownerIds = new Set<string>() } = useQuery({
+    queryKey: ['owner-ids', profile?.dealership_id],
+    queryFn: async () => {
+      if (!profile?.dealership_id) return new Set<string>();
+      const { data } = await supabase
+        .from('user_roles')
+        .select('user_id')
+        .in('role', ['owner', 'admin']);
+      return new Set((data ?? []).map((r) => r.user_id));
+    },
+    enabled: !!profile?.dealership_id,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // Compute permissions for the current task
+  const perms = useMemo(() => {
+    if (!task)
+      return {
+        canEdit: false,
+        canComplete: false,
+        canDelete: false,
+        needsRpcForStatus: false,
+        isViewOnly: true,
+      };
+    return computeTaskPermissions(
+      task as unknown as TaskWithRelations,
+      profile?.id ?? '',
+      isOwner,
+      ownerIds
+    );
+  }, [task, profile?.id, isOwner, ownerIds]);
+
   // Tab state from URL hash
   const isMobile = useIsMobile();
   const hashTab = location.hash.replace('#', '');
@@ -193,9 +222,7 @@ export default function TaskDetailPage() {
 
     try {
       // Check if agent can direct-update or needs RPC (owner-created task)
-      const canDirectUpdate = isOwner || task.created_by === profile?.id;
-
-      if (canDirectUpdate) {
+      if (!perms.needsRpcForStatus) {
         const { error } = await supabase.from('tasks').update(updates).eq('id', task.id);
         if (error) throw error;
       } else if (newStatus === 'completed' || newStatus === 'cancelled') {
@@ -374,20 +401,10 @@ export default function TaskDetailPage() {
                   <h1 className="text-lg font-bold">{task.title}</h1>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  {canCompleteTask(
-                    task as unknown as TaskWithRelations,
-                    profile?.id || '',
-                    isOwner
-                  ) &&
+                  {perms.canComplete &&
                     (() => {
-                      const canFullEdit = canEditTask(
-                        task as unknown as TaskWithRelations,
-                        profile?.id || '',
-                        isOwner,
-                        ownerIds
-                      );
                       // Agent on owner-created task: only completed/cancelled via RPC
-                      const availableStatuses = canFullEdit
+                      const availableStatuses = perms.canEdit
                         ? TASK_STATUSES
                         : TASK_STATUSES.filter(
                             (s) => s.value === 'completed' || s.value === 'cancelled'
@@ -430,24 +447,13 @@ export default function TaskDetailPage() {
                     variant="outline"
                     size="sm"
                     className="h-8"
-                    disabled={
-                      !canEditTask(
-                        task as unknown as TaskWithRelations,
-                        profile?.id || '',
-                        isOwner,
-                        ownerIds
-                      )
-                    }
+                    disabled={!perms.canEdit}
                     onClick={() => navigate(`/tasks/${task.id}/edit`)}
                   >
                     <Pencil className="h-3.5 w-3.5 mr-1.5" />
                     Editează
                   </Button>
-                  {canDeleteTask(
-                    task as unknown as TaskWithRelations,
-                    profile?.id || '',
-                    isOwner
-                  ) && (
+                  {perms.canDelete && (
                     <Button
                       variant="destructive"
                       size="icon"
@@ -852,14 +858,7 @@ export default function TaskDetailPage() {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 text-muted-foreground"
-                      disabled={
-                        !canEditTask(
-                          task as unknown as TaskWithRelations,
-                          profile?.id || '',
-                          isOwner,
-                          ownerIds
-                        )
-                      }
+                      disabled={!perms.canEdit}
                       onClick={() => {
                         setDescDraft(task.description || '');
                         setIsEditingDesc(true);
@@ -965,39 +964,28 @@ export default function TaskDetailPage() {
               variant="outline"
               size="sm"
               className="w-full justify-start"
-              disabled={
-                !canEditTask(
-                  task as unknown as TaskWithRelations,
-                  profile?.id || '',
-                  isOwner,
-                  ownerIds
-                )
-              }
+              disabled={!perms.canEdit}
               onClick={() => navigate(`/tasks/${task.id}/edit`)}
             >
               <Pencil className="h-4 w-4 mr-2" /> Editează
             </Button>
-            {task.status !== 'completed' &&
-              task.status !== 'cancelled' &&
-              canCompleteTask(task as unknown as TaskWithRelations, profile?.id || '', isOwner) && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full justify-start"
-                  onClick={handleComplete}
-                  disabled={isStatusChanging}
-                >
-                  <CheckCircle2 className="h-4 w-4 mr-2" /> Finalizează
-                </Button>
-              )}
+            {task.status !== 'completed' && task.status !== 'cancelled' && perms.canComplete && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start"
+                onClick={handleComplete}
+                disabled={isStatusChanging}
+              >
+                <CheckCircle2 className="h-4 w-4 mr-2" /> Finalizează
+              </Button>
+            )}
             <Separator />
             <Button
               variant="destructive"
               size="sm"
               className="w-full justify-start"
-              disabled={
-                !canDeleteTask(task as unknown as TaskWithRelations, profile?.id || '', isOwner)
-              }
+              disabled={!perms.canDelete}
               onClick={() => setDeleteOpen(true)}
             >
               <Trash2 className="h-4 w-4 mr-2" /> Șterge

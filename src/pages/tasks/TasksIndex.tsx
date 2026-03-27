@@ -31,19 +31,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  canCompleteTask,
-  canDeleteTask,
-  canEditTask,
   TASK_PRIORITIES,
   TASK_STATUSES,
   TASK_TYPES,
   type TasksFilters,
   type TaskWithRelations,
-  useOwnerIds,
   useTasks,
 } from '@/hooks/useTasks';
 import type { TaskTemplate } from '@/hooks/useTaskTemplates';
-import { useAuth } from '@/hooks/useAuth';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { exportToCSV } from '@/lib/reportExport';
 import { cn } from '@/lib/utils';
@@ -52,9 +47,6 @@ type ViewMode = 'list' | 'kanban' | 'typeboard';
 
 const TasksIndex = () => {
   const navigate = useNavigate();
-  const { profile, role } = useAuth();
-  const isOwner = role === 'owner' || role === 'admin';
-  const ownerIds = useOwnerIds();
   const [filters, setFilters] = useState<TasksFilters>({});
   const [viewMode, setViewMode] = useState<ViewMode>(
     () => (localStorage.getItem('tasks-view-mode') as ViewMode) || 'list'
@@ -125,7 +117,7 @@ const TasksIndex = () => {
 
   const handleOpenForm = (task?: TaskWithRelations) => {
     if (task) {
-      if (!canEditTask(task, profile?.id || '', isOwner, ownerIds)) return;
+      if (!task.permissions.canEdit) return;
       navigate(`/tasks/${task.id}/edit`);
     } else {
       navigate('/tasks/new');
@@ -138,13 +130,13 @@ const TasksIndex = () => {
 
   const handleCompleteTask = async (taskId: string) => {
     const task = tasks.find((t) => t.id === taskId);
-    if (task && !canCompleteTask(task, profile?.id || '', isOwner)) return;
+    if (task && !task.permissions.canComplete) return;
     await completeTask.mutateAsync(taskId);
   };
 
   const handleDeleteTask = async (taskId: string) => {
     const task = tasks.find((t) => t.id === taskId);
-    if (task && !canDeleteTask(task, profile?.id || '', isOwner)) return;
+    if (task && !task.permissions.canDelete) return;
     setDeleteTaskId(taskId);
   };
 
