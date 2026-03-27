@@ -138,47 +138,17 @@ export function computeTaskPermissions(
     };
   }
 
-  // Assigned agent — check if task was created by owner or another agent
-  if (ownerIds.size > 0) {
-    // Reliable check: we know who the owners are
-    const createdByOwner = ownerIds.has(task.created_by);
-    if (createdByOwner) {
-      return {
-        canEdit: false,
-        canComplete: true,
-        canDelete: false,
-        needsRpcForStatus: true,
-        isViewOnly: false,
-      };
-    }
-    // Created by another agent → can edit + complete, not delete
-    return {
-      canEdit: true,
-      canComplete: true,
-      canDelete: false,
-      needsRpcForStatus: false,
-      isViewOnly: false,
-    };
-  }
-
-  // Fallback (ownerIds not loaded yet): use heuristic
-  // If creator is NOT in assignees → likely owner-created → conservative: deny edit
-  const creatorIsAssignee = task.task_assignees?.some((a) => a.user_id === task.created_by);
-  if (!creatorIsAssignee) {
-    return {
-      canEdit: false,
-      canComplete: true,
-      canDelete: false,
-      needsRpcForStatus: true,
-      isViewOnly: false,
-    };
-  }
-  // Creator IS in assignees → agent-created → allow edit
+  // Assigned but not creator → can only complete/cancel, never edit or delete
+  // needsRpcForStatus: agent can't direct-UPDATE (RLS blocks), must use RPC
+  const creatorIsOwner =
+    ownerIds.size > 0
+      ? ownerIds.has(task.created_by)
+      : !task.task_assignees?.some((a) => a.user_id === task.created_by);
   return {
-    canEdit: true,
+    canEdit: false,
     canComplete: true,
     canDelete: false,
-    needsRpcForStatus: false,
+    needsRpcForStatus: creatorIsOwner,
     isViewOnly: false,
   };
 }

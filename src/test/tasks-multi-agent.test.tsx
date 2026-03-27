@@ -105,8 +105,8 @@ describe('Permission Matrix (spec)', () => {
       expect(canCompleteTask(task, 'agent-assigned', false)).toBe(true);
     });
 
-    it('can edit', () => {
-      expect(canEditTask(task, 'agent-assigned', false)).toBe(true);
+    it('CANNOT edit (only creator/owner can edit)', () => {
+      expect(canEditTask(task, 'agent-assigned', false)).toBe(false);
     });
 
     it('CANNOT delete', () => {
@@ -196,11 +196,11 @@ describe('Edge cases', () => {
       creatorRole: null,
       assignees: ['agent-creator', 'agent-assigned'],
     });
-    // null creator → creatorIsOwner = false → assigned agent CAN edit
-    expect(canEditTask(task, 'agent-assigned', false)).toBe(true);
+    // Assigned agent never edits — only creator/owner can
+    expect(canEditTask(task, 'agent-assigned', false)).toBe(false);
   });
 
-  it('creator role is "admin" — treated same as owner (assigned agent CANNOT edit)', () => {
+  it('creator role is "admin" — assigned agent CANNOT edit', () => {
     const task = mockTask({
       created_by: 'admin-user',
       creatorRole: 'admin',
@@ -209,29 +209,28 @@ describe('Edge cases', () => {
     expect(canEditTask(task, 'agent-assigned', false)).toBe(false);
   });
 
-  it('CRITICAL: owner self-assigns — agent CANNOT edit (with ownerIds)', () => {
-    // This is the bug scenario: owner creates task AND adds themselves as assignee
-    // Without ownerIds, the heuristic would incorrectly return true
+  it('owner self-assigns — assigned agent CANNOT edit', () => {
     const task = mockTask({
       created_by: 'owner-1',
       creatorRole: 'owner',
-      assignees: ['owner-1', 'agent-assigned'], // owner self-assigned!
+      assignees: ['owner-1', 'agent-assigned'],
     });
     const ownerIds = new Set(['owner-1']);
-    // With ownerIds: correctly blocks edit
     expect(canEditTask(task, 'agent-assigned', false, ownerIds)).toBe(false);
-    // Without ownerIds: heuristic sees creator in assignees, returns true (known limitation)
-    expect(canEditTask(task, 'agent-assigned', false)).toBe(true);
+    // Without ownerIds: heuristic also blocks (assigned agents never edit)
+    expect(canEditTask(task, 'agent-assigned', false)).toBe(false);
   });
 
-  it('agent-created task with ownerIds — agent CAN edit', () => {
+  it('agent-created task — assigned agent still CANNOT edit', () => {
     const task = mockTask({
       created_by: 'agent-creator',
       creatorRole: 'agent',
       assignees: ['agent-creator', 'agent-assigned'],
     });
-    const ownerIds = new Set(['owner-1']); // agent-creator is NOT in ownerIds
-    expect(canEditTask(task, 'agent-assigned', false, ownerIds)).toBe(true);
+    const ownerIds = new Set(['owner-1']);
+    // Only the creator can edit, not the assigned agent
+    expect(canEditTask(task, 'agent-assigned', false, ownerIds)).toBe(false);
+    expect(canEditTask(task, 'agent-creator', false, ownerIds)).toBe(true);
   });
 
   // canCompleteTask edge cases

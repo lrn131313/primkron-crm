@@ -260,8 +260,8 @@ describe('task permission helpers', () => {
       expect(canEditTask(baseTask, 'creator-1', false)).toBe(true);
     });
 
-    it('assigned agent on agent-created task can edit', () => {
-      expect(canEditTask(baseTask, 'agent-2', false)).toBe(true);
+    it('assigned agent CANNOT edit (only creator/owner)', () => {
+      expect(canEditTask(baseTask, 'agent-2', false)).toBe(false);
     });
 
     it('assigned agent on owner-created task CANNOT edit', () => {
