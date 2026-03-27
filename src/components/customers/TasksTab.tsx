@@ -65,7 +65,21 @@ interface TaskGroup {
   tasks: TaskWithRelations[];
 }
 
-function groupTasks(tasks: TaskWithRelations[]): TaskGroup[] {
+const PRIORITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
+
+/** Sort: my tasks first, then by priority (high → low) */
+function sortTasksMineFirst(tasks: TaskWithRelations[], profileId: string): TaskWithRelations[] {
+  return [...tasks].sort((a, b) => {
+    const aIsMine = a.task_assignees?.some((x) => x.user_id === profileId) ? 0 : 1;
+    const bIsMine = b.task_assignees?.some((x) => x.user_id === profileId) ? 0 : 1;
+    if (aIsMine !== bIsMine) return aIsMine - bIsMine;
+    return (
+      (PRIORITY_ORDER[a.priority || 'medium'] ?? 1) - (PRIORITY_ORDER[b.priority || 'medium'] ?? 1)
+    );
+  });
+}
+
+function groupTasks(tasks: TaskWithRelations[], profileId: string): TaskGroup[] {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
@@ -93,7 +107,7 @@ function groupTasks(tasks: TaskWithRelations[]): TaskGroup[] {
       label: `Întârziate (${overdue.length})`,
       labelClass: 'text-destructive',
       borderClass: 'border-l-[3px] border-l-destructive',
-      tasks: overdue,
+      tasks: sortTasksMineFirst(overdue, profileId),
     });
   if (todayTasks.length > 0)
     groups.push({
@@ -101,7 +115,7 @@ function groupTasks(tasks: TaskWithRelations[]): TaskGroup[] {
       label: `Astăzi (${todayTasks.length})`,
       labelClass: 'text-primary',
       borderClass: 'border-l-[3px] border-l-primary',
-      tasks: todayTasks,
+      tasks: sortTasksMineFirst(todayTasks, profileId),
     });
   if (upcoming.length > 0)
     groups.push({
@@ -109,7 +123,7 @@ function groupTasks(tasks: TaskWithRelations[]): TaskGroup[] {
       label: `Programate (${upcoming.length})`,
       labelClass: 'text-muted-foreground',
       borderClass: '',
-      tasks: upcoming,
+      tasks: sortTasksMineFirst(upcoming, profileId),
     });
   return groups;
 }
@@ -152,7 +166,10 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
         ),
     [customerTasks]
   );
-  const groups = useMemo(() => groupTasks(activeTasks), [activeTasks]);
+  const groups = useMemo(
+    () => groupTasks(activeTasks, profile?.id || ''),
+    [activeTasks, profile?.id]
+  );
 
   // Task form submit (for dialog — add or edit)
   const handleTaskFormSubmit = async (data: Record<string, unknown>) => {
