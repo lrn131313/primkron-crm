@@ -46,6 +46,7 @@ export interface TaskWithRelations extends Task {
   creator: {
     id: string;
     full_name: string;
+    role: string | null;
   } | null;
   customer: {
     id: string;
@@ -74,13 +75,11 @@ export function formatAssigneeNames(assignees: TaskAssignee[], maxShow = 2): str
 export function canEditTask(task: TaskWithRelations, profileId: string, isOwner: boolean): boolean {
   if (isOwner) return true;
   if (task.created_by === profileId) return true;
-  // Agent assigned to task — can edit ONLY if creator is also an assignee
-  // (meaning another agent created it, not the owner)
-  // If creator is NOT in assignees, it was likely created by the owner → agent can only complete
   const isAssigned = task.task_assignees?.some((a) => a.user_id === profileId);
   if (!isAssigned) return false;
-  const creatorIsAssignee = task.task_assignees?.some((a) => a.user_id === task.created_by);
-  return !!creatorIsAssignee;
+  // Agent assigned to owner-created task → can only complete, not edit
+  const creatorIsOwner = task.creator?.role === 'owner' || task.creator?.role === 'admin';
+  return !creatorIsOwner;
 }
 
 /** Check if a user can complete a task */
@@ -178,17 +177,22 @@ export function useTasks(filters: TasksFilters = {}) {
       if (!profile?.dealership_id) return [];
 
       // Agent on /tasks page: filter to assigned tasks only via !inner join
-      // On customer/car pages: show all (dealership-scoped by RLS)
+      // Owner with assignedTo filter: also use !inner for server-side filtering
       const isAgentFiltered =
         role === 'agent' && !!profile.id && !filters.customerId && !filters.carId;
+      const hasAssignedToFilter =
+        !isAgentFiltered && filters.assignedTo && filters.assignedTo.length > 0;
 
-      const selectStr = isAgentFiltered
+      // Use !inner alias when we need to filter parent rows by assignee (server-side)
+      const needsInnerJoin = isAgentFiltered || hasAssignedToFilter;
+
+      const selectStr = needsInnerJoin
         ? `
           *,
           task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
           my_assignment:task_assignees!inner(user_id),
           assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
-          creator:profiles!tasks_created_by_fkey(id, full_name),
+          creator:profiles!tasks_created_by_fkey(id, full_name, role),
           customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
           car:cars(id, make, model, stock_number, deleted_at)
         `
@@ -196,7 +200,7 @@ export function useTasks(filters: TasksFilters = {}) {
           *,
           task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
           assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
-          creator:profiles!tasks_created_by_fkey(id, full_name),
+          creator:profiles!tasks_created_by_fkey(id, full_name, role),
           customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
           car:cars(id, make, model, stock_number, deleted_at)
         `;
@@ -208,6 +212,8 @@ export function useTasks(filters: TasksFilters = {}) {
 
       if (isAgentFiltered) {
         query = query.eq('my_assignment.user_id', profile.id);
+      } else if (hasAssignedToFilter) {
+        query = query.in('my_assignment.user_id', filters.assignedTo!);
       }
 
       if (filters.status && filters.status.length > 0) {
@@ -227,7 +233,7 @@ export function useTasks(filters: TasksFilters = {}) {
         query = query.in('priority', filters.priority);
       }
 
-      // assignedTo filter applied client-side (junction table can't filter parent rows server-side)
+      // assignedTo filter applied server-side via !inner join above
 
       if (filters.taskType && filters.taskType.length > 0) {
         query = query.in('task_type', filters.taskType);
@@ -297,20 +303,11 @@ export function useTasks(filters: TasksFilters = {}) {
 
       return cleaned as TaskWithRelations[];
     },
-    // Client-side filtering (search + assignedTo)
+    // Client-side search filtering (diacritic-insensitive)
     select: (data) => {
-      let filtered = data;
-
-      // Client-side assignedTo filter (junction table)
-      if (filters.assignedTo && filters.assignedTo.length > 0) {
-        filtered = filtered.filter((t) =>
-          t.task_assignees?.some((a) => filters.assignedTo!.includes(a.user_id))
-        );
-      }
-
-      if (!debouncedSearch?.trim()) return filtered;
+      if (!debouncedSearch?.trim()) return data;
       const term = normalize(debouncedSearch.trim());
-      return filtered.filter((t) => {
+      return data.filter((t) => {
         const fields = [t.title, t.description].filter(Boolean) as string[];
         return fields.some((f) => normalize(f).includes(term));
       });
@@ -673,20 +670,12 @@ export function useTasks(filters: TasksFilters = {}) {
     mutationFn: async ({ ids, assignedTo }: { ids: string[]; assignedTo: string }) => {
       if (!profile?.dealership_id) throw new Error('Dealership invalid');
 
-      // supabase.rpc resolves with {data, error} — never rejects
-      const results = await Promise.all(
-        ids.map((id) =>
-          supabase.rpc('update_task_assignees', {
-            p_task_id: id,
-            p_assignee_ids: [assignedTo],
-          })
-        )
-      );
+      const { error } = await supabase.rpc('bulk_update_task_assignees', {
+        p_task_ids: ids,
+        p_assignee_ids: [assignedTo],
+      });
 
-      const failed = results.filter((r) => r.error);
-      if (failed.length > 0) {
-        throw new Error(`${failed.length} din ${ids.length} task-uri nu au putut fi reasignate.`);
-      }
+      if (error) throw error;
     },
     onSuccess: (_, { ids }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.tasks });

@@ -221,6 +221,7 @@ describe('formatAssigneeNames', () => {
 // canEditTask / canCompleteTask / canDeleteTask
 // ---------------------------------------------------------------------------
 describe('task permission helpers', () => {
+  // Agent-created task (creator role = 'agent')
   const baseTask = {
     id: 't1',
     created_by: 'creator-1',
@@ -235,15 +236,16 @@ describe('task permission helpers', () => {
       },
       { user_id: 'agent-2', profile: { id: 'agent-2', full_name: 'Agent2', avatar_url: null } },
     ],
-    creator: null,
+    creator: { id: 'creator-1', full_name: 'Creator', role: 'agent' },
     customer: null,
     car: null,
   } as unknown as TaskWithRelations;
 
-  // Task created by owner (creator NOT in assignees)
+  // Task created by owner (creator role = 'owner')
   const ownerCreatedTask = {
     ...baseTask,
     created_by: 'owner-1',
+    creator: { id: 'owner-1', full_name: 'Owner', role: 'owner' },
     task_assignees: [
       { user_id: 'agent-2', profile: { id: 'agent-2', full_name: 'Agent2', avatar_url: null } },
     ],
