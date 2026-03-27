@@ -146,13 +146,24 @@ async function fetchTasks(
   let query = supabase
     .from('tasks')
     .select(
-      'id, title, due_date, status, priority, task_type, assigned_to, related_customer_id, related_car_id, customer:customers!related_customer_id(first_name, last_name, company_name, customer_type), car:cars!related_car_id(make, model, stock_number), assigned_profile:profiles!tasks_assigned_to_fkey(full_name)'
+      'id, title, due_date, status, priority, task_type, assigned_to, related_customer_id, related_car_id, customer:customers!related_customer_id(first_name, last_name, company_name, customer_type), car:cars!related_car_id(make, model, stock_number), assigned_profile:profiles!tasks_assigned_to_fkey(full_name), task_assignees(user_id, profile:profiles(full_name))'
     )
     .eq('dealership_id', dealershipId)
     .not('due_date', 'is', null)
     .gte('due_date', startDate)
     .lte('due_date', endDate);
-  if (userId) query = query.eq('assigned_to', userId);
+  if (userId) {
+    query = supabase
+      .from('tasks')
+      .select(
+        'id, title, due_date, status, priority, task_type, assigned_to, related_customer_id, related_car_id, customer:customers!related_customer_id(first_name, last_name, company_name, customer_type), car:cars!related_car_id(make, model, stock_number), assigned_profile:profiles!tasks_assigned_to_fkey(full_name), task_assignees!inner(user_id, profile:profiles(full_name))'
+      )
+      .eq('dealership_id', dealershipId)
+      .not('due_date', 'is', null)
+      .gte('due_date', startDate)
+      .lte('due_date', endDate)
+      .eq('task_assignees.user_id', userId);
+  }
   const { data, error } = await query;
 
   if (error) {
@@ -169,7 +180,7 @@ async function fetchTasks(
     customerName: t.customer ? getCustomerName(t.customer) : undefined,
     carInfo: getCarInfo(t.car),
     priority: t.priority,
-    assignedTo: t.assigned_profile?.full_name || undefined,
+    assignedTo: t.task_assignees?.[0]?.profile?.full_name || t.assigned_profile?.full_name || undefined,
     actionUrl: `/tasks/${t.id}`,
   }));
 }
