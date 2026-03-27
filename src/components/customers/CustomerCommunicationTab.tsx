@@ -7,19 +7,31 @@ import {
   Loader2,
   Mail,
   MessageSquare,
+  Pencil,
   Phone,
   Plus,
   Smartphone,
   Trash2,
   Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -48,8 +60,10 @@ import {
   DIRECTIONS,
   STATUS_LABELS,
   STATUSES,
+  type UpdateLogInput,
   useCommunicationLogs,
 } from '@/hooks/useCommunicationLogs';
+import { useAuth } from '@/hooks/useAuth';
 import { safeFormatDate } from '@/lib/utils';
 
 // --- Channel icon map ---
@@ -84,12 +98,11 @@ const STATUS_COLORS: Record<CommStatus, string> = {
 interface CustomerCommunicationTabProps {
   customerId: string;
   saleId?: string | null;
-  /** When true, opens the add dialog immediately (used from SaleDetailPage quick actions) */
   autoOpen?: boolean;
   onAutoOpenHandled?: () => void;
 }
 
-// --- Component ---
+// --- Main Tab Component ---
 
 export function CustomerCommunicationTab({
   customerId,
@@ -97,48 +110,68 @@ export function CustomerCommunicationTab({
   autoOpen,
   onAutoOpenHandled,
 }: CustomerCommunicationTabProps) {
-  const { logs, isLoading, addLog, deleteLog } = useCommunicationLogs(customerId);
+  const { profile } = useAuth();
+  const { logs, isLoading, addLog, deleteLog, updateLog } = useCommunicationLogs(customerId);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingLog, setEditingLog] = useState<CommunicationLog | null>(null);
   const [channelFilter, setChannelFilter] = useState<CommChannel | 'all'>('all');
+  const [deletingLogId, setDeletingLogId] = useState<string | null>(null);
 
-  // Form state
-  const [formChannel, setFormChannel] = useState<CommChannel>('phone');
-  const [formDirection, setFormDirection] = useState<CommDirection>('outbound');
-  const [formSubject, setFormSubject] = useState('');
-  const [formBody, setFormBody] = useState('');
-  const [formStatus, setFormStatus] = useState<CommStatus>('completed');
+  // Fix: autoOpen in useEffect instead of render body
+  useEffect(() => {
+    if (autoOpen && !isDialogOpen) {
+      setIsDialogOpen(true);
+      onAutoOpenHandled?.();
+    }
+  }, [autoOpen, isDialogOpen, onAutoOpenHandled]);
 
-  // Handle autoOpen from SaleDetailPage quick actions
-  const handleOpenDialog = () => {
-    setFormChannel('phone');
-    setFormDirection('outbound');
-    setFormSubject('');
-    setFormBody('');
-    setFormStatus('completed');
+  const handleAdd = () => {
+    setEditingLog(null);
     setIsDialogOpen(true);
   };
 
-  // Auto-open effect
-  if (autoOpen && !isDialogOpen) {
-    handleOpenDialog();
-    onAutoOpenHandled?.();
-  }
+  const handleEdit = (log: CommunicationLog) => {
+    setEditingLog(log);
+    setIsDialogOpen(true);
+  };
 
-  const handleSubmit = () => {
-    const input: AddLogInput = {
-      customer_id: customerId,
-      sale_id: saleId ?? null,
-      direction: formDirection,
-      channel: formChannel,
-      subject: formSubject.trim() || undefined,
-      body_preview: formBody.trim() || undefined,
-      status: formStatus,
-    };
-    addLog.mutate(input, {
-      onSuccess: () => {
-        setIsDialogOpen(false);
-      },
-    });
+  const handleDialogSubmit = (data: {
+    channel: CommChannel;
+    direction: CommDirection;
+    subject: string;
+    body_preview: string;
+    status: CommStatus;
+    duration_seconds: number | null;
+    started_at: string;
+  }) => {
+    if (editingLog) {
+      updateLog.mutate(
+        {
+          id: editingLog.id,
+          channel: data.channel,
+          direction: data.direction,
+          subject: data.subject || null,
+          body_preview: data.body_preview || null,
+          status: data.status,
+          duration_seconds: data.duration_seconds,
+          started_at: data.started_at,
+        },
+        { onSuccess: () => setIsDialogOpen(false) }
+      );
+    } else {
+      const input: AddLogInput = {
+        customer_id: customerId,
+        sale_id: saleId ?? null,
+        direction: data.direction,
+        channel: data.channel,
+        subject: data.subject || undefined,
+        body_preview: data.body_preview || undefined,
+        status: data.status,
+        started_at: data.started_at,
+        duration_seconds: data.duration_seconds,
+      };
+      addLog.mutate(input, { onSuccess: () => setIsDialogOpen(false) });
+    }
   };
 
   // Filtered logs
@@ -147,178 +180,141 @@ export function CustomerCommunicationTab({
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Phone className="h-4 w-4" />
-              Comunicare
-            </CardTitle>
-            <Button size="sm" variant="outline" onClick={handleOpenDialog}>
-              <Plus className="h-4 w-4 sm:mr-1" />
-              <span className="hidden sm:inline">Log comunicare</span>
-            </Button>
+      <div className="space-y-4">
+        {/* Header: title + add button */}
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <Phone className="h-4 w-4" />
+            Comunicare ({logs.length})
+          </h3>
+          <Button variant="outline" className="h-8 text-sm px-3" onClick={handleAdd}>
+            <Plus className="h-4 w-4 sm:mr-1" />
+            <span className="hidden sm:inline">Log comunicare</span>
+          </Button>
+        </div>
+
+        {/* Channel filter pills */}
+        <div className="flex flex-wrap gap-1">
+          <Button
+            size="sm"
+            variant={channelFilter === 'all' ? 'default' : 'outline'}
+            className="h-8 text-sm px-2.5"
+            onClick={() => setChannelFilter('all')}
+          >
+            Toate ({logs.length})
+          </Button>
+          {CHANNELS.map(({ value, label }) => {
+            const count = logs.filter((l) => l.channel === value).length;
+            if (count === 0) return null;
+            return (
+              <Button
+                key={value}
+                size="sm"
+                variant={channelFilter === value ? 'default' : 'outline'}
+                className="h-8 text-sm px-2.5"
+                onClick={() => setChannelFilter(value)}
+              >
+                {label} ({count})
+              </Button>
+            );
+          })}
+        </div>
+
+        <Separator />
+
+        {/* Log entries feed */}
+        {isLoading ? (
+          <div className="space-y-3">
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-16 w-full" />
           </div>
-          {/* Channel filter */}
-          <div className="flex flex-wrap gap-1 pt-2">
-            <Button
-              size="sm"
-              variant={channelFilter === 'all' ? 'default' : 'outline'}
-              className="h-7 text-xs px-2"
-              onClick={() => setChannelFilter('all')}
-            >
-              Toate ({logs.length})
-            </Button>
-            {CHANNELS.map(({ value, label }) => {
-              const count = logs.filter((l) => l.channel === value).length;
-              if (count === 0) return null;
-              return (
-                <Button
-                  key={value}
-                  size="sm"
-                  variant={channelFilter === value ? 'default' : 'outline'}
-                  className="h-7 text-xs px-2"
-                  onClick={() => setChannelFilter(value)}
-                >
-                  {label} ({count})
-                </Button>
-              );
-            })}
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3 px-4 sm:px-6">
-          {isLoading ? (
-            <div className="space-y-3">
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-16 w-full" />
-            </div>
-          ) : filteredLogs.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">
+        ) : filteredLogs.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <Phone className="h-12 w-12 text-muted-foreground/40 mb-3" />
+            <p className="text-sm text-muted-foreground">
               {channelFilter === 'all'
                 ? 'Nicio comunicare înregistrată.'
                 : `Nicio comunicare de tip ${CHANNEL_LABELS[channelFilter]}.`}
             </p>
-          ) : (
-            <div className="space-y-2">
-              {filteredLogs.map((log) => (
-                <CommunicationLogEntry key={log.id} log={log} onDelete={deleteLog} />
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Add Communication Dialog */}
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Log comunicare</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Canal</Label>
-                <Select value={formChannel} onValueChange={(v) => setFormChannel(v as CommChannel)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CHANNELS.map(({ value, label }) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Direcție</Label>
-                <Select
-                  value={formDirection}
-                  onValueChange={(v) => setFormDirection(v as CommDirection)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DIRECTIONS.map(({ value, label }) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Subiect</Label>
-              <Input
-                value={formSubject}
-                onChange={(e) => setFormSubject(e.target.value)}
-                placeholder="Subiect comunicare (opțional)"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Detalii / Rezumat</Label>
-              <Textarea
-                value={formBody}
-                onChange={(e) => setFormBody(e.target.value)}
-                placeholder="Rezumatul conversației (opțional)"
-                rows={3}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Status</Label>
-              <Select value={formStatus} onValueChange={(v) => setFormStatus(v as CommStatus)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUSES.map(({ value, label }) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
-              Anulează
-            </Button>
-            <Button onClick={handleSubmit} disabled={addLog.isPending}>
-              {addLog.isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                  Se salvează...
-                </>
-              ) : (
-                'Salvează'
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        ) : (
+          <div className="space-y-3">
+            {filteredLogs.map((log) => (
+              <CommunicationLogEntry
+                key={log.id}
+                log={log}
+                isOwner={log.agent_id === profile?.id}
+                onEdit={() => handleEdit(log)}
+                onDelete={() => setDeletingLogId(log.id)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Add/Edit Dialog */}
+      <LogCommunicationDialog
+        open={isDialogOpen}
+        onOpenChange={(v) => {
+          if (!v) setEditingLog(null);
+          setIsDialogOpen(v);
+        }}
+        log={editingLog}
+        onSubmit={handleDialogSubmit}
+        isSubmitting={addLog.isPending || updateLog.isPending}
+      />
+
+      {/* Delete confirmation */}
+      <AlertDialog
+        open={!!deletingLogId}
+        onOpenChange={(open) => !open && setDeletingLogId(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Ștergi comunicarea?</AlertDialogTitle>
+            <AlertDialogDescription>Această acțiune nu poate fi anulată.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (deletingLogId) {
+                  deleteLog.mutate(deletingLogId, {
+                    onSuccess: () => setDeletingLogId(null),
+                  });
+                }
+              }}
+            >
+              {deleteLog.isPending ? 'Se șterge...' : 'Șterge'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
 
-// --- Log Entry sub-component ---
+// --- Log Entry Card ---
 
 function CommunicationLogEntry({
   log,
+  isOwner,
+  onEdit,
   onDelete,
 }: {
   log: CommunicationLog;
-  onDelete: ReturnType<typeof useCommunicationLogs>['deleteLog'];
+  isOwner: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
 }) {
   const ChannelIcon = CHANNEL_ICONS[log.channel] || Globe;
   const DirectionIcon = log.direction === 'inbound' ? ArrowDownLeft : ArrowUpRight;
   const directionColor = log.direction === 'inbound' ? 'text-blue-500' : 'text-green-500';
+  const durationMin = log.duration_seconds ? Math.round(log.duration_seconds / 60) : null;
 
   return (
-    <div className="rounded-md border p-3 space-y-1.5">
+    <div className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-background">
       <div className="flex items-start gap-3">
         {/* Channel + direction icon */}
         <div className="flex items-center gap-1 shrink-0 pt-0.5">
@@ -334,104 +330,159 @@ function CommunicationLogEntry({
             </span>
             <Badge
               variant="outline"
-              className={`text-[10px] px-1.5 py-0 ${STATUS_COLORS[log.status] || ''}`}
+              className={`text-xs px-1.5 py-0 ${STATUS_COLORS[log.status] || ''}`}
             >
               {STATUS_LABELS[log.status] || log.status}
             </Badge>
           </div>
-          {log.subject && <p className="text-sm mt-0.5">{log.subject}</p>}
+          {log.subject && <p className="text-sm font-medium mt-0.5">{log.subject}</p>}
           {log.body_preview && (
-            <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{log.body_preview}</p>
+            <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{log.body_preview}</p>
           )}
         </div>
 
-        {/* Delete button */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7 shrink-0 text-destructive hover:text-destructive"
-          onClick={() => onDelete.mutate(log.id)}
-          disabled={onDelete.isPending}
-          title="Șterge"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </Button>
+        {/* Hover actions */}
+        {isOwner && (
+          <div className="flex gap-0.5 shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onEdit}>
+              <Pencil className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 text-destructive hover:text-destructive"
+              onClick={onDelete}
+              aria-label="Șterge comunicarea"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        )}
       </div>
 
-      {/* Footer: agent + time */}
-      <Separator />
+      {/* Footer: agent + time + duration */}
+      <Separator className="my-1.5" />
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>{log.agent?.full_name || 'Necunoscut'}</span>
-        <span>{safeFormatDate(log.created_at, 'dd MMM yyyy, HH:mm')}</span>
+        <div className="flex items-center gap-2">
+          <span>{safeFormatDate(log.started_at, 'dd MMM yyyy, HH:mm')}</span>
+          {durationMin != null && durationMin > 0 && (
+            <span className="text-muted-foreground">{durationMin} min</span>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-// --- Standalone dialog for SaleDetailPage quick action ---
+// --- Reusable Dialog (Add + Edit) ---
+
+interface LogCommunicationDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  log?: CommunicationLog | null;
+  onSubmit?: (data: {
+    channel: CommChannel;
+    direction: CommDirection;
+    subject: string;
+    body_preview: string;
+    status: CommStatus;
+    duration_seconds: number | null;
+    started_at: string;
+  }) => void;
+  isSubmitting?: boolean;
+  // Standalone mode (for SaleDetailPage, CustomersList)
+  customerId?: string;
+  saleId?: string;
+}
 
 export function LogCommunicationDialog({
   open,
   onOpenChange,
+  log,
+  onSubmit,
+  isSubmitting,
   customerId,
   saleId,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  customerId: string;
-  saleId?: string;
-}) {
-  const { addLog } = useCommunicationLogs(customerId);
+}: LogCommunicationDialogProps) {
+  // Standalone mode: uses own addLog mutation
+  const standaloneHook = useCommunicationLogs(customerId ?? null);
+  const isStandalone = !!customerId && !onSubmit;
+
   const [formChannel, setFormChannel] = useState<CommChannel>('phone');
   const [formDirection, setFormDirection] = useState<CommDirection>('outbound');
   const [formSubject, setFormSubject] = useState('');
   const [formBody, setFormBody] = useState('');
   const [formStatus, setFormStatus] = useState<CommStatus>('completed');
+  const [formDuration, setFormDuration] = useState('');
+  const [formStartedAt, setFormStartedAt] = useState<Date | undefined>(undefined);
 
-  const resetForm = () => {
-    setFormChannel('phone');
-    setFormDirection('outbound');
-    setFormSubject('');
-    setFormBody('');
-    setFormStatus('completed');
-  };
+  // Reset form when dialog opens or log changes
+  useEffect(() => {
+    if (!open) return;
+    if (log) {
+      setFormChannel(log.channel);
+      setFormDirection(log.direction);
+      setFormSubject(log.subject || '');
+      setFormBody(log.body_preview || '');
+      setFormStatus(log.status);
+      setFormDuration(log.duration_seconds ? String(Math.round(log.duration_seconds / 60)) : '');
+      setFormStartedAt(new Date(log.started_at));
+    } else {
+      setFormChannel('phone');
+      setFormDirection('outbound');
+      setFormSubject('');
+      setFormBody('');
+      setFormStatus('completed');
+      setFormDuration('');
+      setFormStartedAt(new Date());
+    }
+  }, [open, log?.id]);
 
   const handleSubmit = () => {
-    const input: AddLogInput = {
-      customer_id: customerId,
-      sale_id: saleId ?? null,
-      direction: formDirection,
+    const durationMin = formDuration ? Number.parseInt(formDuration, 10) : null;
+    const data = {
       channel: formChannel,
-      subject: formSubject.trim() || undefined,
-      body_preview: formBody.trim() || undefined,
+      direction: formDirection,
+      subject: formSubject.trim(),
+      body_preview: formBody.trim(),
       status: formStatus,
+      duration_seconds: durationMin && !Number.isNaN(durationMin) ? durationMin * 60 : null,
+      started_at: formStartedAt?.toISOString() || new Date().toISOString(),
     };
-    addLog.mutate(input, {
-      onSuccess: () => {
-        resetForm();
-        onOpenChange(false);
-      },
-    });
+
+    if (isStandalone) {
+      standaloneHook.addLog.mutate(
+        {
+          customer_id: customerId!,
+          sale_id: saleId ?? null,
+          ...data,
+        },
+        {
+          onSuccess: () => onOpenChange(false),
+        }
+      );
+    } else if (onSubmit) {
+      onSubmit(data);
+    }
   };
 
+  const isPending = isSubmitting || standaloneHook.addLog.isPending;
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(v) => {
-        if (!v) resetForm();
-        onOpenChange(v);
-      }}
-    >
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Log comunicare</DialogTitle>
+          <DialogTitle>{log ? 'Editează Comunicare' : 'Log Comunicare'}</DialogTitle>
+          <DialogDescription className="sr-only">Formular comunicare</DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Canal</Label>
+        <div className="space-y-3">
+          {/* Canal + Direcție */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-sm">Canal</Label>
               <Select value={formChannel} onValueChange={(v) => setFormChannel(v as CommChannel)}>
-                <SelectTrigger>
+                <SelectTrigger className="h-8 text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -443,13 +494,13 @@ export function LogCommunicationDialog({
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label>Direcție</Label>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Direcție</Label>
               <Select
                 value={formDirection}
                 onValueChange={(v) => setFormDirection(v as CommDirection)}
               >
-                <SelectTrigger>
+                <SelectTrigger className="h-8 text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -462,57 +513,91 @@ export function LogCommunicationDialog({
               </Select>
             </div>
           </div>
-          <div className="space-y-2">
-            <Label>Subiect</Label>
+
+          {/* Subiect */}
+          <div className="space-y-1.5">
+            <Label className="text-sm">Subiect</Label>
             <Input
               value={formSubject}
               onChange={(e) => setFormSubject(e.target.value)}
               placeholder="Subiect comunicare (opțional)"
+              maxLength={200}
+              className="h-8 text-sm"
             />
           </div>
-          <div className="space-y-2">
-            <Label>Detalii / Rezumat</Label>
+
+          {/* Detalii */}
+          <div className="space-y-1.5">
+            <Label className="text-sm">Detalii / Rezumat</Label>
             <Textarea
               value={formBody}
               onChange={(e) => setFormBody(e.target.value)}
               placeholder="Rezumatul conversației (opțional)"
               rows={3}
+              maxLength={2000}
+              className="text-sm"
             />
           </div>
-          <div className="space-y-2">
-            <Label>Status</Label>
-            <Select value={formStatus} onValueChange={(v) => setFormStatus(v as CommStatus)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {STATUSES.map(({ value, label }) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+
+          {/* Status + Durată (conditional) */}
+          <div className={`grid gap-3 ${formChannel === 'phone' ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Status</Label>
+              <Select value={formStatus} onValueChange={(v) => setFormStatus(v as CommStatus)}>
+                <SelectTrigger className="h-8 text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STATUSES.map(({ value, label }) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {formChannel === 'phone' && (
+              <div className="space-y-1.5">
+                <Label className="text-sm">Durată (min)</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={999}
+                  value={formDuration}
+                  onChange={(e) => setFormDuration(e.target.value)}
+                  placeholder="ex: 5"
+                  className="h-8 text-sm"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Data interacțiunii */}
+          <div className="space-y-1.5">
+            <Label className="text-sm">Data interacțiunii</Label>
+            <DateTimePicker
+              value={formStartedAt}
+              onChange={(d) => setFormStartedAt(d)}
+              placeholder="Selectează data și ora"
+              className="h-8 text-sm"
+            />
           </div>
         </div>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => {
-              resetForm();
-              onOpenChange(false);
-            }}
-          >
+
+        <DialogFooter className="pt-3 border-t">
+          <Button variant="outline" className="h-8" onClick={() => onOpenChange(false)}>
             Anulează
           </Button>
-          <Button onClick={handleSubmit} disabled={addLog.isPending}>
-            {addLog.isPending ? (
+          <Button className="h-8" onClick={handleSubmit} disabled={isPending}>
+            {isPending ? (
               <>
                 <Loader2 className="h-4 w-4 mr-1 animate-spin" />
                 Se salvează...
               </>
-            ) : (
+            ) : log ? (
               'Salvează'
+            ) : (
+              'Adaugă'
             )}
           </Button>
         </DialogFooter>
