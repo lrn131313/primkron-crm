@@ -236,7 +236,7 @@ describe('task permission helpers', () => {
       },
       { user_id: 'agent-2', profile: { id: 'agent-2', full_name: 'Agent2', avatar_url: null } },
     ],
-    creator: { id: 'creator-1', full_name: 'Creator', role: 'agent' },
+    creator: { id: 'creator-1', full_name: 'Creator' },
     customer: null,
     car: null,
   } as unknown as TaskWithRelations;
@@ -245,7 +245,7 @@ describe('task permission helpers', () => {
   const ownerCreatedTask = {
     ...baseTask,
     created_by: 'owner-1',
-    creator: { id: 'owner-1', full_name: 'Owner', role: 'owner' },
+    creator: { id: 'owner-1', full_name: 'Owner' },
     task_assignees: [
       { user_id: 'agent-2', profile: { id: 'agent-2', full_name: 'Agent2', avatar_url: null } },
     ],

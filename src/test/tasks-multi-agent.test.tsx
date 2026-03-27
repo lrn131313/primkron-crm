@@ -44,8 +44,7 @@ function mockTask(overrides: {
     updated_at: '2026-01-01T00:00:00Z',
     assigned_profile: null,
     task_assignees: assignees.map((uid) => makeAssignee(uid)),
-    creator:
-      creatorRole !== null ? { id: created_by, full_name: 'Creator', role: creatorRole } : null,
+    creator: creatorRole !== null ? { id: created_by, full_name: 'Creator' } : null,
     customer: null,
     car: null,
   } as unknown as TaskWithRelations;

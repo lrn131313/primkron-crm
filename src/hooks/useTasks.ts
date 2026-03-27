@@ -46,7 +46,6 @@ export interface TaskWithRelations extends Task {
   creator: {
     id: string;
     full_name: string;
-    role: string | null;
   } | null;
   customer: {
     id: string;
@@ -77,9 +76,10 @@ export function canEditTask(task: TaskWithRelations, profileId: string, isOwner:
   if (task.created_by === profileId) return true;
   const isAssigned = task.task_assignees?.some((a) => a.user_id === profileId);
   if (!isAssigned) return false;
-  // Agent assigned to owner-created task → can only complete, not edit
-  const creatorIsOwner = task.creator?.role === 'owner' || task.creator?.role === 'admin';
-  return !creatorIsOwner;
+  // If creator is also in assignees → agent-created task → can edit
+  // If creator NOT in assignees → owner-created task → can only complete
+  const creatorIsAssignee = task.task_assignees?.some((a) => a.user_id === task.created_by);
+  return !!creatorIsAssignee;
 }
 
 /** Check if a user can complete a task */
@@ -192,7 +192,7 @@ export function useTasks(filters: TasksFilters = {}) {
           task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
           my_assignment:task_assignees!inner(user_id),
           assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
-          creator:profiles!tasks_created_by_fkey(id, full_name, role),
+          creator:profiles!tasks_created_by_fkey(id, full_name),
           customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
           car:cars(id, make, model, stock_number, deleted_at)
         `
@@ -200,7 +200,7 @@ export function useTasks(filters: TasksFilters = {}) {
           *,
           task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
           assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
-          creator:profiles!tasks_created_by_fkey(id, full_name, role),
+          creator:profiles!tasks_created_by_fkey(id, full_name),
           customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
           car:cars(id, make, model, stock_number, deleted_at)
         `;
