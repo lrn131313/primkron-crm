@@ -4044,7 +4044,7 @@ export function CarDetailPage({
                 priority: data.priority,
                 status: data.status,
                 due_date: data.due_date?.toISOString() || null,
-                assigned_to: data.assigned_to[0],
+                assignee_ids: data.assigned_to,
                 related_customer_id: data.related_customer_id || null,
                 related_car_id: data.related_car_id || null,
                 recurrence_type: data.recurrence_type === 'none' ? null : data.recurrence_type,
@@ -4053,28 +4053,21 @@ export function CarDetailPage({
               });
               toast.success('Task actualizat');
             } else {
-              const assignees = data.assigned_to;
-              for (const assignee of assignees) {
-                await addTask.mutateAsync({
-                  title: data.title,
-                  description: data.description,
-                  task_type: data.task_type,
-                  priority: data.priority,
-                  status: data.status,
-                  due_date: data.due_date?.toISOString() || null,
-                  assigned_to: assignee,
-                  related_customer_id: data.related_customer_id || null,
-                  related_car_id: data.related_car_id || null,
-                  recurrence_type: data.recurrence_type === 'none' ? null : data.recurrence_type,
-                  recurrence_interval: data.recurrence_interval,
-                  recurrence_end_date: data.recurrence_end_date?.toISOString() || null,
-                });
-              }
-              toast.success(
-                assignees.length > 1
-                  ? `${assignees.length} task-uri au fost create`
-                  : 'Task creat cu succes'
-              );
+              await addTask.mutateAsync({
+                title: data.title,
+                description: data.description,
+                task_type: data.task_type,
+                priority: data.priority,
+                status: data.status,
+                due_date: data.due_date?.toISOString() || null,
+                assignee_ids: data.assigned_to,
+                related_customer_id: data.related_customer_id || null,
+                related_car_id: data.related_car_id || null,
+                recurrence_type: data.recurrence_type === 'none' ? null : data.recurrence_type,
+                recurrence_interval: data.recurrence_interval,
+                recurrence_end_date: data.recurrence_end_date?.toISOString() || null,
+              });
+              toast.success('Task creat cu succes');
             }
             setEditingTask(null);
             setIsTaskFormOpen(false);
