@@ -460,6 +460,7 @@ const CustomerDetailsPage = () => {
 
   const handleTaskFormSubmit = async (data: Parameters<typeof addTask.mutateAsync>[0]) => {
     try {
+      const assignees = Array.isArray(data.assigned_to) ? data.assigned_to : [data.assigned_to];
       if (editingTask) {
         await updateTask.mutateAsync({
           id: editingTask.id,
@@ -468,7 +469,7 @@ const CustomerDetailsPage = () => {
           task_type: data.task_type,
           priority: data.priority,
           status: data.status,
-          assigned_to: Array.isArray(data.assigned_to) ? data.assigned_to[0] : data.assigned_to,
+          assignee_ids: assignees,
           due_date: data.due_date?.toISOString() || null,
           related_customer_id: id || null,
           related_car_id: data.related_car_id || null,
@@ -478,35 +479,20 @@ const CustomerDetailsPage = () => {
         });
         toast.success('Task actualizat cu succes!');
       } else {
-        const assignees = Array.isArray(data.assigned_to) ? data.assigned_to : [data.assigned_to];
-        const results = await Promise.allSettled(
-          assignees.map((assignee) =>
-            addTask.mutateAsync({
-              title: data.title,
-              description: data.description || null,
-              task_type: data.task_type,
-              priority: data.priority,
-              status: data.status || 'pending',
-              assigned_to: assignee,
-              due_date: data.due_date?.toISOString() || null,
-              related_customer_id: id || null,
-              related_car_id: data.related_car_id || null,
-              recurrence_type: data.recurrence_type || 'none',
-              recurrence_interval: data.recurrence_interval || 1,
-              recurrence_end_date: data.recurrence_end_date?.toISOString() || null,
-            })
-          )
-        );
-        const failed = results.filter((r) => r.status === 'rejected').length;
-        const succeeded = results.length - failed;
-        if (failed > 0) {
-          if (succeeded > 0) {
-            toast.warning(`${succeeded} task-uri create, ${failed} eșuate`);
-          } else {
-            toast.error('Eroare la crearea task-urilor');
-          }
-          return;
-        }
+        await addTask.mutateAsync({
+          title: data.title,
+          description: data.description || null,
+          task_type: data.task_type,
+          priority: data.priority,
+          status: data.status || 'pending',
+          assignee_ids: assignees,
+          due_date: data.due_date?.toISOString() || null,
+          related_customer_id: id || null,
+          related_car_id: data.related_car_id || null,
+          recurrence_type: data.recurrence_type || 'none',
+          recurrence_interval: data.recurrence_interval || 1,
+          recurrence_end_date: data.recurrence_end_date?.toISOString() || null,
+        });
       }
       setEditingTask(null);
       setIsTaskFormOpen(false);
