@@ -192,8 +192,23 @@ export default function TaskDetailPage() {
     );
 
     try {
-      const { error } = await supabase.from('tasks').update(updates).eq('id', task.id);
-      if (error) throw error;
+      // Check if agent can direct-update or needs RPC (owner-created task)
+      const canDirectUpdate = isOwner || task.created_by === profile?.id;
+
+      if (canDirectUpdate) {
+        const { error } = await supabase.from('tasks').update(updates).eq('id', task.id);
+        if (error) throw error;
+      } else if (newStatus === 'completed' || newStatus === 'cancelled') {
+        // Agent assigned to owner-created task — use RPC for status change
+        const { error } = await supabase.rpc('complete_assigned_task', {
+          p_task_id: task.id,
+          p_status: newStatus,
+        });
+        if (error) throw error;
+      } else {
+        // Agent can't change to other statuses on owner-created tasks
+        throw new Error('Nu ai permisiunea să modifici acest task.');
+      }
 
       toast.success('Statusul a fost actualizat.');
 

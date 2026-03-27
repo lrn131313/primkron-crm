@@ -541,6 +541,7 @@ export function useTasks(filters: TasksFilters = {}) {
     mutationFn: async (id: string) => {
       if (!profile?.dealership_id) throw new Error('Dealership invalid');
 
+      // Try direct update first (works for owner/creator)
       const { data, error } = await supabase
         .from('tasks')
         .update({
@@ -550,7 +551,17 @@ export function useTasks(filters: TasksFilters = {}) {
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id)
         .select()
-        .single();
+        .maybeSingle();
+
+      // If RLS blocked (0 rows), fall back to RPC for assigned agents
+      if (!data && !error) {
+        const { error: rpcError } = await supabase.rpc('complete_assigned_task', {
+          p_task_id: id,
+          p_status: 'completed',
+        });
+        if (rpcError) throw rpcError;
+        return { id } as Task;
+      }
 
       if (error) throw error;
       return data;
