@@ -404,18 +404,7 @@ export function useTasks(filters: TasksFilters = {}) {
     }: TaskUpdate & { id: string; assignee_ids?: string[] }) => {
       if (!profile?.dealership_id) throw new Error('Dealership invalid');
 
-      // Use atomic RPC when assignees need updating (single transaction)
-      if (assignee_ids && assignee_ids.length > 0) {
-        const { data, error } = await supabase.rpc('update_task_with_assignees', {
-          p_task_id: id,
-          p_updates: updates,
-          p_assignee_ids: assignee_ids,
-        });
-        if (error) throw error;
-        return { id, ...updates } as Task;
-      }
-
-      // Fields-only update (no assignee change) — direct table update
+      // Update task fields
       const { data, error } = await supabase
         .from('tasks')
         .update(updates)
@@ -425,6 +414,15 @@ export function useTasks(filters: TasksFilters = {}) {
         .single();
 
       if (error) throw error;
+
+      // Update assignees if provided
+      if (assignee_ids && assignee_ids.length > 0) {
+        const { error: assigneeError } = await supabase.rpc('update_task_assignees', {
+          p_task_id: id,
+          p_assignee_ids: assignee_ids,
+        });
+        if (assigneeError) throw assigneeError;
+      }
       return data;
     },
     onMutate: async ({ id, ...updates }) => {
