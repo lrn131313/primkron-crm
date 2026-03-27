@@ -74,11 +74,13 @@ export function formatAssigneeNames(assignees: TaskAssignee[], maxShow = 2): str
 export function canEditTask(task: TaskWithRelations, profileId: string, isOwner: boolean): boolean {
   if (isOwner) return true;
   if (task.created_by === profileId) return true;
-  // Agent assigned to task created by another agent — can edit
+  // Agent assigned to task — can edit ONLY if creator is also an assignee
+  // (meaning another agent created it, not the owner)
+  // If creator is NOT in assignees, it was likely created by the owner → agent can only complete
   const isAssigned = task.task_assignees?.some((a) => a.user_id === profileId);
-  const ownerCreated = !task.task_assignees?.some((a) => a.user_id === task.created_by);
-  if (isAssigned && !ownerCreated) return true;
-  return false;
+  if (!isAssigned) return false;
+  const creatorIsAssignee = task.task_assignees?.some((a) => a.user_id === task.created_by);
+  return !!creatorIsAssignee;
 }
 
 /** Check if a user can complete a task */
@@ -683,9 +685,7 @@ export function useTasks(filters: TasksFilters = {}) {
 
       const failed = results.filter((r) => r.error);
       if (failed.length > 0) {
-        throw new Error(
-          `${failed.length} din ${ids.length} task-uri nu au putut fi reasignate.`
-        );
+        throw new Error(`${failed.length} din ${ids.length} task-uri nu au putut fi reasignate.`);
       }
     },
     onSuccess: (_, { ids }) => {

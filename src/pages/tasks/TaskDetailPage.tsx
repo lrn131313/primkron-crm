@@ -64,10 +64,14 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
 import { useTaskHistory } from '@/hooks/useTaskHistory';
 import {
+  canCompleteTask,
+  canDeleteTask,
+  canEditTask,
   formatAssigneeNames,
   normalizeTaskStatus,
   TASK_STATUSES,
   TASK_TYPES,
+  type TaskWithRelations,
 } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
@@ -121,7 +125,8 @@ export default function TaskDetailPage() {
   const location = useLocation();
   const queryClient = useQueryClient();
 
-  const { profile } = useAuth();
+  const { profile, role } = useAuth();
+  const isOwner = role === 'owner' || role === 'admin';
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isStatusChanging, setIsStatusChanging] = useState(false);
@@ -142,6 +147,7 @@ export default function TaskDetailPage() {
         .from('tasks')
         .select(`
           *,
+          task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
           assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
           creator:profiles!tasks_created_by_fkey(id, full_name),
           customer:customers!related_customer_id(id, first_name, last_name, company_name, customer_type, phone, email, city, county, cnp, cui, lead_status),
@@ -351,55 +357,73 @@ export default function TaskDetailPage() {
                   <h1 className="text-lg font-bold">{task.title}</h1>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Select
-                    value={normalizeTaskStatus(task.status)}
-                    onValueChange={handleStatusChange}
-                    disabled={isStatusChanging}
-                  >
-                    <SelectTrigger
-                      className="w-auto min-w-[140px] h-8 text-sm"
-                      aria-label="Status task"
+                  {canCompleteTask(
+                    task as unknown as TaskWithRelations,
+                    profile?.id || '',
+                    isOwner
+                  ) && (
+                    <Select
+                      value={normalizeTaskStatus(task.status)}
+                      onValueChange={handleStatusChange}
+                      disabled={isStatusChanging}
                     >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {TASK_STATUSES.map((s) => {
-                        const dotColors: Record<string, string> = {
-                          gray: 'bg-gray-500',
-                          green: 'bg-green-500',
-                          red: 'bg-red-500',
-                        };
-                        return (
-                          <SelectItem key={s.value} value={s.value}>
-                            <span className="flex items-center gap-2">
-                              <span
-                                className={`h-2 w-2 rounded-full ${dotColors[s.color] || 'bg-gray-500'}`}
-                              />
-                              {s.label}
-                            </span>
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8"
-                    onClick={() => navigate(`/tasks/${task.id}/edit`)}
-                  >
-                    <Pencil className="h-3.5 w-3.5 mr-1.5" />
-                    Editează
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="icon"
-                    className="h-8 w-8"
-                    aria-label="Șterge task-ul"
-                    onClick={() => setDeleteOpen(true)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                      <SelectTrigger
+                        className="w-auto min-w-[140px] h-8 text-sm"
+                        aria-label="Status task"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TASK_STATUSES.map((s) => {
+                          const dotColors: Record<string, string> = {
+                            gray: 'bg-gray-500',
+                            green: 'bg-green-500',
+                            red: 'bg-red-500',
+                          };
+                          return (
+                            <SelectItem key={s.value} value={s.value}>
+                              <span className="flex items-center gap-2">
+                                <span
+                                  className={`h-2 w-2 rounded-full ${dotColors[s.color] || 'bg-gray-500'}`}
+                                />
+                                {s.label}
+                              </span>
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
+                  )}
+                  {canEditTask(
+                    task as unknown as TaskWithRelations,
+                    profile?.id || '',
+                    isOwner
+                  ) && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8"
+                      onClick={() => navigate(`/tasks/${task.id}/edit`)}
+                    >
+                      <Pencil className="h-3.5 w-3.5 mr-1.5" />
+                      Editează
+                    </Button>
+                  )}
+                  {canDeleteTask(
+                    task as unknown as TaskWithRelations,
+                    profile?.id || '',
+                    isOwner
+                  ) && (
+                    <Button
+                      variant="destructive"
+                      size="icon"
+                      className="h-8 w-8"
+                      aria-label="Șterge task-ul"
+                      onClick={() => setDeleteOpen(true)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
                 </div>
               </div>
 

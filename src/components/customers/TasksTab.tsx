@@ -20,8 +20,16 @@ import {
   Check,
   Loader2,
 } from 'lucide-react';
-import { useTasks, TASK_TYPES, formatAssigneeNames } from '@/hooks/useTasks';
+import {
+  useTasks,
+  TASK_TYPES,
+  formatAssigneeNames,
+  canEditTask,
+  canCompleteTask,
+  canDeleteTask,
+} from '@/hooks/useTasks';
 import type { TaskWithRelations } from '@/hooks/useTasks';
+import { useAuth } from '@/hooks/useAuth';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
 import { formatTaskDueDate, formatRelativeDate } from '@/lib/utils';
@@ -107,6 +115,9 @@ function groupTasks(tasks: TaskWithRelations[]): TaskGroup[] {
 
 // ── Main component ─────────────────────────────────
 export function TasksTab({ customerId, enabled }: TasksTabProps) {
+  const { profile, role } = useAuth();
+  const isOwner = role === 'owner' || role === 'admin';
+
   const {
     tasks: customerTasks,
     isLoading,
@@ -242,6 +253,10 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                       onDelete={() => setDeletingTaskId(task.id)}
                       onClick={() => setViewTask(task)}
                       isCompleting={completeTask.isPending}
+                      canEdit={canEditTask(task, profile?.id || '', isOwner)}
+                      canComplete={canCompleteTask(task, profile?.id || '', isOwner)}
+                      canDelete={canDeleteTask(task, profile?.id || '', isOwner)}
+                      isViewOnly={!canCompleteTask(task, profile?.id || '', isOwner)}
                     />
                   ))}
                 </div>
@@ -299,21 +314,23 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                             >
                               {priority.label}
                             </span>
-                            <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-7 w-7"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setEditingTask(task);
-                                  setIsFormOpen(true);
-                                }}
-                                aria-label="Editează"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </Button>
-                            </div>
+                            {canEditTask(task, profile?.id || '', isOwner) && (
+                              <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setEditingTask(task);
+                                    setIsFormOpen(true);
+                                  }}
+                                  aria-label="Editează"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            )}
                           </div>
                           <div className="flex items-center gap-1.5 mt-1.5 ml-[28px] text-xs text-muted-foreground">
                             <span>{formatRelativeDate(task.completed_at || task.updated_at)}</span>
@@ -404,6 +421,10 @@ function TaskCard({
   onDelete,
   onClick,
   isCompleting,
+  canEdit,
+  canComplete,
+  canDelete,
+  isViewOnly,
 }: {
   task: TaskWithRelations;
   borderClass: string;
@@ -412,6 +433,10 @@ function TaskCard({
   onDelete: () => void;
   onClick: () => void;
   isCompleting: boolean;
+  canEdit: boolean;
+  canComplete: boolean;
+  canDelete: boolean;
+  isViewOnly: boolean;
 }) {
   const priority = PRIORITY_STYLES[task.priority || 'medium'] || PRIORITY_STYLES.medium;
   const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
@@ -423,7 +448,7 @@ function TaskCard({
 
   return (
     <div
-      className={`group bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer ${borderClass}`}
+      className={`group bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer ${borderClass} ${isViewOnly ? 'opacity-50' : ''}`}
       onClick={onClick}
       onKeyDown={(e) => {
         if (e.key === 'Enter') onClick();
@@ -438,9 +463,9 @@ function TaskCard({
           className="w-[18px] h-[18px] rounded-full border-2 border-muted-foreground/40 hover:border-primary hover:bg-primary/10 transition-colors flex-shrink-0"
           onClick={(e) => {
             e.stopPropagation();
-            onComplete();
+            if (canComplete) onComplete();
           }}
-          disabled={isCompleting}
+          disabled={isCompleting || !canComplete}
           aria-label="Finalizează sarcina"
         />
         <span className="flex-1 text-sm font-medium truncate">{task.title}</span>
@@ -449,32 +474,38 @@ function TaskCard({
         >
           {priority.label}
         </span>
-        <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit();
-            }}
-            aria-label="Editează"
-          >
-            <Pencil className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 text-destructive hover:text-destructive"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete();
-            }}
-            aria-label="Șterge"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
-        </div>
+        {!isViewOnly && (canEdit || canDelete) && (
+          <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+            {canEdit && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit();
+                }}
+                aria-label="Editează"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </Button>
+            )}
+            {canDelete && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-destructive hover:text-destructive"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete();
+                }}
+                aria-label="Șterge"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Line 2: due date · type · agent */}
