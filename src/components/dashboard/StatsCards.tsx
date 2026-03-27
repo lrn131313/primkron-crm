@@ -85,8 +85,19 @@ export const StatsCards = () => {
         .lte('due_date', overdueUntil);
 
       if (role === 'agent' && profile?.id) {
-        openTasksQuery = openTasksQuery.eq('assigned_to', profile.id);
-        overdueTasksQuery = overdueTasksQuery.eq('assigned_to', profile.id);
+        openTasksQuery = supabase
+          .from('tasks')
+          .select('id, task_assignees!inner(user_id)', { count: 'exact', head: true })
+          .eq('dealership_id', profile.dealership_id)
+          .eq('task_assignees.user_id', profile.id)
+          .not('status', 'in', CLOSED_TASK_STATUSES);
+        overdueTasksQuery = supabase
+          .from('tasks')
+          .select('id, task_assignees!inner(user_id)', { count: 'exact', head: true })
+          .eq('dealership_id', profile.dealership_id)
+          .eq('task_assignees.user_id', profile.id)
+          .not('status', 'in', CLOSED_TASK_STATUSES)
+          .lt('due_date', overdueUntil);
       }
 
       const [

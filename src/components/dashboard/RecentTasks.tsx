@@ -19,6 +19,7 @@ interface UpcomingTask {
   status: string;
   due_date: string | null;
   assigned_profile: { full_name: string | null } | null;
+  task_assignees: { user_id: string; profile: { full_name: string | null } | null }[] | null;
 }
 
 /* ── helpers ── */
@@ -84,7 +85,8 @@ export const RecentTasks = () => {
         .from('tasks')
         .select(`
           id, title, priority, status, due_date,
-          assigned_profile:profiles!tasks_assigned_to_fkey(full_name)
+          assigned_profile:profiles!tasks_assigned_to_fkey(full_name),
+          task_assignees(user_id, profile:profiles(full_name))
         `)
         .eq('dealership_id', dealershipId)
         .not('status', 'in', '("completed","cancelled")')
@@ -93,7 +95,19 @@ export const RecentTasks = () => {
         .limit(10);
 
       if (role === 'agent') {
-        query = query.or(`assigned_to.eq.${profile.id},created_by.eq.${profile.id}`);
+        query = supabase
+          .from('tasks')
+          .select(`
+            id, title, priority, status, due_date,
+            assigned_profile:profiles!tasks_assigned_to_fkey(full_name),
+            task_assignees!inner(user_id, profile:profiles(full_name))
+          `)
+          .eq('dealership_id', dealershipId)
+          .not('status', 'in', '("completed","cancelled")')
+          .gte('due_date', todayStart)
+          .eq('task_assignees.user_id', profile.id)
+          .order('due_date', { ascending: true })
+          .limit(10);
       }
 
       const { data, error } = await query;

@@ -82,8 +82,29 @@ export function DashboardTasksWidget() {
 
       // Agents see only their own tasks
       if (role === 'agent' && profile.id) {
-        overdueQuery = overdueQuery.eq('assigned_to', profile.id);
-        todayQuery = todayQuery.eq('assigned_to', profile.id);
+        overdueQuery = supabase
+          .from('tasks')
+          .select(`id, title, priority, due_date, status,
+            assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
+            task_assignees!inner(user_id)`)
+          .eq('dealership_id', profile.dealership_id)
+          .not('status', 'in', '("completed","cancelled")')
+          .lt('due_date', todayStart)
+          .eq('task_assignees.user_id', profile.id)
+          .order('due_date', { ascending: true })
+          .limit(MAX_ITEMS + 1);
+        todayQuery = supabase
+          .from('tasks')
+          .select(`id, title, priority, due_date, status,
+            assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
+            task_assignees!inner(user_id)`)
+          .eq('dealership_id', profile.dealership_id)
+          .not('status', 'in', '("completed","cancelled")')
+          .gte('due_date', todayStart)
+          .lte('due_date', todayEnd)
+          .eq('task_assignees.user_id', profile.id)
+          .order('due_date', { ascending: true })
+          .limit(MAX_ITEMS + 1);
       }
 
       const [overdueResult, todayResult] = await Promise.all([overdueQuery, todayQuery]);
