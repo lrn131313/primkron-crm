@@ -85,6 +85,17 @@ export interface AddLogInput {
   duration_seconds?: number | null;
 }
 
+export interface UpdateLogInput {
+  id: string;
+  direction?: CommDirection;
+  channel?: CommChannel;
+  subject?: string | null;
+  body_preview?: string | null;
+  status?: CommStatus;
+  started_at?: string;
+  duration_seconds?: number | null;
+}
+
 // --- Hook ---
 
 export function useCommunicationLogs(
@@ -103,7 +114,7 @@ export function useCommunicationLogs(
         .from('communication_logs')
         .select('*, agent:profiles!communication_logs_agent_id_fkey(id, full_name, avatar_url)')
         .eq('customer_id', customerId)
-        .order('created_at', { ascending: false });
+        .order('started_at', { ascending: false });
 
       if (options?.saleId) {
         query = query.eq('sale_id', options.saleId);
@@ -141,10 +152,37 @@ export function useCommunicationLogs(
       if (error) throw error;
       return data as CommunicationLog;
     },
+    onMutate: async (input) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<CommunicationLog[]>(queryKey);
+      const optimistic: CommunicationLog = {
+        id: `temp-${Date.now()}`,
+        dealership_id: profile?.dealership_id || '',
+        customer_id: input.customer_id,
+        sale_id: input.sale_id ?? null,
+        task_id: input.task_id ?? null,
+        agent_id: profile?.id || '',
+        direction: input.direction,
+        channel: input.channel,
+        subject: input.subject || null,
+        body_preview: input.body_preview || null,
+        status: input.status || 'completed',
+        started_at: input.started_at || new Date().toISOString(),
+        duration_seconds: input.duration_seconds ?? null,
+        is_manual: true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        agent: profile ? { id: profile.id, full_name: profile.full_name || '', avatar_url: null } : null,
+      };
+      queryClient.setQueryData<CommunicationLog[]>(queryKey, (old = []) => [optimistic, ...old]);
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      toast.error('Nu s-a putut înregistra comunicarea.');
+    },
     onSuccess: async (newLog) => {
       toast.success('Comunicare înregistrată');
-      queryClient.invalidateQueries({ queryKey: queryKeys.communicationLogs });
-
       if (profile?.dealership_id && profile?.id && customerId) {
         const channelLabel = CHANNEL_LABELS[newLog.channel] || newLog.channel;
         const dirLabel = DIRECTION_LABELS[newLog.direction] || newLog.direction;
@@ -160,8 +198,8 @@ export function useCommunicationLogs(
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
       }
     },
-    onError: () => {
-      toast.error('Nu s-a putut înregistra comunicarea.');
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey });
     },
   });
 
@@ -175,11 +213,22 @@ export function useCommunicationLogs(
         .maybeSingle();
       if (error) throw error;
       if (!data) throw new Error('Înregistrarea nu a fost găsită');
+      return logId;
+    },
+    onMutate: async (logId) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<CommunicationLog[]>(queryKey);
+      queryClient.setQueryData<CommunicationLog[]>(queryKey, (old = []) =>
+        old.filter((l) => l.id !== logId)
+      );
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      toast.error('Nu s-a putut șterge comunicarea.');
     },
     onSuccess: async () => {
       toast.success('Comunicare ștearsă');
-      queryClient.invalidateQueries({ queryKey: queryKeys.communicationLogs });
-
       if (profile?.dealership_id && profile?.id && customerId) {
         await logActivity({
           dealershipId: profile.dealership_id,
@@ -193,10 +242,42 @@ export function useCommunicationLogs(
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
       }
     },
-    onError: () => {
-      toast.error('Nu s-a putut șterge comunicarea.');
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey });
     },
   });
 
-  return { logs, isLoading, addLog, deleteLog };
+  const updateLog = useMutation({
+    mutationFn: async (input: UpdateLogInput) => {
+      const { id, ...updates } = input;
+      const { data, error } = await supabase
+        .from('communication_logs')
+        .update(updates)
+        .eq('id', id)
+        .select('*, agent:profiles!communication_logs_agent_id_fkey(id, full_name, avatar_url)')
+        .single();
+      if (error) throw error;
+      return data as CommunicationLog;
+    },
+    onMutate: async (input) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<CommunicationLog[]>(queryKey);
+      queryClient.setQueryData<CommunicationLog[]>(queryKey, (old = []) =>
+        old.map((l) => (l.id === input.id ? { ...l, ...input, updated_at: new Date().toISOString() } : l))
+      );
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      toast.error('Nu s-a putut actualiza comunicarea.');
+    },
+    onSuccess: () => {
+      toast.success('Comunicare actualizată');
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey });
+    },
+  });
+
+  return { logs, isLoading, addLog, deleteLog, updateLog };
 }
