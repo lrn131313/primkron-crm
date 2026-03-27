@@ -381,8 +381,8 @@ export function useTasks(filters: TasksFilters = {}) {
 
       if (error) throw error;
 
-      // Update assignees if caller provided the field (even empty = clear all)
-      if (assignee_ids !== undefined) {
+      // Update assignees if provided (empty array blocked by Zod .min(1) + RPC validation)
+      if (assignee_ids && assignee_ids.length > 0) {
         const { error: assigneeError } = await supabase.rpc('update_task_assignees', {
           p_task_id: id,
           p_assignee_ids: assignee_ids,
