@@ -3,11 +3,17 @@ import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  canCompleteTask,
+  canDeleteTask,
+  canEditTask,
   expandTaskStatusesForQuery,
+  formatAssigneeNames,
   normalizeTaskStatus,
   TASK_PRIORITIES,
   TASK_STATUSES,
   TASK_TYPES,
+  type TaskAssignee,
+  type TaskWithRelations,
 } from '@/hooks/useTasks';
 
 // ---------------------------------------------------------------------------
@@ -175,6 +181,172 @@ describe('TASK_STATUSES', () => {
       expect(s).toHaveProperty('label');
       expect(s).toHaveProperty('color');
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// formatAssigneeNames
+// ---------------------------------------------------------------------------
+describe('formatAssigneeNames', () => {
+  const makeAssignee = (name: string): TaskAssignee => ({
+    user_id: `uid-${name}`,
+    profile: { id: `uid-${name}`, full_name: name, avatar_url: null },
+  });
+
+  it('returns empty string for empty array', () => {
+    expect(formatAssigneeNames([])).toBe('');
+  });
+
+  it('returns single name', () => {
+    expect(formatAssigneeNames([makeAssignee('Ana')])).toBe('Ana');
+  });
+
+  it('returns two names joined', () => {
+    expect(formatAssigneeNames([makeAssignee('Ana'), makeAssignee('Ion')])).toBe('Ana, Ion');
+  });
+
+  it('truncates at maxShow and adds remaining count', () => {
+    const three = [makeAssignee('Ana'), makeAssignee('Ion'), makeAssignee('Maria')];
+    expect(formatAssigneeNames(three)).toBe('Ana, Ion +1');
+    expect(formatAssigneeNames(three, 1)).toBe('Ana +2');
+    expect(formatAssigneeNames(three, 5)).toBe('Ana, Ion, Maria');
+  });
+
+  it('falls back to "Agent" when profile is null', () => {
+    expect(formatAssigneeNames([{ user_id: 'x', profile: null }])).toBe('Agent');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// canEditTask / canCompleteTask / canDeleteTask
+// ---------------------------------------------------------------------------
+describe('task permission helpers', () => {
+  const baseTask = {
+    id: 't1',
+    created_by: 'creator-1',
+    dealership_id: 'd1',
+    title: 'Test',
+    assigned_to: null,
+    assigned_profile: null,
+    task_assignees: [
+      { user_id: 'creator-1', profile: { id: 'creator-1', full_name: 'Creator', avatar_url: null } },
+      { user_id: 'agent-2', profile: { id: 'agent-2', full_name: 'Agent2', avatar_url: null } },
+    ],
+    creator: null,
+    customer: null,
+    car: null,
+  } as unknown as TaskWithRelations;
+
+  // Task created by owner (creator NOT in assignees)
+  const ownerCreatedTask = {
+    ...baseTask,
+    created_by: 'owner-1',
+    task_assignees: [
+      { user_id: 'agent-2', profile: { id: 'agent-2', full_name: 'Agent2', avatar_url: null } },
+    ],
+  } as unknown as TaskWithRelations;
+
+  describe('canEditTask', () => {
+    it('owner can always edit', () => {
+      expect(canEditTask(baseTask, 'anyone', true)).toBe(true);
+    });
+
+    it('creator can edit', () => {
+      expect(canEditTask(baseTask, 'creator-1', false)).toBe(true);
+    });
+
+    it('assigned agent on agent-created task can edit', () => {
+      expect(canEditTask(baseTask, 'agent-2', false)).toBe(true);
+    });
+
+    it('assigned agent on owner-created task CANNOT edit', () => {
+      expect(canEditTask(ownerCreatedTask, 'agent-2', false)).toBe(false);
+    });
+
+    it('unassigned agent cannot edit', () => {
+      expect(canEditTask(baseTask, 'agent-99', false)).toBe(false);
+    });
+  });
+
+  describe('canCompleteTask', () => {
+    it('owner can always complete', () => {
+      expect(canCompleteTask(baseTask, 'anyone', true)).toBe(true);
+    });
+
+    it('creator can complete', () => {
+      expect(canCompleteTask(baseTask, 'creator-1', false)).toBe(true);
+    });
+
+    it('assigned agent can complete (even owner-created)', () => {
+      expect(canCompleteTask(ownerCreatedTask, 'agent-2', false)).toBe(true);
+    });
+
+    it('unassigned agent cannot complete', () => {
+      expect(canCompleteTask(baseTask, 'agent-99', false)).toBe(false);
+    });
+  });
+
+  describe('canDeleteTask', () => {
+    it('owner can always delete', () => {
+      expect(canDeleteTask(baseTask, 'anyone', true)).toBe(true);
+    });
+
+    it('creator can delete', () => {
+      expect(canDeleteTask(baseTask, 'creator-1', false)).toBe(true);
+    });
+
+    it('assigned agent CANNOT delete', () => {
+      expect(canDeleteTask(baseTask, 'agent-2', false)).toBe(false);
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Task filtering logic — assignedTo via junction table
+// ---------------------------------------------------------------------------
+describe('Task filtering with task_assignees', () => {
+  const mockTasksWithAssignees = [
+    {
+      id: '1',
+      task_assignees: [{ user_id: 'agent-1', profile: null }, { user_id: 'agent-2', profile: null }],
+    },
+    {
+      id: '2',
+      task_assignees: [{ user_id: 'agent-2', profile: null }],
+    },
+    {
+      id: '3',
+      task_assignees: [{ user_id: 'agent-3', profile: null }],
+    },
+  ];
+
+  it('filters by single assignee via junction', () => {
+    const assignees = ['agent-1'];
+    const filtered = mockTasksWithAssignees.filter((t) =>
+      t.task_assignees?.some((a) => assignees.includes(a.user_id))
+    );
+    expect(filtered).toHaveLength(1);
+    expect(filtered[0].id).toBe('1');
+  });
+
+  it('filters by multiple assignees via junction', () => {
+    const assignees = ['agent-1', 'agent-3'];
+    const filtered = mockTasksWithAssignees.filter((t) =>
+      t.task_assignees?.some((a) => assignees.includes(a.user_id))
+    );
+    expect(filtered).toHaveLength(2);
+  });
+
+  it('shared task appears for all its assignees', () => {
+    // task 1 is shared between agent-1 and agent-2
+    const forAgent1 = mockTasksWithAssignees.filter((t) =>
+      t.task_assignees?.some((a) => a.user_id === 'agent-1')
+    );
+    const forAgent2 = mockTasksWithAssignees.filter((t) =>
+      t.task_assignees?.some((a) => a.user_id === 'agent-2')
+    );
+    expect(forAgent1.some((t) => t.id === '1')).toBe(true);
+    expect(forAgent2.some((t) => t.id === '1')).toBe(true);
   });
 });
 
