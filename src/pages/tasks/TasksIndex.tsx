@@ -218,7 +218,7 @@ const TasksIndex = () => {
         { header: 'Tip', accessor: (t) => typeLabel(t.task_type) },
         { header: 'Prioritate', accessor: (t) => priorityLabel(t.priority) },
         { header: 'Status', accessor: (t) => statusLabel(t.status) },
-        { header: 'Assignee', accessor: (t) => t.assigned_profile?.full_name || '' },
+        { header: 'Assignees', accessor: (t) => t.task_assignees?.length > 0 ? t.task_assignees.map((a) => a.profile?.full_name || '').filter(Boolean).join(', ') : t.assigned_profile?.full_name || '' },
         {
           header: 'Deadline',
           accessor: (t) => (t.due_date ? new Date(t.due_date).toLocaleDateString('ro-RO') : ''),

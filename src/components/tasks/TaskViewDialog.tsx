@@ -21,7 +21,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
-import { TASK_PRIORITIES, TASK_TYPES, type TaskWithRelations } from '@/hooks/useTasks';
+import { formatAssigneeNames, TASK_PRIORITIES, TASK_TYPES, type TaskWithRelations } from '@/hooks/useTasks';
 
 const safeFormat = (dateStr: string | null | undefined, fmt: string) => {
   if (!dateStr) return null;
@@ -85,7 +85,7 @@ export function TaskViewDialog({ open, onOpenChange, task }: TaskViewDialogProps
   const status = statusConfig[task.status || ''] || statusConfig.pending;
   const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
   const priorityInfo = TASK_PRIORITIES.find((p) => p.value === task.priority);
-  const assignedName = task.assigned_profile?.full_name;
+  const assignedName = task.task_assignees?.length > 0 ? formatAssigneeNames(task.task_assignees, 5) : task.assigned_profile?.full_name;
   const creatorName = task.creator?.full_name;
   const customerName = task.customer
     ? task.customer.customer_type === 'business'

@@ -63,7 +63,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
 import { useTaskHistory } from '@/hooks/useTaskHistory';
-import { normalizeTaskStatus, TASK_STATUSES, TASK_TYPES } from '@/hooks/useTasks';
+import { formatAssigneeNames, normalizeTaskStatus, TASK_STATUSES, TASK_TYPES } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 
@@ -408,10 +408,10 @@ export default function TaskDetailPage() {
 
               {/* Subtitle: assigned agent + due date */}
               <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-                {task.assigned_profile && (
+                {(task.task_assignees?.length > 0 || task.assigned_profile) && (
                   <span className="flex items-center gap-1.5">
                     <Wrench className="h-3.5 w-3.5 shrink-0" />
-                    {task.assigned_profile.full_name}
+                    {task.task_assignees?.length > 0 ? formatAssigneeNames(task.task_assignees, 5) : task.assigned_profile?.full_name}
                   </span>
                 )}
                 {task.due_date && (
@@ -756,7 +756,7 @@ export default function TaskDetailPage() {
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Asignat la</span>
                       <span className="font-medium">
-                        {task.assigned_profile?.full_name || EMPTY}
+                        {task.task_assignees?.length > 0 ? formatAssigneeNames(task.task_assignees, 5) : task.assigned_profile?.full_name || EMPTY}
                       </span>
                     </div>
                     <div className="flex justify-between text-sm">
