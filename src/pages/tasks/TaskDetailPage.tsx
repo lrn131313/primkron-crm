@@ -411,22 +411,23 @@ export default function TaskDetailPage() {
                       </SelectContent>
                     </Select>
                   )}
-                  {canEditTask(
-                    task as unknown as TaskWithRelations,
-                    profile?.id || '',
-                    isOwner,
-                    ownerIds
-                  ) && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-8"
-                      onClick={() => navigate(`/tasks/${task.id}/edit`)}
-                    >
-                      <Pencil className="h-3.5 w-3.5 mr-1.5" />
-                      Editează
-                    </Button>
-                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8"
+                    disabled={
+                      !canEditTask(
+                        task as unknown as TaskWithRelations,
+                        profile?.id || '',
+                        isOwner,
+                        ownerIds
+                      )
+                    }
+                    onClick={() => navigate(`/tasks/${task.id}/edit`)}
+                  >
+                    <Pencil className="h-3.5 w-3.5 mr-1.5" />
+                    Editează
+                  </Button>
                   {canDeleteTask(
                     task as unknown as TaskWithRelations,
                     profile?.id || '',
@@ -836,6 +837,14 @@ export default function TaskDetailPage() {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 text-muted-foreground"
+                      disabled={
+                        !canEditTask(
+                          task as unknown as TaskWithRelations,
+                          profile?.id || '',
+                          isOwner,
+                          ownerIds
+                        )
+                      }
                       onClick={() => {
                         setDescDraft(task.description || '');
                         setIsEditingDesc(true);
@@ -876,16 +885,7 @@ export default function TaskDetailPage() {
                     {task.description}
                   </p>
                 ) : (
-                  <button
-                    type="button"
-                    className="w-full text-sm text-muted-foreground text-center py-8 hover:text-foreground transition-colors cursor-pointer"
-                    onClick={() => {
-                      setDescDraft('');
-                      setIsEditingDesc(true);
-                    }}
-                  >
-                    Nicio descriere — apasă pentru a adăuga
-                  </button>
+                  <p className="text-sm text-muted-foreground text-center py-8">Nicio descriere.</p>
                 )}
               </CardContent>
             </Card>
@@ -950,26 +950,39 @@ export default function TaskDetailPage() {
               variant="outline"
               size="sm"
               className="w-full justify-start"
+              disabled={
+                !canEditTask(
+                  task as unknown as TaskWithRelations,
+                  profile?.id || '',
+                  isOwner,
+                  ownerIds
+                )
+              }
               onClick={() => navigate(`/tasks/${task.id}/edit`)}
             >
               <Pencil className="h-4 w-4 mr-2" /> Editează
             </Button>
-            {task.status !== 'completed' && task.status !== 'cancelled' && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-start"
-                onClick={handleComplete}
-                disabled={isStatusChanging}
-              >
-                <CheckCircle2 className="h-4 w-4 mr-2" /> Finalizează
-              </Button>
-            )}
+            {task.status !== 'completed' &&
+              task.status !== 'cancelled' &&
+              canCompleteTask(task as unknown as TaskWithRelations, profile?.id || '', isOwner) && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full justify-start"
+                  onClick={handleComplete}
+                  disabled={isStatusChanging}
+                >
+                  <CheckCircle2 className="h-4 w-4 mr-2" /> Finalizează
+                </Button>
+              )}
             <Separator />
             <Button
               variant="destructive"
               size="sm"
               className="w-full justify-start"
+              disabled={
+                !canDeleteTask(task as unknown as TaskWithRelations, profile?.id || '', isOwner)
+              }
               onClick={() => setDeleteOpen(true)}
             >
               <Trash2 className="h-4 w-4 mr-2" /> Șterge
