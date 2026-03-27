@@ -378,39 +378,54 @@ export default function TaskDetailPage() {
                     task as unknown as TaskWithRelations,
                     profile?.id || '',
                     isOwner
-                  ) && (
-                    <Select
-                      value={normalizeTaskStatus(task.status)}
-                      onValueChange={handleStatusChange}
-                      disabled={isStatusChanging}
-                    >
-                      <SelectTrigger
-                        className="w-auto min-w-[140px] h-8 text-sm"
-                        aria-label="Status task"
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {TASK_STATUSES.map((s) => {
-                          const dotColors: Record<string, string> = {
-                            gray: 'bg-gray-500',
-                            green: 'bg-green-500',
-                            red: 'bg-red-500',
-                          };
-                          return (
-                            <SelectItem key={s.value} value={s.value}>
-                              <span className="flex items-center gap-2">
-                                <span
-                                  className={`h-2 w-2 rounded-full ${dotColors[s.color] || 'bg-gray-500'}`}
-                                />
-                                {s.label}
-                              </span>
-                            </SelectItem>
+                  ) &&
+                    (() => {
+                      const canFullEdit = canEditTask(
+                        task as unknown as TaskWithRelations,
+                        profile?.id || '',
+                        isOwner,
+                        ownerIds
+                      );
+                      // Agent on owner-created task: only completed/cancelled via RPC
+                      const availableStatuses = canFullEdit
+                        ? TASK_STATUSES
+                        : TASK_STATUSES.filter(
+                            (s) => s.value === 'completed' || s.value === 'cancelled'
                           );
-                        })}
-                      </SelectContent>
-                    </Select>
-                  )}
+                      return (
+                        <Select
+                          value={normalizeTaskStatus(task.status)}
+                          onValueChange={handleStatusChange}
+                          disabled={isStatusChanging}
+                        >
+                          <SelectTrigger
+                            className="w-auto min-w-[140px] h-8 text-sm"
+                            aria-label="Status task"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {availableStatuses.map((s) => {
+                              const dotColors: Record<string, string> = {
+                                gray: 'bg-gray-500',
+                                green: 'bg-green-500',
+                                red: 'bg-red-500',
+                              };
+                              return (
+                                <SelectItem key={s.value} value={s.value}>
+                                  <span className="flex items-center gap-2">
+                                    <span
+                                      className={`h-2 w-2 rounded-full ${dotColors[s.color] || 'bg-gray-500'}`}
+                                    />
+                                    {s.label}
+                                  </span>
+                                </SelectItem>
+                              );
+                            })}
+                          </SelectContent>
+                        </Select>
+                      );
+                    })()}
                   <Button
                     variant="outline"
                     size="sm"
