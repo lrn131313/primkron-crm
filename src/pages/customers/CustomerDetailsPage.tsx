@@ -401,7 +401,17 @@ const CustomerDetailsPage = () => {
     return Math.max(0, diff);
   })();
 
+  // KPI: canonical deal status sets
+  const TERMINAL_STATUSES = ['delivered', 'cancelled', 'livrat', 'pierdut'];
+  const WON_STATUSES = ['delivered', 'livrat'];
+
+  const activeDeals = customerSales.filter((s) => !TERMINAL_STATUSES.includes(s.status));
+  const wonDeals = customerSales.filter((s) => WON_STATUSES.includes(s.status));
+  const kpiConversionRate =
+    customerSales.length > 0 ? (wonDeals.length / customerSales.length) * 100 : undefined;
+
   // KPI: total unpaid amount across all non-cancelled sales
+  // TODO: totalOutstanding should be computed from invoice payments table when it exists
   const totalUnpaid = customerSales
     .filter((s) => s.status !== 'cancelled')
     .reduce((sum, s) => sum + (s.remaining_amount || 0), 0);
@@ -890,36 +900,11 @@ const CustomerDetailsPage = () => {
               activeTab={activeTab}
               daysSinceContact={daysSinceContact}
               openTasksCount={openTasks.length}
-              activeDealsCount={
-                customerSales.filter(
-                  (s) => !['delivered', 'cancelled', 'livrat', 'pierdut'].includes(s.status)
-                ).length
-              }
+              activeDealsCount={activeDeals.length}
               totalUnpaid={totalUnpaid}
-              pipelineValue={customerSales
-                .filter((s) => !['delivered', 'cancelled', 'livrat', 'pierdut'].includes(s.status))
-                .reduce((sum, s) => sum + (s.sale_price || 0), 0)}
-              wonDealsCount={
-                customerSales.filter((s) =>
-                  [
-                    'delivered',
-                    'livrat',
-                    'castigat',
-                    'waiting_payment',
-                    'preparation',
-                    'documents',
-                    'ready',
-                  ].includes(s.status)
-                ).length
-              }
-              conversionRate={
-                customerSales.length > 0
-                  ? (customerSales.filter((s) => ['delivered', 'livrat'].includes(s.status))
-                      .length /
-                      customerSales.length) *
-                    100
-                  : undefined
-              }
+              pipelineValue={activeDeals.reduce((sum, s) => sum + (s.sale_price || 0), 0)}
+              wonDealsCount={wonDeals.length}
+              conversionRate={kpiConversionRate}
               totalInvoiced={customerInvoices.reduce(
                 (sum, inv) => sum + (inv.total_with_vat || 0),
                 0
