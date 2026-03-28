@@ -344,7 +344,6 @@ describe('Customer details tabs (hash-based)', () => {
   const validTabs = [
     'info',
     'sales',
-    'masini',
     'contracts',
     'testdrives',
     'reserved',
@@ -374,7 +373,6 @@ describe('Customer details tabs (hash-based)', () => {
 
   it('resolves valid hash tabs', () => {
     expect(resolveTab('#sales', false)).toBe('sales');
-    expect(resolveTab('#masini', false)).toBe('masini');
     expect(resolveTab('#contracts', false)).toBe('contracts');
     expect(resolveTab('#notes', false)).toBe('notes');
     expect(resolveTab('#communication', false)).toBe('communication');
