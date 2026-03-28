@@ -4,7 +4,7 @@ import {
   Calendar,
   CalendarClock,
   Car,
-  CheckCircle2,
+  Check,
   Clock,
   Eye,
   MapPin,
@@ -12,6 +12,7 @@ import {
   Plus,
   Trash2,
   User,
+  X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
@@ -167,12 +168,33 @@ function TestDriveCard({
   return (
     <div className="border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer group bg-background">
       <div className="flex items-start justify-between gap-2">
-        {/* Left: car + metadata */}
+        {/* Left: complete button + car + metadata */}
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click area */}
         {/* biome-ignore lint/a11y/noStaticElementInteractions: card click area */}
         <div className="flex-1 min-w-0" onClick={onView}>
-          {/* Row 1: car label + status */}
+          {/* Row 1: complete circle + car label + status */}
           <div className="flex items-center gap-2 flex-wrap">
+            {isScheduled && onComplete ? (
+              <button
+                type="button"
+                className="w-[18px] h-[18px] rounded-full border-2 border-muted-foreground/40 hover:border-emerald-500 hover:bg-emerald-50 transition-colors flex-shrink-0 group/btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onComplete();
+                }}
+                title="Finalizează"
+              >
+                <Check className="h-3 w-3 text-emerald-600 opacity-0 group-hover/btn:opacity-100 transition-opacity m-auto" />
+              </button>
+            ) : isCompleted ? (
+              <div className="w-[18px] h-[18px] rounded-full bg-emerald-500 flex items-center justify-center flex-shrink-0">
+                <Check className="h-3 w-3 text-white" />
+              </div>
+            ) : isCancelledOrNoShow ? (
+              <div className="w-[18px] h-[18px] rounded-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center flex-shrink-0">
+                <X className="h-3 w-3 text-white" />
+              </div>
+            ) : null}
             <span className="text-sm font-medium truncate">{getCarLabel(td)}</span>
             <Badge
               variant="outline"
@@ -183,28 +205,31 @@ function TestDriveCard({
           </div>
 
           {/* Row 2: date, duration, agent, route */}
-          <div className="flex items-center gap-3 mt-1 flex-wrap text-xs text-muted-foreground">
+          <div className="flex items-center gap-1.5 mt-1 ml-[26px] flex-wrap text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
               <Calendar className="h-3 w-3" />
               {formatTdDate(td.test_drive_date)}
             </span>
             {duration && (
-              <span className="flex items-center gap-1">
-                <Clock className="h-3 w-3" />
-                {duration}
-              </span>
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span className="flex items-center gap-1">
+                  <Clock className="h-3 w-3" />
+                  {duration}
+                </span>
+              </>
             )}
             {td.agent && (
-              <span className="flex items-center gap-1">
-                <User className="h-3 w-3" />
-                {td.agent.full_name}
-              </span>
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span>{td.agent.full_name}</span>
+              </>
             )}
             {td.test_drive_route && (
-              <span className="flex items-center gap-1">
-                <MapPin className="h-3 w-3" />
-                {td.test_drive_route}
-              </span>
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span>{td.test_drive_route}</span>
+              </>
             )}
           </div>
 
@@ -250,17 +275,6 @@ function TestDriveCard({
 
         {/* Right: action buttons */}
         <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-          {isScheduled && onComplete && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7"
-              onClick={onComplete}
-              title="Finalizează"
-            >
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-            </Button>
-          )}
           {!isCancelledOrNoShow && (
             <Button
               variant="ghost"
