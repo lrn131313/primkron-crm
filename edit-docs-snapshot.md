@@ -1,0 +1,290 @@
+- generic [ref=e2]:
+  - region "Notifications alt+T"
+  - generic [ref=e6]:
+    - banner [ref=e7]:
+      - generic [ref=e9]:
+        - generic [ref=e10]: Test Dealership SRL
+        - button "Abonamentul expiră în 1 zi" [ref=e11] [cursor=pointer]:
+          - img [ref=e12]
+          - text: Abonamentul expiră în 1 zi
+      - generic [ref=e14]:
+        - button "Caută... Ctrl K" [ref=e15] [cursor=pointer]:
+          - img [ref=e16]
+          - generic [ref=e19]: Caută...
+          - generic:
+            - generic: Ctrl
+            - text: K
+        - button "Acțiuni rapide" [ref=e20] [cursor=pointer]:
+          - img
+        - button "Notificări" [ref=e21] [cursor=pointer]:
+          - img
+        - button "DO DSADA Owner" [ref=e22] [cursor=pointer]:
+          - generic [ref=e24]: DO
+          - generic [ref=e25]: DSADA Owner
+    - generic [ref=e26]:
+      - generic [ref=e30]:
+        - generic [ref=e32]:
+          - img "PrimKron" [ref=e33]
+          - button "Toggle Sidebar" [ref=e34] [cursor=pointer]:
+            - img
+            - generic [ref=e35]: Toggle Sidebar
+        - generic [ref=e36]:
+          - generic [ref=e37]:
+            - generic [ref=e38]: Principal
+            - list [ref=e40]:
+              - listitem [ref=e41]:
+                - link "Dashboard" [ref=e42] [cursor=pointer]:
+                  - /url: /dashboard
+                  - img [ref=e43]
+                  - generic: Dashboard
+              - listitem [ref=e48]:
+                - link "Calendar" [ref=e49] [cursor=pointer]:
+                  - /url: /calendar
+                  - img [ref=e50]
+                  - generic: Calendar
+              - listitem [ref=e52]:
+                - link "Clienți" [ref=e53] [cursor=pointer]:
+                  - /url: /customers
+                  - img [ref=e54]
+                  - generic: Clienți
+              - listitem [ref=e59]:
+                - link "Inventar" [ref=e60] [cursor=pointer]:
+                  - /url: /cars
+                  - img [ref=e61]
+                  - generic: Inventar
+              - listitem [ref=e65]:
+                - link "Comparare" [ref=e66] [cursor=pointer]:
+                  - /url: /compare
+                  - img [ref=e67]
+                  - generic: Comparare
+              - listitem [ref=e74]:
+                - link "Alerte ITP/RCA" [ref=e75] [cursor=pointer]:
+                  - /url: /alerte
+                  - img [ref=e76]
+                  - generic: Alerte ITP/RCA
+          - generic [ref=e78]:
+            - generic [ref=e79]: Vânzări
+            - list [ref=e81]:
+              - listitem [ref=e82]:
+                - link "Lead-uri" [ref=e83] [cursor=pointer]:
+                  - /url: /pipeline
+                  - img [ref=e84]
+                  - generic: Lead-uri
+              - listitem [ref=e88]:
+                - link "Vânzări" [ref=e89] [cursor=pointer]:
+                  - /url: /sales
+                  - img [ref=e90]
+                  - generic: Vânzări
+              - listitem [ref=e96]:
+                - link "Test Drive" [ref=e97] [cursor=pointer]:
+                  - /url: /test-drives
+                  - img [ref=e98]
+                  - generic: Test Drive
+              - listitem [ref=e101]:
+                - link "Facturi" [ref=e102] [cursor=pointer]:
+                  - /url: /facturi
+                  - img [ref=e103]
+                  - generic: Facturi
+              - listitem [ref=e106]:
+                - link "Documente" [ref=e107] [cursor=pointer]:
+                  - /url: /documente
+                  - img [ref=e108]
+                  - generic: Documente
+              - listitem [ref=e111]:
+                - link "Rapoarte Vânzări" [ref=e112] [cursor=pointer]:
+                  - /url: /sales-reports
+                  - img [ref=e113]
+                  - generic: Rapoarte Vânzări
+          - generic [ref=e115]:
+            - generic [ref=e116]: Service
+            - list [ref=e118]:
+              - listitem [ref=e119]:
+                - link "Service" [ref=e120] [cursor=pointer]:
+                  - /url: /service
+                  - img [ref=e121]
+                  - generic: Service
+          - generic [ref=e123]:
+            - generic [ref=e124]: Comunicare
+            - list [ref=e126]:
+              - listitem [ref=e127]:
+                - link "Mesaje 2" [ref=e128] [cursor=pointer]:
+                  - /url: /messages
+                  - img [ref=e129]
+                  - generic [ref=e131]: Mesaje
+                  - generic [ref=e132]: "2"
+          - generic [ref=e133]:
+            - generic [ref=e134]: Admin
+            - list [ref=e136]:
+              - listitem [ref=e137]:
+                - link "Task-uri" [ref=e138] [cursor=pointer]:
+                  - /url: /tasks
+                  - img [ref=e139]
+                  - generic: Task-uri
+              - listitem [ref=e142]:
+                - link "Rapoarte" [ref=e143] [cursor=pointer]:
+                  - /url: /reports
+                  - img [ref=e144]
+                  - generic: Rapoarte
+              - listitem [ref=e146]:
+                - link "Performanta" [ref=e147] [cursor=pointer]:
+                  - /url: /performanta
+                  - img [ref=e148]
+                  - generic: Performanta
+        - list [ref=e152]:
+          - listitem [ref=e153]:
+            - button "DO DSADA Owner Proprietar" [ref=e154] [cursor=pointer]:
+              - generic [ref=e156]: DO
+              - generic:
+                - generic: DSADA Owner
+                - generic: Proprietar
+              - img [ref=e157]
+      - main [ref=e160]:
+        - generic [ref=e162]:
+          - generic [ref=e163]:
+            - generic [ref=e164]:
+              - button "Clienți" [ref=e165] [cursor=pointer]:
+                - img [ref=e166]
+                - text: Clienți
+              - generic [ref=e168]: /
+              - generic [ref=e169]: HARDTECH MOTORS S.R.L.
+              - generic [ref=e170]: /
+              - generic [ref=e171]: Editează
+            - generic [ref=e172]:
+              - img [ref=e173]
+              - generic [ref=e177]: Persoană Juridică
+          - generic [ref=e180]:
+            - generic [ref=e181]:
+              - generic [ref=e182]:
+                - button "Contact" [ref=e183] [cursor=pointer]:
+                  - img [ref=e185]
+                  - paragraph [ref=e187]: Contact
+                - button "2 Documente" [ref=e189] [cursor=pointer]:
+                  - generic [ref=e190]: "2"
+                  - paragraph [ref=e191]: Documente
+                - button "3 Marketing" [ref=e193] [cursor=pointer]:
+                  - generic [ref=e194]: "3"
+                  - paragraph [ref=e195]: Marketing
+              - tabpanel [ref=e196]:
+                - generic [ref=e197]:
+                  - paragraph [ref=e198]:
+                    - img [ref=e199]
+                    - text: Date Bancare
+                  - generic [ref=e201]:
+                    - generic [ref=e202]:
+                      - text: Bancă
+                      - textbox "Bancă" [ref=e203]:
+                        - /placeholder: BCR
+                        - text: Banca Transilvania
+                    - generic [ref=e204]:
+                      - text: IBAN firmă
+                      - textbox "IBAN firmă" [ref=e205]:
+                        - /placeholder: RO49AAAA1B31007593840000
+                        - text: RO49AAAA1B31007593840000
+                - generic [ref=e206]:
+                  - paragraph [ref=e207]:
+                    - img [ref=e208]
+                    - text: Reprezentant Legal
+                  - generic [ref=e212]:
+                    - generic [ref=e213]:
+                      - text: Prenume
+                      - textbox "Prenume" [ref=e214]:
+                        - /placeholder: Ion
+                        - text: "23112"
+                    - generic [ref=e215]:
+                      - text: Nume
+                      - textbox "Nume" [ref=e216]:
+                        - /placeholder: Popescu
+                        - text: "321"
+                  - generic [ref=e217]:
+                    - text: Funcție
+                    - textbox "Funcție" [ref=e218]:
+                      - /placeholder: Administrator
+                      - text: administrator
+                  - generic [ref=e219]:
+                    - generic [ref=e220]:
+                      - generic [ref=e222]: CNP Reprezentant
+                      - generic [ref=e223]: 13/13
+                    - textbox "CNP Reprezentant" [ref=e224]:
+                      - /placeholder: "1850612123456"
+                      - text: "6040106080029"
+                  - generic [ref=e225]:
+                    - text: Data Naștere Reprezentant
+                    - button "6 ianuarie 2004 Șterge data" [ref=e226] [cursor=pointer]:
+                      - img
+                      - generic [ref=e227]: 6 ianuarie 2004
+                      - button "Șterge data" [ref=e228]:
+                        - img
+                  - generic [ref=e229]:
+                    - generic [ref=e230]:
+                      - text: Serie CI
+                      - textbox "Serie CI" [ref=e231]:
+                        - /placeholder: BV
+                        - text: ZV
+                    - generic [ref=e232]:
+                      - text: Nr. CI
+                      - textbox "Nr. CI" [ref=e233]:
+                        - /placeholder: "123456"
+                        - text: "360213"
+                  - generic [ref=e234]:
+                    - generic [ref=e235]:
+                      - text: Emis de
+                      - textbox "Emis de" [ref=e236]:
+                        - /placeholder: "ex: SPCLEP Brașov"
+                        - text: SPCLEP BUCURESTI
+                    - generic [ref=e237]:
+                      - text: Data emiterii
+                      - textbox "Data emiterii" [ref=e238]: 2026-03-24
+                    - generic [ref=e239]:
+                      - text: Data expirării
+                      - textbox "Data expirării" [ref=e240]: 2026-05-06
+                  - generic [ref=e241]:
+                    - text: Nr. Permis Auto Reprezentant
+                    - textbox "Nr. Permis Auto Reprezentant" [ref=e242]:
+                      - /placeholder: B-123456
+                      - text: B1235
+                - generic [ref=e243]:
+                  - paragraph [ref=e244]:
+                    - img [ref=e245]
+                    - text: Persoană de Contact
+                  - generic [ref=e247]:
+                    - generic [ref=e248] [cursor=pointer]:
+                      - checkbox "Aceeași cu reprezentantul legal" [checked] [ref=e249]:
+                        - generic:
+                          - img
+                      - checkbox [checked]
+                      - generic [ref=e250]: Aceeași cu reprezentantul legal
+                    - paragraph [ref=e251]:
+                      - img [ref=e252]
+                      - text: Câmpurile de contact se sincronizează automat cu reprezentantul legal și datele firmei.
+                  - generic [ref=e254]:
+                    - generic [ref=e255]:
+                      - text: Prenume
+                      - textbox "Prenume" [ref=e256]:
+                        - /placeholder: Alexandru
+                        - text: "23112"
+                    - generic [ref=e257]:
+                      - text: Nume
+                      - textbox "Nume" [ref=e258]:
+                        - /placeholder: Marin
+                        - text: "321"
+                  - generic [ref=e259]:
+                    - generic [ref=e260]:
+                      - text: Telefon Contact
+                      - textbox "Telefon Contact" [ref=e261]:
+                        - /placeholder: "0740123456"
+                        - text: "0721620879"
+                    - generic [ref=e262]:
+                      - text: Email Contact
+                      - textbox "Email Contact" [ref=e263]:
+                        - /placeholder: contact@firma.ro
+                        - text: pinjy1302@gmail.com
+            - generic [ref=e264]:
+              - button "Înapoi" [ref=e266] [cursor=pointer]
+              - generic [ref=e267]:
+                - button "Anulează" [ref=e268] [cursor=pointer]:
+                  - img
+                  - generic [ref=e269]: Anulează
+                - button "Actualizează" [ref=e270] [cursor=pointer]:
+                  - img
+                  - text: Actualizează
+                - button "Continuă" [ref=e271] [cursor=pointer]

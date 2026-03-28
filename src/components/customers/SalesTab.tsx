@@ -17,7 +17,11 @@ interface SalesTabProps {
 export function SalesTab({ customerId, enabled }: SalesTabProps) {
   const navigate = useNavigate();
 
-  const { data: sales = [], isLoading } = useQuery({
+  const {
+    data: sales = [],
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ['customer-sales', customerId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -34,6 +38,13 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
   });
 
   if (!enabled) return null;
+
+  if (isError)
+    return (
+      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <p className="text-sm text-muted-foreground">A apărut o eroare la încărcarea vânzărilor.</p>
+      </div>
+    );
 
   const count = sales.length;
 
@@ -133,9 +144,11 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
                     </span>
                   )}
                   <span className="text-xs text-muted-foreground ml-auto">
-                    {format(new Date(sale.created_at), 'd MMM yyyy', {
-                      locale: ro,
-                    })}
+                    {sale.created_at
+                      ? format(new Date(sale.created_at), 'd MMM yyyy', {
+                          locale: ro,
+                        })
+                      : ''}
                   </span>
                 </div>
 

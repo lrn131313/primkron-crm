@@ -61,11 +61,20 @@ const formatCurrency = (amount: number, currency = 'RON') =>
 
 export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
   const navigate = useNavigate();
-  const { data: invoices = [], isLoading } = useInvoicesByCustomer(
-    enabled ? customerId : undefined
-  );
+  const {
+    data: invoices = [],
+    isLoading,
+    isError,
+  } = useInvoicesByCustomer(enabled ? customerId : undefined);
 
   if (!enabled) return null;
+
+  if (isError)
+    return (
+      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <p className="text-sm text-muted-foreground">A apărut o eroare la încărcarea facturilor.</p>
+      </div>
+    );
 
   const count = invoices.length;
 

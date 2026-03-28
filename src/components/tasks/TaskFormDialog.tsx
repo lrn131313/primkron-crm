@@ -145,10 +145,10 @@ export function TaskFormDialog({
             />
 
             <DialogFooter className="pt-3 border-t">
-              <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+              <Button type="button" variant="outline" size="sm" className="h-8" onClick={() => onOpenChange(false)}>
                 Anulează
               </Button>
-              <Button type="submit" size="sm" disabled={isSubmitting}>
+              <Button type="submit" size="sm" className="h-8" disabled={isSubmitting}>
                 {isSubmitting ? 'Se salvează...' : task ? 'Salvează' : 'Adaugă Sarcină'}
               </Button>
             </DialogFooter>
