@@ -736,7 +736,7 @@ const CustomerDetailsPage = () => {
                       type="button"
                       onClick={() => toggleSection(section.key)}
                       className={cn(
-                        'w-full flex items-center justify-between px-0 py-5 text-xs font-semibold uppercase tracking-wider transition-colors',
+                        'w-full flex items-center justify-between px-0 py-3 text-xs font-semibold uppercase tracking-wider transition-colors',
                         collapsedSections[section.key]
                           ? 'text-muted-foreground hover:text-foreground'
                           : 'text-foreground'
@@ -831,7 +831,7 @@ const CustomerDetailsPage = () => {
                 <SelectItem value="contracts">
                   <span className="flex items-center gap-2">
                     <FileText className="h-4 w-4" />
-                    Contracte
+                    Documente
                   </span>
                 </SelectItem>
                 <SelectItem value="testdrives">
@@ -843,13 +843,13 @@ const CustomerDetailsPage = () => {
                 <SelectItem value="reserved">
                   <span className="flex items-center gap-2">
                     <Lock className="h-4 w-4" />
-                    Rezervări mașini
+                    Rezervări
                   </span>
                 </SelectItem>
                 <SelectItem value="tasks">
                   <span className="flex items-center gap-2">
                     <ClipboardList className="h-4 w-4" />
-                    Task-uri
+                    Sarcini
                   </span>
                 </SelectItem>
                 <SelectItem value="notes">
@@ -873,7 +873,7 @@ const CustomerDetailsPage = () => {
                 <SelectItem value="activity">
                   <span className="flex items-center gap-2">
                     <History className="h-4 w-4" />
-                    Istoric
+                    Activitate
                   </span>
                 </SelectItem>
               </SelectContent>
