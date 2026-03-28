@@ -197,7 +197,7 @@ export function TestDriveFormFields({
                     role="combobox"
                     disabled={isFixed}
                     className={cn(
-                      'w-full justify-between font-normal',
+                      'w-full justify-between font-normal h-8 text-sm',
                       !field.value && 'text-muted-foreground'
                     )}
                   >
@@ -327,7 +327,7 @@ export function TestDriveFormFields({
                         variant="outline"
                         role="combobox"
                         className={cn(
-                          'w-full justify-between font-normal',
+                          'w-full justify-between font-normal h-8 text-sm',
                           !field.value && 'text-muted-foreground'
                         )}
                       >
@@ -393,6 +393,7 @@ export function TestDriveFormFields({
                   minHour={6}
                   maxHour={21}
                   maxMinute={30}
+                  className="h-8 text-sm"
                 />
               </FormControl>
               <FormMessage />
@@ -410,7 +411,7 @@ export function TestDriveFormFields({
             <FormItem className="flex flex-col">
               <FormLabel>Traseu</FormLabel>
               <FormControl>
-                <Input placeholder="ex: București - Otopeni" {...field} />
+                <Input placeholder="ex: București - Otopeni" className="h-8 text-sm" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -455,7 +456,7 @@ export function TestDriveFormFields({
                   value={field.value ? String(field.value) : ''}
                 >
                   <FormControl>
-                    <SelectTrigger>
+                    <SelectTrigger className="h-8 text-sm">
                       <SelectValue placeholder="Selectează durata" />
                     </SelectTrigger>
                   </FormControl>
@@ -509,6 +510,7 @@ export function TestDriveFormFields({
                     <Input
                       type="number"
                       placeholder="ex: 45230"
+                      className="h-8 text-sm"
                       {...field}
                       value={field.value ?? ''}
                       onChange={(e) =>
@@ -521,7 +523,7 @@ export function TestDriveFormFields({
                       type="button"
                       variant="outline"
                       size="icon"
-                      className="shrink-0"
+                      className="shrink-0 h-8 w-8"
                       title={`Sincronizează cu KM mașină (${carMileage.toLocaleString('ro-RO')} km)`}
                       onClick={() => field.onChange(carMileage)}
                     >
@@ -552,6 +554,7 @@ export function TestDriveFormFields({
                   <Input
                     type="number"
                     placeholder="ex: 45280"
+                    className="h-8 text-sm"
                     {...field}
                     value={field.value ?? ''}
                     onChange={(e) =>
@@ -588,7 +591,7 @@ export function TestDriveFormFields({
               <FormLabel>Status</FormLabel>
               <Select value={field.value} onValueChange={field.onChange}>
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue />
                   </SelectTrigger>
                 </FormControl>
@@ -608,13 +611,21 @@ export function TestDriveFormFields({
           control={form.control}
           name="test_drive_interested"
           render={({ field }) => (
-            <FormItem className="flex items-center gap-2 sm:mt-8">
+            <FormItem className="flex flex-col">
+              <FormLabel className="invisible">Interes</FormLabel>
               <FormControl>
-                <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                <label
+                  className={cn(
+                    'flex items-center gap-3 rounded-md border px-3 cursor-pointer transition-colors h-8',
+                    field.value
+                      ? 'border-green-300 bg-green-50 dark:border-green-800 dark:bg-green-950/30'
+                      : 'border-border hover:bg-muted/50'
+                  )}
+                >
+                  <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                  <span className="text-sm">Clientul este interesat</span>
+                </label>
               </FormControl>
-              <FormLabel className="!mt-0 cursor-pointer font-normal">
-                Clientul este interesat
-              </FormLabel>
               <FormMessage />
             </FormItem>
           )}
@@ -633,7 +644,7 @@ export function TestDriveFormFields({
                 <Textarea
                   rows={3}
                   placeholder="Observații adiționale..."
-                  className="resize-none"
+                  className="resize-none text-sm"
                   {...field}
                 />
               </FormControl>
@@ -659,7 +670,7 @@ function EndTimeDisplay({ form }: { form: UseFormReturn<TestDriveFormValues> }) 
     if (Number.isNaN(startDate.getTime())) return null;
     const endDate = addMinutes(startDate, tdDuration);
     return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground rounded-md border bg-muted/30 p-3">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground rounded-md border bg-muted/30 h-8 px-3">
         <Clock className="h-4 w-4" />
         <span>
           Ora estimată de sfârșit:{' '}

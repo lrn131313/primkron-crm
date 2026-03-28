@@ -154,7 +154,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
               placeholder="Caută marcă, model, VIN..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+              className="pl-9 h-8 text-sm"
             />
           </div>
         )}

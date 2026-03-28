@@ -65,7 +65,7 @@ export function CustomerCombobox({ field, customers, disabled = false }: Custome
               disabled={disabled}
               aria-expanded={open}
               className={cn(
-                'w-full justify-between font-normal overflow-hidden',
+                'w-full justify-between font-normal overflow-hidden h-8 text-sm',
                 !field.value && 'text-muted-foreground'
               )}
             >
