@@ -32,7 +32,7 @@ const getStatusBadge = (status: string | null) => {
       return (
         <Badge
           variant="outline"
-          className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
+          className="rounded-md text-sm bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
         >
           Finalizat
         </Badge>
@@ -41,7 +41,7 @@ const getStatusBadge = (status: string | null) => {
       return (
         <Badge
           variant="outline"
-          className="rounded-md bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
+          className="rounded-md text-sm bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
         >
           Anulat
         </Badge>
@@ -50,7 +50,7 @@ const getStatusBadge = (status: string | null) => {
       return (
         <Badge
           variant="outline"
-          className="rounded-md bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
+          className="rounded-md text-sm bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
         >
           Neprezentat
         </Badge>
@@ -59,7 +59,7 @@ const getStatusBadge = (status: string | null) => {
       return (
         <Badge
           variant="outline"
-          className="rounded-md bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800"
+          className="rounded-md text-sm bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800"
         >
           Programat
         </Badge>

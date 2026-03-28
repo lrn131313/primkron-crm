@@ -234,8 +234,11 @@ export function TestDriveAddDialog({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setPendingValues(null)}>Anulează</AlertDialogCancel>
+            <AlertDialogCancel className="h-8 text-sm" onClick={() => setPendingValues(null)}>
+              Anulează
+            </AlertDialogCancel>
             <AlertDialogAction
+              className="h-8 text-sm"
               onClick={async () => {
                 if (pendingValues) {
                   await doCreate(pendingValues);

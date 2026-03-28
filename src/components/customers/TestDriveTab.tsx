@@ -174,7 +174,10 @@ function TestDriveCard({
           {/* Row 1: car label + status */}
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-medium truncate">{getCarLabel(td)}</span>
-            <Badge variant="secondary" className={`text-[11px] px-1.5 py-0 ${statusCfg.className}`}>
+            <Badge
+              variant="outline"
+              className={`text-xs px-1.5 py-0 pointer-events-none ${statusCfg.className}`}
+            >
               {statusCfg.label}
             </Badge>
           </div>
@@ -210,11 +213,11 @@ function TestDriveCard({
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
               {td.test_drive_interested != null && (
                 <Badge
-                  variant="secondary"
-                  className={`text-[11px] px-1.5 py-0 ${
+                  variant="outline"
+                  className={`text-xs px-1.5 py-0 pointer-events-none ${
                     td.test_drive_interested
-                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                      : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
+                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800'
+                      : 'bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'
                   }`}
                 >
                   {td.test_drive_interested ? '\u2713 Interesat' : '\u2715 Neinteresat'}

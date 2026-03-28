@@ -130,7 +130,7 @@ export function TaskViewDialog({ open, onOpenChange, task }: TaskViewDialogProps
           <MetadataRow icon={CircleDot} label="Status">
             <Badge
               variant="outline"
-              className={`rounded-md text-xs font-semibold ${status.className}`}
+              className={`rounded-md text-sm font-semibold ${status.className}`}
             >
               {status.label}
             </Badge>
@@ -149,7 +149,7 @@ export function TaskViewDialog({ open, onOpenChange, task }: TaskViewDialogProps
               <span className={isOverdue ? 'text-red-600 font-semibold' : ''}>
                 {safeFormat(task.due_date, 'dd MMMM yyyy, HH:mm')}
                 {isOverdue && (
-                  <span className="ml-2 text-[11px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded-md font-medium dark:bg-red-950 dark:text-red-300">
+                  <span className="ml-2 text-sm bg-red-100 text-red-700 px-1.5 py-0.5 rounded-md font-medium dark:bg-red-950 dark:text-red-300">
                     Depășit
                   </span>
                 )}
