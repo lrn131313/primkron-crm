@@ -302,7 +302,7 @@ function CommunicationLogEntry({
 
         {/* Content */}
         <div className="flex-1 min-w-0">
-          <span className="text-sm font-medium">
+          <span className="text-xs text-muted-foreground">
             {CHANNEL_LABELS[log.channel]} &middot; {DIRECTION_LABELS[log.direction]}
           </span>
           {log.subject && <p className="text-sm font-medium mt-0.5">{log.subject}</p>}
