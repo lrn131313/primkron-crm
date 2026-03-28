@@ -1,10 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2 } from 'lucide-react';
+import { AlertTriangle, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -96,32 +106,12 @@ export function TestDriveAddDialog({
     }
   }, [open, form, profile?.id, carId, customerId]);
 
-  const onSubmit = async (values: DialogFormValues) => {
+  const [showActiveWarning, setShowActiveWarning] = useState(false);
+  const [pendingValues, setPendingValues] = useState<DialogFormValues | null>(null);
+
+  const doCreate = async (values: DialogFormValues) => {
     const resolvedCarId = carId || values.car_id;
     const resolvedCustomerId = customerId || values.customer_id;
-
-    if (resolvedCarId && hasActiveTestDrive(allTestDrives, resolvedCarId)) {
-      toast.error('Mașină indisponibilă', {
-        description: 'Această mașină este deja într-un test drive activ. Finalizează-l mai întâi.',
-      });
-      return;
-    }
-
-    if (resolvedCarId && values.test_drive_date && values.test_drive_duration) {
-      if (
-        checkOverlap(
-          allTestDrives,
-          resolvedCarId,
-          values.test_drive_date,
-          values.test_drive_duration
-        )
-      ) {
-        toast.error('Suprapunere de program', {
-          description: 'Această mașină are deja un test drive programat în intervalul selectat.',
-        });
-        return;
-      }
-    }
 
     try {
       await createTestDrive.mutateAsync({
@@ -143,47 +133,122 @@ export function TestDriveAddDialog({
     }
   };
 
+  const onSubmit = async (values: DialogFormValues) => {
+    const resolvedCarId = carId || values.car_id;
+
+    // Hard block: time overlap (same car, same time slot)
+    if (resolvedCarId && values.test_drive_date && values.test_drive_duration) {
+      if (
+        checkOverlap(
+          allTestDrives,
+          resolvedCarId,
+          values.test_drive_date,
+          values.test_drive_duration
+        )
+      ) {
+        toast.error('Suprapunere de program', {
+          description:
+            'Această mașină are deja un test drive programat în intervalul selectat. Alege altă dată sau oră.',
+        });
+        return;
+      }
+    }
+
+    // Soft warning: car has another active test drive (different time)
+    if (resolvedCarId && hasActiveTestDrive(allTestDrives, resolvedCarId)) {
+      setPendingValues(values);
+      setShowActiveWarning(true);
+      return;
+    }
+
+    await doCreate(values);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-base">Programează Test Drive</DialogTitle>
-          <DialogDescription className="sr-only">Formular programare test drive</DialogDescription>
-        </DialogHeader>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-base">Programează Test Drive</DialogTitle>
+            <DialogDescription className="sr-only">
+              Formular programare test drive
+            </DialogDescription>
+          </DialogHeader>
 
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <TestDriveFormFields
-              form={form}
-              allTestDrives={allTestDrives}
-              fixedCarId={carId}
-              customerSlot={
-                <FormField
-                  control={form.control}
-                  name="customer_id"
-                  render={({ field }) => (
-                    <CustomerCombobox
-                      field={field}
-                      customers={customers}
-                      disabled={isCustomerFixed}
-                    />
-                  )}
-                />
-              }
-            />
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <TestDriveFormFields
+                form={form}
+                allTestDrives={allTestDrives}
+                fixedCarId={carId}
+                customerSlot={
+                  <FormField
+                    control={form.control}
+                    name="customer_id"
+                    render={({ field }) => (
+                      <CustomerCombobox
+                        field={field}
+                        customers={customers}
+                        disabled={isCustomerFixed}
+                      />
+                    )}
+                  />
+                }
+              />
 
-            <DialogFooter className="pt-3 border-t">
-              <Button type="button" variant="outline" size="sm" className="h-8" onClick={() => onOpenChange(false)}>
-                Anulează
-              </Button>
-              <Button type="submit" size="sm" className="h-8" disabled={createTestDrive.isPending}>
-                {createTestDrive.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Programează
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+              <DialogFooter className="pt-3 border-t">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                  onClick={() => onOpenChange(false)}
+                >
+                  Anulează
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="h-8"
+                  disabled={createTestDrive.isPending}
+                >
+                  {createTestDrive.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  Programează
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={showActiveWarning} onOpenChange={setShowActiveWarning}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-amber-500" />
+              Mașină cu test drive activ
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Această mașină are deja un test drive programat. Ești sigur că vrei să programezi încă
+              unul?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setPendingValues(null)}>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (pendingValues) {
+                  await doCreate(pendingValues);
+                  setPendingValues(null);
+                }
+                setShowActiveWarning(false);
+              }}
+            >
+              Programează oricum
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
