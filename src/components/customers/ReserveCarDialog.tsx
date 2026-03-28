@@ -225,14 +225,16 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
           </ScrollArea>
         )}
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter className="pt-3 border-t">
+          <Button variant="outline" size="sm" className="h-8" onClick={() => onOpenChange(false)}>
             Anulează
           </Button>
           <Button
             onClick={handleConfirm}
             disabled={!selectedCarId || isUpdating}
             variant={mode === 'cancel' ? 'destructive' : 'default'}
+            size="sm"
+            className="h-8"
           >
             {isUpdating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {mode === 'reserve' ? 'Rezervă' : 'Anulează Rezervare'}

@@ -116,11 +116,11 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
               extraCarIds={testDrive.car_id ? [testDrive.car_id] : undefined}
             />
 
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <DialogFooter className="pt-3 border-t">
+              <Button type="button" variant="outline" size="sm" className="h-8" onClick={() => onOpenChange(false)}>
                 Anulează
               </Button>
-              <Button type="submit" disabled={updateTestDrive.isPending}>
+              <Button type="submit" size="sm" className="h-8" disabled={updateTestDrive.isPending}>
                 {updateTestDrive.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 Salvează
               </Button>

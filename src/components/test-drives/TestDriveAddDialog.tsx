@@ -172,11 +172,11 @@ export function TestDriveAddDialog({
               }
             />
 
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <DialogFooter className="pt-3 border-t">
+              <Button type="button" variant="outline" size="sm" className="h-8" onClick={() => onOpenChange(false)}>
                 Anulează
               </Button>
-              <Button type="submit" disabled={createTestDrive.isPending}>
+              <Button type="submit" size="sm" className="h-8" disabled={createTestDrive.isPending}>
                 {createTestDrive.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 Programează
               </Button>
