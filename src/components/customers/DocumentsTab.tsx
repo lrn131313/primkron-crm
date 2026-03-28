@@ -546,7 +546,7 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
             <Skeleton className="h-10 w-full" />
           </div>
         ) : documents.length > 0 ? (
-          <div className="space-y-2 mb-4">
+          <div className="space-y-3">
             {documents.map((doc) => (
               <UploadedDocumentEntry key={doc.id} doc={doc} onDelete={handleDeleteDocument} />
             ))}
@@ -554,7 +554,7 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
         ) : null}
 
         {/* Upload zone — compact width */}
-        <div className="max-w-sm mx-auto">
+        <div className="max-w-sm mx-auto mt-4">
           <UploadZone
             isUploading={uploadDocument.isPending}
             onFileSelect={handleFileSelect}
