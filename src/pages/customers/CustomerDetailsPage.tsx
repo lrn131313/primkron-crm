@@ -828,11 +828,6 @@ const CustomerDetailsPage = () => {
                                   {count}
                                 </span>
                               )}
-                              {alertCount != null && alertCount > 0 && (
-                                <span className="text-[10px] font-medium min-w-[16px] h-[16px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground">
-                                  {alertCount}
-                                </span>
-                              )}
                             </span>
                           </button>
                         ))}
