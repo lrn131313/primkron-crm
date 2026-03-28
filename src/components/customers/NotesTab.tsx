@@ -79,109 +79,109 @@ export const NotesTab = ({ customerId, enabled }: NotesTabProps) => {
 
       {/* Content */}
       <div className="space-y-4">
-      {/* Compact expandable input */}
-      {noteInputFocused ? (
-        <div className="space-y-5">
-          <Textarea
-            value={newNote}
-            onChange={(e) => setNewNote(e.target.value)}
-            placeholder="Scrie o notă..."
-            rows={3}
-            maxLength={2000}
-            autoFocus
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                e.preventDefault();
-                handleSubmit();
-              }
-              if (e.key === 'Escape') {
-                setNewNote('');
-                setNoteInputFocused(false);
-              }
-            }}
-          />
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">{newNote.length}/2000</span>
-            <div className="flex gap-2">
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={() => {
+        {/* Compact expandable input */}
+        {noteInputFocused ? (
+          <div className="space-y-5">
+            <Textarea
+              value={newNote}
+              onChange={(e) => setNewNote(e.target.value)}
+              placeholder="Scrie o notă..."
+              rows={3}
+              maxLength={2000}
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                  e.preventDefault();
+                  handleSubmit();
+                }
+                if (e.key === 'Escape') {
                   setNewNote('');
                   setNoteInputFocused(false);
-                }}
-              >
-                Anulează
-              </Button>
-              <Button
-                size="xs"
-                disabled={!newNote.trim() || addNote.isPending}
-                onClick={handleSubmit}
-              >
-                {addNote.isPending ? 'Se adaugă...' : 'Adaugă'}
-              </Button>
+                }
+              }}
+            />
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-muted-foreground">{newNote.length}/2000</span>
+              <div className="flex gap-2">
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => {
+                    setNewNote('');
+                    setNoteInputFocused(false);
+                  }}
+                >
+                  Anulează
+                </Button>
+                <Button
+                  size="xs"
+                  disabled={!newNote.trim() || addNote.isPending}
+                  onClick={handleSubmit}
+                >
+                  {addNote.isPending ? 'Se adaugă...' : 'Adaugă'}
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setNoteInputFocused(true)}
-          className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-background px-3 h-10 text-sm text-muted-foreground hover:border-border hover:bg-muted/30 transition-colors text-left"
-        >
-          Scrie o notă...
-        </button>
-      )}
+        ) : (
+          <button
+            type="button"
+            onClick={() => setNoteInputFocused(true)}
+            className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-background px-3 h-10 text-sm text-muted-foreground hover:border-border hover:bg-muted/30 transition-colors text-left"
+          >
+            Scrie o notă...
+          </button>
+        )}
 
-      <Separator />
+        <Separator />
 
-      {/* Notes feed — newest first */}
-      {isLoading ? (
-        <div className="space-y-3">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-        </div>
-      ) : totalCount === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 text-center">
-          <MessageSquare className="h-12 w-12 text-muted-foreground/40 mb-3" />
-          <p className="text-sm text-muted-foreground">Nicio notă pentru acest client.</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {visibleNotes.map((note) => (
-            <NoteCard
-              key={note.id}
-              note={note}
-              isOwner={note.created_by === profile?.id}
-              isEditing={editingNoteId === note.id}
-              editingContent={editingNoteContent}
-              onEditingContentChange={setEditingNoteContent}
-              onStartEdit={() => {
-                setEditingNoteId(note.id);
-                setEditingNoteContent(note.content);
-              }}
-              onCancelEdit={() => setEditingNoteId(null)}
-              onSaveEdit={() => {
-                updateNote.mutate(
-                  { noteId: note.id, content: editingNoteContent.trim() },
-                  { onSuccess: () => setEditingNoteId(null) }
-                );
-              }}
-              isSaving={updateNote.isPending}
-              onDelete={() => setDeletingNoteId(note.id)}
-            />
-          ))}
+        {/* Notes feed — newest first */}
+        {isLoading ? (
+          <div className="space-y-3">
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-16 w-full" />
+          </div>
+        ) : totalCount === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <MessageSquare className="h-12 w-12 text-muted-foreground/40 mb-3" />
+            <p className="text-sm text-muted-foreground">Nicio notă pentru acest client.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {visibleNotes.map((note) => (
+              <NoteCard
+                key={note.id}
+                note={note}
+                isOwner={note.created_by === profile?.id}
+                isEditing={editingNoteId === note.id}
+                editingContent={editingNoteContent}
+                onEditingContentChange={setEditingNoteContent}
+                onStartEdit={() => {
+                  setEditingNoteId(note.id);
+                  setEditingNoteContent(note.content);
+                }}
+                onCancelEdit={() => setEditingNoteId(null)}
+                onSaveEdit={() => {
+                  updateNote.mutate(
+                    { noteId: note.id, content: editingNoteContent.trim() },
+                    { onSuccess: () => setEditingNoteId(null) }
+                  );
+                }}
+                isSaving={updateNote.isPending}
+                onDelete={() => setDeletingNoteId(note.id)}
+              />
+            ))}
 
-          {/* Load more */}
-          {hasMore && (
-            <div className="flex justify-center pt-2">
-              <Button variant="ghost" size="xs" onClick={loadMore}>
-                Încarcă mai multe ({totalCount - visibleNotes.length} rămase)
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
+            {/* Load more */}
+            {hasMore && (
+              <div className="flex justify-center pt-2">
+                <Button variant="ghost" size="xs" onClick={loadMore}>
+                  Încarcă mai multe ({totalCount - visibleNotes.length} rămase)
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Delete confirmation */}

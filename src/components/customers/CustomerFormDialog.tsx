@@ -82,7 +82,12 @@ export const CustomerFormDialog = ({
                   )}
                 </div>
                 <div className="flex gap-3">
-                  <Button type="button" variant="outline" size="sm" onClick={() => hook.handleOpenChange(false)}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => hook.handleOpenChange(false)}
+                  >
                     Anulează
                   </Button>
                   {customer && hook.activeTab !== 'marketing' && (
@@ -108,7 +113,12 @@ export const CustomerFormDialog = ({
                       {isSubmitting ? 'Se salvează...' : customer ? 'Salvează' : 'Adaugă Client'}
                     </Button>
                   ) : (
-                    <Button key="continue-btn" type="button" size="sm" onClick={hook.handleContinue}>
+                    <Button
+                      key="continue-btn"
+                      type="button"
+                      size="sm"
+                      onClick={hook.handleContinue}
+                    >
                       Continuă
                     </Button>
                   )}
@@ -141,21 +151,37 @@ export const CustomerFormDialog = ({
       </AlertDialog>
 
       {/* Duplicate confirmation */}
-      <AlertDialog open={hook.showDuplicateConfirm} onOpenChange={(o) => {
-        hook.setShowDuplicateConfirm(o);
-        if (!o && hook.duplicateResolveRef.current) {
-          hook.duplicateResolveRef.current(false);
-          hook.duplicateResolveRef.current = null;
-        }
-      }}>
+      <AlertDialog
+        open={hook.showDuplicateConfirm}
+        onOpenChange={(o) => {
+          hook.setShowDuplicateConfirm(o);
+          if (!o && hook.duplicateResolveRef.current) {
+            hook.duplicateResolveRef.current(false);
+            hook.duplicateResolveRef.current = null;
+          }
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Client duplicat</AlertDialogTitle>
             <AlertDialogDescription>{hook.duplicateMessage}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => { hook.duplicateResolveRef.current?.(false); hook.duplicateResolveRef.current = null; }}>Anulează</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { hook.setShowDuplicateConfirm(false); hook.duplicateResolveRef.current?.(true); hook.duplicateResolveRef.current = null; }}>
+            <AlertDialogCancel
+              onClick={() => {
+                hook.duplicateResolveRef.current?.(false);
+                hook.duplicateResolveRef.current = null;
+              }}
+            >
+              Anulează
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                hook.setShowDuplicateConfirm(false);
+                hook.duplicateResolveRef.current?.(true);
+                hook.duplicateResolveRef.current = null;
+              }}
+            >
               Continuă oricum
             </AlertDialogAction>
           </AlertDialogFooter>

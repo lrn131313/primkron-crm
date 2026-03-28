@@ -1,14 +1,5 @@
 import { type ReactNode } from 'react';
-import {
-  ArrowLeft,
-  Building2,
-  Check,
-  Loader2,
-  Save,
-  Search,
-  User2,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, Building2, Check, Loader2, Save, Search, User2, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -227,12 +218,17 @@ export const CustomerFormShell = ({
               </div>
               <div>
                 <h3 className="text-sm font-semibold leading-tight">Introduceți CUI-ul firmei</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">pentru autocompletare câmpuri</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  pentru autocompletare câmpuri
+                </p>
               </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {['Denumire', 'Reg. Comerț', 'Adresă', 'Localitate', 'Județ', 'TVA'].map((f) => (
-                <span key={f} className="inline-flex items-center rounded-md border border-border/60 bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground">
+                <span
+                  key={f}
+                  className="inline-flex items-center rounded-md border border-border/60 bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground"
+                >
                   {f}
                 </span>
               ))}
@@ -274,7 +270,9 @@ export const CustomerFormShell = ({
                 )}
               </div>
               {cuiCheckStatus === 'invalid' && (
-                <p className="text-xs text-destructive animate-in fade-in duration-200">CUI invalid sau firma negăsită în ANAF</p>
+                <p className="text-xs text-destructive animate-in fade-in duration-200">
+                  CUI invalid sau firma negăsită în ANAF
+                </p>
               )}
               {cuiCheckStatus === 'valid' && (
                 <p className="flex items-center gap-1.5 text-xs text-green-600 dark:text-green-500 animate-in fade-in duration-200">
@@ -316,47 +314,66 @@ export const CustomerFormShell = ({
       )}
 
       {/* ── FORM STEP ── */}
-      {typeStep === 'form' && (cuiPhase === 'form' || customerType !== 'business' || !!customer) && (
-        <div className="pt-6 pb-6">
-          <div className="max-w-3xl mx-auto">
-            <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
-              {children}
+      {typeStep === 'form' &&
+        (cuiPhase === 'form' || customerType !== 'business' || !!customer) && (
+          <div className="pt-6 pb-6">
+            <div className="max-w-3xl mx-auto">
+              <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
+                {children}
 
-              {/* Action buttons */}
-              <div className="flex justify-between pt-4 border-t">
-                <div>
-                  {activeTab !== 'contact' && (
-                    <Button type="button" variant="outline" size="sm" onClick={onBack}>
-                      Înapoi
+                {/* Action buttons */}
+                <div className="flex justify-between pt-4 border-t">
+                  <div>
+                    {activeTab !== 'contact' && (
+                      <Button type="button" variant="outline" size="sm" onClick={onBack}>
+                        Înapoi
+                      </Button>
+                    )}
+                  </div>
+                  <div className="flex gap-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={onClose}
+                      aria-label="Anulează"
+                    >
+                      <X className="h-4 w-4 sm:mr-2" />
+                      <span className="hidden sm:inline">Anulează</span>
                     </Button>
-                  )}
+                    {customer && activeTab !== 'marketing' && (
+                      <Button
+                        type="button"
+                        variant="default"
+                        size="sm"
+                        onClick={onSubmit}
+                        disabled={isSubmitting}
+                      >
+                        <Save className="h-4 w-4 mr-2" />
+                        {isSubmitting ? 'Se salvează...' : 'Actualizează'}
+                      </Button>
+                    )}
+                    {activeTab === 'marketing' ? (
+                      <Button
+                        key="submit-btn"
+                        type="button"
+                        size="sm"
+                        onClick={onSubmit}
+                        disabled={isSubmitting}
+                      >
+                        {isSubmitting ? 'Se salvează...' : customer ? 'Salvează' : 'Adaugă Client'}
+                      </Button>
+                    ) : (
+                      <Button key="continue-btn" type="button" size="sm" onClick={onContinue}>
+                        Continuă
+                      </Button>
+                    )}
+                  </div>
                 </div>
-                <div className="flex gap-3">
-                  <Button type="button" variant="outline" size="sm" onClick={onClose} aria-label="Anulează">
-                    <X className="h-4 w-4 sm:mr-2" />
-                    <span className="hidden sm:inline">Anulează</span>
-                  </Button>
-                  {customer && activeTab !== 'marketing' && (
-                    <Button type="button" variant="default" size="sm" onClick={onSubmit} disabled={isSubmitting}>
-                      <Save className="h-4 w-4 mr-2" />
-                      {isSubmitting ? 'Se salvează...' : 'Actualizează'}
-                    </Button>
-                  )}
-                  {activeTab === 'marketing' ? (
-                    <Button key="submit-btn" type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
-                      {isSubmitting ? 'Se salvează...' : customer ? 'Salvează' : 'Adaugă Client'}
-                    </Button>
-                  ) : (
-                    <Button key="continue-btn" type="button" size="sm" onClick={onContinue}>
-                      Continuă
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </form>
+              </form>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
       {/* ── CONFIRMATION DIALOGS ── */}
       {/* Type Change */}
@@ -402,21 +419,37 @@ export const CustomerFormShell = ({
       </AlertDialog>
 
       {/* Duplicate */}
-      <AlertDialog open={showDuplicateConfirm} onOpenChange={(open) => {
-        setShowDuplicateConfirm(open);
-        if (!open && duplicateResolveRef.current) {
-          duplicateResolveRef.current(false);
-          duplicateResolveRef.current = null;
-        }
-      }}>
+      <AlertDialog
+        open={showDuplicateConfirm}
+        onOpenChange={(open) => {
+          setShowDuplicateConfirm(open);
+          if (!open && duplicateResolveRef.current) {
+            duplicateResolveRef.current(false);
+            duplicateResolveRef.current = null;
+          }
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Client duplicat</AlertDialogTitle>
             <AlertDialogDescription>{duplicateMessage}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => { duplicateResolveRef.current?.(false); duplicateResolveRef.current = null; }}>Anulează</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { setShowDuplicateConfirm(false); duplicateResolveRef.current?.(true); duplicateResolveRef.current = null; }}>
+            <AlertDialogCancel
+              onClick={() => {
+                duplicateResolveRef.current?.(false);
+                duplicateResolveRef.current = null;
+              }}
+            >
+              Anulează
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setShowDuplicateConfirm(false);
+                duplicateResolveRef.current?.(true);
+                duplicateResolveRef.current = null;
+              }}
+            >
               Continuă oricum
             </AlertDialogAction>
           </AlertDialogFooter>

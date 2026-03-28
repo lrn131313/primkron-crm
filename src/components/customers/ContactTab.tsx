@@ -47,8 +47,6 @@ export const ContactTab = ({
   setCountyOpen,
   customer,
 }: ContactTabProps) => {
-
-
   return (
     <TabsContent value="contact" className="space-y-5 mt-4">
       {/* PF Section */}
@@ -478,7 +476,6 @@ export const ContactTab = ({
           />
         </div>
       </div>
-
     </TabsContent>
   );
 };

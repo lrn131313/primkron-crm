@@ -57,12 +57,7 @@ import {
   LEAD_SOURCES,
   ROMANIAN_COUNTIES,
 } from '@/hooks/useCustomers';
-import {
-  type CustomerFormData,
-  STEPS,
-  TABS,
-  type TabValue,
-} from '@/hooks/useCustomerForm';
+import { type CustomerFormData, STEPS, TABS, type TabValue } from '@/hooks/useCustomerForm';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { validateCnp } from '@/lib/validateCnp';
 
@@ -142,9 +137,7 @@ export const CustomerFormContent = ({
                 <p
                   className={cn(
                     'text-xs transition-colors text-center',
-                    isActive
-                      ? 'text-foreground font-semibold'
-                      : 'text-muted-foreground font-medium'
+                    isActive ? 'text-foreground font-semibold' : 'text-muted-foreground font-medium'
                   )}
                 >
                   {step.label}
@@ -208,7 +201,12 @@ export const CustomerFormContent = ({
                   <FormItem>
                     <FormLabel className="text-xs">Email *</FormLabel>
                     <FormControl>
-                      <Input {...field} className="h-10 text-sm" type="email" placeholder="ion@email.com" />
+                      <Input
+                        {...field}
+                        className="h-10 text-sm"
+                        type="email"
+                        placeholder="ion@email.com"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -276,9 +274,13 @@ export const CustomerFormContent = ({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {['SRL', 'SA', 'SNC', 'SCS', 'PFA', 'II', 'IF', 'SCA', 'RA', 'ONG'].map((lf) => (
-                          <SelectItem key={lf} value={lf}>{lf}</SelectItem>
-                        ))}
+                        {['SRL', 'SA', 'SNC', 'SCS', 'PFA', 'II', 'IF', 'SCA', 'RA', 'ONG'].map(
+                          (lf) => (
+                            <SelectItem key={lf} value={lf}>
+                              {lf}
+                            </SelectItem>
+                          )
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -292,7 +294,12 @@ export const CustomerFormContent = ({
                   <FormItem>
                     <FormLabel className="text-xs">CUI *</FormLabel>
                     <FormControl>
-                      <Input {...field} className="h-10 text-sm" placeholder="RO12345678" autoComplete="off" />
+                      <Input
+                        {...field}
+                        className="h-10 text-sm"
+                        placeholder="RO12345678"
+                        autoComplete="off"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -307,7 +314,16 @@ export const CustomerFormContent = ({
                   <FormItem>
                     <FormLabel className="text-xs">Email *</FormLabel>
                     <FormControl>
-                      <Input {...field} className="h-10 text-sm" type="email" placeholder="office@firma.ro" onChange={(e) => { field.onChange(e); syncContactFromRepresentative(); }} />
+                      <Input
+                        {...field}
+                        className="h-10 text-sm"
+                        type="email"
+                        placeholder="office@firma.ro"
+                        onChange={(e) => {
+                          field.onChange(e);
+                          syncContactFromRepresentative();
+                        }}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -320,7 +336,15 @@ export const CustomerFormContent = ({
                   <FormItem>
                     <FormLabel className="text-xs">Telefon *</FormLabel>
                     <FormControl>
-                      <Input {...field} className="h-10 text-sm" placeholder="0740123456" onChange={(e) => { field.onChange(e); syncContactFromRepresentative(); }} />
+                      <Input
+                        {...field}
+                        className="h-10 text-sm"
+                        placeholder="0740123456"
+                        onChange={(e) => {
+                          field.onChange(e);
+                          syncContactFromRepresentative();
+                        }}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -580,7 +604,9 @@ export const CustomerFormContent = ({
                     </FormControl>
                     <SelectContent>
                       {LEAD_SOURCES.map((source) => (
-                        <SelectItem key={source} value={source}>{source}</SelectItem>
+                        <SelectItem key={source} value={source}>
+                          {source}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -602,7 +628,9 @@ export const CustomerFormContent = ({
                     </FormControl>
                     <SelectContent>
                       {CUSTOMER_STATUSES.map((s) => (
-                        <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                        <SelectItem key={s.value} value={s.value}>
+                          {s.label}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -627,7 +655,11 @@ export const CustomerFormContent = ({
                 <FormItem>
                   <FormLabel className="text-xs">Model interes</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-10 text-sm" placeholder="ex: Dacia Duster 2024" />
+                    <Input
+                      {...field}
+                      className="h-10 text-sm"
+                      placeholder="ex: Dacia Duster 2024"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -645,7 +677,9 @@ export const CustomerFormContent = ({
                       className="h-10 text-sm"
                       placeholder="ex: 15000"
                       value={field.value ?? ''}
-                      onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
+                      onChange={(e) =>
+                        field.onChange(e.target.value ? Number(e.target.value) : undefined)
+                      }
                     />
                   </FormControl>
                   <FormMessage />
@@ -715,7 +749,9 @@ export const CustomerFormContent = ({
                     className={`flex items-center gap-3 rounded-md border h-10 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
                   >
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                    <span className="text-sm leading-none">Clientul are vehicul de dat la schimb</span>
+                    <span className="text-sm leading-none">
+                      Clientul are vehicul de dat la schimb
+                    </span>
                   </label>
                 </FormItem>
               )}
@@ -757,15 +793,19 @@ export const CustomerFormContent = ({
                   className={`block rounded-md border cursor-pointer transition-all p-4 ${gdprConsent ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
                 >
                   <div className="flex items-start space-x-3">
-                    <Checkbox checked={field.value} onCheckedChange={field.onChange} className="mt-0.5" />
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      className="mt-0.5"
+                    />
                     <div className="space-y-1">
                       <span className="text-sm font-medium leading-tight">
                         Consimțământ prelucrare date
                       </span>
                       <p className="text-xs text-muted-foreground leading-relaxed">
-                        Clientul acceptă prelucrarea datelor personale (inclusiv CNP, conform Legii 190/2018)
-                        în scopul gestionării relației comerciale, ofertării de vehicule și servicii post-vânzare.
-                        Consimțământul poate fi retras oricând.
+                        Clientul acceptă prelucrarea datelor personale (inclusiv CNP, conform Legii
+                        190/2018) în scopul gestionării relației comerciale, ofertării de vehicule
+                        și servicii post-vânzare. Consimțământul poate fi retras oricând.
                       </p>
                       {gdprConsent && (
                         <p className="text-xs text-green-600 dark:text-green-400 font-medium flex items-center gap-1 mt-1">
@@ -806,7 +846,9 @@ export const CustomerFormContent = ({
                         {cnpStatus === 'valid' && <Check className="h-3.5 w-3.5 text-green-600" />}
                         {cnpStatus === 'invalid' && <X className="h-3.5 w-3.5 text-red-500" />}
                       </div>
-                      <span className={`text-xs ${field.value?.length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}>
+                      <span
+                        className={`text-xs ${field.value?.length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}
+                      >
                         {field.value?.length || 0}/13
                       </span>
                     </div>
@@ -837,7 +879,9 @@ export const CustomerFormContent = ({
                               const yyyy = bd.getFullYear();
                               const mm = String(bd.getMonth() + 1).padStart(2, '0');
                               const dd = String(bd.getDate()).padStart(2, '0');
-                              form.setValue('birth_date', `${yyyy}-${mm}-${dd}`, { shouldDirty: true });
+                              form.setValue('birth_date', `${yyyy}-${mm}-${dd}`, {
+                                shouldDirty: true,
+                              });
                             }
                           } else {
                             setCnpStatus('invalid');
@@ -860,7 +904,11 @@ export const CustomerFormContent = ({
                   <FormItem className="min-w-0 overflow-hidden">
                     <FormLabel>Data Naștere</FormLabel>
                     <FormControl>
-                      <DatePicker value={field.value} onChange={field.onChange} placeholder="Selectează data" />
+                      <DatePicker
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Selectează data"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -985,7 +1033,11 @@ export const CustomerFormContent = ({
                     <FormItem>
                       <FormLabel>IBAN</FormLabel>
                       <FormControl>
-                        <Input {...field} className="h-9 text-sm" placeholder="RO49AAAA1B31007593840000" />
+                        <Input
+                          {...field}
+                          className="h-9 text-sm"
+                          placeholder="RO49AAAA1B31007593840000"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1023,7 +1075,11 @@ export const CustomerFormContent = ({
                     <FormItem>
                       <FormLabel>IBAN firmă</FormLabel>
                       <FormControl>
-                        <Input {...field} className="h-9 text-sm" placeholder="RO49AAAA1B31007593840000" />
+                        <Input
+                          {...field}
+                          className="h-9 text-sm"
+                          placeholder="RO49AAAA1B31007593840000"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1046,7 +1102,15 @@ export const CustomerFormContent = ({
                     <FormItem>
                       <FormLabel>Prenume</FormLabel>
                       <FormControl>
-                        <Input {...field} className="h-9 text-sm" placeholder="Ion" onChange={(e) => { field.onChange(e); syncContactFromRepresentative(); }} />
+                        <Input
+                          {...field}
+                          className="h-9 text-sm"
+                          placeholder="Ion"
+                          onChange={(e) => {
+                            field.onChange(e);
+                            syncContactFromRepresentative();
+                          }}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1059,7 +1123,15 @@ export const CustomerFormContent = ({
                     <FormItem>
                       <FormLabel>Nume</FormLabel>
                       <FormControl>
-                        <Input {...field} className="h-9 text-sm" placeholder="Popescu" onChange={(e) => { field.onChange(e); syncContactFromRepresentative(); }} />
+                        <Input
+                          {...field}
+                          className="h-9 text-sm"
+                          placeholder="Popescu"
+                          onChange={(e) => {
+                            field.onChange(e);
+                            syncContactFromRepresentative();
+                          }}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1087,10 +1159,14 @@ export const CustomerFormContent = ({
                     <div className="flex justify-between">
                       <div className="flex items-center gap-1.5">
                         <FormLabel>CNP Reprezentant</FormLabel>
-                        {repCnpStatus === 'valid' && <Check className="h-3.5 w-3.5 text-green-600" />}
+                        {repCnpStatus === 'valid' && (
+                          <Check className="h-3.5 w-3.5 text-green-600" />
+                        )}
                         {repCnpStatus === 'invalid' && <X className="h-3.5 w-3.5 text-red-500" />}
                       </div>
-                      <span className={`text-xs ${field.value?.length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}>
+                      <span
+                        className={`text-xs ${field.value?.length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}
+                      >
                         {field.value?.length || 0}/13
                       </span>
                     </div>
@@ -1120,7 +1196,9 @@ export const CustomerFormContent = ({
                               const yyyy = bd.getFullYear();
                               const mm = String(bd.getMonth() + 1).padStart(2, '0');
                               const dd = String(bd.getDate()).padStart(2, '0');
-                              form.setValue('representative_birth_date', `${yyyy}-${mm}-${dd}`, { shouldDirty: true });
+                              form.setValue('representative_birth_date', `${yyyy}-${mm}-${dd}`, {
+                                shouldDirty: true,
+                              });
                             }
                           } else {
                             setRepCnpStatus('invalid');
@@ -1143,7 +1221,11 @@ export const CustomerFormContent = ({
                   <FormItem className="min-w-0 overflow-hidden">
                     <FormLabel>Data Naștere Reprezentant</FormLabel>
                     <FormControl>
-                      <DatePicker value={field.value} onChange={field.onChange} placeholder="Selectează data" />
+                      <DatePicker
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Selectează data"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1272,8 +1354,23 @@ export const CustomerFormContent = ({
                     </label>
                     {field.value && (
                       <p className="text-xs text-amber-600 dark:text-amber-400 mt-1.5 flex items-center gap-1">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-                        Câmpurile de contact se sincronizează automat cu reprezentantul legal și datele firmei.
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+                          <path d="M12 9v4" />
+                          <path d="M12 17h.01" />
+                        </svg>
+                        Câmpurile de contact se sincronizează automat cu reprezentantul legal și
+                        datele firmei.
                       </p>
                     )}
                   </FormItem>
@@ -1333,7 +1430,7 @@ export const CustomerFormContent = ({
                           className="h-9 text-sm"
                           type="email"
                           placeholder="contact@firma.ro"
-                                                 />
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1402,7 +1499,10 @@ export const CustomerFormContent = ({
                       if (checked) {
                         form.setValue('marketing_consent_channels', [...current, channel.value]);
                       } else {
-                        form.setValue('marketing_consent_channels', current.filter((c) => c !== channel.value));
+                        form.setValue(
+                          'marketing_consent_channels',
+                          current.filter((c) => c !== channel.value)
+                        );
                       }
                     }}
                   />

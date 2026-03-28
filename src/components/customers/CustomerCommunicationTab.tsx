@@ -243,10 +243,7 @@ export function CustomerCommunicationTab({
       />
 
       {/* Delete confirmation */}
-      <AlertDialog
-        open={!!deletingLogId}
-        onOpenChange={(open) => !open && setDeletingLogId(null)}
-      >
+      <AlertDialog open={!!deletingLogId} onOpenChange={(open) => !open && setDeletingLogId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Ștergi comunicarea?</AlertDialogTitle>

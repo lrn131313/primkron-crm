@@ -46,7 +46,10 @@ export const CustomerStatusBadge = ({ status, className }: CustomerStatusBadgePr
   const config = statusConfig[normalizedStatus] || statusConfig.nou;
 
   return (
-    <Badge variant="outline" className={cn('rounded-md whitespace-nowrap', config.className, className)}>
+    <Badge
+      variant="outline"
+      className={cn('rounded-md whitespace-nowrap', config.className, className)}
+    >
       {config.label}
     </Badge>
   );

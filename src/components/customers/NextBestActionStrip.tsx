@@ -1,13 +1,4 @@
-import {
-  AlertCircle,
-  Car,
-  ClipboardList,
-  Clock,
-  FileText,
-  Phone,
-  Shield,
-  Zap,
-} from 'lucide-react';
+import { AlertCircle, Car, ClipboardList, Clock, FileText, Phone, Shield, Zap } from 'lucide-react';
 
 interface NextBestActionStripProps {
   leadStatus: string | null | undefined;
@@ -160,7 +151,9 @@ export const NextBestActionStrip = (props: NextBestActionStripProps) => {
   const classes = severityClasses[config.severity];
 
   return (
-    <div className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md mb-4 ${classes.container}`}>
+    <div
+      className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md mb-4 ${classes.container}`}
+    >
       <div className="flex items-center gap-2 min-w-0">
         {config.icon}
         <span className="text-xs font-medium truncate">{config.message}</span>

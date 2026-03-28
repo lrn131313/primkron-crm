@@ -1,5 +1,17 @@
 import React from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Eye, Mail, Phone, Plus, Trash2, Users, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Eye,
+  Mail,
+  Phone,
+  Plus,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { LogCommunicationDialog } from '@/components/customers/CustomerCommunicationTab';
 import { Button } from '@/components/ui/button';
@@ -124,7 +136,8 @@ export const CustomersList = ({
     next.has(id) ? next.delete(id) : next.add(id);
     onSelectionChange(next);
   };
-  const allPageSelected = paginatedCustomers.length > 0 && paginatedCustomers.every((c) => selectedIds.has(c.id));
+  const allPageSelected =
+    paginatedCustomers.length > 0 && paginatedCustomers.every((c) => selectedIds.has(c.id));
   const someSelected = selectedIds.size > 0;
 
   const toggleAll = () => {
@@ -156,7 +169,9 @@ export const CustomersList = ({
         <h3 className="mt-4 text-lg font-semibold">Nu există clienți</h3>
         {onAdd && (
           <>
-            <p className="mt-1 text-sm text-muted-foreground">Adaugă primul client pentru a începe.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Adaugă primul client pentru a începe.
+            </p>
             <Button className="mt-4" onClick={onAdd}>
               <Plus className="mr-2 h-4 w-4" />
               Adaugă client
@@ -494,34 +509,72 @@ export const CustomersList = ({
               if (totalPages <= 7) {
                 for (let p = 1; p <= totalPages; p++) {
                   items.push(
-                    <Button key={p} variant={page === p ? 'default' : 'outline'} size="icon" className="h-8 w-8" onClick={() => goToPage(p)}>
+                    <Button
+                      key={p}
+                      variant={page === p ? 'default' : 'outline'}
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => goToPage(p)}
+                    >
                       {p}
                     </Button>
                   );
                 }
               } else {
                 items.push(
-                  <Button key={1} variant={page === 1 ? 'default' : 'outline'} size="icon" className="h-8 w-8" onClick={() => goToPage(1)}>
+                  <Button
+                    key={1}
+                    variant={page === 1 ? 'default' : 'outline'}
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => goToPage(1)}
+                  >
                     1
                   </Button>
                 );
                 if (page > 3) {
-                  items.push(<span key="ellipsis-left" className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground">…</span>);
+                  items.push(
+                    <span
+                      key="ellipsis-left"
+                      className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
+                    >
+                      …
+                    </span>
+                  );
                 }
                 const start = Math.max(2, page - 1);
                 const end = Math.min(totalPages - 1, page + 1);
                 for (let p = start; p <= end; p++) {
                   items.push(
-                    <Button key={p} variant={page === p ? 'default' : 'outline'} size="icon" className="h-8 w-8" onClick={() => goToPage(p)}>
+                    <Button
+                      key={p}
+                      variant={page === p ? 'default' : 'outline'}
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => goToPage(p)}
+                    >
                       {p}
                     </Button>
                   );
                 }
                 if (page < totalPages - 2) {
-                  items.push(<span key="ellipsis-right" className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground">…</span>);
+                  items.push(
+                    <span
+                      key="ellipsis-right"
+                      className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
+                    >
+                      …
+                    </span>
+                  );
                 }
                 items.push(
-                  <Button key={totalPages} variant={page === totalPages ? 'default' : 'outline'} size="icon" className="h-8 w-8" onClick={() => goToPage(totalPages)}>
+                  <Button
+                    key={totalPages}
+                    variant={page === totalPages ? 'default' : 'outline'}
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => goToPage(totalPages)}
+                  >
                     {totalPages}
                   </Button>
                 );

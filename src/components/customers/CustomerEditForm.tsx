@@ -285,10 +285,13 @@ export const CustomerEditForm = ({
         representative_id_issued_by: customer.representative_id_issued_by || '',
         representative_id_issue_date: (customer.representative_id_issue_date || '').split('T')[0],
         representative_id_expiry_date: (customer.representative_id_expiry_date || '').split('T')[0],
-        representative_birth_date: ((customer as Record<string, unknown>).representative_birth_date as string || '').split('T')[0],
-        representative_driving_license: (customer as Record<string, unknown>).representative_driving_license as string || '',
-        contact_phone: (customer as Record<string, unknown>).contact_phone as string || '',
-        contact_email: (customer as Record<string, unknown>).contact_email as string || '',
+        representative_birth_date: (
+          ((customer as Record<string, unknown>).representative_birth_date as string) || ''
+        ).split('T')[0],
+        representative_driving_license:
+          ((customer as Record<string, unknown>).representative_driving_license as string) || '',
+        contact_phone: ((customer as Record<string, unknown>).contact_phone as string) || '',
+        contact_email: ((customer as Record<string, unknown>).contact_email as string) || '',
         contact_same_as_representative: false,
         email: customer.email,
         phone: customer.phone,
@@ -378,7 +381,7 @@ export const CustomerEditForm = ({
       birth_date: data.birth_date || null,
       gdpr_consent: data.gdpr_consent,
       gdpr_consent_date: data.gdpr_consent
-        ? customer?.gdpr_consent_date ?? new Date().toISOString()
+        ? (customer?.gdpr_consent_date ?? new Date().toISOString())
         : null,
       marketing_consent: data.marketing_consent,
       marketing_consent_date: data.marketing_consent
@@ -452,8 +455,10 @@ export const CustomerEditForm = ({
       submitData.id_issued_by = null;
       submitData.id_issue_date = null;
       submitData.id_expiry_date = null;
-      (submitData as Record<string, unknown>).representative_birth_date = data.representative_birth_date || null;
-      (submitData as Record<string, unknown>).representative_driving_license = data.representative_driving_license || null;
+      (submitData as Record<string, unknown>).representative_birth_date =
+        data.representative_birth_date || null;
+      (submitData as Record<string, unknown>).representative_driving_license =
+        data.representative_driving_license || null;
       (submitData as Record<string, unknown>).contact_phone = data.contact_phone || null;
       (submitData as Record<string, unknown>).contact_email = data.contact_email || null;
     }
@@ -557,7 +562,12 @@ export const CustomerEditForm = ({
                           <FormItem>
                             <FormLabel>Email *</FormLabel>
                             <FormControl>
-                              <Input {...field} className="h-9 text-sm" type="email" placeholder="contact@email.com" />
+                              <Input
+                                {...field}
+                                className="h-9 text-sm"
+                                type="email"
+                                placeholder="contact@email.com"
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -587,7 +597,11 @@ export const CustomerEditForm = ({
                         <FormItem>
                           <FormLabel>Denumire Firmă *</FormLabel>
                           <FormControl>
-                            <Input {...field} className="h-9 text-sm" placeholder="Auto Service SRL" />
+                            <Input
+                              {...field}
+                              className="h-9 text-sm"
+                              placeholder="Auto Service SRL"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -636,7 +650,12 @@ export const CustomerEditForm = ({
                           <FormItem>
                             <FormLabel>CUI *</FormLabel>
                             <FormControl>
-                              <Input {...field} className="h-9 text-sm" placeholder="RO12345678" autoComplete="off" />
+                              <Input
+                                {...field}
+                                className="h-9 text-sm"
+                                placeholder="RO12345678"
+                                autoComplete="off"
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -651,7 +670,12 @@ export const CustomerEditForm = ({
                           <FormItem>
                             <FormLabel>Email *</FormLabel>
                             <FormControl>
-                              <Input {...field} className="h-9 text-sm" type="email" placeholder="office@firma.ro" />
+                              <Input
+                                {...field}
+                                className="h-9 text-sm"
+                                type="email"
+                                placeholder="office@firma.ro"
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -785,7 +809,11 @@ export const CustomerEditForm = ({
                       <FormItem className="col-span-2 sm:col-span-3">
                         <FormLabel>Stradă</FormLabel>
                         <FormControl>
-                          <Input {...field} className="h-9 text-sm" placeholder="Strada Principală" />
+                          <Input
+                            {...field}
+                            className="h-9 text-sm"
+                            placeholder="Strada Principală"
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -1101,7 +1129,11 @@ export const CustomerEditForm = ({
                           <FormItem>
                             <FormLabel>Emis de</FormLabel>
                             <FormControl>
-                              <Input {...field} className="h-9 text-sm" placeholder="ex: SPCLEP Brașov" />
+                              <Input
+                                {...field}
+                                className="h-9 text-sm"
+                                placeholder="ex: SPCLEP Brașov"
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -1168,7 +1200,11 @@ export const CustomerEditForm = ({
                           <FormItem>
                             <FormLabel>IBAN</FormLabel>
                             <FormControl>
-                              <Input {...field} className="h-9 text-sm" placeholder="RO49AAAA1B31007593840000" />
+                              <Input
+                                {...field}
+                                className="h-9 text-sm"
+                                placeholder="RO49AAAA1B31007593840000"
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -1199,7 +1235,11 @@ export const CustomerEditForm = ({
                           <FormItem>
                             <FormLabel>IBAN firmă</FormLabel>
                             <FormControl>
-                              <Input {...field} className="h-9 text-sm" placeholder="RO49AAAA1B31007593840000" />
+                              <Input
+                                {...field}
+                                className="h-9 text-sm"
+                                placeholder="RO49AAAA1B31007593840000"
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -1245,7 +1285,11 @@ export const CustomerEditForm = ({
                           <FormItem>
                             <FormLabel>Funcție</FormLabel>
                             <FormControl>
-                              <Input {...field} className="h-9 text-sm" placeholder="Administrator" />
+                              <Input
+                                {...field}
+                                className="h-9 text-sm"
+                                placeholder="Administrator"
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -1291,14 +1335,21 @@ export const CustomerEditForm = ({
                                 if (result.valid) {
                                   setRepCnpStatus('valid');
                                   setRepCnpError('');
-                                  if (result.birthDate && !form.getValues('representative_birth_date')) {
+                                  if (
+                                    result.birthDate &&
+                                    !form.getValues('representative_birth_date')
+                                  ) {
                                     const bd = result.birthDate;
                                     const yyyy = bd.getFullYear();
                                     const mm = String(bd.getMonth() + 1).padStart(2, '0');
                                     const dd = String(bd.getDate()).padStart(2, '0');
-                                    form.setValue('representative_birth_date', `${yyyy}-${mm}-${dd}`, {
-                                      shouldDirty: true,
-                                    });
+                                    form.setValue(
+                                      'representative_birth_date',
+                                      `${yyyy}-${mm}-${dd}`,
+                                      {
+                                        shouldDirty: true,
+                                      }
+                                    );
                                   }
                                 } else {
                                   setRepCnpStatus('invalid');
@@ -1379,7 +1430,11 @@ export const CustomerEditForm = ({
                           <FormItem>
                             <FormLabel>Emis de</FormLabel>
                             <FormControl>
-                              <Input {...field} className="h-9 text-sm" placeholder="ex: SPCLEP Brașov" />
+                              <Input
+                                {...field}
+                                className="h-9 text-sm"
+                                placeholder="ex: SPCLEP Brașov"
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -1439,8 +1494,16 @@ export const CustomerEditForm = ({
                               onCheckedChange={(checked) => {
                                 field.onChange(checked);
                                 if (checked) {
-                                  form.setValue('first_name', form.getValues('representative_first_name'), { shouldDirty: true });
-                                  form.setValue('last_name', form.getValues('representative_last_name'), { shouldDirty: true });
+                                  form.setValue(
+                                    'first_name',
+                                    form.getValues('representative_first_name'),
+                                    { shouldDirty: true }
+                                  );
+                                  form.setValue(
+                                    'last_name',
+                                    form.getValues('representative_last_name'),
+                                    { shouldDirty: true }
+                                  );
                                 }
                               }}
                             />
@@ -1500,7 +1563,12 @@ export const CustomerEditForm = ({
                           <FormItem>
                             <FormLabel>Email Contact</FormLabel>
                             <FormControl>
-                              <Input {...field} className="h-9 text-sm" type="email" placeholder="contact@firma.ro" />
+                              <Input
+                                {...field}
+                                className="h-9 text-sm"
+                                type="email"
+                                placeholder="contact@firma.ro"
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>

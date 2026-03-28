@@ -442,22 +442,23 @@ export const CustomersFilters = ({
         {/* Mobile batch actions — FAB + bottom sheet */}
         {selectedCount > 0 && (
           <>
-            {!mobileBatchOpen && createPortal(
-              <div
-                className="fixed right-4 z-50 md:hidden"
-                style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}
-              >
-                <button
-                  type="button"
-                  className="h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center text-lg font-bold hover:bg-primary/90 transition-colors"
-                  aria-label={`Acțiuni pentru ${selectedCount} clienți selectați`}
-                  onClick={() => setMobileBatchOpen(true)}
+            {!mobileBatchOpen &&
+              createPortal(
+                <div
+                  className="fixed right-4 z-50 md:hidden"
+                  style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}
                 >
-                  {selectedCount}
-                </button>
-              </div>,
-              document.body
-            )}
+                  <button
+                    type="button"
+                    className="h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center text-lg font-bold hover:bg-primary/90 transition-colors"
+                    aria-label={`Acțiuni pentru ${selectedCount} clienți selectați`}
+                    onClick={() => setMobileBatchOpen(true)}
+                  >
+                    {selectedCount}
+                  </button>
+                </div>,
+                document.body
+              )}
             <Sheet open={mobileBatchOpen} onOpenChange={setMobileBatchOpen}>
               <SheetContent
                 side="bottom"
