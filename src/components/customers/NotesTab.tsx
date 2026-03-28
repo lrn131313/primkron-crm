@@ -77,6 +77,8 @@ export const NotesTab = ({ customerId, enabled }: NotesTabProps) => {
         </Button>
       </div>
 
+      {/* Content */}
+      <div className="space-y-4">
       {/* Compact expandable input */}
       {noteInputFocused ? (
         <div className="space-y-5">
@@ -180,6 +182,7 @@ export const NotesTab = ({ customerId, enabled }: NotesTabProps) => {
           )}
         </div>
       )}
+      </div>
 
       {/* Delete confirmation */}
       <AlertDialog
