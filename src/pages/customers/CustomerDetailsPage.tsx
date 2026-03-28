@@ -134,7 +134,8 @@ import {
   type CustomerInsert,
   useCustomers,
 } from '@/hooks/useCustomers';
-import { ANAF_STATUSES, useInvoicesByCustomer } from '@/hooks/useInvoices';
+import { useInvoicesByCustomer } from '@/hooks/useInvoices';
+import { InvoicesTab } from '@/components/customers/InvoicesTab';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { SERVICE_STATUSES, useServiceOrders } from '@/hooks/useServiceOrders';
 import type { TaskWithRelations } from '@/hooks/useTasks';
@@ -1825,70 +1826,9 @@ const CustomerDetailsPage = () => {
               {/* Facturi Tab */}
               <TabsContent
                 value="facturi"
-                className="flex-1 min-h-0 flex flex-col overflow-hidden data-[state=inactive]:hidden"
+                className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
               >
-                <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                  <CardHeader className="shrink-0">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <Receipt className="h-4 w-4" />
-                      Facturi ({customerInvoices.length})
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex-1 overflow-auto">
-                    {customerInvoices.length === 0 ? (
-                      <EmptyTabState icon={Receipt} message="Nicio factură pentru acest client." />
-                    ) : (
-                      <div className="space-y-3">
-                        {customerInvoices.map((inv) => {
-                          const statusInfo = ANAF_STATUSES.find((s) => s.value === inv.anaf_status);
-                          return (
-                            <div
-                              key={inv.id}
-                              className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors cursor-pointer"
-                              onClick={() => navigate(`/facturi/${inv.id}`)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ')
-                                  navigate(`/facturi/${inv.id}`);
-                              }}
-                              role="button"
-                              tabIndex={0}
-                            >
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="text-sm font-medium font-mono">
-                                    {inv.invoice_number || '—'}
-                                  </span>
-                                  <Badge variant="outline" className="text-xs">
-                                    {statusInfo?.label || inv.anaf_status}
-                                  </Badge>
-                                </div>
-                                <p className="text-sm text-muted-foreground mt-1">
-                                  {inv.customer_name}
-                                </p>
-                              </div>
-                              <div className="text-right shrink-0">
-                                <p className="text-sm font-medium">
-                                  {new Intl.NumberFormat('ro-RO', {
-                                    style: 'currency',
-                                    currency: inv.currency || 'RON',
-                                    minimumFractionDigits: 0,
-                                  }).format(inv.total_with_vat || 0)}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                  {inv.issue_date
-                                    ? format(new Date(inv.issue_date), 'dd MMM yyyy', {
-                                        locale: ro,
-                                      })
-                                    : ''}
-                                </p>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
+                <InvoicesTab customerId={customer.id} enabled={activeTab === 'facturi'} />
               </TabsContent>
 
               {/* Reserved Cars Tab */}
