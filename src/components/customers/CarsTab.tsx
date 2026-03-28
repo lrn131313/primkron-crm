@@ -131,8 +131,9 @@ export function CarsTab({ customerId, enabled, onReserve }: CarsTabProps) {
     const history: UnifiedCar[] = [];
 
     for (const entry of cars) {
-      const hasDelivered = entry.saleStatuses.some((s) => WON_STATUSES.includes(s));
-      const hasActiveDeal = entry.saleStatuses.some((s) => !WON_STATUSES.includes(s));
+      const statuses = entry.saleStatuses ?? [];
+      const hasDelivered = statuses.some((s) => WON_STATUSES.includes(s));
+      const hasActiveDeal = statuses.some((s) => !WON_STATUSES.includes(s));
 
       if (hasDelivered) {
         purchased.push(entry.car);
