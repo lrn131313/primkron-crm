@@ -2917,7 +2917,7 @@ const CustomerDetailsPage = () => {
               </TabsContent>
 
               {/* Tasks Tab */}
-              <TabsContent value="tasks" className="flex-1 min-h-0 data-[state=inactive]:hidden">
+              <TabsContent value="tasks" className="flex-1 min-h-0 data-[state=inactive]:hidden mt-0">
                 <TasksTab customerId={id!} enabled={activeTab === 'tasks'} />
               </TabsContent>
 
