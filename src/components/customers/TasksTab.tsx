@@ -323,21 +323,37 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                             >
                               {priority.label}
                             </span>
-                            {task.permissions.canEdit && (
+                            {(task.permissions.canEdit || task.permissions.canDelete) && (
                               <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-7 w-7"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setEditingTask(task);
-                                    setIsFormOpen(true);
-                                  }}
-                                  aria-label="Editează"
-                                >
-                                  <Pencil className="h-3.5 w-3.5" />
-                                </Button>
+                                {task.permissions.canEdit && (
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditingTask(task);
+                                      setIsFormOpen(true);
+                                    }}
+                                    aria-label="Editează"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </Button>
+                                )}
+                                {task.permissions.canDelete && (
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 text-destructive hover:text-destructive"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setDeletingTaskId(task.id);
+                                    }}
+                                    aria-label="Șterge"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
+                                )}
                               </div>
                             )}
                           </div>
