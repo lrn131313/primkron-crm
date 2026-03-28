@@ -361,13 +361,13 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                             <span>{formatRelativeDate(task.completed_at || task.updated_at)}</span>
                             {typeLabel && (
                               <>
-                                <span className="text-muted-foreground/50">·</span>
+                                <span className="text-muted-foreground/40">•</span>
                                 <span>{typeLabel}</span>
                               </>
                             )}
                             {agentName && (
                               <>
-                                <span className="text-muted-foreground/50">·</span>
+                                <span className="text-muted-foreground/40">•</span>
                                 <span>{agentName}</span>
                               </>
                             )}
@@ -548,13 +548,13 @@ function TaskCard({
         </span>
         {typeLabel && (
           <>
-            <span className="text-muted-foreground/50">·</span>
+            <span className="text-muted-foreground/40">•</span>
             <span className="text-muted-foreground">{typeLabel}</span>
           </>
         )}
         {agentName && (
           <>
-            <span className="text-muted-foreground/50">·</span>
+            <span className="text-muted-foreground/40">•</span>
             <span className="text-muted-foreground">{agentName}</span>
           </>
         )}
