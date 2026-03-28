@@ -1,3 +1,5 @@
+import { format } from 'date-fns';
+import { ro } from 'date-fns/locale';
 import { useState, useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,6 +14,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import {
+  Calendar,
   ClipboardList,
   Plus,
   Pencil,
@@ -26,7 +29,7 @@ import type { TaskWithRelations } from '@/hooks/useTasks';
 import { useAuth } from '@/hooks/useAuth';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
-import { formatTaskDueDate, formatRelativeDate } from '@/lib/utils';
+import { formatTaskDueDate } from '@/lib/utils';
 
 interface TasksTabProps {
   customerId: string;
@@ -34,18 +37,21 @@ interface TasksTabProps {
 }
 
 // ── Priority badge config ──────────────────────────
-const PRIORITY_STYLES: Record<string, { label: string; className: string }> = {
+const PRIORITY_STYLES: Record<string, { label: string; className: string; inlineColor: string }> = {
   high: {
     label: 'Urgent',
     className: 'bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400',
+    inlineColor: 'text-red-600 dark:text-red-400',
   },
   medium: {
     label: 'Mediu',
     className: 'bg-amber-50 text-amber-600 dark:bg-amber-950 dark:text-amber-400',
+    inlineColor: 'text-amber-600 dark:text-amber-400',
   },
   low: {
     label: 'Scăzut',
     className: 'bg-green-50 text-green-600 dark:bg-green-950 dark:text-green-400',
+    inlineColor: 'text-green-600 dark:text-green-400',
   },
 };
 
@@ -56,6 +62,15 @@ interface TaskGroup {
   labelClass: string;
   borderClass: string;
   tasks: TaskWithRelations[];
+}
+
+function formatTaskDate(dateStr: string | null | undefined): string {
+  if (!dateStr) return 'Fără termen';
+  try {
+    return format(new Date(dateStr), 'd MMM yyyy, HH:mm', { locale: ro });
+  } catch {
+    return 'Fără termen';
+  }
 }
 
 const PRIORITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
@@ -164,7 +179,9 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
 
   // Task form submit (for dialog — add or edit)
   const handleTaskFormSubmit = async (data: Record<string, unknown>) => {
-    const assignees = Array.isArray(data.assigned_to) ? data.assigned_to : [data.assigned_to];
+    const assignees = (
+      Array.isArray(data.assigned_to) ? data.assigned_to : [data.assigned_to]
+    ).filter((x): x is string => typeof x === 'string' && x.length > 0);
     const taskData = {
       title: data.title as string,
       description: (data.description as string) || null,
@@ -288,7 +305,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                     <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
                   )}
                   <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Finalizate ({completedTasks.length})
+                    Finalizate / Anulate ({completedTasks.length})
                   </h4>
                   <div className="flex-1 border-t border-border/40" />
                 </button>
@@ -305,75 +322,98 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                       return (
                         <div
                           key={task.id}
-                          className="group bg-background rounded-md border border-border/60 p-3 hover:shadow-sm transition-all cursor-pointer"
-                          onClick={() => setViewTask(task)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') setViewTask(task);
-                          }}
-                          role="button"
-                          tabIndex={0}
+                          className={`group bg-background rounded-md border border-border/60 p-3 hover:shadow-sm transition-all cursor-pointer ${task.permissions.isViewOnly ? 'opacity-50' : ''}`}
                         >
-                          <div className="flex items-center gap-2">
-                            <div className="w-[18px] h-[18px] rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
-                              <Check className="h-3 w-3 text-white" />
-                            </div>
-                            <span className="flex-1 text-sm font-medium truncate">
-                              {task.title}
-                            </span>
-                            <Badge
-                              variant="outline"
-                              className="text-xs px-1.5 py-0 pointer-events-none bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
-                            >
-                              Finalizat
-                            </Badge>
-                            {(task.permissions.canEdit || task.permissions.canDelete) && (
-                              <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                                {task.permissions.canEdit && (
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setEditingTask(task);
-                                      setIsFormOpen(true);
-                                    }}
-                                    aria-label="Editează"
-                                  >
-                                    <Pencil className="h-3.5 w-3.5" />
-                                  </Button>
+                          <div className="flex items-start justify-between gap-2">
+                            {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click */}
+                            {/* biome-ignore lint/a11y/noStaticElementInteractions: card click */}
+                            <div className="flex-1 min-w-0" onClick={() => setViewTask(task)}>
+                              <div className="flex items-center gap-2">
+                                {task.status === 'cancelled' ? (
+                                  <div className="w-[18px] h-[18px] rounded-full bg-gray-400 flex items-center justify-center flex-shrink-0">
+                                    <span className="text-white text-[10px] font-bold leading-none">
+                                      ✕
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <div className="w-[18px] h-[18px] rounded-full bg-emerald-500 flex items-center justify-center flex-shrink-0">
+                                    <Check className="h-3 w-3 text-white" />
+                                  </div>
                                 )}
-                                {task.permissions.canDelete && (
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7 text-destructive hover:text-destructive"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setDeletingTaskId(task.id);
-                                    }}
-                                    aria-label="Șterge"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </Button>
+                                <span className="text-sm font-medium truncate">{task.title}</span>
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-1 ml-[26px] flex-wrap text-xs text-muted-foreground">
+                                <span className="flex items-center gap-1">
+                                  <Calendar className="h-3 w-3" />
+                                  {formatTaskDate(task.due_date)}
+                                </span>
+                                {typeLabel && (
+                                  <>
+                                    <span className="text-muted-foreground/40">•</span>
+                                    <span>{typeLabel}</span>
+                                  </>
+                                )}
+                                {agentName && (
+                                  <>
+                                    <span className="text-muted-foreground/40">•</span>
+                                    <span>{agentName}</span>
+                                  </>
                                 )}
                               </div>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-1.5 mt-1 ml-[28px] text-xs text-muted-foreground">
-                            <span>{formatRelativeDate(task.completed_at || task.updated_at)}</span>
-                            {typeLabel && (
-                              <>
-                                <span className="text-muted-foreground/40">•</span>
-                                <span>{typeLabel}</span>
-                              </>
-                            )}
-                            {agentName && (
-                              <>
-                                <span className="text-muted-foreground/40">•</span>
-                                <span>{agentName}</span>
-                              </>
-                            )}
+                            </div>
+
+                            {/* Right: badge + actions */}
+                            <div className="flex items-center gap-1">
+                              {task.status === 'cancelled' ? (
+                                <Badge
+                                  variant="outline"
+                                  className="text-xs px-1.5 py-0 pointer-events-none shrink-0 bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:border-gray-700"
+                                >
+                                  Anulat
+                                </Badge>
+                              ) : (
+                                <Badge
+                                  variant="outline"
+                                  className="text-xs px-1.5 py-0 pointer-events-none shrink-0 bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
+                                >
+                                  Finalizat
+                                </Badge>
+                              )}
+                              {!task.permissions.isViewOnly &&
+                                (task.permissions.canEdit || task.permissions.canDelete) && (
+                                  <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                                    {task.permissions.canEdit && (
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setEditingTask(task);
+                                          setIsFormOpen(true);
+                                        }}
+                                        aria-label="Editează"
+                                      >
+                                        <Pencil className="h-3.5 w-3.5" />
+                                      </Button>
+                                    )}
+                                    {task.permissions.canDelete && (
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7 text-destructive hover:text-destructive"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setDeletingTaskId(task.id);
+                                        }}
+                                        aria-label="Șterge"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </Button>
+                                    )}
+                                  </div>
+                                )}
+                            </div>
                           </div>
                         </div>
                       );
@@ -426,12 +466,13 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => {
                 if (deletingTaskId) {
-                  deleteTask.mutate(deletingTaskId);
-                  setDeletingTaskId(null);
+                  deleteTask.mutate(deletingTaskId, {
+                    onSuccess: () => setDeletingTaskId(null),
+                  });
                 }
               }}
             >
-              Șterge
+              {deleteTask.isPending ? 'Se șterge...' : 'Șterge'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -468,7 +509,7 @@ function TaskCard({
 }) {
   const priority = PRIORITY_STYLES[task.priority || 'medium'] || PRIORITY_STYLES.medium;
   const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
-  const { label: dueLabel, variant: dueVariant } = formatTaskDueDate(task.due_date);
+  const { variant: dueVariant } = formatTaskDueDate(task.due_date);
   const agentName =
     task.task_assignees?.length > 0
       ? formatAssigneeNames(task.task_assignees)
@@ -477,31 +518,63 @@ function TaskCard({
   return (
     <div
       className={`group bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer ${borderClass} ${isViewOnly ? 'opacity-50' : ''}`}
-      onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') onClick();
-      }}
-      role="button"
-      tabIndex={0}
     >
-      {/* Line 1: checkbox + title + priority + actions */}
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className="w-[18px] h-[18px] rounded-full border-2 border-muted-foreground/40 hover:border-primary hover:bg-primary/10 transition-colors flex-shrink-0"
-          onClick={(e) => {
-            e.stopPropagation();
-            if (canComplete) onComplete();
-          }}
-          disabled={isCompleting || !canComplete}
-          aria-label="Finalizează sarcina"
-        />
-        <span className="flex-1 text-sm font-medium truncate">{task.title}</span>
-        <span
-          className={`text-xs font-medium px-2 py-0.5 rounded-md shrink-0 ${priority.className}`}
-        >
-          {priority.label}
-        </span>
+      <div className="flex items-start justify-between gap-2">
+        {/* Left: checkbox + title + metadata */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click area */}
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: card click area */}
+        <div className="flex-1 min-w-0" onClick={onClick}>
+          {/* Row 1: checkbox + title */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="w-[18px] h-[18px] rounded-full border-2 border-muted-foreground/40 hover:border-primary hover:bg-primary/10 transition-colors flex-shrink-0"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (canComplete) onComplete();
+              }}
+              disabled={isCompleting || !canComplete}
+              aria-label="Finalizează sarcina"
+            />
+            <span className="text-sm font-medium truncate">{task.title}</span>
+          </div>
+
+          {/* Row 2: due date · type · agent · priority */}
+          <div className="flex items-center gap-1.5 mt-1 ml-[26px] flex-wrap text-xs text-muted-foreground">
+            <span
+              className={`flex items-center gap-1 ${
+                dueVariant === 'overdue'
+                  ? 'text-destructive font-medium'
+                  : dueVariant === 'today'
+                    ? 'text-primary font-medium'
+                    : 'font-medium'
+              }`}
+            >
+              <Calendar className="h-3 w-3" />
+              {formatTaskDate(task.due_date)}
+            </span>
+            {typeLabel && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span>{typeLabel}</span>
+              </>
+            )}
+            {agentName && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span>{agentName}</span>
+              </>
+            )}
+            {task.priority && task.priority !== 'medium' && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span className={`font-medium ${priority.inlineColor}`}>{priority.label}</span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Right: action buttons */}
         {!isViewOnly && (canEdit || canDelete) && (
           <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
             {canEdit && (
@@ -533,33 +606,6 @@ function TaskCard({
               </Button>
             )}
           </div>
-        )}
-      </div>
-
-      {/* Line 2: due date · type · agent */}
-      <div className="flex items-center gap-1.5 mt-1 ml-[28px] text-xs">
-        <span
-          className={
-            dueVariant === 'overdue'
-              ? 'text-destructive font-medium'
-              : dueVariant === 'today'
-                ? 'text-primary font-medium'
-                : 'text-muted-foreground font-medium'
-          }
-        >
-          {dueLabel}
-        </span>
-        {typeLabel && (
-          <>
-            <span className="text-muted-foreground/40">•</span>
-            <span className="text-muted-foreground">{typeLabel}</span>
-          </>
-        )}
-        {agentName && (
-          <>
-            <span className="text-muted-foreground/40">•</span>
-            <span className="text-muted-foreground">{agentName}</span>
-          </>
         )}
       </div>
     </div>

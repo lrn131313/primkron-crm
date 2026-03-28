@@ -45,6 +45,37 @@ export interface TestDriveWithRelations {
     last_name: string | null;
     full_name: string;
   } | null;
+  permissions: TestDrivePermissions;
+}
+
+export interface TestDrivePermissions {
+  canEdit: boolean;
+  canComplete: boolean;
+  canDelete: boolean;
+  isViewOnly: boolean;
+}
+
+/**
+ * Permission matrix for test drives:
+ * | Who                        | Edit | Complete | Delete |
+ * |----------------------------|------|----------|--------|
+ * | Owner/admin                | YES  | YES      | YES    |
+ * | Agent (assigned)           | YES  | YES      | YES    |
+ * | Agent (not assigned)       | NO   | NO       | NO     |
+ */
+export function computeTestDrivePermissions(
+  assignedAgentId: string | null,
+  createdBy: string | null,
+  profileId: string,
+  role: string
+): TestDrivePermissions {
+  if (role === 'owner' || role === 'saas_admin') {
+    return { canEdit: true, canComplete: true, canDelete: true, isViewOnly: false };
+  }
+  if (assignedAgentId === profileId || createdBy === profileId) {
+    return { canEdit: true, canComplete: true, canDelete: true, isViewOnly: false };
+  }
+  return { canEdit: false, canComplete: false, canDelete: false, isViewOnly: true };
 }
 
 export interface TestDriveFilters {
@@ -152,7 +183,7 @@ export function useTestDriveById(id: string | undefined) {
 }
 
 export function useAllTestDrives(filters?: TestDriveFilters) {
-  const { profile } = useAuth();
+  const { profile, role } = useAuth();
   const dealershipId = profile?.dealership_id;
 
   return useQuery({
@@ -191,8 +222,9 @@ export function useAllTestDrives(filters?: TestDriveFilters) {
           assigned_agent_id: row.assigned_agent_id,
           status: row.status,
           notes: row.notes,
-          customer_feedback: null,
-          test_drive_checklist: null,
+          customer_feedback: (row.customer_feedback as string | null) ?? null,
+          test_drive_checklist:
+            (row.test_drive_checklist as Record<string, boolean> | null) ?? null,
           contract_id: (row.contract_id as string | null) ?? null,
           customer_id: row.customer_id,
           car_id: row.car_id,
@@ -224,6 +256,12 @@ export function useAllTestDrives(filters?: TestDriveFilters) {
                 full_name: row.agent_full_name,
               }
             : null,
+          permissions: computeTestDrivePermissions(
+            row.assigned_agent_id as string | null,
+            (row.created_by as string | null) ?? null,
+            profile?.id || '',
+            role || ''
+          ),
         })
       );
     },
@@ -427,13 +465,17 @@ export function useUpdateTestDriveStatus() {
   return useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       if (!profile?.dealership_id) throw new Error('Dealership ID is required');
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('test_drives')
         .update({ status, updated_at: new Date().toISOString() })
         .eq('id', id)
-        .eq('dealership_id', profile.dealership_id);
+        .eq('dealership_id', profile.dealership_id)
+        .select('id')
+        .single();
 
       if (error) throw error;
+      if (!data) throw new Error('Test drive-ul nu a fost găsit');
+      return data;
     },
     onSuccess: async (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
@@ -607,7 +649,7 @@ export function useDeleteTestDrive() {
       if (error) throw error;
       if (!data) throw new Error('Nu se poate șterge test drive-ul');
     },
-    onSuccess: () => {
+    onSuccess: async (_data, id) => {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
@@ -615,6 +657,17 @@ export function useDeleteTestDrive() {
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Test drive șters');
+      if (profile?.dealership_id && profile?.id) {
+        await logActivity({
+          dealershipId: profile.dealership_id,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: 'test_drive_deleted',
+          entityType: 'test_drive',
+          entityId: id,
+          description: 'Test drive șters',
+        });
+      }
     },
     onError: () => {
       toast.error('Eroare la ștergerea test drive-ului');
