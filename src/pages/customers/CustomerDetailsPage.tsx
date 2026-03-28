@@ -46,7 +46,6 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import { CustomerDetailKPIs } from '@/components/customers/CustomerDetailKPIs';
 import { CustomerContractsSection } from '@/components/customers/CustomerContractsSection';
@@ -55,10 +54,10 @@ import { DealContextBlock } from '@/components/customers/DealContextBlock';
 import { FieldGrid } from '@/components/customers/FieldGrid';
 import { CustomerQuickNote } from '@/components/customers/CustomerQuickNote';
 import { NotesTab } from '@/components/customers/NotesTab';
+import { SalesTab } from '@/components/customers/SalesTab';
 import { TasksTab } from '@/components/customers/TasksTab';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
-import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
 import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
@@ -1365,118 +1364,9 @@ const CustomerDetailsPage = () => {
               {/* Sales Tab */}
               <TabsContent
                 value="sales"
-                className="flex-1 min-h-0 flex flex-col overflow-hidden data-[state=inactive]:hidden"
+                className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
               >
-                <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                  <CardHeader className="shrink-0">
-                    <CardTitle className="text-base">Vânzări & Mașini</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex-1 overflow-auto space-y-6">
-                    {/* Sales from sales table */}
-                    <div>
-                      <h4 className="text-sm font-semibold mb-3">Vânzări</h4>
-                      {customerSales.length === 0 ? (
-                        <EmptyTabState
-                          icon={CreditCard}
-                          message="Nicio vânzare pentru acest client."
-                        />
-                      ) : (
-                        <div className="space-y-3">
-                          {customerSales.map((sale) => {
-                            const financial =
-                              (sale.substatus as Record<string, string>)?.financial || 'unpaid';
-                            return (
-                              <div
-                                key={sale.id}
-                                className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors cursor-pointer"
-                                onClick={() => navigate(`/sales/${sale.id}`)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter' || e.key === ' ')
-                                    navigate(`/sales/${sale.id}`);
-                                }}
-                                role="button"
-                                tabIndex={0}
-                              >
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    {sale.car && (
-                                      <span className="text-sm font-medium">
-                                        {sale.car.make} {sale.car.model} ({sale.car.year})
-                                      </span>
-                                    )}
-                                    <SaleStatusBadge status={sale.status} />
-                                    <FinancialBadge financial={financial} />
-                                  </div>
-                                </div>
-                                <div className="text-right shrink-0">
-                                  <p className="text-sm font-medium">
-                                    {new Intl.NumberFormat('ro-RO', {
-                                      style: 'currency',
-                                      currency: 'EUR',
-                                      minimumFractionDigits: 0,
-                                    }).format(sale.sale_price || 0)}
-                                  </p>
-                                  <p className="text-xs text-muted-foreground">
-                                    {safeFormatDate(sale.created_at, 'dd MMM yyyy')}
-                                  </p>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Separator + Contracts section */}
-                    {salesContracts.length > 0 && (
-                      <>
-                        <Separator />
-                        <div>
-                          <h4 className="text-sm font-semibold mb-3">Contracte</h4>
-                          <div className="space-y-3">
-                            {salesContracts.map((contract) => (
-                              <div
-                                key={contract.id}
-                                className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors"
-                              >
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-sm font-medium">
-                                      {contract.contract_number}
-                                    </span>
-                                    <ContractTypeBadge type={contract.document_type} />
-                                    <Badge variant="outline" className="text-xs">
-                                      {contract.status}
-                                    </Badge>
-                                  </div>
-                                  {contract.car && (
-                                    <p className="text-sm text-muted-foreground mt-1">
-                                      {contract.car.make} {contract.car.model} ({contract.car.year})
-                                    </p>
-                                  )}
-                                </div>
-                                <div className="text-right shrink-0">
-                                  <p className="text-sm font-medium">
-                                    {new Intl.NumberFormat('ro-RO', {
-                                      style: 'currency',
-                                      currency: 'EUR',
-                                      minimumFractionDigits: 0,
-                                    }).format(contract.sale_price || 0)}
-                                  </p>
-                                  {contract.signed_date && (
-                                    <p className="text-xs text-muted-foreground">
-                                      {safeFormatDate(contract.signed_date, 'dd MMM yyyy')}
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </>
-                    )}
-                  </CardContent>
-                </Card>
+                <SalesTab customerId={id!} enabled={activeTab === 'sales'} />
               </TabsContent>
 
               {/* Mașini (Unified Cars) Tab */}
