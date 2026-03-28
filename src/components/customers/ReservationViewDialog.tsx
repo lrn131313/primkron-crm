@@ -1,4 +1,4 @@
-import { differenceInDays, differenceInHours, format } from 'date-fns';
+import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
   Banknote,
@@ -12,7 +12,6 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -82,36 +81,6 @@ function getStatusInfo(res: CarReservation): { label: string; className: string 
   };
 }
 
-function getExpiryCountdown(expiresAt: string | null): {
-  label: string;
-  className: string;
-} | null {
-  if (!expiresAt) return null;
-  const now = new Date();
-  const expiry = new Date(expiresAt);
-  const hoursLeft = differenceInHours(expiry, now);
-  const daysLeft = differenceInDays(expiry, now);
-
-  if (hoursLeft < 0) return null; // Already expired — status badge handles this
-
-  if (hoursLeft < 6) {
-    return {
-      label: `${Math.max(hoursLeft, 0)}h rămase`,
-      className: 'border-red-300 text-red-600 dark:border-red-800 dark:text-red-400',
-    };
-  }
-  if (hoursLeft < 24) {
-    return {
-      label: `${hoursLeft}h rămase`,
-      className: 'border-amber-300 text-amber-600 dark:border-amber-800 dark:text-amber-400',
-    };
-  }
-  return {
-    label: daysLeft >= 2 ? `${daysLeft} zile rămase` : `${hoursLeft}h rămase`,
-    className: 'border-blue-300 text-blue-600 dark:border-blue-800 dark:text-blue-400',
-  };
-}
-
 // --- MetadataRow ---
 
 function MetadataRow({
@@ -153,7 +122,6 @@ export function ReservationViewDialog({
   const status = getStatusInfo(res);
   const isActive = !res.released_at;
   const isTemporaryActive = isActive && res.reservation_type === 'temporary';
-  const countdown = isTemporaryActive ? getExpiryCountdown(res.expires_at) : null;
 
   const carDescription = [
     res.car?.stock_number ? `Stoc: ${res.car.stock_number}` : null,
@@ -201,19 +169,9 @@ export function ReservationViewDialog({
 
           {/* Expiry (only for temporary active) */}
           <MetadataRow icon={Clock} label="Expiră">
-            {isTemporaryActive && res.expires_at ? (
-              <span className="inline-flex items-center gap-2">
-                {safeFormat(res.expires_at, 'd MMMM yyyy, HH:mm')}
-                {countdown && (
-                  <Badge
-                    variant="outline"
-                    className={`text-[10px] px-1.5 py-0 h-4 shrink-0 ${countdown.className}`}
-                  >
-                    {countdown.label}
-                  </Badge>
-                )}
-              </span>
-            ) : null}
+            {isTemporaryActive && res.expires_at
+              ? safeFormat(res.expires_at, 'd MMMM yyyy, HH:mm')
+              : null}
           </MetadataRow>
 
           {/* Deposit amount (only for deposit type) */}
@@ -228,12 +186,10 @@ export function ReservationViewDialog({
             {res.car?.list_price != null ? formatEur(res.car.list_price) : null}
           </MetadataRow>
 
-          {/* Notes — future-proof: only renders if field exists on the reservation */}
-          {'notes' in res && (res as Record<string, unknown>).notes ? (
+          {/* Notes */}
+          {res.notes ? (
             <MetadataRow icon={FileText} label="Note">
-              <span className="whitespace-pre-wrap">
-                {String((res as Record<string, unknown>).notes)}
-              </span>
+              <span className="whitespace-pre-wrap">{res.notes}</span>
             </MetadataRow>
           ) : null}
 
@@ -262,11 +218,8 @@ export function ReservationViewDialog({
 
         <Separator />
 
-        <div className="flex items-center justify-between text-xs text-muted-foreground pt-2">
+        <div className="text-xs text-muted-foreground pt-2">
           <span>Creat pe {safeFormat(res.created_at, 'd MMMM yyyy, HH:mm')}</span>
-          <Button variant="outline" size="sm" className="h-8" onClick={() => onOpenChange(false)}>
-            Închide
-          </Button>
         </div>
       </DialogContent>
     </Dialog>

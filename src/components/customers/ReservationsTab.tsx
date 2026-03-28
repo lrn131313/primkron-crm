@@ -104,14 +104,19 @@ function getCarLabel(res: CarReservation): string {
 }
 
 function getStatusBadge(res: CarReservation): { label: string; className: string } {
-  if (res.status === 'active') {
-    const expiry = res.reservation_type === 'temporary' ? getExpiryInfo(res.expires_at) : null;
-    if (expiry && expiry.label === 'Expirat') {
-      return {
-        label: 'Expirat',
-        className:
-          'bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
-      };
+  const isActive = !res.released_at;
+  if (isActive) {
+    // Check if temporary reservation has expired
+    if (res.reservation_type === 'temporary' && res.expires_at) {
+      const now = new Date();
+      const exp = new Date(res.expires_at);
+      if (exp < now) {
+        return {
+          label: 'Expirat',
+          className:
+            'bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
+        };
+      }
     }
     return {
       label: 'Activ',
@@ -126,8 +131,15 @@ function getStatusBadge(res: CarReservation): { label: string; className: string
         'bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
     };
   }
+  if (res.release_reason === 'sold') {
+    return {
+      label: 'Vândut',
+      className:
+        'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800',
+    };
+  }
   return {
-    label: 'Eliberat',
+    label: 'Anulat',
     className:
       'bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:border-gray-700',
   };
@@ -225,56 +237,30 @@ function ReservationCard({
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click area */}
         {/* biome-ignore lint/a11y/noStaticElementInteractions: card click area */}
         <div className="flex-1 min-w-0" onClick={onView}>
-          {/* Row 1: circle + car label */}
+          {/* Row 1: car label */}
           <div className="flex items-center gap-2">
-            {isActive ? (
-              <div className="w-[18px] h-[18px] rounded-full bg-amber-500 flex-shrink-0" />
-            ) : (
-              <div className="w-[18px] h-[18px] rounded-full bg-gray-400 flex items-center justify-center flex-shrink-0">
-                <span className="text-white text-[10px] font-bold leading-none">✕</span>
-              </div>
-            )}
             <span className="text-sm font-medium truncate">{getCarLabel(res)}</span>
           </div>
 
           {/* Row 2: metadata with Calendar icon */}
-          <div className="flex items-center gap-1.5 mt-1 ml-[26px] flex-wrap text-xs text-muted-foreground">
+          <div className="flex items-center gap-1.5 mt-1 flex-wrap text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
               <Calendar className="h-3 w-3" />
               {safeFormat(res.reserved_at, 'd MMM yyyy')}
             </span>
             <span className="text-muted-foreground/40">•</span>
             <span>{res.reservation_type === 'temporary' ? 'Temporară' : 'Cu avans'}</span>
-            {res.car?.stock_number && (
+            {res.reservation_type === 'deposit' && res.deposit_amount != null && (
               <>
                 <span className="text-muted-foreground/40">•</span>
-                <span>Stoc: {res.car.stock_number}</span>
+                <span>Avans: {formatEur(res.deposit_amount)}</span>
               </>
             )}
           </div>
 
-          {/* Row 3 (optional): deposit info */}
-          {res.reservation_type === 'deposit' && res.deposit_amount != null && (
-            <div className="flex items-center gap-1.5 mt-1 ml-[26px] text-xs text-muted-foreground">
-              <span>Avans: {formatEur(res.deposit_amount)}</span>
-            </div>
-          )}
-
-          {/* Row 3b (optional): expiry warning for active */}
-          {expiry && (
-            <div className="mt-1 ml-[26px]">
-              <Badge
-                variant="outline"
-                className={`text-[10px] px-1.5 py-0 h-4 shrink-0 ${expiry.className} ${expiry.pulse ? 'animate-pulse' : ''}`}
-              >
-                {expiry.label}
-              </Badge>
-            </div>
-          )}
-
-          {/* Row for past: date range */}
+          {/* Row for past: release info */}
           {!isActive && res.released_at && (
-            <div className="flex items-center gap-1.5 mt-1 ml-[26px] text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground">
               <span>Eliberat: {safeFormat(res.released_at, 'd MMM yyyy')}</span>
             </div>
           )}
