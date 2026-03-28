@@ -393,6 +393,19 @@ const CustomerDetailsPage = () => {
     (t) => t.status !== 'completed' && t.status !== 'cancelled'
   );
 
+  // Alert counts for sidebar badges
+  const overdueTasksCount = customerTasks.filter(
+    (t) => t.status === 'pending' && t.due_date && new Date(t.due_date) < new Date()
+  ).length;
+
+  const draftContractsCount = contracts.filter(
+    (c) => c.status === 'draft' && c.document_type !== 'test_drive'
+  ).length;
+
+  const invoiceIssuesCount = customerInvoices.filter((i) =>
+    ['rejected', 'error'].includes(i.anaf_status || '')
+  ).length;
+
   // KPI: days since last contact
   const daysSinceContact = (() => {
     const d = customer?.last_contact_date;
@@ -693,12 +706,18 @@ const CustomerDetailsPage = () => {
               label: 'Vânzări',
               items: [
                 { id: 'sales', label: 'Vânzări', Icon: TrendingUp },
-                { id: 'contracts', label: 'Documente', Icon: FileText },
+                {
+                  id: 'contracts',
+                  label: 'Documente',
+                  Icon: FileText,
+                  alertCount: draftContractsCount || undefined,
+                },
                 {
                   id: 'facturi',
                   label: 'Facturi',
                   Icon: Receipt,
                   count: customerInvoices.length || undefined,
+                  alertCount: invoiceIssuesCount || undefined,
                 },
               ],
             },
@@ -712,6 +731,7 @@ const CustomerDetailsPage = () => {
                   label: 'Sarcini',
                   Icon: ClipboardList,
                   count: openTasks.length || undefined,
+                  alertCount: overdueTasksCount || undefined,
                 },
                 { id: 'testdrives', label: 'Test Drive', Icon: Car },
               ],
@@ -734,7 +754,17 @@ const CustomerDetailsPage = () => {
                 },
               ],
             },
-          ] as const;
+          ] as {
+            key: string;
+            label: string;
+            items: {
+              id: string;
+              label: string;
+              Icon: React.ComponentType<{ className?: string }>;
+              count?: number;
+              alertCount?: number;
+            }[];
+          }[];
 
           return (
             <div className="hidden lg:flex flex-col w-44 shrink-0 border-r bg-background overflow-y-auto">
@@ -769,7 +799,7 @@ const CustomerDetailsPage = () => {
                       )}
                     >
                       <div className="space-y-1 px-2 pb-3">
-                        {section.items.map(({ id, label, Icon, count }) => (
+                        {section.items.map(({ id, label, Icon, count, alertCount }) => (
                           <button
                             key={id}
                             type="button"
@@ -785,18 +815,25 @@ const CustomerDetailsPage = () => {
                               <Icon className="h-3.5 w-3.5 shrink-0" />
                               {label}
                             </span>
-                            {count != null && count > 0 && (
-                              <span
-                                className={cn(
-                                  'text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full',
-                                  activeTab === id
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'bg-muted text-muted-foreground'
-                                )}
-                              >
-                                {count}
-                              </span>
-                            )}
+                            <span className="flex items-center gap-1">
+                              {count != null && count > 0 && (
+                                <span
+                                  className={cn(
+                                    'text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full',
+                                    activeTab === id
+                                      ? 'bg-primary text-primary-foreground'
+                                      : 'bg-muted text-muted-foreground'
+                                  )}
+                                >
+                                  {count}
+                                </span>
+                              )}
+                              {alertCount != null && alertCount > 0 && (
+                                <span className="text-[10px] font-medium min-w-[16px] h-[16px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground">
+                                  {alertCount}
+                                </span>
+                              )}
+                            </span>
                           </button>
                         ))}
                       </div>
