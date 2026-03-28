@@ -174,7 +174,7 @@ export function CustomerCommunicationTab({
         </div>
 
         {/* Channel filter pills */}
-        <div className="flex flex-wrap gap-1 mb-4">
+        <div className="flex flex-wrap gap-3 mb-4">
           <Button
             size="sm"
             variant={channelFilter === 'all' ? 'default' : 'outline'}
