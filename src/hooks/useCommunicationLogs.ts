@@ -153,7 +153,7 @@ export function useCommunicationLogs(
       return data as CommunicationLog;
     },
     onMutate: async (input) => {
-      await queryClient.cancelQueries({ queryKey });
+      await queryClient.cancelQueries({ queryKey: queryKeys.communicationLogs });
       const previous = queryClient.getQueryData<CommunicationLog[]>(queryKey);
       const optimistic: CommunicationLog = {
         id: `temp-${Date.now()}`,
@@ -199,7 +199,7 @@ export function useCommunicationLogs(
       }
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: queryKeys.communicationLogs });
     },
   });
 
@@ -216,7 +216,7 @@ export function useCommunicationLogs(
       return logId;
     },
     onMutate: async (logId) => {
-      await queryClient.cancelQueries({ queryKey });
+      await queryClient.cancelQueries({ queryKey: queryKeys.communicationLogs });
       const previous = queryClient.getQueryData<CommunicationLog[]>(queryKey);
       queryClient.setQueryData<CommunicationLog[]>(queryKey, (old = []) =>
         old.filter((l) => l.id !== logId)
@@ -243,7 +243,7 @@ export function useCommunicationLogs(
       }
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: queryKeys.communicationLogs });
     },
   });
 
@@ -260,7 +260,7 @@ export function useCommunicationLogs(
       return data as CommunicationLog;
     },
     onMutate: async (input) => {
-      await queryClient.cancelQueries({ queryKey });
+      await queryClient.cancelQueries({ queryKey: queryKeys.communicationLogs });
       const previous = queryClient.getQueryData<CommunicationLog[]>(queryKey);
       queryClient.setQueryData<CommunicationLog[]>(queryKey, (old = []) =>
         old.map((l) => (l.id === input.id ? { ...l, ...input, updated_at: new Date().toISOString() } : l))
@@ -275,7 +275,7 @@ export function useCommunicationLogs(
       toast.success('Comunicare actualizată');
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: queryKeys.communicationLogs });
     },
   });
 
