@@ -398,48 +398,120 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
   const count = contracts.length;
   const totalCount = count + documents.length;
   const groups = groupContracts(contracts);
+  const crmGroups = groups.filter((g) => !g.isAlte);
 
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
-          <FileText className="h-4 w-4 text-primary" />
-          Documente
-          {totalCount > 0 && (
-            <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
-              {totalCount}
-            </span>
-          )}
-        </h3>
-        <Button
-          variant="outline"
-          size="xs"
-          onClick={() => navigate(`/documente/generator?customerId=${customerId}`)}
-        >
-          <Plus className="h-3.5 w-3.5 mr-1" />
-          Adaugă document
-        </Button>
-      </div>
-
-      {/* Content */}
-      {isLoading || docsLoading ? (
-        <div className="space-y-3">
-          {[1, 2].map((i) => (
-            <div key={i} className="rounded-md border border-border/60 p-3">
-              <div className="flex items-center gap-2 mb-2">
-                <Skeleton className="h-4 w-32" />
-                <Skeleton className="h-4 w-20" />
-              </div>
-              <Skeleton className="h-4 w-48" />
-            </div>
-          ))}
+    <div className="space-y-5">
+      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <FileText className="h-4 w-4 text-primary" />
+            Documente
+            {totalCount > 0 && (
+              <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
+                {totalCount}
+              </span>
+            )}
+          </h3>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => navigate(`/documente/generator?customerId=${customerId}`)}
+          >
+            <Plus className="h-3.5 w-3.5 mr-1" />
+            Adaugă document
+          </Button>
         </div>
-      ) : count === 0 && documents.length === 0 ? (
-        <div>
+
+        {/* CRM Documents Content */}
+        {isLoading ? (
+          <div className="space-y-3">
+            {[1, 2].map((i) => (
+              <div key={i} className="rounded-md border border-border/60 p-3">
+                <div className="flex items-center gap-2 mb-2">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-4 w-20" />
+                </div>
+                <Skeleton className="h-4 w-48" />
+              </div>
+            ))}
+          </div>
+        ) : crmGroups.length === 0 ? (
           <p className="text-sm text-muted-foreground py-4 text-center">
             Niciun document. Documentele legate de vânzări vor apărea automat aici.
           </p>
+        ) : (
+          <div className="space-y-3">
+            {crmGroups.map((group) => {
+              if (group.contracts.length === 0) return null;
+              const collapsed = !!collapsedGroups[group.key];
+              return (
+                <div key={group.key}>
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group.key)}
+                    className="w-full flex items-center justify-between py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <FileText className="h-3.5 w-3.5" />
+                      {group.label}
+                      {group.contracts.length > 0 && (
+                        <span className="text-[10px] font-normal normal-case tracking-normal text-muted-foreground">
+                          ({group.contracts.length})
+                        </span>
+                      )}
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        'h-3 w-3 transition-transform duration-200',
+                        collapsed && '-rotate-90'
+                      )}
+                    />
+                  </button>
+                  {!collapsed && (
+                    <div className="space-y-0.5">
+                      {group.contracts.map((contract) => (
+                        <DocumentEntry key={contract.id} contract={contract} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Separate card: Fișiere încărcate + Upload zone */}
+      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <Paperclip className="h-4 w-4 text-primary" />
+            Fișiere încărcate
+            {documents.length > 0 && (
+              <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
+                {documents.length}
+              </span>
+            )}
+          </h3>
+        </div>
+
+        {/* Uploaded documents list */}
+        {docsLoading ? (
+          <div className="space-y-2">
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ) : documents.length > 0 ? (
+          <div className="space-y-0.5 mb-4">
+            {documents.map((doc) => (
+              <UploadedDocumentEntry key={doc.id} doc={doc} onDelete={handleDeleteDocument} />
+            ))}
+          </div>
+        ) : null}
+
+        {/* Upload zone with white background */}
+        <div className="rounded-lg bg-background p-1">
           <UploadZone
             isUploading={uploadDocument.isPending}
             onFileSelect={handleFileSelect}
@@ -447,83 +519,7 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
             fileInputRef={fileInputRef}
           />
         </div>
-      ) : (
-        <div className="space-y-3">
-          {groups.map((group) => {
-            // Skip empty non-alte groups
-            if (!group.isAlte && group.contracts.length === 0) return null;
-
-            const collapsed = !!collapsedGroups[group.key];
-
-            return (
-              <div key={group.key}>
-                <button
-                  type="button"
-                  onClick={() => toggleGroup(group.key)}
-                  className="w-full flex items-center justify-between py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <span className="flex items-center gap-1.5">
-                    {group.isAlte ? (
-                      <Paperclip className="h-3.5 w-3.5" />
-                    ) : (
-                      <FileText className="h-3.5 w-3.5" />
-                    )}
-                    {group.label}
-                    {(group.contracts.length > 0 || (group.isAlte && documents.length > 0)) && (
-                      <span className="text-[10px] font-normal normal-case tracking-normal text-muted-foreground">
-                        (
-                        {group.isAlte
-                          ? group.contracts.length + documents.length
-                          : group.contracts.length}
-                        )
-                      </span>
-                    )}
-                  </span>
-                  <ChevronDown
-                    className={cn(
-                      'h-3 w-3 transition-transform duration-200',
-                      collapsed && '-rotate-90'
-                    )}
-                  />
-                </button>
-
-                {!collapsed && (
-                  <div className="space-y-0.5">
-                    {group.contracts.length > 0 ? (
-                      group.contracts.map((contract) => (
-                        <DocumentEntry key={contract.id} contract={contract} />
-                      ))
-                    ) : group.isAlte && documents.length === 0 ? (
-                      <p className="text-xs text-muted-foreground px-3 py-1">
-                        Niciun document fără mașină asociată.
-                      </p>
-                    ) : null}
-
-                    {/* Uploaded documents appear in the "Alte documente" section */}
-                    {group.isAlte &&
-                      documents.map((doc) => (
-                        <UploadedDocumentEntry
-                          key={doc.id}
-                          doc={doc}
-                          onDelete={handleDeleteDocument}
-                        />
-                      ))}
-
-                    {group.isAlte && (
-                      <UploadZone
-                        isUploading={uploadDocument.isPending}
-                        onFileSelect={handleFileSelect}
-                        onDrop={handleDrop}
-                        fileInputRef={fileInputRef}
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      </div>
     </div>
   );
 }
