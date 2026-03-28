@@ -1,5 +1,5 @@
 import { addMinutes, format } from 'date-fns';
-import { Check, ChevronsUpDown, Clock, RefreshCw } from 'lucide-react';
+import { Check, ChevronsUpDown, Clock, RefreshCw, X } from 'lucide-react';
 import { useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
@@ -179,7 +179,10 @@ export function TestDriveFormFields({
       render={({ field }) => {
         const selectedCar = availableCars.find((c) => c.id === field.value);
         const filteredCars = carSearch
-          ? availableCars.filter((c) => normalize(getCarLabel(c)).includes(normalize(carSearch)))
+          ? availableCars.filter((c) => {
+              const searchable = `${getCarLabel(c)} ${c.vin || ''}`;
+              return normalize(searchable).includes(normalize(carSearch));
+            })
           : availableCars;
         const isFixed = !!fixedCarId;
         return (
@@ -199,46 +202,87 @@ export function TestDriveFormFields({
                     )}
                   >
                     <span className="truncate">
-                      {selectedCar ? getCarLabel(selectedCar) : 'Selectează mașina'}
+                      {selectedCar
+                        ? `${selectedCar.make} ${selectedCar.model} (${selectedCar.year})`
+                        : 'Selectează mașina'}
                     </span>
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    {field.value && !isFixed ? (
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        className="ml-2 shrink-0 opacity-50 hover:opacity-100 cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          field.onChange('');
+                          setCarOpen(false);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.stopPropagation();
+                            field.onChange('');
+                          }
+                        }}
+                      >
+                        <X className="h-4 w-4" />
+                      </span>
+                    ) : (
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    )}
                   </Button>
                 </FormControl>
               </PopoverTrigger>
-              <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+              <PopoverContent
+                className="w-[--radix-popover-trigger-width] min-w-[280px] p-0"
+                align="start"
+              >
                 <Command shouldFilter={false}>
                   <CommandInput
                     placeholder="Caută mașină..."
                     value={carSearch}
                     onValueChange={setCarSearch}
                   />
-                  <CommandList>
+                  <CommandList className="max-h-[240px]">
                     <CommandEmpty>Nu s-a găsit nicio mașină.</CommandEmpty>
-                    <CommandGroup>
-                      {filteredCars.map((car) => (
-                        <CommandItem
-                          key={car.id}
-                          value={car.id}
-                          onSelect={() => {
-                            field.onChange(car.id);
-                            setCarOpen(false);
-                            setCarSearch('');
-                          }}
-                        >
-                          <Check
-                            className={cn(
-                              'mr-2 h-4 w-4',
-                              field.value === car.id ? 'opacity-100' : 'opacity-0'
+                    <CommandGroup className="[&_[cmdk-item]+[cmdk-item]]:border-t [&_[cmdk-item]+[cmdk-item]]:border-border/40">
+                      {filteredCars.map((car) => {
+                        const isActive = hasActiveTestDrive(
+                          allTestDrives,
+                          car.id,
+                          editingTestDriveId
+                        );
+                        return (
+                          <CommandItem
+                            key={car.id}
+                            value={car.id}
+                            onSelect={() => {
+                              field.onChange(car.id);
+                              setCarOpen(false);
+                              setCarSearch('');
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                'mr-2 h-4 w-4 shrink-0',
+                                field.value === car.id ? 'opacity-100' : 'opacity-0'
+                              )}
+                            />
+                            <div className="flex flex-col min-w-0 flex-1">
+                              <span className="font-medium truncate">
+                                {car.make} {car.model} ({car.year})
+                              </span>
+                              <span className="text-xs text-muted-foreground truncate">
+                                {car.vin || car.stock_number}
+                              </span>
+                            </div>
+                            {isActive && (
+                              <span className="ml-auto text-xs text-orange-600 shrink-0">
+                                În test drive
+                              </span>
                             )}
-                          />
-                          <span className="truncate">{getCarLabel(car)}</span>
-                          {hasActiveTestDrive(allTestDrives, car.id, editingTestDriveId) && (
-                            <span className="ml-auto text-xs text-orange-600 shrink-0">
-                              În test drive
-                            </span>
-                          )}
-                        </CommandItem>
-                      ))}
+                          </CommandItem>
+                        );
+                      })}
                     </CommandGroup>
                   </CommandList>
                 </Command>
