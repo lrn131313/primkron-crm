@@ -172,7 +172,9 @@ export function useCommunicationLogs(
         is_manual: true,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-        agent: profile ? { id: profile.id, full_name: profile.full_name || '', avatar_url: null } : null,
+        agent: profile
+          ? { id: profile.id, full_name: profile.full_name || '', avatar_url: null }
+          : null,
       };
       queryClient.setQueryData<CommunicationLog[]>(queryKey, (old = []) => [optimistic, ...old]);
       return { previous };
@@ -196,6 +198,14 @@ export function useCommunicationLogs(
           description: `Comunicare ${dirLabel.toLowerCase()} (${channelLabel})${newLog.subject ? `: ${newLog.subject}` : ''}`,
         });
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
+
+        // Lead status forward-only: new → contacted
+        await supabase
+          .from('customers')
+          .update({ lead_status: 'contacted' })
+          .eq('id', customerId)
+          .eq('lead_status', 'new');
+        queryClient.invalidateQueries({ queryKey: ['customer'] });
       }
     },
     onSettled: () => {
@@ -263,7 +273,9 @@ export function useCommunicationLogs(
       await queryClient.cancelQueries({ queryKey: queryKeys.communicationLogs });
       const previous = queryClient.getQueryData<CommunicationLog[]>(queryKey);
       queryClient.setQueryData<CommunicationLog[]>(queryKey, (old = []) =>
-        old.map((l) => (l.id === input.id ? { ...l, ...input, updated_at: new Date().toISOString() } : l))
+        old.map((l) =>
+          l.id === input.id ? { ...l, ...input, updated_at: new Date().toISOString() } : l
+        )
       );
       return { previous };
     },

@@ -235,8 +235,18 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
           }
         }
       }
+      // Lead status forward-only: new/contacted → interested
+      if (data.customer_id) {
+        await supabase
+          .from('customers')
+          .update({ lead_status: 'interested' })
+          .eq('id', data.customer_id)
+          .in('lead_status', ['new', 'contacted']);
+      }
+
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: ['customer'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
       queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog() });
       queryClient.invalidateQueries({ queryKey: ['deal-activity-log', data.id] });
