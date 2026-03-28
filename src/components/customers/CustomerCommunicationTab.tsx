@@ -1,5 +1,3 @@
-import { format } from 'date-fns';
-import { ro } from 'date-fns/locale';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -25,7 +23,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import {
@@ -54,12 +51,9 @@ import {
   CHANNELS,
   type CommChannel,
   type CommDirection,
-  type CommStatus,
   type CommunicationLog,
   DIRECTION_LABELS,
   DIRECTIONS,
-  STATUS_LABELS,
-  STATUSES,
   type UpdateLogInput,
   useCommunicationLogs,
 } from '@/hooks/useCommunicationLogs';
@@ -75,22 +69,6 @@ const CHANNEL_ICONS: Record<CommChannel, typeof Phone> = {
   whatsapp: MessageSquare,
   in_person: Users,
   other: Globe,
-};
-
-// --- Status color map ---
-
-const STATUS_COLORS: Record<CommStatus, string> = {
-  completed:
-    'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
-  scheduled:
-    'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
-  failed:
-    'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
-  no_answer:
-    'bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-300 dark:border-yellow-800',
-  busy: 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800',
-  cancelled:
-    'bg-gray-100 text-gray-500 border-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:border-gray-800',
 };
 
 // --- Props ---
@@ -140,7 +118,6 @@ export function CustomerCommunicationTab({
     direction: CommDirection;
     subject: string;
     body_preview: string;
-    status: CommStatus;
     duration_seconds: number | null;
     started_at: string;
   }) => {
@@ -152,7 +129,6 @@ export function CustomerCommunicationTab({
           direction: data.direction,
           subject: data.subject || null,
           body_preview: data.body_preview || null,
-          status: data.status,
           duration_seconds: data.duration_seconds,
           started_at: data.started_at,
         },
@@ -166,7 +142,6 @@ export function CustomerCommunicationTab({
         channel: data.channel,
         subject: data.subject || undefined,
         body_preview: data.body_preview || undefined,
-        status: data.status,
         started_at: data.started_at,
         duration_seconds: data.duration_seconds,
       };
@@ -180,21 +155,26 @@ export function CustomerCommunicationTab({
 
   return (
     <>
-      <div className="space-y-4">
-        {/* Header: title + add button */}
-        <div className="flex items-center justify-between">
+      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold flex items-center gap-2">
-            <Phone className="h-4 w-4" />
-            Comunicare ({logs.length})
+            <Phone className="h-4 w-4 text-primary" />
+            Comunicare
+            {logs.length > 0 && (
+              <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
+                {logs.length}
+              </span>
+            )}
           </h3>
-          <Button variant="outline" className="h-8 text-sm px-3" onClick={handleAdd}>
-            <Plus className="h-4 w-4 sm:mr-1" />
-            <span className="hidden sm:inline">Log comunicare</span>
+          <Button variant="outline" size="xs" onClick={handleAdd}>
+            <Plus className="h-3.5 w-3.5 mr-1" />
+            Log comunicare
           </Button>
         </div>
 
         {/* Channel filter pills */}
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1 mb-4">
           <Button
             size="sm"
             variant={channelFilter === 'all' ? 'default' : 'outline'}
@@ -219,8 +199,6 @@ export function CustomerCommunicationTab({
             );
           })}
         </div>
-
-        <Separator />
 
         {/* Log entries feed */}
         {isLoading ? (
@@ -324,17 +302,9 @@ function CommunicationLogEntry({
 
         {/* Content */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-medium">
-              {CHANNEL_LABELS[log.channel]} &middot; {DIRECTION_LABELS[log.direction]}
-            </span>
-            <Badge
-              variant="outline"
-              className={`text-xs px-1.5 py-0 ${STATUS_COLORS[log.status] || ''}`}
-            >
-              {STATUS_LABELS[log.status] || log.status}
-            </Badge>
-          </div>
+          <span className="text-sm font-medium">
+            {CHANNEL_LABELS[log.channel]} &middot; {DIRECTION_LABELS[log.direction]}
+          </span>
           {log.subject && <p className="text-sm font-medium mt-0.5">{log.subject}</p>}
           {log.body_preview && (
             <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{log.body_preview}</p>
@@ -386,7 +356,6 @@ interface LogCommunicationDialogProps {
     direction: CommDirection;
     subject: string;
     body_preview: string;
-    status: CommStatus;
     duration_seconds: number | null;
     started_at: string;
   }) => void;
@@ -413,7 +382,6 @@ export function LogCommunicationDialog({
   const [formDirection, setFormDirection] = useState<CommDirection>('outbound');
   const [formSubject, setFormSubject] = useState('');
   const [formBody, setFormBody] = useState('');
-  const [formStatus, setFormStatus] = useState<CommStatus>('completed');
   const [formDuration, setFormDuration] = useState('');
   const [formStartedAt, setFormStartedAt] = useState<Date | undefined>(undefined);
 
@@ -425,7 +393,6 @@ export function LogCommunicationDialog({
       setFormDirection(log.direction);
       setFormSubject(log.subject || '');
       setFormBody(log.body_preview || '');
-      setFormStatus(log.status);
       setFormDuration(log.duration_seconds ? String(Math.round(log.duration_seconds / 60)) : '');
       setFormStartedAt(new Date(log.started_at));
     } else {
@@ -433,7 +400,6 @@ export function LogCommunicationDialog({
       setFormDirection('outbound');
       setFormSubject('');
       setFormBody('');
-      setFormStatus('completed');
       setFormDuration('');
       setFormStartedAt(new Date());
     }
@@ -446,7 +412,6 @@ export function LogCommunicationDialog({
       direction: formDirection,
       subject: formSubject.trim(),
       body_preview: formBody.trim(),
-      status: formStatus,
       duration_seconds: durationMin && !Number.isNaN(durationMin) ? durationMin * 60 : null,
       started_at: formStartedAt?.toISOString() || new Date().toISOString(),
     };
@@ -539,38 +504,21 @@ export function LogCommunicationDialog({
             />
           </div>
 
-          {/* Status + Durată (conditional) */}
-          <div className={`grid gap-3 ${formChannel === 'phone' ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {/* Durată (doar telefon) */}
+          {formChannel === 'phone' && (
             <div className="space-y-1.5">
-              <Label className="text-sm">Status</Label>
-              <Select value={formStatus} onValueChange={(v) => setFormStatus(v as CommStatus)}>
-                <SelectTrigger className="h-8 text-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUSES.map(({ value, label }) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label className="text-sm">Durată (min)</Label>
+              <Input
+                type="number"
+                min={0}
+                max={999}
+                value={formDuration}
+                onChange={(e) => setFormDuration(e.target.value)}
+                placeholder="ex: 5"
+                className="h-8 text-sm"
+              />
             </div>
-            {formChannel === 'phone' && (
-              <div className="space-y-1.5">
-                <Label className="text-sm">Durată (min)</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  max={999}
-                  value={formDuration}
-                  onChange={(e) => setFormDuration(e.target.value)}
-                  placeholder="ex: 5"
-                  className="h-8 text-sm"
-                />
-              </div>
-            )}
-          </div>
+          )}
 
           {/* Data interacțiunii */}
           <div className="space-y-1.5">
