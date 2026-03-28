@@ -2,11 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
+  Activity,
   ArrowLeft,
   Building2,
   Calendar,
   CalendarClock,
   Car,
+  CarFront,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -35,6 +37,7 @@ import {
   Tag,
   Target,
   Trash2,
+  TrendingUp,
   User as UserIcon,
   Wrench,
   X,
@@ -45,6 +48,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
+import { CustomerDetailKPIs } from '@/components/customers/CustomerDetailKPIs';
 import { CustomerContractsSection } from '@/components/customers/CustomerContractsSection';
 import { ContractReadinessBadge } from '@/components/customers/ContractReadinessBadge';
 import { DealContextBlock } from '@/components/customers/DealContextBlock';
@@ -162,7 +166,6 @@ const CustomerDetailsPage = () => {
     'notes',
     'communication',
     'facturi',
-    'service',
     'tasks',
     'activity',
   ];
@@ -692,248 +695,135 @@ const CustomerDetailsPage = () => {
       {/* ── BODY: left nav + main content ── */}
       <div className="flex flex-1 min-h-0">
         {/* Left nav column — full height bg, not inside scroll */}
-        <div className="hidden lg:flex flex-col w-44 shrink-0 border-r bg-background overflow-y-auto">
-          <nav className="flex flex-col pb-3 pt-5 px-3">
-            {/* General */}
-            <div>
-              <button
-                type="button"
-                onClick={() => toggleSection('general')}
-                className={cn(
-                  'w-full flex items-center justify-between px-0 py-5 text-xs font-semibold uppercase tracking-wider transition-colors',
-                  collapsedSections.general
-                    ? 'text-muted-foreground hover:text-foreground'
-                    : 'text-foreground'
-                )}
-              >
-                General
-                <ChevronDown
-                  className={cn(
-                    'h-3 w-3 transition-transform duration-200',
-                    collapsedSections.general && '-rotate-90'
-                  )}
-                />
-              </button>
-              <div
-                className={cn(
-                  'grid transition-all duration-200',
-                  collapsedSections.general ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'
-                )}
-              >
-                <div className="overflow-hidden space-y-1 px-2 pb-1">
-                  {(
-                    [
-                      { id: 'info', label: 'Informații', Icon: UserIcon },
-                      {
-                        id: 'notes',
-                        label: 'Note',
-                        Icon: MessageSquare,
-                        count: customerNotes?.length,
-                      },
-                      {
-                        id: 'tasks',
-                        label: 'Sarcini',
-                        Icon: ClipboardList,
-                        count: openTasks.length || undefined,
-                      },
-                      { id: 'communication', label: 'Comunicare', Icon: Phone },
-                    ] as const
-                  ).map(({ id, label, Icon, count }) => (
+        {/* Left nav column — full height bg, not inside scroll */}
+        {(() => {
+          const SIDEBAR_SECTIONS = [
+            {
+              key: 'general',
+              label: 'General',
+              items: [
+                { id: 'info', label: 'Info', Icon: UserIcon },
+                { id: 'notes', label: 'Note', Icon: MessageSquare, count: customerNotes?.length },
+                { id: 'activity', label: 'Activitate', Icon: Activity },
+              ],
+            },
+            {
+              key: 'vanzari',
+              label: 'Vânzări',
+              items: [
+                { id: 'sales', label: 'Vânzări', Icon: TrendingUp },
+                { id: 'contracts', label: 'Documente', Icon: FileText },
+                {
+                  id: 'facturi',
+                  label: 'Facturi',
+                  Icon: Receipt,
+                  count: customerInvoices.length || undefined,
+                },
+              ],
+            },
+            {
+              key: 'interactiuni',
+              label: 'Interacțiuni',
+              items: [
+                { id: 'communication', label: 'Comunicare', Icon: Phone },
+                {
+                  id: 'tasks',
+                  label: 'Sarcini',
+                  Icon: ClipboardList,
+                  count: openTasks.length || undefined,
+                },
+                { id: 'testdrives', label: 'Test Drive', Icon: Car },
+              ],
+            },
+            {
+              key: 'inventar',
+              label: 'Inventar',
+              items: [
+                {
+                  id: 'masini',
+                  label: 'Mașini',
+                  Icon: CarFront,
+                  count: customerCarsUnified.length || undefined,
+                },
+                {
+                  id: 'reserved',
+                  label: 'Rezervări',
+                  Icon: Lock,
+                  count: allReservations.length || undefined,
+                },
+              ],
+            },
+          ] as const;
+
+          return (
+            <div className="hidden lg:flex flex-col w-44 shrink-0 border-r bg-background overflow-y-auto">
+              <nav className="flex flex-col pb-3 pt-5 px-3">
+                {SIDEBAR_SECTIONS.map((section, sIdx) => (
+                  <div key={section.key}>
+                    {sIdx > 0 && <hr className="border-border" />}
                     <button
-                      key={id}
                       type="button"
-                      onClick={() => changeTab(id)}
+                      onClick={() => toggleSection(section.key)}
                       className={cn(
-                        'w-full flex items-center justify-between gap-2 py-2 px-2 text-sm transition-colors rounded-md',
-                        activeTab === id
-                          ? 'bg-primary/[0.07] text-primary font-medium'
-                          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                        'w-full flex items-center justify-between px-0 py-5 text-xs font-semibold uppercase tracking-wider transition-colors',
+                        collapsedSections[section.key]
+                          ? 'text-muted-foreground hover:text-foreground'
+                          : 'text-foreground'
                       )}
                     >
-                      <span className="flex items-center gap-2">
-                        <Icon className="h-3.5 w-3.5 shrink-0" />
-                        {label}
-                      </span>
-                      {count != null && count > 0 && (
-                        <span
-                          className={cn(
-                            'text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full',
-                            activeTab === id
-                              ? 'bg-primary text-primary-foreground'
-                              : 'bg-muted text-muted-foreground'
-                          )}
-                        >
-                          {count}
-                        </span>
-                      )}
+                      {section.label}
+                      <ChevronDown
+                        className={cn(
+                          'h-3 w-3 transition-transform duration-200',
+                          collapsedSections[section.key] && '-rotate-90'
+                        )}
+                      />
                     </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-            {/* Tranzacții */}
-            <hr className="border-border" />
-            <div>
-              <button
-                type="button"
-                onClick={() => toggleSection('tranzactii')}
-                className={cn(
-                  'w-full flex items-center justify-between px-0 py-5 text-xs font-semibold uppercase tracking-wider transition-colors',
-                  collapsedSections.tranzactii
-                    ? 'text-muted-foreground hover:text-foreground'
-                    : 'text-foreground'
-                )}
-              >
-                Tranzacții
-                <ChevronDown
-                  className={cn(
-                    'h-3 w-3 transition-transform duration-200',
-                    collapsedSections.tranzactii && '-rotate-90'
-                  )}
-                />
-              </button>
-              <div
-                className={cn(
-                  'grid transition-all duration-200',
-                  collapsedSections.tranzactii ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'
-                )}
-              >
-                <div className="overflow-hidden space-y-1 px-2 pb-1">
-                  {(
-                    [
-                      { id: 'contracts', label: 'Contracte', Icon: FileText },
-                      { id: 'sales', label: 'Vânzări', Icon: CreditCard },
-                      {
-                        id: 'facturi',
-                        label: 'Facturi',
-                        Icon: Receipt,
-                        count: customerInvoices.length || undefined,
-                      },
-                    ] as const
-                  ).map(({ id, label, Icon, count }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => changeTab(id)}
+                    <div
                       className={cn(
-                        'w-full flex items-center justify-between gap-2 py-2 px-2 text-sm transition-colors rounded-md',
-                        activeTab === id
-                          ? 'bg-primary/[0.07] text-primary font-medium'
-                          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                        'grid transition-all duration-200',
+                        collapsedSections[section.key] ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'
                       )}
                     >
-                      <span className="flex items-center gap-2">
-                        <Icon className="h-3.5 w-3.5 shrink-0" />
-                        {label}
-                      </span>
-                      {count != null && count > 0 && (
-                        <span
-                          className={cn(
-                            'text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full',
-                            activeTab === id
-                              ? 'bg-primary text-primary-foreground'
-                              : 'bg-muted text-muted-foreground'
-                          )}
-                        >
-                          {count}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
+                      <div className="overflow-hidden space-y-1 px-2 pb-1">
+                        {section.items.map(({ id, label, Icon, count }) => (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => changeTab(id)}
+                            className={cn(
+                              'w-full flex items-center justify-between gap-2 py-2 px-2 text-sm transition-colors rounded-md',
+                              activeTab === id
+                                ? 'bg-primary/[0.07] text-primary font-medium'
+                                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                            )}
+                          >
+                            <span className="flex items-center gap-2">
+                              <Icon className="h-3.5 w-3.5 shrink-0" />
+                              {label}
+                            </span>
+                            {count != null && count > 0 && (
+                              <span
+                                className={cn(
+                                  'text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full',
+                                  activeTab === id
+                                    ? 'bg-primary text-primary-foreground'
+                                    : 'bg-muted text-muted-foreground'
+                                )}
+                              >
+                                {count}
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </nav>
             </div>
-            {/* Activitate */}
-            <hr className="border-border" />
-            <div>
-              <button
-                type="button"
-                onClick={() => toggleSection('activitate')}
-                className={cn(
-                  'w-full flex items-center justify-between px-0 py-5 text-xs font-semibold uppercase tracking-wider transition-colors',
-                  collapsedSections.activitate
-                    ? 'text-muted-foreground hover:text-foreground'
-                    : 'text-foreground'
-                )}
-              >
-                Activitate
-                <ChevronDown
-                  className={cn(
-                    'h-3 w-3 transition-transform duration-200',
-                    collapsedSections.activitate && '-rotate-90'
-                  )}
-                />
-              </button>
-              <div
-                className={cn(
-                  'grid transition-all duration-200',
-                  collapsedSections.activitate ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'
-                )}
-              >
-                <div className="overflow-hidden space-y-1 px-2 pb-1">
-                  {(
-                    [
-                      {
-                        id: 'masini',
-                        label: 'Mașini',
-                        Icon: Car,
-                        count: customerCarsUnified.length || undefined,
-                      },
-                      {
-                        id: 'reserved',
-                        label: 'Rezervări',
-                        Icon: Lock,
-                        count: allReservations.length || undefined,
-                      },
-                      {
-                        id: 'testdrives',
-                        label: 'Test Drive',
-                        Icon: Key,
-                        count: customerTestDrives.length || undefined,
-                      },
-                      {
-                        id: 'service',
-                        label: 'Service',
-                        Icon: Wrench,
-                        count: customerServiceOrders.length || undefined,
-                      },
-                      { id: 'activity', label: 'Istoric', Icon: History },
-                    ] as const
-                  ).map(({ id, label, Icon, count }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => changeTab(id)}
-                      className={cn(
-                        'w-full flex items-center justify-between gap-2 py-2 px-2 text-sm transition-colors rounded-md',
-                        activeTab === id
-                          ? 'bg-primary/[0.07] text-primary font-medium'
-                          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-                      )}
-                    >
-                      <span className="flex items-center gap-2">
-                        <Icon className="h-3.5 w-3.5 shrink-0" />
-                        {label}
-                      </span>
-                      {count != null && count > 0 && (
-                        <span
-                          className={cn(
-                            'text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full',
-                            activeTab === id
-                              ? 'bg-primary text-primary-foreground'
-                              : 'bg-muted text-muted-foreground'
-                          )}
-                        >
-                          {count}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </nav>
-        </div>
+          );
+        })()}
 
         {/* Main content */}
         <div className="flex-1 min-w-0 flex flex-col">
@@ -1007,12 +897,6 @@ const CustomerDetailsPage = () => {
                     Facturi
                   </span>
                 </SelectItem>
-                <SelectItem value="service">
-                  <span className="flex items-center gap-2">
-                    <Wrench className="h-4 w-4" />
-                    Service
-                  </span>
-                </SelectItem>
                 <SelectItem value="activity">
                   <span className="flex items-center gap-2">
                     <History className="h-4 w-4" />
@@ -1028,95 +912,56 @@ const CustomerDetailsPage = () => {
             className="flex-1 min-h-0 overflow-y-auto flex flex-col"
             style={{ scrollbarGutter: 'stable' }}
           >
-            {/* KPI Cards — always visible regardless of active tab */}
-            <div className="grid gap-3 grid-cols-2 sm:grid-cols-4 px-4 pt-5 mb-5">
-              <Card
-                className="cursor-pointer hover:shadow-md transition-shadow"
-                onClick={() => changeTab('communication')}
-              >
-                <CardContent className="pt-4 pb-4 px-4">
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-md p-2 bg-blue-100 dark:bg-blue-950">
-                      <Phone className="h-5 w-5 text-blue-600" />
-                    </div>
-                    <div>
-                      <p className="text-base font-bold leading-tight tabular-nums">
-                        {daysSinceContact === null
-                          ? '—'
-                          : daysSinceContact === 0
-                            ? 'Azi'
-                            : `${daysSinceContact} zile`}
-                      </p>
-                      <p className="text-xs text-muted-foreground leading-tight">Ultimul Contact</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card
-                className="cursor-pointer hover:shadow-md transition-shadow"
-                onClick={() => changeTab('tasks')}
-              >
-                <CardContent className="pt-4 pb-4 px-4">
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-md p-2 bg-rose-100 dark:bg-rose-950">
-                      <ClipboardList className="h-5 w-5 text-rose-600" />
-                    </div>
-                    <div>
-                      <p className="text-base font-bold leading-tight tabular-nums">
-                        {openTasks.length}
-                      </p>
-                      <p className="text-xs text-muted-foreground leading-tight">
-                        Sarcini Deschise
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card
-                className="cursor-pointer hover:shadow-md transition-shadow"
-                onClick={() => changeTab('reserved')}
-              >
-                <CardContent className="pt-4 pb-4 px-4">
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-md p-2 bg-orange-100 dark:bg-orange-950">
-                      <Lock className="h-5 w-5 text-orange-600" />
-                    </div>
-                    <div>
-                      <p className="text-base font-bold leading-tight tabular-nums">
-                        {allReservations.length}
-                      </p>
-                      <p className="text-xs text-muted-foreground leading-tight">
-                        Rezervări Active
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card
-                className="cursor-pointer hover:shadow-md transition-shadow"
-                onClick={() => changeTab('facturi')}
-              >
-                <CardContent className="pt-4 pb-4 px-4">
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-md p-2 bg-amber-100 dark:bg-amber-950">
-                      <CreditCard className="h-5 w-5 text-amber-600" />
-                    </div>
-                    <div>
-                      <p className="text-base font-bold leading-tight tabular-nums">
-                        {totalUnpaid > 0
-                          ? new Intl.NumberFormat('ro-RO', {
-                              style: 'currency',
-                              currency: 'RON',
-                              minimumFractionDigits: 0,
-                            }).format(totalUnpaid)
-                          : '—'}
-                      </p>
-                      <p className="text-xs text-muted-foreground leading-tight">Rest de Plată</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+            {/* KPI Cards — contextual based on active tab */}
+            <CustomerDetailKPIs
+              activeTab={activeTab}
+              daysSinceContact={daysSinceContact}
+              openTasksCount={openTasks.length}
+              activeDealsCount={
+                customerSales.filter(
+                  (s) => !['delivered', 'cancelled', 'livrat', 'pierdut'].includes(s.status)
+                ).length
+              }
+              totalUnpaid={totalUnpaid}
+              pipelineValue={customerSales
+                .filter((s) => !['delivered', 'cancelled', 'livrat', 'pierdut'].includes(s.status))
+                .reduce((sum, s) => sum + (s.sale_price || 0), 0)}
+              wonDealsCount={
+                customerSales.filter((s) =>
+                  [
+                    'delivered',
+                    'livrat',
+                    'castigat',
+                    'waiting_payment',
+                    'preparation',
+                    'documents',
+                    'ready',
+                  ].includes(s.status)
+                ).length
+              }
+              conversionRate={
+                customerSales.length > 0
+                  ? (customerSales.filter((s) => ['delivered', 'livrat'].includes(s.status))
+                      .length /
+                      customerSales.length) *
+                    100
+                  : undefined
+              }
+              totalInvoiced={customerInvoices.reduce(
+                (sum, inv) => sum + (inv.total_with_vat || 0),
+                0
+              )}
+              totalPaid={customerInvoices
+                .filter((i) => i.anaf_status === 'accepted')
+                .reduce((sum, inv) => sum + (inv.total_with_vat || 0), 0)}
+              totalOutstanding={totalUnpaid}
+              anafPending={
+                customerInvoices.filter((i) =>
+                  ['draft', 'xml_generated', 'sent'].includes(i.anaf_status || '')
+                ).length
+              }
+              changeTab={changeTab}
+            />
             {/* Tabs (controlled — no TabsList, nav stânga controlează) */}
             <Tabs
               value={activeTab}
@@ -2917,7 +2762,10 @@ const CustomerDetailsPage = () => {
               </TabsContent>
 
               {/* Tasks Tab */}
-              <TabsContent value="tasks" className="flex-1 min-h-0 data-[state=inactive]:hidden mt-0">
+              <TabsContent
+                value="tasks"
+                className="flex-1 min-h-0 data-[state=inactive]:hidden mt-0"
+              >
                 <TasksTab customerId={id!} enabled={activeTab === 'tasks'} />
               </TabsContent>
 
