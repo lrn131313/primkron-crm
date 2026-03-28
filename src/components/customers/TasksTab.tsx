@@ -357,7 +357,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                               </div>
                             )}
                           </div>
-                          <div className="flex items-center gap-1.5 mt-1.5 ml-[28px] text-xs text-muted-foreground">
+                          <div className="flex items-center gap-1.5 mt-1 ml-[28px] text-xs text-muted-foreground">
                             <span>{formatRelativeDate(task.completed_at || task.updated_at)}</span>
                             {typeLabel && (
                               <>
@@ -534,7 +534,7 @@ function TaskCard({
       </div>
 
       {/* Line 2: due date · type · agent */}
-      <div className="flex items-center gap-1.5 mt-1.5 ml-[28px] text-xs">
+      <div className="flex items-center gap-1.5 mt-1 ml-[28px] text-xs">
         <span
           className={
             dueVariant === 'overdue'
