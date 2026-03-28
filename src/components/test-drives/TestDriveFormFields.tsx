@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useAuth } from '@/hooks/useAuth';
 import { useCars } from '@/hooks/useCars';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
@@ -159,6 +160,8 @@ export function TestDriveFormFields({
 }: TestDriveFormFieldsProps) {
   const { cars } = useCars();
   const { members: teamMembers } = useTeamMembers();
+  const { role } = useAuth();
+  const isAgent = role === 'agent';
 
   const [carSearch, setCarSearch] = useState('');
   const [carOpen, setCarOpen] = useState(false);
@@ -319,13 +322,14 @@ export function TestDriveFormFields({
             return (
               <FormItem className="flex flex-col">
                 <FormLabel>Agent</FormLabel>
-                <Popover open={agentOpen} onOpenChange={setAgentOpen}>
+                <Popover open={isAgent ? false : agentOpen} onOpenChange={setAgentOpen}>
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button
                         type="button"
                         variant="outline"
                         role="combobox"
+                        disabled={isAgent}
                         className={cn(
                           'w-full justify-between font-normal h-8 text-sm',
                           !field.value && 'text-muted-foreground'
