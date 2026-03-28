@@ -99,7 +99,7 @@ function groupTasks(tasks: TaskWithRelations[], profileId: string): TaskGroup[] 
       key: 'overdue',
       label: `Întârziate (${overdue.length})`,
       labelClass: 'text-destructive',
-      borderClass: 'border-l-[3px] border-l-destructive',
+      borderClass: '',
       tasks: sortTasksMineFirst(overdue, profileId),
     });
   if (todayTasks.length > 0)
@@ -107,7 +107,7 @@ function groupTasks(tasks: TaskWithRelations[], profileId: string): TaskGroup[] 
       key: 'today',
       label: `Astăzi (${todayTasks.length})`,
       labelClass: 'text-primary',
-      borderClass: 'border-l-[3px] border-l-primary',
+      borderClass: '',
       tasks: sortTasksMineFirst(todayTasks, profileId),
     });
   if (upcoming.length > 0)
@@ -244,12 +244,13 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
           <div className="space-y-4">
             {groups.map((group) => (
               <div key={group.key}>
-                <div
-                  className={`text-[11px] font-semibold uppercase tracking-wider mb-2 pl-1 ${group.labelClass}`}
-                >
-                  {group.label}
+                <div className="flex items-center gap-2 mb-2">
+                  <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    {group.label}
+                  </h4>
+                  <div className="flex-1 border-t border-border/40" />
                 </div>
-                <div className="space-y-3">
+                <div className="space-y-2">
                   {group.tasks.map((task) => (
                     <TaskCard
                       key={task.id}
@@ -275,21 +276,21 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
 
             {/* Completed section */}
             {completedTasks.length > 0 && (
-              <div className="border-t border-border/60 pt-3 mt-4">
+              <div className="mt-4">
                 <button
                   type="button"
-                  className="flex items-center gap-2 text-xs text-muted-foreground font-medium hover:text-foreground transition-colors"
+                  className="flex items-center gap-2 w-full"
                   onClick={() => setShowCompleted((v) => !v)}
                 >
                   {showCompleted ? (
-                    <ChevronDown className="h-3.5 w-3.5" />
+                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                   ) : (
-                    <ChevronRight className="h-3.5 w-3.5" />
+                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
                   )}
-                  Finalizate
-                  <span className="bg-muted px-1.5 py-0.5 rounded-full text-[11px]">
-                    {completedTasks.length}
-                  </span>
+                  <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Finalizate ({completedTasks.length})
+                  </h4>
+                  <div className="flex-1 border-t border-border/40" />
                 </button>
                 {showCompleted && (
                   <div className="space-y-3 mt-3">

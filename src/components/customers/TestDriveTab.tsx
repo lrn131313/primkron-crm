@@ -5,6 +5,8 @@ import {
   CalendarClock,
   Car,
   Check,
+  ChevronDown,
+  ChevronRight,
   Clock,
   MapPin,
   Pencil,
@@ -107,6 +109,7 @@ function TestDriveSection({
   onEdit,
   onDelete,
   onComplete,
+  collapsible,
 }: {
   title: string;
   items: TestDriveWithRelations[];
@@ -114,29 +117,51 @@ function TestDriveSection({
   onEdit: (td: TestDriveWithRelations) => void;
   onDelete: (td: TestDriveWithRelations) => void;
   onComplete?: (td: TestDriveWithRelations) => void;
+  collapsible?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(!collapsible);
   if (items.length === 0) return null;
 
   return (
     <div className="mt-4 first:mt-0">
-      <div className="flex items-center gap-2 mb-2">
-        <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-          {title}
-        </h4>
-        <div className="flex-1 border-t border-border/40" />
-      </div>
-      <div className="space-y-2">
-        {items.map((td) => (
-          <TestDriveCard
-            key={td.id}
-            td={td}
-            onView={() => onView(td)}
-            onEdit={() => onEdit(td)}
-            onDelete={() => onDelete(td)}
-            onComplete={onComplete ? () => onComplete(td) : undefined}
-          />
-        ))}
-      </div>
+      {collapsible ? (
+        <button
+          type="button"
+          className="flex items-center gap-2 w-full mb-2"
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? (
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+          ) : (
+            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+          )}
+          <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            {title} ({items.length})
+          </h4>
+          <div className="flex-1 border-t border-border/40" />
+        </button>
+      ) : (
+        <div className="flex items-center gap-2 mb-2">
+          <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            {title}
+          </h4>
+          <div className="flex-1 border-t border-border/40" />
+        </div>
+      )}
+      {expanded && (
+        <div className="space-y-2">
+          {items.map((td) => (
+            <TestDriveCard
+              key={td.id}
+              td={td}
+              onView={() => onView(td)}
+              onEdit={() => onEdit(td)}
+              onDelete={() => onDelete(td)}
+              onComplete={onComplete ? () => onComplete(td) : undefined}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -350,6 +375,7 @@ export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
     return { scheduled: s, completed: c, cancelledNoShow: cn };
   }, [testDrives]);
 
+  const scheduledCount = scheduled.length;
   const totalCount = testDrives.length;
 
   const handleComplete = (td: TestDriveWithRelations) => {
@@ -364,9 +390,9 @@ export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <CalendarClock className="h-4 w-4 text-primary" />
             Test Drive-uri
-            {totalCount > 0 && (
+            {scheduledCount > 0 && (
               <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
-                {totalCount}
+                {scheduledCount}
               </span>
             )}
           </h3>
@@ -403,6 +429,7 @@ export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
               onView={setViewTd}
               onEdit={setEditTd}
               onDelete={(td) => setDeleteTdId(td.id)}
+              collapsible
             />
             <TestDriveSection
               title="Anulate / Neprezentări"
@@ -410,6 +437,7 @@ export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
               onView={setViewTd}
               onEdit={setEditTd}
               onDelete={(td) => setDeleteTdId(td.id)}
+              collapsible
             />
           </>
         )}
