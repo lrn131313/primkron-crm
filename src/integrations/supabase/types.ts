@@ -1874,6 +1874,80 @@ export type Database = {
           },
         ];
       };
+      customer_documents: {
+        Row: {
+          id: string;
+          customer_id: string;
+          deal_id: string | null;
+          dealership_id: string;
+          file_name: string;
+          file_url: string;
+          file_type: string | null;
+          file_size: number | null;
+          description: string | null;
+          uploaded_by: string | null;
+          created_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          customer_id: string;
+          deal_id?: string | null;
+          dealership_id: string;
+          file_name: string;
+          file_url: string;
+          file_type?: string | null;
+          file_size?: number | null;
+          description?: string | null;
+          uploaded_by?: string | null;
+          created_at?: string;
+          deleted_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          customer_id?: string;
+          deal_id?: string | null;
+          dealership_id?: string;
+          file_name?: string;
+          file_url?: string;
+          file_type?: string | null;
+          file_size?: number | null;
+          description?: string | null;
+          uploaded_by?: string | null;
+          created_at?: string;
+          deleted_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'customer_documents_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'customers';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'customer_documents_deal_id_fkey';
+            columns: ['deal_id'];
+            isOneToOne: false;
+            referencedRelation: 'sales';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'customer_documents_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'dealerships';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'customer_documents_uploaded_by_fkey';
+            columns: ['uploaded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       customers: {
         Row: {
           added_by: string | null;

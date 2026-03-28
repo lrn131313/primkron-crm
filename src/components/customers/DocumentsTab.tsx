@@ -1,27 +1,51 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ChevronDown,
   Download,
   Eye,
   FileText,
+  Loader2,
   Paperclip,
   Pencil,
   Plus,
+  Trash2,
   Upload,
 } from 'lucide-react';
+import { toast } from 'sonner';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import { type Contract, type ContractStatus, useContracts } from '@/hooks/useContracts';
+import { type CustomerDocument, useCustomerDocuments } from '@/hooks/useCustomerDocuments';
 import { cn } from '@/lib/utils';
 
 interface DocumentsTabProps {
   customerId: string;
   enabled: boolean;
 }
+
+const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25MB
+
+const ACCEPTED_TYPES = [
+  '.pdf',
+  '.docx',
+  '.doc',
+  '.odt',
+  '.txt',
+  '.xlsx',
+  '.xls',
+  '.csv',
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+  '.heic',
+  '.tiff',
+  '.bmp',
+].join(',');
 
 const CONTRACT_STATUS_STYLES: Record<string, { label: string; color: string }> = {
   draft: {
@@ -70,7 +94,8 @@ function groupContracts(contracts: Contract[]): DocumentGroup[] {
   const groups: DocumentGroup[] = [];
 
   for (const [carId, docs] of byCarId) {
-    const car = docs[0].car!;
+    const car = docs[0].car;
+    if (!car) continue;
     groups.push({
       key: carId,
       label: `${car.make} ${car.model} ${car.year}`,
@@ -95,6 +120,21 @@ function groupContracts(contracts: Contract[]): DocumentGroup[] {
   });
 
   return groups;
+}
+
+function formatFileSize(bytes: number | null): string {
+  if (!bytes) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatDate(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString('ro-RO', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 }
 
 function DocumentEntry({ contract }: { contract: Contract }) {
@@ -136,7 +176,7 @@ function DocumentEntry({ contract }: { contract: Contract }) {
             title="Descarcă PDF"
             onClick={(e) => {
               e.stopPropagation();
-              window.open(contract.pdf_url!, '_blank');
+              window.open(contract.pdf_url!, '_blank', 'noopener,noreferrer');
             }}
           >
             <Download className="h-4 w-4" />
@@ -159,12 +199,110 @@ function DocumentEntry({ contract }: { contract: Contract }) {
   );
 }
 
-function UploadZone() {
+function UploadedDocumentEntry({
+  doc,
+  onDelete,
+}: {
+  doc: CustomerDocument;
+  onDelete: (id: string) => void;
+}) {
   return (
-    <div className="border-2 border-dashed border-border/50 rounded-lg p-6 text-center text-muted-foreground text-sm mt-2">
-      <Upload className="h-5 w-5 mx-auto mb-2 opacity-50" />
-      <p>Trage fișiere aici sau click pentru upload</p>
-      <p className="text-xs mt-1">PDF, DOCX, XLSX, JPG, PNG (max 25MB)</p>
+    <div className="flex items-center justify-between gap-2 rounded-md px-3 py-2 hover:bg-muted/50 transition-colors group">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <Paperclip className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          <span className="text-sm font-medium truncate">{doc.file_name}</span>
+          {doc.file_size && (
+            <span className="text-xs text-muted-foreground shrink-0">
+              {formatFileSize(doc.file_size)}
+            </span>
+          )}
+          <span className="text-xs text-muted-foreground shrink-0">
+            {formatDate(doc.created_at)}
+          </span>
+        </div>
+      </div>
+      <div className="shrink-0 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7"
+          title="Descarcă"
+          onClick={(e) => {
+            e.stopPropagation();
+            window.open(doc.file_url, '_blank', 'noopener,noreferrer');
+          }}
+        >
+          <Download className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 text-destructive hover:text-destructive"
+          title="Șterge"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(doc.id);
+          }}
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function UploadZone({
+  isUploading,
+  onFileSelect,
+  onDrop,
+  fileInputRef,
+}: {
+  isUploading: boolean;
+  onFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onDrop: (e: React.DragEvent) => void;
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
+}) {
+  const [isDragOver, setIsDragOver] = useState(false);
+
+  return (
+    <div
+      className={cn(
+        'border-2 border-dashed rounded-lg p-6 text-center text-muted-foreground text-sm mt-2 cursor-pointer transition-colors',
+        isDragOver ? 'border-primary bg-primary/5' : 'border-border/50 hover:border-border',
+        isUploading && 'pointer-events-none opacity-60'
+      )}
+      onClick={() => fileInputRef.current?.click()}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setIsDragOver(true);
+      }}
+      onDragLeave={() => setIsDragOver(false)}
+      onDrop={(e) => {
+        setIsDragOver(false);
+        onDrop(e);
+      }}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        className="hidden"
+        multiple
+        accept={ACCEPTED_TYPES}
+        onChange={onFileSelect}
+      />
+      {isUploading ? (
+        <>
+          <Loader2 className="h-5 w-5 mx-auto mb-2 animate-spin" />
+          <p>Se încarcă...</p>
+        </>
+      ) : (
+        <>
+          <Upload className="h-5 w-5 mx-auto mb-2 opacity-50" />
+          <p>Trage fișiere aici sau click pentru upload</p>
+          <p className="text-xs mt-1">PDF, DOCX, XLSX, JPG, PNG (max 25MB)</p>
+        </>
+      )}
     </div>
   );
 }
@@ -172,16 +310,63 @@ function UploadZone() {
 export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
   const navigate = useNavigate();
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: allContracts = [], isLoading } = useContracts({ customerId });
+  const { data: allContracts = [], isLoading, isError } = useContracts({ customerId });
   const contracts = allContracts.filter((c) => c.document_type !== 'test_drive');
+
+  const {
+    documents,
+    isLoading: docsLoading,
+    uploadDocument,
+    deleteDocument,
+  } = useCustomerDocuments(customerId, { enabled });
 
   const toggleGroup = (key: string) =>
     setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
 
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const files = Array.from(e.dataTransfer.files);
+    for (const file of files) {
+      if (file.size > MAX_FILE_SIZE) {
+        toast.error(`${file.name} depășește limita de 25MB`);
+        continue;
+      }
+      uploadDocument.mutate(file);
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    for (const file of files) {
+      if (file.size > MAX_FILE_SIZE) {
+        toast.error(`${file.name} depășește limita de 25MB`);
+        continue;
+      }
+      uploadDocument.mutate(file);
+    }
+    // Reset input so the same file can be selected again
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleDeleteDocument = (docId: string) => {
+    deleteDocument.mutate(docId);
+  };
+
   if (!enabled) return null;
 
+  if (isError)
+    return (
+      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <p className="text-sm text-muted-foreground">
+          A apărut o eroare la încărcarea documentelor.
+        </p>
+      </div>
+    );
+
   const count = contracts.length;
+  const totalCount = count + documents.length;
   const groups = groupContracts(contracts);
 
   return (
@@ -191,9 +376,9 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <FileText className="h-4 w-4 text-primary" />
           Documente
-          {count > 0 && (
+          {totalCount > 0 && (
             <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
-              {count}
+              {totalCount}
             </span>
           )}
         </h3>
@@ -208,7 +393,7 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
       </div>
 
       {/* Content */}
-      {isLoading ? (
+      {isLoading || docsLoading ? (
         <div className="space-y-3">
           {[1, 2].map((i) => (
             <div key={i} className="rounded-md border border-border/60 p-3">
@@ -220,12 +405,17 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
             </div>
           ))}
         </div>
-      ) : count === 0 ? (
+      ) : count === 0 && documents.length === 0 ? (
         <div>
           <p className="text-sm text-muted-foreground py-4 text-center">
             Niciun document. Documentele legate de vânzări vor apărea automat aici.
           </p>
-          <UploadZone />
+          <UploadZone
+            isUploading={uploadDocument.isPending}
+            onFileSelect={handleFileSelect}
+            onDrop={handleDrop}
+            fileInputRef={fileInputRef}
+          />
         </div>
       ) : (
         <div className="space-y-3">
@@ -249,9 +439,13 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
                       <FileText className="h-3.5 w-3.5" />
                     )}
                     {group.label}
-                    {group.contracts.length > 0 && (
+                    {(group.contracts.length > 0 || (group.isAlte && documents.length > 0)) && (
                       <span className="text-[10px] font-normal normal-case tracking-normal text-muted-foreground">
-                        ({group.contracts.length})
+                        (
+                        {group.isAlte
+                          ? group.contracts.length + documents.length
+                          : group.contracts.length}
+                        )
                       </span>
                     )}
                   </span>
@@ -269,13 +463,30 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
                       group.contracts.map((contract) => (
                         <DocumentEntry key={contract.id} contract={contract} />
                       ))
-                    ) : group.isAlte ? (
+                    ) : group.isAlte && documents.length === 0 ? (
                       <p className="text-xs text-muted-foreground px-3 py-1">
                         Niciun document fără mașină asociată.
                       </p>
                     ) : null}
 
-                    {group.isAlte && <UploadZone />}
+                    {/* Uploaded documents appear in the "Alte documente" section */}
+                    {group.isAlte &&
+                      documents.map((doc) => (
+                        <UploadedDocumentEntry
+                          key={doc.id}
+                          doc={doc}
+                          onDelete={handleDeleteDocument}
+                        />
+                      ))}
+
+                    {group.isAlte && (
+                      <UploadZone
+                        isUploading={uploadDocument.isPending}
+                        onFileSelect={handleFileSelect}
+                        onDrop={handleDrop}
+                        fileInputRef={fileInputRef}
+                      />
+                    )}
                   </div>
                 )}
               </div>
