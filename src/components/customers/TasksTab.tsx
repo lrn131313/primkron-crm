@@ -311,7 +311,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                           role="button"
                           tabIndex={0}
                         >
-                          <div className="flex items-center gap-2.5">
+                          <div className="flex items-center gap-2">
                             <div className="w-[18px] h-[18px] rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
                               <Check className="h-3 w-3 text-white" />
                             </div>
@@ -482,7 +482,7 @@ function TaskCard({
       tabIndex={0}
     >
       {/* Line 1: checkbox + title + priority + actions */}
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2">
         <button
           type="button"
           className="w-[18px] h-[18px] rounded-full border-2 border-muted-foreground/40 hover:border-primary hover:bg-primary/10 transition-colors flex-shrink-0"
