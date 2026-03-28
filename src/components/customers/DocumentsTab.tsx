@@ -201,6 +201,12 @@ function DocumentEntry({ contract }: { contract: Contract }) {
   );
 }
 
+function isImageFile(fileType: string | null, fileName: string): boolean {
+  if (fileType?.startsWith('image/')) return true;
+  const ext = fileName.split('.').pop()?.toLowerCase();
+  return ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'tiff', 'heic'].includes(ext || '');
+}
+
 function UploadedDocumentEntry({
   doc,
   onDelete,
@@ -208,20 +214,33 @@ function UploadedDocumentEntry({
   doc: CustomerDocument;
   onDelete: (id: string) => void;
 }) {
+  const isImage = isImageFile(doc.file_type, doc.file_name);
+
   return (
-    <div className="flex items-center justify-between gap-2 rounded-md px-3 py-2 hover:bg-muted/50 transition-colors group">
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <Paperclip className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-          <span className="text-sm font-medium truncate">{doc.file_name}</span>
-          {doc.file_size && (
-            <span className="text-xs text-muted-foreground shrink-0">
-              {formatFileSize(doc.file_size)}
-            </span>
-          )}
-          <span className="text-xs text-muted-foreground shrink-0">
-            {formatDate(doc.created_at)}
-          </span>
+    <div
+      className="flex items-center justify-between gap-3 rounded-md px-3 py-2 hover:bg-muted/50 transition-colors group cursor-pointer"
+      onClick={() => window.open(doc.file_url, '_blank', 'noopener,noreferrer')}
+    >
+      <div className="min-w-0 flex-1 flex items-center gap-3">
+        {/* Thumbnail preview for images, icon for others */}
+        {isImage ? (
+          <img
+            src={doc.file_url}
+            alt={doc.file_name}
+            className="h-9 w-9 rounded-md object-cover shrink-0 border border-border/50"
+          />
+        ) : (
+          <div className="h-9 w-9 rounded-md bg-muted flex items-center justify-center shrink-0">
+            <Paperclip className="h-4 w-4 text-muted-foreground" />
+          </div>
+        )}
+        <div className="min-w-0">
+          <span className="text-sm font-medium truncate block">{doc.file_name}</span>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            {doc.file_size && <span>{formatFileSize(doc.file_size)}</span>}
+            {doc.file_size && <span>·</span>}
+            <span>{formatDate(doc.created_at)}</span>
+          </div>
         </div>
       </div>
       <div className="shrink-0 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
