@@ -182,8 +182,13 @@ export function ReservationEditDialog({
               >
                 Anulează
               </Button>
-              <Button type="submit" size="sm" className="h-8">
-                Salvează
+              <Button
+                type="submit"
+                size="sm"
+                className="h-8"
+                disabled={form.formState.isSubmitting}
+              >
+                {form.formState.isSubmitting ? 'Se salvează...' : 'Salvează'}
               </Button>
             </DialogFooter>
           </form>
