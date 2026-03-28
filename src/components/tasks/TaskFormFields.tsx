@@ -357,7 +357,7 @@ export function TaskFormFields({
 
       <p className="text-sm text-muted-foreground">Legături (opțional)</p>
 
-      <div className={compact ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
+      <div className="space-y-3">
         {/* Related Customer - Combobox */}
         <FormField
           control={form.control}
