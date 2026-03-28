@@ -121,7 +121,7 @@ export function TestDriveViewDialog({ open, onOpenChange, testDrive }: TestDrive
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md [&>*]:min-w-0">
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto [&>*]:min-w-0">
         <DialogHeader className="pb-0">
           <DialogTitle className="text-lg font-semibold">Detalii Test Drive</DialogTitle>
         </DialogHeader>
