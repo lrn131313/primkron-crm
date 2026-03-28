@@ -1,9 +1,19 @@
 import { differenceInDays, differenceInHours, format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Car, Lock, Pencil, Plus, ShieldCheck, X } from 'lucide-react';
+import {
+  Calendar,
+  Car,
+  ChevronDown,
+  ChevronRight,
+  Pencil,
+  Plus,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ReservationEditDialog } from '@/components/customers/ReservationEditDialog';
+import { ReservationViewDialog } from '@/components/customers/ReservationViewDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -88,166 +98,222 @@ function getExpiryInfo(expiresAt: string | null): {
   };
 }
 
-const RELEASE_REASON_CONFIG: Record<string, { label: string; className: string }> = {
-  sold: {
-    label: 'Vândut',
-    className: 'border-green-300 text-green-600 dark:border-green-800 dark:text-green-400',
-  },
-  replaced: {
-    label: 'Înlocuit',
-    className: 'border-blue-300 text-blue-600 dark:border-blue-800 dark:text-blue-400',
-  },
-  expired: {
-    label: 'Expirată',
-    className: 'border-red-300 text-red-600 dark:border-red-800 dark:text-red-400',
-  },
-};
-
-const DEFAULT_RELEASE_REASON = {
-  label: 'Anulată',
-  className:
-    'border-muted-foreground/30 text-muted-foreground dark:border-muted-foreground/30 dark:text-muted-foreground',
-};
-
 function getCarLabel(res: CarReservation): string {
   if (!res.car) return 'Mașină nespecificată';
   return `${res.car.make} ${res.car.model}${res.car.year ? ` (${res.car.year})` : ''}`;
 }
 
-// --- Section ---
+function getStatusBadge(res: CarReservation): { label: string; className: string } {
+  if (res.status === 'active') {
+    const expiry = res.reservation_type === 'temporary' ? getExpiryInfo(res.expires_at) : null;
+    if (expiry && expiry.label === 'Expirat') {
+      return {
+        label: 'Expirat',
+        className:
+          'bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
+      };
+    }
+    return {
+      label: 'Activ',
+      className:
+        'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
+    };
+  }
+  if (res.release_reason === 'expired') {
+    return {
+      label: 'Expirat',
+      className:
+        'bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
+    };
+  }
+  return {
+    label: 'Eliberat',
+    className:
+      'bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:border-gray-700',
+  };
+}
 
-function ReservationSection({ title, children }: { title: string; children: React.ReactNode }) {
+// --- Section Component ---
+
+function ReservationSection({
+  title,
+  items,
+  onView,
+  onEdit,
+  onCancel,
+  collapsible,
+  isActive,
+}: {
+  title: string;
+  items: CarReservation[];
+  onView: (res: CarReservation) => void;
+  onEdit?: (res: CarReservation) => void;
+  onCancel?: (res: CarReservation) => void;
+  collapsible?: boolean;
+  isActive?: boolean;
+}) {
+  const [expanded, setExpanded] = useState(!collapsible);
+  if (items.length === 0) return null;
+
   return (
     <div className="mt-4 first:mt-0">
-      <div className="flex items-center gap-2 mb-2">
-        <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-          {title}
-        </h4>
-        <div className="flex-1 border-t border-border/40" />
-      </div>
-      <div className="space-y-2">{children}</div>
+      {collapsible ? (
+        <button
+          type="button"
+          className="flex items-center gap-2 w-full mb-2"
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? (
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+          ) : (
+            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+          )}
+          <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            {title} ({items.length})
+          </h4>
+          <div className="flex-1 border-t border-border/40" />
+        </button>
+      ) : (
+        <div className="flex items-center gap-2 mb-2">
+          <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            {title}
+          </h4>
+          <div className="flex-1 border-t border-border/40" />
+        </div>
+      )}
+      {expanded && (
+        <div className="space-y-2">
+          {items.map((res) => (
+            <ReservationCard
+              key={res.id}
+              res={res}
+              onView={() => onView(res)}
+              onEdit={onEdit ? () => onEdit(res) : undefined}
+              onCancel={onCancel ? () => onCancel(res) : undefined}
+              isActive={isActive}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-// --- Active Reservation Card ---
+// --- Card Component ---
 
-function ActiveReservationCard({
+function ReservationCard({
   res,
+  onView,
   onEdit,
   onCancel,
+  isActive,
 }: {
   res: CarReservation;
-  onEdit: () => void;
-  onCancel: () => void;
+  onView: () => void;
+  onEdit?: () => void;
+  onCancel?: () => void;
+  isActive?: boolean;
 }) {
-  const expiry = res.reservation_type === 'temporary' ? getExpiryInfo(res.expires_at) : null;
+  const statusBadge = getStatusBadge(res);
+  const expiry =
+    isActive && res.reservation_type === 'temporary' ? getExpiryInfo(res.expires_at) : null;
 
   return (
-    <div className="border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 group bg-background">
-      <div className="flex items-start gap-3">
-        {/* Car thumbnail placeholder */}
-        <div className="w-14 h-10 rounded bg-muted flex items-center justify-center shrink-0">
-          <Car className="h-5 w-5 text-muted-foreground" />
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          {/* Row 1: car + badges */}
-          <div className="flex items-center gap-2 flex-wrap">
+    <div className="border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer group bg-background">
+      <div className="flex items-start justify-between gap-2">
+        {/* Left side - clickable */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click area */}
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: card click area */}
+        <div className="flex-1 min-w-0" onClick={onView}>
+          {/* Row 1: circle + car label */}
+          <div className="flex items-center gap-2">
+            {isActive ? (
+              <div className="w-[18px] h-[18px] rounded-full bg-amber-500 flex-shrink-0" />
+            ) : (
+              <div className="w-[18px] h-[18px] rounded-full bg-gray-400 flex items-center justify-center flex-shrink-0">
+                <span className="text-white text-[10px] font-bold leading-none">✕</span>
+              </div>
+            )}
             <span className="text-sm font-medium truncate">{getCarLabel(res)}</span>
-            <Badge className="bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/30 text-[11px] px-1.5 py-0">
-              <Lock className="h-3 w-3 mr-1" />
-              Rezervat
-            </Badge>
-            {expiry && (
+          </div>
+
+          {/* Row 2: metadata with Calendar icon */}
+          <div className="flex items-center gap-1.5 mt-1 ml-[26px] flex-wrap text-xs text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <Calendar className="h-3 w-3" />
+              {safeFormat(res.reserved_at, 'd MMM yyyy')}
+            </span>
+            <span className="text-muted-foreground/40">•</span>
+            <span>{res.reservation_type === 'temporary' ? 'Temporară' : 'Cu avans'}</span>
+            {res.car?.stock_number && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span>Stoc: {res.car.stock_number}</span>
+              </>
+            )}
+          </div>
+
+          {/* Row 3 (optional): deposit info */}
+          {res.reservation_type === 'deposit' && res.deposit_amount != null && (
+            <div className="flex items-center gap-1.5 mt-1 ml-[26px] text-xs text-muted-foreground">
+              <span>Avans: {formatEur(res.deposit_amount)}</span>
+            </div>
+          )}
+
+          {/* Row 3b (optional): expiry warning for active */}
+          {expiry && (
+            <div className="mt-1 ml-[26px]">
               <Badge
                 variant="outline"
                 className={`text-[10px] px-1.5 py-0 h-4 shrink-0 ${expiry.className} ${expiry.pulse ? 'animate-pulse' : ''}`}
               >
                 {expiry.label}
               </Badge>
-            )}
-            {res.reservation_type === 'deposit' && (
-              <Badge
-                variant="outline"
-                className="text-[10px] px-1.5 py-0 h-4 border-green-300 text-green-600 dark:border-green-800 dark:text-green-400 shrink-0"
-              >
-                Cu avans
-                {res.deposit_amount ? ` (${formatEur(res.deposit_amount)})` : ''}
-              </Badge>
-            )}
-          </div>
+            </div>
+          )}
 
-          {/* Row 2: stock, vin, type, date */}
-          <div className="flex items-center gap-3 mt-1 flex-wrap text-xs text-muted-foreground">
-            {res.car?.stock_number && <span>Stoc: {res.car.stock_number}</span>}
-            {res.car?.vin && <span className="font-mono hidden sm:inline">{res.car.vin}</span>}
-            <span>{res.reservation_type === 'temporary' ? 'Temporară' : 'Cu avans'}</span>
-            <span>{safeFormat(res.reserved_at, 'd MMM yyyy')}</span>
-          </div>
-
-          {/* Row 3: price */}
-          {res.car?.list_price != null && (
-            <div className="mt-1">
-              <span className="text-sm font-semibold">{formatEur(res.car.list_price)}</span>
+          {/* Row for past: date range */}
+          {!isActive && res.released_at && (
+            <div className="flex items-center gap-1.5 mt-1 ml-[26px] text-xs text-muted-foreground">
+              <span>Eliberat: {safeFormat(res.released_at, 'd MMM yyyy')}</span>
             </div>
           )}
         </div>
 
-        {/* Actions */}
-        <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
-          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onEdit} title="Editează">
-            <Pencil className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={onCancel}
-            title="Anulează"
-          >
-            <X className="h-3.5 w-3.5 text-destructive" />
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// --- Past Reservation Card ---
-
-function PastReservationCard({ res }: { res: CarReservation }) {
-  const reasonCfg = RELEASE_REASON_CONFIG[res.release_reason ?? ''] ?? DEFAULT_RELEASE_REASON;
-
-  return (
-    <div className="border border-border/60 rounded-md p-3 opacity-60 bg-background">
-      <div className="flex-1 min-w-0">
-        {/* Row 1: car + reason badge */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-sm font-medium truncate">{getCarLabel(res)}</span>
+        {/* Right side: badge + hover actions */}
+        <div className="flex items-center gap-1">
           <Badge
             variant="outline"
-            className={`text-[10px] px-1.5 py-0 h-4 shrink-0 ${reasonCfg.className}`}
+            className={`text-xs px-1.5 py-0 pointer-events-none shrink-0 ${statusBadge.className}`}
           >
-            {reasonCfg.label}
+            {statusBadge.label}
           </Badge>
-          {res.reservation_type === 'deposit' && res.deposit_amount != null && (
-            <Badge
-              variant="outline"
-              className="text-[10px] px-1.5 py-0 h-4 border-green-300 text-green-600 dark:border-green-800 dark:text-green-400 shrink-0"
-            >
-              Avans: {formatEur(res.deposit_amount)}
-            </Badge>
+          {(onEdit || onCancel) && (
+            <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+              {onEdit && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={onEdit}
+                  title="Editează"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+              )}
+              {onCancel && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={onCancel}
+                  title="Anulează"
+                >
+                  <X className="h-3.5 w-3.5 text-destructive" />
+                </Button>
+              )}
+            </div>
           )}
-        </div>
-
-        {/* Row 2: date range */}
-        <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-          <span>
-            {safeFormat(res.reserved_at, 'd MMM yyyy')} —{' '}
-            {safeFormat(res.released_at, 'd MMM yyyy')}
-          </span>
         </div>
       </div>
     </div>
@@ -265,6 +331,7 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
   const [editingRes, setEditingRes] = useState<CarReservation | null>(null);
   const [cancellingRes, setCancellingRes] = useState<CarReservation | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [viewRes, setViewRes] = useState<CarReservation | null>(null);
 
   // Sort: active by expiry ascending (soonest first), past by released_at descending
   const sortedActive = useMemo(
@@ -287,6 +354,7 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
     [pastReservations]
   );
 
+  const activeCount = activeReservations.length;
   const totalCount = activeReservations.length + pastReservations.length;
 
   const handleCancel = async () => {
@@ -314,9 +382,9 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-primary" />
             Rezervări
-            {totalCount > 0 && (
+            {activeCount > 0 && (
               <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
-                {totalCount}
+                {activeCount}
               </span>
             )}
           </h3>
@@ -341,25 +409,20 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
           </div>
         ) : (
           <>
-            {sortedActive.length > 0 && (
-              <ReservationSection title="Active">
-                {sortedActive.map((res) => (
-                  <ActiveReservationCard
-                    key={res.id}
-                    res={res}
-                    onEdit={() => setEditingRes(res)}
-                    onCancel={() => setCancellingRes(res)}
-                  />
-                ))}
-              </ReservationSection>
-            )}
-            {sortedPast.length > 0 && (
-              <ReservationSection title="Istoric">
-                {sortedPast.map((res) => (
-                  <PastReservationCard key={res.id} res={res} />
-                ))}
-              </ReservationSection>
-            )}
+            <ReservationSection
+              title="Active"
+              items={sortedActive}
+              onView={setViewRes}
+              onEdit={setEditingRes}
+              onCancel={setCancellingRes}
+              isActive
+            />
+            <ReservationSection
+              title="Istoric"
+              items={sortedPast}
+              onView={setViewRes}
+              collapsible
+            />
           </>
         )}
       </div>
@@ -406,6 +469,15 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* View Dialog */}
+      <ReservationViewDialog
+        open={!!viewRes}
+        onOpenChange={(open) => {
+          if (!open) setViewRes(null);
+        }}
+        reservation={viewRes}
+      />
     </>
   );
 }

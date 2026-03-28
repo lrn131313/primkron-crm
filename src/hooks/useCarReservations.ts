@@ -16,6 +16,7 @@ export interface CarReservation {
   reservation_type: 'temporary' | 'deposit';
   expires_at: string | null;
   deposit_amount: number | null;
+  notes: string | null;
   created_at: string;
   car?: {
     id: string;
@@ -39,6 +40,7 @@ export interface CarReservationByCar {
   reservation_type: 'temporary' | 'deposit';
   expires_at: string | null;
   deposit_amount: number | null;
+  notes: string | null;
   created_at: string;
   customer?: {
     id: string;

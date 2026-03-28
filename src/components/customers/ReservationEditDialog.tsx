@@ -32,11 +32,17 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 
-const reservationEditSchema = z.object({
-  reservation_type: z.enum(['temporary', 'deposit']),
-  deposit_amount: z.coerce.number().min(0).optional().nullable(),
-  notes: z.string().optional(),
-});
+const reservationEditSchema = z
+  .object({
+    reservation_type: z.enum(['temporary', 'deposit']),
+    deposit_amount: z.coerce.number().min(0).optional().nullable(),
+    notes: z.string().optional(),
+  })
+  .refine(
+    (data) =>
+      !(data.reservation_type === 'deposit' && (!data.deposit_amount || data.deposit_amount <= 0)),
+    { message: 'Avansul este obligatoriu pentru rezervări cu avans', path: ['deposit_amount'] }
+  );
 
 type ReservationEditValues = z.infer<typeof reservationEditSchema>;
 
@@ -48,6 +54,8 @@ interface ReservationEditDialogProps {
     car_id: string;
     reservation_type: string;
     deposit_amount: number | null;
+    notes?: string | null;
+    car?: { make: string; model: string; year: number; stock_number?: string } | null;
   } | null;
 }
 
@@ -74,7 +82,7 @@ export function ReservationEditDialog({
       form.reset({
         reservation_type: reservation.reservation_type === 'deposit' ? 'deposit' : 'temporary',
         deposit_amount: reservation.deposit_amount ?? null,
-        notes: '',
+        notes: reservation.notes ?? '',
       });
     }
   }, [reservation, open, form]);
@@ -87,6 +95,7 @@ export function ReservationEditDialog({
       .update({
         reservation_type: values.reservation_type,
         deposit_amount: values.reservation_type === 'deposit' ? values.deposit_amount : null,
+        notes: values.notes || null,
       })
       .eq('id', reservation.id);
 
@@ -105,9 +114,16 @@ export function ReservationEditDialog({
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-base">Editează rezervarea</DialogTitle>
-          <DialogDescription className="sr-only">
-            Modifică tipul și avansul rezervării
-          </DialogDescription>
+          {reservation?.car ? (
+            <DialogDescription>
+              {reservation.car.make} {reservation.car.model} ({reservation.car.year})
+              {reservation.car.stock_number && ` — #${reservation.car.stock_number}`}
+            </DialogDescription>
+          ) : (
+            <DialogDescription className="sr-only">
+              Modifică tipul și avansul rezervării
+            </DialogDescription>
+          )}
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
