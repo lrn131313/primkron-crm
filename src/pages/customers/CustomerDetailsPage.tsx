@@ -48,7 +48,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import { CustomerDetailKPIs } from '@/components/customers/CustomerDetailKPIs';
-import { CustomerContractsSection } from '@/components/customers/CustomerContractsSection';
+import { DocumentsTab } from '@/components/customers/DocumentsTab';
 import { ContractReadinessBadge } from '@/components/customers/ContractReadinessBadge';
 import { DealContextBlock } from '@/components/customers/DealContextBlock';
 import { FieldGrid } from '@/components/customers/FieldGrid';
@@ -1436,27 +1436,9 @@ const CustomerDetailsPage = () => {
               {/* Contracts Tab */}
               <TabsContent
                 value="contracts"
-                className="flex-1 min-h-0 flex flex-col overflow-hidden data-[state=inactive]:hidden"
+                className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
               >
-                <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                  <CardHeader className="shrink-0 flex flex-row items-center justify-between space-y-0">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <FileText className="h-4 w-4" />
-                      Toate Documentele
-                    </CardTitle>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => navigate(`/documente/generator?customerId=${id}`)}
-                    >
-                      <Plus className="h-4 w-4 sm:mr-1" />
-                      <span className="hidden sm:inline">Adaugă document</span>
-                    </Button>
-                  </CardHeader>
-                  <CardContent className="flex-1 overflow-auto">
-                    <CustomerContractsSection customerId={customer.id} />
-                  </CardContent>
-                </Card>
+                <DocumentsTab customerId={customer.id} enabled={activeTab === 'contracts'} />
               </TabsContent>
 
               {/* Test Drives Tab */}

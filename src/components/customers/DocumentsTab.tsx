@@ -1,542 +1,288 @@
-import { Check, X } from 'lucide-react';
-import type { UseFormReturn } from 'react-hook-form';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  ChevronDown,
+  Download,
+  Eye,
+  FileText,
+  Paperclip,
+  Pencil,
+  Plus,
+  Upload,
+} from 'lucide-react';
 
-import { Checkbox } from '@/components/ui/checkbox';
-import { DatePicker } from '@/components/ui/date-picker';
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { TabsContent } from '@/components/ui/tabs';
-import { useCnpValidation } from '@/hooks/useCnpValidation';
-
-import type { CustomerFormData } from './customer-form-types';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
+import { type Contract, type ContractStatus, useContracts } from '@/hooks/useContracts';
+import { cn } from '@/lib/utils';
 
 interface DocumentsTabProps {
-  form: UseFormReturn<CustomerFormData>;
-  customerType: 'individual' | 'business';
+  customerId: string;
+  enabled: boolean;
 }
 
-export const DocumentsTab = ({ form, customerType }: DocumentsTabProps) => {
-  const { cnpStatus, cnpError, handleCnpBlur, resetCnpStatus } = useCnpValidation();
+const CONTRACT_STATUS_STYLES: Record<string, { label: string; color: string }> = {
+  draft: {
+    label: 'Draft',
+    color: 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300',
+  },
+  generated: {
+    label: 'Generat',
+    color: 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300',
+  },
+  signed: {
+    label: 'Semnat',
+    color: 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300',
+  },
+  cancelled: {
+    label: 'Anulat',
+    color: 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300',
+  },
+};
 
-  const {
-    cnpStatus: repCnpStatus,
-    cnpError: repCnpError,
-    handleCnpBlur: handleRepCnpBlur,
-    resetCnpStatus: resetRepCnpStatus,
-  } = useCnpValidation();
+function getStatusStyle(status: ContractStatus) {
+  return CONTRACT_STATUS_STYLES[status] ?? CONTRACT_STATUS_STYLES.draft;
+}
+
+interface DocumentGroup {
+  key: string;
+  label: string;
+  isAlte: boolean;
+  contracts: Contract[];
+}
+
+function groupContracts(contracts: Contract[]): DocumentGroup[] {
+  const byCarId = new Map<string, Contract[]>();
+  const noCarDocs: Contract[] = [];
+
+  for (const c of contracts) {
+    if (c.car_id && c.car) {
+      const existing = byCarId.get(c.car_id) ?? [];
+      existing.push(c);
+      byCarId.set(c.car_id, existing);
+    } else {
+      noCarDocs.push(c);
+    }
+  }
+
+  const groups: DocumentGroup[] = [];
+
+  for (const [carId, docs] of byCarId) {
+    const car = docs[0].car!;
+    groups.push({
+      key: carId,
+      label: `${car.make} ${car.model} ${car.year}`,
+      isAlte: false,
+      contracts: docs,
+    });
+  }
+
+  // Sort car groups by most recent document first
+  groups.sort((a, b) => {
+    const aDate = a.contracts[0]?.updated_at ?? '';
+    const bDate = b.contracts[0]?.updated_at ?? '';
+    return bDate.localeCompare(aDate);
+  });
+
+  // Always add "Alte documente" group at the end
+  groups.push({
+    key: '__alte__',
+    label: 'Alte documente',
+    isAlte: true,
+    contracts: noCarDocs,
+  });
+
+  return groups;
+}
+
+function DocumentEntry({ contract }: { contract: Contract }) {
+  const navigate = useNavigate();
+  const status = getStatusStyle(contract.status);
 
   return (
-    <TabsContent value="documents" className="space-y-4 mt-4">
-      {customerType === 'individual' ? (
-        <>
-          <FormField
-            control={form.control}
-            name="cnp"
-            render={({ field }) => (
-              <FormItem>
-                <div className="flex justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <FormLabel>CNP</FormLabel>
-                    {cnpStatus === 'valid' && <Check className="h-3.5 w-3.5 text-green-600" />}
-                    {cnpStatus === 'invalid' && <X className="h-3.5 w-3.5 text-red-500" />}
-                  </div>
-                  <span
-                    className={`text-xs ${field.value?.length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}
-                  >
-                    {field.value?.length || 0}/13
-                  </span>
-                </div>
-                <FormControl>
-                  <Input
-                    {...field}
-                    className="h-9 text-sm"
-                    placeholder="1850612123456"
-                    maxLength={13}
-                    onBlur={(e) => {
-                      field.onBlur();
-                      const val = e.target.value;
-                      if (!val || val.length !== 13) {
-                        resetCnpStatus();
-                        return;
-                      }
-                      handleCnpBlur(val, (birthDate) => {
-                        if (!form.getValues('birth_date')) {
-                          form.setValue('birth_date', birthDate, { shouldDirty: true });
-                        }
-                      });
-                    }}
-                  />
-                </FormControl>
-                {cnpStatus === 'invalid' && cnpError && (
-                  <p className="text-xs text-red-500">{cnpError}</p>
-                )}
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="birth_date"
-            render={({ field }) => (
-              <FormItem className="min-w-0 overflow-hidden">
-                <FormLabel>Data Naștere</FormLabel>
-                <FormControl>
-                  <DatePicker
-                    value={field.value}
-                    onChange={field.onChange}
-                    placeholder="Selectează data"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="id_series"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Serie CI</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" placeholder="CJ" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="id_number"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Număr CI</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" placeholder="123456" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <div className="grid grid-cols-3 gap-4">
-            <FormField
-              control={form.control}
-              name="id_issued_by"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Emis de</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" placeholder="ex: SPCLEP Brașov" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="id_issue_date"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Data emiterii</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" type="date" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="id_expiry_date"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Data expirării</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" type="date" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <FormField
-            control={form.control}
-            name="driving_license_number"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Nr. Permis Auto</FormLabel>
-                <FormControl>
-                  <Input {...field} className="h-9 text-sm" placeholder="B-123456" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="bank"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Bancă</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" placeholder="BCR" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="iban"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>IBAN</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      className="h-9 text-sm"
-                      placeholder="RO49AAAA1B31007593840000"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="bank"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Bancă</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" placeholder="BCR" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="iban"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>IBAN firmă</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      className="h-9 text-sm"
-                      placeholder="RO49AAAA1B31007593840000"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <p className="text-xs font-medium text-muted-foreground pt-2 border-t">
-            Reprezentant Legal
-          </p>
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="representative_first_name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Prenume</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" placeholder="Ion" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="representative_last_name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nume</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" placeholder="Popescu" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="representative_position"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Funcție</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" placeholder="Administrator" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <FormField
-            control={form.control}
-            name="representative_cnp"
-            render={({ field }) => (
-              <FormItem>
-                <div className="flex justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <FormLabel>CNP Reprezentant</FormLabel>
-                    {repCnpStatus === 'valid' && <Check className="h-3.5 w-3.5 text-green-600" />}
-                    {repCnpStatus === 'invalid' && <X className="h-3.5 w-3.5 text-red-500" />}
-                  </div>
-                  <span
-                    className={`text-xs ${field.value?.length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}
-                  >
-                    {field.value?.length || 0}/13
-                  </span>
-                </div>
-                <FormControl>
-                  <Input
-                    {...field}
-                    className="h-9 text-sm"
-                    placeholder="1850612123456"
-                    maxLength={13}
-                    onBlur={(e) => {
-                      field.onBlur();
-                      const val = e.target.value;
-                      if (!val || val.length !== 13) {
-                        resetRepCnpStatus();
-                        return;
-                      }
-                      handleRepCnpBlur(val, (birthDate) => {
-                        if (!form.getValues('representative_birth_date')) {
-                          form.setValue('representative_birth_date', birthDate, {
-                            shouldDirty: true,
-                          });
-                        }
-                      });
-                    }}
-                  />
-                </FormControl>
-                {repCnpStatus === 'invalid' && repCnpError && (
-                  <p className="text-xs text-red-500">{repCnpError}</p>
-                )}
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="representative_birth_date"
-            render={({ field }) => (
-              <FormItem className="min-w-0 overflow-hidden">
-                <FormLabel>Data Naștere Reprezentant</FormLabel>
-                <FormControl>
-                  <DatePicker
-                    value={field.value}
-                    onChange={field.onChange}
-                    placeholder="Selectează data"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="representative_id_series"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Serie CI</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      className="h-9 text-sm"
-                      placeholder="BV"
-                      maxLength={2}
-                      onChange={(e) => field.onChange(e.target.value.toUpperCase())}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="representative_id_number"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nr. CI</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      className="h-9 text-sm"
-                      placeholder="123456"
-                      maxLength={6}
-                      onChange={(e) => field.onChange(e.target.value.replace(/\D/g, ''))}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <div className="grid grid-cols-3 gap-4">
-            <FormField
-              control={form.control}
-              name="representative_id_issued_by"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Emis de</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" placeholder="ex: SPCLEP Brașov" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="representative_id_issue_date"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Data emiterii</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" type="date" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="representative_id_expiry_date"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Data expirării</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" type="date" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <FormField
-            control={form.control}
-            name="representative_driving_license"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Nr. Permis Auto Reprezentant</FormLabel>
-                <FormControl>
-                  <Input {...field} className="h-9 text-sm" placeholder="B-123456" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <p className="text-xs font-medium text-muted-foreground pt-2 border-t">
-            Persoană de Contact
-          </p>
-          <FormField
-            control={form.control}
-            name="contact_same_as_representative"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4 bg-background">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={(checked) => {
-                      field.onChange(checked);
-                      if (checked) {
-                        form.setValue('first_name', form.getValues('representative_first_name'), {
-                          shouldDirty: true,
-                        });
-                        form.setValue('last_name', form.getValues('representative_last_name'), {
-                          shouldDirty: true,
-                        });
-                      }
-                    }}
-                  />
-                </FormControl>
-                <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                  Aceeași cu reprezentantul legal
-                </FormLabel>
-              </FormItem>
-            )}
-          />
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="first_name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Prenume</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" placeholder="Alexandru" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="last_name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nume</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" placeholder="Marin" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="contact_phone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Telefon Contact</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm" placeholder="0740123456" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="contact_email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email Contact</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      className="h-9 text-sm"
-                      type="email"
-                      placeholder="contact@firma.ro"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-        </>
-      )}
-    </TabsContent>
+    <div className="flex items-center justify-between gap-2 rounded-md px-3 py-2 hover:bg-muted/50 transition-colors group">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          <span className="text-sm font-medium truncate">
+            {contract.contract_number || 'Fără număr'}
+          </span>
+          <ContractTypeBadge type={contract.document_type} />
+          <Badge variant="outline" className={cn('rounded-md', status.color)}>
+            {status.label}
+          </Badge>
+        </div>
+      </div>
+      <div className="shrink-0 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7"
+          title="Vizualizează"
+          onClick={(e) => {
+            e.stopPropagation();
+            navigate(`/documente/${contract.id}`);
+          }}
+        >
+          <Eye className="h-4 w-4" />
+        </Button>
+        {contract.pdf_url && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            title="Descarcă PDF"
+            onClick={(e) => {
+              e.stopPropagation();
+              window.open(contract.pdf_url!, '_blank');
+            }}
+          >
+            <Download className="h-4 w-4" />
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7"
+          title="Editează"
+          onClick={(e) => {
+            e.stopPropagation();
+            navigate(`/documente/${contract.id}`);
+          }}
+        >
+          <Pencil className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
   );
-};
+}
+
+function UploadZone() {
+  return (
+    <div className="border-2 border-dashed border-border/50 rounded-lg p-6 text-center text-muted-foreground text-sm mt-2">
+      <Upload className="h-5 w-5 mx-auto mb-2 opacity-50" />
+      <p>Trage fișiere aici sau click pentru upload</p>
+      <p className="text-xs mt-1">PDF, DOCX, XLSX, JPG, PNG (max 25MB)</p>
+    </div>
+  );
+}
+
+export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
+  const navigate = useNavigate();
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+
+  const { data: allContracts = [], isLoading } = useContracts({ customerId });
+  const contracts = allContracts.filter((c) => c.document_type !== 'test_drive');
+
+  const toggleGroup = (key: string) =>
+    setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  if (!enabled) return null;
+
+  const count = contracts.length;
+  const groups = groupContracts(contracts);
+
+  return (
+    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <FileText className="h-4 w-4 text-primary" />
+          Documente
+          {count > 0 && (
+            <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
+              {count}
+            </span>
+          )}
+        </h3>
+        <Button
+          variant="outline"
+          size="xs"
+          onClick={() => navigate(`/documente/generator?customerId=${customerId}`)}
+        >
+          <Plus className="h-3.5 w-3.5 mr-1" />
+          Adaugă document
+        </Button>
+      </div>
+
+      {/* Content */}
+      {isLoading ? (
+        <div className="space-y-3">
+          {[1, 2].map((i) => (
+            <div key={i} className="rounded-md border border-border/60 p-3">
+              <div className="flex items-center gap-2 mb-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-4 w-20" />
+              </div>
+              <Skeleton className="h-4 w-48" />
+            </div>
+          ))}
+        </div>
+      ) : count === 0 ? (
+        <div>
+          <p className="text-sm text-muted-foreground py-4 text-center">
+            Niciun document. Documentele legate de vânzări vor apărea automat aici.
+          </p>
+          <UploadZone />
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {groups.map((group) => {
+            // Skip empty non-alte groups
+            if (!group.isAlte && group.contracts.length === 0) return null;
+
+            const collapsed = !!collapsedGroups[group.key];
+
+            return (
+              <div key={group.key}>
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.key)}
+                  className="w-full flex items-center justify-between py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <span className="flex items-center gap-1.5">
+                    {group.isAlte ? (
+                      <Paperclip className="h-3.5 w-3.5" />
+                    ) : (
+                      <FileText className="h-3.5 w-3.5" />
+                    )}
+                    {group.label}
+                    {group.contracts.length > 0 && (
+                      <span className="text-[10px] font-normal normal-case tracking-normal text-muted-foreground">
+                        ({group.contracts.length})
+                      </span>
+                    )}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      'h-3 w-3 transition-transform duration-200',
+                      collapsed && '-rotate-90'
+                    )}
+                  />
+                </button>
+
+                {!collapsed && (
+                  <div className="space-y-0.5">
+                    {group.contracts.length > 0 ? (
+                      group.contracts.map((contract) => (
+                        <DocumentEntry key={contract.id} contract={contract} />
+                      ))
+                    ) : group.isAlte ? (
+                      <p className="text-xs text-muted-foreground px-3 py-1">
+                        Niciun document fără mașină asociată.
+                      </p>
+                    ) : null}
+
+                    {group.isAlte && <UploadZone />}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
