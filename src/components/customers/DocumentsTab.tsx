@@ -47,6 +47,8 @@ const ACCEPTED_TYPES = [
   '.bmp',
 ].join(',');
 
+const ACCEPTED_EXTENSIONS = new Set(ACCEPTED_TYPES.split(',').map((ext) => ext.toLowerCase()));
+
 const CONTRACT_STATUS_STYLES: Record<string, { label: string; color: string }> = {
   draft: {
     label: 'Draft',
@@ -176,7 +178,7 @@ function DocumentEntry({ contract }: { contract: Contract }) {
             title="Descarcă PDF"
             onClick={(e) => {
               e.stopPropagation();
-              window.open(contract.pdf_url!, '_blank', 'noopener,noreferrer');
+              window.open(contract.pdf_url ?? '', '_blank', 'noopener,noreferrer');
             }}
           >
             <Download className="h-4 w-4" />
@@ -264,21 +266,43 @@ function UploadZone({
   fileInputRef: React.RefObject<HTMLInputElement | null>;
 }) {
   const [isDragOver, setIsDragOver] = useState(false);
+  const dragCounter = useRef(0);
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label="Zona de upload fișiere"
       className={cn(
         'border-2 border-dashed rounded-lg p-6 text-center text-muted-foreground text-sm mt-2 cursor-pointer transition-colors',
         isDragOver ? 'border-primary bg-primary/5' : 'border-border/50 hover:border-border',
         isUploading && 'pointer-events-none opacity-60'
       )}
       onClick={() => fileInputRef.current?.click()}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInputRef.current?.click();
+        }
+      }}
       onDragOver={(e) => {
         e.preventDefault();
         setIsDragOver(true);
       }}
-      onDragLeave={() => setIsDragOver(false)}
+      onDragEnter={(e) => {
+        e.preventDefault();
+        dragCounter.current++;
+        setIsDragOver(true);
+      }}
+      onDragLeave={() => {
+        dragCounter.current--;
+        if (dragCounter.current <= 0) {
+          dragCounter.current = 0;
+          setIsDragOver(false);
+        }
+      }}
       onDrop={(e) => {
+        dragCounter.current = 0;
         setIsDragOver(false);
         onDrop(e);
       }}
@@ -329,6 +353,11 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
     e.preventDefault();
     const files = Array.from(e.dataTransfer.files);
     for (const file of files) {
+      const ext = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
+      if (!ACCEPTED_EXTENSIONS.has(ext)) {
+        toast.error(`${file.name} — tip de fișier neacceptat`);
+        continue;
+      }
       if (file.size > MAX_FILE_SIZE) {
         toast.error(`${file.name} depășește limita de 25MB`);
         continue;
@@ -351,6 +380,7 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
   };
 
   const handleDeleteDocument = (docId: string) => {
+    if (!window.confirm('Ești sigur că vrei să ștergi acest document?')) return;
     deleteDocument.mutate(docId);
   };
 
