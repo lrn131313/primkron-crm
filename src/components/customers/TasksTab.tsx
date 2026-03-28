@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -303,7 +304,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                       return (
                         <div
                           key={task.id}
-                          className="group bg-background rounded-md border border-border/60 p-3 hover:shadow-sm transition-all cursor-pointer opacity-60 hover:opacity-90"
+                          className="group bg-background rounded-md border border-border/60 p-3 hover:shadow-sm transition-all cursor-pointer"
                           onClick={() => setViewTask(task)}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') setViewTask(task);
@@ -315,14 +316,15 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                             <div className="w-[18px] h-[18px] rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
                               <Check className="h-3 w-3 text-white" />
                             </div>
-                            <span className="flex-1 text-sm font-medium truncate line-through text-muted-foreground">
+                            <span className="flex-1 text-sm font-medium truncate">
                               {task.title}
                             </span>
-                            <span
-                              className={`text-xs font-medium px-2 py-0.5 rounded-md shrink-0 opacity-60 ${priority.className}`}
+                            <Badge
+                              variant="outline"
+                              className="text-xs px-1.5 py-0 pointer-events-none bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
                             >
-                              {priority.label}
-                            </span>
+                              Finalizat
+                            </Badge>
                             {(task.permissions.canEdit || task.permissions.canDelete) && (
                               <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                                 {task.permissions.canEdit && (
