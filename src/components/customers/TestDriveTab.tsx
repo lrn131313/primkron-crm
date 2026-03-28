@@ -6,7 +6,6 @@ import {
   Car,
   Check,
   Clock,
-  Eye,
   MapPin,
   Pencil,
   Plus,
@@ -177,15 +176,13 @@ function TestDriveCard({
             {isScheduled && onComplete ? (
               <button
                 type="button"
-                className="w-[18px] h-[18px] rounded-full border-2 border-muted-foreground/40 hover:border-emerald-500 hover:bg-emerald-50 transition-colors flex-shrink-0 group/btn"
+                className="w-[18px] h-[18px] rounded-full border-2 border-muted-foreground/40 hover:border-primary hover:bg-primary/10 transition-colors flex-shrink-0"
                 onClick={(e) => {
                   e.stopPropagation();
                   onComplete();
                 }}
                 title="Finalizează"
-              >
-                <Check className="h-3 w-3 text-emerald-600 opacity-0 group-hover/btn:opacity-100 transition-opacity m-auto" />
-              </button>
+              />
             ) : isCompleted ? (
               <div className="w-[18px] h-[18px] rounded-full bg-emerald-500 flex items-center justify-center flex-shrink-0">
                 <Check className="h-3 w-3 text-white" />
@@ -284,16 +281,6 @@ function TestDriveCard({
               title="Editează"
             >
               <Pencil className="h-3.5 w-3.5" />
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={onView}
-            title="Vizualizează"
-          >
-            <Eye className="h-3.5 w-3.5" />
           </Button>
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onDelete} title="Șterge">
             <Trash2 className="h-3.5 w-3.5 text-destructive" />
