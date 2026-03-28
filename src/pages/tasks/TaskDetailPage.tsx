@@ -124,7 +124,7 @@ export default function TaskDetailPage() {
   const queryClient = useQueryClient();
 
   const { profile, role } = useAuth();
-  const isOwner = role === 'owner' || role === 'admin';
+  const isOwner = role === 'owner';
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isStatusChanging, setIsStatusChanging] = useState(false);
@@ -171,7 +171,7 @@ export default function TaskDetailPage() {
       const { data } = await supabase
         .from('user_roles')
         .select('user_id')
-        .in('role', ['owner', 'admin']);
+        .in('role', ['owner']);
       return new Set((data ?? []).map((r) => r.user_id));
     },
     enabled: !!profile?.dealership_id,

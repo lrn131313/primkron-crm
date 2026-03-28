@@ -223,7 +223,7 @@ export function expandTaskStatusesForQuery(statuses: string[]): string[] {
 export function useTasks(filters: TasksFilters = {}) {
   const { profile, role } = useAuth();
   const queryClient = useQueryClient();
-  const isOwner = role === 'owner' || role === 'admin';
+  const isOwner = role === 'owner';
 
   // Fetch owner/admin IDs for permission checks (cached 5min, rarely changes)
   const { data: ownerIds = new Set<string>() } = useQuery({
@@ -233,7 +233,7 @@ export function useTasks(filters: TasksFilters = {}) {
       const { data } = await supabase
         .from('user_roles')
         .select('user_id')
-        .in('role', ['owner', 'admin']);
+        .in('role', ['owner']);
       return new Set((data ?? []).map((r) => r.user_id));
     },
     enabled: !!profile?.dealership_id,

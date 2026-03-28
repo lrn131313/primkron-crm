@@ -6209,7 +6209,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "saas_admin" | "owner" | "agent" | "mechanic"
+      app_role: "saas_admin" | "owner" | "agent"
       approval_status: "pending" | "approved" | "rejected"
       contract_status: "draft" | "signed" | "cancelled"
       customer_category: "retail" | "commercial" | "fleet"
@@ -6410,7 +6410,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["saas_admin", "owner", "agent", "mechanic"],
+      app_role: ["saas_admin", "owner", "agent"],
       approval_status: ["pending", "approved", "rejected"],
       contract_status: ["draft", "signed", "cancelled"],
       customer_category: ["retail", "commercial", "fleet"],

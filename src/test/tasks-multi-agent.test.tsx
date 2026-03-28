@@ -200,10 +200,10 @@ describe('Edge cases', () => {
     expect(canEditTask(task, 'agent-assigned', false)).toBe(false);
   });
 
-  it('creator role is "admin" — assigned agent CANNOT edit', () => {
+  it('creator role is "owner" — assigned agent CANNOT edit', () => {
     const task = mockTask({
-      created_by: 'admin-user',
-      creatorRole: 'admin',
+      created_by: 'owner-user',
+      creatorRole: 'owner',
       assignees: ['agent-assigned'],
     });
     expect(canEditTask(task, 'agent-assigned', false)).toBe(false);
