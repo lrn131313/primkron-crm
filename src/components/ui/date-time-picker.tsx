@@ -25,6 +25,8 @@ interface DateTimePickerProps {
   maxHour?: number;
   /** Maximum selectable minute for maxHour. Default: 55 */
   maxMinute?: number;
+  /** Maximum selectable date (dates after this are disabled) */
+  maxDate?: Date;
   /** Additional classes for the trigger button (e.g. "h-8 text-xs" for compact mode) */
   className?: string;
 }
@@ -40,6 +42,7 @@ export function DateTimePicker({
   minHour = 0,
   maxHour = 23,
   maxMinute = 55,
+  maxDate,
   className: triggerClassName,
 }: DateTimePickerProps) {
   const [open, setOpen] = React.useState(false);
@@ -150,6 +153,7 @@ export function DateTimePicker({
           onSelect={handleDateSelect}
           locale={ro}
           initialFocus
+          toDate={maxDate}
         />
         <div className="border-t p-3">
           <div className="flex items-center gap-2">

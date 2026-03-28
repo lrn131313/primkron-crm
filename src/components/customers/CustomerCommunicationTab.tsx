@@ -527,6 +527,7 @@ export function LogCommunicationDialog({
               value={formStartedAt}
               onChange={(d) => setFormStartedAt(d)}
               placeholder="Selectează data și ora"
+              maxDate={new Date()}
               className="h-8 text-sm"
             />
           </div>
