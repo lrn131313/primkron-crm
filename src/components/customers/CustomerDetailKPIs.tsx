@@ -2,14 +2,19 @@ import type { LucideIcon } from 'lucide-react';
 import {
   AlertTriangle,
   BarChart3,
+  CalendarClock,
+  Car,
   CheckCircle,
   Clock,
   ClipboardList,
   CreditCard,
+  Lock,
   Phone,
   Receipt,
+  ShoppingCart,
   Target,
   TrendingUp,
+  XCircle,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -71,6 +76,21 @@ export interface CustomerDetailKPIsProps {
   totalPaid?: number;
   totalOutstanding?: number;
   anafPending?: number;
+  // Mașini KPI data
+  interestCarsCount?: number;
+  activeReservationsCount?: number;
+  purchasedCarsCount?: number;
+  purchasedCarsValue?: number;
+  // Test Drive KPI data
+  scheduledTdCount?: number;
+  completedTdCount?: number;
+  interestRate?: number;
+  cancelledTdCount?: number;
+  // Rezervări KPI data
+  activeResCount?: number;
+  expiringTodayCount?: number;
+  depositResCount?: number;
+  totalDepositValue?: number;
   // Callbacks
   changeTab: (tab: string) => void;
   filterSales?: (filter: string) => void;
@@ -138,6 +158,18 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
     filterSales,
     filterTasks,
     filterInvoices,
+    interestCarsCount,
+    activeReservationsCount,
+    purchasedCarsCount,
+    purchasedCarsValue,
+    scheduledTdCount,
+    completedTdCount,
+    interestRate,
+    cancelledTdCount,
+    activeResCount,
+    expiringTodayCount,
+    depositResCount,
+    totalDepositValue,
   } = props;
 
   const configs: Record<string, KpiCardConfig[]> = {
@@ -273,6 +305,97 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         iconBg: colors.amber.bg,
         iconColor: colors.amber.text,
         onClick: filterInvoices ? () => filterInvoices('anaf_pending') : undefined,
+      },
+    ],
+    masini: [
+      {
+        label: 'Mașini de interes',
+        value: String(interestCarsCount ?? 0),
+        icon: Car,
+        iconBg: colors.blue.bg,
+        iconColor: colors.blue.text,
+      },
+      {
+        label: 'Rezervări active',
+        value: String(activeReservationsCount ?? 0),
+        icon: Lock,
+        iconBg: colors.amber.bg,
+        iconColor: colors.amber.text,
+        onClick: () => changeTab('reserved'),
+      },
+      {
+        label: 'Achiziționate',
+        value: String(purchasedCarsCount ?? 0),
+        icon: ShoppingCart,
+        iconBg: colors.green.bg,
+        iconColor: colors.green.text,
+      },
+      {
+        label: 'Valoare totală',
+        value: formatCurrency(purchasedCarsValue),
+        icon: CreditCard,
+        iconBg: colors.emerald.bg,
+        iconColor: colors.emerald.text,
+      },
+    ],
+    testdrives: [
+      {
+        label: 'Programate',
+        value: String(scheduledTdCount ?? 0),
+        icon: CalendarClock,
+        iconBg: colors.blue.bg,
+        iconColor: colors.blue.text,
+      },
+      {
+        label: 'Finalizate',
+        value: String(completedTdCount ?? 0),
+        icon: CheckCircle,
+        iconBg: colors.green.bg,
+        iconColor: colors.green.text,
+      },
+      {
+        label: 'Rata interes',
+        value: formatPercent(interestRate),
+        icon: TrendingUp,
+        iconBg: colors.purple.bg,
+        iconColor: colors.purple.text,
+      },
+      {
+        label: 'Anulate',
+        value: String(cancelledTdCount ?? 0),
+        icon: XCircle,
+        iconBg: colors.red.bg,
+        iconColor: colors.red.text,
+      },
+    ],
+    reserved: [
+      {
+        label: 'Active',
+        value: String(activeResCount ?? 0),
+        icon: Lock,
+        iconBg: colors.blue.bg,
+        iconColor: colors.blue.text,
+      },
+      {
+        label: 'Expiră azi',
+        value: String(expiringTodayCount ?? 0),
+        icon: Clock,
+        iconBg: colors.amber.bg,
+        iconColor: colors.amber.text,
+      },
+      {
+        label: 'Cu avans',
+        value: String(depositResCount ?? 0),
+        icon: CreditCard,
+        iconBg: colors.green.bg,
+        iconColor: colors.green.text,
+      },
+      {
+        label: 'Total avans',
+        value: formatCurrency(totalDepositValue),
+        icon: Receipt,
+        iconBg: colors.emerald.bg,
+        iconColor: colors.emerald.text,
       },
     ],
   };

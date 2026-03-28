@@ -326,9 +326,7 @@ function CarCard({
         {/* Price + Arrow */}
         <div className="flex items-center gap-2 flex-shrink-0">
           {car.list_price != null && car.list_price > 0 && (
-            <span className="hidden sm:block text-sm font-semibold">
-              {formatEur(car.list_price)}
-            </span>
+            <span className="text-sm font-semibold">{formatEur(car.list_price)}</span>
           )}
           <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
         </div>
