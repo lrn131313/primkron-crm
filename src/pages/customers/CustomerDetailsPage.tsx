@@ -36,7 +36,6 @@ import {
   Trash2,
   TrendingUp,
   User as UserIcon,
-  Wrench,
   X,
   Zap,
 } from 'lucide-react';
@@ -127,7 +126,6 @@ import { CUSTOMER_STATUSES, type CustomerInsert, useCustomers } from '@/hooks/us
 import { useInvoicesByCustomer } from '@/hooks/useInvoices';
 import { InvoicesTab } from '@/components/customers/InvoicesTab';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { SERVICE_STATUSES, useServiceOrders } from '@/hooks/useServiceOrders';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
@@ -301,9 +299,6 @@ const CustomerDetailsPage = () => {
   const { reservations: allReservations, pastReservations } = useCarReservations(id);
   const { updateReservation, reserveCarRpc, unreserveCarRpc } = useCarReservationMutations();
 
-  const { orders: customerServiceOrders, isLoading: serviceLoading } = useServiceOrders({
-    customerId: id,
-  });
   const { data: customerInvoices = [] } = useInvoicesByCustomer(id);
 
   const { data: customerSales = [] } = useQuery({
@@ -319,20 +314,6 @@ const CustomerDetailsPage = () => {
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data || [];
-    },
-    enabled: !!id,
-  });
-
-  const { data: customerServiceTotal = 0 } = useQuery({
-    queryKey: ['customer-service-total', id],
-    queryFn: async () => {
-      if (!id) return 0;
-      const { data, error } = await supabase
-        .from('service_orders')
-        .select('total_amount')
-        .eq('customer_id', id);
-      if (error || !data) return 0;
-      return data.reduce((sum, row) => sum + (Number(row.total_amount) || 0), 0);
     },
     enabled: !!id,
   });
@@ -771,11 +752,13 @@ const CustomerDetailsPage = () => {
                     </button>
                     <div
                       className={cn(
-                        'grid transition-all duration-200',
-                        collapsedSections[section.key] ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'
+                        'overflow-hidden transition-all duration-200',
+                        collapsedSections[section.key]
+                          ? 'max-h-0 opacity-0'
+                          : 'max-h-96 opacity-100'
                       )}
                     >
-                      <div className="overflow-hidden space-y-1 px-2 pb-1">
+                      <div className="space-y-1 px-2 pb-3">
                         {section.items.map(({ id, label, Icon, count }) => (
                           <button
                             key={id}
@@ -1739,80 +1722,6 @@ const CustomerDetailsPage = () => {
                 {id && <CustomerCommunicationTab customerId={id} />}
               </TabsContent>
 
-              {/* Service Tab */}
-              <TabsContent
-                value="service"
-                className="flex-1 min-h-0 flex flex-col overflow-hidden data-[state=inactive]:hidden"
-              >
-                <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                  <CardHeader className="shrink-0">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <Wrench className="h-4 w-4" />
-                      Comenzi Service ({customerServiceOrders.length})
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex-1 overflow-auto">
-                    {customerServiceOrders.length === 0 ? (
-                      <EmptyTabState
-                        icon={Wrench}
-                        message="Nicio comandă service pentru acest client."
-                      />
-                    ) : (
-                      <div className="space-y-3">
-                        {customerServiceOrders.map((order) => {
-                          const statusInfo = SERVICE_STATUSES.find((s) => s.value === order.status);
-                          return (
-                            <div
-                              key={order.id}
-                              className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors cursor-pointer"
-                              onClick={() => navigate(`/service/${order.id}`)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ')
-                                  navigate(`/service/${order.id}`);
-                              }}
-                              role="button"
-                              tabIndex={0}
-                            >
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="text-sm font-medium font-mono">
-                                    {order.order_number}
-                                  </span>
-                                  <Badge variant="outline" className="text-xs">
-                                    {statusInfo?.label || order.status}
-                                  </Badge>
-                                </div>
-                                {order.car && (
-                                  <p className="text-sm text-muted-foreground mt-1">
-                                    {order.car.make} {order.car.model}{' '}
-                                    {order.car.year ? `(${order.car.year})` : ''}
-                                  </p>
-                                )}
-                              </div>
-                              <div className="text-right shrink-0">
-                                <p className="text-sm font-medium">
-                                  {new Intl.NumberFormat('ro-RO', {
-                                    style: 'currency',
-                                    currency: order.currency || 'RON',
-                                    minimumFractionDigits: 0,
-                                  }).format(order.total_amount || 0)}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                  {order.reception_date
-                                    ? format(new Date(order.reception_date), 'dd MMM yyyy', {
-                                        locale: ro,
-                                      })
-                                    : ''}
-                                </p>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </TabsContent>
               {/* Facturi Tab */}
               <TabsContent
                 value="facturi"
