@@ -736,7 +736,7 @@ const CustomerDetailsPage = () => {
                       type="button"
                       onClick={() => toggleSection(section.key)}
                       className={cn(
-                        'w-full flex items-center justify-between px-0 py-3 text-xs font-semibold uppercase tracking-wider transition-colors',
+                        'w-full flex items-center justify-between px-0 py-4 text-xs font-semibold uppercase tracking-wider transition-colors',
                         collapsedSections[section.key]
                           ? 'text-muted-foreground hover:text-foreground'
                           : 'text-foreground'
