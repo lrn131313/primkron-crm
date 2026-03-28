@@ -119,10 +119,30 @@ const SALE_EXTRAS = [
   'Alarmă/GPS tracker',
 ] as const;
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export default function SaleDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Guard: /sales/new or other non-UUID ids
+  if (id && !UUID_REGEX.test(id)) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+        <p className="text-muted-foreground">
+          Pagina de creare deal nou va fi disponibilă în curând.
+        </p>
+        <button
+          type="button"
+          className="text-sm text-primary hover:underline"
+          onClick={() => navigate(-1)}
+        >
+          ← Înapoi
+        </button>
+      </div>
+    );
+  }
   const queryClient = useQueryClient();
   const { profile } = useAuth();
   const [deliverConfirm, setDeliverConfirm] = useState(false);
