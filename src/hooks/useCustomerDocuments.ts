@@ -86,11 +86,23 @@ export function useCustomerDocuments(customerId: string, options?: { enabled?: b
 
   const deleteDocument = useMutation({
     mutationFn: async (docId: string) => {
-      // Soft delete
-      const { error } = await supabase
+      // Get the file URL to extract storage path
+      const { data: doc, error: fetchError } = await supabase
         .from('customer_documents')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', docId);
+        .select('file_url')
+        .eq('id', docId)
+        .single();
+      if (fetchError) throw fetchError;
+
+      // Extract storage path from public URL
+      const url = doc.file_url;
+      const bucketPath = url.split('/customer-files/')[1];
+      if (bucketPath) {
+        await supabase.storage.from('customer-files').remove([decodeURIComponent(bucketPath)]);
+      }
+
+      // Hard delete from DB
+      const { error } = await supabase.from('customer_documents').delete().eq('id', docId);
       if (error) throw error;
     },
     onSuccess: () => {
