@@ -274,8 +274,10 @@ function UploadZone({
       tabIndex={0}
       aria-label="Zona de upload fișiere"
       className={cn(
-        'border-2 border-dashed rounded-lg p-6 text-center text-muted-foreground text-sm mt-2 cursor-pointer transition-colors',
-        isDragOver ? 'border-primary bg-primary/5' : 'border-border/50 hover:border-border',
+        'relative border-2 border-dashed rounded-xl bg-background py-8 px-6 text-center transition-all duration-200 cursor-pointer',
+        isDragOver
+          ? 'border-primary bg-primary/5 scale-[1.01]'
+          : 'border-muted-foreground/20 hover:border-primary/40 hover:bg-muted/30',
         isUploading && 'pointer-events-none opacity-60'
       )}
       onClick={() => fileInputRef.current?.click()}
@@ -316,16 +318,36 @@ function UploadZone({
         onChange={onFileSelect}
       />
       {isUploading ? (
-        <>
-          <Loader2 className="h-5 w-5 mx-auto mb-2 animate-spin" />
-          <p>Se încarcă...</p>
-        </>
+        <div className="flex flex-col items-center gap-2">
+          <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+            <Loader2 className="h-5 w-5 text-primary animate-spin" />
+          </div>
+          <p className="text-sm font-medium text-foreground">Se încarcă...</p>
+        </div>
       ) : (
-        <>
-          <Upload className="h-5 w-5 mx-auto mb-2 opacity-50" />
-          <p>Trage fișiere aici sau click pentru upload</p>
-          <p className="text-xs mt-1">PDF, DOCX, XLSX, JPG, PNG (max 25MB)</p>
-        </>
+        <div className="flex flex-col items-center gap-3">
+          <div
+            className={cn(
+              'h-10 w-10 rounded-full flex items-center justify-center transition-colors',
+              isDragOver ? 'bg-primary/15' : 'bg-muted'
+            )}
+          >
+            <Upload
+              className={cn(
+                'h-5 w-5 transition-colors',
+                isDragOver ? 'text-primary' : 'text-muted-foreground'
+              )}
+            />
+          </div>
+          <div>
+            <p className="text-sm text-foreground">
+              <span className="font-medium text-primary">Alege fișiere</span> sau trage aici
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              PDF, DOCX, XLSX, JPG, PNG · max 25MB
+            </p>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -510,8 +532,8 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
           </div>
         ) : null}
 
-        {/* Upload zone with white background */}
-        <div className="rounded-lg bg-background p-1">
+        {/* Upload zone — compact width */}
+        <div className="max-w-sm mx-auto">
           <UploadZone
             isUploading={uploadDocument.isPending}
             onFileSelect={handleFileSelect}
