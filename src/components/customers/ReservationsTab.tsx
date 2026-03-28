@@ -118,12 +118,12 @@ function getCarLabel(res: CarReservation): string {
 
 function ReservationSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="mt-4">
+    <div className="mt-4 first:mt-0">
       <div className="flex items-center gap-2 mb-2">
-        <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+        <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
           {title}
-        </span>
-        <div className="flex-1 h-px bg-border" />
+        </h4>
+        <div className="flex-1 border-t border-border/40" />
       </div>
       <div className="space-y-2">{children}</div>
     </div>
