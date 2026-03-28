@@ -218,56 +218,58 @@ function UploadedDocumentEntry({
 
   return (
     <div
-      className="flex items-center justify-between gap-3 rounded-md px-3 py-2 hover:bg-muted/50 transition-colors group cursor-pointer"
+      className="bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all group cursor-pointer"
       onClick={() => window.open(doc.file_url, '_blank', 'noopener,noreferrer')}
     >
-      <div className="min-w-0 flex-1 flex items-center gap-3">
-        {/* Thumbnail preview for images, icon for others */}
-        {isImage ? (
-          <img
-            src={doc.file_url}
-            alt={doc.file_name}
-            className="h-9 w-9 rounded-md object-cover shrink-0 border border-border/50"
-          />
-        ) : (
-          <div className="h-9 w-9 rounded-md bg-muted flex items-center justify-center shrink-0">
-            <Paperclip className="h-4 w-4 text-muted-foreground" />
-          </div>
-        )}
-        <div className="min-w-0">
-          <span className="text-sm font-medium truncate block">{doc.file_name}</span>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            {doc.file_size && <span>{formatFileSize(doc.file_size)}</span>}
-            {doc.file_size && <span>·</span>}
-            <span>{formatDate(doc.created_at)}</span>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 flex items-center gap-3">
+          {/* Thumbnail preview for images, icon for others */}
+          {isImage ? (
+            <img
+              src={doc.file_url}
+              alt={doc.file_name}
+              className="h-10 w-10 rounded-md object-cover shrink-0 border border-border/50"
+            />
+          ) : (
+            <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center shrink-0">
+              <Paperclip className="h-4 w-4 text-muted-foreground" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <span className="text-sm font-medium truncate block">{doc.file_name}</span>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              {doc.file_size && <span>{formatFileSize(doc.file_size)}</span>}
+              {doc.file_size && <span>·</span>}
+              <span>{formatDate(doc.created_at)}</span>
+            </div>
           </div>
         </div>
-      </div>
-      <div className="shrink-0 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7"
-          title="Descarcă"
-          onClick={(e) => {
-            e.stopPropagation();
-            window.open(doc.file_url, '_blank', 'noopener,noreferrer');
-          }}
-        >
-          <Download className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7 text-destructive hover:text-destructive"
-          title="Șterge"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(doc.id);
-          }}
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        <div className="shrink-0 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            title="Descarcă"
+            onClick={(e) => {
+              e.stopPropagation();
+              window.open(doc.file_url, '_blank', 'noopener,noreferrer');
+            }}
+          >
+            <Download className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-destructive hover:text-destructive"
+            title="Șterge"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(doc.id);
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -544,7 +546,7 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
             <Skeleton className="h-10 w-full" />
           </div>
         ) : documents.length > 0 ? (
-          <div className="space-y-0.5 mb-4">
+          <div className="space-y-2 mb-4">
             {documents.map((doc) => (
               <UploadedDocumentEntry key={doc.id} doc={doc} onDelete={handleDeleteDocument} />
             ))}
