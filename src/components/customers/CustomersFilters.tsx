@@ -389,14 +389,14 @@ export const CustomersFilters = ({
             placeholder="Nume, email, telefon, CNP/CUI..."
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
-            className="pl-9"
+            className="pl-9 h-8"
           />
         </div>
         {/* Row: Filtre + Export icon */}
         <div className="flex gap-2">
           <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen} modal={false}>
             <SheetTrigger asChild>
-              <Button variant="outline" className="flex-1">
+              <Button variant="outline" className="flex-1 h-8">
                 <SlidersHorizontal className="h-4 w-4 mr-2" />
                 Filtre
                 {activeFilterCount > 0 && (
@@ -429,7 +429,7 @@ export const CustomersFilters = ({
             <Button
               variant="outline"
               size="icon"
-              className="h-10 w-10 shrink-0"
+              className="h-8 w-8 shrink-0"
               onClick={onExport}
               title="Export CSV"
               aria-label="Export CSV"
