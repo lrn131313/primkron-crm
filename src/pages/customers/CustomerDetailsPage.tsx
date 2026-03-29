@@ -744,7 +744,7 @@ const CustomerDetailsPage = () => {
               <SheetTrigger asChild>
                 <button
                   type="button"
-                  className="flex items-center gap-2 w-full px-3 py-2 rounded-md border border-border/60 bg-muted/30 hover:bg-muted/50 transition-colors"
+                  className="flex items-center gap-2 w-full h-9 px-3 rounded-md border border-border/60 bg-muted/30 hover:bg-muted/50 transition-colors"
                 >
                   {(() => {
                     const active = SIDEBAR_SECTIONS.flatMap((s) => s.items).find(
