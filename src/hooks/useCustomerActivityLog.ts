@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 
@@ -13,7 +14,37 @@ export interface ActivityLogEntry {
   metadata: Record<string, unknown> | null;
 }
 
-export function useCustomerActivityLog(customerId: string | null | undefined) {
+export function useCustomerActivityLog(
+  customerId: string | null | undefined,
+  enabled = true
+) {
+  const queryClient = useQueryClient();
+
+  // Realtime subscription — auto-refresh on new activity from other users
+  useEffect(() => {
+    if (!customerId || !enabled) return;
+    const channel = supabase
+      .channel(`activity-log-${customerId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'activity_log',
+          filter: `customer_id=eq.${customerId}`,
+        },
+        () => {
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.customerActivityLog(customerId),
+          });
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [customerId, enabled, queryClient]);
+
   return useQuery({
     queryKey: queryKeys.customerActivityLog(customerId),
     queryFn: async () => {
@@ -31,6 +62,6 @@ export function useCustomerActivityLog(customerId: string | null | undefined) {
       if (error) throw error;
       return (data || []) as ActivityLogEntry[];
     },
-    enabled: !!customerId,
+    enabled: !!customerId && enabled,
   });
 }
