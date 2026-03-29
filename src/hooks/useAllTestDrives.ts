@@ -470,14 +470,14 @@ export function useUpdateTestDriveStatus() {
         .update({ status, updated_at: new Date().toISOString() })
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id)
-        .select('id')
+        .select('id, customer_id')
         .single();
 
       if (error) throw error;
       if (!data) throw new Error('Test drive-ul nu a fost găsit');
       return data;
     },
-    onSuccess: async (_data, variables) => {
+    onSuccess: async (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
@@ -500,10 +500,16 @@ export function useUpdateTestDriveStatus() {
           actionType: 'test_drive_status_changed',
           entityType: 'test_drive',
           entityId: variables.id,
+          customerId: data?.customer_id || undefined,
           description: `Status schimbat la „${label}"`,
           metadata: { new_status: variables.status },
         });
         queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+        if (data?.customer_id) {
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.customerActivityLog(data.customer_id),
+          });
+        }
       }
     },
     onError: () => {
@@ -527,13 +533,14 @@ export function useUpdateTestDriveKmEnd() {
         >)
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id)
-        .select('id')
+        .select('id, customer_id')
         .single();
 
       if (error) throw error;
       if (!data) throw new Error('Test drive-ul nu a fost găsit');
+      return data;
     },
-    onSuccess: async (_data, variables) => {
+    onSuccess: async (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
@@ -547,10 +554,16 @@ export function useUpdateTestDriveKmEnd() {
           actionType: 'test_drive_km_end_updated',
           entityType: 'test_drive',
           entityId: variables.id,
+          customerId: data?.customer_id || undefined,
           description: `KM final completat: ${variables.km_end.toLocaleString('ro-RO')} km`,
           metadata: { km_end: variables.km_end },
         });
         queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+        if (data?.customer_id) {
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.customerActivityLog(data.customer_id),
+          });
+        }
       }
     },
     onError: () => {
@@ -574,7 +587,7 @@ export function useUpdateTestDriveInterested() {
         } as Record<string, unknown>)
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id)
-        .select('id')
+        .select('id, customer_id')
         .single();
 
       if (error) throw error;
@@ -606,7 +619,7 @@ export function useUpdateTestDriveInterested() {
       }
       toast.error('Eroare la actualizare');
     },
-    onSuccess: async (_data, variables) => {
+    onSuccess: async (data, variables) => {
       toast.success('Interes actualizat');
       if (profile?.dealership_id && profile?.id) {
         await logActivity({
@@ -616,10 +629,16 @@ export function useUpdateTestDriveInterested() {
           actionType: 'test_drive_interested_toggled',
           entityType: 'test_drive',
           entityId: variables.id,
+          customerId: data?.customer_id || undefined,
           description: variables.interested ? 'Marcat ca interesat' : 'Marcat ca neinteresat',
           metadata: { interested: variables.interested },
         });
         queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+        if (data?.customer_id) {
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.customerActivityLog(data.customer_id),
+          });
+        }
       }
     },
     onSettled: () => {
@@ -643,13 +662,13 @@ export function useDeleteTestDrive() {
         .delete()
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id)
-        .select('id')
+        .select('id, customer_id')
         .single();
 
       if (error) throw error;
       if (!data) throw new Error('Nu se poate șterge test drive-ul');
     },
-    onSuccess: async (_data, id) => {
+    onSuccess: async (data, id) => {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
@@ -665,8 +684,14 @@ export function useDeleteTestDrive() {
           actionType: 'test_drive_deleted',
           entityType: 'test_drive',
           entityId: id,
+          customerId: data?.customer_id || undefined,
           description: 'Test drive șters',
         });
+        if (data?.customer_id) {
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.customerActivityLog(data.customer_id),
+          });
+        }
       }
     },
     onError: () => {

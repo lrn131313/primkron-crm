@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -38,6 +39,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
   const [depositAmount, setDepositAmount] = useState<string>('');
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [notes, setNotes] = useState('');
   const isPending = reserveCarRpc.isPending || unreserveCarRpc.isPending;
 
   useEffect(() => {
@@ -47,6 +49,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
       setDepositAmount('');
       setSelectedCarId(null);
       setSearch('');
+      setNotes('');
     }
   }, [open, mode, customer?.id]);
 
@@ -93,6 +96,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
           p_customer_id: customer.id,
           p_reservation_type: reservationType,
           p_deposit_amount: deposit,
+          p_notes: notes.trim() || null,
         });
         toast.success('Mașina a fost rezervată cu succes!');
       } else {
@@ -182,11 +186,24 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
               </div>
             )}
 
+            <div className="space-y-2">
+              <Label className="text-sm">Note interne</Label>
+              <Textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Note despre rezervare (opțional)"
+                rows={3}
+                className="text-sm"
+              />
+            </div>
+
             {currentlyReserved.length > 0 && (
               <p className="flex items-center gap-1 text-xs text-amber-600 -mt-2">
                 <AlertTriangle className="h-3 w-3 shrink-0" />
                 Clientul are deja o rezervare:{' '}
-                {currentlyReserved.map((car) => `${car.make} ${car.model} (${car.year})`).join(', ')}
+                {currentlyReserved
+                  .map((car) => `${car.make} ${car.model} (${car.year})`)
+                  .join(', ')}
               </p>
             )}
           </div>

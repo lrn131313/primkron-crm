@@ -212,7 +212,7 @@ function ReservationCard({
             {res.agent?.full_name && (
               <>
                 <span className="text-muted-foreground/40">•</span>
-                <span>{res.agent.full_name}</span>
+                <span className="text-primary">{res.agent.full_name}</span>
               </>
             )}
             {res.reservation_type === 'deposit' && res.deposit_amount != null && (
@@ -334,11 +334,6 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-primary" />
             Rezervări
-            {activeCount > 0 && (
-              <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
-                {activeCount}
-              </span>
-            )}
           </h3>
           {onReserve && (
             <Button variant="outline" size="xs" onClick={onReserve}>

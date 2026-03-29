@@ -112,7 +112,7 @@ function groupTasks(tasks: TaskWithRelations[], profileId: string): TaskGroup[] 
   if (overdue.length > 0)
     groups.push({
       key: 'overdue',
-      label: `Întârziate (${overdue.length})`,
+      label: 'Întârziate',
       labelClass: 'text-destructive',
       borderClass: '',
       tasks: sortTasksMineFirst(overdue, profileId),
@@ -120,7 +120,7 @@ function groupTasks(tasks: TaskWithRelations[], profileId: string): TaskGroup[] 
   if (todayTasks.length > 0)
     groups.push({
       key: 'today',
-      label: `Astăzi (${todayTasks.length})`,
+      label: 'Astăzi',
       labelClass: 'text-primary',
       borderClass: '',
       tasks: sortTasksMineFirst(todayTasks, profileId),
@@ -128,7 +128,7 @@ function groupTasks(tasks: TaskWithRelations[], profileId: string): TaskGroup[] 
   if (upcoming.length > 0)
     groups.push({
       key: 'upcoming',
-      label: `Programate (${upcoming.length})`,
+      label: 'Programate',
       labelClass: 'text-muted-foreground',
       borderClass: '',
       tasks: sortTasksMineFirst(upcoming, profileId),
@@ -226,11 +226,6 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <ClipboardList className="h-4 w-4 text-primary" />
             Sarcini
-            {activeTasks.length > 0 && (
-              <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
-                {activeTasks.length}
-              </span>
-            )}
           </h3>
           <Button
             variant="outline"
@@ -359,7 +354,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                                 {agentName && (
                                   <>
                                     <span className="text-muted-foreground/40">•</span>
-                                    <span>{agentName}</span>
+                                    <span className="text-primary">{agentName}</span>
                                   </>
                                 )}
                               </div>
@@ -554,16 +549,16 @@ function TaskCard({
                 <span>{typeLabel}</span>
               </>
             )}
-            {agentName && (
-              <>
-                <span className="text-muted-foreground/40">•</span>
-                <span>{agentName}</span>
-              </>
-            )}
             {task.priority && task.priority !== 'medium' && (
               <>
                 <span className="text-muted-foreground/40">•</span>
                 <span className={`font-medium ${priority.inlineColor}`}>{priority.label}</span>
+              </>
+            )}
+            {agentName && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span className="text-primary">{agentName}</span>
               </>
             )}
           </div>

@@ -145,6 +145,13 @@ export function ReservationViewDialog({
           )}
         </DialogHeader>
 
+        {/* Notes box — like CommunicationLogViewDialog */}
+        {res.notes && (
+          <div className="rounded-md bg-muted/50 border border-border/60 px-3 py-2.5">
+            <p className="text-sm whitespace-pre-wrap">{res.notes}</p>
+          </div>
+        )}
+
         <Separator />
 
         <div className="space-y-0">
@@ -191,13 +198,6 @@ export function ReservationViewDialog({
           <MetadataRow icon={Car} label="Preț mașină">
             {res.car?.list_price != null ? formatCurrency(res.car.list_price) : null}
           </MetadataRow>
-
-          {/* Notes */}
-          {res.notes ? (
-            <MetadataRow icon={FileText} label="Note">
-              <span className="whitespace-pre-wrap">{res.notes}</span>
-            </MetadataRow>
-          ) : null}
 
           {/* Release reason (past reservations) */}
           {!isActive && res.release_reason && (

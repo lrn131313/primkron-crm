@@ -85,11 +85,6 @@ export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Receipt className="h-4 w-4 text-primary" />
           Facturi
-          {count > 0 && (
-            <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
-              {count}
-            </span>
-          )}
         </h3>
         <Button
           variant="outline"

@@ -251,7 +251,7 @@ const CustomerDetailsPage = () => {
     customerId: id,
   });
   const { cars: allCars, isUpdating: isUpdatingCar } = useCars();
-  const { reservations: allReservations } = useCarReservations(id);
+  const { reservations: allReservations, activeReservations } = useCarReservations(id);
   const { reserveCarRpc } = useCarReservationMutations();
 
   const { data: customerInvoices = [] } = useInvoicesByCustomer(id);
@@ -599,7 +599,12 @@ const CustomerDetailsPage = () => {
               label: 'General',
               items: [
                 { id: 'info', label: 'Info', Icon: UserIcon },
-                { id: 'notes', label: 'Note', Icon: MessageSquare, count: customerNotes?.length },
+                {
+                  id: 'notes',
+                  label: 'Note',
+                  Icon: MessageSquare,
+                  count: customerNotes?.length || undefined,
+                },
                 { id: 'activity', label: 'Activitate', Icon: Activity },
               ],
             },
@@ -618,7 +623,6 @@ const CustomerDetailsPage = () => {
                   id: 'facturi',
                   label: 'Facturi',
                   Icon: Receipt,
-                  count: customerInvoices.length || undefined,
                   alertCount: invoiceIssuesCount || undefined,
                 },
               ],
@@ -635,12 +639,20 @@ const CustomerDetailsPage = () => {
                   count: openTasks.length || undefined,
                   alertCount: overdueTasksCount || undefined,
                 },
-                { id: 'testdrives', label: 'Test Drive', Icon: Car },
+                {
+                  id: 'testdrives',
+                  label: 'Test Drive',
+                  Icon: Car,
+                  count:
+                    allTestDrives.filter(
+                      (td) => td.status === 'scheduled' || td.status === 'in_progress'
+                    ).length || undefined,
+                },
                 {
                   id: 'reserved',
                   label: 'Rezervări',
                   Icon: Lock,
-                  count: allReservations.length || undefined,
+                  count: activeReservations.length || undefined,
                 },
               ],
             },
@@ -707,14 +719,7 @@ const CustomerDetailsPage = () => {
                             </span>
                             <span className="flex items-center gap-1">
                               {count != null && count > 0 && (
-                                <span
-                                  className={cn(
-                                    'text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full',
-                                    activeTab === id
-                                      ? 'bg-primary text-primary-foreground'
-                                      : 'bg-muted text-muted-foreground'
-                                  )}
-                                >
+                                <span className="text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground">
                                   {count}
                                 </span>
                               )}

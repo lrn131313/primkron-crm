@@ -250,16 +250,36 @@ function TestDriveCard({
                 </span>
               </>
             )}
-            {td.agent && (
-              <>
-                <span className="text-muted-foreground/40">•</span>
-                <span>{td.agent.full_name}</span>
-              </>
-            )}
             {td.test_drive_route && (
               <>
                 <span className="text-muted-foreground/40">•</span>
                 <span>{td.test_drive_route}</span>
+              </>
+            )}
+            {isCompleted && td.test_drive_interested != null && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span
+                  className={
+                    td.test_drive_interested
+                      ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                      : 'text-muted-foreground'
+                  }
+                >
+                  {td.test_drive_interested ? '✓ Interesat' : '✕ Neinteresat'}
+                </span>
+              </>
+            )}
+            {isCompleted && kmDriven != null && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span>{kmDriven.toLocaleString('ro-RO')} km</span>
+              </>
+            )}
+            {td.agent && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span className="text-primary">{td.agent.full_name}</span>
               </>
             )}
             {isScheduled &&
@@ -273,29 +293,6 @@ function TestDriveCard({
                 </>
               )}
           </div>
-
-          {/* Row 3: completed extras */}
-          {isCompleted && (
-            <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-              {td.test_drive_interested != null && (
-                <Badge
-                  variant="outline"
-                  className={`text-xs px-1.5 py-0 pointer-events-none ${
-                    td.test_drive_interested
-                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800'
-                      : 'bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'
-                  }`}
-                >
-                  {td.test_drive_interested ? '\u2713 Interesat' : '\u2715 Neinteresat'}
-                </Badge>
-              )}
-              {kmDriven != null && (
-                <span className="text-xs text-muted-foreground">
-                  {kmDriven.toLocaleString('ro-RO')} km parcur\u0219i
-                </span>
-              )}
-            </div>
-          )}
 
           {/* Row 3b: customer feedback (completed only) */}
           {isCompleted && td.customer_feedback && (
@@ -403,11 +400,6 @@ export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <CalendarClock className="h-4 w-4 text-primary" />
             Test Drive-uri
-            {scheduledCount > 0 && (
-              <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
-                {scheduledCount}
-              </span>
-            )}
           </h3>
           <Button variant="outline" size="xs" onClick={() => setAddOpen(true)}>
             <Plus className="h-3.5 w-3.5 mr-1" />

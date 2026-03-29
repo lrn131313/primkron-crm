@@ -451,11 +451,6 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <FileText className="h-4 w-4 text-primary" />
             Documente
-            {count > 0 && (
-              <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
-                {count}
-              </span>
-            )}
           </h3>
           <Button
             variant="outline"
@@ -532,11 +527,6 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <Paperclip className="h-4 w-4 text-primary" />
             Fișiere încărcate
-            {documents.length > 0 && (
-              <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
-                {documents.length}
-              </span>
-            )}
           </h3>
         </div>
 

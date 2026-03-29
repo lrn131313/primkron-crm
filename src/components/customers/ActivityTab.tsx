@@ -2,6 +2,7 @@ import { differenceInDays, startOfDay, subDays } from 'date-fns';
 import {
   Activity,
   AlertCircle,
+  Calendar,
   CalendarCheck,
   Car,
   ChevronRight,
@@ -10,7 +11,6 @@ import {
   DollarSign,
   FileText,
   GitBranch,
-  Loader2,
   MessageSquare,
   Route,
   StickyNote,
@@ -21,6 +21,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { type ActivityLogEntry, useCustomerActivityLog } from '@/hooks/useCustomerActivityLog';
 import { safeFormatDate } from '@/lib/utils';
 
@@ -181,8 +182,8 @@ function ActivityEntry({ entry }: { entry: ActivityLogEntry }) {
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: accessible via role+tabIndex+onKeyDown
     <div
-      className={`flex items-start gap-3 rounded-md p-2.5 -mx-2.5 transition-colors ${
-        hasLink ? 'cursor-pointer hover:bg-muted/50' : ''
+      className={`flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-background transition-all ${
+        hasLink ? 'cursor-pointer hover:border-border hover:shadow-sm' : ''
       }`}
       role={hasLink ? 'button' : undefined}
       tabIndex={hasLink ? 0 : undefined}
@@ -200,12 +201,19 @@ function ActivityEntry({ entry }: { entry: ActivityLogEntry }) {
         <Icon className="h-3.5 w-3.5 text-white" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm">{entry.description || 'Activitate'}</p>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          {entry.user_name && <span className="font-medium">{entry.user_name}</span>}
-          {entry.user_name && ' · '}
-          {safeFormatDate(entry.created_at, 'd MMM yyyy, HH:mm')}
-        </p>
+        <p className="text-sm font-medium">{entry.description || 'Activitate'}</p>
+        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap text-xs text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <Calendar className="h-3 w-3" />
+            {safeFormatDate(entry.created_at, 'd MMM yyyy, HH:mm')}
+          </span>
+          {entry.user_name && (
+            <>
+              <span className="text-muted-foreground/40">•</span>
+              <span className="font-medium text-primary">{entry.user_name}</span>
+            </>
+          )}
+        </div>
       </div>
       {hasLink && <ChevronRight className="h-4 w-4 text-muted-foreground/40 mt-1 shrink-0" />}
     </div>
@@ -252,35 +260,39 @@ export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
 
   return (
     <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4 gap-3">
-        <h3 className="text-sm font-semibold flex items-center gap-2 shrink-0">
+      {/* Header — h-8 matches other tabs that have an action button (Button size="xs" = h-7, with flex centering → ~32px row) */}
+      <div className="flex items-center justify-between mb-4 h-8">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
           <Activity className="h-4 w-4 text-primary" />
           Activitate
-          {activityLog.length > 0 && (
-            <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
-              {activityLog.length}
-            </span>
-          )}
         </h3>
-        <div className="flex flex-wrap gap-1 justify-end">
-          {ENTITY_FILTERS.map((f) => {
-            const count = filterCounts[f.value] || 0;
-            if (f.value !== 'all' && count === 0) return null;
-            return (
-              <Button
-                key={f.value}
-                variant={filter === f.value ? 'default' : 'outline'}
-                size="xs"
-                onClick={() => setFilter(f.value)}
-                className="text-[11px] h-6 px-2"
-              >
-                {f.label}
-                {f.value !== 'all' && count > 0 && ` (${count})`}
-              </Button>
-            );
-          })}
-        </div>
+      </div>
+
+      {/* Channel filter pills — identical to CustomerCommunicationTab */}
+      <div className="flex flex-wrap gap-3 mb-4">
+        <Button
+          size="sm"
+          variant={filter === 'all' ? 'default' : 'outline'}
+          className="h-8 text-sm px-2.5"
+          onClick={() => setFilter('all')}
+        >
+          Toate ({activityLog.length})
+        </Button>
+        {ENTITY_FILTERS.filter((f) => f.value !== 'all').map((f) => {
+          const count = filterCounts[f.value] || 0;
+          if (count === 0) return null;
+          return (
+            <Button
+              key={f.value}
+              size="sm"
+              variant={filter === f.value ? 'default' : 'outline'}
+              className="h-8 text-sm px-2.5"
+              onClick={() => setFilter(f.value)}
+            >
+              {f.label} ({count})
+            </Button>
+          );
+        })}
       </div>
 
       {/* Inactivity warning */}
@@ -290,10 +302,11 @@ export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
         </div>
       )}
 
-      {/* Content */}
+      {/* Log entries feed — identical structure to CustomerCommunicationTab */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        <div className="space-y-3">
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
         </div>
       ) : error ? (
         <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -306,7 +319,7 @@ export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
           <p className="text-sm text-muted-foreground">Nicio activitate înregistrată.</p>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-8 text-center">
+        <div className="flex flex-col items-center justify-center py-12 text-center">
           <p className="text-sm text-muted-foreground">
             Nicio activitate de tip „{activeFilter.label}" în ultimele 50 de înregistrări.
           </p>
@@ -324,7 +337,7 @@ export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
                 </h4>
                 <div className="flex-1 border-t border-border/40" />
               </div>
-              <div className="space-y-0.5">
+              <div className="space-y-3">
                 {group.entries.map((entry) => (
                   <ActivityEntry key={entry.id} entry={entry} />
                 ))}

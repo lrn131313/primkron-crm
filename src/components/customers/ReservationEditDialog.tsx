@@ -144,7 +144,7 @@ export function ReservationEditDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="temporary">Temporară</SelectItem>
+                      <SelectItem value="temporary">Temporară (48h)</SelectItem>
                       <SelectItem value="deposit">Cu avans</SelectItem>
                     </SelectContent>
                   </Select>
@@ -185,7 +185,12 @@ export function ReservationEditDialog({
                 <FormItem>
                   <FormLabel className="text-sm">Note interne</FormLabel>
                   <FormControl>
-                    <Textarea rows={2} placeholder="Opțional..." className="text-sm" {...field} />
+                    <Textarea
+                      rows={3}
+                      placeholder="Note despre rezervare (opțional)"
+                      className="text-sm"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

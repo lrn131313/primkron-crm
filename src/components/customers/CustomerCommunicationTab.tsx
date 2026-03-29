@@ -1,6 +1,8 @@
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  Calendar,
+  Clock,
   Globe,
   Loader2,
   Mail,
@@ -13,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,7 +45,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -89,7 +91,7 @@ export function CustomerCommunicationTab({
   autoOpen,
   onAutoOpenHandled,
 }: CustomerCommunicationTabProps) {
-  const { profile } = useAuth();
+  const { profile, role } = useAuth();
   const { logs, isLoading, addLog, deleteLog, updateLog } = useCommunicationLogs(customerId);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingLog, setEditingLog] = useState<CommunicationLog | null>(null);
@@ -163,11 +165,6 @@ export function CustomerCommunicationTab({
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <Phone className="h-4 w-4 text-primary" />
             Comunicare
-            {logs.length > 0 && (
-              <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
-                {logs.length}
-              </span>
-            )}
           </h3>
           <Button variant="outline" size="xs" onClick={handleAdd}>
             <Plus className="h-3.5 w-3.5 mr-1" />
@@ -223,7 +220,7 @@ export function CustomerCommunicationTab({
               <CommunicationLogEntry
                 key={log.id}
                 log={log}
-                isOwner={log.agent_id === profile?.id}
+                isOwner={log.agent_id === profile?.id || role === 'owner'}
                 onView={() => setViewLog(log)}
                 onEdit={() => handleEdit(log)}
                 onDelete={() => setDeletingLogId(log.id)}
@@ -303,65 +300,77 @@ function CommunicationLogEntry({
   const durationMin = log.duration_seconds ? Math.round(log.duration_seconds / 60) : null;
 
   return (
-    <div className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-background">
-      <div className="flex items-start gap-3">
-        {/* Channel + direction icon */}
-        <div className="flex items-center gap-1 shrink-0 pt-0.5">
-          <ChannelIcon className="h-4 w-4 text-muted-foreground" />
-          <DirectionIcon className={`h-3.5 w-3.5 ${directionColor}`} />
-        </div>
-
-        {/* Content */}
+    <div className="group border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 bg-background cursor-pointer">
+      <div className="flex items-start justify-between gap-2">
+        {/* Left: icon + title + metadata */}
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: view dialog trigger */}
-        {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: clickable entry */}
-        <div className="flex-1 min-w-0 cursor-pointer" role="button" onClick={onView}>
-          <span className="text-xs text-muted-foreground">
-            {CHANNEL_LABELS[log.channel]} &middot; {DIRECTION_LABELS[log.direction]}
-          </span>
-          {log.subject && <p className="text-sm font-medium mt-0.5">{log.subject}</p>}
-          {log.body_preview && (
-            <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{log.body_preview}</p>
-          )}
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: card click area */}
+        <div className="flex-1 min-w-0" onClick={onView}>
+          {/* Row 1: icon + title */}
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 shrink-0">
+              <ChannelIcon className="h-4 w-4 text-muted-foreground" />
+              <DirectionIcon className={`h-3.5 w-3.5 ${directionColor}`} />
+            </div>
+            <span className="text-sm font-medium truncate">{log.subject}</span>
+          </div>
+
+          {/* Row 2: metadata + agent */}
+          <div className="flex items-center gap-1.5 mt-1 ml-[34px] flex-wrap text-xs text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <Calendar className="h-3 w-3" />
+              {safeFormatDate(log.started_at, 'd MMM yyyy, HH:mm')}
+            </span>
+            {durationMin != null && durationMin > 0 && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span className="flex items-center gap-1">
+                  <Clock className="h-3 w-3" />
+                  {durationMin} min
+                </span>
+              </>
+            )}
+            <span className="text-muted-foreground/40">•</span>
+            <span>{CHANNEL_LABELS[log.channel]}</span>
+            <span className="text-muted-foreground/40">•</span>
+            <span>{DIRECTION_LABELS[log.direction]}</span>
+            {log.agent?.full_name && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span className="text-primary">{log.agent.full_name}</span>
+              </>
+            )}
+          </div>
         </div>
 
-        {/* Hover actions */}
-        {isOwner && (
-          <div className="flex gap-0.5 shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit();
-              }}
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-destructive hover:text-destructive"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete();
-              }}
-              aria-label="Șterge comunicarea"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {/* Footer: agent + time + duration */}
-      <Separator className="my-1.5" />
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>{log.agent?.full_name || 'Necunoscut'}</span>
-        <div className="flex items-center gap-2">
-          <span>{safeFormatDate(log.started_at, 'dd MMM yyyy, HH:mm')}</span>
-          {durationMin != null && durationMin > 0 && (
-            <span className="text-muted-foreground">{durationMin} min</span>
+        {/* Right: action buttons */}
+        <div className="flex items-center gap-1 shrink-0">
+          {isOwner && (
+            <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit();
+                }}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-destructive hover:text-destructive"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete();
+                }}
+                aria-label="Șterge comunicarea"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           )}
         </div>
       </div>
@@ -430,6 +439,10 @@ export function LogCommunicationDialog({
   }, [open, log?.id]);
 
   const handleSubmit = () => {
+    if (!formSubject.trim()) {
+      toast.error('Subiectul este obligatoriu.');
+      return;
+    }
     const durationMin = formDuration ? Number.parseInt(formDuration, 10) : null;
     const data = {
       channel: formChannel,
@@ -462,7 +475,9 @@ export function LogCommunicationDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-base">{log ? 'Editează Comunicare' : 'Log Comunicare'}</DialogTitle>
+          <DialogTitle className="text-base">
+            {log ? 'Editează Comunicare' : 'Log Comunicare'}
+          </DialogTitle>
           <DialogDescription className="sr-only">Formular comunicare</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
@@ -503,15 +518,18 @@ export function LogCommunicationDialog({
             </div>
           </div>
 
-          {/* Subiect */}
+          {/* Subiect (obligatoriu) */}
           <div className="space-y-1.5">
-            <Label className="text-sm">Subiect</Label>
+            <Label className="text-sm">
+              Subiect <span className="text-destructive">*</span>
+            </Label>
             <Input
               value={formSubject}
               onChange={(e) => setFormSubject(e.target.value)}
-              placeholder="Subiect comunicare (opțional)"
+              placeholder="Subiect comunicare"
               maxLength={200}
               className="h-8 text-sm"
+              required
             />
           </div>
 

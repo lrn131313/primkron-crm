@@ -136,12 +136,14 @@ export function useCarReservationMutations() {
       p_customer_id: string | null;
       p_reservation_type?: 'temporary' | 'deposit';
       p_deposit_amount?: number | null;
+      p_notes?: string | null;
     }) => {
       const { data, error } = await supabase.rpc('reserve_car', {
         p_car_id: input.p_car_id,
         p_customer_id: input.p_customer_id,
         p_reservation_type: input.p_reservation_type || 'temporary',
         p_deposit_amount: input.p_deposit_amount ?? null,
+        p_notes: input.p_notes ?? null,
       });
       if (error) throw error;
       return data;

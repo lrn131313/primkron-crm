@@ -14,10 +14,7 @@ export interface ActivityLogEntry {
   metadata: Record<string, unknown> | null;
 }
 
-export function useCustomerActivityLog(
-  customerId: string | null | undefined,
-  enabled = true
-) {
+export function useCustomerActivityLog(customerId: string | null | undefined, enabled = true) {
   const queryClient = useQueryClient();
 
   // Realtime subscription — auto-refresh on new activity from other users

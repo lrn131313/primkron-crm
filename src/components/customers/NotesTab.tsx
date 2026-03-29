@@ -65,11 +65,6 @@ export const NotesTab = ({ customerId, enabled }: NotesTabProps) => {
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <MessageSquare className="h-4 w-4 text-primary" />
           Note
-          {totalCount > 0 && (
-            <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-medium px-1.5">
-              {totalCount}
-            </span>
-          )}
         </h3>
         <Button variant="outline" size="xs" onClick={() => setNoteInputFocused(true)}>
           <Plus className="h-3.5 w-3.5 mr-1" />
