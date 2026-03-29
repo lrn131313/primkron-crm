@@ -43,6 +43,7 @@ import { CustomerQuickNote } from '@/components/customers/CustomerQuickNote';
 import { NotesTab } from '@/components/customers/NotesTab';
 import { SalesTab } from '@/components/customers/SalesTab';
 import { TasksTab } from '@/components/customers/TasksTab';
+import { ActivityTab } from '@/components/customers/ActivityTab';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
@@ -59,7 +60,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -92,7 +92,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCarReservationMutations, useCarReservations } from '@/hooks/useCarReservations';
 import { useCars } from '@/hooks/useCars';
 import { useContracts } from '@/hooks/useContracts';
-import { useCustomerActivityLog } from '@/hooks/useCustomerActivityLog';
 import { useCustomerNotes } from '@/hooks/useCustomerNotes';
 import { CUSTOMER_STATUSES, type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
 import { useInvoicesByCustomer } from '@/hooks/useInvoices';
@@ -328,9 +327,6 @@ const CustomerDetailsPage = () => {
   const totalUnpaid = customerSales
     .filter((s) => s.status !== 'cancelled')
     .reduce((sum, s) => sum + (s.remaining_amount || 0), 0);
-
-  // Persistent activity log from DB
-  const { data: activityLog = [] } = useCustomerActivityLog(id);
 
   const handleEdit = async (data: Omit<CustomerInsert, 'dealership_id' | 'added_by'>) => {
     if (!customer) return;
@@ -1340,57 +1336,9 @@ const CustomerDetailsPage = () => {
               {/* Activity Tab */}
               <TabsContent
                 value="activity"
-                className="flex-1 min-h-0 flex flex-col overflow-auto data-[state=inactive]:hidden"
+                className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
               >
-                <Card className="flex flex-col min-h-[350px] max-h-[60vh]">
-                  <CardHeader className="pb-3 shrink-0">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <History className="h-4 w-4" />
-                      Istoric Activitate
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex-1 overflow-auto">
-                    {activityLog.length === 0 ? (
-                      <p className="text-sm text-muted-foreground text-center py-8">
-                        Nicio activitate înregistrată.
-                      </p>
-                    ) : (
-                      <div className="relative pl-6 space-y-4">
-                        <div className="absolute left-2 top-2 bottom-2 w-px bg-border" />
-                        {activityLog.map((entry) => {
-                          const dotColor =
-                            entry.entity_type === 'contracts'
-                              ? 'bg-primary'
-                              : entry.entity_type === 'tasks'
-                                ? 'bg-amber-500'
-                                : entry.entity_type === 'notes'
-                                  ? 'bg-purple-500'
-                                  : entry.entity_type === 'cars'
-                                    ? 'bg-blue-500'
-                                    : entry.entity_type === 'service_orders'
-                                      ? 'bg-green-500'
-                                      : entry.entity_type === 'customer'
-                                        ? 'bg-emerald-500'
-                                        : 'bg-muted-foreground';
-                          return (
-                            <div key={entry.id} className="relative flex items-start gap-3">
-                              <div
-                                className={`absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background ${dotColor}`}
-                              />
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm">{entry.description}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  {entry.user_name && <span>{entry.user_name} &middot; </span>}
-                                  {safeFormatDate(entry.created_at, 'dd MMM yyyy, HH:mm')}
-                                </p>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
+                <ActivityTab customerId={id!} enabled={activeTab === 'activity'} />
               </TabsContent>
             </Tabs>
           </div>
