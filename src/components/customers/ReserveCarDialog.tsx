@@ -50,7 +50,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
       setSelectedCarId(null);
       setSearch('');
     }
-  }, [open, mode]);
+  }, [open, mode, customer?.id]);
 
   const currentlyReserved = cars.filter(
     (car) => car.status === 'reserved' && car.sold_to === customer?.id
@@ -85,7 +85,11 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
 
     try {
       if (mode === 'reserve') {
-        const deposit = reservationType === 'deposit' ? Number(depositAmount) || null : null;
+        const rawDeposit = Number(depositAmount);
+        const deposit =
+          reservationType === 'deposit' && Number.isFinite(rawDeposit) && rawDeposit > 0
+            ? rawDeposit
+            : null;
         await reserveCarRpc.mutateAsync({
           p_car_id: selectedCarId,
           p_customer_id: customer.id,
