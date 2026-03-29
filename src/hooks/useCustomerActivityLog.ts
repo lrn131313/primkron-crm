@@ -66,6 +66,7 @@ export function useCustomerActivityLog(
       return (data || []) as ActivityLogEntry[];
     },
     enabled: !!customerId && enabled,
+    placeholderData: (prev) => prev,
   });
 }
 
