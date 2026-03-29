@@ -416,7 +416,7 @@ export const CustomersFilters = ({
               <div className="mt-6 space-y-4">
                 {mobileFilterControls()}
                 {hasActiveFilters && (
-                  <Button variant="secondary" size="sm" onClick={resetFilters} className="w-full">
+                  <Button variant="secondary" size="sm" onClick={resetFilters} className="w-full h-8">
                     <X className="h-4 w-4 mr-1" />
                     Resetează toate filtrele
                   </Button>
