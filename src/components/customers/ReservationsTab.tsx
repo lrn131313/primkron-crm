@@ -1,4 +1,4 @@
-import { differenceInDays, differenceInHours, format } from 'date-fns';
+import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
   Calendar,
@@ -57,45 +57,6 @@ function safeFormat(dateStr: string | null, fmt: string): string {
   } catch {
     return '—';
   }
-}
-
-function getExpiryInfo(expiresAt: string | null): {
-  label: string;
-  className: string;
-  pulse: boolean;
-} | null {
-  if (!expiresAt) return null;
-  const now = new Date();
-  const expiry = new Date(expiresAt);
-  const hoursLeft = differenceInHours(expiry, now);
-  const daysLeft = differenceInDays(expiry, now);
-
-  if (hoursLeft < 0) {
-    return {
-      label: 'Expirat',
-      className: 'border-red-300 text-red-600 dark:border-red-800 dark:text-red-400',
-      pulse: true,
-    };
-  }
-  if (hoursLeft < 6) {
-    return {
-      label: `Expiră în ${Math.max(hoursLeft, 0)}h`,
-      className: 'border-red-300 text-red-600 dark:border-red-800 dark:text-red-400',
-      pulse: true,
-    };
-  }
-  if (hoursLeft < 24) {
-    return {
-      label: `Expiră în ${hoursLeft}h`,
-      className: 'border-amber-300 text-amber-600 dark:border-amber-800 dark:text-amber-400',
-      pulse: false,
-    };
-  }
-  return {
-    label: daysLeft >= 2 ? `${daysLeft} zile` : `Expiră în ${hoursLeft}h`,
-    className: 'border-blue-300 text-blue-600 dark:border-blue-800 dark:text-blue-400',
-    pulse: false,
-  };
 }
 
 function getCarLabel(res: CarReservation): string {

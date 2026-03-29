@@ -262,6 +262,16 @@ function TestDriveCard({
                 <span>{td.test_drive_route}</span>
               </>
             )}
+            {isScheduled &&
+              checklist &&
+              (!checklist.id_verified ||
+                !checklist.agreement_signed ||
+                !checklist.insurance_active) && (
+                <>
+                  <span className="text-muted-foreground/40">•</span>
+                  <span className="text-red-500 font-medium">! Date lipsă</span>
+                </>
+              )}
           </div>
 
           {/* Row 3: completed extras */}
@@ -294,14 +304,7 @@ function TestDriveCard({
             </p>
           )}
 
-          {/* Row 3c: checklist summary (scheduled only) */}
-          {td.status === 'scheduled' && checklist && (
-            <div className="flex items-center gap-2 mt-1.5 text-xs text-muted-foreground">
-              <ChecklistIndicator label="Act identitate" checked={!!checklist.id_verified} />
-              <ChecklistIndicator label="Acord semnat" checked={!!checklist.agreement_signed} />
-              <ChecklistIndicator label="Asigurare" checked={!!checklist.insurance_active} />
-            </div>
-          )}
+          {/* Removed checklist row — warning shown inline in metadata */}
         </div>
 
         {/* Right: status badge + action buttons */}
@@ -343,16 +346,6 @@ function TestDriveCard({
         </div>
       </div>
     </div>
-  );
-}
-
-// --- Checklist indicator ---
-
-function ChecklistIndicator({ label, checked }: { label: string; checked: boolean }) {
-  return (
-    <span className={checked ? 'text-emerald-600' : 'text-muted-foreground/60'}>
-      {checked ? '\u2611' : '\u2610'} {label}
-    </span>
   );
 }
 

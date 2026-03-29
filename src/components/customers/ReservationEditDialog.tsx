@@ -35,7 +35,7 @@ import { supabase } from '@/integrations/supabase/client';
 const reservationEditSchema = z
   .object({
     reservation_type: z.enum(['temporary', 'deposit']),
-    deposit_amount: z.coerce.number().min(0).optional().nullable(),
+    deposit_amount: z.number().min(0).optional().nullable(),
     notes: z.string().optional(),
   })
   .refine(
@@ -95,6 +95,10 @@ export function ReservationEditDialog({
       .update({
         reservation_type: values.reservation_type,
         deposit_amount: values.reservation_type === 'deposit' ? values.deposit_amount : null,
+        expires_at:
+          values.reservation_type === 'temporary'
+            ? new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString()
+            : null,
         notes: values.notes || null,
       })
       .eq('id', reservation.id);
