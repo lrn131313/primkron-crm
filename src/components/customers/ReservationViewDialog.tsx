@@ -9,6 +9,7 @@ import {
   FileText,
   type LucideIcon,
   Tag,
+  User,
   XCircle,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -167,6 +168,11 @@ export function ReservationViewDialog({
             {res.reservation_type === 'temporary' ? 'Temporară' : 'Cu avans'}
           </MetadataRow>
 
+          {/* Agent */}
+          <MetadataRow icon={User} label="Agent">
+            {res.agent?.full_name ?? null}
+          </MetadataRow>
+
           {/* Expiry (only for temporary active) */}
           <MetadataRow icon={Clock} label="Expiră">
             {isTemporaryActive && res.expires_at
@@ -219,7 +225,8 @@ export function ReservationViewDialog({
         <Separator />
 
         <div className="text-xs text-muted-foreground pt-2 text-right">
-          Creat pe {safeFormat(res.created_at, 'd MMMM yyyy, HH:mm')}
+          Creat{res.agent?.full_name ? ` de ${res.agent.full_name}` : ''} ·{' '}
+          {safeFormat(res.created_at, 'd MMMM yyyy, HH:mm')}
         </div>
       </DialogContent>
     </Dialog>

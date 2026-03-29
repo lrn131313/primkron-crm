@@ -248,6 +248,12 @@ function ReservationCard({
             </span>
             <span className="text-muted-foreground/40">•</span>
             <span>{res.reservation_type === 'temporary' ? 'Temporară' : 'Cu avans'}</span>
+            {res.agent?.full_name && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span>{res.agent.full_name}</span>
+              </>
+            )}
             {res.reservation_type === 'deposit' && res.deposit_amount != null && (
               <>
                 <span className="text-muted-foreground/40">•</span>
