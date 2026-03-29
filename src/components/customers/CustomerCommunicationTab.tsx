@@ -444,6 +444,10 @@ export function LogCommunicationDialog({
       return;
     }
     const durationMin = formDuration ? Number.parseInt(formDuration, 10) : null;
+    if (durationMin !== null && (durationMin < 0 || durationMin > 999)) {
+      toast.error('Durata trebuie să fie între 0 și 999 minute.');
+      return;
+    }
     const data = {
       channel: formChannel,
       direction: formDirection,
