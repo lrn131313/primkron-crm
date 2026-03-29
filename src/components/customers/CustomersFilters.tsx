@@ -262,7 +262,7 @@ export const CustomersFilters = ({
               variant="outline"
               role="combobox"
               className={cn(
-                'w-full justify-between font-normal',
+                'w-full justify-between font-normal h-8',
                 selectedStatuses.length > 0 && 'border-primary/50'
               )}
             >
@@ -310,7 +310,7 @@ export const CustomersFilters = ({
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-muted-foreground">Tip client</label>
         <Select value={filters.customerType || 'all'} onValueChange={handleTypeChange}>
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="w-full h-8">
             <SelectValue placeholder="Tip Client" />
           </SelectTrigger>
           <SelectContent>
@@ -333,7 +333,7 @@ export const CustomersFilters = ({
               variant="outline"
               role="combobox"
               className={cn(
-                'w-full justify-between font-normal',
+                'w-full justify-between font-normal h-8',
                 selectedSources.length > 0 && 'border-primary/50'
               )}
             >
