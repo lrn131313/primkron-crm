@@ -1,6 +1,16 @@
 import { AlertTriangle, Car, Check, Loader2, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -40,6 +50,8 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [notes, setNotes] = useState('');
+  const [showReplaceConfirm, setShowReplaceConfirm] = useState(false);
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const isPending = reserveCarRpc.isPending || unreserveCarRpc.isPending;
 
   useEffect(() => {
@@ -85,8 +97,19 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
       })
     : baseCars;
 
+  // Check if replacing an existing reservation is needed
+  const tryReserve = () => {
+    if (!selectedCarId || !customer) return;
+    if (mode === 'reserve' && currentlyReserved.length > 0) {
+      setShowReplaceConfirm(true);
+      return;
+    }
+    handleConfirm();
+  };
+
   const handleConfirm = async () => {
     if (!selectedCarId || !customer) return;
+    setShowReplaceConfirm(false);
 
     try {
       if (mode === 'reserve') {
@@ -129,6 +152,20 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
     }
   };
 
+  // Close handler — confirm if user made changes
+  const isDirty = selectedCarId !== null || notes.trim() !== '' || depositAmount !== '';
+  const handleClose = () => {
+    if (isDirty) {
+      setShowCloseConfirm(true);
+    } else {
+      onOpenChange(false);
+    }
+  };
+  const confirmClose = () => {
+    setShowCloseConfirm(false);
+    onOpenChange(false);
+  };
+
   const getCustomerName = () => {
     if (!customer) return '';
     if (customer.customer_type === 'business') {
@@ -141,7 +178,13 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
     reservationType === 'temporary' || (reservationType === 'deposit' && Number(depositAmount) > 0);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        if (!v) handleClose();
+        else onOpenChange(v);
+      }}
+    >
       <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
@@ -297,7 +340,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
               Înapoi
             </Button>
           )}
-          <Button variant="outline" size="sm" className="h-8" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" size="sm" className="h-8" onClick={handleClose}>
             Anulează
           </Button>
           {mode === 'reserve' && step === 'type' ? (
@@ -311,7 +354,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
             </Button>
           ) : (
             <Button
-              onClick={handleConfirm}
+              onClick={tryReserve}
               disabled={!selectedCarId || isPending}
               variant={mode === 'cancel' ? 'destructive' : 'default'}
               size="sm"
@@ -323,6 +366,58 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
           )}
         </DialogFooter>
       </DialogContent>
+
+      {/* Confirm replace existing reservation */}
+      <AlertDialog open={showReplaceConfirm} onOpenChange={setShowReplaceConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Înlocuiești rezervarea existentă?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {getCustomerName()} are deja o rezervare activă pe{' '}
+              <span className="font-medium text-foreground">
+                {currentlyReserved.map((c) => `${c.make} ${c.model} (${c.year})`).join(', ')}
+              </span>
+              . Rezervarea existentă va fi anulată automat.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Renunță</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(e) => {
+                e.preventDefault();
+                handleConfirm();
+              }}
+            >
+              Înlocuiește rezervarea
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Confirm close with unsaved changes */}
+      <AlertDialog open={showCloseConfirm} onOpenChange={setShowCloseConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Închizi formularul?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Datele introduse nu au fost salvate și vor fi pierdute.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Continuă editarea</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(e) => {
+                e.preventDefault();
+                confirmClose();
+              }}
+            >
+              Închide fără salvare
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }
