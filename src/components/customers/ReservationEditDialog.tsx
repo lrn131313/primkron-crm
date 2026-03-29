@@ -55,7 +55,7 @@ interface ReservationEditDialogProps {
     reservation_type: string;
     deposit_amount: number | null;
     notes?: string | null;
-    car?: { make: string; model: string; year: number; stock_number?: string } | null;
+    car?: { make: string; model: string; year: number; stock_number?: string; vin?: string } | null;
   } | null;
 }
 
@@ -119,9 +119,11 @@ export function ReservationEditDialog({
         <DialogHeader>
           <DialogTitle className="text-base">Editează rezervarea</DialogTitle>
           {reservation?.car ? (
-            <DialogDescription>
-              {reservation.car.make} {reservation.car.model} ({reservation.car.year})
-              {reservation.car.stock_number && ` — #${reservation.car.stock_number}`}
+            <DialogDescription className="flex flex-col">
+              <span>
+                {reservation.car.make} {reservation.car.model} ({reservation.car.year})
+              </span>
+              {reservation.car.vin && <span className="text-xs">{reservation.car.vin}</span>}
             </DialogDescription>
           ) : (
             <DialogDescription className="sr-only">

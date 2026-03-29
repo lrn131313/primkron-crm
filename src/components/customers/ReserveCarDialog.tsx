@@ -1,4 +1,4 @@
-import { AlertTriangle, Car, Check, Loader2, Search } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Car, Check, Loader2, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useCarReservationMutations } from '@/hooks/useCarReservations';
+import { cn } from '@/lib/utils';
 import { useCars } from '@/hooks/useCars';
 import type { Customer } from '@/hooks/useCustomers';
 
@@ -188,7 +189,21 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
         else onOpenChange(v);
       }}
     >
-      <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
+      <DialogContent
+        className="max-w-lg max-h-[90vh] flex flex-col"
+        backButton={
+          mode === 'reserve' && step === 'car' ? (
+            <button
+              type="button"
+              onClick={() => setStep('type')}
+              className="rounded-sm opacity-70 transition-opacity hover:opacity-100"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="sr-only">Înapoi</span>
+            </button>
+          ) : undefined
+        }
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center justify-center gap-2 text-base">
             <Car className="h-5 w-5" />
@@ -336,16 +351,6 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
         )}
 
         <DialogFooter className="pt-3 border-t">
-          {mode === 'reserve' && step === 'car' && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 mr-auto"
-              onClick={() => setStep('type')}
-            >
-              Înapoi
-            </Button>
-          )}
           <Button variant="outline" size="sm" className="h-8" onClick={handleClose}>
             Anulează
           </Button>
