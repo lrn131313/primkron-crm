@@ -41,6 +41,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </p>
               <Button
                 variant="outline"
+                size="sm"
                 onClick={() => this.setState({ hasError: false, error: null })}
               >
                 Incearca din nou

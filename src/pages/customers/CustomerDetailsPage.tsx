@@ -23,6 +23,7 @@ import {
   Trash2,
   TrendingUp,
   User as UserIcon,
+  X,
   Zap,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -83,7 +84,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
 import { useAllTestDrives } from '@/hooks/useAllTestDrives';
@@ -753,9 +761,19 @@ const CustomerDetailsPage = () => {
                   <ChevronDown className="h-3.5 w-3.5 text-muted-foreground ml-auto" />
                 </button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-64 p-0" aria-describedby={undefined}>
-                <SheetHeader className="px-4 pt-4 pb-2 border-b">
+              <SheetContent
+                side="left"
+                className="w-64 p-0 [&>button:last-child]:hidden"
+                aria-describedby={undefined}
+              >
+                <SheetHeader className="flex flex-row items-center justify-between px-4 pt-4 pb-2 border-b space-y-0">
                   <SheetTitle className="text-sm font-semibold">Navigare</SheetTitle>
+                  <SheetClose asChild>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full">
+                      <X className="h-4 w-4" />
+                      <span className="sr-only">Închide</span>
+                    </Button>
+                  </SheetClose>
                 </SheetHeader>
                 <nav className="flex flex-col py-2 px-3 overflow-y-auto">
                   {SIDEBAR_SECTIONS.map((section, sIdx) => (

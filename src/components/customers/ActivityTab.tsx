@@ -205,7 +205,9 @@ function ActivityEntry({ entry }: { entry: ActivityLogEntry }) {
         <Icon className="h-3.5 w-3.5 text-white" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium">{entry.description || 'Activitate'}</p>
+        <p className="text-sm font-medium">
+          {(entry.description || 'Activitate').replace(/\s*\(cancelled\)/gi, '')}
+        </p>
         <div className="flex items-center gap-1.5 mt-0.5 flex-wrap text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
             <Calendar className="h-3 w-3" />
