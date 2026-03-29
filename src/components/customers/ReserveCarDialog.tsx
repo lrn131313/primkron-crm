@@ -109,15 +109,10 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
 
   const handleConfirm = async () => {
     if (!selectedCarId || !customer) return;
-    setShowReplaceConfirm(false);
 
     try {
       if (mode === 'reserve') {
-        const rawDeposit = Number(depositAmount);
-        const deposit =
-          reservationType === 'deposit' && Number.isFinite(rawDeposit) && rawDeposit > 0
-            ? rawDeposit
-            : null;
+        const deposit = reservationType === 'deposit' && isValidDeposit ? parsedDeposit : null;
         await reserveCarRpc.mutateAsync({
           p_car_id: selectedCarId,
           p_customer_id: customer.id,
@@ -135,9 +130,11 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
         toast.success('Rezervarea a fost anulată!');
       }
 
+      setShowReplaceConfirm(false);
       setSelectedCarId(null);
       onOpenChange(false);
     } catch (error: unknown) {
+      setShowReplaceConfirm(false);
       const err = error as { code?: string; message?: string; details?: string };
       if (err?.code === '23505') {
         const isCustomerConstraint = err.details?.includes('customer_id');
@@ -178,8 +175,10 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
     return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Client';
   };
 
+  const parsedDeposit = Number(depositAmount);
+  const isValidDeposit = Number.isFinite(parsedDeposit) && parsedDeposit > 0;
   const canProceedFromType =
-    reservationType === 'temporary' || (reservationType === 'deposit' && Number(depositAmount) > 0);
+    reservationType === 'temporary' || (reservationType === 'deposit' && isValidDeposit);
 
   return (
     <Dialog
@@ -285,7 +284,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
                     : 'Acest client nu are mașini rezervate.'}
               </div>
             ) : (
-              <div className="max-h-[280px] overflow-y-auto">
+              <div className="max-h-[40vh] overflow-y-auto">
                 <div className="divide-y divide-border/40">
                   {availableCars.map((car) => {
                     const isSelected = selectedCarId === car.id;
