@@ -1476,7 +1476,7 @@ export default function SaleDetailPage() {
                           onClick={() => navigate(`/tasks/${task.id}`)}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') navigate(`/tasks/${task.id}`);
-                          }
+                          }}
                           role="button"
                           tabIndex={0}
                         >
