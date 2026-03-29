@@ -138,18 +138,18 @@ export function ReservationViewDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader className="pb-0">
+        <DialogHeader className="pb-0 text-left">
           <DialogTitle className="text-lg font-bold leading-snug">
             <button
               type="button"
-              className="inline-flex items-center gap-1.5 text-primary hover:underline cursor-pointer"
+              className="inline items-baseline text-primary hover:underline cursor-pointer text-left"
               onClick={() => {
                 onOpenChange(false);
                 navigate(`/cars/${res.car_id}`);
               }}
             >
-              {getCarLabel(res)}
-              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+              {getCarLabel(res)}{' '}
+              <ExternalLink className="inline h-3.5 w-3.5 shrink-0 align-baseline" />
             </button>
           </DialogTitle>
           {carDescription ? (
