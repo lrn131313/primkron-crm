@@ -672,10 +672,10 @@ const CustomerDetailsPage = () => {
       </div>
 
       {/* ── BODY: left nav + main content ── */}
-      <div className="flex flex-1 min-h-0">
-        {/* Left nav column — desktop sidebar */}
-        <div className="hidden lg:flex flex-col w-44 shrink-0 border-r bg-background overflow-y-auto">
-          <nav className="flex flex-col pb-3 pt-5 px-3">
+      <div className="flex flex-1 min-h-0 lg:gap-3 lg:px-3 lg:pb-3">
+        {/* Left nav column — desktop floating card sidebar */}
+        <div className="hidden lg:block w-48 shrink-0 pt-3 self-start sticky top-0">
+          <nav className="flex flex-col rounded-lg border bg-background shadow-sm p-3 max-h-[calc(100vh-8rem)] overflow-y-auto">
             {SIDEBAR_SECTIONS.map((section, sIdx) => (
               <div key={section.key}>
                 {sIdx > 0 && <hr className="border-border" />}

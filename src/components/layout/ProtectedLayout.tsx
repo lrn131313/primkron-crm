@@ -13,13 +13,12 @@ export const ProtectedLayout = () => {
         <div className="flex flex-1 overflow-hidden">
           <AppSidebar />
           <main
-            className="flex-1 overflow-auto bg-muted/30 px-3 pt-3 md:px-6 md:pt-6 md:pb-6"
+            className="flex-1 overflow-auto bg-slate-50 p-3 md:p-6"
             style={{
               scrollbarGutter: 'stable',
-              paddingBottom: 'max(3rem, calc(env(safe-area-inset-bottom, 0px) + 1rem))',
             }}
           >
-            <div className="animate-in fade-in duration-300 ease-out fill-mode-both h-full">
+            <div className="animate-in fade-in duration-300 ease-out fill-mode-both min-h-full">
               <Suspense
                 fallback={
                   <div className="flex h-full items-center justify-center py-32">
