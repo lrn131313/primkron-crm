@@ -190,7 +190,7 @@ export function useCarReservations(customerId?: string) {
       const { data, error } = await supabase
         .from('car_reservations')
         .select(
-          '*, car:cars(id, make, model, year, stock_number, vin, list_price), agent:profiles!car_reservations_reserved_by_fkey(id, full_name)'
+          '*, car:cars(id, make, model, year, stock_number, vin, list_price), agent:profiles!car_reservations_reserved_by_profiles_fkey(id, full_name)'
         )
         .eq('customer_id', customerId)
         .order('reserved_at', { ascending: false });
