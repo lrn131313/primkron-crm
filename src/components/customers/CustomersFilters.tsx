@@ -22,7 +22,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import {
   CUSTOMER_STATUSES,
   type CustomersFilters as FiltersType,
@@ -409,14 +416,28 @@ export const CustomersFilters = ({
                 )}
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[320px] sm:w-[380px]">
-              <SheetHeader>
-                <SheetTitle>Filtre</SheetTitle>
+            <SheetContent
+              side="right"
+              className="w-[320px] sm:w-[380px] p-0 [&>button:last-child]:hidden"
+            >
+              <SheetHeader className="flex flex-row items-center justify-between px-4 pt-4 pb-2 border-b space-y-0">
+                <SheetTitle className="text-sm font-semibold">Filtre</SheetTitle>
+                <SheetClose asChild>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full">
+                    <X className="h-4 w-4" />
+                    <span className="sr-only">Închide</span>
+                  </Button>
+                </SheetClose>
               </SheetHeader>
-              <div className="mt-6 space-y-4">
+              <div className="px-4 py-4 space-y-4">
                 {mobileFilterControls()}
                 {hasActiveFilters && (
-                  <Button variant="secondary" size="sm" onClick={resetFilters} className="w-full h-8">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={resetFilters}
+                    className="w-full h-8"
+                  >
                     <X className="h-4 w-4 mr-1" />
                     Resetează toate filtrele
                   </Button>
