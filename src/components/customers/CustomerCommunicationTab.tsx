@@ -316,7 +316,7 @@ function CommunicationLogEntry({
           </div>
 
           {/* Row 2: metadata + agent */}
-          <div className="flex items-center gap-1.5 mt-1 ml-[34px] flex-wrap text-xs text-muted-foreground">
+          <div className="flex items-center gap-1.5 mt-1 ml-[42px] flex-wrap text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
               <Calendar className="h-3 w-3" />
               {safeFormatDate(log.started_at, 'd MMM yyyy, HH:mm')}
