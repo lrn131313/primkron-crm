@@ -153,7 +153,11 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
   };
 
   // Close handler — confirm if user made changes
-  const isDirty = selectedCarId !== null || notes.trim() !== '' || depositAmount !== '';
+  const isDirty =
+    selectedCarId !== null ||
+    notes.trim() !== '' ||
+    reservationType !== 'temporary' ||
+    (reservationType === 'deposit' && depositAmount !== '');
   const handleClose = () => {
     if (isDirty) {
       setShowCloseConfirm(true);
@@ -285,16 +289,19 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
                 <div className="divide-y divide-border/40">
                   {availableCars.map((car) => {
                     const isSelected = selectedCarId === car.id;
-                    const isReserved = car.status === 'reserved';
+                    const isReservedByOther =
+                      mode === 'reserve' &&
+                      car.status === 'reserved' &&
+                      car.sold_to !== customer?.id;
                     return (
                       <button
                         type="button"
                         key={car.id}
-                        disabled={isReserved}
+                        disabled={isReservedByOther}
                         onClick={() => {
-                          if (!isReserved) setSelectedCarId(isSelected ? null : car.id);
+                          if (!isReservedByOther) setSelectedCarId(isSelected ? null : car.id);
                         }}
-                        className={`flex items-center gap-2 px-2 py-2 w-full text-left transition-all rounded-sm ${isReserved ? 'opacity-40 cursor-not-allowed' : isSelected ? 'bg-muted/60' : 'hover:bg-muted/40 cursor-pointer'}`}
+                        className={`flex items-center gap-2 px-2 py-2 w-full text-left transition-all rounded-sm ${isReservedByOther ? 'opacity-40 cursor-not-allowed' : isSelected ? 'bg-muted/60' : 'hover:bg-muted/40 cursor-pointer'}`}
                       >
                         <Check
                           className={`h-4 w-4 shrink-0 ${isSelected ? 'opacity-100' : 'opacity-0'}`}
@@ -307,7 +314,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
                             {car.vin || car.stock_number}
                           </span>
                         </div>
-                        {isReserved && (
+                        {isReservedByOther && (
                           <div className="ml-auto flex items-center gap-1.5 shrink-0">
                             {car.reserved_customer && (
                               <span className="text-xs text-muted-foreground truncate max-w-[120px]">

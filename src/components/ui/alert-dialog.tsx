@@ -48,7 +48,7 @@ const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDiv
 AlertDialogHeader.displayName = 'AlertDialogHeader';
 
 const AlertDialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn('grid grid-cols-2 gap-3', className)} {...props} />
+  <div className={cn('flex flex-col gap-3', className)} {...props} />
 );
 AlertDialogFooter.displayName = 'AlertDialogFooter';
 
