@@ -131,7 +131,9 @@ export function TaskFormDialog({
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-base">{task ? 'Editează Sarcina' : 'Sarcină Nouă'}</DialogTitle>
-          <DialogDescription className="sr-only">Formular sarcină</DialogDescription>
+          <DialogDescription>
+            {task ? 'Modifică detaliile sarcinii.' : 'Completează detaliile pentru noua sarcină.'}
+          </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>

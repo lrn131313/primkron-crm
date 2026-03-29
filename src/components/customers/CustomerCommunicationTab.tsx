@@ -482,7 +482,9 @@ export function LogCommunicationDialog({
           <DialogTitle className="text-base">
             {log ? 'Editează Comunicare' : 'Log Comunicare'}
           </DialogTitle>
-          <DialogDescription className="sr-only">Formular comunicare</DialogDescription>
+          <DialogDescription>
+            {log ? 'Modifică detaliile comunicării.' : 'Înregistrează o nouă comunicare.'}
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           {/* Canal + Direcție */}

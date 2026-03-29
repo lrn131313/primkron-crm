@@ -170,8 +170,8 @@ export function TestDriveAddDialog({
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-base">Programează Test Drive</DialogTitle>
-            <DialogDescription className="sr-only">
-              Formular programare test drive
+            <DialogDescription>
+              Selectează mașina și completează detaliile.
             </DialogDescription>
           </DialogHeader>
 
