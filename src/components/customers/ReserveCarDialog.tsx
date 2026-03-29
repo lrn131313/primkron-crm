@@ -190,7 +190,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
     >
       <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base">
+          <DialogTitle className="flex items-center justify-center gap-2 text-base">
             <Car className="h-5 w-5" />
             {mode === 'reserve' ? 'Rezervă mașină' : 'Anulează rezervare'}
           </DialogTitle>

@@ -224,7 +224,7 @@ export function TestDriveAddDialog({
       <AlertDialog open={showActiveWarning} onOpenChange={setShowActiveWarning}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
+            <AlertDialogTitle className="flex items-center justify-center gap-2">
               <AlertTriangle className="h-5 w-5 text-amber-500" />
               Mașină cu test drive activ
             </AlertDialogTitle>
