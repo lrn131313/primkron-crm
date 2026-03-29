@@ -220,7 +220,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
 
         {/* Step 1: Reservation type (only for reserve mode) */}
         {mode === 'reserve' && step === 'type' && (
-          <div className="space-y-4 py-2">
+          <div className="space-y-4">
             <div className="space-y-2">
               <Label className="text-sm">Tip rezervare</Label>
               <Select
