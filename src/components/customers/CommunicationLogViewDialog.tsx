@@ -102,6 +102,13 @@ export function CommunicationLogViewDialog({
           </DialogDescription>
         </DialogHeader>
 
+        {/* Description card (like TaskViewDialog) */}
+        {log.body_preview && (
+          <div className="rounded-md bg-muted/50 border border-border/60 px-3 py-2.5">
+            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{log.body_preview}</p>
+          </div>
+        )}
+
         <Separator />
 
         <div className="space-y-0">
@@ -130,12 +137,7 @@ export function CommunicationLogViewDialog({
             {log.agent?.full_name || 'Necunoscut'}
           </MetadataRow>
 
-          {/* Detalii */}
-          {log.body_preview ? (
-            <MetadataRow icon={FileText} label="Detalii">
-              <span className="whitespace-pre-wrap">{log.body_preview}</span>
-            </MetadataRow>
-          ) : null}
+          {/* Detalii removed — shown as description card above */}
         </div>
 
         <Separator />

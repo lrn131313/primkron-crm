@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Building2,
   Car,
-  CarFront,
   Check,
   ChevronDown,
   ClipboardList,
@@ -31,7 +30,6 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarsTab } from '@/components/customers/CarsTab';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import { CustomerDetailKPIs } from '@/components/customers/CustomerDetailKPIs';
 import { ReservationsTab } from '@/components/customers/ReservationsTab';
@@ -121,7 +119,6 @@ const CustomerDetailsPage = () => {
   const validTabs = [
     'info',
     'sales',
-    'masini',
     'contracts',
     'testdrives',
     'reserved',
@@ -276,61 +273,6 @@ const CustomerDetailsPage = () => {
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data || [];
-    },
-    enabled: !!id,
-  });
-
-  const { data: customerCarsUnified = [] } = useQuery({
-    queryKey: ['customer-cars-unified', id],
-    queryFn: async () => {
-      if (!id) return [];
-
-      // Fetch from 3 sources in parallel
-      const [salesRes, tdRes, resRes] = await Promise.all([
-        supabase
-          .from('sales')
-          .select(
-            'car_id, status, car:cars!car_id(id, make, model, year, vin, stock_number, primary_image_url, status)'
-          )
-          .eq('customer_id', id)
-          .neq('status', 'cancelled'),
-        supabase
-          .from('test_drives')
-          .select(
-            'car_id, status, car:cars!test_drives_car_id_fkey(id, make, model, year, vin, stock_number, primary_image_url, status)'
-          )
-          .eq('customer_id', id),
-        supabase
-          .from('car_reservations')
-          .select(
-            'car_id, car:cars!car_reservations_car_id_fkey(id, make, model, year, vin, stock_number, primary_image_url, status)'
-          )
-          .eq('customer_id', id)
-          .is('released_at', null),
-      ]);
-
-      const carMap = new Map<string, { car: any; relations: string[] }>();
-
-      for (const sale of salesRes.data || []) {
-        if (!sale.car) continue;
-        const existing = carMap.get(sale.car.id) || { car: sale.car, relations: [] };
-        existing.relations.push(sale.status === 'delivered' ? 'Cumpărată' : 'În vânzare');
-        carMap.set(sale.car.id, existing);
-      }
-      for (const td of tdRes.data || []) {
-        if (!td.car) continue;
-        const existing = carMap.get(td.car.id) || { car: td.car, relations: [] };
-        if (!existing.relations.includes('Test Drive')) existing.relations.push('Test Drive');
-        carMap.set(td.car.id, existing);
-      }
-      for (const res of resRes.data || []) {
-        if (!res.car) continue;
-        const existing = carMap.get(res.car.id) || { car: res.car, relations: [] };
-        if (!existing.relations.includes('Rezervată')) existing.relations.push('Rezervată');
-        carMap.set(res.car.id, existing);
-      }
-
-      return Array.from(carMap.values());
     },
     enabled: !!id,
   });
@@ -500,14 +442,6 @@ const CustomerDetailsPage = () => {
     red: 'bg-red-100 text-red-700 border-red-200 hover:bg-red-200',
   };
   const currentStatus = CUSTOMER_STATUSES.find((s) => s.value === (customer?.lead_status ?? 'nou'));
-
-  // KPI: Mașini
-  const purchasedCarsValue = customerCarsUnified
-    .filter((c) => c.relations?.includes('Cumpărată'))
-    .reduce((sum, c) => sum + (c.car?.list_price || 0), 0);
-  const interestCarsCount = customerCarsUnified.filter(
-    (c) => !c.relations?.includes('Cumpărată')
-  ).length;
 
   // KPI: Test Drive
   const completedTds = allTestDrives.filter((td) => td.status === 'completed');
@@ -709,18 +643,6 @@ const CustomerDetailsPage = () => {
                   alertCount: overdueTasksCount || undefined,
                 },
                 { id: 'testdrives', label: 'Test Drive', Icon: Car },
-              ],
-            },
-            {
-              key: 'inventar',
-              label: 'Inventar',
-              items: [
-                {
-                  id: 'masini',
-                  label: 'Mașini',
-                  Icon: CarFront,
-                  count: customerCarsUnified.length || undefined,
-                },
                 {
                   id: 'reserved',
                   label: 'Rezervări',
@@ -839,12 +761,6 @@ const CustomerDetailsPage = () => {
                     Vânzări
                   </span>
                 </SelectItem>
-                <SelectItem value="masini">
-                  <span className="flex items-center gap-2">
-                    <Car className="h-4 w-4" />
-                    Mașini ({customerCarsUnified.length})
-                  </span>
-                </SelectItem>
                 <SelectItem value="contracts">
                   <span className="flex items-center gap-2">
                     <FileText className="h-4 w-4" />
@@ -926,13 +842,6 @@ const CustomerDetailsPage = () => {
                 ).length
               }
               changeTab={changeTab}
-              // Mașini KPIs
-              interestCarsCount={interestCarsCount}
-              activeReservationsCount={allReservations.length}
-              purchasedCarsCount={
-                customerCarsUnified.filter((c) => c.relations?.includes('Cumpărată')).length
-              }
-              purchasedCarsValue={purchasedCarsValue}
               // Test Drive KPIs
               scheduledTdCount={
                 allTestDrives.filter(
@@ -1369,18 +1278,6 @@ const CustomerDetailsPage = () => {
                 className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
               >
                 <SalesTab customerId={id!} enabled={activeTab === 'sales'} />
-              </TabsContent>
-
-              {/* Mașini (Unified Cars) Tab */}
-              <TabsContent
-                value="masini"
-                className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
-              >
-                <CarsTab
-                  customerId={customer.id}
-                  enabled={activeTab === 'masini'}
-                  onReserve={() => setIsReserveDialogOpen(true)}
-                />
               </TabsContent>
 
               {/* Contracts Tab */}

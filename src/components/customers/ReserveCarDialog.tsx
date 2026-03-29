@@ -104,10 +104,13 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
       setSelectedCarId(null);
       onOpenChange(false);
     } catch (error: unknown) {
-      const err = error as { code?: string; message?: string };
+      const err = error as { code?: string; message?: string; details?: string };
       if (err?.code === '23505') {
+        const isCustomerConstraint = err.details?.includes('customer_id');
         toast.error(
-          'Mașina are deja o rezervare activă. Anulează rezervarea existentă pentru a face una nouă.'
+          isCustomerConstraint
+            ? 'Clientul are deja o rezervare activă. Anulează rezervarea existentă pentru a face una nouă.'
+            : 'Mașina are deja o rezervare activă. Anulează rezervarea existentă pentru a face una nouă.'
         );
       } else {
         toast.error(err?.message || 'Eroare la actualizarea mașinii');
