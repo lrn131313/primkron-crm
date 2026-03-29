@@ -1024,13 +1024,7 @@ export function CarDetailPage({
         >
           {/* Mobile: dropdown */}
           <div className="sm:hidden shrink-0">
-            <Select
-              value={activeTab}
-              onValueChange={(val) => {
-                setActiveTab(val);
-                window.history.replaceState(null, '', `${location.pathname}#${val}`);
-              }}
-            >
+            <Select value={activeTab} onValueChange={changeTab}>
               <SelectTrigger className="w-full h-9">
                 <SelectValue />
               </SelectTrigger>

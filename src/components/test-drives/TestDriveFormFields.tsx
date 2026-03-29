@@ -189,7 +189,7 @@ export function TestDriveFormFields({
           : availableCars;
         const isFixed = !!fixedCarId;
         return (
-          <FormItem className="flex flex-col">
+          <FormItem className="flex flex-col min-w-0">
             <FormLabel>Mașină *</FormLabel>
             <Popover open={isFixed ? false : carOpen} onOpenChange={setCarOpen}>
               <PopoverTrigger asChild>
@@ -200,7 +200,7 @@ export function TestDriveFormFields({
                     role="combobox"
                     disabled={isFixed}
                     className={cn(
-                      'w-full justify-between font-normal h-8 text-sm',
+                      'w-full justify-between font-normal h-8 text-sm min-w-0 overflow-hidden',
                       !field.value && 'text-muted-foreground'
                     )}
                   >
@@ -307,7 +307,7 @@ export function TestDriveFormFields({
       {carField}
 
       {/* Agent + Data & Ora */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4">
         {/* Agent combobox */}
         <FormField
           control={form.control}
@@ -331,7 +331,7 @@ export function TestDriveFormFields({
                         role="combobox"
                         disabled={isAgent}
                         className={cn(
-                          'w-full justify-between font-normal h-8 text-sm',
+                          'w-full justify-between font-normal h-8 text-sm min-w-0 overflow-hidden',
                           !field.value && 'text-muted-foreground'
                         )}
                       >
@@ -407,7 +407,7 @@ export function TestDriveFormFields({
       </div>
 
       {/* Traseu + Durata */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <FormField
           control={form.control}
           name="test_drive_route"
@@ -464,7 +464,7 @@ export function TestDriveFormFields({
                       <SelectValue placeholder="Selectează durata" />
                     </SelectTrigger>
                   </FormControl>
-                  <SelectContent>
+                  <SelectContent className="max-h-[200px]">
                     {durationOptions.length > 0 ? (
                       durationOptions.map((min) => (
                         <SelectItem key={min} value={String(min)}>
@@ -498,7 +498,7 @@ export function TestDriveFormFields({
       <EndTimeDisplay form={form} />
 
       {/* KM la plecare + KM la sosire */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <FormField
           control={form.control}
           name="test_drive_km_start"
@@ -616,7 +616,7 @@ export function TestDriveFormFields({
           name="test_drive_interested"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel className="invisible">Interes</FormLabel>
+              <FormLabel className="hidden sm:block invisible">Interes</FormLabel>
               <FormControl>
                 <label
                   className={cn(

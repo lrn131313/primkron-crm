@@ -970,7 +970,7 @@ export function CarFormDialog({
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="stock_number"
@@ -1037,7 +1037,7 @@ export function CarFormDialog({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="make"
@@ -1071,7 +1071,7 @@ export function CarFormDialog({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="year"
@@ -1129,7 +1129,7 @@ export function CarFormDialog({
 
           {/* Tab 2 - Technical Specs */}
           <TabsContent value="technical" className="space-y-4 mt-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="body_type"
@@ -1170,7 +1170,7 @@ export function CarFormDialog({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="horsepower"
@@ -1216,7 +1216,7 @@ export function CarFormDialog({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="transmission"
@@ -1268,7 +1268,7 @@ export function CarFormDialog({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="fuel_type"
@@ -1312,7 +1312,7 @@ export function CarFormDialog({
             <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-2 pt-2">
               DATE IDENTIFICARE MOTOR
             </h4>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="engine_serial"
@@ -1349,7 +1349,7 @@ export function CarFormDialog({
                 )}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="emission_standard"
@@ -1390,7 +1390,7 @@ export function CarFormDialog({
             <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-2 pt-2">
               ALTE DATE TEHNICE
             </h4>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="doors"
@@ -1443,7 +1443,7 @@ export function CarFormDialog({
                 )}
               />
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="generation"
@@ -1494,7 +1494,7 @@ export function CarFormDialog({
               <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
                 PREȚ ACHIZIȚIE
               </h4>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <FormField
                   control={form.control}
                   name="price_eur"
@@ -1659,7 +1659,7 @@ export function CarFormDialog({
               <p className="text-xs font-medium text-muted-foreground/70 uppercase tracking-wide pt-2">
                 Pregătire Auto
               </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <FormField
                   control={form.control}
                   name="cost_reconditioning"
@@ -1778,7 +1778,7 @@ export function CarFormDialog({
               <p className="text-xs font-medium text-muted-foreground/70 uppercase tracking-wide pt-2">
                 Logistică & Acte
               </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <FormField
                   control={form.control}
                   name="cost_transport"
@@ -1897,7 +1897,7 @@ export function CarFormDialog({
               <p className="text-xs font-medium text-muted-foreground/70 uppercase tracking-wide pt-2">
                 Vânzare & Comisioane
               </p>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <FormField
                   control={form.control}
                   name="cost_buyer_commission"
@@ -1983,7 +1983,7 @@ export function CarFormDialog({
                   )}
                 />
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <FormField
                   control={form.control}
                   name="cost_rca"
@@ -2050,7 +2050,7 @@ export function CarFormDialog({
                 {/* Cost suplimentar 1 */}
                 {visibleOtherCosts >= 1 && (
                   <div className="flex items-end gap-2">
-                    <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <div className="flex-1 grid grid-cols-1 gap-2">
                       <FormField
                         control={form.control}
                         name="cost_other_label"
@@ -2134,7 +2134,7 @@ export function CarFormDialog({
                 {/* Cost suplimentar 2 */}
                 {visibleOtherCosts >= 2 && (
                   <div className="flex items-end gap-2">
-                    <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <div className="flex-1 grid grid-cols-1 gap-2">
                       <FormField
                         control={form.control}
                         name="cost_other_2_label"
@@ -2211,7 +2211,7 @@ export function CarFormDialog({
                 {/* Cost suplimentar 3 */}
                 {visibleOtherCosts >= 3 && (
                   <div className="flex items-end gap-2">
-                    <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <div className="flex-1 grid grid-cols-1 gap-2">
                       <FormField
                         control={form.control}
                         name="cost_other_3_label"
@@ -2303,7 +2303,7 @@ export function CarFormDialog({
                 TOTAL & VÂNZARE
               </h4>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <FormField
                   control={form.control}
                   name="total_cost"
@@ -2400,7 +2400,7 @@ export function CarFormDialog({
                 />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <FormField
                   control={form.control}
                   name="vat_deductible"
@@ -2490,7 +2490,7 @@ export function CarFormDialog({
               <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-2 pt-2">
                 VALOARE & PIAȚĂ
               </h4>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <FormField
                   control={form.control}
                   name="trade_in_value"
@@ -2552,7 +2552,7 @@ export function CarFormDialog({
 
           {/* Tab 4 - Additional Details */}
           <TabsContent value="details" className="space-y-4 mt-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="color_exterior"
@@ -2582,7 +2582,7 @@ export function CarFormDialog({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="country_of_origin"
@@ -2625,7 +2625,7 @@ export function CarFormDialog({
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="invoice_number"
@@ -2674,7 +2674,7 @@ export function CarFormDialog({
               <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">
                 Intrastat
               </h3>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <FormField
                   control={form.control}
                   name="nc8_code"
@@ -2813,7 +2813,7 @@ export function CarFormDialog({
             <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-2 pt-2">
               DOCUMENTE VEHICUL
             </h4>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="civ_series"
@@ -2841,7 +2841,7 @@ export function CarFormDialog({
                 )}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="certificat_autenticitate_seria"
@@ -2869,7 +2869,7 @@ export function CarFormDialog({
                 )}
               />
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="num_keys"
@@ -2923,7 +2923,7 @@ export function CarFormDialog({
             <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-2 pt-2">
               ITP
             </h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="itp_expiry_date"
@@ -2955,7 +2955,7 @@ export function CarFormDialog({
             <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-2 pt-2">
               RCA
             </h4>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="rca_expiry_date"
@@ -3000,7 +3000,7 @@ export function CarFormDialog({
             <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-2 pt-2">
               STAREA VEHICULULUI
             </h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="first_owner"
@@ -3030,7 +3030,7 @@ export function CarFormDialog({
                 )}
               />
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="flood_damaged"
@@ -3077,7 +3077,7 @@ export function CarFormDialog({
                 </FormItem>
               )}
             />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="service_book"
@@ -3125,7 +3125,7 @@ export function CarFormDialog({
             <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-2 pt-2">
               INSPECȚIE INTERNĂ
             </h4>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div className="grid grid-cols-1 gap-4 items-end">
               <FormField
                 control={form.control}
                 name="inspection_date"
@@ -3180,7 +3180,7 @@ export function CarFormDialog({
             <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-2 pt-2">
               GARANȚIE PRODUCĂTOR
             </h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="warranty_date"

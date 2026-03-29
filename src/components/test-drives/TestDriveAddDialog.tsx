@@ -106,8 +106,25 @@ export function TestDriveAddDialog({
     }
   }, [open, form, profile?.id, carId, customerId]);
 
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [showActiveWarning, setShowActiveWarning] = useState(false);
   const [pendingValues, setPendingValues] = useState<DialogFormValues | null>(null);
+
+  // Subscribe to isDirty by reading during render (react-hook-form proxy requirement)
+  const { isDirty } = form.formState;
+
+  const handleClose = () => {
+    if (isDirty) {
+      setShowCloseConfirm(true);
+    } else {
+      onOpenChange(false);
+    }
+  };
+
+  const confirmClose = () => {
+    setShowCloseConfirm(false);
+    onOpenChange(false);
+  };
 
   const doCreate = async (values: DialogFormValues) => {
     const resolvedCarId = carId || values.car_id;
@@ -166,13 +183,17 @@ export function TestDriveAddDialog({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog
+        open={open}
+        onOpenChange={(v) => {
+          if (!v) handleClose();
+          else onOpenChange(v);
+        }}
+      >
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-base">Programează Test Drive</DialogTitle>
-            <DialogDescription>
-              Selectează mașina și completează detaliile.
-            </DialogDescription>
+            <DialogDescription>Selectează mașina și completează detaliile.</DialogDescription>
           </DialogHeader>
 
           <Form {...form}>
@@ -202,7 +223,7 @@ export function TestDriveAddDialog({
                   variant="outline"
                   size="sm"
                   className="h-8"
-                  onClick={() => onOpenChange(false)}
+                  onClick={handleClose}
                 >
                   Anulează
                 </Button>
@@ -220,6 +241,26 @@ export function TestDriveAddDialog({
           </Form>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={showCloseConfirm} onOpenChange={setShowCloseConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Închizi formularul?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Datele introduse nu au fost salvate și vor fi pierdute.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Continuă editarea</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmClose}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Închide fără salvare
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={showActiveWarning} onOpenChange={setShowActiveWarning}>
         <AlertDialogContent>

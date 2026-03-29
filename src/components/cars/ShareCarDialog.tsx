@@ -304,7 +304,7 @@ export function ShareCarDialog({ car, open, onOpenChange }: ShareCarDialogProps)
           )}
 
           {/* Action buttons */}
-          <div className="grid grid-cols-2 gap-2 border-t pt-3">
+          <div className="grid grid-cols-1 gap-2 border-t pt-3">
             <Button
               variant="outline"
               size="sm"

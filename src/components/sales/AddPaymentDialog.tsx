@@ -91,7 +91,7 @@ export function AddPaymentDialog({
           <DialogTitle>Înregistrează plată</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-2">
               <Label htmlFor="pay-amount">Sumă (RON)</Label>
               <Input
@@ -128,7 +128,7 @@ export function AddPaymentDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-2">
               <Label htmlFor="pay-method">Metodă</Label>
               <Select value={method} onValueChange={setMethod}>

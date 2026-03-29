@@ -109,7 +109,7 @@ export function EditAgentDialog({ open, onOpenChange, member }: EditAgentDialogP
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-2">
               <Label htmlFor="first_name">Prenume *</Label>
               <Input id="first_name" {...register('first_name')} placeholder="Ion" />

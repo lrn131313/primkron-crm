@@ -526,7 +526,7 @@ export const CustomerEditForm = ({
               <TabsContent value="contact" className="space-y-4 mt-4">
                 {customerType === 'individual' ? (
                   <>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="first_name"
@@ -554,7 +554,7 @@ export const CustomerEditForm = ({
                         )}
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="email"
@@ -607,7 +607,7 @@ export const CustomerEditForm = ({
                         </FormItem>
                       )}
                     />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="legal_form"
@@ -662,7 +662,7 @@ export const CustomerEditForm = ({
                         )}
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="email"
@@ -727,7 +727,7 @@ export const CustomerEditForm = ({
 
                 {/* Address fields */}
                 <Separator />
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
                     name="city"
@@ -887,7 +887,7 @@ export const CustomerEditForm = ({
                     )}
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
                     name="postal_code"
@@ -1093,7 +1093,7 @@ export const CustomerEditForm = ({
                         </FormItem>
                       )}
                     />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="id_series"
@@ -1121,7 +1121,7 @@ export const CustomerEditForm = ({
                         )}
                       />
                     </div>
-                    <div className="grid grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <FormField
                         control={form.control}
                         name="id_issued_by"
@@ -1179,7 +1179,7 @@ export const CustomerEditForm = ({
                         </FormItem>
                       )}
                     />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="bank"
@@ -1214,7 +1214,7 @@ export const CustomerEditForm = ({
                   </>
                 ) : (
                   <>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="bank"
@@ -1249,7 +1249,7 @@ export const CustomerEditForm = ({
                     <p className="text-xs font-medium text-muted-foreground pt-2 border-t">
                       Reprezentant Legal
                     </p>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="representative_first_name"
@@ -1277,7 +1277,7 @@ export const CustomerEditForm = ({
                         )}
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="representative_position"
@@ -1382,7 +1382,7 @@ export const CustomerEditForm = ({
                         </FormItem>
                       )}
                     />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="representative_id_series"
@@ -1422,7 +1422,7 @@ export const CustomerEditForm = ({
                         )}
                       />
                     </div>
-                    <div className="grid grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <FormField
                         control={form.control}
                         name="representative_id_issued_by"
@@ -1514,7 +1514,7 @@ export const CustomerEditForm = ({
                         </FormItem>
                       )}
                     />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="first_name"
@@ -1542,7 +1542,7 @@ export const CustomerEditForm = ({
                         )}
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="contact_phone"

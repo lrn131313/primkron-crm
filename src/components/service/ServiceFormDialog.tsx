@@ -352,7 +352,7 @@ export function ServiceFormDialog({
         {/* TAB 1: GENERAL */}
         {/* ================================================================ */}
         <TabsContent value="general" className="space-y-4 mt-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 grid-cols-1">
             {/* Car — searchable combobox */}
             <div className="space-y-2 sm:col-span-2">
               <Label>Mașină *</Label>

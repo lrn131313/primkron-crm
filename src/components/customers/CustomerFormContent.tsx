@@ -471,12 +471,12 @@ export const CustomerFormContent = ({
               )}
             />
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <FormField
               control={form.control}
               name="street"
               render={({ field }) => (
-                <FormItem className="col-span-2 sm:col-span-3">
+                <FormItem className="sm:col-span-3">
                   <FormLabel className="text-xs">Stradă</FormLabel>
                   <FormControl>
                     <Input {...field} className="h-10 text-sm" placeholder="Str. Mihai Eminescu" />

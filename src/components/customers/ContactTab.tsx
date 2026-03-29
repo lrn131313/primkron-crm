@@ -56,7 +56,7 @@ export const ContactTab = ({
             <User2 className="h-4 w-4 text-primary" />
             Persoană Fizică
           </p>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="first_name"
@@ -84,7 +84,7 @@ export const ContactTab = ({
               )}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="email"
@@ -138,7 +138,7 @@ export const ContactTab = ({
               </FormItem>
             )}
           />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="legal_form"
@@ -179,7 +179,7 @@ export const ContactTab = ({
               )}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="email"
@@ -248,7 +248,7 @@ export const ContactTab = ({
           <MapPin className="h-4 w-4 text-primary" />
           Adresă
         </p>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField
             control={form.control}
             name="city"
@@ -317,12 +317,12 @@ export const ContactTab = ({
             )}
           />
         </div>
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <FormField
             control={form.control}
             name="street"
             render={({ field }) => (
-              <FormItem className="col-span-3">
+              <FormItem className="sm:col-span-3">
                 <FormControl>
                   <Input {...field} className="h-10 text-sm" placeholder="Stradă" />
                 </FormControl>
@@ -343,7 +343,7 @@ export const ContactTab = ({
             )}
           />
         </div>
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <FormField
             control={form.control}
             name="building"
@@ -393,7 +393,7 @@ export const ContactTab = ({
             )}
           />
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField
             control={form.control}
             name="postal_code"
@@ -427,7 +427,7 @@ export const ContactTab = ({
           <Target className="h-4 w-4 text-primary" />
           Lead
         </p>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField
             control={form.control}
             name="lead_source"

@@ -200,7 +200,7 @@ export const DealFormDialog = ({
   const formContent = (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <FormField
             control={form.control}
             name="customer_id"
@@ -352,7 +352,7 @@ export const DealFormDialog = ({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <FormField
             control={form.control}
             name="assigned_to"
@@ -407,7 +407,7 @@ export const DealFormDialog = ({
         </div>
 
         {/* Source / Priority / Follow-up date */}
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <FormField
             control={form.control}
             name="source"
@@ -504,7 +504,7 @@ export const DealFormDialog = ({
           )}
         />
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <FormField
             control={form.control}
             name="follow_up_date"

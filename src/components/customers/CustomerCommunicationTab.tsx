@@ -417,6 +417,28 @@ export function LogCommunicationDialog({
   const [formBody, setFormBody] = useState('');
   const [formDuration, setFormDuration] = useState('');
   const [formStartedAt, setFormStartedAt] = useState<Date | undefined>(undefined);
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+
+  const isDirty = log
+    ? formChannel !== log.channel ||
+      formDirection !== log.direction ||
+      formSubject !== (log.subject || '') ||
+      formBody !== (log.body_preview || '') ||
+      formDuration !== (log.duration_seconds ? String(Math.round(log.duration_seconds / 60)) : '')
+    : formSubject.trim() !== '' || formBody.trim() !== '' || formDuration !== '';
+
+  const handleClose = () => {
+    if (isDirty) {
+      setShowCloseConfirm(true);
+    } else {
+      onOpenChange(false);
+    }
+  };
+
+  const confirmClose = () => {
+    setShowCloseConfirm(false);
+    onOpenChange(false);
+  };
 
   // Reset form when dialog opens or log changes
   useEffect(() => {
@@ -476,129 +498,157 @@ export function LogCommunicationDialog({
   const isPending = isSubmitting || standaloneHook.addLog.isPending;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-base">
-            {log ? 'Editează Comunicare' : 'Log Comunicare'}
-          </DialogTitle>
-          <DialogDescription>
-            {log ? 'Modifică detaliile comunicării.' : 'Înregistrează o nouă comunicare.'}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3">
-          {/* Canal + Direcție */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-sm">Canal</Label>
-              <Select value={formChannel} onValueChange={(v) => setFormChannel(v as CommChannel)}>
-                <SelectTrigger className="h-8 text-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CHANNELS.map(({ value, label }) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={(v) => {
+          if (!v) handleClose();
+          else onOpenChange(v);
+        }}
+      >
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-base">
+              {log ? 'Editează Comunicare' : 'Log Comunicare'}
+            </DialogTitle>
+            <DialogDescription>
+              {log ? 'Modifică detaliile comunicării.' : 'Înregistrează o nouă comunicare.'}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            {/* Canal + Direcție */}
+            <div className="grid grid-cols-1 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-sm">Canal</Label>
+                <Select value={formChannel} onValueChange={(v) => setFormChannel(v as CommChannel)}>
+                  <SelectTrigger className="h-8 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CHANNELS.map(({ value, label }) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-sm">Direcție</Label>
+                <Select
+                  value={formDirection}
+                  onValueChange={(v) => setFormDirection(v as CommDirection)}
+                >
+                  <SelectTrigger className="h-8 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DIRECTIONS.map(({ value, label }) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
+
+            {/* Subiect (obligatoriu) */}
             <div className="space-y-1.5">
-              <Label className="text-sm">Direcție</Label>
-              <Select
-                value={formDirection}
-                onValueChange={(v) => setFormDirection(v as CommDirection)}
-              >
-                <SelectTrigger className="h-8 text-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {DIRECTIONS.map(({ value, label }) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* Subiect (obligatoriu) */}
-          <div className="space-y-1.5">
-            <Label className="text-sm">
-              Subiect <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              value={formSubject}
-              onChange={(e) => setFormSubject(e.target.value)}
-              placeholder="Subiect comunicare"
-              maxLength={200}
-              className="h-8 text-sm"
-              required
-            />
-          </div>
-
-          {/* Detalii */}
-          <div className="space-y-1.5">
-            <Label className="text-sm">Detalii / Rezumat</Label>
-            <Textarea
-              value={formBody}
-              onChange={(e) => setFormBody(e.target.value)}
-              placeholder="Rezumatul conversației (opțional)"
-              rows={3}
-              maxLength={2000}
-              className="text-sm"
-            />
-          </div>
-
-          {/* Durată (doar telefon) */}
-          {formChannel === 'phone' && (
-            <div className="space-y-1.5">
-              <Label className="text-sm">Durată (min)</Label>
+              <Label className="text-sm">
+                Subiect <span className="text-destructive">*</span>
+              </Label>
               <Input
-                type="number"
-                min={0}
-                max={999}
-                value={formDuration}
-                onChange={(e) => setFormDuration(e.target.value)}
-                placeholder="ex: 5"
+                value={formSubject}
+                onChange={(e) => setFormSubject(e.target.value)}
+                placeholder="Subiect comunicare"
+                maxLength={200}
+                className="h-8 text-sm"
+                required
+              />
+            </div>
+
+            {/* Detalii */}
+            <div className="space-y-1.5">
+              <Label className="text-sm">Detalii / Rezumat</Label>
+              <Textarea
+                value={formBody}
+                onChange={(e) => setFormBody(e.target.value)}
+                placeholder="Rezumatul conversației (opțional)"
+                rows={3}
+                maxLength={2000}
+                className="text-sm"
+              />
+            </div>
+
+            {/* Durată (doar telefon) */}
+            {formChannel === 'phone' && (
+              <div className="space-y-1.5">
+                <Label className="text-sm">Durată (min)</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={999}
+                  value={formDuration}
+                  onChange={(e) => setFormDuration(e.target.value)}
+                  placeholder="ex: 5"
+                  className="h-8 text-sm"
+                />
+              </div>
+            )}
+
+            {/* Data interacțiunii */}
+            <div className="space-y-1.5">
+              <Label className="text-sm">Data interacțiunii</Label>
+              <DateTimePicker
+                value={formStartedAt}
+                onChange={(d) => setFormStartedAt(d)}
+                placeholder="Selectează data și ora"
+                maxDate={new Date()}
                 className="h-8 text-sm"
               />
             </div>
-          )}
-
-          {/* Data interacțiunii */}
-          <div className="space-y-1.5">
-            <Label className="text-sm">Data interacțiunii</Label>
-            <DateTimePicker
-              value={formStartedAt}
-              onChange={(d) => setFormStartedAt(d)}
-              placeholder="Selectează data și ora"
-              maxDate={new Date()}
-              className="h-8 text-sm"
-            />
           </div>
-        </div>
 
-        <DialogFooter className="pt-3 border-t">
-          <Button variant="outline" className="h-8" onClick={() => onOpenChange(false)}>
-            Anulează
-          </Button>
-          <Button className="h-8" onClick={handleSubmit} disabled={isPending}>
-            {isPending ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                Se salvează...
-              </>
-            ) : log ? (
-              'Salvează'
-            ) : (
-              'Adaugă'
-            )}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <DialogFooter className="pt-3 border-t">
+            <Button variant="outline" className="h-8" onClick={handleClose}>
+              Anulează
+            </Button>
+            <Button className="h-8" onClick={handleSubmit} disabled={isPending}>
+              {isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                  Se salvează...
+                </>
+              ) : log ? (
+                'Salvează'
+              ) : (
+                'Adaugă'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={showCloseConfirm} onOpenChange={setShowCloseConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Închizi formularul?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Datele introduse nu au fost salvate și vor fi pierdute.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Continuă editarea</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmClose}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Închide fără salvare
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
