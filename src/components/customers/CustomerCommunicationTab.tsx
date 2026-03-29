@@ -59,6 +59,7 @@ import {
 } from '@/hooks/useCommunicationLogs';
 import { useAuth } from '@/hooks/useAuth';
 import { safeFormatDate } from '@/lib/utils';
+import { CommunicationLogViewDialog } from './CommunicationLogViewDialog';
 
 // --- Channel icon map ---
 
@@ -94,6 +95,7 @@ export function CustomerCommunicationTab({
   const [editingLog, setEditingLog] = useState<CommunicationLog | null>(null);
   const [channelFilter, setChannelFilter] = useState<CommChannel | 'all'>('all');
   const [deletingLogId, setDeletingLogId] = useState<string | null>(null);
+  const [viewLog, setViewLog] = useState<CommunicationLog | null>(null);
 
   // Fix: autoOpen in useEffect instead of render body
   useEffect(() => {
@@ -222,6 +224,7 @@ export function CustomerCommunicationTab({
                 key={log.id}
                 log={log}
                 isOwner={log.agent_id === profile?.id}
+                onView={() => setViewLog(log)}
                 onEdit={() => handleEdit(log)}
                 onDelete={() => setDeletingLogId(log.id)}
               />
@@ -266,6 +269,15 @@ export function CustomerCommunicationTab({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* View Dialog */}
+      <CommunicationLogViewDialog
+        open={!!viewLog}
+        onOpenChange={(open) => {
+          if (!open) setViewLog(null);
+        }}
+        log={viewLog}
+      />
     </>
   );
 }
@@ -275,11 +287,13 @@ export function CustomerCommunicationTab({
 function CommunicationLogEntry({
   log,
   isOwner,
+  onView,
   onEdit,
   onDelete,
 }: {
   log: CommunicationLog;
   isOwner: boolean;
+  onView: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
@@ -298,7 +312,9 @@ function CommunicationLogEntry({
         </div>
 
         {/* Content */}
-        <div className="flex-1 min-w-0">
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: view dialog trigger */}
+        {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: clickable entry */}
+        <div className="flex-1 min-w-0 cursor-pointer" role="button" onClick={onView}>
           <span className="text-xs text-muted-foreground">
             {CHANNEL_LABELS[log.channel]} &middot; {DIRECTION_LABELS[log.direction]}
           </span>
@@ -311,14 +327,25 @@ function CommunicationLogEntry({
         {/* Hover actions */}
         {isOwner && (
           <div className="flex gap-0.5 shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onEdit}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit();
+              }}
+            >
               <Pencil className="h-3.5 w-3.5" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
               className="h-7 w-7 text-destructive hover:text-destructive"
-              onClick={onDelete}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete();
+              }}
               aria-label="Șterge comunicarea"
             >
               <Trash2 className="h-3.5 w-3.5" />
