@@ -8,7 +8,7 @@ import {
   Pencil,
   Plus,
   ShieldCheck,
-  X,
+  Trash2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -227,11 +227,9 @@ function ReservationCard({
   isActive?: boolean;
 }) {
   const statusBadge = getStatusBadge(res);
-  const expiry =
-    isActive && res.reservation_type === 'temporary' ? getExpiryInfo(res.expires_at) : null;
 
   return (
-    <div className="border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer group bg-background">
+    <div className="group bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer">
       <div className="flex items-start justify-between gap-2">
         {/* Left side - clickable */}
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click area */}
@@ -242,7 +240,7 @@ function ReservationCard({
             <span className="text-sm font-medium truncate">{getCarLabel(res)}</span>
           </div>
 
-          {/* Row 2: metadata with Calendar icon */}
+          {/* Row 2: metadata */}
           <div className="flex items-center gap-1.5 mt-1 flex-wrap text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
               <Calendar className="h-3 w-3" />
@@ -257,23 +255,18 @@ function ReservationCard({
               </>
             )}
           </div>
-
-          {/* Row for past: release info */}
-          {!isActive && res.released_at && (
-            <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground">
-              <span>Eliberat: {safeFormat(res.released_at, 'd MMM yyyy')}</span>
-            </div>
-          )}
         </div>
 
-        {/* Right side: badge + hover actions */}
+        {/* Right side: badge (only non-active) + hover actions */}
         <div className="flex items-center gap-1">
-          <Badge
-            variant="outline"
-            className={`text-xs px-1.5 py-0 pointer-events-none shrink-0 ${statusBadge.className}`}
-          >
-            {statusBadge.label}
-          </Badge>
+          {!isActive && (
+            <Badge
+              variant="outline"
+              className={`text-xs px-1.5 py-0 pointer-events-none shrink-0 ${statusBadge.className}`}
+            >
+              {statusBadge.label}
+            </Badge>
+          )}
           {(onEdit || onCancel) && (
             <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
               {onEdit && (
@@ -281,7 +274,10 @@ function ReservationCard({
                   variant="ghost"
                   size="icon"
                   className="h-7 w-7"
-                  onClick={onEdit}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit();
+                  }}
                   title="Editează"
                 >
                   <Pencil className="h-3.5 w-3.5" />
@@ -292,10 +288,13 @@ function ReservationCard({
                   variant="ghost"
                   size="icon"
                   className="h-7 w-7"
-                  onClick={onCancel}
-                  title="Anulează"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onCancel();
+                  }}
+                  title="Anulează rezervarea"
                 >
-                  <X className="h-3.5 w-3.5 text-destructive" />
+                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
                 </Button>
               )}
             </div>
