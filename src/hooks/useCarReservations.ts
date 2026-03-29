@@ -154,6 +154,7 @@ export function useCarReservationMutations() {
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
       queryClient.invalidateQueries({ queryKey: ['car'] });
+      queryClient.invalidateQueries({ queryKey: ['reserved-cars-lookup'] });
       // Log activity for customer timeline
       if (variables.p_customer_id && dealershipId && profile?.id) {
         logActivity({
@@ -194,6 +195,7 @@ export function useCarReservationMutations() {
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
       queryClient.invalidateQueries({ queryKey: ['car'] });
+      queryClient.invalidateQueries({ queryKey: ['reserved-cars-lookup'] });
 
       if (variables.customer_id && dealershipId && profile?.id) {
         logActivity({
