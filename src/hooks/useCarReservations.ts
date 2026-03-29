@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
 import { translateDbError } from '@/lib/translateDbError';
 
@@ -103,6 +105,7 @@ const VALID_UNRESERVE_STATUSES = [
 
 export function useCarReservationMutations() {
   const queryClient = useQueryClient();
+  const { profile, dealershipId } = useAuth();
 
   const updateReservation = useMutation({
     mutationFn: async (input: { id: string; customer_id?: string | null; car_id?: string }) => {
@@ -143,12 +146,25 @@ export function useCarReservationMutations() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
       queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
       queryClient.invalidateQueries({ queryKey: ['car'] });
+      // Log activity for customer timeline
+      if (variables.p_customer_id && dealershipId && profile?.id) {
+        logActivity({
+          dealershipId,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: 'reservation_created',
+          entityType: 'reservations',
+          description: `Rezervare ${variables.p_reservation_type === 'deposit' ? 'cu avans' : 'temporară'} creată`,
+          customerId: variables.p_customer_id,
+          carId: variables.p_car_id,
+        });
+      }
     },
     onError: (error: Error) => {
       toast.error(translateDbError(error.message));
@@ -173,6 +189,7 @@ export function useCarReservationMutations() {
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
       queryClient.invalidateQueries({ queryKey: ['car'] });
+      // TODO: log reservation release when customer_id is available in unreserve flow
     },
     onError: (error: Error) => {
       toast.error(translateDbError(error.message));
