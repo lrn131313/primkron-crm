@@ -7,9 +7,7 @@ import {
   Check,
   ChevronDown,
   ClipboardList,
-  CreditCard,
   FileText,
-  History,
   Key,
   Loader2,
   Lock,
@@ -85,6 +83,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
 import { useAllTestDrives } from '@/hooks/useAllTestDrives';
@@ -140,6 +139,7 @@ const CustomerDetailsPage = () => {
     }
   }, [location.hash, navigate]);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // Card-level collapse toggle for Date Client (must be before conditional returns)
   const detailsStorageKey = `crm:details_expanded:${id}`;
@@ -436,6 +436,81 @@ const CustomerDetailsPage = () => {
   };
   const currentStatus = CUSTOMER_STATUSES.find((s) => s.value === (customer?.lead_status ?? 'nou'));
 
+  // Sidebar / mobile tab bar sections
+  const SIDEBAR_SECTIONS: {
+    key: string;
+    label: string;
+    items: {
+      id: string;
+      label: string;
+      Icon: React.ComponentType<{ className?: string }>;
+      count?: number;
+      alertCount?: number;
+    }[];
+  }[] = [
+    {
+      key: 'general',
+      label: 'General',
+      items: [
+        { id: 'info', label: 'Info', Icon: UserIcon },
+        {
+          id: 'notes',
+          label: 'Note',
+          Icon: MessageSquare,
+          count: customerNotes?.length || undefined,
+        },
+        { id: 'activity', label: 'Activitate', Icon: Activity },
+      ],
+    },
+    {
+      key: 'vanzari',
+      label: 'Vânzări',
+      items: [
+        { id: 'sales', label: 'Vânzări', Icon: TrendingUp },
+        {
+          id: 'contracts',
+          label: 'Documente',
+          Icon: FileText,
+          alertCount: draftContractsCount || undefined,
+        },
+        {
+          id: 'facturi',
+          label: 'Facturi',
+          Icon: Receipt,
+          alertCount: invoiceIssuesCount || undefined,
+        },
+      ],
+    },
+    {
+      key: 'interactiuni',
+      label: 'Interacțiuni',
+      items: [
+        { id: 'communication', label: 'Comunicare', Icon: Phone },
+        {
+          id: 'tasks',
+          label: 'Sarcini',
+          Icon: ClipboardList,
+          count: openTasks.length || undefined,
+          alertCount: overdueTasksCount || undefined,
+        },
+        {
+          id: 'testdrives',
+          label: 'Test Drive',
+          Icon: Car,
+          count:
+            allTestDrives.filter((td) => td.status === 'scheduled' || td.status === 'in_progress')
+              .length || undefined,
+        },
+        {
+          id: 'reserved',
+          label: 'Rezervări',
+          Icon: Lock,
+          count: activeReservations.length || undefined,
+        },
+      ],
+    },
+  ];
+
   // KPI: Test Drive
   const completedTds = allTestDrives.filter((td) => td.status === 'completed');
   const interestedTds = completedTds.filter((td) => td.test_drive_interested);
@@ -590,122 +665,114 @@ const CustomerDetailsPage = () => {
 
       {/* ── BODY: left nav + main content ── */}
       <div className="flex flex-1 min-h-0">
-        {/* Left nav column — full height bg, not inside scroll */}
-        {/* Left nav column — full height bg, not inside scroll */}
-        {(() => {
-          const SIDEBAR_SECTIONS = [
-            {
-              key: 'general',
-              label: 'General',
-              items: [
-                { id: 'info', label: 'Info', Icon: UserIcon },
-                {
-                  id: 'notes',
-                  label: 'Note',
-                  Icon: MessageSquare,
-                  count: customerNotes?.length || undefined,
-                },
-                { id: 'activity', label: 'Activitate', Icon: Activity },
-              ],
-            },
-            {
-              key: 'vanzari',
-              label: 'Vânzări',
-              items: [
-                { id: 'sales', label: 'Vânzări', Icon: TrendingUp },
-                {
-                  id: 'contracts',
-                  label: 'Documente',
-                  Icon: FileText,
-                  alertCount: draftContractsCount || undefined,
-                },
-                {
-                  id: 'facturi',
-                  label: 'Facturi',
-                  Icon: Receipt,
-                  alertCount: invoiceIssuesCount || undefined,
-                },
-              ],
-            },
-            {
-              key: 'interactiuni',
-              label: 'Interacțiuni',
-              items: [
-                { id: 'communication', label: 'Comunicare', Icon: Phone },
-                {
-                  id: 'tasks',
-                  label: 'Sarcini',
-                  Icon: ClipboardList,
-                  count: openTasks.length || undefined,
-                  alertCount: overdueTasksCount || undefined,
-                },
-                {
-                  id: 'testdrives',
-                  label: 'Test Drive',
-                  Icon: Car,
-                  count:
-                    allTestDrives.filter(
-                      (td) => td.status === 'scheduled' || td.status === 'in_progress'
-                    ).length || undefined,
-                },
-                {
-                  id: 'reserved',
-                  label: 'Rezervări',
-                  Icon: Lock,
-                  count: activeReservations.length || undefined,
-                },
-              ],
-            },
-          ] as {
-            key: string;
-            label: string;
-            items: {
-              id: string;
-              label: string;
-              Icon: React.ComponentType<{ className?: string }>;
-              count?: number;
-              alertCount?: number;
-            }[];
-          }[];
-
-          return (
-            <div className="hidden lg:flex flex-col w-44 shrink-0 border-r bg-background overflow-y-auto">
-              <nav className="flex flex-col pb-3 pt-5 px-3">
-                {SIDEBAR_SECTIONS.map((section, sIdx) => (
-                  <div key={section.key}>
-                    {sIdx > 0 && <hr className="border-border" />}
-                    <button
-                      type="button"
-                      onClick={() => toggleSection(section.key)}
-                      className={cn(
-                        'w-full flex items-center justify-between px-0 py-4 text-xs font-semibold uppercase tracking-wider transition-colors',
-                        collapsedSections[section.key]
-                          ? 'text-muted-foreground hover:text-foreground'
-                          : 'text-foreground'
-                      )}
-                    >
-                      {section.label}
-                      <ChevronDown
+        {/* Left nav column — desktop sidebar */}
+        <div className="hidden lg:flex flex-col w-44 shrink-0 border-r bg-background overflow-y-auto">
+          <nav className="flex flex-col pb-3 pt-5 px-3">
+            {SIDEBAR_SECTIONS.map((section, sIdx) => (
+              <div key={section.key}>
+                {sIdx > 0 && <hr className="border-border" />}
+                <button
+                  type="button"
+                  onClick={() => toggleSection(section.key)}
+                  className={cn(
+                    'w-full flex items-center justify-between px-0 py-4 text-xs font-semibold uppercase tracking-wider transition-colors',
+                    collapsedSections[section.key]
+                      ? 'text-muted-foreground hover:text-foreground'
+                      : 'text-foreground'
+                  )}
+                >
+                  {section.label}
+                  <ChevronDown
+                    className={cn(
+                      'h-3 w-3 transition-transform duration-200',
+                      collapsedSections[section.key] && '-rotate-90'
+                    )}
+                  />
+                </button>
+                <div
+                  className={cn(
+                    'overflow-hidden transition-all duration-200 ease-in-out',
+                    collapsedSections[section.key] ? 'max-h-0 opacity-0' : 'max-h-40 opacity-100'
+                  )}
+                >
+                  <div className="space-y-1 px-2 pb-3">
+                    {section.items.map(({ id, label, Icon, count, alertCount }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => changeTab(id)}
                         className={cn(
-                          'h-3 w-3 transition-transform duration-200',
-                          collapsedSections[section.key] && '-rotate-90'
+                          'w-full flex items-center justify-between gap-2 py-2 px-2 text-sm transition-colors rounded-md',
+                          activeTab === id
+                            ? 'bg-primary/[0.07] text-primary font-medium'
+                            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
                         )}
-                      />
-                    </button>
-                    <div
-                      className={cn(
-                        'overflow-hidden transition-all duration-200 ease-in-out',
-                        collapsedSections[section.key]
-                          ? 'max-h-0 opacity-0'
-                          : 'max-h-40 opacity-100'
-                      )}
-                    >
-                      <div className="space-y-1 px-2 pb-3">
+                      >
+                        <span className="flex items-center gap-2">
+                          <Icon className="h-3.5 w-3.5 shrink-0" />
+                          {label}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          {count != null && count > 0 && (
+                            <span className="text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground">
+                              {count}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </nav>
+        </div>
+
+        {/* Main content */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          {/* Mobile: drawer trigger bar */}
+          <div className="lg:hidden shrink-0 border-b bg-background px-3 py-2">
+            <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+              <SheetTrigger asChild>
+                <button
+                  type="button"
+                  className="flex items-center gap-2 w-full px-3 py-2 rounded-md border border-border/60 bg-muted/30 hover:bg-muted/50 transition-colors"
+                >
+                  {(() => {
+                    const active = SIDEBAR_SECTIONS.flatMap((s) => s.items).find(
+                      (i) => i.id === activeTab
+                    );
+                    const ActiveIcon = active?.Icon || UserIcon;
+                    return (
+                      <>
+                        <ActiveIcon className="h-4 w-4 text-primary shrink-0" />
+                        <span className="text-sm font-medium">{active?.label || 'Info'}</span>
+                      </>
+                    );
+                  })()}
+                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground ml-auto" />
+                </button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-64 p-0" aria-describedby={undefined}>
+                <SheetHeader className="px-4 pt-4 pb-2 border-b">
+                  <SheetTitle className="text-sm font-semibold">Navigare</SheetTitle>
+                </SheetHeader>
+                <nav className="flex flex-col py-2 px-3 overflow-y-auto">
+                  {SIDEBAR_SECTIONS.map((section, sIdx) => (
+                    <div key={section.key}>
+                      {sIdx > 0 && <hr className="border-border my-1" />}
+                      <div className="px-1 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        {section.label}
+                      </div>
+                      <div className="space-y-0.5">
                         {section.items.map(({ id, label, Icon, count, alertCount }) => (
                           <button
                             key={id}
                             type="button"
-                            onClick={() => changeTab(id)}
+                            onClick={() => {
+                              changeTab(id);
+                              setMobileNavOpen(false);
+                            }}
                             className={cn(
                               'w-full flex items-center justify-between gap-2 py-2 px-2 text-sm transition-colors rounded-md',
                               activeTab === id
@@ -723,92 +790,20 @@ const CustomerDetailsPage = () => {
                                   {count}
                                 </span>
                               )}
+                              {alertCount != null && alertCount > 0 && (
+                                <span className="text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground">
+                                  {alertCount}
+                                </span>
+                              )}
                             </span>
                           </button>
                         ))}
                       </div>
                     </div>
-                  </div>
-                ))}
-              </nav>
-            </div>
-          );
-        })()}
-
-        {/* Main content */}
-        <div className="flex-1 min-w-0 flex flex-col">
-          {/* Mobile: dropdown select */}
-          <div className="lg:hidden shrink-0 p-3 border-b">
-            <Select
-              value={activeTab}
-              onValueChange={(val) => navigate(`#${val}`, { replace: true })}
-            >
-              <SelectTrigger className="w-full h-9">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="info">
-                  <span className="flex items-center gap-2">
-                    <UserIcon className="h-4 w-4" />
-                    Info
-                  </span>
-                </SelectItem>
-                <SelectItem value="sales">
-                  <span className="flex items-center gap-2">
-                    <CreditCard className="h-4 w-4" />
-                    Vânzări
-                  </span>
-                </SelectItem>
-                <SelectItem value="contracts">
-                  <span className="flex items-center gap-2">
-                    <FileText className="h-4 w-4" />
-                    Documente
-                  </span>
-                </SelectItem>
-                <SelectItem value="testdrives">
-                  <span className="flex items-center gap-2">
-                    <Key className="h-4 w-4" />
-                    Test Drive
-                  </span>
-                </SelectItem>
-                <SelectItem value="reserved">
-                  <span className="flex items-center gap-2">
-                    <Lock className="h-4 w-4" />
-                    Rezervări
-                  </span>
-                </SelectItem>
-                <SelectItem value="tasks">
-                  <span className="flex items-center gap-2">
-                    <ClipboardList className="h-4 w-4" />
-                    Sarcini
-                  </span>
-                </SelectItem>
-                <SelectItem value="notes">
-                  <span className="flex items-center gap-2">
-                    <MessageSquare className="h-4 w-4" />
-                    Note
-                  </span>
-                </SelectItem>
-                <SelectItem value="communication">
-                  <span className="flex items-center gap-2">
-                    <Phone className="h-4 w-4" />
-                    Comunicare
-                  </span>
-                </SelectItem>
-                <SelectItem value="facturi">
-                  <span className="flex items-center gap-2">
-                    <Receipt className="h-4 w-4" />
-                    Facturi
-                  </span>
-                </SelectItem>
-                <SelectItem value="activity">
-                  <span className="flex items-center gap-2">
-                    <History className="h-4 w-4" />
-                    Activitate
-                  </span>
-                </SelectItem>
-              </SelectContent>
-            </Select>
+                  ))}
+                </nav>
+              </SheetContent>
+            </Sheet>
           </div>
 
           {/* Scrollable content area: KPI + Tabs */}
