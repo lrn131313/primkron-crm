@@ -38,7 +38,6 @@ import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
 import { ServicePhotosTab } from '@/components/service/ServicePhotosTab';
 import { ServiceStatusBadge } from '@/components/service/ServiceStatusBadge';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
-import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -168,7 +167,6 @@ export default function ServiceDetailPage() {
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
-  const [viewTask, setViewTask] = useState<any>(null);
 
   const { profile } = useAuth();
   const {
@@ -1145,9 +1143,9 @@ export default function ServiceDetailPage() {
                           <div
                             key={task.id}
                             className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors cursor-pointer"
-                            onClick={() => setViewTask(task)}
+                            onClick={() => navigate(`/tasks/${task.id}`)}
                             onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') setViewTask(task);
+                              if (e.key === 'Enter' || e.key === ' ') navigate(`/tasks/${task.id}`);
                             }}
                             role="button"
                             tabIndex={0}
@@ -1414,14 +1412,6 @@ export default function ServiceDetailPage() {
           defaultValues={{
             related_car_id: order.car_id,
           }}
-        />
-      )}
-
-      {viewTask && (
-        <TaskViewDialog
-          task={viewTask}
-          open={!!viewTask}
-          onOpenChange={(open) => !open && setViewTask(null)}
         />
       )}
     </div>

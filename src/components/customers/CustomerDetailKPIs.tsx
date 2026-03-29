@@ -76,11 +76,6 @@ export interface CustomerDetailKPIsProps {
   totalPaid?: number;
   totalOutstanding?: number;
   anafPending?: number;
-  // Mașini KPI data
-  interestCarsCount?: number;
-  activeReservationsCount?: number;
-  purchasedCarsCount?: number;
-  purchasedCarsValue?: number;
   // Test Drive KPI data
   scheduledTdCount?: number;
   completedTdCount?: number;
@@ -158,10 +153,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
     filterSales,
     filterTasks,
     filterInvoices,
-    interestCarsCount,
-    activeReservationsCount,
-    purchasedCarsCount,
-    purchasedCarsValue,
     scheduledTdCount,
     completedTdCount,
     interestRate,
@@ -305,37 +296,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         iconBg: colors.amber.bg,
         iconColor: colors.amber.text,
         onClick: filterInvoices ? () => filterInvoices('anaf_pending') : undefined,
-      },
-    ],
-    masini: [
-      {
-        label: 'Mașini de interes',
-        value: String(interestCarsCount ?? 0),
-        icon: Car,
-        iconBg: colors.blue.bg,
-        iconColor: colors.blue.text,
-      },
-      {
-        label: 'Rezervări active',
-        value: String(activeReservationsCount ?? 0),
-        icon: Lock,
-        iconBg: colors.amber.bg,
-        iconColor: colors.amber.text,
-        onClick: () => changeTab('reserved'),
-      },
-      {
-        label: 'Achiziționate',
-        value: String(purchasedCarsCount ?? 0),
-        icon: ShoppingCart,
-        iconBg: colors.green.bg,
-        iconColor: colors.green.text,
-      },
-      {
-        label: 'Valoare totală',
-        value: formatCurrency(purchasedCarsValue),
-        icon: CreditCard,
-        iconBg: colors.emerald.bg,
-        iconColor: colors.emerald.text,
       },
     ],
     testdrives: [

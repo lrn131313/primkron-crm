@@ -159,7 +159,7 @@ export function ReservationEditDialog({
                 name="deposit_amount"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm">Sumă avans (EUR)</FormLabel>
+                    <FormLabel className="text-sm">Sumă avans (RON)</FormLabel>
                     <FormControl>
                       <Input
                         type="number"

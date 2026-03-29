@@ -32,10 +32,10 @@ const safeFormat = (dateStr: string | null | undefined, fmt: string): string | n
   return format(d, fmt, { locale: ro });
 };
 
-const formatEur = (price: number) =>
+const formatCurrency = (price: number) =>
   new Intl.NumberFormat('ro-RO', {
     style: 'currency',
-    currency: 'EUR',
+    currency: 'RON',
     minimumFractionDigits: 0,
   }).format(price);
 
@@ -183,13 +183,13 @@ export function ReservationViewDialog({
           {/* Deposit amount (only for deposit type) */}
           <MetadataRow icon={Banknote} label="Avans">
             {res.reservation_type === 'deposit' && res.deposit_amount != null
-              ? formatEur(res.deposit_amount)
+              ? formatCurrency(res.deposit_amount)
               : null}
           </MetadataRow>
 
           {/* Car price */}
           <MetadataRow icon={Car} label="Preț mașină">
-            {res.car?.list_price != null ? formatEur(res.car.list_price) : null}
+            {res.car?.list_price != null ? formatCurrency(res.car.list_price) : null}
           </MetadataRow>
 
           {/* Notes */}

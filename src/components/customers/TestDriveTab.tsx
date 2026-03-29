@@ -16,9 +16,9 @@ import {
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
 import { TestDriveEditDialog } from '@/components/test-drives/TestDriveEditDialog';
-import { TestDriveViewDialog } from '@/components/test-drives/TestDriveViewDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -352,12 +352,12 @@ function TestDriveCard({
 // --- Main Component ---
 
 export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
+  const navigate = useNavigate();
   const { data: testDrives = [], isLoading } = useAllTestDrives({ customerId });
   const deleteTestDrive = useDeleteTestDrive();
   const updateStatus = useUpdateTestDriveStatus();
 
   const [addOpen, setAddOpen] = useState(false);
-  const [viewTd, setViewTd] = useState<TestDriveWithRelations | null>(null);
   const [editTd, setEditTd] = useState<TestDriveWithRelations | null>(null);
   const [deleteTdId, setDeleteTdId] = useState<string | null>(null);
 
@@ -431,15 +431,15 @@ export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
             <TestDriveSection
               title="Programate"
               items={scheduled}
-              onView={setViewTd}
+              onView={(td) => navigate(`/test-drives/${td.id}`)}
               onEdit={setEditTd}
               onDelete={(td) => setDeleteTdId(td.id)}
               onComplete={handleComplete}
             />
             <TestDriveSection
-              title="Finalizate / Anulate"
+              title="Istoric"
               items={finished}
-              onView={setViewTd}
+              onView={(td) => navigate(`/test-drives/${td.id}`)}
               onEdit={setEditTd}
               onDelete={(td) => setDeleteTdId(td.id)}
               collapsible
@@ -450,15 +450,6 @@ export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
 
       {/* Add Dialog */}
       <TestDriveAddDialog open={addOpen} onOpenChange={setAddOpen} customerId={customerId} />
-
-      {/* View Dialog */}
-      <TestDriveViewDialog
-        open={!!viewTd}
-        onOpenChange={(open) => {
-          if (!open) setViewTd(null);
-        }}
-        testDrive={viewTd}
-      />
 
       {/* Edit Dialog */}
       <TestDriveEditDialog

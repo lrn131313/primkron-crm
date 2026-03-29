@@ -43,10 +43,10 @@ interface ReservationsTabProps {
 
 // --- Helpers ---
 
-const formatEur = (price: number) =>
+const formatCurrency = (price: number) =>
   new Intl.NumberFormat('ro-RO', {
     style: 'currency',
-    currency: 'EUR',
+    currency: 'RON',
     minimumFractionDigits: 0,
   }).format(price);
 
@@ -218,7 +218,7 @@ function ReservationCard({
             {res.reservation_type === 'deposit' && res.deposit_amount != null && (
               <>
                 <span className="text-muted-foreground/40">•</span>
-                <span>Avans: {formatEur(res.deposit_amount)}</span>
+                <span>Avans: {formatCurrency(res.deposit_amount)}</span>
               </>
             )}
           </div>

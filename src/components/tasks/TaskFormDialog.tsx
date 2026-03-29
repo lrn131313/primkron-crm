@@ -130,7 +130,7 @@ export function TaskFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{task ? 'Editează Sarcina' : 'Sarcină Nouă'}</DialogTitle>
+          <DialogTitle className="text-base">{task ? 'Editează Sarcina' : 'Sarcină Nouă'}</DialogTitle>
           <DialogDescription className="sr-only">Formular sarcină</DialogDescription>
         </DialogHeader>
 

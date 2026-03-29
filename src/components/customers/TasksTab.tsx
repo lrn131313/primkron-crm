@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,7 +29,6 @@ import { useTasks, TASK_TYPES, formatAssigneeNames } from '@/hooks/useTasks';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { useAuth } from '@/hooks/useAuth';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
-import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
 import { formatTaskDueDate } from '@/lib/utils';
 
 interface TasksTabProps {
@@ -138,6 +138,7 @@ function groupTasks(tasks: TaskWithRelations[], profileId: string): TaskGroup[] 
 
 // ── Main component ─────────────────────────────────
 export function TasksTab({ customerId, enabled }: TasksTabProps) {
+  const navigate = useNavigate();
   const { profile } = useAuth();
 
   const {
@@ -152,7 +153,6 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
   // Dialog state
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithRelations | null>(null);
-  const [viewTask, setViewTask] = useState<TaskWithRelations | null>(null);
   const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
   const [showCompleted, setShowCompleted] = useState(false);
 
@@ -279,7 +279,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                         setIsFormOpen(true);
                       }}
                       onDelete={() => setDeletingTaskId(task.id)}
-                      onClick={() => setViewTask(task)}
+                      onClick={() => navigate(`/tasks/${task.id}`)}
                       isCompleting={completeTask.isPending}
                       canEdit={task.permissions.canEdit}
                       canComplete={task.permissions.canComplete}
@@ -305,7 +305,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                     <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
                   )}
                   <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Finalizate / Anulate ({completedTasks.length})
+                    Istoric ({completedTasks.length})
                   </h4>
                   <div className="flex-1 border-t border-border/40" />
                 </button>
@@ -327,7 +327,10 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                           <div className="flex items-start justify-between gap-2">
                             {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click */}
                             {/* biome-ignore lint/a11y/noStaticElementInteractions: card click */}
-                            <div className="flex-1 min-w-0" onClick={() => setViewTask(task)}>
+                            <div
+                              className="flex-1 min-w-0"
+                              onClick={() => navigate(`/tasks/${task.id}`)}
+                            >
                               <div className="flex items-center gap-2">
                                 {task.status === 'cancelled' ? (
                                   <div className="w-[18px] h-[18px] rounded-full bg-gray-400 flex items-center justify-center flex-shrink-0">
@@ -437,14 +440,6 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
         onSubmit={handleTaskFormSubmit}
         isSubmitting={addTask.isPending || updateTask.isPending}
         fixedCustomerId={customerId}
-      />
-
-      <TaskViewDialog
-        open={!!viewTask}
-        onOpenChange={(open) => {
-          if (!open) setViewTask(null);
-        }}
-        task={viewTask}
       />
 
       <AlertDialog

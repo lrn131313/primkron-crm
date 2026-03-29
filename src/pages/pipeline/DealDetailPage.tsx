@@ -27,7 +27,6 @@ import { toast } from 'sonner';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import { PipelineStageBadge } from '@/components/pipeline/PipelineStageBadge';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
-import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -103,7 +102,6 @@ const DealDetailPage = () => {
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
-  const [viewTask, setViewTask] = useState<TaskWithRelations | null>(null);
 
   const { deals, isLoading, updateStage, deleteDeal } = usePipeline({ showClosed: true });
   const deal = deals.find((d) => d.id === id) || null;
@@ -846,11 +844,11 @@ const DealDetailPage = () => {
                           role="button"
                           tabIndex={0}
                           className="flex w-full items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors cursor-pointer text-left"
-                          onClick={() => setViewTask(task)}
+                          onClick={() => navigate(`/tasks/${task.id}`)}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
-                              setViewTask(task);
+                              navigate(`/tasks/${task.id}`);
                             }
                           }}
                         >
@@ -1040,15 +1038,6 @@ const DealDetailPage = () => {
           }}
           fixedCustomerId={deal.customer_id}
           fixedCarId={deal.car_id}
-        />
-      )}
-
-      {/* Task View Dialog */}
-      {viewTask && (
-        <TaskViewDialog
-          task={viewTask}
-          open={!!viewTask}
-          onOpenChange={(open) => !open && setViewTask(null)}
         />
       )}
     </div>

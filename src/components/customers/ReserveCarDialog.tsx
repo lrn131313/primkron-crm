@@ -1,7 +1,6 @@
-import { Car, Check, Loader2, Search } from 'lucide-react';
+import { AlertTriangle, Car, Check, Loader2, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -13,7 +12,6 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Select,
   SelectContent,
@@ -130,14 +128,6 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
     return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Client';
   };
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('ro-RO', {
-      style: 'currency',
-      currency: 'EUR',
-      minimumFractionDigits: 0,
-    }).format(price);
-  };
-
   const canProceedFromType =
     reservationType === 'temporary' || (reservationType === 'deposit' && Number(depositAmount) > 0);
 
@@ -145,7 +135,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+          <DialogTitle className="flex items-center gap-2 text-base">
             <Car className="h-5 w-5" />
             {mode === 'reserve' ? 'Rezervă mașină' : 'Anulează rezervare'}
           </DialogTitle>
@@ -179,7 +169,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
 
             {reservationType === 'deposit' && (
               <div className="space-y-2">
-                <Label className="text-sm">Sumă avans (EUR)</Label>
+                <Label className="text-sm">Sumă avans (RON)</Label>
                 <Input
                   type="number"
                   min={1}
@@ -193,22 +183,11 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
             )}
 
             {currentlyReserved.length > 0 && (
-              <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">
-                <p className="font-medium text-amber-800">
-                  Clientul are deja{' '}
-                  {currentlyReserved.length === 1
-                    ? 'o mașină rezervată'
-                    : `${currentlyReserved.length} mașini rezervate`}
-                  :
-                </p>
-                <ul className="mt-1 space-y-0.5 text-amber-700">
-                  {currentlyReserved.map((car) => (
-                    <li key={car.id}>
-                      • {car.make} {car.model} ({car.year}) — #{car.stock_number}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <p className="flex items-center gap-1 text-xs text-amber-600 -mt-2">
+                <AlertTriangle className="h-3 w-3 shrink-0" />
+                Clientul are deja o rezervare:{' '}
+                {currentlyReserved.map((car) => `${car.make} ${car.model} (${car.year})`).join(', ')}
+              </p>
             )}
           </div>
         )}
@@ -237,51 +216,42 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
                     : 'Acest client nu are mașini rezervate.'}
               </div>
             ) : (
-              <ScrollArea className="flex-1 pr-4">
-                <div className="space-y-2">
+              <div className="max-h-[280px] overflow-y-auto">
+                <div className="divide-y divide-border/40">
                   {availableCars.map((car) => {
                     const isSelected = selectedCarId === car.id;
+                    const isReserved = car.status === 'reserved';
                     return (
                       <button
                         type="button"
                         key={car.id}
-                        onClick={() => setSelectedCarId(isSelected ? null : car.id)}
-                        className={`flex items-start gap-3 p-3 rounded-md border cursor-pointer transition-colors w-full text-left ${isSelected ? 'bg-muted/60 border-primary' : 'hover:bg-muted/50'}`}
+                        disabled={isReserved}
+                        onClick={() => {
+                          if (!isReserved) setSelectedCarId(isSelected ? null : car.id);
+                        }}
+                        className={`flex items-center gap-2 px-2 py-2 w-full text-left transition-all rounded-sm ${isReserved ? 'opacity-40 cursor-not-allowed' : isSelected ? 'bg-muted/60' : 'hover:bg-muted/40 cursor-pointer'}`}
                       >
-                        <div
-                          className={`mt-1 h-4 w-4 shrink-0 rounded-full border flex items-center justify-center ${isSelected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/40'}`}
-                        >
-                          {isSelected && <Check className="h-3 w-3" />}
+                        <Check
+                          className={`h-4 w-4 shrink-0 ${isSelected ? 'opacity-100' : 'opacity-0'}`}
+                        />
+                        <div className="flex flex-col min-w-0 flex-1">
+                          <span className="text-sm font-medium truncate">
+                            {car.make} {car.model} ({car.year})
+                          </span>
+                          <span className="text-xs text-muted-foreground truncate">
+                            {car.vin || car.stock_number}
+                          </span>
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-medium">
-                              {car.make} {car.model}
-                            </span>
-                            <Badge variant="secondary" className="text-xs">
-                              {car.year}
-                            </Badge>
-                          </div>
-                          <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
-                            <span>#{car.stock_number}</span>
-                            {car.vin && (
-                              <>
-                                <span>•</span>
-                                <span className="truncate">{car.vin}</span>
-                              </>
-                            )}
-                          </div>
-                          {car.list_price > 0 && (
-                            <p className="text-sm font-medium text-primary mt-1">
-                              {formatPrice(car.list_price)}
-                            </p>
-                          )}
-                        </div>
+                        {isReserved && (
+                          <span className="ml-auto text-xs text-orange-600 border border-orange-200 bg-orange-50 dark:bg-orange-950 dark:border-orange-800 rounded px-1.5 py-0 shrink-0">
+                            Rezervat
+                          </span>
+                        )}
                       </button>
                     );
                   })}
                 </div>
-              </ScrollArea>
+              </div>
             )}
           </>
         )}

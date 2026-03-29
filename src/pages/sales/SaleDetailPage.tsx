@@ -53,7 +53,6 @@ import {
 } from '@/components/sales/PaymentViewEditDialog';
 import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
-import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -151,7 +150,6 @@ export default function SaleDetailPage() {
     mode: 'view' | 'edit';
   } | null>(null);
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
-  const [viewTask, setViewTask] = useState<TaskWithRelations | null>(null);
   const [isCommDialogOpen, setIsCommDialogOpen] = useState(false);
 
   const validTabs = ['sumar', 'plati', 'checklist', 'taskuri', 'livrare', 'timeline'];
@@ -1475,10 +1473,10 @@ export default function SaleDetailPage() {
                         <div
                           key={task.id}
                           className="group flex items-center rounded-md border p-3 hover:bg-muted/50 cursor-pointer transition-colors"
-                          onClick={() => setViewTask(task)}
+                          onClick={() => navigate(`/tasks/${task.id}`)}
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') setViewTask(task);
-                          }}
+                            if (e.key === 'Enter' || e.key === ' ') navigate(`/tasks/${task.id}`);
+                          }
                           role="button"
                           tabIndex={0}
                         >
@@ -1936,15 +1934,6 @@ export default function SaleDetailPage() {
         isSubmitting={addTask.isPending}
         fixedCustomerId={sale?.customer?.id}
         fixedCarId={sale?.car?.id}
-      />
-
-      {/* Task View Dialog */}
-      <TaskViewDialog
-        open={!!viewTask}
-        onOpenChange={(open) => {
-          if (!open) setViewTask(null);
-        }}
-        task={viewTask}
       />
 
       {sale.customer?.id && (

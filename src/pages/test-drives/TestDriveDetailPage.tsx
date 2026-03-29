@@ -45,7 +45,6 @@ import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { CustomerStatusBadge } from '@/components/customers/LeadStatusBadge';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
-import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
 import { TestDriveActivityLog } from '@/components/test-drives/TestDriveActivityLog';
 import { TestDriveChecklistCard } from '@/components/test-drives/TestDriveChecklist';
 import { TestDriveDocumentsCard } from '@/components/test-drives/TestDriveDocuments';
@@ -258,7 +257,6 @@ export default function TestDriveDetailPage() {
   const [editingFeedbackId, setEditingFeedbackId] = useState<string | null>(null);
   const [editingFeedbackContent, setEditingFeedbackContent] = useState('');
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
-  const [viewTask, setViewTask] = useState<TaskWithRelations | null>(null);
 
   const {
     tasks: tdTasks,
@@ -1194,7 +1192,7 @@ export default function TestDriveDetailPage() {
                             key={task.id}
                             type="button"
                             className="flex w-full items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors cursor-pointer text-left"
-                            onClick={() => setViewTask(task)}
+                            onClick={() => navigate(`/tasks/${task.id}`)}
                           >
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 flex-wrap">
@@ -1521,14 +1519,6 @@ export default function TestDriveDetailPage() {
           }}
           fixedCustomerId={td.customer_id}
           fixedCarId={td.car_id}
-        />
-      )}
-
-      {viewTask && (
-        <TaskViewDialog
-          task={viewTask}
-          open={!!viewTask}
-          onOpenChange={(open) => !open && setViewTask(null)}
         />
       )}
     </div>

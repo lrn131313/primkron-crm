@@ -53,7 +53,6 @@ import { SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
 import { ServiceFormDialog } from '@/components/service/ServiceFormDialog';
 import { ServiceStatusBadge } from '@/components/service/ServiceStatusBadge';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
-import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -434,7 +433,6 @@ export function CarDetailPage({
   );
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithRelations | null>(null);
-  const [viewTask, setViewTask] = useState<TaskWithRelations | null>(null);
   const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(new Set());
 
   // Service orders for this car
@@ -2353,7 +2351,7 @@ export function CarDetailPage({
                                       variant="ghost"
                                       size="icon"
                                       className="h-7 w-7"
-                                      onClick={() => setViewTask(task)}
+                                      onClick={() => navigate(`/tasks/${task.id}`)}
                                       title="Vezi detalii"
                                     >
                                       <Eye className="h-3.5 w-3.5" />
@@ -2466,7 +2464,7 @@ export function CarDetailPage({
                                       variant="ghost"
                                       size="icon"
                                       className="h-7 w-7"
-                                      onClick={() => setViewTask(task)}
+                                      onClick={() => navigate(`/tasks/${task.id}`)}
                                       title="Vezi detalii"
                                     >
                                       <Eye className="h-3.5 w-3.5" />
@@ -4077,15 +4075,6 @@ export function CarDetailPage({
         }}
         isSubmitting={addTask.isPending || updateTask.isPending}
         fixedCarId={car.id}
-      />
-
-      {/* Task View Dialog */}
-      <TaskViewDialog
-        open={!!viewTask}
-        onOpenChange={(open) => {
-          if (!open) setViewTask(null);
-        }}
-        task={viewTask}
       />
 
       {/* Service Form Dialog */}

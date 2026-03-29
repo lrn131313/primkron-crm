@@ -462,7 +462,7 @@ export function LogCommunicationDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{log ? 'Editează Comunicare' : 'Log Comunicare'}</DialogTitle>
+          <DialogTitle className="text-base">{log ? 'Editează Comunicare' : 'Log Comunicare'}</DialogTitle>
           <DialogDescription className="sr-only">Formular comunicare</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">

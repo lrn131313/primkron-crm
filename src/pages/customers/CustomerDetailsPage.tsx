@@ -32,6 +32,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import { CustomerDetailKPIs } from '@/components/customers/CustomerDetailKPIs';
+import { ReserveCarDialog } from '@/components/customers/ReserveCarDialog';
 import { ReservationsTab } from '@/components/customers/ReservationsTab';
 import { TestDriveTab } from '@/components/customers/TestDriveTab';
 import { DocumentsTab } from '@/components/customers/DocumentsTab';
@@ -45,7 +46,6 @@ import { TasksTab } from '@/components/customers/TasksTab';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
-import { TaskViewDialog } from '@/components/tasks/TaskViewDialog';
 import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
 import {
   AlertDialog,
@@ -234,9 +234,6 @@ const CustomerDetailsPage = () => {
     });
   };
   const [isReserveDialogOpen, setIsReserveDialogOpen] = useState(false);
-  const [reserveSearch, setReserveSearch] = useState('');
-  const [selectedReserveCarId, setSelectedReserveCarId] = useState<string | null>(null);
-  const [viewTask, setViewTask] = useState<TaskWithRelations | null>(null);
   const [isAddTestDriveOpen, setIsAddTestDriveOpen] = useState(false);
   const [identExpanded, setIdentExpanded] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
@@ -1404,167 +1401,12 @@ const CustomerDetailsPage = () => {
       {/* /body flex */}
 
       {/* Reserve Car Dialog */}
-      <Dialog open={isReserveDialogOpen} onOpenChange={setIsReserveDialogOpen}>
-        <DialogContent className="sm:max-w-md max-h-[80vh] sm:max-h-[55vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Car className="h-5 w-5" />
-              Rezervă mașină
-            </DialogTitle>
-            <DialogDescription>Selectează o mașină disponibilă pentru rezervare.</DialogDescription>
-          </DialogHeader>
-          {reservedCars.length > 0 && (
-            <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">
-              <p className="font-medium text-amber-800">
-                Clientul are deja{' '}
-                {reservedCars.length === 1
-                  ? 'o mașină rezervată'
-                  : `${reservedCars.length} mașini rezervate`}
-                :
-              </p>
-              <ul className="mt-1 space-y-0.5 text-amber-700">
-                {reservedCars.map((car) => (
-                  <li key={car.id}>
-                    • {car.make} {car.model} ({car.year})
-                    {car.stock_number ? ` — #${car.stock_number}` : ''}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Caută după marcă, model, an, VIN, nr. stoc..."
-              value={reserveSearch}
-              onChange={(e) => setReserveSearch(e.target.value)}
-              className="pl-9"
-              autoFocus={!('ontouchstart' in window || navigator.maxTouchPoints > 0)}
-            />
-          </div>
-          <div className="flex-1 overflow-y-auto space-y-2">
-            {(() => {
-              const normalize = (s: string) =>
-                s
-                  .normalize('NFD')
-                  .replace(/[\u0300-\u036f]/g, '')
-                  .toLowerCase();
-              const term = normalize(reserveSearch.trim());
-              const listableCars = allCars
-                .filter((c) => c.status === 'available' || c.status === 'reserved')
-                .sort(
-                  (a, b) => (a.status === 'reserved' ? 1 : 0) - (b.status === 'reserved' ? 1 : 0)
-                );
-              const filtered = term
-                ? listableCars.filter((c) => {
-                    const fields = [
-                      c.make,
-                      c.model,
-                      c.year?.toString(),
-                      c.vin,
-                      c.stock_number,
-                    ].filter(Boolean) as string[];
-                    return fields.some((f) => normalize(f).includes(term));
-                  })
-                : listableCars;
-
-              if (filtered.length === 0) {
-                return (
-                  <p className="text-sm text-muted-foreground text-center py-6">
-                    {listableCars.length === 0
-                      ? 'Nu există mașini disponibile.'
-                      : 'Nicio mașină găsită.'}
-                  </p>
-                );
-              }
-
-              return filtered.map((car) => {
-                const isReserved = car.status === 'reserved';
-                const isSelected = selectedReserveCarId === car.id;
-                return (
-                  <button
-                    type="button"
-                    key={car.id}
-                    disabled={isReserved}
-                    onClick={() => {
-                      if (isReserved) return;
-                      setSelectedReserveCarId(isSelected ? null : car.id);
-                    }}
-                    className={`flex items-center gap-3 rounded-md border p-3 transition-colors w-full text-left ${isReserved ? 'opacity-50 cursor-not-allowed' : isSelected ? 'bg-muted/60 border-primary' : 'hover:bg-muted/50 cursor-pointer'}`}
-                  >
-                    <div
-                      className={`h-4 w-4 shrink-0 rounded-full border flex items-center justify-center ${isSelected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/40'}`}
-                    >
-                      {isSelected && <Check className="h-3 w-3" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium truncate">
-                          {car.make} {car.model} ({car.year})
-                        </span>
-                        {isReserved && (
-                          <Badge
-                            variant="outline"
-                            className="text-[10px] px-1.5 py-0 h-4 border-amber-300 text-amber-600 shrink-0"
-                          >
-                            Rezervat
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                        {car.stock_number && <span>Stoc: {car.stock_number}</span>}
-                        {car.vin && <span className="font-mono">{car.vin}</span>}
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0 self-end">
-                      {car.list_price != null && car.list_price > 0 && (
-                        <p className="text-xs text-muted-foreground font-medium">
-                          {new Intl.NumberFormat('ro-RO', {
-                            style: 'currency',
-                            currency: 'EUR',
-                            minimumFractionDigits: 0,
-                          }).format(car.list_price)}
-                        </p>
-                      )}
-                    </div>
-                  </button>
-                );
-              });
-            })()}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsReserveDialogOpen(false)}>
-              Anulează
-            </Button>
-            <Button
-              disabled={!selectedReserveCarId || isUpdatingCar}
-              onClick={async () => {
-                if (!selectedReserveCarId) return;
-                try {
-                  await reserveCarRpc.mutateAsync({
-                    p_car_id: selectedReserveCarId,
-                    p_customer_id: id!,
-                  });
-                  toast.success('Mașină rezervată cu succes!');
-                  setSelectedReserveCarId(null);
-                  setIsReserveDialogOpen(false);
-                } catch (err: any) {
-                  if (err?.code === '23505') {
-                    toast.error(
-                      'Mașina are deja o rezervare activă. Anulează rezervarea existentă pentru a face una nouă.'
-                    );
-                  } else {
-                    toast.error('Eroare la rezervarea mașinii');
-                  }
-                }
-              }}
-            >
-              {isUpdatingCar && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Rezervă
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ReserveCarDialog
+        open={isReserveDialogOpen}
+        onOpenChange={setIsReserveDialogOpen}
+        customer={customer}
+        mode="reserve"
+      />
 
       {/* Generic Confirm Dialog */}
       <AlertDialog
@@ -1629,14 +1471,6 @@ const CustomerDetailsPage = () => {
         onSubmit={handleTaskFormSubmit}
         isSubmitting={addTask.isPending || updateTask.isPending}
         fixedCustomerId={id}
-      />
-
-      <TaskViewDialog
-        open={!!viewTask}
-        onOpenChange={(open) => {
-          if (!open) setViewTask(null);
-        }}
-        task={viewTask}
       />
 
       <TestDriveAddDialog
