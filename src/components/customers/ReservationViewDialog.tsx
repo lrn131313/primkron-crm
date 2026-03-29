@@ -218,8 +218,8 @@ export function ReservationViewDialog({
 
         <Separator />
 
-        <div className="text-xs text-muted-foreground pt-2">
-          <span>Creat pe {safeFormat(res.created_at, 'd MMMM yyyy, HH:mm')}</span>
+        <div className="text-xs text-muted-foreground pt-2 text-right">
+          Creat pe {safeFormat(res.created_at, 'd MMMM yyyy, HH:mm')}
         </div>
       </DialogContent>
     </Dialog>
