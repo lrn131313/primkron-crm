@@ -59,6 +59,8 @@ CREATE POLICY "test_drives_delete"
 -- 2. Add customer_feedback and test_drive_checklist to search_test_drives RPC
 -- ─────────────────────────────────────────────────────────────────────────────
 
+DROP FUNCTION IF EXISTS public.search_test_drives(UUID, TEXT, TEXT[], UUID[], TEXT, DATE, DATE, UUID, INT, INT);
+
 CREATE OR REPLACE FUNCTION public.search_test_drives(
   p_dealership_id UUID,
   p_search TEXT DEFAULT NULL,
