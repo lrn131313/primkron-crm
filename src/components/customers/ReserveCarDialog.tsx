@@ -59,12 +59,16 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
 
   const baseCars =
     mode === 'reserve'
-      ? cars.filter(
-          (car) =>
-            car.status === 'available' ||
-            car.status === 'in_transit' ||
-            car.status === 'in_compliance'
-        )
+      ? [
+          ...cars.filter(
+            (car) =>
+              car.status === 'available' ||
+              car.status === 'in_transit' ||
+              car.status === 'in_compliance'
+          ),
+          // Show reserved cars at the end (disabled, with badge + customer name)
+          ...cars.filter((car) => car.status === 'reserved' && car.sold_to !== customer?.id),
+        ]
       : currentlyReserved;
 
   const availableCars = search.trim()
@@ -103,6 +107,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
         await unreserveCarRpc.mutateAsync({
           p_car_id: selectedCarId,
           p_new_status: 'available',
+          customer_id: customer?.id,
         });
         toast.success('Rezervarea a fost anulată!');
       }
@@ -260,9 +265,17 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
                           </span>
                         </div>
                         {isReserved && (
-                          <span className="ml-auto text-xs text-orange-600 border border-orange-200 bg-orange-50 dark:bg-orange-950 dark:border-orange-800 rounded px-1.5 py-0 shrink-0">
-                            Rezervat
-                          </span>
+                          <div className="ml-auto flex items-center gap-1.5 shrink-0">
+                            {car.reserved_customer && (
+                              <span className="text-xs text-muted-foreground truncate max-w-[120px]">
+                                {car.reserved_customer.company_name ||
+                                  `${car.reserved_customer.first_name || ''} ${car.reserved_customer.last_name || ''}`.trim()}
+                              </span>
+                            )}
+                            <span className="text-xs text-orange-600 border border-orange-200 bg-orange-50 dark:bg-orange-950 dark:border-orange-800 rounded px-1.5 py-0">
+                              Rezervat
+                            </span>
+                          </div>
                         )}
                       </button>
                     );

@@ -22,7 +22,11 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { type ActivityLogEntry, useCustomerActivityLog } from '@/hooks/useCustomerActivityLog';
+import {
+  PAGE_SIZE,
+  type ActivityLogEntry,
+  useCustomerActivityLog,
+} from '@/hooks/useCustomerActivityLog';
 import { safeFormatDate } from '@/lib/utils';
 
 // --- Types ---
@@ -223,8 +227,14 @@ function ActivityEntry({ entry }: { entry: ActivityLogEntry }) {
 // --- Main Component ---
 
 export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
-  const { data: activityLog = [], isLoading, error } = useCustomerActivityLog(customerId, enabled);
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const {
+    data: activityLog = [],
+    isLoading,
+    error,
+  } = useCustomerActivityLog(customerId, enabled, limit);
   const [filter, setFilter] = useState('all');
+  const hasMore = activityLog.length === limit;
 
   const activeFilter = ENTITY_FILTERS.find((f) => f.value === filter) || ENTITY_FILTERS[0];
 
@@ -344,6 +354,20 @@ export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
               </div>
             </div>
           ))}
+
+          {/* Load more */}
+          {hasMore && (
+            <div className="flex justify-center pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setLimit((prev) => prev + PAGE_SIZE)}
+                className="text-xs"
+              >
+                Încarcă mai multe
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>

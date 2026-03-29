@@ -14,7 +14,13 @@ export interface ActivityLogEntry {
   metadata: Record<string, unknown> | null;
 }
 
-export function useCustomerActivityLog(customerId: string | null | undefined, enabled = true) {
+const PAGE_SIZE = 50;
+
+export function useCustomerActivityLog(
+  customerId: string | null | undefined,
+  enabled = true,
+  limit = PAGE_SIZE
+) {
   const queryClient = useQueryClient();
 
   // Realtime subscription — auto-refresh on new activity from other users
@@ -43,7 +49,7 @@ export function useCustomerActivityLog(customerId: string | null | undefined, en
   }, [customerId, enabled, queryClient]);
 
   return useQuery({
-    queryKey: queryKeys.customerActivityLog(customerId),
+    queryKey: [...queryKeys.customerActivityLog(customerId), limit],
     queryFn: async () => {
       if (!customerId) return [];
 
@@ -54,7 +60,7 @@ export function useCustomerActivityLog(customerId: string | null | undefined, en
         )
         .eq('customer_id', customerId)
         .order('created_at', { ascending: false })
-        .limit(50);
+        .limit(limit);
 
       if (error) throw error;
       return (data || []) as ActivityLogEntry[];
@@ -62,3 +68,5 @@ export function useCustomerActivityLog(customerId: string | null | undefined, en
     enabled: !!customerId && enabled,
   });
 }
+
+export { PAGE_SIZE };

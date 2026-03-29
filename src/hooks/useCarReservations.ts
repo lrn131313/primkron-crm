@@ -174,7 +174,7 @@ export function useCarReservationMutations() {
   });
 
   const unreserveCarRpc = useMutation({
-    mutationFn: async (input: { p_car_id: string; p_new_status: string }) => {
+    mutationFn: async (input: { p_car_id: string; p_new_status: string; customer_id?: string }) => {
       if (!(VALID_UNRESERVE_STATUSES as readonly string[]).includes(input.p_new_status)) {
         throw new Error(`Invalid status: ${input.p_new_status}`);
       }
@@ -185,13 +185,28 @@ export function useCarReservationMutations() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
       queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
       queryClient.invalidateQueries({ queryKey: ['car'] });
-      // TODO: log reservation release when customer_id is available in unreserve flow
+
+      if (variables.customer_id && dealershipId && profile?.id) {
+        logActivity({
+          dealershipId,
+          userId: profile.id,
+          userName: profile.full_name || 'Utilizator',
+          actionType: 'reservation_released',
+          entityType: 'reservations',
+          description: 'Rezervare anulată',
+          customerId: variables.customer_id,
+          carId: variables.p_car_id,
+        });
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.customerActivityLog(variables.customer_id),
+        });
+      }
     },
     onError: (error: Error) => {
       toast.error(translateDbError(error.message));

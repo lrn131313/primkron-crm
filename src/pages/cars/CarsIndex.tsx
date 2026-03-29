@@ -169,6 +169,7 @@ const CarsIndex = () => {
       await unreserveCarRpc.mutateAsync({
         p_car_id: carId,
         p_new_status: status,
+        customer_id: car.sold_to || undefined,
       });
     } else {
       await updateCar({

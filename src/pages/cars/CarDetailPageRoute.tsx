@@ -76,6 +76,7 @@ const CarDetailPageRoute = () => {
       await unreserveCarRpc.mutateAsync({
         p_car_id: carId,
         p_new_status: status,
+        customer_id: car.sold_to || undefined,
       });
     } else {
       await updateCar({ id: carId, status, ...(status !== 'reserved' ? { sold_to: null } : {}) });
@@ -252,6 +253,7 @@ const CarDetailPageRoute = () => {
             await unreserveCarRpc.mutateAsync({
               p_car_id: item.car_id,
               p_new_status: 'available',
+              customer_id: item.customer_id || undefined,
             });
           }
           invalidateActivityLog();
