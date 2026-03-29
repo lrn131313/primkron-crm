@@ -331,7 +331,7 @@ export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <p className="text-sm text-muted-foreground">
-            Nicio activitate de tip „{activeFilter.label}" în ultimele 50 de înregistrări.
+            Nicio activitate de tip „{activeFilter.label}" în ultimele {limit} de înregistrări.
           </p>
           <Button variant="link" size="sm" onClick={() => setFilter('all')} className="mt-1">
             Arată toate

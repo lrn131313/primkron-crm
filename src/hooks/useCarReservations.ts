@@ -166,6 +166,9 @@ export function useCarReservationMutations() {
           customerId: variables.p_customer_id,
           carId: variables.p_car_id,
         });
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.customerActivityLog(variables.p_customer_id),
+        });
       }
     },
     onError: (error: Error) => {

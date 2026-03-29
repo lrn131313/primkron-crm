@@ -465,20 +465,21 @@ export function useUpdateTestDrive() {
         });
       }
     },
-    onSettled: (_data, _error, variables) => {
+    onSettled: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
       queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
-      if (variables?.customer_id) {
+      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      if (data?.customer_id) {
         queryClient.invalidateQueries({
-          queryKey: queryKeys.customerActivityLog(variables.customer_id),
+          queryKey: queryKeys.customerActivityLog(data.customer_id),
         });
       }
-      if (variables?.car_id) {
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', variables.car_id] });
+      if (data?.car_id) {
+        queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
       }
     },
   });
@@ -693,6 +694,7 @@ export function useDeleteTestDrive() {
 
       if (error) throw error;
       if (!data) throw new Error('Nu se poate șterge test drive-ul');
+      return data;
     },
     onSuccess: async (data, id) => {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });

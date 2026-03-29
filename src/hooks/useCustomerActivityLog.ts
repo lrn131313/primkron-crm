@@ -26,8 +26,10 @@ export function useCustomerActivityLog(
   // Realtime subscription — auto-refresh on new activity from other users
   useEffect(() => {
     if (!customerId || !enabled) return;
+    let cancelled = false;
+
     const channel = supabase
-      .channel(`activity-log-${customerId}`)
+      .channel(`activity-log-${customerId}-${Date.now()}`)
       .on(
         'postgres_changes',
         {
@@ -37,13 +39,16 @@ export function useCustomerActivityLog(
           filter: `customer_id=eq.${customerId}`,
         },
         () => {
+          if (cancelled) return;
           queryClient.invalidateQueries({
             queryKey: queryKeys.customerActivityLog(customerId),
           });
         }
       )
       .subscribe();
+
     return () => {
+      cancelled = true;
       supabase.removeChannel(channel);
     };
   }, [customerId, enabled, queryClient]);
