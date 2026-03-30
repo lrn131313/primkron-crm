@@ -499,7 +499,6 @@ const CustomerDetailsPage = () => {
           label: 'Sarcini',
           Icon: ClipboardList,
           count: openTasks.length || undefined,
-          alertCount: overdueTasksCount || undefined,
         },
         {
           id: 'testdrives',
@@ -526,9 +525,9 @@ const CustomerDetailsPage = () => {
     completedTds.length > 0 ? (interestedTds.length / completedTds.length) * 100 : undefined;
 
   return (
-    <div className="h-full flex flex-col overflow-x-hidden">
+    <div className="h-full flex flex-col">
       {/* ── CUSTOMER HEADER ── */}
-      <div className="bg-background px-3 md:px-6 pt-3 md:pt-6 pb-3 md:pb-5 border-b border-border/40 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="sticky top-0 z-10 bg-background px-3 md:px-6 pt-3 md:pt-6 pb-3 md:pb-5 border-b border-border/40 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {/* Identity */}
         <div className="flex items-center gap-2 min-w-0">
           <Button
@@ -672,10 +671,10 @@ const CustomerDetailsPage = () => {
       </div>
 
       {/* ── BODY: left nav + main content ── */}
-      <div className="flex flex-1 min-h-0 lg:gap-3 lg:px-3 lg:pb-3">
-        {/* Left nav column — desktop floating card sidebar */}
-        <div className="hidden lg:block w-48 shrink-0 pt-3 self-start sticky top-0">
-          <nav className="flex flex-col rounded-lg border bg-background shadow-sm p-3 max-h-[calc(100vh-8rem)] overflow-y-auto">
+      <div className="flex flex-1 min-h-0 overflow-x-hidden">
+        {/* Left nav column — desktop sidebar */}
+        <div className="hidden lg:flex flex-col w-44 shrink-0 border-r bg-background overflow-y-auto">
+          <nav className="flex flex-col pb-3 pt-5 px-3">
             {SIDEBAR_SECTIONS.map((section, sIdx) => (
               <div key={section.key}>
                 {sIdx > 0 && <hr className="border-border" />}

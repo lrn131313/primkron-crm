@@ -13,7 +13,7 @@ export const ProtectedLayout = () => {
         <div className="flex flex-1 overflow-hidden">
           <AppSidebar />
           <main
-            className="flex-1 overflow-auto bg-slate-50 p-3 md:p-6"
+            className="flex-1 overflow-auto bg-muted/30 px-3 pt-3 pb-3 md:px-6 md:pt-6 md:pb-6"
             style={{
               scrollbarGutter: 'stable',
             }}
