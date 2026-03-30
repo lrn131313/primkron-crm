@@ -28,6 +28,10 @@ dist-ssr
 *.sln
 *.sw?
 
+# Debug screenshots
+*.png
+.superpowers/
+
 # Claude Code (personal config)
 .claude/
 
