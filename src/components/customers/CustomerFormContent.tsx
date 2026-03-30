@@ -160,7 +160,7 @@ export const CustomerFormContent = ({
       <TabsContent value="contact" className="space-y-5 mt-4">
         {/* PF Section */}
         {customerType === 'individual' ? (
-          <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+          <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
             <p className="text-sm font-semibold text-foreground flex items-center gap-2">
               <User2 className="h-4 w-4 text-primary" />
               Persoană Fizică
@@ -242,7 +242,7 @@ export const CustomerFormContent = ({
           </div>
         ) : (
           /* PJ Section */
-          <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+          <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
             <p className="text-sm font-semibold text-foreground flex items-center gap-2">
               <Building2 className="h-4 w-4 text-primary" />
               Persoană Juridică
@@ -395,7 +395,7 @@ export const CustomerFormContent = ({
         )}
 
         {/* Address Section */}
-        <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <MapPin className="h-4 w-4 text-primary" />
             Adresă
@@ -584,7 +584,7 @@ export const CustomerFormContent = ({
         </div>
 
         {/* Lead Section */}
-        <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Target className="h-4 w-4 text-primary" />
             Lead
@@ -642,7 +642,7 @@ export const CustomerFormContent = ({
         </div>
 
         {/* Interes Vehicul */}
-        <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Car className="h-4 w-4 text-primary" />
             Interes Vehicul
@@ -779,7 +779,7 @@ export const CustomerFormContent = ({
         </div>
 
         {/* GDPR Consent */}
-        <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-primary" />
             Protecția Datelor (GDPR)
@@ -830,7 +830,7 @@ export const CustomerFormContent = ({
         {customerType === 'individual' ? (
           <>
             {/* Card: Date de Identificare */}
-            <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+            <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <p className="text-sm font-semibold text-foreground flex items-center gap-2">
                 <Fingerprint className="h-4 w-4 text-primary" />
                 Date de Identificare
@@ -917,7 +917,7 @@ export const CustomerFormContent = ({
             </div>
 
             {/* Card: Carte de Identitate */}
-            <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+            <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <p className="text-sm font-semibold text-foreground flex items-center gap-2">
                 <CreditCard className="h-4 w-4 text-primary" />
                 Carte de Identitate
@@ -994,7 +994,7 @@ export const CustomerFormContent = ({
             </div>
 
             {/* Card: Permis și Date Bancare */}
-            <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+            <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <p className="text-sm font-semibold text-foreground flex items-center gap-2">
                 <Landmark className="h-4 w-4 text-primary" />
                 Permis și Date Bancare
@@ -1049,7 +1049,7 @@ export const CustomerFormContent = ({
         ) : (
           <>
             {/* Card: Date Bancare Firmă */}
-            <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+            <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <p className="text-sm font-semibold text-foreground flex items-center gap-2">
                 <Landmark className="h-4 w-4 text-primary" />
                 Date Bancare
@@ -1089,7 +1089,7 @@ export const CustomerFormContent = ({
             </div>
 
             {/* Card: Reprezentant Legal */}
-            <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+            <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <p className="text-sm font-semibold text-foreground flex items-center gap-2">
                 <UserCheck className="h-4 w-4 text-primary" />
                 Reprezentant Legal
@@ -1328,7 +1328,7 @@ export const CustomerFormContent = ({
             </div>
 
             {/* Card: Persoană de Contact */}
-            <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+            <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <p className="text-sm font-semibold text-foreground flex items-center gap-2">
                 <Phone className="h-4 w-4 text-primary" />
                 Persoană de Contact
@@ -1445,7 +1445,7 @@ export const CustomerFormContent = ({
       {/* ═══ Tab 3: Marketing & Note ═══ */}
       <TabsContent value="marketing" className="space-y-5 mt-4">
         {/* Card: Preferințe Marketing */}
-        <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Megaphone className="h-4 w-4 text-primary" />
             Preferințe Marketing
@@ -1515,7 +1515,7 @@ export const CustomerFormContent = ({
 
         {/* Card: Notițe — only for ADD (edit uses detail page Notes tab) */}
         {!customer && (
-          <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+          <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
             <p className="text-sm font-semibold text-foreground flex items-center gap-2">
               <NotebookPen className="h-4 w-4 text-primary" />
               Notițe

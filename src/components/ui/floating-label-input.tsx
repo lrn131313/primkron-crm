@@ -20,7 +20,7 @@ export const FloatingLabelInput = forwardRef<HTMLInputElement, FloatingLabelInpu
             'transition-colors duration-150',
             'focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary',
             error && 'border-destructive focus:ring-destructive/30 focus:border-destructive',
-            className,
+            className
           )}
           {...props}
         />
@@ -30,7 +30,7 @@ export const FloatingLabelInput = forwardRef<HTMLInputElement, FloatingLabelInpu
             'pointer-events-none absolute left-3 text-muted-foreground transition-all duration-150',
             'peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:text-sm',
             'peer-focus:top-[9px] peer-focus:translate-y-0 peer-focus:text-[10px] peer-focus:text-primary peer-focus:font-medium',
-            'peer-[&:not(:placeholder-shown)]:top-[9px] peer-[&:not(:placeholder-shown)]:translate-y-0 peer-[&:not(:placeholder-shown)]:text-[10px] peer-[&:not(:placeholder-shown)]:font-medium',
+            'peer-[&:not(:placeholder-shown)]:top-[9px] peer-[&:not(:placeholder-shown)]:translate-y-0 peer-[&:not(:placeholder-shown)]:text-[10px] peer-[&:not(:placeholder-shown)]:font-medium'
           )}
         >
           {label}
@@ -38,6 +38,6 @@ export const FloatingLabelInput = forwardRef<HTMLInputElement, FloatingLabelInpu
         {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
       </div>
     );
-  },
+  }
 );
 FloatingLabelInput.displayName = 'FloatingLabelInput';

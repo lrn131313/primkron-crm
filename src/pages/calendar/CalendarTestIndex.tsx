@@ -167,7 +167,8 @@ const CalendarTestIndex = () => {
   const { events, isLoading } = useCalendarEvents(dealershipId, startDate, endDate, agentUserId);
 
   const filteredEvents = useMemo(
-    () => activeFilters.length === 0 ? events : events.filter((e) => activeFilters.includes(e.type)),
+    () =>
+      activeFilters.length === 0 ? events : events.filter((e) => activeFilters.includes(e.type)),
     [events, activeFilters]
   );
 

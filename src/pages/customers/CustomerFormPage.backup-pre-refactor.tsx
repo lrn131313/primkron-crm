@@ -13,7 +13,13 @@ const CustomerFormPage = () => {
 
   const handleTabChange = (tab: string) => {
     if (!tab) {
-      setSearchParams((prev) => { prev.delete('tab'); return prev; }, { replace: true });
+      setSearchParams(
+        (prev) => {
+          prev.delete('tab');
+          return prev;
+        },
+        { replace: true }
+      );
       return;
     }
     setSearchParams(

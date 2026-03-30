@@ -66,10 +66,12 @@ export function NotificationItem({
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
-          <p className={cn(
-            'text-sm truncate',
-            !notification.is_read ? 'font-semibold text-foreground' : 'text-foreground/80'
-          )}>
+          <p
+            className={cn(
+              'text-sm truncate',
+              !notification.is_read ? 'font-semibold text-foreground' : 'text-foreground/80'
+            )}
+          >
             {notification.title}
           </p>
           {!notification.is_read && (

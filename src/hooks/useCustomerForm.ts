@@ -4,11 +4,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { useAuth } from '@/hooks/useAuth';
-import {
-  type Customer,
-  type CustomerInsert,
-  ROMANIAN_COUNTIES,
-} from '@/hooks/useCustomers';
+import { type Customer, type CustomerInsert, ROMANIAN_COUNTIES } from '@/hooks/useCustomers';
 import { supabase } from '@/integrations/supabase/client';
 import { validateCuiFormat } from '@/lib/efactura/validateCui';
 import { validateCnp } from '@/lib/validateCnp';
@@ -137,7 +133,11 @@ export const customerFormSchema = z
       } else if (data.cnp && data.cnp.length === 13) {
         const result = validateCnp(data.cnp);
         if (!result.valid) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, message: result.error || 'CNP invalid', path: ['cnp'] });
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: result.error || 'CNP invalid',
+            path: ['cnp'],
+          });
         }
       }
     } else {
@@ -167,7 +167,11 @@ export const customerFormSchema = z
       if (data.representative_cnp && data.representative_cnp.length === 13) {
         const result = validateCnp(data.representative_cnp);
         if (!result.valid) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, message: result.error || 'CNP reprezentant invalid', path: ['representative_cnp'] });
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: result.error || 'CNP reprezentant invalid',
+            path: ['representative_cnp'],
+          });
         }
       }
     }
@@ -175,7 +179,11 @@ export const customerFormSchema = z
     if (data.iban && data.iban.trim()) {
       const ibanClean = data.iban.trim().toUpperCase().replace(/\s/g, '');
       if (!/^RO\d{2}[A-Z]{4}[A-Z0-9]{16}$/.test(ibanClean)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'IBAN invalid. Format: RO49AAAA1B31007593840000', path: ['iban'] });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'IBAN invalid. Format: RO49AAAA1B31007593840000',
+          path: ['iban'],
+        });
       }
     }
   });
@@ -263,7 +271,15 @@ interface UseCustomerFormParams {
   onTabChangeExternal?: (tab: string) => void;
 }
 
-export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defaultTab, isEditMode, onTabChangeExternal }: UseCustomerFormParams) {
+export function useCustomerForm({
+  customer,
+  onSubmit,
+  onClose,
+  defaultType,
+  defaultTab,
+  isEditMode,
+  onTabChangeExternal,
+}: UseCustomerFormParams) {
   const { profile } = useAuth();
 
   // ── CNP/CUI validation state ──
@@ -273,7 +289,9 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
   const [repCnpError, setRepCnpError] = useState('');
 
   // ── CUI lookup state ──
-  const [cuiCheckStatus, setCuiCheckStatus] = useState<'idle' | 'loading' | 'valid' | 'invalid'>('idle');
+  const [cuiCheckStatus, setCuiCheckStatus] = useState<'idle' | 'loading' | 'valid' | 'invalid'>(
+    'idle'
+  );
   const [cuiPhase, setCuiPhase] = useState<'cui' | 'form'>('form');
   const [cuiInput, setCuiInput] = useState('');
   const lastCuiLookupRef = useRef<number>(0);
@@ -414,13 +432,20 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
   // Sync contact person fields from representative/company when checkbox is active.
   // Called explicitly from onChange handlers — NOT from useEffect (avoids reset conflicts).
   // @param force — bypass checkbox check (used when checkbox itself is being toggled on)
-  const syncContactFromRepresentative = useCallback((force?: boolean) => {
-    if (!force && !form.getValues('contact_same_as_representative')) return;
-    form.setValue('first_name', form.getValues('representative_first_name') || '', { shouldDirty: true });
-    form.setValue('last_name', form.getValues('representative_last_name') || '', { shouldDirty: true });
-    form.setValue('contact_phone', form.getValues('phone') || '', { shouldDirty: true });
-    form.setValue('contact_email', form.getValues('email') || '', { shouldDirty: true });
-  }, [form]);
+  const syncContactFromRepresentative = useCallback(
+    (force?: boolean) => {
+      if (!force && !form.getValues('contact_same_as_representative')) return;
+      form.setValue('first_name', form.getValues('representative_first_name') || '', {
+        shouldDirty: true,
+      });
+      form.setValue('last_name', form.getValues('representative_last_name') || '', {
+        shouldDirty: true,
+      });
+      form.setValue('contact_phone', form.getValues('phone') || '', { shouldDirty: true });
+      form.setValue('contact_email', form.getValues('email') || '', { shouldDirty: true });
+    },
+    [form]
+  );
 
   // ── CUI Lookup ──
   const handleCheckCui = useCallback(async (): Promise<boolean> => {
@@ -447,18 +472,24 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
       }
 
       setCuiCheckStatus('valid');
-      if (data.company_name) form.setValue('company_name', data.company_name, { shouldDirty: true });
+      if (data.company_name)
+        form.setValue('company_name', data.company_name, { shouldDirty: true });
       if (data.cui) form.setValue('cui', data.cui, { shouldDirty: true });
-      if (data.reg_commerce) form.setValue('reg_commerce', data.reg_commerce, { shouldDirty: true });
-      if (data.vat_payer !== undefined) form.setValue('vat_payer', data.vat_payer, { shouldDirty: true });
+      if (data.reg_commerce)
+        form.setValue('reg_commerce', data.reg_commerce, { shouldDirty: true });
+      if (data.vat_payer !== undefined)
+        form.setValue('vat_payer', data.vat_payer, { shouldDirty: true });
       if (data.address) form.setValue('street', data.address, { shouldDirty: true });
       if (data.city) form.setValue('city', data.city, { shouldDirty: true });
       if (data.county) {
-        const matched = ROMANIAN_COUNTIES.find((c) => c.toLowerCase() === data.county.toLowerCase());
+        const matched = ROMANIAN_COUNTIES.find(
+          (c) => c.toLowerCase() === data.county.toLowerCase()
+        );
         if (matched) form.setValue('county', matched, { shouldDirty: true });
       }
       if (data.postal_code) form.setValue('postal_code', data.postal_code, { shouldDirty: true });
-      if (data.phone && data.phone.length >= 10) form.setValue('phone', data.phone, { shouldDirty: true });
+      if (data.phone && data.phone.length >= 10)
+        form.setValue('phone', data.phone, { shouldDirty: true });
       if (data.email) form.setValue('email', data.email, { shouldDirty: true });
       return true;
     } catch {
@@ -577,7 +608,7 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
       buget: data.buget ?? null,
       tip_finantare: data.tip_finantare || null,
       trade_in: data.trade_in || false,
-      trade_in_descriere: data.trade_in ? (data.trade_in_descriere?.trim() || null) : null,
+      trade_in_descriere: data.trade_in ? data.trade_in_descriere?.trim() || null : null,
       competitor: data.competitor?.trim() || null,
       data_estimata_cumparare: data.data_estimata_cumparare || null,
     };
@@ -670,7 +701,9 @@ export function useCustomerForm({ customer, onSubmit, onClose, defaultType, defa
               ? `${existing.first_name || ''} ${existing.last_name || ''}`.trim()
               : existing.company_name || '';
           const userConfirmed = await new Promise<boolean>((resolve) => {
-            setDuplicateMessage(`Există deja un client cu acest ${column.toUpperCase()}: "${name}". Vrei să continui?`);
+            setDuplicateMessage(
+              `Există deja un client cu acest ${column.toUpperCase()}: "${name}". Vrei să continui?`
+            );
             duplicateResolveRef.current = resolve;
             setShowDuplicateConfirm(true);
           });

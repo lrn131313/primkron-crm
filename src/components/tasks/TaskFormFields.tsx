@@ -260,7 +260,7 @@ export function TaskFormFields({
           control={form.control}
           name="due_date"
           render={({ field }) => (
-            <FormItem className="flex flex-col">
+            <FormItem>
               <FormLabel>Data și Ora</FormLabel>
               <FormControl>
                 <DateTimePicker

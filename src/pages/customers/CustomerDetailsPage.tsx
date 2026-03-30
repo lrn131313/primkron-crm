@@ -525,7 +525,7 @@ const CustomerDetailsPage = () => {
     completedTds.length > 0 ? (interestedTds.length / completedTds.length) * 100 : undefined;
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="flex-1 flex flex-col">
       {/* ── CUSTOMER HEADER ── */}
       <div className="sticky top-0 z-10 bg-background px-3 md:px-6 pt-3 md:pt-6 pb-3 md:pb-5 border-b border-border/40 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {/* Identity */}
@@ -671,10 +671,10 @@ const CustomerDetailsPage = () => {
       </div>
 
       {/* ── BODY: left nav + main content ── */}
-      <div className="flex flex-1 min-h-0 overflow-x-hidden">
+      <div className="flex flex-1 min-h-0 overflow-x-clip">
         {/* Left nav column — desktop sidebar */}
-        <div className="hidden lg:flex flex-col w-44 shrink-0 border-r bg-background overflow-y-auto">
-          <nav className="flex flex-col pb-3 pt-5 px-3">
+        <div className="hidden lg:flex flex-col w-44 shrink-0 border-r bg-background">
+          <nav className="sticky top-[77px] flex flex-col pb-3 pt-5 px-3 max-h-[calc(100vh-77px-56px)] overflow-y-auto">
             {SIDEBAR_SECTIONS.map((section, sIdx) => (
               <div key={section.key}>
                 {sIdx > 0 && <hr className="border-border" />}
@@ -931,13 +931,14 @@ const CustomerDetailsPage = () => {
                         style={{ gridTemplateRows: detailsExpanded ? '1fr' : '0fr' }}
                       >
                         <div className="min-h-0 overflow-hidden">
-                          <div className="space-y-3">
+                          <div className="bg-background rounded-md border border-border/60 p-3.5 divide-y divide-border">
                             {customer.customer_type === 'individual' ? (
                               <>
                                 {/* PF: Contact */}
                                 <FieldGrid
                                   title="Contact"
                                   collapsible
+                                  bare
                                   defaultExpanded
                                   storageKey={`crm:section_pf_contact:${customer.id}`}
                                   fields={[
@@ -974,6 +975,7 @@ const CustomerDetailsPage = () => {
                                 <FieldGrid
                                   title="Identificare"
                                   collapsible
+                                  bare
                                   defaultExpanded
                                   storageKey={`crm:section_pf_ident:${customer.id}`}
                                   fields={[
@@ -1006,6 +1008,7 @@ const CustomerDetailsPage = () => {
                                 <FieldGrid
                                   title="Date Bancare"
                                   collapsible
+                                  bare
                                   defaultExpanded
                                   storageKey={`crm:section_pf_bank:${customer.id}`}
                                   fields={[
@@ -1020,6 +1023,7 @@ const CustomerDetailsPage = () => {
                                 <FieldGrid
                                   title="Contact"
                                   collapsible
+                                  bare
                                   defaultExpanded
                                   storageKey={`crm:section_pj_contact:${customer.id}`}
                                   fields={[
@@ -1056,6 +1060,7 @@ const CustomerDetailsPage = () => {
                                 <FieldGrid
                                   title="Date Firmă"
                                   collapsible
+                                  bare
                                   defaultExpanded
                                   storageKey={`crm:section_pj_firma:${customer.id}`}
                                   fields={[
@@ -1082,6 +1087,7 @@ const CustomerDetailsPage = () => {
                                 <FieldGrid
                                   title="Reprezentant Legal"
                                   collapsible
+                                  bare
                                   storageKey={`crm:rep_expanded:${customer.id}`}
                                   fields={[
                                     {
@@ -1140,6 +1146,7 @@ const CustomerDetailsPage = () => {
                                 <FieldGrid
                                   title="Persoană de Contact"
                                   collapsible
+                                  bare
                                   defaultExpanded
                                   storageKey={`crm:section_pj_contact_person:${customer.id}`}
                                   fields={[
@@ -1166,6 +1173,7 @@ const CustomerDetailsPage = () => {
                                 <FieldGrid
                                   title="Date Bancare"
                                   collapsible
+                                  bare
                                   defaultExpanded
                                   storageKey={`crm:section_pj_bank:${customer.id}`}
                                   fields={[

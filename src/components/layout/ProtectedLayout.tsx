@@ -18,7 +18,7 @@ export const ProtectedLayout = () => {
               scrollbarGutter: 'stable',
             }}
           >
-            <div className="animate-in fade-in duration-300 ease-out fill-mode-both min-h-full">
+            <div className="animate-in fade-in duration-300 ease-out fill-mode-both min-h-full flex flex-col">
               <Suspense
                 fallback={
                   <div className="flex h-full items-center justify-center py-32">

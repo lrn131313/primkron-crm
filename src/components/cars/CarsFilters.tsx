@@ -367,7 +367,9 @@ export const CarsFilters = ({
           {filters.condition ? <SelectValue /> : <span>Nou / SH</span>}
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all" className="text-xs">Toate</SelectItem>
+          <SelectItem value="all" className="text-xs">
+            Toate
+          </SelectItem>
           {conditionOptions.map((option) => (
             <SelectItem key={option.value} value={option.value} className="text-xs">
               {option.label}
@@ -379,7 +381,11 @@ export const CarsFilters = ({
       {/* Year Range */}
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="outline" size="sm" className="sm:w-[130px] justify-between font-normal text-xs h-8">
+          <Button
+            variant="outline"
+            size="sm"
+            className="sm:w-[130px] justify-between font-normal text-xs h-8"
+          >
             {filters.yearFrom || filters.yearTo
               ? `${filters.yearFrom || '...'} – ${filters.yearTo || '...'}`
               : 'An fabricație'}
@@ -429,7 +435,11 @@ export const CarsFilters = ({
       {/* Price Range */}
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="outline" size="sm" className="sm:w-[130px] justify-between font-normal text-xs h-8">
+          <Button
+            variant="outline"
+            size="sm"
+            className="sm:w-[130px] justify-between font-normal text-xs h-8"
+          >
             {filters.priceMin || filters.priceMax
               ? `${filters.priceMin?.toLocaleString('ro-RO') || '...'} – ${filters.priceMax?.toLocaleString('ro-RO') || '...'} €`
               : 'Preț (€)'}

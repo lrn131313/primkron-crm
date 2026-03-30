@@ -128,7 +128,8 @@ export function useAllAgentTargets(periodStart?: string, periodEnd?: string) {
 
       // Group by agent_id → { metric: target_value }
       const result: Record<string, Record<string, number>> = {};
-      for (const row of (data as { agent_id: string; metric: string; target_value: number }[]) ?? []) {
+      for (const row of (data as { agent_id: string; metric: string; target_value: number }[]) ??
+        []) {
         if (!result[row.agent_id]) result[row.agent_id] = {};
         result[row.agent_id][row.metric] = row.target_value;
       }

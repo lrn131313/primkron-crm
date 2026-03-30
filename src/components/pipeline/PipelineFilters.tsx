@@ -60,10 +60,9 @@ const MultiSelectPopover = ({
         )}
       >
         {label}
-        <ChevronsUpDown className={cn(
-          'shrink-0 opacity-50',
-          mobileWidth ? 'ml-2 h-4 w-4' : 'h-3.5 w-3.5 ml-1.5'
-        )} />
+        <ChevronsUpDown
+          className={cn('shrink-0 opacity-50', mobileWidth ? 'ml-2 h-4 w-4' : 'h-3.5 w-3.5 ml-1.5')}
+        />
       </Button>
     </PopoverTrigger>
     <PopoverContent className={cn(mobileWidth ? 'w-[200px]' : 'w-[180px]', 'p-0')} align="start">
@@ -78,7 +77,10 @@ const MultiSelectPopover = ({
             )}
             onClick={() => onToggle(item.value)}
           >
-            <Checkbox checked={selected.includes(item.value)} className={cn('pointer-events-none', !mobileWidth && 'h-3.5 w-3.5')} />
+            <Checkbox
+              checked={selected.includes(item.value)}
+              className={cn('pointer-events-none', !mobileWidth && 'h-3.5 w-3.5')}
+            />
             {item.label}
           </button>
         ))}

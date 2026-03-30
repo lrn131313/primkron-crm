@@ -133,15 +133,15 @@ const ObjectivesSection = () => {
 
   const [period, setPeriod] = useState<GamificationPeriod>('monthly');
   const [leaderboardVisible, setLeaderboardVisible] = useState(true);
-  const [globalTargets, setGlobalTargets] = useState<Record<MetricKey, string>>({ ...EMPTY_TARGETS });
+  const [globalTargets, setGlobalTargets] = useState<Record<MetricKey, string>>({
+    ...EMPTY_TARGETS,
+  });
   const [perAgentTargets, setPerAgentTargets] = useState<Record<string, Record<MetricKey, string>>>(
     {}
   );
 
   // Only show active agents (not the owner)
-  const agents = members.filter(
-    (m) => m.is_active && m.role === 'agent' && m.id !== profile?.id
-  );
+  const agents = members.filter((m) => m.is_active && m.role === 'agent' && m.id !== profile?.id);
 
   // Sync settings from server
   useEffect(() => {
@@ -199,7 +199,8 @@ const ObjectivesSection = () => {
     setPerAgentTargets(newPerAgent);
   }, [allAgentTargetsData]);
 
-  const isLoading = settingsLoading || globalTargetsLoading || membersLoading || agentTargetsLoading;
+  const isLoading =
+    settingsLoading || globalTargetsLoading || membersLoading || agentTargetsLoading;
   const isSaving = saveObjectives.isPending;
 
   const handleAgentTargetChange = (agentId: string, key: MetricKey, value: string) => {
@@ -332,9 +333,7 @@ const ObjectivesSection = () => {
         <CardContent>
           <TargetInputs
             targets={globalTargets}
-            onChange={(key, value) =>
-              setGlobalTargets((prev) => ({ ...prev, [key]: value }))
-            }
+            onChange={(key, value) => setGlobalTargets((prev) => ({ ...prev, [key]: value }))}
             idPrefix="global"
           />
         </CardContent>

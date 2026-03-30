@@ -329,7 +329,13 @@ export default function AdminDealerDetail() {
                         <TableCell className="text-sm text-muted-foreground">{p.email}</TableCell>
                         <TableCell>
                           <Badge variant="outline" className="rounded-md">
-                            {p.role === 'saas_admin' ? 'Admin' : p.role === 'owner' ? 'Owner' : p.role === 'agent' ? 'Agent' : p.role}
+                            {p.role === 'saas_admin'
+                              ? 'Admin'
+                              : p.role === 'owner'
+                                ? 'Owner'
+                                : p.role === 'agent'
+                                  ? 'Agent'
+                                  : p.role}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground text-right">

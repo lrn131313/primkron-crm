@@ -17,6 +17,8 @@ interface FieldGridProps {
   storageKey?: string;
   /** Number of fields always visible when collapsed (default: 0 = hide all) */
   alwaysVisibleCount?: number;
+  /** Render without card wrapper (no bg, border, padding) — for embedding inside a shared card */
+  bare?: boolean;
 }
 
 export const FieldGrid = ({
@@ -26,6 +28,7 @@ export const FieldGrid = ({
   defaultExpanded = false,
   storageKey,
   alwaysVisibleCount = 0,
+  bare = false,
 }: FieldGridProps) => {
   const [expanded, setExpanded] = useState(() => {
     if (!collapsible || !storageKey) return true;
@@ -67,7 +70,14 @@ export const FieldGrid = ({
     collapsible && alwaysVisibleCount > 0 ? fields.slice(alwaysVisibleCount) : fields;
 
   return (
-    <div className="mt-3 first:mt-0 bg-background rounded-md border border-border/60 p-3.5">
+    <div
+      className={cn(
+        'mt-3 first:mt-0',
+        bare
+          ? 'py-5 first:pt-0 last:pb-0'
+          : 'bg-background rounded-md border border-border/60 p-3.5'
+      )}
+    >
       {/* Section header — Zoho-style: bold text + left accent border */}
       <button
         type="button"

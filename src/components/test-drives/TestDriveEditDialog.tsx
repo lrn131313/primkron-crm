@@ -117,7 +117,13 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
             />
 
             <DialogFooter className="pt-3 border-t">
-              <Button type="button" variant="outline" size="sm" className="h-8" onClick={() => onOpenChange(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8"
+                onClick={() => onOpenChange(false)}
+              >
                 Anulează
               </Button>
               <Button type="submit" size="sm" className="h-8" disabled={updateTestDrive.isPending}>

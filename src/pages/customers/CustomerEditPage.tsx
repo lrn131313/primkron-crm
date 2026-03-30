@@ -22,47 +22,65 @@ const CustomerEditPage = () => {
 
   const customer = customers[0] || null;
 
-  const handleSubmit = useCallback(async (data: Omit<CustomerInsert, 'dealership_id' | 'added_by'>) => {
-    if (!id) return;
-    try {
-      await updateCustomer({ id, ...data });
-      toast.success('Client actualizat cu succes!');
+  const handleSubmit = useCallback(
+    async (data: Omit<CustomerInsert, 'dealership_id' | 'added_by'>) => {
+      if (!id) return;
+      try {
+        await updateCustomer({ id, ...data });
+        toast.success('Client actualizat cu succes!');
 
-      if (dealershipId && profile?.id) {
-        const customerName =
-          data.customer_type === 'business'
-            ? data.company_name || 'Companie'
-            : `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'Client necunoscut';
-        void logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || '',
-          actionType: 'update',
-          entityType: 'customer',
-          entityId: id,
-          customerId: id,
-          description: `Client actualizat: ${customerName}`,
-        });
+        if (dealershipId && profile?.id) {
+          const customerName =
+            data.customer_type === 'business'
+              ? data.company_name || 'Companie'
+              : `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'Client necunoscut';
+          void logActivity({
+            dealershipId,
+            userId: profile.id,
+            userName: profile.full_name || '',
+            actionType: 'update',
+            entityType: 'customer',
+            entityId: id,
+            customerId: id,
+            description: `Client actualizat: ${customerName}`,
+          });
+        }
+
+        navigate(`/customers/${id}`);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Eroare la actualizarea clientului');
+        throw error;
       }
-
-      navigate(`/customers/${id}`);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Eroare la actualizarea clientului');
-      throw error;
-    }
-  }, [id, updateCustomer, dealershipId, navigate, profile]);
+    },
+    [id, updateCustomer, dealershipId, navigate, profile]
+  );
 
   const handleClose = useCallback(() => {
     navigate(id ? `/customers/${id}` : '/customers');
   }, [navigate, id]);
 
-  const syncTabToUrl = useCallback((tab: string) => {
-    if (!tab) {
-      setSearchParams((prev) => { prev.delete('tab'); return prev; }, { replace: true });
-    } else {
-      setSearchParams((prev) => { prev.set('tab', tab); return prev; }, { replace: true });
-    }
-  }, [setSearchParams]);
+  const syncTabToUrl = useCallback(
+    (tab: string) => {
+      if (!tab) {
+        setSearchParams(
+          (prev) => {
+            prev.delete('tab');
+            return prev;
+          },
+          { replace: true }
+        );
+      } else {
+        setSearchParams(
+          (prev) => {
+            prev.set('tab', tab);
+            return prev;
+          },
+          { replace: true }
+        );
+      }
+    },
+    [setSearchParams]
+  );
 
   const hook = useCustomerForm({
     customer,

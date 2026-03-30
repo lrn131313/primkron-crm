@@ -230,10 +230,7 @@ export function useTasks(filters: TasksFilters = {}) {
     queryKey: ['owner-ids', profile?.dealership_id],
     queryFn: async () => {
       if (!profile?.dealership_id) return new Set<string>();
-      const { data } = await supabase
-        .from('user_roles')
-        .select('user_id')
-        .in('role', ['owner']);
+      const { data } = await supabase.from('user_roles').select('user_id').in('role', ['owner']);
       return new Set((data ?? []).map((r) => r.user_id));
     },
     enabled: !!profile?.dealership_id,

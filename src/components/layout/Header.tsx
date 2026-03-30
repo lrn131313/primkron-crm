@@ -120,7 +120,8 @@ export const Header = () => {
           className="hidden sm:flex items-center gap-1 rounded-md bg-yellow-400/90 hover:bg-yellow-400 text-yellow-950 text-xs font-medium px-2 py-0.5 whitespace-nowrap transition-colors cursor-pointer"
         >
           <AlertTriangle className="h-3 w-3 shrink-0" />
-          Abonamentul expiră în {subscription.daysRemaining} {subscription.daysRemaining === 1 ? 'zi' : 'zile'}
+          Abonamentul expiră în {subscription.daysRemaining}{' '}
+          {subscription.daysRemaining === 1 ? 'zi' : 'zile'}
         </button>
       );
     }

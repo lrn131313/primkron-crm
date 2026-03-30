@@ -6,10 +6,7 @@ import { CustomerFormContent } from '@/components/customers/CustomerFormContent'
 import { CustomerFormShell } from '@/components/customers/CustomerFormShell';
 import { Form } from '@/components/ui/form';
 import { useAuth } from '@/hooks/useAuth';
-import {
-  useCustomerForm,
-  saveCustomerType,
-} from '@/hooks/useCustomerForm';
+import { useCustomerForm, saveCustomerType } from '@/hooks/useCustomerForm';
 import { type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
 import { logActivity } from '@/lib/activityLogger';
 
@@ -23,53 +20,69 @@ const CustomerFormPage = () => {
   const { profile, dealershipId } = useAuth();
 
   // ── Type pre-step state ──
-  const [typeStep, setTypeStep] = useState<'select' | 'form'>(
-    defaultType ? 'form' : 'select'
-  );
+  const [typeStep, setTypeStep] = useState<'select' | 'form'>(defaultType ? 'form' : 'select');
   const [preStepChoice, setPreStepChoice] = useState<'individual' | 'business' | null>(null);
   const [showTypeChangeConfirm, setShowTypeChangeConfirm] = useState(false);
 
-  const handleSubmit = useCallback(async (data: Omit<CustomerInsert, 'dealership_id' | 'added_by'>) => {
-    try {
-      const newCustomer = await addCustomer(data);
-      toast.success('Client adăugat cu succes!');
+  const handleSubmit = useCallback(
+    async (data: Omit<CustomerInsert, 'dealership_id' | 'added_by'>) => {
+      try {
+        const newCustomer = await addCustomer(data);
+        toast.success('Client adăugat cu succes!');
 
-      if (dealershipId && profile?.id) {
-        const customerName =
-          data.customer_type === 'business'
-            ? data.company_name || 'Companie'
-            : `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'Client necunoscut';
-        void logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || '',
-          actionType: 'create',
-          entityType: 'customer',
-          entityId: newCustomer?.id,
-          customerId: newCustomer?.id,
-          description: `Client adăugat: ${customerName}`,
-        });
+        if (dealershipId && profile?.id) {
+          const customerName =
+            data.customer_type === 'business'
+              ? data.company_name || 'Companie'
+              : `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'Client necunoscut';
+          void logActivity({
+            dealershipId,
+            userId: profile.id,
+            userName: profile.full_name || '',
+            actionType: 'create',
+            entityType: 'customer',
+            entityId: newCustomer?.id,
+            customerId: newCustomer?.id,
+            description: `Client adăugat: ${customerName}`,
+          });
+        }
+
+        navigate(newCustomer?.id ? `/customers/${newCustomer.id}` : '/customers');
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Eroare la adăugarea clientului');
+        throw error;
       }
-
-      navigate(newCustomer?.id ? `/customers/${newCustomer.id}` : '/customers');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Eroare la adăugarea clientului');
-      throw error;
-    }
-  }, [addCustomer, dealershipId, navigate, profile]);
+    },
+    [addCustomer, dealershipId, navigate, profile]
+  );
 
   const handleClose = useCallback(() => {
     if (window.location.pathname === '/customers/new') navigate('/customers');
   }, [navigate]);
 
   // URL tab sync callback — called by hook on any tab change (Continue, Back, step click)
-  const syncTabToUrl = useCallback((tab: string) => {
-    if (!tab) {
-      setSearchParams((prev) => { prev.delete('tab'); return prev; }, { replace: true });
-    } else {
-      setSearchParams((prev) => { prev.set('tab', tab); return prev; }, { replace: true });
-    }
-  }, [setSearchParams]);
+  const syncTabToUrl = useCallback(
+    (tab: string) => {
+      if (!tab) {
+        setSearchParams(
+          (prev) => {
+            prev.delete('tab');
+            return prev;
+          },
+          { replace: true }
+        );
+      } else {
+        setSearchParams(
+          (prev) => {
+            prev.set('tab', tab);
+            return prev;
+          },
+          { replace: true }
+        );
+      }
+    },
+    [setSearchParams]
+  );
 
   const hook = useCustomerForm({
     customer: null,
@@ -81,22 +94,37 @@ const CustomerFormPage = () => {
   });
 
   // ── Type selection handlers ──
-  const handleTypeSelect = useCallback((type: 'individual' | 'business') => {
-    setPreStepChoice(type);
-    hook.form.setValue('customer_type', type, { shouldDirty: false });
-    saveCustomerType(type);
-    if (type === 'business') {
-      hook.setCuiPhase('cui');
-    } else {
-      hook.setCuiPhase('form');
-    }
-    setTypeStep('form');
-    setSearchParams((prev) => { prev.set('type', type); return prev; }, { replace: true });
-    if (type !== 'business') {
-      setSearchParams((prev) => { prev.set('tab', 'contact'); return prev; }, { replace: true });
-      hook.setActiveTab('contact');
-    }
-  }, [hook, setSearchParams]);
+  const handleTypeSelect = useCallback(
+    (type: 'individual' | 'business') => {
+      setPreStepChoice(type);
+      hook.form.setValue('customer_type', type, { shouldDirty: false });
+      saveCustomerType(type);
+      if (type === 'business') {
+        hook.setCuiPhase('cui');
+      } else {
+        hook.setCuiPhase('form');
+      }
+      setTypeStep('form');
+      setSearchParams(
+        (prev) => {
+          prev.set('type', type);
+          return prev;
+        },
+        { replace: true }
+      );
+      if (type !== 'business') {
+        setSearchParams(
+          (prev) => {
+            prev.set('tab', 'contact');
+            return prev;
+          },
+          { replace: true }
+        );
+        hook.setActiveTab('contact');
+      }
+    },
+    [hook, setSearchParams]
+  );
 
   const handleRequestTypeChange = useCallback(() => {
     if (hook.form.formState.isDirty) {
@@ -125,7 +153,13 @@ const CustomerFormPage = () => {
       hook.setCuiPhase(found ? 'form' : 'cui');
       if (found) {
         hook.setActiveTab('contact');
-        setSearchParams((prev) => { prev.set('tab', 'contact'); return prev; }, { replace: true });
+        setSearchParams(
+          (prev) => {
+            prev.set('tab', 'contact');
+            return prev;
+          },
+          { replace: true }
+        );
       }
     });
   }, [hook, setSearchParams]);
@@ -133,11 +167,22 @@ const CustomerFormPage = () => {
   const handleCuiManual = useCallback(() => {
     hook.setCuiPhase('form');
     hook.setActiveTab('contact');
-    setSearchParams((prev) => { prev.set('tab', 'contact'); return prev; }, { replace: true });
+    setSearchParams(
+      (prev) => {
+        prev.set('tab', 'contact');
+        return prev;
+      },
+      { replace: true }
+    );
   }, [hook, setSearchParams]);
 
   // Init CUI phase for defaultType=business
-  if (defaultType === 'business' && typeStep === 'form' && hook.cuiPhase === 'form' && !defaultTab) {
+  if (
+    defaultType === 'business' &&
+    typeStep === 'form' &&
+    hook.cuiPhase === 'form' &&
+    !defaultTab
+  ) {
     hook.setCuiPhase('cui');
   }
 

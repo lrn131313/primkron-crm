@@ -515,7 +515,11 @@ export function GlobalSearch() {
                 <div className="flex flex-col items-center justify-center gap-2 py-8 text-muted-foreground">
                   <Search className="h-6 w-6 opacity-40" />
                   <p className="text-sm">
-                    {isSearching ? 'Se caută...' : query ? `Niciun rezultat pentru „${query}"` : 'Niciun rezultat găsit.'}
+                    {isSearching
+                      ? 'Se caută...'
+                      : query
+                        ? `Niciun rezultat pentru „${query}"`
+                        : 'Niciun rezultat găsit.'}
                   </p>
                   {query && !isSearching && (
                     <button

@@ -183,17 +183,13 @@ export function TestDriveAddDialog({
 
   return (
     <>
-      <Dialog
-        open={open}
-        onOpenChange={(v) => {
-          if (!v) handleClose();
-          else onOpenChange(v);
-        }}
-      >
+      <Dialog open={open} onOpenChange={(v) => { if (!v) handleClose(); else onOpenChange(v); }}>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-base">Programează Test Drive</DialogTitle>
-            <DialogDescription>Selectează mașina și completează detaliile.</DialogDescription>
+            <DialogDescription>
+              Selectează mașina și completează detaliile.
+            </DialogDescription>
           </DialogHeader>
 
           <Form {...form}>

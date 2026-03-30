@@ -90,7 +90,6 @@ export function NotificationsPopover({ onClose }: NotificationsPopoverProps) {
           )}
         </div>
       </Tabs>
-
     </div>
   );
 }
