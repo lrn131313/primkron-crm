@@ -1,0 +1,122 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { formatPrice } from '@/lib/currency';
+import {
+  DEFAULT_EXCHANGE_RATE,
+  CACHE_KEY_CURRENCY,
+  CACHE_KEY_RATE,
+  getCachedRate,
+  isCacheValid,
+  type CachedRate,
+} from '@/lib/currency';
+
+interface CurrencyContextType {
+  currency: 'RON' | 'EUR';
+  exchangeRate: number;
+  isLoadingRate: boolean;
+  rateLastUpdated: Date | null;
+  setCurrency: (currency: 'RON' | 'EUR') => void;
+}
+
+const CurrencyContext = createContext<CurrencyContextType | null>(null);
+
+export function CurrencyProvider({ children }: { children: ReactNode }) {
+  const [currency, setCurrencyState] = useState<'RON' | 'EUR'>(() => {
+    try {
+      const stored = localStorage.getItem(CACHE_KEY_CURRENCY);
+      return stored === 'EUR' ? 'EUR' : 'RON';
+    } catch {
+      return 'RON';
+    }
+  });
+
+  const [exchangeRate, setExchangeRate] = useState<number>(() => {
+    const cached = getCachedRate();
+    return cached?.rate || DEFAULT_EXCHANGE_RATE;
+  });
+
+  const [isLoadingRate, setIsLoadingRate] = useState(false);
+  const [rateLastUpdated, setRateLastUpdated] = useState<Date | null>(() => {
+    const cached = getCachedRate();
+    return cached ? new Date(cached.timestamp) : null;
+  });
+
+  const setCurrency = (newCurrency: 'RON' | 'EUR') => {
+    setCurrencyState(newCurrency);
+    try {
+      localStorage.setItem(CACHE_KEY_CURRENCY, newCurrency);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  // Fetch BNR rate on mount if cache expired
+  useEffect(() => {
+    const cached = getCachedRate();
+    if (isCacheValid(cached)) {
+      setExchangeRate(cached!.rate);
+      setRateLastUpdated(new Date(cached!.timestamp));
+      return;
+    }
+
+    const fetchRate = async () => {
+      setIsLoadingRate(true);
+      try {
+        const res = await fetch(
+          `${import.meta.env.VITE_SUPABASE_URL || 'https://rlimecnytanppzmgbtlp.supabase.co'}/functions/v1/fetch-bnr-rate`,
+          { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || '' } }
+        );
+        const data = res.ok ? await res.json() : null;
+        if (!data?.rate) throw new Error('Failed to fetch rate');
+
+        const newRate = Number(data.rate);
+        if (Number.isNaN(newRate) || newRate <= 0) throw new Error('Invalid rate');
+
+        setExchangeRate(newRate);
+        const now = new Date();
+        setRateLastUpdated(now);
+
+        const cacheData: CachedRate = {
+          rate: newRate,
+          timestamp: now.toISOString(),
+          source: 'bnr',
+        };
+        localStorage.setItem(CACHE_KEY_RATE, JSON.stringify(cacheData));
+      } catch (err) {
+        console.error('Failed to fetch BNR rate:', err);
+        // Keep existing rate or fallback
+        setExchangeRate((prev) => prev || DEFAULT_EXCHANGE_RATE);
+      } finally {
+        setIsLoadingRate(false);
+      }
+    };
+
+    fetchRate();
+  }, []);
+
+  return (
+    <CurrencyContext.Provider
+      value={{ currency, exchangeRate, isLoadingRate, rateLastUpdated, setCurrency }}
+    >
+      {children}
+    </CurrencyContext.Provider>
+  );
+}
+
+export function useCurrency() {
+  const context = useContext(CurrencyContext);
+  if (!context) {
+    throw new Error('useCurrency must be used within a CurrencyProvider');
+  }
+  return context;
+}
+
+/**
+ * Convenience hook: returns a format function pre-configured with current currency + rate.
+ * Usage: const fmt = useCurrencyFormat(); <span>{fmt(priceRon)}</span>
+ */
+export function useCurrencyFormat() {
+  const { currency, exchangeRate } = useCurrency();
+  return (ronValue: number | null | undefined, decimals?: number) => {
+    return formatPrice(ronValue, { currency, exchangeRate, decimals });
+  };
+}

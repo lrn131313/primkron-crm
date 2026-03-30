@@ -12,6 +12,7 @@ import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { Toaster as Sonner } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { CompareProvider } from '@/contexts/CompareContext';
+import { CurrencyProvider } from '@/contexts/CurrencyContext';
 import Index from './pages/Index';
 import NotFound from './pages/NotFound';
 
@@ -92,11 +93,12 @@ const App = () => (
   <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <OnboardingProvider>
-          <CompareProvider>
-            <TooltipProvider>
-              <Sonner />
-              <BrowserRouter>
+        <CurrencyProvider>
+          <OnboardingProvider>
+            <CompareProvider>
+              <TooltipProvider>
+                <Sonner />
+                <BrowserRouter>
                 <Suspense fallback={<SuspenseFallback />}>
                   <Routes>
                     <Route path="/" element={<Index />} />
@@ -284,10 +286,11 @@ const App = () => (
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </Suspense>
-              </BrowserRouter>
-            </TooltipProvider>
-          </CompareProvider>
-        </OnboardingProvider>
+                </BrowserRouter>
+              </TooltipProvider>
+            </CompareProvider>
+          </OnboardingProvider>
+        </CurrencyProvider>
       </AuthProvider>
     </QueryClientProvider>
   </ThemeProvider>

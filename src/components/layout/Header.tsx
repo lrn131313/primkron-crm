@@ -18,6 +18,7 @@ import {
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BranchSelector } from '@/components/layout/BranchSelector';
+import { CurrencyToggle } from '@/components/layout/CurrencyToggle';
 import { GlobalSearch } from '@/components/layout/GlobalSearch';
 import { NotificationsPopover } from '@/components/notifications/NotificationsPopover';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -167,6 +168,9 @@ export const Header = () => {
       </div>
 
       <div className="flex items-center gap-2 md:gap-3">
+        {/* Currency Toggle */}
+        {!isSaasAdmin && <CurrencyToggle />}
+
         {/* Global Search */}
         {!isSaasAdmin && <GlobalSearch />}
 
