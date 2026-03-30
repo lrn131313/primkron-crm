@@ -135,7 +135,7 @@ export const DealContextBlock = ({
           <div className="space-y-1">
             <Label className="text-sm">Model interes</Label>
             <Input
-              className="h-10 text-sm"
+              className="h-9 text-sm"
               placeholder="ex: Dacia Duster 2024"
               value={form.model_interes}
               onChange={(e) => setForm((f) => ({ ...f, model_interes: e.target.value }))}
@@ -146,7 +146,7 @@ export const DealContextBlock = ({
             <div className="space-y-1">
               <Label className="text-sm">Buget (RON)</Label>
               <Input
-                className="h-10 text-sm"
+                className="h-9 text-sm"
                 type="number"
                 placeholder="ex: 25000"
                 value={form.buget}
@@ -159,7 +159,7 @@ export const DealContextBlock = ({
                 value={form.tip_finantare}
                 onValueChange={(v) => setForm((f) => ({ ...f, tip_finantare: v }))}
               >
-                <SelectTrigger className="h-10 text-sm">
+                <SelectTrigger className="h-9 text-sm">
                   <SelectValue placeholder="Alege..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -176,7 +176,7 @@ export const DealContextBlock = ({
             <div className="space-y-1">
               <Label className="text-sm">Data estimată cumpărare</Label>
               <Input
-                className="h-10 text-sm"
+                className="h-9 text-sm"
                 type="date"
                 value={form.data_estimata_cumparare}
                 onChange={(e) =>
@@ -187,7 +187,7 @@ export const DealContextBlock = ({
             <div className="space-y-1">
               <Label className="text-sm">Competitor</Label>
               <Input
-                className="h-10 text-sm"
+                className="h-9 text-sm"
                 placeholder="ex: Renault Sibiu"
                 value={form.competitor}
                 onChange={(e) => setForm((f) => ({ ...f, competitor: e.target.value }))}
@@ -196,7 +196,7 @@ export const DealContextBlock = ({
           </div>
 
           <div className="space-y-2">
-            <label className="flex items-center gap-3 cursor-pointer rounded-md border border-border/60 bg-background h-10 px-3">
+            <label className="flex items-center gap-3 cursor-pointer rounded-md border border-border/60 bg-background h-9 px-3">
               <input
                 type="checkbox"
                 className="rounded"

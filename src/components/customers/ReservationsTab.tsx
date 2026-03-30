@@ -154,20 +154,25 @@ function ReservationSection({
           <div className="flex-1 border-t border-border/40" />
         </div>
       )}
-      {expanded && (
-        <div className="space-y-2">
-          {items.map((res) => (
-            <ReservationCard
-              key={res.id}
-              res={res}
-              onView={() => onView(res)}
-              onEdit={onEdit ? () => onEdit(res) : undefined}
-              onCancel={onCancel ? () => onCancel(res) : undefined}
-              isActive={isActive}
-            />
-          ))}
+      <div
+        className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
+        style={{ gridTemplateRows: expanded ? '1fr' : '0fr' }}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="space-y-2">
+            {items.map((res) => (
+              <ReservationCard
+                key={res.id}
+                res={res}
+                onView={() => onView(res)}
+                onEdit={onEdit ? () => onEdit(res) : undefined}
+                onCancel={onCancel ? () => onCancel(res) : undefined}
+                isActive={isActive}
+              />
+            ))}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

@@ -104,7 +104,7 @@ export function CarEquipmentTab({
               <CollapsibleTrigger asChild>
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between p-3 text-sm font-medium hover:bg-muted/50 transition-colors"
+                  className={`flex w-full items-center justify-between py-2 px-3 text-sm font-medium hover:bg-muted/50 transition-colors ${isOpen ? 'bg-muted/50' : ''}`}
                 >
                   <div className="flex items-center gap-2">
                     <span>{category.label}</span>
@@ -122,96 +122,101 @@ export function CarEquipmentTab({
                 </button>
               </CollapsibleTrigger>
 
-              <CollapsibleContent>
-                <div className="border-t p-3 space-y-4">
-                  {/* Search bar */}
-                  {category.checkboxes.length > 6 && (
-                    <div className="relative">
-                      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
-                      <Input
-                        type="text"
-                        placeholder={`Caută în ${category.label.toLowerCase()}...`}
-                        className="h-8 text-xs pl-8"
-                        value={searchTerms[category.key] || ''}
-                        onChange={(e) =>
-                          setSearchTerms((prev) => ({ ...prev, [category.key]: e.target.value }))
-                        }
-                      />
-                    </div>
-                  )}
+              <div
+                className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
+                style={{ gridTemplateRows: isOpen ? '1fr' : '0fr' }}
+              >
+                <div className="min-h-0 overflow-hidden">
+                  <div className="border-t p-3 space-y-4">
+                    {/* Search bar */}
+                    {category.checkboxes.length > 6 && (
+                      <div className="relative">
+                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
+                        <Input
+                          type="text"
+                          placeholder={`Caută în ${category.label.toLowerCase()}...`}
+                          className="h-9 text-sm pl-8"
+                          value={searchTerms[category.key] || ''}
+                          onChange={(e) =>
+                            setSearchTerms((prev) => ({ ...prev, [category.key]: e.target.value }))
+                          }
+                        />
+                      </div>
+                    )}
 
-                  {/* Dropdowns */}
-                  {category.selects.length > 0 && (
-                    <div className="grid grid-cols-2 gap-3">
-                      {category.selects.map((sel) => {
-                        return (
-                          <div key={sel.key} className="space-y-1.5">
-                            <Label className="text-xs text-muted-foreground">{sel.label}</Label>
-                            <Select
-                              value={getSelectValue(sel.label) || undefined}
-                              onValueChange={(value) => setSelectValue(sel.label, value)}
-                            >
-                              <SelectTrigger className="h-8 text-xs">
-                                <SelectValue placeholder="Selectează..." />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {sel.options.map((opt) => (
-                                  <SelectItem key={opt} value={opt}>
-                                    {opt}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                    {/* Dropdowns */}
+                    {category.selects.length > 0 && (
+                      <div className="grid grid-cols-2 gap-3">
+                        {category.selects.map((sel) => {
+                          return (
+                            <div key={sel.key} className="space-y-1.5">
+                              <Label className="text-sm font-medium">{sel.label}</Label>
+                              <Select
+                                value={getSelectValue(sel.label) || undefined}
+                                onValueChange={(value) => setSelectValue(sel.label, value)}
+                              >
+                                <SelectTrigger className="h-9 text-sm">
+                                  <SelectValue placeholder="Selectează..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {sel.options.map((opt) => (
+                                    <SelectItem key={opt} value={opt}>
+                                      {opt}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Checkboxes grid */}
+                    {category.checkboxes.length > 0 &&
+                      (() => {
+                        const search = stripDiacritics(searchTerms[category.key] || '');
+                        const filtered = search
+                          ? category.checkboxes.filter((cb) => stripDiacritics(cb).includes(search))
+                          : category.checkboxes;
+                        return filtered.length > 0 ? (
+                          <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                            {filtered.map((checkbox) => (
+                              <label
+                                key={checkbox}
+                                className="flex items-center gap-2 cursor-pointer text-sm py-0.5"
+                              >
+                                <Checkbox
+                                  checked={isCheckboxChecked(checkbox)}
+                                  onCheckedChange={() => toggleCheckbox(checkbox)}
+                                />
+                                <span className="leading-tight">{checkbox}</span>
+                              </label>
+                            ))}
                           </div>
+                        ) : (
+                          <p className="text-xs text-muted-foreground py-2">
+                            Niciun rezultat pentru „{searchTerms[category.key]}"
+                          </p>
                         );
-                      })}
-                    </div>
-                  )}
+                      })()}
 
-                  {/* Checkboxes grid */}
-                  {category.checkboxes.length > 0 &&
-                    (() => {
-                      const search = stripDiacritics(searchTerms[category.key] || '');
-                      const filtered = search
-                        ? category.checkboxes.filter((cb) => stripDiacritics(cb).includes(search))
-                        : category.checkboxes;
-                      return filtered.length > 0 ? (
-                        <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-                          {filtered.map((checkbox) => (
-                            <label
-                              key={checkbox}
-                              className="flex items-center gap-2 cursor-pointer text-sm py-0.5"
-                            >
-                              <Checkbox
-                                checked={isCheckboxChecked(checkbox)}
-                                onCheckedChange={() => toggleCheckbox(checkbox)}
-                              />
-                              <span className="leading-tight">{checkbox}</span>
-                            </label>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-xs text-muted-foreground py-2">
-                          Niciun rezultat pentru „{searchTerms[category.key]}"
-                        </p>
-                      );
-                    })()}
-
-                  {/* Clear button */}
-                  {count > 0 && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="text-xs text-muted-foreground h-7"
-                      onClick={() => clearCategory(category)}
-                    >
-                      <X className="h-3 w-3 mr-1" />
-                      Deselectează tot ({count})
-                    </Button>
-                  )}
+                    {/* Clear button */}
+                    {count > 0 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-xs text-muted-foreground h-7"
+                        onClick={() => clearCategory(category)}
+                      >
+                        <X className="h-3 w-3 mr-1" />
+                        Deselectează tot ({count})
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              </CollapsibleContent>
+              </div>
             </div>
           </Collapsible>
         );

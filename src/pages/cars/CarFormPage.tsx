@@ -1,145 +1,183 @@
-import { useEffect } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useCallback } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { CarFormDialog } from '@/components/cars/CarFormDialog';
-import type { Car } from '@/hooks/useCars';
+
+import { CarFormContent } from '@/components/cars/CarFormContent';
+import { CarFormShell } from '@/components/cars/CarFormShell';
+import { Form } from '@/components/ui/form';
+import { useAuth } from '@/hooks/useAuth';
+import { useCarForm, getTabWithFirstError } from '@/hooks/useCarForm';
+import { useCarImages } from '@/hooks/useCarImages';
 import { useCars } from '@/hooks/useCars';
+import { supabase } from '@/integrations/supabase/client';
+import { logActivity } from '@/lib/activityLogger';
+import { queryKeys } from '@/lib/queryKeys';
 
 const CarFormPage = () => {
-  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const defaultTab = searchParams.get('tab') || 'basic';
-  const handleTabChange = (tab: string) => {
-    setSearchParams(
-      (prev) => {
-        prev.set('tab', tab);
-        return prev;
-      },
-      { replace: true }
-    );
-  };
-  useEffect(() => {
-    if (!searchParams.get('tab')) {
-      setSearchParams(
-        (prev) => {
-          prev.set('tab', 'basic');
-          return prev;
-        },
-        { replace: true }
-      );
-    }
-    // Only on mount — setSearchParams is stable, searchParams check is intentional
-  }, [searchParams, setSearchParams]);
-  const isEditMode = !!id;
+  const defaultTab = searchParams.get('tab') || undefined;
+  const queryClient = useQueryClient();
 
-  const { cars, addCar, updateCar, isAdding, isUpdating } = useCars({});
-  const existingCar: Car | null = isEditMode ? cars.find((c) => c.id === id) || null : null;
+  const { addCar, isAdding } = useCars({});
+  const { profile, dealershipId } = useAuth();
 
-  const handleFormSubmit = async (data: any): Promise<string | null> => {
-    try {
-      const featuresArray = Array.isArray(data.features)
-        ? data.features
-        : data.features
-          ? data.features
-              .split(',')
-              .map((f: string) => f.trim())
-              .filter(Boolean)
-          : null;
+  // Image hook in pending mode (no carId yet)
+  const imageHook = useCarImages({ carId: null, dealershipId: dealershipId ?? null });
 
-      const carData = {
-        ...data,
-        features: featuresArray,
-        horsepower: data.horsepower ?? null,
-        mileage: data.mileage ?? null,
-        seats: data.seats ?? null,
-        price_eur: data.price_eur ?? null,
-        exchange_rate: data.exchange_rate ?? null,
-        price_ron: data.price_ron ?? null,
-        msrp: data.msrp ?? null,
-        invoice_date: data.invoice_date || null,
-        trim: data.trim || null,
-        body_type: data.body_type || null,
-        engine: data.engine || null,
-        transmission: data.transmission || null,
-        drivetrain: data.drivetrain || null,
-        fuel_type: data.fuel_type || null,
-        fuel_economy: data.fuel_economy || null,
-        color_exterior: data.color_exterior || null,
-        color_interior: data.color_interior || null,
-        country_of_origin: data.country_of_origin || null,
-        supplier: data.supplier || null,
-        invoice_number: data.invoice_number || null,
-        location_spot: data.location_spot || null,
-        itp_expiry_date: data.itp_expiry_date || null,
-        rca_expiry_date: data.rca_expiry_date || null,
-        notes: data.notes || null,
-        purchaser: data.purchaser || null,
-        certificat_autenticitate_seria: data.certificat_autenticitate_seria || null,
-        certificat_autenticitate_numar: data.certificat_autenticitate_numar || null,
-        inspection_date: data.inspection_date || null,
-        inspection_notes: data.inspection_notes || null,
-        accident_details: data.accident_details || null,
-        trade_in_value: data.trade_in_value ?? null,
-        market_value_estimated: data.market_value_estimated ?? null,
-        featured_until: data.featured_until || null,
-      };
-
-      const { total_cost: _omit, ...carDataClean } = carData;
-
-      if (isEditMode) {
-        if (!existingCar) {
-          toast.error('Mașina nu a fost găsită. Reîncarcă pagina.');
-          return null;
-        }
-        await updateCar({ id: existingCar.id, ...carDataClean });
-        toast.success('Mașină actualizată cu succes!');
-        // NOTE: navigation is handled by CarFormDialog after image upload completes
-        return existingCar.id;
-      } else {
-        const newCar = await addCar(carDataClean);
+  // ── Submit handler — saves car, uploads images, navigates ──
+  const handleSubmit = useCallback(
+    async (data: any): Promise<string | null> => {
+      try {
+        const newCar = await addCar(data);
         toast.success('Mașină adăugată cu succes!');
-        // NOTE: navigation is handled by CarFormDialog after image upload completes
-        return newCar?.id ?? null;
-      }
-    } catch (error: any) {
-      let errorMessage = isEditMode
-        ? 'Nu s-a putut actualiza mașina.'
-        : 'Nu s-a putut adăuga mașina.';
 
-      if (error?.code === '23505' || error?.message?.includes('duplicate key')) {
-        if (error?.message?.includes('idx_cars_unique_vin') || error?.message?.includes('vin')) {
-          errorMessage = 'Acest VIN există deja în inventar. Te rugăm să verifici.';
-        } else if (
-          error?.message?.includes('idx_cars_unique_stock') ||
-          error?.message?.includes('stock_number')
-        ) {
-          errorMessage = 'Acest număr de stoc există deja. Te rugăm să folosești un alt număr.';
-        } else {
-          errorMessage = 'Această mașină există deja în inventar.';
+        const carId = newCar?.id ?? null;
+        if (!carId) return null;
+
+        // Upload pending images
+        if (imageHook.pendingImages.length > 0) {
+          try {
+            const primaryImageUrl = await imageHook.uploadImages(carId);
+            if (primaryImageUrl) {
+              await supabase
+                .from('cars')
+                .update({ primary_image_url: primaryImageUrl })
+                .eq('id', carId);
+              queryClient.invalidateQueries({ queryKey: queryKeys.cars });
+            }
+          } catch (error) {
+            console.error('Image upload error:', error);
+            toast.error('Mașina a fost salvată, dar imaginile nu au fost încărcate.');
+          }
         }
-      }
 
-      toast.error(errorMessage);
-      return null;
-    }
-  };
+        // Log activity
+        if (dealershipId && profile?.id) {
+          void logActivity({
+            dealershipId,
+            userId: profile.id,
+            userName: profile.full_name || '',
+            actionType: 'create',
+            entityType: 'car',
+            entityId: carId,
+            description: `Mașină adăugată: ${data.make || ''} ${data.model || ''} (${data.year || ''})`,
+          });
+        }
+
+        navigate(`/cars/${carId}`);
+        return carId;
+      } catch (error: any) {
+        let errorMessage = 'Nu s-a putut adăuga mașina.';
+        if (error?.code === '23505' || error?.message?.includes('duplicate key')) {
+          if (error?.message?.includes('idx_cars_unique_vin') || error?.message?.includes('vin')) {
+            errorMessage = 'Acest VIN există deja în inventar. Te rugăm să verifici.';
+          } else if (
+            error?.message?.includes('idx_cars_unique_stock') ||
+            error?.message?.includes('stock_number')
+          ) {
+            errorMessage = 'Acest număr de stoc există deja. Te rugăm să folosești un alt număr.';
+          } else {
+            errorMessage = 'Această mașină există deja în inventar.';
+          }
+        }
+        toast.error(errorMessage);
+        return null;
+      }
+    },
+    [addCar, dealershipId, imageHook, navigate, profile, queryClient]
+  );
+
+  // ── Close + tab sync ──
+  const handleClose = useCallback(() => navigate('/cars'), [navigate]);
+
+  const syncTabToUrl = useCallback(
+    (tab: string) => {
+      if (!tab) {
+        setSearchParams(
+          (prev) => {
+            prev.delete('tab');
+            return prev;
+          },
+          { replace: true }
+        );
+      } else {
+        setSearchParams(
+          (prev) => {
+            prev.set('tab', tab);
+            return prev;
+          },
+          { replace: true }
+        );
+      }
+    },
+    [setSearchParams]
+  );
+
+  // ── Form hook ──
+  const hook = useCarForm({
+    car: null,
+    onSubmit: handleSubmit,
+    onClose: handleClose,
+    defaultTab,
+    onTabChangeExternal: syncTabToUrl,
+  });
+
+  // ── Submit with error navigation ──
+  const handleFormSubmit = useCallback(() => {
+    hook.form.handleSubmit(hook.handleFormSubmit, (errors) => {
+      const tabWithError = getTabWithFirstError(errors);
+      if (tabWithError) hook.setActiveTab(tabWithError);
+    })();
+  }, [hook]);
 
   return (
-    <div className="space-y-4 md:space-y-6">
-      <CarFormDialog
-        open={true}
-        onOpenChange={(open) => {
-          if (!open) navigate(isEditMode && id ? `/cars/${id}` : '/cars');
-        }}
-        car={existingCar}
-        onSubmit={handleFormSubmit}
-        isSubmitting={isAdding || isUpdating}
-        mode="page"
-        defaultTab={defaultTab}
-        onTabChange={handleTabChange}
-      />
-    </div>
+    <CarFormShell
+      car={null}
+      activeTab={hook.activeTab}
+      isSubmitting={isAdding}
+      isUploading={imageHook.isUploading}
+      onClose={hook.handleCloseAttempt}
+      onContinue={hook.goToNextTab}
+      onBack={hook.goToPrevTab}
+      onSubmit={handleFormSubmit}
+      showCloseConfirm={hook.showCloseConfirm}
+      setShowCloseConfirm={hook.setShowCloseConfirm}
+      onConfirmClose={hook.confirmClose}
+    >
+      <Form {...hook.form}>
+        <CarFormContent
+          form={hook.form}
+          car={null}
+          activeTab={hook.activeTab}
+          onTabChange={hook.handleTabChange}
+          isSubmitting={isAdding}
+          costCurrency={hook.costCurrency}
+          setCostCurrency={hook.setCostCurrency}
+          visibleOtherCosts={hook.visibleOtherCosts}
+          setVisibleOtherCosts={hook.setVisibleOtherCosts}
+          selectedEquipment={hook.selectedEquipment}
+          setSelectedEquipment={hook.setSelectedEquipment}
+          customFeaturesText={hook.customFeaturesText}
+          setCustomFeaturesText={hook.setCustomFeaturesText}
+          generateStock={hook.generateStock}
+          imageProps={{
+            existingImages: imageHook.existingImages,
+            pendingImages: imageHook.pendingImages,
+            onAddFiles: imageHook.addPendingImages,
+            onRemovePending: imageHook.removePendingImage,
+            onSetPrimaryPending: imageHook.setPrimaryPending,
+            onDeleteExisting: imageHook.deleteImage,
+            onSetPrimaryExisting: imageHook.setPrimary,
+            isUploading: imageHook.isUploading,
+            isDeleting: imageHook.isDeleting,
+            disabled: isAdding,
+          }}
+          notesState={null}
+        />
+      </Form>
+    </CarFormShell>
   );
 };
 

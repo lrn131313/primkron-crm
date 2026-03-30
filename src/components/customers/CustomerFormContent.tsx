@@ -171,9 +171,9 @@ export const CustomerFormContent = ({
                 name="first_name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Prenume *</FormLabel>
+                    <FormLabel>Prenume *</FormLabel>
                     <FormControl>
-                      <Input {...field} className="h-10 text-sm" placeholder="Ion" />
+                      <Input {...field} className="h-9 text-sm" placeholder="Ion" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -184,9 +184,9 @@ export const CustomerFormContent = ({
                 name="last_name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Nume *</FormLabel>
+                    <FormLabel>Nume *</FormLabel>
                     <FormControl>
-                      <Input {...field} className="h-10 text-sm" placeholder="Popescu" />
+                      <Input {...field} className="h-9 text-sm" placeholder="Popescu" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -199,11 +199,11 @@ export const CustomerFormContent = ({
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Email *</FormLabel>
+                    <FormLabel>Email *</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
-                        className="h-10 text-sm"
+                        className="h-9 text-sm"
                         type="email"
                         placeholder="ion@email.com"
                       />
@@ -217,9 +217,9 @@ export const CustomerFormContent = ({
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Telefon *</FormLabel>
+                    <FormLabel>Telefon *</FormLabel>
                     <FormControl>
-                      <Input {...field} className="h-10 text-sm" placeholder="0740123456" />
+                      <Input {...field} className="h-9 text-sm" placeholder="0740123456" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -230,9 +230,9 @@ export const CustomerFormContent = ({
                 name="secondary_phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Telefon Secundar</FormLabel>
+                    <FormLabel>Telefon Secundar</FormLabel>
                     <FormControl>
-                      <Input {...field} className="h-10 text-sm" placeholder="0740..." />
+                      <Input {...field} className="h-9 text-sm" placeholder="0740..." />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -252,9 +252,9 @@ export const CustomerFormContent = ({
               name="company_name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Denumire Firmă *</FormLabel>
+                  <FormLabel>Denumire Firmă *</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-10 text-sm" placeholder="Auto Service SRL" />
+                    <Input {...field} className="h-9 text-sm" placeholder="Auto Service SRL" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -266,10 +266,10 @@ export const CustomerFormContent = ({
                 name="legal_form"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Formă Juridică</FormLabel>
+                    <FormLabel>Formă Juridică</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="h-10 text-sm">
+                        <SelectTrigger className="h-9 text-sm">
                           <SelectValue placeholder="Selectează" />
                         </SelectTrigger>
                       </FormControl>
@@ -292,11 +292,11 @@ export const CustomerFormContent = ({
                 name="cui"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">CUI *</FormLabel>
+                    <FormLabel>CUI *</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
-                        className="h-10 text-sm"
+                        className="h-9 text-sm"
                         placeholder="RO12345678"
                         autoComplete="off"
                       />
@@ -312,11 +312,11 @@ export const CustomerFormContent = ({
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Email *</FormLabel>
+                    <FormLabel>Email *</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
-                        className="h-10 text-sm"
+                        className="h-9 text-sm"
                         type="email"
                         placeholder="office@firma.ro"
                         onChange={(e) => {
@@ -334,11 +334,11 @@ export const CustomerFormContent = ({
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Telefon *</FormLabel>
+                    <FormLabel>Telefon *</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
-                        className="h-10 text-sm"
+                        className="h-9 text-sm"
                         placeholder="0740123456"
                         onChange={(e) => {
                           field.onChange(e);
@@ -355,9 +355,9 @@ export const CustomerFormContent = ({
                 name="secondary_phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Telefon Secundar</FormLabel>
+                    <FormLabel>Telefon Secundar</FormLabel>
                     <FormControl>
-                      <Input {...field} className="h-10 text-sm" placeholder="0740..." />
+                      <Input {...field} className="h-9 text-sm" placeholder="0740..." />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -369,9 +369,9 @@ export const CustomerFormContent = ({
               name="reg_commerce"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Nr. Reg. Comerțului</FormLabel>
+                  <FormLabel>Nr. Reg. Comerțului</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-10 text-sm" placeholder="J40/1234/2026" />
+                    <Input {...field} className="h-9 text-sm" placeholder="J40/1234/2026" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -381,7 +381,7 @@ export const CustomerFormContent = ({
               control={form.control}
               name="vat_payer"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border border-border/60 p-3 bg-background">
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border border-border/60 h-9 px-3 bg-background">
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
@@ -406,9 +406,9 @@ export const CustomerFormContent = ({
               name="city"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Oraș *</FormLabel>
+                  <FormLabel>Oraș *</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-10 text-sm" placeholder="Cluj-Napoca" />
+                    <Input {...field} className="h-9 text-sm" placeholder="Cluj-Napoca" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -419,7 +419,7 @@ export const CustomerFormContent = ({
               name="county"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Județ *</FormLabel>
+                  <FormLabel>Județ *</FormLabel>
                   <Popover open={countyOpen} onOpenChange={setCountyOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
@@ -428,7 +428,7 @@ export const CustomerFormContent = ({
                           variant="outline"
                           role="combobox"
                           className={cn(
-                            'w-full h-10 text-sm justify-between font-normal',
+                            'w-full h-9 text-sm justify-between font-normal',
                             !field.value && 'text-muted-foreground'
                           )}
                         >
@@ -477,9 +477,9 @@ export const CustomerFormContent = ({
               name="street"
               render={({ field }) => (
                 <FormItem className="sm:col-span-3">
-                  <FormLabel className="text-xs">Stradă</FormLabel>
+                  <FormLabel>Stradă</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-10 text-sm" placeholder="Str. Mihai Eminescu" />
+                    <Input {...field} className="h-9 text-sm" placeholder="Str. Mihai Eminescu" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -490,9 +490,9 @@ export const CustomerFormContent = ({
               name="street_number"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Nr.</FormLabel>
+                  <FormLabel>Nr.</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-10 text-sm" placeholder="12" />
+                    <Input {...field} className="h-9 text-sm" placeholder="12" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -505,9 +505,9 @@ export const CustomerFormContent = ({
               name="building"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Bloc</FormLabel>
+                  <FormLabel>Bloc</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-10 text-sm" placeholder="A1" />
+                    <Input {...field} className="h-9 text-sm" placeholder="A1" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -518,9 +518,9 @@ export const CustomerFormContent = ({
               name="staircase"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Scară</FormLabel>
+                  <FormLabel>Scară</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-10 text-sm" placeholder="1" />
+                    <Input {...field} className="h-9 text-sm" placeholder="1" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -531,9 +531,9 @@ export const CustomerFormContent = ({
               name="floor"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Etaj</FormLabel>
+                  <FormLabel>Etaj</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-10 text-sm" placeholder="3" />
+                    <Input {...field} className="h-9 text-sm" placeholder="3" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -544,9 +544,9 @@ export const CustomerFormContent = ({
               name="apartment"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Apartament</FormLabel>
+                  <FormLabel>Apartament</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-10 text-sm" placeholder="12" />
+                    <Input {...field} className="h-9 text-sm" placeholder="12" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -559,9 +559,9 @@ export const CustomerFormContent = ({
               name="postal_code"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Cod Poștal</FormLabel>
+                  <FormLabel>Cod Poștal</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-10 text-sm" placeholder="400001" />
+                    <Input {...field} className="h-9 text-sm" placeholder="400001" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -572,9 +572,9 @@ export const CustomerFormContent = ({
               name="country"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Țară</FormLabel>
+                  <FormLabel>Țară</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-10 text-sm" placeholder="Romania" />
+                    <Input {...field} className="h-9 text-sm" placeholder="Romania" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -595,10 +595,10 @@ export const CustomerFormContent = ({
               name="lead_source"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Sursă Lead</FormLabel>
+                  <FormLabel>Sursă Lead</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger className="h-10 text-sm">
+                      <SelectTrigger className="h-9 text-sm">
                         <SelectValue placeholder="Selectează sursa" />
                       </SelectTrigger>
                     </FormControl>
@@ -619,10 +619,10 @@ export const CustomerFormContent = ({
               name="lead_status"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Status Lead</FormLabel>
+                  <FormLabel>Status Lead</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger className="h-10 text-sm">
+                      <SelectTrigger className="h-9 text-sm">
                         <SelectValue placeholder="Selectează status" />
                       </SelectTrigger>
                     </FormControl>
@@ -653,13 +653,9 @@ export const CustomerFormContent = ({
               name="model_interes"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Model interes</FormLabel>
+                  <FormLabel>Model interes</FormLabel>
                   <FormControl>
-                    <Input
-                      {...field}
-                      className="h-10 text-sm"
-                      placeholder="ex: Dacia Duster 2024"
-                    />
+                    <Input {...field} className="h-9 text-sm" placeholder="ex: Dacia Duster 2024" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -670,11 +666,11 @@ export const CustomerFormContent = ({
               name="buget"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Buget (RON)</FormLabel>
+                  <FormLabel>Buget (RON)</FormLabel>
                   <FormControl>
                     <Input
                       type="number"
-                      className="h-10 text-sm"
+                      className="h-9 text-sm"
                       placeholder="ex: 15000"
                       value={field.value ?? ''}
                       onChange={(e) =>
@@ -693,10 +689,10 @@ export const CustomerFormContent = ({
               name="tip_finantare"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Tip finanțare</FormLabel>
+                  <FormLabel>Tip finanțare</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger className="h-10 text-sm">
+                      <SelectTrigger className="h-9 text-sm">
                         <SelectValue placeholder="Selectează..." />
                       </SelectTrigger>
                     </FormControl>
@@ -716,9 +712,9 @@ export const CustomerFormContent = ({
               name="data_estimata_cumparare"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Data estimată cumpărare</FormLabel>
+                  <FormLabel>Data estimată cumpărare</FormLabel>
                   <FormControl>
-                    <Input {...field} type="date" className="h-10 text-sm" />
+                    <Input {...field} type="date" className="h-9 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -731,9 +727,9 @@ export const CustomerFormContent = ({
               name="competitor"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Competitor</FormLabel>
+                  <FormLabel>Competitor</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-10 text-sm" placeholder="alt dealer/ofertă" />
+                    <Input {...field} className="h-9 text-sm" placeholder="alt dealer/ofertă" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -746,7 +742,7 @@ export const CustomerFormContent = ({
                 <FormItem>
                   <FormLabel className="text-transparent select-none">Trade-in</FormLabel>
                   <label
-                    className={`flex items-center gap-3 rounded-md border h-10 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
+                    className={`flex items-center gap-3 rounded-md border h-9 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
                   >
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                     <span className="text-sm leading-none">
@@ -763,7 +759,7 @@ export const CustomerFormContent = ({
               name="trade_in_descriere"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Descriere trade-in</FormLabel>
+                  <FormLabel>Descriere trade-in</FormLabel>
                   <FormControl>
                     <Textarea
                       {...field}
@@ -1339,7 +1335,7 @@ export const CustomerFormContent = ({
                 render={({ field }) => (
                   <FormItem>
                     <label
-                      className={`flex items-center gap-3 rounded-md border h-10 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
+                      className={`flex items-center gap-3 rounded-md border h-9 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
                     >
                       <Checkbox
                         checked={field.value}

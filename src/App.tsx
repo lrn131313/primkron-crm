@@ -24,6 +24,7 @@ const AdminAuditLog = lazy(() => import('./pages/admin/AdminAuditLog'));
 const AdminReports = lazy(() => import('./pages/admin/AdminReports'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const CarDetailPageRoute = lazy(() => import('./pages/cars/CarDetailPageRoute'));
+const CarEditPage = lazy(() => import('./pages/cars/CarEditPage'));
 const CarFormPage = lazy(() => import('./pages/cars/CarFormPage'));
 const CarsIndex = lazy(() => import('./pages/cars/CarsIndex'));
 const CompareIndex = lazy(() => import('./pages/compare/CompareIndex'));
@@ -152,7 +153,7 @@ const App = () => (
                             </ErrorBoundary>
                           }
                         />
-                        <Route path="/cars/:id/edit" element={<CarFormPage />} />
+                        <Route path="/cars/:id/edit" element={<CarEditPage />} />
                         <Route path="/customers" element={<CustomersIndex />} />
                         <Route path="/customers/new" element={<CustomerFormPage />} />
                         <Route

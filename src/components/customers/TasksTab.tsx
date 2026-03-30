@@ -304,120 +304,125 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                   </h4>
                   <div className="flex-1 border-t border-border/40" />
                 </button>
-                {showCompleted && (
-                  <div className="space-y-3 mt-3">
-                    {completedTasks.map((task) => {
-                      const priority =
-                        PRIORITY_STYLES[task.priority || 'medium'] || PRIORITY_STYLES.medium;
-                      const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
-                      const agentName =
-                        task.task_assignees?.length > 0
-                          ? formatAssigneeNames(task.task_assignees)
-                          : task.assigned_profile?.full_name;
-                      return (
-                        <div
-                          key={task.id}
-                          className={`group bg-background rounded-md border border-border/60 p-3 hover:shadow-sm transition-all cursor-pointer ${task.permissions.isViewOnly ? 'opacity-50' : ''}`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click */}
-                            {/* biome-ignore lint/a11y/noStaticElementInteractions: card click */}
-                            <div
-                              className="flex-1 min-w-0"
-                              onClick={() => navigate(`/tasks/${task.id}`)}
-                            >
-                              <div className="flex items-center gap-2">
-                                {task.status === 'cancelled' ? (
-                                  <div className="w-[18px] h-[18px] rounded-full bg-gray-400 flex items-center justify-center flex-shrink-0">
-                                    <span className="text-white text-[10px] font-bold leading-none">
-                                      ✕
-                                    </span>
-                                  </div>
-                                ) : (
-                                  <div className="w-[18px] h-[18px] rounded-full bg-emerald-500 flex items-center justify-center flex-shrink-0">
-                                    <Check className="h-3 w-3 text-white" />
-                                  </div>
-                                )}
-                                <span className="text-sm font-medium truncate">{task.title}</span>
+                <div
+                  className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
+                  style={{ gridTemplateRows: showCompleted ? '1fr' : '0fr' }}
+                >
+                  <div className="min-h-0 overflow-hidden">
+                    <div className="space-y-3 mt-3">
+                      {completedTasks.map((task) => {
+                        const priority =
+                          PRIORITY_STYLES[task.priority || 'medium'] || PRIORITY_STYLES.medium;
+                        const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
+                        const agentName =
+                          task.task_assignees?.length > 0
+                            ? formatAssigneeNames(task.task_assignees)
+                            : task.assigned_profile?.full_name;
+                        return (
+                          <div
+                            key={task.id}
+                            className={`group bg-background rounded-md border border-border/60 p-3 hover:shadow-sm transition-all cursor-pointer ${task.permissions.isViewOnly ? 'opacity-50' : ''}`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click */}
+                              {/* biome-ignore lint/a11y/noStaticElementInteractions: card click */}
+                              <div
+                                className="flex-1 min-w-0"
+                                onClick={() => navigate(`/tasks/${task.id}`)}
+                              >
+                                <div className="flex items-center gap-2">
+                                  {task.status === 'cancelled' ? (
+                                    <div className="w-[18px] h-[18px] rounded-full bg-gray-400 flex items-center justify-center flex-shrink-0">
+                                      <span className="text-white text-[10px] font-bold leading-none">
+                                        ✕
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <div className="w-[18px] h-[18px] rounded-full bg-emerald-500 flex items-center justify-center flex-shrink-0">
+                                      <Check className="h-3 w-3 text-white" />
+                                    </div>
+                                  )}
+                                  <span className="text-sm font-medium truncate">{task.title}</span>
+                                </div>
+                                <div className="flex items-center gap-1.5 mt-1 ml-[26px] flex-wrap text-xs text-muted-foreground">
+                                  <span className="flex items-center gap-1">
+                                    <Calendar className="h-3 w-3" />
+                                    {formatTaskDate(task.due_date)}
+                                  </span>
+                                  {typeLabel && (
+                                    <>
+                                      <span className="text-muted-foreground/40">•</span>
+                                      <span>{typeLabel}</span>
+                                    </>
+                                  )}
+                                  {agentName && (
+                                    <>
+                                      <span className="text-muted-foreground/40">•</span>
+                                      <span className="text-primary">{agentName}</span>
+                                    </>
+                                  )}
+                                </div>
                               </div>
-                              <div className="flex items-center gap-1.5 mt-1 ml-[26px] flex-wrap text-xs text-muted-foreground">
-                                <span className="flex items-center gap-1">
-                                  <Calendar className="h-3 w-3" />
-                                  {formatTaskDate(task.due_date)}
-                                </span>
-                                {typeLabel && (
-                                  <>
-                                    <span className="text-muted-foreground/40">•</span>
-                                    <span>{typeLabel}</span>
-                                  </>
-                                )}
-                                {agentName && (
-                                  <>
-                                    <span className="text-muted-foreground/40">•</span>
-                                    <span className="text-primary">{agentName}</span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
 
-                            {/* Right: badge + actions */}
-                            <div className="flex items-center gap-1">
-                              {task.status === 'cancelled' ? (
-                                <Badge
-                                  variant="outline"
-                                  className="text-xs px-1.5 py-0 pointer-events-none shrink-0 bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:border-gray-700"
-                                >
-                                  Anulat
-                                </Badge>
-                              ) : (
-                                <Badge
-                                  variant="outline"
-                                  className="text-xs px-1.5 py-0 pointer-events-none shrink-0 bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
-                                >
-                                  Finalizat
-                                </Badge>
-                              )}
-                              {!task.permissions.isViewOnly &&
-                                (task.permissions.canEdit || task.permissions.canDelete) && (
-                                  <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                                    {task.permissions.canEdit && (
-                                      <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-7 w-7"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setEditingTask(task);
-                                          setIsFormOpen(true);
-                                        }}
-                                        aria-label="Editează"
-                                      >
-                                        <Pencil className="h-3.5 w-3.5" />
-                                      </Button>
-                                    )}
-                                    {task.permissions.canDelete && (
-                                      <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-7 w-7 text-destructive hover:text-destructive"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setDeletingTaskId(task.id);
-                                        }}
-                                        aria-label="Șterge"
-                                      >
-                                        <Trash2 className="h-3.5 w-3.5" />
-                                      </Button>
-                                    )}
-                                  </div>
+                              {/* Right: badge + actions */}
+                              <div className="flex items-center gap-1">
+                                {task.status === 'cancelled' ? (
+                                  <Badge
+                                    variant="outline"
+                                    className="text-xs px-1.5 py-0 pointer-events-none shrink-0 bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:border-gray-700"
+                                  >
+                                    Anulat
+                                  </Badge>
+                                ) : (
+                                  <Badge
+                                    variant="outline"
+                                    className="text-xs px-1.5 py-0 pointer-events-none shrink-0 bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
+                                  >
+                                    Finalizat
+                                  </Badge>
                                 )}
+                                {!task.permissions.isViewOnly &&
+                                  (task.permissions.canEdit || task.permissions.canDelete) && (
+                                    <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                                      {task.permissions.canEdit && (
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          className="h-7 w-7"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setEditingTask(task);
+                                            setIsFormOpen(true);
+                                          }}
+                                          aria-label="Editează"
+                                        >
+                                          <Pencil className="h-3.5 w-3.5" />
+                                        </Button>
+                                      )}
+                                      {task.permissions.canDelete && (
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          className="h-7 w-7 text-destructive hover:text-destructive"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setDeletingTaskId(task.id);
+                                          }}
+                                          aria-label="Șterge"
+                                        >
+                                          <Trash2 className="h-3.5 w-3.5" />
+                                        </Button>
+                                      )}
+                                    </div>
+                                  )}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
             )}
           </div>

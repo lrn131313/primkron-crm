@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarDetailPage } from '@/components/cars/CarDetailPage';
-import { CarFormDialog } from '@/components/cars/CarFormDialog';
 import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
 import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
 import { SoldCascadeDialog } from '@/components/cars/SoldCascadeDialog';
@@ -41,7 +40,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 
 type ViewMode = 'list' | 'grid';
-type PageView = 'list' | 'form' | 'detail';
+type PageView = 'list' | 'detail';
 
 const CAR_STATUS_OPTIONS = [
   { value: 'available', label: 'Disponibil' },
@@ -68,7 +67,6 @@ const CarsIndex = () => {
   const [pageView, setPageView] = useState<PageView>('list');
   const [filters, setFilters] = useState<FiltersType>({});
   const [carToDelete, setCarToDelete] = useState<Car | null>(null);
-  const [carToEdit, setCarToEdit] = useState<Car | null>(null);
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
 
   // Document creation state
@@ -336,82 +334,6 @@ const CarsIndex = () => {
     setSelectedCar(null);
   };
 
-  const handleFormSubmit = async (data: any): Promise<string | null> => {
-    try {
-      const featuresArray = Array.isArray(data.features)
-        ? data.features
-        : data.features
-          ? data.features
-              .split(',')
-              .map((f: string) => f.trim())
-              .filter(Boolean)
-          : null;
-
-      const carData = {
-        ...data,
-        features: featuresArray,
-        horsepower: data.horsepower ?? null,
-        mileage: data.mileage ?? null,
-        seats: data.seats ?? null,
-        price_eur: data.price_eur ?? null,
-        exchange_rate: data.exchange_rate ?? null,
-        price_ron: data.price_ron ?? null,
-        msrp: data.msrp ?? null,
-        invoice_date: data.invoice_date || null,
-        trim: data.trim || null,
-        body_type: data.body_type || null,
-        engine: data.engine || null,
-        transmission: data.transmission || null,
-        drivetrain: data.drivetrain || null,
-        fuel_type: data.fuel_type || null,
-        fuel_economy: data.fuel_economy || null,
-        color_exterior: data.color_exterior || null,
-        color_interior: data.color_interior || null,
-        country_of_origin: data.country_of_origin || null,
-        supplier: data.supplier || null,
-        invoice_number: data.invoice_number || null,
-        location_spot: data.location_spot || null,
-        itp_expiry_date: data.itp_expiry_date || null,
-        rca_expiry_date: data.rca_expiry_date || null,
-        notes: data.notes || null,
-      };
-
-      delete carData.total_cost;
-
-      if (carToEdit) {
-        await updateCar({ id: carToEdit.id, ...carData });
-        toast.success('Mașină actualizată cu succes!');
-        // NOTE: page view change is handled by CarFormDialog after image upload completes
-        return carToEdit.id;
-      } else {
-        const newCar = await addCar(carData);
-        toast.success('Mașină adăugată cu succes!');
-        // NOTE: page view change is handled by CarFormDialog after image upload completes
-        return newCar.id;
-      }
-    } catch (error: any) {
-      let errorMessage = carToEdit
-        ? 'Nu s-a putut actualiza mașina.'
-        : 'Nu s-a putut adăuga mașina.';
-
-      if (error?.code === '23505' || error?.message?.includes('duplicate key')) {
-        if (error?.message?.includes('idx_cars_unique_vin') || error?.message?.includes('vin')) {
-          errorMessage = 'Acest VIN există deja în inventar. Te rugăm să verifici.';
-        } else if (
-          error?.message?.includes('idx_cars_unique_stock') ||
-          error?.message?.includes('stock_number')
-        ) {
-          errorMessage = 'Acest număr de stoc există deja. Te rugăm să folosești un alt număr.';
-        } else {
-          errorMessage = 'Această mașină există deja în inventar.';
-        }
-      }
-
-      toast.error(errorMessage);
-      return null;
-    }
-  };
-
   // === Export CSV ===
   const handleExport = useCallback(() => {
     const dataToExport =
@@ -578,24 +500,6 @@ const CarsIndex = () => {
         onRetry={() => window.location.reload()}
       />
     );
-
-  // Full-page form view
-  if (pageView === 'form') {
-    return (
-      <div className="space-y-4 md:space-y-6">
-        <CarFormDialog
-          open={true}
-          onOpenChange={(open) => {
-            if (!open) handleBackToList();
-          }}
-          car={carToEdit}
-          onSubmit={handleFormSubmit}
-          isSubmitting={isAdding || isUpdating}
-          mode="page"
-        />
-      </div>
-    );
-  }
 
   // Full-page detail view
   if (pageView === 'detail' && selectedCar) {
