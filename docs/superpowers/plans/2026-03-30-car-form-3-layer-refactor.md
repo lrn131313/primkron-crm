@@ -41,6 +41,82 @@
 
 ---
 
+## Critical Implementation Details (from gap analysis)
+
+These items were missing from the initial plan and MUST be addressed during implementation.
+
+### 1. Stock Number Auto-Generation
+`useGenerateStockNumber()` hook is used in CarFormDialog (line 401). In ADD mode, a button next to stock_number calls `generateStock.mutateAsync()` to auto-generate. Must be:
+- Called inside `useCarForm` hook
+- Returned as `generateStock: { mutateAsync, isPending }`
+- Rendered in CarFormContent Basic tab (only in ADD mode, `!car`)
+
+### 2. VIN Uppercase Normalization
+Current schema allows case-insensitive VIN (`/i` flag on line 49). Submit handler must normalize: `data.vin = data.vin.toUpperCase()` before saving. CSS class `uppercase` on the input is cosmetic only.
+
+### 3. Equipment Tab Props
+`CarEquipmentTab` expects these exact props (from CarFormDialog lines 3223-3228):
+```ts
+<CarEquipmentTab
+  selectedFeatures={selectedEquipment}
+  customFeatures={customFeaturesText}
+  onFeaturesChange={setSelectedEquipment}
+  onCustomFeaturesChange={setCustomFeaturesText}
+/>
+```
+
+### 4. ImageGalleryUploader Props (10 props)
+From CarFormDialog lines 3233-3260:
+```ts
+imageProps: {
+  existingImages: CarImage[];
+  pendingImages: PendingImage[];
+  onAddFiles: (files: File[]) => void;
+  onRemovePending: (id: string) => void;
+  onSetPrimaryPending: (id: string) => void;
+  onDeleteExisting: (image: CarImage) => Promise<void>;
+  onSetPrimaryExisting: (imageId: string) => Promise<void>;
+  isUploading: boolean;
+  isDeleting: boolean;
+  disabled: boolean;
+}
+```
+
+### 5. Notes Management — Edit vs ADD Split
+- **EDIT mode**: Uses `useCarNotes(car.id)` hook — full CRUD (add/edit/delete notes with inline UI). State: `newNote`, `editingNoteId`, `editingNoteContent`. Rendered below Images tab.
+- **ADD mode**: Uses form field `notes` — simple Textarea, no mutations.
+- Hook should expose `notesState` (nullable — only populated in edit mode).
+
+### 6. Image Upload Lifecycle (Page Layer)
+The submit flow is multi-step and belongs in the PAGE, not the hook:
+```
+1. hook.handleFormSubmit(data) → saves car → returns carId
+2. if (carId && pendingImages.length > 0):
+   a. primaryImageUrl = await uploadImages(carId)
+   b. await supabase.from('cars').update({ primary_image_url }).eq('id', carId)
+   c. queryClient.invalidateQueries({ queryKey: ['cars'] })
+3. navigate(`/cars/${carId}`)
+```
+On upload error: toast.error but still navigate (car was saved successfully).
+
+### 7. Close Confirmation + beforeunload
+Hook must implement:
+- `form.formState.isDirty` tracking
+- `showCloseConfirm` / `setShowCloseConfirm` / `confirmClose` state
+- `handleCloseAttempt()` — shows dialog if dirty, calls `onClose()` if not
+- `beforeunload` event listener (same as Customer hook)
+
+### 8. CarsIndex pageView='form' Branch Removal
+CarsIndex.tsx has a `pageView === 'form'` branch (lines 583-597) that renders CarFormDialog inline. This is dead code since routing already handles `/cars/new` and `/cars/:id/edit`. Remove it in Task 5.
+
+### 9. Dialog Mode Deprecation
+CarFormDialog supports `mode='dialog'` but it's unused. CarFormShell only supports page mode. Dialog quick-add is not carried forward. If needed in future, create a separate lightweight `CarQuickAddDialog`.
+
+### 10. Error Navigation on Validation Failure
+`getTabWithFirstError(errors)` auto-navigates to the tab containing the first validation error on submit. This MUST be preserved — called inside `form.handleSubmit`'s error callback in the page layer.
+
+---
+
 ## Task 1: Create `useCarForm.ts` — Schema + Hook
 
 **Files:**
@@ -84,13 +160,45 @@ Inside the hook, move:
 - `costCurrency` state + `visibleOtherCosts` state (lines 393–394)
 - `selectedEquipment` + `customFeaturesText` state (lines 395–396)
 - All price watchers and auto-calculation effects (lines 672–793)
-- `handleSubmit` that prepares data and calls `onSubmit` (lines 795–877) — but WITHOUT image upload logic (that stays in the page)
+- `handleFormSubmit` that prepares data and calls `onSubmit` (lines 795–877) — WITHOUT image upload (stays in page)
 - `goToNextTab`, `goToPrevTab` navigation (lines 879–891)
 - Tab state with `activeTab`, `setActiveTab` (line 388)
-- Close confirmation state: `showCloseConfirm`, `setShowCloseConfirm`, `confirmClose`
+- `useGenerateStockNumber()` hook (line 401) — returned as `generateStock`
+- Notes state: `newNote`, `editingNoteId`, `editingNoteContent` (only for edit mode)
+- Close confirmation: `showCloseConfirm`, `setShowCloseConfirm`, `confirmClose`, `handleCloseAttempt`
 - `beforeunload` protection effect (same as Customer hook)
+- `getTabWithFirstError` helper for validation error navigation
 
-The hook returns all state and handlers needed by Shell and Content.
+**handleFormSubmit must:**
+1. Normalize VIN to uppercase: `data.vin = data.vin.toUpperCase()`
+2. Convert costs from EUR to RON if `costCurrency === 'EUR'`
+3. Delete `total_cost` (DB generated column)
+4. Nullify empty date strings
+5. Merge equipment: `mergeFeatures(selectedEquipment, customFeaturesText)`
+6. Call `onSubmit(submitData)` and return carId
+
+**Complete return type:**
+```ts
+return {
+  form, activeTab, setActiveTab,
+  // Price/cost
+  costCurrency, setCostCurrency, visibleOtherCosts, setVisibleOtherCosts,
+  // Equipment
+  selectedEquipment, setSelectedEquipment, customFeaturesText, setCustomFeaturesText,
+  // Stock generation
+  generateStock: { mutateAsync, isPending },
+  // Notes (edit mode)
+  notesState: car ? { carNotes, notesLoading, newNote, setNewNote, editingNoteId, setEditingNoteId, editingNoteContent, setEditingNoteContent, addNote, updateNote, deleteNote } : null,
+  // Tab navigation
+  handleTabChange, goToNextTab, goToPrevTab, getTabWithFirstError,
+  // Close
+  showCloseConfirm, setShowCloseConfirm, confirmClose, handleCloseAttempt,
+  // Submit
+  handleFormSubmit,
+  // Flags
+  isEditMode: !!car,
+};
+```
 
 - [ ] **Step 3: Handle image upload in the hook's submit flow**
 
@@ -181,20 +289,46 @@ interface CarFormContentProps {
   car: Car | null;
   activeTab: TabValue;
   onTabChange: (tab: string) => void;
+  isSubmitting: boolean;
   // Price state
   costCurrency: 'RON' | 'EUR';
   setCostCurrency: (c: 'RON' | 'EUR') => void;
   visibleOtherCosts: number;
   setVisibleOtherCosts: (n: number) => void;
-  // Equipment state
+  // Equipment
   selectedEquipment: string[];
   setSelectedEquipment: (e: string[]) => void;
   customFeaturesText: string;
   setCustomFeaturesText: (t: string) => void;
-  // Images (only for image tab)
-  imageProps: { ... }; // passed through from useCarImages
-  // Notes (edit mode only)
-  noteProps?: { ... }; // passed through from useCarNotes
+  // Stock number generation (ADD only)
+  generateStock?: { mutateAsync: () => Promise<string>; isPending: boolean };
+  // Images — all 10 props from ImageGalleryUploader
+  imageProps: {
+    existingImages: CarImage[];
+    pendingImages: PendingImage[];
+    onAddFiles: (files: File[]) => void;
+    onRemovePending: (id: string) => void;
+    onSetPrimaryPending: (id: string) => void;
+    onDeleteExisting: (image: CarImage) => Promise<void>;
+    onSetPrimaryExisting: (imageId: string) => Promise<void>;
+    isUploading: boolean;
+    isDeleting: boolean;
+    disabled: boolean;
+  };
+  // Notes (edit mode only — null for ADD)
+  notesState: {
+    carNotes: CarNote[];
+    notesLoading: boolean;
+    newNote: string;
+    setNewNote: (s: string) => void;
+    editingNoteId: string | null;
+    setEditingNoteId: (id: string | null) => void;
+    editingNoteContent: string;
+    setEditingNoteContent: (s: string) => void;
+    addNote: UseMutationResult;
+    updateNote: UseMutationResult;
+    deleteNote: UseMutationResult;
+  } | null;
 }
 ```
 
@@ -292,14 +426,33 @@ const CarFormPage = () => {
   // Image handling — useCarImages with null carId (pending mode)
   const imageHook = useCarImages({ carId: null, dealershipId });
 
-  // After form submit returns carId, upload images
-  const handleFormSubmit = async () => {
-    const carId = await hook.form.handleSubmit(hook.handleFormSubmit)();
-    if (carId && imageHook.pendingImages.length > 0) {
-      await imageHook.uploadImages(carId);
-      // update primary_image_url...
+  // Full submit flow: save car → upload images → update primary_image_url → navigate
+  const handleFullSubmit = async () => {
+    const carId = await hook.form.handleSubmit(
+      hook.handleFormSubmit,
+      // Error callback: navigate to tab with first error
+      (errors) => {
+        const tabWithError = hook.getTabWithFirstError(errors);
+        if (tabWithError) hook.setActiveTab(tabWithError);
+      }
+    )();
+    if (!carId) return; // validation failed or save failed
+
+    // Upload pending images
+    if (imageHook.pendingImages.length > 0) {
+      try {
+        const primaryImageUrl = await imageHook.uploadImages(carId);
+        if (primaryImageUrl) {
+          await supabase.from('cars').update({ primary_image_url: primaryImageUrl }).eq('id', carId);
+          queryClient.invalidateQueries({ queryKey: ['cars'] });
+        }
+      } catch (error) {
+        console.error('Image upload error:', error);
+        toast.error('Mașina a fost salvată, dar imaginile nu au fost încărcate.');
+      }
     }
-    navigate(carId ? `/cars/${carId}` : '/cars');
+
+    navigate(`/cars/${carId}`);
   };
 
   return (
@@ -385,7 +538,7 @@ Expected imports:
 
 - [ ] **Step 2: Update CarsIndex.tsx**
 
-If CarsIndex has an inline `<CarFormDialog>` for adding cars, replace with a button that navigates to `/cars/new`.
+Remove the `pageView === 'form'` branch (lines 583-597) that renders CarFormDialog inline. This is dead code — routing already handles `/cars/new` and `/cars/:id/edit`. Also remove related state: `setPageView('form')` calls, `carToEdit` state, and the CarFormDialog import.
 
 - [ ] **Step 3: Update CarDetailPage.tsx**
 
