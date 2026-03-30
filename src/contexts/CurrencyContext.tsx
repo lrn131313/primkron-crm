@@ -31,7 +31,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
 
   const [exchangeRate, setExchangeRate] = useState<number>(() => {
     const cached = getCachedRate();
-    return cached?.rate || DEFAULT_EXCHANGE_RATE;
+    return cached?.rate || 0;
   });
 
   const [isLoadingRate, setIsLoadingRate] = useState(false);
@@ -84,7 +84,8 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
       } catch (err) {
         console.error('Failed to fetch BNR rate:', err);
         // Keep existing rate or fallback
-        setExchangeRate((prev) => prev || DEFAULT_EXCHANGE_RATE);
+        // Keep existing rate if we have one, otherwise stay at 0 (no display)
+        setExchangeRate((prev) => prev);
       } finally {
         setIsLoadingRate(false);
       }

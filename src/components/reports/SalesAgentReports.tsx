@@ -14,19 +14,19 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { type ReportFilters, useSalesReport } from '@/hooks/useReportData';
 import { currencyVal, exportToCSV, exportToPDF, fmtNum } from '@/lib/reportExport';
-import { type Currency, formatCurrency } from '@/pages/reports/ReportsIndex';
 
 interface SalesAgentReportsProps {
-  currency: Currency;
   filters: ReportFilters;
   exportSlotRef?: HTMLDivElement | null;
 }
 
-export const SalesAgentReports = ({ currency, filters, exportSlotRef }: SalesAgentReportsProps) => {
+export const SalesAgentReports = ({ filters, exportSlotRef }: SalesAgentReportsProps) => {
+  const { currency } = useCurrency();
   const { marginRows, agentSales, isLoading } = useSalesReport(filters);
-  const fmt = (v: number | null | undefined) => formatCurrency(v, currency);
+  const fmt = useCurrencyFormat();
 
   if (isLoading) {
     return (

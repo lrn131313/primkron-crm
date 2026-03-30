@@ -4,6 +4,7 @@ import { ro } from 'date-fns/locale';
 import { HandCoins, ShoppingCart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -34,16 +35,10 @@ function getCustomerName(customer: RecentSaleRow['customer']): string {
   return [customer.first_name, customer.last_name].filter(Boolean).join(' ') || 'Client necunoscut';
 }
 
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat('ro-RO', {
-    style: 'currency',
-    currency: 'RON',
-    maximumFractionDigits: 0,
-  }).format(amount);
-
 export function RecentSalesCard() {
   const navigate = useNavigate();
   const { dealershipId } = useAuth();
+  const fmt = useCurrencyFormat();
 
   const { data: sales, isLoading } = useQuery({
     queryKey: ['dashboard-recent-sales', dealershipId],
@@ -132,7 +127,7 @@ export function RecentSalesCard() {
                 </p>
               </div>
               <span className="text-[13px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0 ml-3">
-                {formatCurrency(sale.sale_price)}
+                {fmt(sale.sale_price)}
               </span>
             </div>
           ))}

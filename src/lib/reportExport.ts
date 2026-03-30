@@ -1,6 +1,7 @@
 import type { TDocumentDefinitions } from 'pdfmake/interfaces';
 import { PAGE_MARGINS, PDF_STYLES, pdfMake } from '@/lib/pdf/pdfConfig';
-import { type Currency, DEFAULT_EXCHANGE_RATE } from '@/pages/reports/ReportsIndex';
+import { DEFAULT_EXCHANGE_RATE } from '@/lib/currency';
+import type { Currency } from '@/pages/reports/ReportsIndex';
 
 // ---------- CSV EXPORT ----------
 
@@ -143,9 +144,11 @@ export function exportToPDF(config: PdfReportConfig) {
 
 // ---------- CURRENCY HELPER ----------
 
-export function currencyVal(v: number | null | undefined, currency: Currency): number {
+/** Convert a RON value for export. RON stays as-is; EUR divides by rate. */
+export function currencyVal(v: number | null | undefined, currency: Currency, exchangeRate?: number): number {
   const val = v ?? 0;
-  return currency === 'RON' ? val * DEFAULT_EXCHANGE_RATE : val;
+  if (currency === 'EUR') return val / (exchangeRate || DEFAULT_EXCHANGE_RATE);
+  return val;
 }
 
 export function fmtNum(v: number): string {

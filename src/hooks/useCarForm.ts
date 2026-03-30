@@ -48,13 +48,7 @@ export const carFormSchema = z
     right_hand_drive: z.boolean().default(false),
     color_type: z.string().optional(),
 
-    // Tab 3 - Pricing (max ~10 million EUR / ~100 million RON due to DB precision 10, scale 2)
-    price_eur: z.coerce.number().max(10000000, 'Maximum 10,000,000 EUR').optional().nullable(),
-    exchange_rate: z.coerce
-      .number()
-      .max(99, 'Cursul valutar nu poate fi mai mare de 99')
-      .optional()
-      .nullable(),
+    // Tab 3 - Pricing (all values in RON)
     price_ron: z.coerce.number().max(99999999, 'Maximum 100,000,000 RON').optional().nullable(),
     cost_transport: z.coerce.number().max(10000000, 'Valoare prea mare').default(0),
     cost_reconditioning: z.coerce.number().max(10000000, 'Valoare prea mare').default(0),
@@ -270,8 +264,6 @@ export const TAB_FIELDS: Record<string, string[]> = {
     'color_type',
   ],
   pricing: [
-    'price_eur',
-    'exchange_rate',
     'price_ron',
     'cost_transport',
     'cost_reconditioning',
@@ -383,8 +375,6 @@ const EMPTY_FORM_VALUES: CarFormValues = {
   first_registration_date: null,
   right_hand_drive: false,
   color_type: '',
-  price_eur: null,
-  exchange_rate: 5.0,
   price_ron: null,
   cost_transport: 0,
   cost_reconditioning: 0,
@@ -500,7 +490,6 @@ export function useCarForm({
   }, []);
 
   // ── Cost / Equipment state ──
-  const [costCurrency, setCostCurrency] = useState<'RON' | 'EUR'>('RON');
   const [visibleOtherCosts, setVisibleOtherCosts] = useState(0);
   const [selectedEquipment, setSelectedEquipment] = useState<string[]>([]);
   const [customFeaturesText, setCustomFeaturesText] = useState('');
@@ -567,8 +556,6 @@ export function useCarForm({
         first_registration_date: car.first_registration_date || null,
         right_hand_drive: car.right_hand_drive || false,
         color_type: car.color_type || '',
-        price_eur: car.price_eur ?? null,
-        exchange_rate: car.exchange_rate ?? 5.0,
         price_ron: car.price_ron ?? null,
         cost_transport: car.cost_transport || undefined,
         cost_reconditioning: car.cost_reconditioning || undefined,
@@ -661,13 +648,10 @@ export function useCarForm({
       setCustomFeaturesText('');
       setVisibleOtherCosts(0);
     }
-    setCostCurrency('RON');
   }, [car, form, isEditMode]);
 
   // ── Price watchers ──
-  const priceEur = form.watch('price_eur');
   const priceRon = form.watch('price_ron');
-  const exchangeRate = form.watch('exchange_rate');
   const costTransport = form.watch('cost_transport');
   const costReconditioning = form.watch('cost_reconditioning');
   const costDetailing = form.watch('cost_detailing');
@@ -685,64 +669,25 @@ export function useCarForm({
   const costOther2 = form.watch('cost_other_2');
   const costOther3 = form.watch('cost_other_3');
 
-  // Auto-calculate price_ron from price_eur * exchange_rate
-  useEffect(() => {
-    if (!priceEur || priceEur === 0) {
-      form.setValue('price_ron', null);
-    } else if (exchangeRate && exchangeRate > 0) {
-      const computed = priceEur * exchangeRate;
-      form.setValue('price_ron', computed);
-    }
-  }, [priceEur, exchangeRate, form]);
-
-  // Sync: when exchange_rate is cleared, reset price_ron
-  useEffect(() => {
-    if (!exchangeRate || exchangeRate === 0) {
-      form.setValue('price_ron', null);
-    }
-  }, [exchangeRate, form]);
-
   // Auto-calculate total_cost (always in RON)
   useEffect(() => {
     const priceRonVal = Number(priceRon) || 0;
-    const rate = Number(exchangeRate) || 5.0;
-
-    let transport = Number(costTransport) || 0;
-    let reconditioning = Number(costReconditioning) || 0;
-    let detailing = Number(costDetailing) || 0;
-    let tires = Number(costTires) || 0;
-    let maintenance = Number(costMaintenance) || 0;
-    let other = Number(costOther) || 0;
-    let buyerComm = Number(costBuyerCommission) || 0;
-    let adPlatform = Number(costAdPlatform) || 0;
-    let tv = Number(costTv) || 0;
-    let rar = Number(costRar) || 0;
-    let tempPlates = Number(costTempPlates) || 0;
-    let rca = Number(costRca) || 0;
-    let warranty = Number(costWarranty) || 0;
-    let saleComm = Number(costSaleCommission) || 0;
-    let other2 = Number(costOther2) || 0;
-    let other3 = Number(costOther3) || 0;
-
-    // If costs are displayed in EUR, convert to RON for total calculation
-    if (costCurrency === 'EUR') {
-      transport *= rate;
-      reconditioning *= rate;
-      detailing *= rate;
-      tires *= rate;
-      maintenance *= rate;
-      other *= rate;
-      buyerComm *= rate;
-      adPlatform *= rate;
-      tv *= rate;
-      rar *= rate;
-      tempPlates *= rate;
-      rca *= rate;
-      warranty *= rate;
-      saleComm *= rate;
-      other2 *= rate;
-      other3 *= rate;
-    }
+    const transport = Number(costTransport) || 0;
+    const reconditioning = Number(costReconditioning) || 0;
+    const detailing = Number(costDetailing) || 0;
+    const tires = Number(costTires) || 0;
+    const maintenance = Number(costMaintenance) || 0;
+    const other = Number(costOther) || 0;
+    const buyerComm = Number(costBuyerCommission) || 0;
+    const adPlatform = Number(costAdPlatform) || 0;
+    const tv = Number(costTv) || 0;
+    const rar = Number(costRar) || 0;
+    const tempPlates = Number(costTempPlates) || 0;
+    const rca = Number(costRca) || 0;
+    const warranty = Number(costWarranty) || 0;
+    const saleComm = Number(costSaleCommission) || 0;
+    const other2 = Number(costOther2) || 0;
+    const other3 = Number(costOther3) || 0;
 
     const totalCost =
       priceRonVal +
@@ -765,7 +710,6 @@ export function useCarForm({
     form.setValue('total_cost', totalCost > 0 ? totalCost : null);
   }, [
     priceRon,
-    exchangeRate,
     costTransport,
     costReconditioning,
     costDetailing,
@@ -782,7 +726,6 @@ export function useCarForm({
     costSaleCommission,
     costOther2,
     costOther3,
-    costCurrency,
     form,
   ]);
 
@@ -846,37 +789,7 @@ export function useCarForm({
       // 1. Normalize VIN to uppercase
       data.vin = data.vin.toUpperCase();
 
-      // 2. Convert costs from EUR to RON if costCurrency === 'EUR'
-      const rate = data.exchange_rate || 5.0;
-      if (costCurrency === 'EUR') {
-        const costFields = [
-          'cost_transport',
-          'cost_reconditioning',
-          'cost_detailing',
-          'cost_tires',
-          'cost_maintenance',
-          'cost_other',
-          'cost_buyer_commission',
-          'cost_ad_platform',
-          'cost_tv',
-          'cost_rar',
-          'cost_temp_plates',
-          'cost_rca',
-          'cost_warranty',
-          'cost_sale_commission',
-          'cost_other_2',
-          'cost_other_3',
-        ] as const;
-        for (const field of costFields) {
-          const key = field as keyof typeof data;
-          (data[key] as number) = Math.round(((data[key] as number) || 0) * rate * 100) / 100;
-        }
-        // Also convert sale fields
-        data.list_price = data.list_price ? Math.round(data.list_price * rate * 100) / 100 : 0;
-        if (data.msrp) data.msrp = Math.round(data.msrp * rate * 100) / 100;
-      }
-
-      // 3. Delete total_cost (DB generated column)
+      // 2. Delete total_cost (DB generated column)
       delete (data as Record<string, unknown>).total_cost;
 
       // 4. Nullify empty date strings
@@ -899,7 +812,7 @@ export function useCarForm({
       const carId = await onSubmit(submitData);
       return carId;
     },
-    [costCurrency, selectedEquipment, customFeaturesText, onSubmit]
+    [selectedEquipment, customFeaturesText, onSubmit]
   );
 
   // ── Return ──
@@ -908,8 +821,6 @@ export function useCarForm({
     activeTab,
     setActiveTab,
     // Price / cost
-    costCurrency,
-    setCostCurrency,
     visibleOtherCosts,
     setVisibleOtherCosts,
     // Equipment

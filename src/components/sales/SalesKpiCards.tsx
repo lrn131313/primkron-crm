@@ -1,5 +1,6 @@
 import { Banknote, CheckCircle2, Package, TrendingUp } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { SaleWithRelations } from '@/hooks/useSales';
 
 interface SalesKpiCardsProps {
@@ -7,6 +8,7 @@ interface SalesKpiCardsProps {
 }
 
 export function SalesKpiCards({ sales }: SalesKpiCardsProps) {
+  const fmt = useCurrencyFormat();
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
@@ -34,7 +36,7 @@ export function SalesKpiCards({ sales }: SalesKpiCardsProps) {
     },
     {
       label: 'Neîncasat',
-      value: `${unpaidTotal.toLocaleString('ro-RO')} RON`,
+      value: fmt(unpaidTotal),
       icon: Banknote,
       color: 'text-amber-600 dark:text-amber-400',
       bg: 'bg-amber-100 dark:bg-amber-900/30',

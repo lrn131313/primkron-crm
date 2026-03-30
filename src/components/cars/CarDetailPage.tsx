@@ -115,6 +115,7 @@ import { useTestDrivesByCar } from '@/hooks/useTestDrives';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 import { cn, safeFormatDate } from '@/lib/utils';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { CustomerTypeBadge } from '../customers/CustomerTypeBadge';
 import { CarStatusBadge } from './CarStatusBadge';
 import { ItpRcaAlerts } from './ItpRcaBadge';
@@ -145,15 +146,6 @@ const STATUSES = [
   { value: 'sold', label: 'Vândut', color: 'bg-red-500' },
 ];
 
-function formatCurrency(value: number | null | undefined, currency: 'EUR' | 'RON' = 'EUR'): string {
-  if (value === null || value === undefined) return '—';
-  return new Intl.NumberFormat('ro-RO', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value);
-}
 
 function formatNumber(value: number | null | undefined): string {
   if (value === null || value === undefined) return '—';
@@ -322,7 +314,7 @@ export function CarDetailPage({
   const [showShareDialog, setShowShareDialog] = useState(false);
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [displayCurrency, setDisplayCurrency] = useState<'EUR' | 'RON'>('EUR');
+  const fmt = useCurrencyFormat();
   const [equipmentSearch, setEquipmentSearch] = useState('');
 
   // Normalize diacritics for search (ă→a, î→i, ș→s, ț→t, â→a)
@@ -595,13 +587,6 @@ export function CarDetailPage({
           : 'text-destructive';
   const profitPerDay =
     potentialProfit != null && daysInInventory > 0 ? potentialProfit / daysInInventory : null;
-
-  const rate = car.exchange_rate || 5.0;
-  const toDisplay = (val: number | null | undefined): number | null | undefined => {
-    if (val === null || val === undefined) return val;
-    return displayCurrency === 'RON' ? Math.round(val * rate) : val;
-  };
-  const fc = (val: number | null | undefined) => formatCurrency(toDisplay(val), displayCurrency);
 
   const images = carImages || [];
   const hasMultipleImages = images.length > 1;
@@ -915,41 +900,14 @@ export function CarDetailPage({
             )}
 
             {/* KPI Row */}
-            <div className="flex items-center justify-end mb-1">
-              <div className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-                <span>Valută:</span>
-                <div className="inline-flex items-center rounded-md border">
-                  <button
-                    onClick={() => setDisplayCurrency('EUR')}
-                    className={`px-2.5 py-1 rounded-l-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'EUR' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-                    aria-pressed={displayCurrency === 'EUR'}
-                  >
-                    {displayCurrency === 'EUR' && (
-                      <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                    )}
-                    EUR
-                  </button>
-                  <button
-                    onClick={() => setDisplayCurrency('RON')}
-                    className={`px-2.5 py-1 rounded-r-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'RON' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-                    aria-pressed={displayCurrency === 'RON'}
-                  >
-                    {displayCurrency === 'RON' && (
-                      <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                    )}
-                    RON
-                  </button>
-                </div>
-              </div>
-            </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               <div className="p-3 rounded-md border bg-muted/30">
                 <p className="text-xs text-muted-foreground">Pret Vanzare</p>
-                <p className="text-lg font-semibold">{fc(car.list_price)}</p>
+                <p className="text-lg font-semibold">{fmt(car.list_price)}</p>
               </div>
               <div className="p-3 rounded-md border bg-muted/30">
                 <p className="text-xs text-muted-foreground">Cost Total</p>
-                <p className="text-lg font-semibold">{fc(car.total_cost)}</p>
+                <p className="text-lg font-semibold">{fmt(car.total_cost)}</p>
               </div>
               <div className="p-3 rounded-md border bg-muted/30">
                 <p className="text-xs text-muted-foreground">Marja %</p>
@@ -1676,11 +1634,11 @@ export function CarDetailPage({
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               <div className="p-3 rounded-md border bg-muted/30 text-center">
                 <p className="text-xs text-muted-foreground">Cost Total</p>
-                <p className="text-base font-semibold mt-0.5">{fc(car.total_cost)}</p>
+                <p className="text-base font-semibold mt-0.5">{fmt(car.total_cost)}</p>
               </div>
               <div className="p-3 rounded-md border bg-muted/30 text-center">
                 <p className="text-xs text-muted-foreground">Pret Vanzare</p>
-                <p className="text-base font-semibold mt-0.5">{fc(car.list_price)}</p>
+                <p className="text-base font-semibold mt-0.5">{fmt(car.list_price)}</p>
               </div>
               <div className="p-3 rounded-md border bg-muted/30 text-center">
                 <p className="text-xs text-muted-foreground">Profit Potential</p>
@@ -1688,7 +1646,7 @@ export function CarDetailPage({
                   <p
                     className={`text-base font-bold mt-0.5 ${potentialProfit >= 0 ? 'text-green-600' : 'text-destructive'}`}
                   >
-                    {fc(potentialProfit)}
+                    {fmt(potentialProfit)}
                   </p>
                 ) : (
                   <>
@@ -1724,7 +1682,7 @@ export function CarDetailPage({
                   <p
                     className={`text-base font-semibold mt-0.5 ${profitPerDay >= 0 ? 'text-green-600' : 'text-destructive'}`}
                   >
-                    {fc(profitPerDay)}
+                    {fmt(profitPerDay)}
                   </p>
                 ) : (
                   <>
@@ -1750,13 +1708,8 @@ export function CarDetailPage({
                     </p>
                     <div className="space-y-0">
                       <DetailRow
-                        label="Pret EUR"
-                        value={car.price_eur != null ? formatCurrency(car.price_eur, 'EUR') : null}
-                      />
-                      <DetailRow label="Curs Valutar" value={car.exchange_rate} />
-                      <DetailRow
-                        label="Pret RON"
-                        value={car.price_ron != null ? formatCurrency(car.price_ron, 'RON') : '—'}
+                        label="Pret Achizitie"
+                        value={fmt(car.price_ron)}
                       />
                     </div>
                   </div>
@@ -1771,10 +1724,10 @@ export function CarDetailPage({
                         Pregatire Auto
                       </p>
                       <div className="space-y-0">
-                        <DetailRow label="Reconditionare" value={fc(car.cost_reconditioning)} />
-                        <DetailRow label="Detailing" value={fc(car.cost_detailing)} />
-                        <DetailRow label="Anvelope" value={fc(car.cost_tires)} />
-                        <DetailRow label="Mentenanta" value={fc(car.cost_maintenance)} />
+                        <DetailRow label="Reconditionare" value={fmt(car.cost_reconditioning)} />
+                        <DetailRow label="Detailing" value={fmt(car.cost_detailing)} />
+                        <DetailRow label="Anvelope" value={fmt(car.cost_tires)} />
+                        <DetailRow label="Mentenanta" value={fmt(car.cost_maintenance)} />
                       </div>
                     </div>
                   ) : null}
@@ -1791,12 +1744,12 @@ export function CarDetailPage({
                         Logistica & Conformare
                       </p>
                       <div className="space-y-0">
-                        <DetailRow label="Transport" value={fc(car.cost_transport)} />
-                        <DetailRow label="Activitati RAR" value={fc(car.cost_rar)} />
-                        <DetailRow label="Cost T/V" value={fc(car.cost_tv)} />
-                        <DetailRow label="Numere Provizorii" value={fc(car.cost_temp_plates)} />
-                        <DetailRow label="Asigurare RCA" value={fc(car.cost_rca)} />
-                        <DetailRow label="Garantie Auto" value={fc(car.cost_warranty)} />
+                        <DetailRow label="Transport" value={fmt(car.cost_transport)} />
+                        <DetailRow label="Activitati RAR" value={fmt(car.cost_rar)} />
+                        <DetailRow label="Cost T/V" value={fmt(car.cost_tv)} />
+                        <DetailRow label="Numere Provizorii" value={fmt(car.cost_temp_plates)} />
+                        <DetailRow label="Asigurare RCA" value={fmt(car.cost_rca)} />
+                        <DetailRow label="Garantie Auto" value={fmt(car.cost_warranty)} />
                       </div>
                     </div>
                   ) : null}
@@ -1810,10 +1763,10 @@ export function CarDetailPage({
                       <div className="space-y-0">
                         <DetailRow
                           label="Comision Achizitor"
-                          value={fc(car.cost_buyer_commission)}
+                          value={fmt(car.cost_buyer_commission)}
                         />
-                        <DetailRow label="Comision Vanzare" value={fc(car.cost_sale_commission)} />
-                        <DetailRow label="Publicare Platforma" value={fc(car.cost_ad_platform)} />
+                        <DetailRow label="Comision Vanzare" value={fmt(car.cost_sale_commission)} />
+                        <DetailRow label="Publicare Platforma" value={fmt(car.cost_ad_platform)} />
                       </div>
                     </div>
                   ) : null}
@@ -1829,7 +1782,7 @@ export function CarDetailPage({
                           <div className="relative group">
                             <DetailRow
                               label={car.cost_other_label || 'Cost suplimentar 1'}
-                              value={fc(car.cost_other)}
+                              value={fmt(car.cost_other)}
                             />
                             <button
                               type="button"
@@ -1863,7 +1816,7 @@ export function CarDetailPage({
                           <div className="relative group">
                             <DetailRow
                               label={car.cost_other_2_label || 'Cost suplimentar 2'}
-                              value={fc(car.cost_other_2)}
+                              value={fmt(car.cost_other_2)}
                             />
                             <button
                               type="button"
@@ -1895,7 +1848,7 @@ export function CarDetailPage({
                           <div className="relative group">
                             <DetailRow
                               label={car.cost_other_3_label || 'Cost suplimentar 3'}
-                              value={fc(car.cost_other_3)}
+                              value={fmt(car.cost_other_3)}
                             />
                             <button
                               type="button"
@@ -1921,7 +1874,7 @@ export function CarDetailPage({
                   <div className="pt-3 border-t">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold">COST TOTAL</span>
-                      <span className="text-base font-bold">{fc(car.total_cost)}</span>
+                      <span className="text-base font-bold">{fmt(car.total_cost)}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -1940,7 +1893,7 @@ export function CarDetailPage({
                       label="Data Factura"
                       value={safeFormatDate(car.invoice_date, 'dd MMM yyyy')}
                     />
-                    <DetailRow label="MSRP" value={car.msrp ? fc(car.msrp) : null} />
+                    <DetailRow label="MSRP" value={car.msrp ? fmt(car.msrp) : null} />
                   </CardContent>
                 </Card>
 
@@ -1951,8 +1904,8 @@ export function CarDetailPage({
                       <CardTitle className="text-base">Comparatie MSRP</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2">
-                      <DetailRow label="MSRP" value={fc(car.msrp)} />
-                      <DetailRow label="Pret Vanzare" value={fc(car.list_price)} />
+                      <DetailRow label="MSRP" value={fmt(car.msrp)} />
+                      <DetailRow label="Pret Vanzare" value={fmt(car.list_price)} />
                       <Separator className="my-2" />
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-muted-foreground">Diferenta</span>
@@ -2000,11 +1953,11 @@ export function CarDetailPage({
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
                             <span className="text-sm text-muted-foreground line-through">
-                              {formatCurrency(entry.old_price)}
+                              {fmt(entry.old_price)}
                             </span>
                             <span className="text-sm">→</span>
                             <span className="text-sm font-medium">
-                              {formatCurrency(entry.new_price)}
+                              {fmt(entry.new_price)}
                             </span>
                             {entry.old_price && entry.new_price && (
                               <Badge
@@ -3722,7 +3675,7 @@ export function CarDetailPage({
                               {order.mechanic_text && <span>{order.mechanic_text}</span>}
                               {order.total_amount > 0 && (
                                 <span className="font-medium text-foreground">
-                                  {formatCurrency(order.total_amount, order.currency)}
+                                  {fmt(order.total_amount)}
                                 </span>
                               )}
                             </div>
@@ -3821,7 +3774,7 @@ export function CarDetailPage({
                               )}
                               {order.total_amount > 0 && (
                                 <span className="font-medium text-foreground">
-                                  {formatCurrency(order.total_amount, order.currency)}
+                                  {fmt(order.total_amount)}
                                 </span>
                               )}
                             </div>

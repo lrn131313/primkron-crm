@@ -14,10 +14,11 @@ export function formatPrice(
 ): string {
   if (ronValue == null || ronValue === 0) return '—';
 
-  const { currency = 'RON', exchangeRate = 4.97, decimals = 0, showSymbol = true } = options || {};
+  const { currency = 'RON', exchangeRate, decimals = 0, showSymbol = true } = options || {};
 
   let displayValue = ronValue;
   if (currency === 'EUR') {
+    if (!exchangeRate || exchangeRate <= 0) return '—';
     displayValue = ronValue / exchangeRate;
   }
 

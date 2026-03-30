@@ -39,7 +39,6 @@ export const COMPARISON_SECTIONS: ComparisonSection[] = [
     title: 'Preț',
     rows: [
       { key: 'list_price', label: 'Preț Vânzare', format: 'currency' },
-      { key: 'price_eur', label: 'Preț EUR', format: 'currency', agentOnly: true },
       { key: 'price_ron', label: 'Preț RON', format: 'currency_ron', agentOnly: true },
       { key: 'vat_deductible', label: 'TVA Deductibil', format: 'boolean' },
       { key: 'negotiable', label: 'Negociabil', format: 'boolean' },

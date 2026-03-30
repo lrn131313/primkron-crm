@@ -54,10 +54,18 @@ export function NotificationItem({
     : '';
 
   return (
-    <button
+    <div
+      role="button"
+      tabIndex={0}
       onClick={handleClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleClick();
+        }
+      }}
       className={cn(
-        'w-full flex items-start gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/50 group',
+        'w-full flex items-start gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/50 group cursor-pointer',
         !notification.is_read && 'bg-muted/30'
       )}
     >
@@ -88,6 +96,6 @@ export function NotificationItem({
       >
         <X className="h-3 w-3 text-muted-foreground" />
       </button>
-    </button>
+    </div>
   );
 }

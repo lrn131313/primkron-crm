@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { PAYMENT_METHODS, type SalePayment } from '@/hooks/useSalePayments';
 
 interface PaymentViewEditDialogProps {
@@ -35,18 +36,8 @@ interface PaymentViewEditDialogProps {
   isSaving?: boolean;
 }
 
-function formatAmount(amount: number, type: string) {
-  const formatted = amount.toLocaleString('ro-RO', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  });
-  if (type === 'refund') {
-    return `-${formatted} RON`;
-  }
-  return `${formatted} RON`;
-}
-
 function PaymentViewContent({ payment, onClose }: { payment: SalePayment; onClose: () => void }) {
+  const fmt = useCurrencyFormat();
   const methodLabel =
     PAYMENT_METHODS.find((m) => m.value === payment.payment_method)?.label ??
     payment.payment_method;
@@ -59,7 +50,7 @@ function PaymentViewContent({ payment, onClose }: { payment: SalePayment; onClos
           <Banknote className="h-4 w-4 text-muted-foreground shrink-0" />
           <span className="text-sm text-muted-foreground w-24 shrink-0">Sumă</span>
           <span className={`text-sm font-medium ${isRefund ? 'text-destructive' : ''}`}>
-            {formatAmount(payment.amount, payment.type)}
+            {isRefund ? `- ${fmt(payment.amount)}` : fmt(payment.amount)}
           </span>
         </div>
         <div className="flex items-center gap-3 py-2">

@@ -21,6 +21,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { type Contract, getContractTypeInfo } from '@/hooks/useContracts';
 import { usePdfGenerator, usePdfPreview } from '@/hooks/usePdfGenerator';
 import { safeFormatDate } from '@/lib/utils';
@@ -83,9 +84,7 @@ export const ContractDetailsSheet = ({
     return `${contract.car.make} ${contract.car.model} (${contract.car.year})`;
   };
 
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'EUR' }).format(value);
-  };
+  const fmt = useCurrencyFormat();
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -176,13 +175,13 @@ export const ContractDetailsSheet = ({
                   <DetailRow
                     icon={CreditCard}
                     label="Preț Vânzare"
-                    value={formatCurrency(contract.sale_price)}
+                    value={fmt(contract.sale_price)}
                   />
                   {contract.down_payment && (
                     <DetailRow
                       icon={CreditCard}
                       label="Avans"
-                      value={formatCurrency(contract.down_payment)}
+                      value={fmt(contract.down_payment)}
                     />
                   )}
                   {contract.payment_method && (

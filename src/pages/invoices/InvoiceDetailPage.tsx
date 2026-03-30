@@ -56,6 +56,7 @@ import {
   useInvoice,
   useInvoices,
 } from '@/hooks/useInvoices';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { generateInvoiceXml, type InvoiceXmlData } from '@/lib/efactura/generateInvoiceXml';
 import { type ValidationError, validateInvoiceForAnaf } from '@/lib/efactura/validateInvoice';
 
@@ -202,8 +203,7 @@ export default function InvoiceDetailPage() {
   const [errorMessage, setErrorMessage] = useState('');
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
 
-  const formatCurrency = (amount: number, currency = 'RON') =>
-    new Intl.NumberFormat('ro-RO', { style: 'currency', currency }).format(amount);
+  const fmt = useCurrencyFormat();
 
   // --- Validation helper ---
   const runValidation = (inv: InvoiceWithLines): { hasErrors: boolean; hasWarnings: boolean } => {
@@ -515,14 +515,14 @@ export default function InvoiceDetailPage() {
                         <TableCell className="text-right">{line.quantity}</TableCell>
                         <TableCell>{line.unit_code}</TableCell>
                         <TableCell className="text-right">
-                          {formatCurrency(line.unit_price, invoice.currency)}
+                          {fmt(line.unit_price, 2)}
                         </TableCell>
                         <TableCell className="text-right">{line.vat_rate}%</TableCell>
                         <TableCell className="text-right">
-                          {formatCurrency(line.vat_amount, invoice.currency)}
+                          {fmt(line.vat_amount, 2)}
                         </TableCell>
                         <TableCell className="text-right font-medium">
-                          {formatCurrency(line.line_total, invoice.currency)}
+                          {fmt(line.line_total, 2)}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -533,7 +533,7 @@ export default function InvoiceDetailPage() {
                         Total fără TVA
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        {formatCurrency(invoice.total_without_vat, invoice.currency)}
+                        {fmt(invoice.total_without_vat, 2)}
                       </TableCell>
                     </TableRow>
                     <TableRow>
@@ -541,7 +541,7 @@ export default function InvoiceDetailPage() {
                         TVA
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        {formatCurrency(invoice.vat_total, invoice.currency)}
+                        {fmt(invoice.vat_total, 2)}
                       </TableCell>
                     </TableRow>
                     <TableRow>
@@ -549,7 +549,7 @@ export default function InvoiceDetailPage() {
                         Total cu TVA
                       </TableCell>
                       <TableCell className="text-right font-bold">
-                        {formatCurrency(invoice.total_with_vat, invoice.currency)}
+                        {fmt(invoice.total_with_vat, 2)}
                       </TableCell>
                     </TableRow>
                   </TableFooter>
@@ -877,16 +877,16 @@ export default function InvoiceDetailPage() {
             <CardContent className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Total fără TVA</span>
-                <span>{formatCurrency(invoice.total_without_vat, invoice.currency)}</span>
+                <span>{fmt(invoice.total_without_vat, 2)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">TVA</span>
-                <span>{formatCurrency(invoice.vat_total, invoice.currency)}</span>
+                <span>{fmt(invoice.vat_total, 2)}</span>
               </div>
               <Separator />
               <div className="flex justify-between font-bold">
                 <span>Total</span>
-                <span>{formatCurrency(invoice.total_with_vat, invoice.currency)}</span>
+                <span>{fmt(invoice.total_with_vat, 2)}</span>
               </div>
             </CardContent>
           </Card>

@@ -18,6 +18,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -66,16 +67,6 @@ const STATUSES = [
   { value: 'sold', label: 'Vândut', color: 'bg-red-500' },
 ];
 
-function formatCurrency(value: number | null | undefined): string {
-  if (value === null || value === undefined) return '—';
-  return new Intl.NumberFormat('ro-RO', {
-    style: 'currency',
-    currency: 'RON',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
 function formatNumber(value: number | null | undefined): string {
   if (value === null || value === undefined) return '—';
   return new Intl.NumberFormat('ro-RO').format(value);
@@ -116,6 +107,7 @@ export function CarDetailsSheet({
   onStatusChange,
   isUpdating,
 }: CarDetailsSheetProps) {
+  const fmt = useCurrencyFormat();
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [slideCount, setSlideCount] = useState(0);
@@ -281,11 +273,11 @@ export function CarDetailsSheet({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-xs text-muted-foreground">Cost Total</p>
-                  <p className="text-lg font-semibold">{formatCurrency(car.total_cost)}</p>
+                  <p className="text-lg font-semibold">{fmt(car.total_cost)}</p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Preț Vânzare</p>
-                  <p className="text-lg font-semibold">{formatCurrency(car.list_price)}</p>
+                  <p className="text-lg font-semibold">{fmt(car.list_price)}</p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Profit Potențial</p>
@@ -294,7 +286,7 @@ export function CarDetailsSheet({
                       potentialProfit >= 0 ? 'text-green-600' : 'text-destructive'
                     }`}
                   >
-                    {formatCurrency(potentialProfit)}
+                    {fmt(potentialProfit)}
                   </p>
                 </div>
                 <div>
@@ -417,38 +409,33 @@ export function CarDetailsSheet({
             {/* Costs Breakdown */}
             <div className="space-y-1">
               <p className="text-sm font-medium mb-3">Detalii Costuri</p>
-              <DetailRow
-                label="Preț EUR"
-                value={car.price_eur ? `€${formatNumber(car.price_eur)}` : null}
-              />
-              <DetailRow label="Curs Valutar" value={car.exchange_rate} />
-              <DetailRow label="Preț RON" value={formatCurrency(car.price_ron)} />
-              <DetailRow label="Transport" value={formatCurrency(car.cost_transport)} />
-              <DetailRow label="Recondiționare" value={formatCurrency(car.cost_reconditioning)} />
-              <DetailRow label="Detailing" value={formatCurrency(car.cost_detailing)} />
-              <DetailRow label="Anvelope" value={formatCurrency(car.cost_tires)} />
-              <DetailRow label="Mentenanță" value={formatCurrency(car.cost_maintenance)} />
-              <DetailRow label="Alte costuri" value={formatCurrency(car.cost_other)} />
+              <DetailRow label="Preț RON" value={fmt(car.price_ron)} />
+              <DetailRow label="Transport" value={fmt(car.cost_transport)} />
+              <DetailRow label="Recondiționare" value={fmt(car.cost_reconditioning)} />
+              <DetailRow label="Detailing" value={fmt(car.cost_detailing)} />
+              <DetailRow label="Anvelope" value={fmt(car.cost_tires)} />
+              <DetailRow label="Mentenanță" value={fmt(car.cost_maintenance)} />
+              <DetailRow label="Alte costuri" value={fmt(car.cost_other)} />
               <DetailRow
                 label="Comision Achizitor"
-                value={formatCurrency(car.cost_buyer_commission)}
+                value={fmt(car.cost_buyer_commission)}
               />
-              <DetailRow label="Publicare Platformă" value={formatCurrency(car.cost_ad_platform)} />
-              <DetailRow label="Cost T/V" value={formatCurrency(car.cost_tv)} />
-              <DetailRow label="Activități RAR" value={formatCurrency(car.cost_rar)} />
-              <DetailRow label="Numere Provizorii" value={formatCurrency(car.cost_temp_plates)} />
-              <DetailRow label="Asigurare RCA" value={formatCurrency(car.cost_rca)} />
-              <DetailRow label="Garanție Auto" value={formatCurrency(car.cost_warranty)} />
+              <DetailRow label="Publicare Platformă" value={fmt(car.cost_ad_platform)} />
+              <DetailRow label="Cost T/V" value={fmt(car.cost_tv)} />
+              <DetailRow label="Activități RAR" value={fmt(car.cost_rar)} />
+              <DetailRow label="Numere Provizorii" value={fmt(car.cost_temp_plates)} />
+              <DetailRow label="Asigurare RCA" value={fmt(car.cost_rca)} />
+              <DetailRow label="Garanție Auto" value={fmt(car.cost_warranty)} />
               <DetailRow
                 label="Comision Vânzare"
-                value={formatCurrency(car.cost_sale_commission)}
+                value={fmt(car.cost_sale_commission)}
               />
-              <DetailRow label="Alte Costuri 2" value={formatCurrency(car.cost_other_2)} />
-              <DetailRow label="Alte Costuri 3" value={formatCurrency(car.cost_other_3)} />
+              <DetailRow label="Alte Costuri 2" value={fmt(car.cost_other_2)} />
+              <DetailRow label="Alte Costuri 3" value={fmt(car.cost_other_3)} />
               <div className="pt-2 border-t">
                 <DetailRow
                   label="COST TOTAL"
-                  value={<span className="font-bold">{formatCurrency(car.total_cost)}</span>}
+                  value={<span className="font-bold">{fmt(car.total_cost)}</span>}
                 />
               </div>
             </div>

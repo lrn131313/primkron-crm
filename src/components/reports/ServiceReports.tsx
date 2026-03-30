@@ -13,12 +13,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { type ReportFilters, useServiceReport } from '@/hooks/useReportData';
 import { currencyVal, exportToCSV, exportToPDF, fmtNum } from '@/lib/reportExport';
-import { type Currency, formatCurrency } from '@/pages/reports/ReportsIndex';
 
 interface ServiceReportsProps {
-  currency: Currency;
   filters: ReportFilters;
   exportSlotRef?: HTMLDivElement | null;
 }
@@ -28,7 +27,8 @@ const revenueChartConfig = {
   revenue: { label: 'Venit', color: '#22c55e' },
 };
 
-export const ServiceReports = ({ currency, filters, exportSlotRef }: ServiceReportsProps) => {
+export const ServiceReports = ({ filters, exportSlotRef }: ServiceReportsProps) => {
+  const { currency } = useCurrency();
   const {
     totalOrders,
     completedOrders,
@@ -45,7 +45,7 @@ export const ServiceReports = ({ currency, filters, exportSlotRef }: ServiceRepo
     isLoading,
   } = useServiceReport(filters);
 
-  const fmt = (v: number | null | undefined) => formatCurrency(v, currency);
+  const fmt = useCurrencyFormat();
 
   if (isLoading) {
     return (

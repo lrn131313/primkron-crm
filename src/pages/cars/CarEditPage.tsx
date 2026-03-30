@@ -190,8 +190,6 @@ const CarEditPage = () => {
           activeTab={hook.activeTab}
           onTabChange={hook.handleTabChange}
           isSubmitting={isUpdating}
-          costCurrency={hook.costCurrency}
-          setCostCurrency={hook.setCostCurrency}
           visibleOtherCosts={hook.visibleOtherCosts}
           setVisibleOtherCosts={hook.setVisibleOtherCosts}
           selectedEquipment={hook.selectedEquipment}

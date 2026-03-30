@@ -26,9 +26,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { type ReportFilters, type RiskLevel, useInventoryReport } from '@/hooks/useReportData';
 import { currencyVal, exportToCSV, exportToPDF, fmtNum } from '@/lib/reportExport';
-import { type Currency, formatCurrency } from '@/pages/reports/ReportsIndex';
 
 const COLORS = [
   '#3b82f6',
@@ -90,7 +90,6 @@ const sortRotation = <T extends Record<string, unknown>>(
 };
 
 interface InventoryReportsProps {
-  currency: Currency;
   filters: ReportFilters;
   exportSlotRef?: HTMLDivElement | null;
 }
@@ -98,7 +97,8 @@ interface InventoryReportsProps {
 type RotSortKey = 'label' | 'avgDays' | 'count';
 type SourceSortKey = 'source' | 'avgDays' | 'count';
 
-export const InventoryReports = ({ currency, filters, exportSlotRef }: InventoryReportsProps) => {
+export const InventoryReports = ({ filters, exportSlotRef }: InventoryReportsProps) => {
+  const { currency } = useCurrency();
   const {
     ageDistribution,
     costRows,
@@ -116,7 +116,7 @@ export const InventoryReports = ({ currency, filters, exportSlotRef }: Inventory
     isLoading,
   } = useInventoryReport(filters);
 
-  const fmt = (v: number | null | undefined) => formatCurrency(v, currency);
+  const fmt = useCurrencyFormat();
 
   const [sortKey, setSortKey] = useState<SortKey>('daysInStock');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');

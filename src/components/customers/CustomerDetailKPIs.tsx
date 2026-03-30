@@ -17,20 +17,13 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-function formatCurrency(value: number | undefined): string {
-  if (value === undefined) return '—';
-  return new Intl.NumberFormat('ro-RO', {
-    style: 'currency',
-    currency: 'RON',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value);
-}
+// formatCurrency is now provided via useCurrencyFormat inside the component
 
 function formatDays(days: number | null): string {
   if (days === null) return '—';
@@ -133,6 +126,7 @@ const colors = {
 // ---------------------------------------------------------------------------
 
 export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
+  const fmt = useCurrencyFormat();
   const {
     activeTab,
     daysSinceContact,
@@ -191,7 +185,7 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
       },
       {
         label: 'Restant',
-        value: formatCurrency(totalUnpaid),
+        value: fmt(totalUnpaid),
         icon: CreditCard,
         iconBg: colors.amber.bg,
         iconColor: colors.amber.text,
@@ -201,7 +195,7 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
     sales: [
       {
         label: 'Pipeline activ €',
-        value: formatCurrency(pipelineValue),
+        value: fmt(pipelineValue),
         icon: TrendingUp,
         iconBg: colors.blue.bg,
         iconColor: colors.blue.text,
@@ -268,14 +262,14 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
     facturi: [
       {
         label: 'Total facturat',
-        value: formatCurrency(totalInvoiced),
+        value: fmt(totalInvoiced),
         icon: Receipt,
         iconBg: colors.blue.bg,
         iconColor: colors.blue.text,
       },
       {
         label: 'Plătit',
-        value: formatCurrency(totalPaid),
+        value: fmt(totalPaid),
         icon: CheckCircle,
         iconBg: colors.green.bg,
         iconColor: colors.green.text,
@@ -283,7 +277,7 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
       },
       {
         label: 'Restant',
-        value: formatCurrency(totalOutstanding),
+        value: fmt(totalOutstanding),
         icon: AlertTriangle,
         iconBg: colors.red.bg,
         iconColor: colors.red.text,
@@ -352,7 +346,7 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
       },
       {
         label: 'Total avans',
-        value: formatCurrency(totalDepositValue),
+        value: fmt(totalDepositValue),
         icon: Receipt,
         iconBg: colors.emerald.bg,
         iconColor: colors.emerald.text,

@@ -12,10 +12,11 @@ const ALLOWED_ORIGINS = [
 
 function getCorsHeaders(req?: Request) {
   const origin = req?.headers.get('Origin') || '';
-  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  const isAllowed = ALLOWED_ORIGINS.includes(origin) || origin.endsWith('.trycloudflare.com');
   return {
-    'Access-Control-Allow-Origin': allowedOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, sentry-trace, baggage',
+    'Access-Control-Allow-Origin': isAllowed ? origin : ALLOWED_ORIGINS[0],
+    'Access-Control-Allow-Headers':
+      'authorization, x-client-info, apikey, content-type, sentry-trace, baggage',
   };
 }
 
@@ -33,7 +34,7 @@ serve(async (req) => {
 
   try {
     const response = await fetch(BNR_XML_URL, {
-      headers: { 'Accept': 'application/xml' },
+      headers: { Accept: 'application/xml' },
     });
 
     if (!response.ok) {

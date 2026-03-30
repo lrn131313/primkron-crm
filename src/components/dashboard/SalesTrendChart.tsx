@@ -3,6 +3,7 @@ import { BarChart3, TrendingUp } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -22,6 +23,7 @@ const chartConfig = {
 
 export function SalesTrendChart() {
   const { dealershipId } = useAuth();
+  const fmt = useCurrencyFormat();
 
   const { data: salesData, isLoading } = useQuery({
     queryKey: ['monthly-sales', dealershipId],
@@ -114,11 +116,7 @@ export function SalesTrendChart() {
                             <div className="h-2.5 w-2.5 shrink-0 rounded-[2px] bg-emerald-500" />
                             <span className="text-muted-foreground">Venit:</span>
                             <span className="font-mono font-medium tabular-nums">
-                              {new Intl.NumberFormat('ro-RO', {
-                                style: 'currency',
-                                currency: 'RON',
-                                maximumFractionDigits: 0,
-                              }).format(revenue)}
+                              {fmt(revenue)}
                             </span>
                           </div>
                         )}

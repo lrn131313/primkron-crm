@@ -7,6 +7,7 @@ import { ro } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { supabase } from '@/integrations/supabase/client';
 
 interface SalesTabProps {
@@ -16,6 +17,7 @@ interface SalesTabProps {
 
 export function SalesTab({ customerId, enabled }: SalesTabProps) {
   const navigate = useNavigate();
+  const fmt = useCurrencyFormat();
 
   const {
     data: sales = [],
@@ -59,12 +61,6 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
     return 'unpaid';
   };
 
-  const formatEur = (amount: number) =>
-    new Intl.NumberFormat('ro-RO', {
-      style: 'currency',
-      currency: 'EUR',
-      minimumFractionDigits: 0,
-    }).format(amount);
 
   const isLost = (status: string) => ['lost', 'pierdut', 'cancelled', 'anulat'].includes(status);
 
@@ -154,7 +150,7 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
                   <div className="ml-auto flex items-center gap-2">
                     {!lost && (
                       <span className="text-sm font-semibold">
-                        {formatEur(sale.sale_price || 0)}
+                        {fmt(sale.sale_price || 0)}
                       </span>
                     )}
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />

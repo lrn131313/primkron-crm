@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -80,14 +81,7 @@ export const CarsGridView = ({
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const paginatedCars = cars.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
-  const formatPrice = (price: number | null) => {
-    if (!price) return '—';
-    return new Intl.NumberFormat('ro-RO', {
-      style: 'currency',
-      currency: 'EUR',
-      maximumFractionDigits: 0,
-    }).format(price);
-  };
+  const fmt = useCurrencyFormat();
 
   const getDaysInStock = (createdAt: string | null) => {
     if (!createdAt) return { days: 0, label: '—' };
@@ -302,7 +296,7 @@ export const CarsGridView = ({
                     {car.make} {car.model}
                   </h3>
                   <span className="text-sm font-bold text-nowrap">
-                    {formatPrice(car.list_price)}
+                    {fmt(car.list_price)}
                   </span>
                 </div>
 

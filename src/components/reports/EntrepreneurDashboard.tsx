@@ -9,8 +9,8 @@ import {
   useMonthlySalesRPC,
   useTopBrandsRPC,
 } from '@/hooks/useReportData';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { exportToPDF } from '@/lib/reportExport';
-import { type Currency, formatCurrency } from '@/pages/reports/ReportsIndex';
 
 interface KpiCardProps {
   label: string;
@@ -36,11 +36,8 @@ const KpiCard = ({ label, value, subtitle, color = 'text-foreground', change }: 
   </div>
 );
 
-interface EntrepreneurDashboardProps {
-  currency: Currency;
-}
-
-export const EntrepreneurDashboard = ({ currency }: EntrepreneurDashboardProps) => {
+export const EntrepreneurDashboard = () => {
+  const { currency } = useCurrency();
   const {
     totalStockValue,
     totalStockCost,
@@ -65,7 +62,7 @@ export const EntrepreneurDashboard = ({ currency }: EntrepreneurDashboardProps) 
   const monthlySalesRPC = useMonthlySalesRPC();
   const topBrandsRPC = useTopBrandsRPC();
 
-  const fmt = (v: number | null | undefined) => formatCurrency(v, currency);
+  const fmt = useCurrencyFormat();
 
   const handleExportPDF = () => {
     exportToPDF({

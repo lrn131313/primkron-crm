@@ -1,5 +1,6 @@
 import { Banknote, CalendarClock, CheckCircle, Wrench } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 
 interface ServiceOrder {
   total_amount: number | null;
@@ -11,45 +12,31 @@ interface ServiceOrder {
 
 interface ServiceKPICardsProps {
   orders: ServiceOrder[];
-  displayCurrency: 'EUR' | 'RON';
+  displayCurrency?: 'EUR' | 'RON';
 }
 
-const formatCurrency = (value: number, currency: string) =>
-  new Intl.NumberFormat('ro-RO', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value);
-
-function convertToTarget(
+/** Convert any order amount to RON (the system's base currency) */
+function toRon(
   amount: number,
   orderCurrency: 'RON' | 'EUR',
-  targetCurrency: 'RON' | 'EUR',
   exchangeRate: number | null
 ): number {
-  if (orderCurrency === targetCurrency) return amount;
+  if (orderCurrency === 'RON') return amount;
   const rate = exchangeRate || 5.0;
-  if (orderCurrency === 'EUR' && targetCurrency === 'RON') return amount * rate;
-  return amount / rate;
+  return amount * rate;
 }
 
-export function ServiceKPICards({ orders, displayCurrency }: ServiceKPICardsProps) {
+export function ServiceKPICards({ orders }: ServiceKPICardsProps) {
+  const fmt = useCurrencyFormat();
   const now = new Date();
   const currentMonthOrders = orders.filter((o) => {
     const d = new Date(o.reception_date);
     return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
   });
 
-  const totalValue = currentMonthOrders.reduce(
+  const totalValueRon = currentMonthOrders.reduce(
     (sum, o) =>
-      sum +
-      convertToTarget(
-        Number(o.total_amount || 0),
-        o.currency || 'RON',
-        displayCurrency,
-        o.exchange_rate
-      ),
+      sum + toRon(Number(o.total_amount || 0), o.currency || 'RON', o.exchange_rate),
     0
   );
 
@@ -77,7 +64,7 @@ export function ServiceKPICards({ orders, displayCurrency }: ServiceKPICardsProp
     },
     {
       label: 'Valoare Totală',
-      value: formatCurrency(totalValue, displayCurrency),
+      value: fmt(totalValueRon),
       icon: Banknote,
       color: 'text-emerald-600 dark:text-emerald-400',
       bg: 'bg-emerald-100 dark:bg-emerald-900/30',

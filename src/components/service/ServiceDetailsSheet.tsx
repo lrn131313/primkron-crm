@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import {
   SERVICE_PRIORITIES,
   SERVICE_STATUSES,
@@ -37,11 +38,12 @@ interface ServiceDetailsSheetProps {
   onStatusChange: (status: string) => void;
 }
 
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat('ro-RO', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
+/** Convert any order amount to RON (the system's base currency) */
+function toRon(amount: number, orderCurrency: string, exchangeRate: number | null): number {
+  if (orderCurrency === 'RON') return amount;
+  const rate = exchangeRate || 5.0;
+  return amount * rate;
+}
 
 const formatDate = (date: string) =>
   new Date(date).toLocaleDateString('ro-RO', {
@@ -60,9 +62,12 @@ export function ServiceDetailsSheet({
   onDelete,
   onStatusChange,
 }: ServiceDetailsSheetProps) {
+  const fmt = useCurrencyFormat();
+
   if (!order) return null;
 
   const priorityInfo = SERVICE_PRIORITIES.find((p) => p.value === order.priority);
+  const orderCur = order.currency || 'RON';
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -154,14 +159,14 @@ export function ServiceDetailsSheet({
                   <div key={item.id} className="flex justify-between text-sm">
                     <span>{item.description}</span>
                     <span className="font-medium">
-                      {formatCurrency(item.total_price)} {order.currency || 'RON'}
+                      {fmt(toRon(item.total_price, orderCur, order.exchange_rate), 2)}
                     </span>
                   </div>
                 ))}
                 <div className="flex justify-between text-sm font-medium border-t pt-1">
                   <span>Subtotal Manoperă</span>
                   <span>
-                    {formatCurrency(order.labor_total)} {order.currency || 'RON'}
+                    {fmt(toRon(order.labor_total, orderCur, order.exchange_rate), 2)}
                   </span>
                 </div>
               </div>
@@ -186,14 +191,14 @@ export function ServiceDetailsSheet({
                       )}
                     </div>
                     <span className="font-medium">
-                      {formatCurrency(part.total_price)} {order.currency || 'RON'}
+                      {fmt(toRon(part.total_price, orderCur, order.exchange_rate), 2)}
                     </span>
                   </div>
                 ))}
                 <div className="flex justify-between text-sm font-medium border-t pt-1">
                   <span>Subtotal Piese</span>
                   <span>
-                    {formatCurrency(order.parts_total)} {order.currency || 'RON'}
+                    {fmt(toRon(order.parts_total, orderCur, order.exchange_rate), 2)}
                   </span>
                 </div>
               </div>
@@ -205,23 +210,9 @@ export function ServiceDetailsSheet({
             <div className="flex justify-between text-lg font-bold">
               <span>Total</span>
               <span>
-                {formatCurrency(order.total_amount)} {order.currency || 'RON'}
+                {fmt(toRon(order.total_amount, orderCur, order.exchange_rate))}
               </span>
             </div>
-            {order.exchange_rate && order.exchange_rate > 0 && (
-              <div className="flex justify-between text-sm text-muted-foreground">
-                <span>Echivalent (curs: {order.exchange_rate})</span>
-                <span>
-                  ≈{' '}
-                  {formatCurrency(
-                    (order.currency || 'RON') === 'EUR'
-                      ? order.total_amount * order.exchange_rate
-                      : order.total_amount / order.exchange_rate
-                  )}{' '}
-                  {(order.currency || 'RON') === 'EUR' ? 'RON' : 'EUR'}
-                </span>
-              </div>
-            )}
           </div>
 
           {/* Notes */}

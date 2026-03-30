@@ -94,6 +94,7 @@ import { useSalePdfGenerator } from '@/hooks/useSalePdfGenerator';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 import { TASK_PRIORITIES, TASK_TYPES, type TaskWithRelations, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { logActivity } from '@/lib/activityLogger';
 import { translateDbError } from '@/lib/translateDbError';
 import { cn, safeFormatDate } from '@/lib/utils';
@@ -144,6 +145,7 @@ export default function SaleDetailPage() {
   }
   const queryClient = useQueryClient();
   const { profile } = useAuth();
+  const fmt = useCurrencyFormat();
   const [deliverConfirm, setDeliverConfirm] = useState(false);
   const [paymentDialog, setPaymentDialog] = useState<{
     payment: any;
@@ -287,7 +289,7 @@ export default function SaleDetailPage() {
           entityId: id,
           customerId: sale?.customer?.id,
           carId: sale?.car?.id,
-          description: `Plată editată: ${Number(data.amount).toLocaleString('ro-RO')} RON`,
+          description: `Plată editată: ${fmt(Number(data.amount))}`,
           metadata: { sale_id: id },
         });
       }
@@ -633,17 +635,17 @@ export default function SaleDetailPage() {
             {/* Mini KPIs */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-6">
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">{sale.sale_price.toLocaleString('ro-RO')} RON</p>
+                <p className="text-lg font-bold">{fmt(sale.sale_price)}</p>
                 <p className="text-xs text-muted-foreground">Preț vânzare</p>
               </div>
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
                 <p className="text-lg font-bold">
-                  {sale.discount_amount.toLocaleString('ro-RO')} RON
+                  {fmt(sale.discount_amount)}
                 </p>
                 <p className="text-xs text-muted-foreground">Discount</p>
               </div>
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">{sale.total_paid.toLocaleString('ro-RO')} RON</p>
+                <p className="text-lg font-bold">{fmt(sale.total_paid)}</p>
                 <p className="text-xs text-muted-foreground">Achitat</p>
               </div>
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
@@ -653,7 +655,7 @@ export default function SaleDetailPage() {
                     (sale.remaining_amount || 0) > 0 ? 'text-red-600' : 'text-green-600'
                   )}
                 >
-                  {(sale.remaining_amount || 0).toLocaleString('ro-RO')} RON
+                  {fmt(sale.remaining_amount || 0)}
                 </p>
                 <p className="text-xs text-muted-foreground">Rest de plată</p>
               </div>
@@ -935,7 +937,7 @@ export default function SaleDetailPage() {
                     {sale.car?.list_price != null && (
                       <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                         <CreditCard className="h-3 w-3 shrink-0" />{' '}
-                        {sale.car.list_price.toLocaleString('ro-RO')} €
+                        {fmt(sale.car.list_price)}
                       </p>
                     )}
                   </div>
@@ -971,19 +973,19 @@ export default function SaleDetailPage() {
                 <CardContent className="space-y-0">
                   <InfoRow
                     label="Preț vânzare"
-                    value={`${sale.sale_price.toLocaleString('ro-RO')} RON`}
+                    value={fmt(sale.sale_price)}
                   />
                   <InfoRow
                     label="Discount"
                     value={
                       sale.discount_amount > 0
-                        ? `${sale.discount_amount.toLocaleString('ro-RO')} RON`
+                        ? fmt(sale.discount_amount)
                         : null
                     }
                   />
                   <InfoRow
                     label="Achitat"
-                    value={`${sale.total_paid.toLocaleString('ro-RO')} RON`}
+                    value={fmt(sale.total_paid)}
                   />
                   <Separator className="my-1" />
                   <div className="flex items-start justify-between py-1.5">
@@ -994,7 +996,7 @@ export default function SaleDetailPage() {
                         (sale.remaining_amount || 0) > 0 ? 'text-red-600' : 'text-green-600'
                       )}
                     >
-                      {(sale.remaining_amount || 0).toLocaleString('ro-RO')} RON
+                      {fmt(sale.remaining_amount || 0)}
                     </span>
                   </div>
                 </CardContent>
@@ -1039,7 +1041,7 @@ export default function SaleDetailPage() {
                       label="Valoare"
                       value={
                         sale.trade_in_value
-                          ? `${sale.trade_in_value.toLocaleString('ro-RO')} RON`
+                          ? fmt(sale.trade_in_value)
                           : null
                       }
                     />
@@ -1172,11 +1174,7 @@ export default function SaleDetailPage() {
                             </div>
                             <div className="text-right shrink-0">
                               <p className="text-sm font-medium">
-                                {new Intl.NumberFormat('ro-RO', {
-                                  style: 'currency',
-                                  currency: so.currency || 'RON',
-                                  minimumFractionDigits: 0,
-                                }).format(so.total_amount || 0)}
+                                {fmt(so.total_amount || 0)}
                               </p>
                               <p className="text-xs text-muted-foreground">
                                 {so.reception_date
@@ -1291,8 +1289,8 @@ export default function SaleDetailPage() {
                                 p.type === 'refund' && 'text-red-600'
                               )}
                             >
-                              {p.type === 'refund' ? '-' : '+'}
-                              {p.amount.toLocaleString('ro-RO')} RON
+                              {p.type === 'refund' ? '- ' : '+ '}
+                              {fmt(p.amount)}
                             </span>
                             <span className="text-xs text-muted-foreground">
                               {PAYMENT_METHODS.find((m) => m.value === p.payment_method)?.label ||
@@ -1336,7 +1334,7 @@ export default function SaleDetailPage() {
                                         entityId: id,
                                         customerId: sale?.customer?.id,
                                         carId: sale?.car?.id,
-                                        description: `Plată ștearsă: ${p.amount.toLocaleString('ro-RO')} RON`,
+                                        description: `Plată ștearsă: ${fmt(p.amount)}`,
                                         metadata: { sale_id: id },
                                       });
                                       queryClient.invalidateQueries({
@@ -1714,7 +1712,7 @@ export default function SaleDetailPage() {
                       label="Valoare trade-in"
                       value={
                         sale.trade_in_value
-                          ? `${sale.trade_in_value.toLocaleString('ro-RO')} RON`
+                          ? fmt(sale.trade_in_value)
                           : null
                       }
                     />

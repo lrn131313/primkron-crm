@@ -14,19 +14,18 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { usePipelineForecast } from '@/hooks/useReportData';
 import { currencyVal, exportToPDF, fmtNum } from '@/lib/reportExport';
-import { type Currency, formatCurrency } from '@/pages/reports/ReportsIndex';
 
 interface PipelineForecastReportProps {
-  currency: Currency;
   exportSlotRef?: HTMLDivElement | null;
 }
 
 export const PipelineForecastReport = ({
-  currency,
   exportSlotRef,
 }: PipelineForecastReportProps) => {
+  const { currency } = useCurrency();
   const {
     stageMetrics,
     conversions,
@@ -41,7 +40,7 @@ export const PipelineForecastReport = ({
     isLoading,
   } = usePipelineForecast();
 
-  const fmt = (v: number | null | undefined) => formatCurrency(v, currency);
+  const fmt = useCurrencyFormat();
 
   if (isLoading) {
     return (

@@ -14,17 +14,17 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { type ReportFilters, useFinancialReport } from '@/hooks/useReportData';
 import { currencyVal, exportToCSV, exportToPDF, fmtNum } from '@/lib/reportExport';
-import { type Currency, formatCurrency } from '@/pages/reports/ReportsIndex';
 
 interface FinancialReportsProps {
-  currency: Currency;
   filters: ReportFilters;
   exportSlotRef?: HTMLDivElement | null;
 }
 
-export const FinancialReports = ({ currency, filters, exportSlotRef }: FinancialReportsProps) => {
+export const FinancialReports = ({ filters, exportSlotRef }: FinancialReportsProps) => {
+  const { currency } = useCurrency();
   const {
     totalRevenue,
     totalCosts,
@@ -38,7 +38,7 @@ export const FinancialReports = ({ currency, filters, exportSlotRef }: Financial
     isLoading,
   } = useFinancialReport(filters);
 
-  const fmt = (v: number | null | undefined) => formatCurrency(v, currency);
+  const fmt = useCurrencyFormat();
 
   const handleExportCSV = () => {
     exportToCSV(

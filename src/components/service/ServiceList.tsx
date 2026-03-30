@@ -21,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { ServiceActionsDropdown } from './ServiceActionsDropdown';
@@ -62,34 +63,11 @@ interface ServiceListProps {
 
 const ITEMS_PER_PAGE = 20;
 
-const formatters = new Map<string, Intl.NumberFormat>();
-const formatTotal = (amount: number, currency: string = 'RON') => {
-  if (!formatters.has(currency)) {
-    formatters.set(
-      currency,
-      new Intl.NumberFormat('ro-RO', { style: 'currency', currency, maximumFractionDigits: 0 })
-    );
-  }
-  return formatters.get(currency)?.format(amount);
-};
-
-function convertAmount(
-  amount: number,
-  orderCurrency: string,
-  targetCurrency: string | undefined,
-  exchangeRate: number | null
-): { value: number; currency: string } {
-  if (!targetCurrency || orderCurrency === targetCurrency) {
-    return { value: amount, currency: orderCurrency };
-  }
+/** Convert any order amount to RON (the system's base currency) */
+function toRon(amount: number, orderCurrency: string, exchangeRate: number | null): number {
+  if (orderCurrency === 'RON') return amount;
   const rate = exchangeRate || 5.0;
-  if (orderCurrency === 'EUR' && targetCurrency === 'RON') {
-    return { value: amount * rate, currency: 'RON' };
-  }
-  if (orderCurrency === 'RON' && targetCurrency === 'EUR') {
-    return { value: amount / rate, currency: 'EUR' };
-  }
-  return { value: amount, currency: orderCurrency };
+  return amount * rate; // EUR → RON
 }
 
 const getCarName = (car: ServiceOrderWithRelations['car']) => {
@@ -116,8 +94,8 @@ export function ServiceList({
   onAdd,
   selectedIds,
   onSelectionChange,
-  displayCurrency,
 }: ServiceListProps) {
+  const fmt = useCurrencyFormat();
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -199,13 +177,8 @@ export function ServiceList({
         {paginatedOrders.map((order) => {
           const carName = getCarName(order.car);
           const workDescription = getWorkDescription(order.service_items);
-          const converted = convertAmount(
-            Number(order.total_amount || 0),
-            order.currency || 'RON',
-            displayCurrency,
-            order.exchange_rate
-          );
-          const formattedTotal = formatTotal(converted.value, converted.currency);
+          const ronAmount = toRon(Number(order.total_amount || 0), order.currency || 'RON', order.exchange_rate);
+          const formattedTotal = fmt(ronAmount);
           const formattedDate = safeFormatDate(order.reception_date, 'dd MMM yyyy');
 
           return (
@@ -384,15 +357,7 @@ export function ServiceList({
                     {workDescription}
                   </TableCell>
                   <TableCell className="font-medium">
-                    {(() => {
-                      const c = convertAmount(
-                        Number(order.total_amount || 0),
-                        order.currency || 'RON',
-                        displayCurrency,
-                        order.exchange_rate
-                      );
-                      return formatTotal(c.value, c.currency);
-                    })()}
+                    {fmt(toRon(Number(order.total_amount || 0), order.currency || 'RON', order.exchange_rate))}
                   </TableCell>
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <Select

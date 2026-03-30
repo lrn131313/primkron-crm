@@ -27,6 +27,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import {
   type CarReservation,
   useCarReservationMutations,
@@ -43,12 +44,7 @@ interface ReservationsTabProps {
 
 // --- Helpers ---
 
-const formatCurrency = (price: number) =>
-  new Intl.NumberFormat('ro-RO', {
-    style: 'currency',
-    currency: 'RON',
-    minimumFractionDigits: 0,
-  }).format(price);
+// formatCurrency replaced by useCurrencyFormat inside components
 
 function safeFormat(dateStr: string | null, fmt: string): string {
   if (!dateStr) return '—';
@@ -192,6 +188,7 @@ function ReservationCard({
   onCancel?: () => void;
   isActive?: boolean;
 }) {
+  const fmt = useCurrencyFormat();
   const statusBadge = getStatusBadge(res);
 
   return (
@@ -223,7 +220,7 @@ function ReservationCard({
             {res.reservation_type === 'deposit' && res.deposit_amount != null && (
               <>
                 <span className="text-muted-foreground/40">•</span>
-                <span>Avans: {formatCurrency(res.deposit_amount)}</span>
+                <span>Avans: {fmt(res.deposit_amount)}</span>
               </>
             )}
           </div>

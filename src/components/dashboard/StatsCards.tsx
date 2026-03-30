@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -55,6 +56,7 @@ interface StatCard {
 export const StatsCards = () => {
   const { dealershipId, profile, role } = useAuth();
   const navigate = useNavigate();
+  const fmt = useCurrencyFormat();
 
   const {
     data: stats,
@@ -237,11 +239,7 @@ export const StatsCards = () => {
     placeholderData: keepPreviousData,
   });
 
-  const formatRevenue = (value: number) => {
-    if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M RON`;
-    if (value >= 1000) return `${Math.round(value / 1000)}k RON`;
-    return `${value} RON`;
-  };
+  const formatRevenue = (value: number) => fmt(value);
 
   // 5 operational KPIs — actionable at a glance
   const cards: StatCard[] = [

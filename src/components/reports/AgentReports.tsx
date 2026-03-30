@@ -19,14 +19,13 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { type ReportFilters, useProfiles, useSalesReport } from '@/hooks/useReportData';
 import { supabase } from '@/integrations/supabase/client';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { currencyVal, exportToCSV } from '@/lib/reportExport';
 import { safeFormatDate } from '@/lib/utils';
-import { type Currency, formatCurrency } from '@/pages/reports/ReportsIndex';
 
 // ---------- types ----------
 
 interface AgentReportsProps {
-  currency: Currency;
   filters: ReportFilters;
   exportSlotRef?: HTMLDivElement | null;
 }
@@ -120,7 +119,8 @@ const initials = (name: string) =>
 
 // ---------- component ----------
 
-export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsProps) => {
+export const AgentReports = ({ filters, exportSlotRef }: AgentReportsProps) => {
+  const { currency } = useCurrency();
   const { profile } = useAuth();
   const dealershipId = profile?.dealership_id;
   const profilesQ = useProfiles();
@@ -519,7 +519,7 @@ export const AgentReports = ({ currency, filters, exportSlotRef }: AgentReportsP
     );
   };
 
-  const fmt = (v: number | null | undefined) => formatCurrency(v, currency);
+  const fmt = useCurrencyFormat();
 
   if (isLoading) {
     return (

@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { supabase } from '@/integrations/supabase/client';
 
 interface CarsTabProps {
@@ -37,6 +38,7 @@ const WON_STATUSES = ['delivered', 'livrat'];
 
 export function CarsTab({ customerId, enabled, onReserve }: CarsTabProps) {
   const navigate = useNavigate();
+  const fmt = useCurrencyFormat();
 
   const {
     data: cars = [],
@@ -162,12 +164,6 @@ export function CarsTab({ customerId, enabled, onReserve }: CarsTabProps) {
 
   const totalCount = cars.length;
 
-  const formatEur = (amount: number) =>
-    new Intl.NumberFormat('ro-RO', {
-      style: 'currency',
-      currency: 'EUR',
-      minimumFractionDigits: 0,
-    }).format(amount);
 
   return (
     <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
@@ -214,16 +210,16 @@ export function CarsTab({ customerId, enabled, onReserve }: CarsTabProps) {
           <CarSection
             title="Mașini de interes"
             cars={interest}
-            formatEur={formatEur}
+            fmt={fmt}
             navigate={navigate}
           />
           <CarSection
             title="Mașini achiziționate"
             cars={purchased}
-            formatEur={formatEur}
+            fmt={fmt}
             navigate={navigate}
           />
-          <CarSection title="Istoric" cars={history} formatEur={formatEur} navigate={navigate} />
+          <CarSection title="Istoric" cars={history} fmt={fmt} navigate={navigate} />
         </div>
       )}
     </div>
@@ -234,12 +230,12 @@ export function CarsTab({ customerId, enabled, onReserve }: CarsTabProps) {
 function CarSection({
   title,
   cars,
-  formatEur,
+  fmt,
   navigate,
 }: {
   title: string;
   cars: UnifiedCar[];
-  formatEur: (n: number) => string;
+  fmt: (n: number | null | undefined, decimals?: number) => string;
   navigate: ReturnType<typeof useNavigate>;
 }) {
   if (cars.length === 0) return null;
@@ -254,7 +250,7 @@ function CarSection({
       </div>
       <div className="space-y-2">
         {cars.map((car) => (
-          <CarCard key={car.id} car={car} formatEur={formatEur} navigate={navigate} />
+          <CarCard key={car.id} car={car} fmt={fmt} navigate={navigate} />
         ))}
       </div>
     </>
@@ -264,11 +260,11 @@ function CarSection({
 // ── Individual car card ──────────────────────────
 function CarCard({
   car,
-  formatEur,
+  fmt,
   navigate,
 }: {
   car: UnifiedCar;
-  formatEur: (n: number) => string;
+  fmt: (n: number | null | undefined, decimals?: number) => string;
   navigate: ReturnType<typeof useNavigate>;
 }) {
   return (
@@ -322,7 +318,7 @@ function CarCard({
         {/* Price + Arrow */}
         <div className="flex items-center gap-2 flex-shrink-0">
           {car.list_price != null && car.list_price > 0 && (
-            <span className="text-sm font-semibold">{formatEur(car.list_price)}</span>
+            <span className="text-sm font-semibold">{fmt(car.list_price)}</span>
           )}
           <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
         </div>

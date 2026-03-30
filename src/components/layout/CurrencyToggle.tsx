@@ -7,7 +7,7 @@ export function CurrencyToggle() {
   return (
     <div className="flex items-center gap-1.5">
       <span className="text-xs text-muted-foreground hidden sm:block whitespace-nowrap">
-        {isLoadingRate ? '...' : `1€ = ${exchangeRate.toFixed(4)}`}
+        {isLoadingRate ? '...' : exchangeRate > 0 ? `1€ = ${exchangeRate.toFixed(4)}` : ''}
       </span>
       <div className="flex rounded-md border border-border/60 overflow-hidden">
         {(['RON', 'EUR'] as const).map((c) => (

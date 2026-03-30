@@ -44,7 +44,6 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { Car } from '@/hooks/useCars';
 import type { CarImage, PendingImage } from '@/hooks/useCarImages';
 import type { CarNote } from '@/hooks/useCarNotes';
@@ -76,8 +75,6 @@ interface CarFormContentProps {
   onTabChange: (tab: string) => void;
   isSubmitting: boolean;
   // Price state
-  costCurrency: 'RON' | 'EUR';
-  setCostCurrency: (c: 'RON' | 'EUR') => void;
   visibleOtherCosts: number;
   setVisibleOtherCosts: (n: number) => void;
   // Equipment
@@ -124,8 +121,6 @@ export const CarFormContent = ({
   activeTab,
   onTabChange,
   isSubmitting,
-  costCurrency,
-  setCostCurrency,
   visibleOtherCosts,
   setVisibleOtherCosts,
   selectedEquipment,
@@ -1571,77 +1566,31 @@ export const CarFormContent = ({
             Preț Achiziție
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <FormField
-              control={form.control}
-              name="price_eur"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Preț EUR</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      type="number"
-                      min={0}
-                      step={0.01}
-                      className="h-9 text-sm"
-                      value={field.value ?? ''}
-                      onChange={(e) =>
-                        field.onChange(e.target.value ? Number(e.target.value) : null)
-                      }
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="exchange_rate"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Curs Valutar</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      type="number"
-                      step={0.0001}
-                      min={0}
-                      max={99}
-                      placeholder="4.95"
-                      className="h-9 text-sm"
-                      value={field.value ?? ''}
-                      onChange={(e) =>
-                        field.onChange(e.target.value ? Number(e.target.value) : null)
-                      }
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="price_ron"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>= Preț RON (auto)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="text"
-                      readOnly
-                      className="bg-muted h-9 text-sm"
-                      value={
-                        field.value
-                          ? new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 2 }).format(
-                              field.value
-                            )
-                          : ''
-                      }
-                    />
-                  </FormControl>
+                  <FormLabel>Preț Achiziție (RON)</FormLabel>
+                  <div className="relative">
+                    <FormControl>
+                      <Input
+                        {...field}
+                        type="number"
+                        min={0}
+                        step={0.01}
+                        className="pr-14 h-9 text-sm"
+                        value={field.value ?? ''}
+                        onChange={(e) =>
+                          field.onChange(e.target.value ? Number(e.target.value) : null)
+                        }
+                      />
+                    </FormControl>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">
+                      RON
+                    </span>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
@@ -1651,114 +1600,20 @@ export const CarFormContent = ({
 
         {/* Costuri Suplimentare */}
         <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <Truck className="h-4 w-4 text-primary" />
-              Costuri Suplimentare
-            </p>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Valută:</span>
-              <ToggleGroup
-                type="single"
-                value={costCurrency}
-                onValueChange={(value) => {
-                  if (!value || value === costCurrency) return;
-                  const newCurrency = value as 'RON' | 'EUR';
-                  const rate = form.getValues('exchange_rate') || 5.0;
-
-                  const fields = [
-                    'cost_transport',
-                    'cost_reconditioning',
-                    'cost_detailing',
-                    'cost_tires',
-                    'cost_maintenance',
-                    'cost_other',
-                    'cost_buyer_commission',
-                    'cost_ad_platform',
-                    'cost_tv',
-                    'cost_rar',
-                    'cost_temp_plates',
-                    'cost_rca',
-                    'cost_warranty',
-                    'cost_sale_commission',
-                    'cost_other_2',
-                    'cost_other_3',
-                  ] as const;
-                  for (const fieldName of fields) {
-                    const current = Number(form.getValues(fieldName)) || 0;
-                    const converted =
-                      newCurrency === 'EUR'
-                        ? current / rate // RON -> EUR
-                        : current * rate; // EUR -> RON
-                    form.setValue(fieldName, Math.round(converted * 100) / 100);
-                  }
-                  // Also convert sale fields
-                  const listPrice = Number(form.getValues('list_price')) || 0;
-                  const msrp = Number(form.getValues('msrp')) || 0;
-                  if (listPrice > 0) {
-                    form.setValue(
-                      'list_price',
-                      Math.round(
-                        (newCurrency === 'EUR' ? listPrice / rate : listPrice * rate) * 100
-                      ) / 100
-                    );
-                  }
-                  if (msrp > 0) {
-                    form.setValue(
-                      'msrp',
-                      Math.round((newCurrency === 'EUR' ? msrp / rate : msrp * rate) * 100) / 100
-                    );
-                  }
-                  setCostCurrency(newCurrency);
-                }}
-                className="border rounded-md"
-              >
-                <ToggleGroupItem
-                  value="RON"
-                  className="text-xs px-3 h-7 gap-1.5 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-                >
-                  {costCurrency === 'RON' && (
-                    <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                  )}
-                  RON
-                </ToggleGroupItem>
-                <ToggleGroupItem
-                  value="EUR"
-                  className="text-xs px-3 h-7 gap-1.5 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-                >
-                  {costCurrency === 'EUR' && (
-                    <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                  )}
-                  EUR
-                </ToggleGroupItem>
-              </ToggleGroup>
-            </div>
-          </div>
+          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <Truck className="h-4 w-4 text-primary" />
+            Costuri Suplimentare
+          </p>
 
           {/* Subcategory A: Pregătire Auto */}
           <p className="text-xs font-medium text-muted-foreground/70 uppercase tracking-wide pt-2">
             Pregătire Auto
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <CostField
-              form={form}
-              name="cost_reconditioning"
-              label="Recondiționare"
-              currency={costCurrency}
-            />
-            <CostField
-              form={form}
-              name="cost_detailing"
-              label="Detailing"
-              currency={costCurrency}
-            />
-            <CostField form={form} name="cost_tires" label="Anvelope" currency={costCurrency} />
-            <CostField
-              form={form}
-              name="cost_maintenance"
-              label="Mentenanță"
-              currency={costCurrency}
-            />
+            <CostField form={form} name="cost_reconditioning" label="Recondiționare" />
+            <CostField form={form} name="cost_detailing" label="Detailing" />
+            <CostField form={form} name="cost_tires" label="Anvelope" />
+            <CostField form={form} name="cost_maintenance" label="Mentenanță" />
           </div>
 
           {/* Subcategory B: Logistică & Acte */}
@@ -1766,20 +1621,10 @@ export const CarFormContent = ({
             Logistică & Acte
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <CostField
-              form={form}
-              name="cost_transport"
-              label="Transport"
-              currency={costCurrency}
-            />
-            <CostField form={form} name="cost_rar" label="Activități RAR" currency={costCurrency} />
-            <CostField
-              form={form}
-              name="cost_temp_plates"
-              label="Numere Provizorii"
-              currency={costCurrency}
-            />
-            <CostField form={form} name="cost_tv" label="Cost T/V" currency={costCurrency} />
+            <CostField form={form} name="cost_transport" label="Transport" />
+            <CostField form={form} name="cost_rar" label="Activități RAR" />
+            <CostField form={form} name="cost_temp_plates" label="Numere Provizorii" />
+            <CostField form={form} name="cost_tv" label="Cost T/V" />
           </div>
 
           {/* Subcategory C: Vânzare & Comisioane */}
@@ -1787,31 +1632,11 @@ export const CarFormContent = ({
             Vânzare & Comisioane
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <CostField
-              form={form}
-              name="cost_buyer_commission"
-              label="Comision Achizitor"
-              currency={costCurrency}
-            />
-            <CostField
-              form={form}
-              name="cost_sale_commission"
-              label="Comision Vânzare"
-              currency={costCurrency}
-            />
-            <CostField
-              form={form}
-              name="cost_ad_platform"
-              label="Publicare Anunț"
-              currency={costCurrency}
-            />
-            <CostField form={form} name="cost_rca" label="Asigurare RCA" currency={costCurrency} />
-            <CostField
-              form={form}
-              name="cost_warranty"
-              label="Garanție Autoturism"
-              currency={costCurrency}
-            />
+            <CostField form={form} name="cost_buyer_commission" label="Comision Achizitor" />
+            <CostField form={form} name="cost_sale_commission" label="Comision Vânzare" />
+            <CostField form={form} name="cost_ad_platform" label="Publicare Anunț" />
+            <CostField form={form} name="cost_rca" label="Asigurare RCA" />
+            <CostField form={form} name="cost_warranty" label="Garanție Autoturism" />
           </div>
 
           {/* Subcategory D: Alte Costuri (dynamic repeater) */}
@@ -1862,7 +1687,7 @@ export const CarFormContent = ({
                             />
                           </FormControl>
                           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">
-                            {costCurrency === 'EUR' ? '\u20AC' : 'RON'}
+                            RON
                           </span>
                         </div>
                         <FormMessage />
@@ -1945,7 +1770,7 @@ export const CarFormContent = ({
                             />
                           </FormControl>
                           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">
-                            {costCurrency === 'EUR' ? '\u20AC' : 'RON'}
+                            RON
                           </span>
                         </div>
                         <FormMessage />
@@ -2020,7 +1845,7 @@ export const CarFormContent = ({
                             />
                           </FormControl>
                           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">
-                            {costCurrency === 'EUR' ? '\u20AC' : 'RON'}
+                            RON
                           </span>
                         </div>
                         <FormMessage />
@@ -2049,20 +1874,13 @@ export const CarFormContent = ({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="text-xs"
+                className="text-sm"
                 onClick={() => setVisibleOtherCosts(visibleOtherCosts + 1)}
               >
-                <Plus className="h-3 w-3 mr-1" /> Adaugă cost
+                <Plus className="h-3.5 w-3.5 mr-1" /> Adaugă cost
               </Button>
             )}
           </div>
-
-          {costCurrency === 'EUR' && (
-            <p className="text-xs text-muted-foreground">
-              Costurile in EUR vor fi convertite in RON la salvare folosind cursul valutar setat mai
-              sus
-            </p>
-          )}
         </div>
 
         {/* Total & Vânzare */}
@@ -2076,38 +1894,31 @@ export const CarFormContent = ({
             <FormField
               control={form.control}
               name="total_cost"
-              render={({ field }) => {
-                // Calculate displayed total based on selected currency
-                const totalRon = field.value || 0;
-                const rate = form.getValues('exchange_rate') || 5.0;
-                const displayValue = costCurrency === 'EUR' ? totalRon / rate : totalRon;
-
-                return (
-                  <FormItem>
-                    <FormLabel>Cost Total</FormLabel>
-                    <div className="relative">
-                      <FormControl>
-                        <Input
-                          type="text"
-                          readOnly
-                          className="bg-muted font-semibold pr-14 h-9 text-sm"
-                          value={
-                            displayValue > 0
-                              ? new Intl.NumberFormat('ro-RO', {
-                                  maximumFractionDigits: 2,
-                                }).format(displayValue)
-                              : ''
-                          }
-                        />
-                      </FormControl>
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">
-                        {costCurrency === 'EUR' ? '\u20AC' : 'RON'}
-                      </span>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                );
-              }}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Cost Total</FormLabel>
+                  <div className="relative">
+                    <FormControl>
+                      <Input
+                        type="text"
+                        readOnly
+                        className="bg-muted font-semibold pr-14 h-9 text-sm"
+                        value={
+                          (field.value || 0) > 0
+                            ? new Intl.NumberFormat('ro-RO', {
+                                maximumFractionDigits: 2,
+                              }).format(field.value || 0)
+                            : ''
+                        }
+                      />
+                    </FormControl>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">
+                      RON
+                    </span>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
 
             <FormField
@@ -2131,7 +1942,7 @@ export const CarFormContent = ({
                       />
                     </FormControl>
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">
-                      {costCurrency === 'EUR' ? '\u20AC' : 'RON'}
+                      RON
                     </span>
                   </div>
                   <FormMessage />
@@ -2161,7 +1972,7 @@ export const CarFormContent = ({
                     />
                   </FormControl>
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">
-                    {costCurrency === 'EUR' ? '\u20AC' : 'RON'}
+                    RON
                   </span>
                 </div>
                 <FormMessage />
@@ -2270,7 +2081,7 @@ export const CarFormContent = ({
               name="trade_in_value"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Valoare la Schimb (EUR)</FormLabel>
+                  <FormLabel>Valoare la Schimb (RON)</FormLabel>
                   <FormControl>
                     <Input
                       type="number"
@@ -2292,7 +2103,7 @@ export const CarFormContent = ({
               name="market_value_estimated"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Valoare Estimată Piață (EUR)</FormLabel>
+                  <FormLabel>Valoare Estimată Piață (RON)</FormLabel>
                   <FormControl>
                     <Input
                       type="number"
@@ -2531,17 +2342,15 @@ export const CarFormContent = ({
 
 // ─── CostField Helper ───────────────────────────────────────────────────────
 
-/** Reusable cost field with currency suffix to reduce repetition */
+/** Reusable cost field with RON suffix to reduce repetition */
 function CostField({
   form,
   name,
   label,
-  currency,
 }: {
   form: UseFormReturn<CarFormValues>;
   name: keyof CarFormValues;
   label: string;
-  currency: 'RON' | 'EUR';
 }) {
   return (
     <FormField
@@ -2563,7 +2372,7 @@ function CostField({
               />
             </FormControl>
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">
-              {currency === 'EUR' ? '\u20AC' : 'RON'}
+              RON
             </span>
           </div>
           <FormMessage />

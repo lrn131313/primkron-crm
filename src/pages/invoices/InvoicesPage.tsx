@@ -37,6 +37,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useSpvSettings } from '@/hooks/useEfactura';
 import {
   getAnafStatusColor,
@@ -237,8 +238,7 @@ export default function InvoicesPage() {
     }
   };
 
-  const formatCurrency = (amount: number, currency = 'RON') =>
-    new Intl.NumberFormat('ro-RO', { style: 'currency', currency }).format(amount);
+  const fmt = useCurrencyFormat();
 
   if (isLoading || spvLoading) {
     return (
@@ -341,7 +341,7 @@ export default function InvoicesPage() {
                           {format(new Date(invoice.issue_date), 'dd MMM yyyy', { locale: ro })}
                         </TableCell>
                         <TableCell className="text-right font-medium">
-                          {formatCurrency(invoice.total_with_vat, invoice.currency)}
+                          {fmt(invoice.total_with_vat)}
                         </TableCell>
                         <TableCell>
                           <Badge

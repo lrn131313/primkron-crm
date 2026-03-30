@@ -26,6 +26,7 @@ import {
   CommandSeparator,
 } from '@/components/ui/command';
 import { Modal, ModalContent, ModalTitle } from '@/components/ui/modal';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 

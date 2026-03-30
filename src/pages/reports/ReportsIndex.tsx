@@ -29,18 +29,6 @@ import { type ReportFilters, useProfiles, useUniqueBrands } from '@/hooks/useRep
 import { cn } from '@/lib/utils';
 
 export type Currency = 'EUR' | 'RON';
-export const DEFAULT_EXCHANGE_RATE = 5.0;
-
-export const formatCurrency = (v: number | null | undefined, currency: Currency) => {
-  const val = v ?? 0;
-  const displayVal = currency === 'RON' ? val * DEFAULT_EXCHANGE_RATE : val;
-  return new Intl.NumberFormat('ro-RO', {
-    style: 'currency',
-    currency: currency === 'RON' ? 'RON' : 'EUR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(displayVal);
-};
 
 type DatePreset = 'all' | 'today' | '7d' | '30d' | '90d' | 'custom';
 
@@ -105,7 +93,6 @@ const ReportsIndex = () => {
     ? location.hash.slice(1)
     : 'inventory';
   const [activeTab, setActiveTab] = useState(initialTab);
-  const [currency, setCurrency] = useState<Currency>('EUR');
   const [preset, setPreset] = useState<DatePreset>('all');
   const [customFrom, setCustomFrom] = useState<Date | undefined>();
   const [customTo, setCustomTo] = useState<Date | undefined>();
@@ -172,31 +159,11 @@ const ReportsIndex = () => {
   return (
     <div className="space-y-4 md:space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold">Rapoarte</h1>
-          <p className="text-sm text-muted-foreground">
-            Analize detaliate inventar, vânzări, lead-uri, financiar și dashboard
-          </p>
-        </div>
-        <div className="flex items-center gap-1 rounded-md border p-1">
-          <Button
-            variant={currency === 'EUR' ? 'default' : 'ghost'}
-            size="sm"
-            onClick={() => setCurrency('EUR')}
-            className="h-8 px-3 text-sm font-semibold rounded-md"
-          >
-            € EUR
-          </Button>
-          <Button
-            variant={currency === 'RON' ? 'default' : 'ghost'}
-            size="sm"
-            onClick={() => setCurrency('RON')}
-            className="h-8 px-3 text-sm font-semibold rounded-md"
-          >
-            RON
-          </Button>
-        </div>
+      <div>
+        <h1 className="text-xl font-bold">Rapoarte</h1>
+        <p className="text-sm text-muted-foreground">
+          Analize detaliate inventar, vânzări, lead-uri, financiar și dashboard
+        </p>
       </div>
 
       {/* Tabs */}
@@ -447,7 +414,6 @@ const ReportsIndex = () => {
 
         <TabsContent value="inventory">
           <InventoryReports
-            currency={currency}
             filters={filters}
             exportSlotRef={exportSlotContainer}
           />
@@ -455,7 +421,6 @@ const ReportsIndex = () => {
 
         <TabsContent value="sales">
           <SalesAgentReports
-            currency={currency}
             filters={filters}
             exportSlotRef={exportSlotContainer}
           />
@@ -463,7 +428,6 @@ const ReportsIndex = () => {
 
         <TabsContent value="financial">
           <FinancialReports
-            currency={currency}
             filters={filters}
             exportSlotRef={exportSlotContainer}
           />
@@ -471,7 +435,6 @@ const ReportsIndex = () => {
 
         <TabsContent value="service">
           <ServiceReports
-            currency={currency}
             filters={filters}
             exportSlotRef={exportSlotContainer}
           />
@@ -482,11 +445,11 @@ const ReportsIndex = () => {
         </TabsContent>
 
         <TabsContent value="pipeline">
-          <PipelineForecastReport currency={currency} exportSlotRef={exportSlotContainer} />
+          <PipelineForecastReport exportSlotRef={exportSlotContainer} />
         </TabsContent>
 
         <TabsContent value="agents">
-          <AgentReports currency={currency} filters={filters} exportSlotRef={exportSlotContainer} />
+          <AgentReports filters={filters} exportSlotRef={exportSlotContainer} />
         </TabsContent>
 
         <TabsContent value="intrastat">
@@ -494,7 +457,7 @@ const ReportsIndex = () => {
         </TabsContent>
 
         <TabsContent value="dashboard">
-          <EntrepreneurDashboard currency={currency} />
+          <EntrepreneurDashboard />
         </TabsContent>
       </Tabs>
     </div>

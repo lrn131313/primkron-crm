@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -336,14 +337,7 @@ export const CarsList = ({
     [cars, startIndex]
   );
 
-  const formatPrice = (price: number | null) => {
-    if (price == null) return '—';
-    return new Intl.NumberFormat('ro-RO', {
-      style: 'currency',
-      currency: 'EUR',
-      maximumFractionDigits: 0,
-    }).format(price);
-  };
+  const fmt = useCurrencyFormat();
 
   const getDaysInStock = (createdAt: string | null) => {
     if (!createdAt) return { days: 0, label: '—' };
@@ -484,7 +478,7 @@ export const CarsList = ({
                     ) : (
                       <CarStatusBadge status={car.status} />
                     )}
-                    <span className="font-medium">{formatPrice(car.list_price)}</span>
+                    <span className="font-medium">{fmt(car.list_price)}</span>
                   </div>
                   <ItpRcaAlerts
                     itpExpiryDate={car.itp_expiry_date}
@@ -631,7 +625,7 @@ export const CarsList = ({
                   />
                 </TableCell>
                 <TableCell className="font-medium text-sm truncate">
-                  {formatPrice(car.list_price)}
+                  {fmt(car.list_price)}
                 </TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   {onStatusChange ? (
