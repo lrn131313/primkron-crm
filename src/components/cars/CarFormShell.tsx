@@ -63,7 +63,7 @@ export const CarFormShell = ({
           <span className="text-muted-foreground/50">/</span>
           {car ? (
             <>
-              <span className="text-muted-foreground">
+              <span className="text-muted-foreground truncate max-w-[200px] sm:max-w-none">
                 {car.make} {car.model} ({car.year})
               </span>
               <span className="text-muted-foreground/50">/</span>

@@ -242,7 +242,7 @@ export const STEPS: { value: TabValue; label: string; sublabel: string }[] = [
   { value: 'basic', label: 'Bază', sublabel: '' },
   { value: 'technical', label: 'Tehnic', sublabel: '' },
   { value: 'details', label: 'Detalii', sublabel: '' },
-  { value: 'pricing', label: 'Prețuri', sublabel: '& Costuri' },
+  { value: 'pricing', label: 'Prețuri', sublabel: '' },
   { value: 'equipment', label: 'Dotări', sublabel: '' },
   { value: 'images', label: 'Imagini', sublabel: '' },
 ];

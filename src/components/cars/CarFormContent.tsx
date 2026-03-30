@@ -142,7 +142,7 @@ export const CarFormContent = ({
   return (
     <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
       {/* Step Indicator */}
-      <div className="flex items-start justify-between mb-2">
+      <div className="flex items-start justify-between mb-2 overflow-x-auto pt-1 pb-2 -mt-1 scrollbar-primary">
         {STEPS.map((step, idx) => {
           const stepIdx = TABS.indexOf(step.value);
           const currentIdx = TABS.indexOf(activeTab);
@@ -184,7 +184,7 @@ export const CarFormContent = ({
               {idx < STEPS.length - 1 && (
                 <div
                   className={cn(
-                    'flex-1 h-px mt-4 mx-3 transition-colors duration-300',
+                    'flex-1 h-px mt-4 mx-3 min-w-[24px] transition-colors duration-300',
                     stepIdx < currentIdx ? 'bg-primary' : 'bg-border'
                   )}
                 />
