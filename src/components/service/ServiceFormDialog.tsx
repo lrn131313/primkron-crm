@@ -653,54 +653,58 @@ export function ServiceFormDialog({
         {/* ================================================================ */}
         <TabsContent value="items" className="space-y-3 mt-4">
           {items.map((item, index) => (
-            <div key={item._key} className="flex gap-2 items-center">
-              <Input
-                className="flex-1 h-8 text-sm"
-                placeholder="Descriere lucrare"
-                value={item.description}
-                onChange={(e) => updateItem(index, 'description', e.target.value)}
-              />
-              <Select
-                value={item.item_type || 'labor'}
-                onValueChange={(v) => updateItem(index, 'item_type', v)}
-              >
-                <SelectTrigger className="w-[120px] h-8 text-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {SERVICE_ITEM_TYPES.map((t) => (
-                    <SelectItem key={t.value} value={t.value}>
-                      {t.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Input
-                type="number"
-                className="w-14 h-8 text-sm text-center"
-                placeholder="Cant."
-                value={item.quantity || ''}
-                onChange={(e) => updateItem(index, 'quantity', Number(e.target.value) || 0)}
-              />
-              <Input
-                type="number"
-                className="w-24 h-8 text-sm"
-                placeholder="Preț unit."
-                value={item.unit_price || ''}
-                onChange={(e) => updateItem(index, 'unit_price', Number(e.target.value) || 0)}
-              />
-              <span className="w-20 text-right text-xs font-medium shrink-0">
-                {formatCurrency(item.total_price || 0)} RON
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 shrink-0"
-                onClick={() => removeItem(index)}
-              >
-                <Trash2 className="h-3.5 w-3.5 text-destructive" />
-              </Button>
+            <div key={item._key} className="space-y-2 rounded-md border border-border/60 p-3">
+              <div className="flex items-center gap-2">
+                <Input
+                  className="flex-1 h-8 text-sm"
+                  placeholder="Descriere lucrare"
+                  value={item.description}
+                  onChange={(e) => updateItem(index, 'description', e.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 shrink-0"
+                  onClick={() => removeItem(index)}
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                </Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Select
+                  value={item.item_type || 'labor'}
+                  onValueChange={(v) => updateItem(index, 'item_type', v)}
+                >
+                  <SelectTrigger className="w-[120px] h-8 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SERVICE_ITEM_TYPES.map((t) => (
+                      <SelectItem key={t.value} value={t.value}>
+                        {t.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Input
+                  type="number"
+                  className="w-14 h-8 text-sm text-center"
+                  placeholder="Cant."
+                  value={item.quantity || ''}
+                  onChange={(e) => updateItem(index, 'quantity', Number(e.target.value) || 0)}
+                />
+                <Input
+                  type="number"
+                  className="w-24 h-8 text-sm"
+                  placeholder="Preț unit."
+                  value={item.unit_price || ''}
+                  onChange={(e) => updateItem(index, 'unit_price', Number(e.target.value) || 0)}
+                />
+                <span className="ml-auto text-sm font-medium shrink-0">
+                  {formatCurrency(item.total_price || 0)} RON
+                </span>
+              </div>
             </div>
           ))}
 
@@ -725,39 +729,43 @@ export function ServiceFormDialog({
         {/* ================================================================ */}
         <TabsContent value="parts" className="space-y-3 mt-4">
           {parts.map((part, index) => (
-            <div key={part._key} className="flex gap-2 items-center">
-              <Input
-                className="flex-1 h-8 text-sm"
-                placeholder="Denumire piesă"
-                value={part.part_name}
-                onChange={(e) => updatePart(index, 'part_name', e.target.value)}
-              />
-              <Input
-                type="number"
-                className="w-14 h-8 text-sm text-center"
-                placeholder="Cant."
-                value={part.quantity || ''}
-                onChange={(e) => updatePart(index, 'quantity', Number(e.target.value) || 0)}
-              />
-              <Input
-                type="number"
-                className="w-24 h-8 text-sm"
-                placeholder="Preț unit."
-                value={part.unit_price || ''}
-                onChange={(e) => updatePart(index, 'unit_price', Number(e.target.value) || 0)}
-              />
-              <span className="w-20 text-right text-xs font-medium shrink-0">
-                {formatCurrency(part.total_price || 0)} RON
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 shrink-0"
-                onClick={() => removePart(index)}
-              >
-                <Trash2 className="h-3.5 w-3.5 text-destructive" />
-              </Button>
+            <div key={part._key} className="space-y-2 rounded-md border border-border/60 p-3">
+              <div className="flex items-center gap-2">
+                <Input
+                  className="flex-1 h-8 text-sm"
+                  placeholder="Denumire piesă"
+                  value={part.part_name}
+                  onChange={(e) => updatePart(index, 'part_name', e.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 shrink-0"
+                  onClick={() => removePart(index)}
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                </Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="number"
+                  className="w-14 h-8 text-sm text-center"
+                  placeholder="Cant."
+                  value={part.quantity || ''}
+                  onChange={(e) => updatePart(index, 'quantity', Number(e.target.value) || 0)}
+                />
+                <Input
+                  type="number"
+                  className="w-24 h-8 text-sm"
+                  placeholder="Preț unit."
+                  value={part.unit_price || ''}
+                  onChange={(e) => updatePart(index, 'unit_price', Number(e.target.value) || 0)}
+                />
+                <span className="ml-auto text-sm font-medium shrink-0">
+                  {formatCurrency(part.total_price || 0)} RON
+                </span>
+              </div>
             </div>
           ))}
 
@@ -811,13 +819,7 @@ export function ServiceFormDialog({
           )}
         </div>
         <div className="flex gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8"
-            onClick={() => onOpenChange(false)}
-          >
+          <Button type="button" variant="outline" size="sm" className="h-8" onClick={handleClose}>
             Anulează
           </Button>
           {activeTab === 'photos' ? (
