@@ -54,6 +54,10 @@ export interface CarReservationByCar {
     phone: string | null;
     email: string | null;
   } | null;
+  agent?: {
+    id: string;
+    full_name: string | null;
+  } | null;
 }
 
 export function useCarReservationsByCar(carId?: string) {
@@ -64,7 +68,7 @@ export function useCarReservationsByCar(carId?: string) {
       const { data, error } = await supabase
         .from('car_reservations')
         .select(
-          '*, customer:customers(id, first_name, last_name, company_name, customer_type, phone, email)'
+          '*, customer:customers(id, first_name, last_name, company_name, customer_type, phone, email), agent:profiles!car_reservations_reserved_by_profiles_fkey(id, full_name)'
         )
         .eq('car_id', carId);
       if (error) throw error;

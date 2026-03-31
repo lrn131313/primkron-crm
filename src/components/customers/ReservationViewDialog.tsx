@@ -238,11 +238,6 @@ export function ReservationViewDialog({
               : null}
           </MetadataRow>
 
-          {/* Car price */}
-          <MetadataRow icon={Car} label="Preț mașină">
-            {res.car?.list_price != null ? formatCurrency(res.car.list_price) : null}
-          </MetadataRow>
-
           {/* Release reason (past reservations) */}
           {!isActive && res.release_reason && (
             <MetadataRow icon={XCircle} label="Motiv eliberare">
