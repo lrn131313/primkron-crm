@@ -897,20 +897,174 @@ export function ServiceFormDialog({
     );
   }
 
+  // ---- Dialog mode: simplified form (essentials only) ----
+  const dialogContent = (
+    <div className="space-y-4">
+      {/* Car — searchable combobox */}
+      <div className="space-y-2">
+        <Label className="text-sm">Mașină *</Label>
+        <Popover open={!fixedCarId && carSearchOpen} onOpenChange={setCarSearchOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              role="combobox"
+              aria-expanded={carSearchOpen}
+              disabled={!!fixedCarId}
+              className="w-full justify-between rounded-md font-normal h-8 text-sm"
+            >
+              {carId
+                ? (() => {
+                    const c = cars.find((car) => car.id === carId);
+                    return c
+                      ? `${c.make} ${c.model} ${c.year ? `(${c.year})` : ''}`
+                      : 'Selectează mașina';
+                  })()
+                : 'Selectează mașina'}
+              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+            <Command>
+              <CommandInput placeholder="Caută mașina..." />
+              <CommandList>
+                <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
+                <CommandGroup>
+                  {cars.map((c) => {
+                    const carLabel = `${c.make} ${c.model} ${c.year ? `(${c.year})` : ''}`;
+                    return (
+                      <CommandItem
+                        key={c.id}
+                        value={`${carLabel} ${c.id}`}
+                        onSelect={() => {
+                          setCarId(c.id);
+                          setCarSearchOpen(false);
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            'mr-2 h-4 w-4',
+                            carId === c.id ? 'opacity-100' : 'opacity-0'
+                          )}
+                        />
+                        {carLabel}
+                      </CommandItem>
+                    );
+                  })}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+      </div>
+
+      {/* Status + Priority */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-2">
+          <Label className="text-sm">Status</Label>
+          <Select value={status} onValueChange={setStatus}>
+            <SelectTrigger className="h-8 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SERVICE_STATUSES.map((s) => (
+                <SelectItem key={s.value} value={s.value}>
+                  {s.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-2">
+          <Label className="text-sm">Prioritate</Label>
+          <Select value={priority} onValueChange={setPriority}>
+            <SelectTrigger className="h-8 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SERVICE_PRIORITIES.map((p) => (
+                <SelectItem key={p.value} value={p.value}>
+                  {p.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      {/* Date + Mechanic */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-2">
+          <Label className="text-sm">Data Programare</Label>
+          <DateTimePicker
+            value={receptionDate ? new Date(receptionDate) : undefined}
+            onChange={(date) => setReceptionDate(date ? date.toISOString() : '')}
+            placeholder="Selectează data"
+            minHour={6}
+            maxHour={22}
+            maxMinute={0}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label className="text-sm">Mecanic / Service</Label>
+          <Input
+            className="h-8 text-sm"
+            placeholder="ex: Service Auto Popescu"
+            value={mechanicText}
+            onChange={(e) => setMechanicText(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {/* KM */}
+      <div className="space-y-2">
+        <Label className="text-sm">KM Intrare</Label>
+        <Input
+          type="number"
+          className="h-8 text-sm"
+          placeholder="ex: 125000"
+          value={kmAtReception}
+          onChange={(e) => setKmAtReception(e.target.value)}
+        />
+      </div>
+
+      {/* Internal notes */}
+      <div className="space-y-2">
+        <Label className="text-sm">Note interne</Label>
+        <Textarea
+          className="text-sm"
+          rows={3}
+          placeholder="Observații pentru echipă..."
+          value={internalNotes}
+          onChange={(e) => setInternalNotes(e.target.value)}
+        />
+      </div>
+
+      {/* Footer */}
+      <div className="flex justify-end gap-2 pt-3 border-t">
+        <Button variant="outline" size="sm" className="h-8" onClick={() => onOpenChange(false)}>
+          Anulează
+        </Button>
+        <Button size="sm" className="h-8" onClick={handleSubmit} disabled={isSubmitting || !carId}>
+          {isSubmitting ? 'Se salvează...' : order ? 'Salvează' : 'Programează'}
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-base">
-            {order ? 'Editează Comanda' : 'Comandă Nouă de Service'}
+            {order ? 'Editează Comanda' : 'Programează Service'}
           </DialogTitle>
           <DialogDescription>
             {order
               ? `Editează detaliile comenzii ${order.order_number}.`
-              : 'Completează datele pentru a crea o comandă nouă de service.'}
+              : 'Completează datele esențiale. Lucrări și piese pot fi adăugate ulterior.'}
           </DialogDescription>
         </DialogHeader>
-        {formContent}
+        {dialogContent}
       </DialogContent>
     </Dialog>
   );
