@@ -167,6 +167,7 @@ export function useTestDriveById(id: string | undefined) {
           contract_id,
           customer_id,
           car_id,
+          created_by,
           customer:customers!test_drives_customer_id_fkey(id, first_name, last_name, company_name, customer_type, phone, email, city, county, cnp, cui, representative_cnp, representative_id_series, representative_id_number, lead_status, representative_first_name, representative_last_name),
           car:cars!test_drives_car_id_fkey(id, make, model, year, stock_number, vin, registration_number, engine, horsepower, transmission, fuel_type, mileage, color_exterior, status, list_price, primary_image_url, vehicle_condition),
           agent:profiles!test_drives_assigned_agent_id_profiles_fkey(id, first_name, last_name, full_name)
@@ -359,6 +360,7 @@ export function useCreateTestDrive() {
       queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
       queryClient.invalidateQueries({ queryKey: ['test-drives-by-car'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
       if (td?.car_id) {
         queryClient.invalidateQueries({ queryKey: ['active-test-drive-for-car', td.car_id] });
       }
@@ -386,30 +388,33 @@ export function useCreateTestDrive() {
       if (td?.car_id) {
         queryClient.invalidateQueries({ queryKey: ['car-activity-log', td.car_id] });
       }
-      // Also insert note into test_drive_notes table so it appears in the Notițe tab
+      // Insert notes into test_drive_notes table (separate writes — legacy hook)
       if (profile?.id && profile?.dealership_id) {
         try {
           if (td?.notes?.trim()) {
-            await supabase.from('test_drive_notes').insert({
+            const { error: noteErr } = await supabase.from('test_drive_notes').insert({
               test_drive_id: td.id,
               dealership_id: profile.dealership_id,
               created_by: profile.id,
               content: td.notes.trim(),
               note_type: 'note',
             });
+            if (noteErr) throw noteErr;
           }
           if (td?.customer_feedback?.trim()) {
-            await supabase.from('test_drive_notes').insert({
+            const { error: fbErr } = await supabase.from('test_drive_notes').insert({
               test_drive_id: td.id,
               dealership_id: profile.dealership_id,
               created_by: profile.id,
               content: td.customer_feedback.trim(),
               note_type: 'feedback',
             });
+            if (fbErr) throw fbErr;
           }
           queryClient.invalidateQueries({ queryKey: ['test-drive-notes', td.id] });
         } catch (e) {
           console.error('Failed to insert test drive notes:', e);
+          toast.warning('Test drive creat, dar notele nu au putut fi salvate');
         }
       }
     },
