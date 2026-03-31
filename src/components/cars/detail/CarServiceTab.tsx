@@ -125,60 +125,61 @@ function ServiceCard({
   return (
     <div className="group bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer">
       <div className="flex items-start justify-between gap-2">
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click area */}
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: card click area */}
-        <div className="flex-1 min-w-0" onClick={onView}>
-          {/* Row 1: order number */}
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-medium">#{order.order_number}</span>
-          </div>
+        {/* Left: checkbox + content */}
+        <div className="flex items-start gap-2 flex-1 min-w-0">
+          {/* Checkbox circle — same as Tasks */}
+          {onComplete && (
+            <button
+              type="button"
+              className="w-[18px] h-[18px] rounded-full border-2 border-muted-foreground/40 hover:border-primary hover:bg-primary/10 transition-colors mt-0.5 shrink-0"
+              onClick={(e) => {
+                e.stopPropagation();
+                onComplete();
+              }}
+              title="Finalizează"
+            />
+          )}
+          {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click area */}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: card click area */}
+          <div className="flex-1 min-w-0" onClick={onView}>
+            {/* Row 1: order number */}
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium">#{order.order_number}</span>
+            </div>
 
-          {/* Row 2: metadata */}
-          <div className="flex items-center gap-1.5 mt-1 flex-wrap text-xs text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <Calendar className="h-3 w-3" />
-              {safeFormatDate(order.reception_date, 'dd MMM yyyy') || '—'}
-            </span>
-            {order.mechanic_text && (
-              <>
-                <span className="text-muted-foreground/40">•</span>
-                <span>{order.mechanic_text}</span>
-              </>
-            )}
-            {order.total_amount > 0 && (
-              <>
-                <span className="text-muted-foreground/40">•</span>
-                <span className="font-medium text-foreground">{fmt(order.total_amount)}</span>
-              </>
-            )}
-            {!isActive && order.completed_at && (
-              <>
-                <span className="text-muted-foreground/40">•</span>
-                <span>Finalizat: {safeFormatDate(order.completed_at, 'dd MMM yyyy')}</span>
-              </>
-            )}
+            {/* Row 2: metadata */}
+            <div className="flex items-center gap-1.5 mt-1 flex-wrap text-xs text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <Calendar className="h-3 w-3" />
+                {safeFormatDate(order.reception_date, 'dd MMM yyyy') || '—'}
+              </span>
+              {order.mechanic_text && (
+                <>
+                  <span className="text-muted-foreground/40">•</span>
+                  <span>{order.mechanic_text}</span>
+                </>
+              )}
+              {order.total_amount > 0 && (
+                <>
+                  <span className="text-muted-foreground/40">•</span>
+                  <span className="font-medium text-foreground">{fmt(order.total_amount)}</span>
+                </>
+              )}
+              {!isActive && order.completed_at && (
+                <>
+                  <span className="text-muted-foreground/40">•</span>
+                  <span>Finalizat: {safeFormatDate(order.completed_at, 'dd MMM yyyy')}</span>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Right side: badge + hover actions */}
         <div className="flex items-center gap-1">
           {!isActive && <ServiceStatusBadge status={order.status} />}
-          {(onComplete || onEdit || onDelete) && (
+          {(onEdit || onDelete) && (
             <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-              {onComplete && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 text-green-600 hover:text-green-700 hover:bg-green-50"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onComplete();
-                  }}
-                  title="Finalizează"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                </Button>
-              )}
               {onEdit && (
                 <Button
                   variant="ghost"
