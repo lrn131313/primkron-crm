@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   ArrowLeft,
+  History,
   Building2,
   Car,
   Check,
@@ -22,6 +23,7 @@ import {
   Target,
   Trash2,
   TrendingUp,
+  Info,
   User as UserIcon,
   X,
   Zap,
@@ -460,19 +462,19 @@ const CustomerDetailsPage = () => {
       key: 'general',
       label: 'General',
       items: [
-        { id: 'info', label: 'Info', Icon: UserIcon },
+        { id: 'info', label: 'Info', Icon: Info },
         {
           id: 'notes',
           label: 'Note',
           Icon: MessageSquare,
           count: customerNotes?.length || undefined,
         },
-        { id: 'activity', label: 'Activitate', Icon: Activity },
+        { id: 'activity', label: 'Activitate', Icon: History },
       ],
     },
     {
-      key: 'vanzari',
-      label: 'Vânzări',
+      key: 'financiar',
+      label: 'Financiar',
       items: [
         { id: 'sales', label: 'Vânzări', Icon: TrendingUp },
         {
@@ -493,7 +495,6 @@ const CustomerDetailsPage = () => {
       key: 'interactiuni',
       label: 'Interacțiuni',
       items: [
-        { id: 'communication', label: 'Comunicare', Icon: Phone },
         {
           id: 'tasks',
           label: 'Sarcini',
@@ -514,6 +515,7 @@ const CustomerDetailsPage = () => {
           Icon: Lock,
           count: activeReservations.length || undefined,
         },
+        { id: 'communication', label: 'Comunicare', Icon: Phone },
       ],
     },
   ];
@@ -699,7 +701,7 @@ const CustomerDetailsPage = () => {
                 <div
                   className={cn(
                     'overflow-hidden transition-all duration-200 ease-in-out',
-                    collapsedSections[section.key] ? 'max-h-0 opacity-0' : 'max-h-40 opacity-100'
+                    collapsedSections[section.key] ? 'max-h-0 opacity-0' : 'max-h-60 opacity-100'
                   )}
                 >
                   <div className="space-y-1 px-2 pb-3">

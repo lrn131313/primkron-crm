@@ -148,7 +148,7 @@ function CarDetailDesktopSidebar({ sections, activeTab, onTabChange }: CarDetail
             <div
               className={cn(
                 'overflow-hidden transition-all duration-200 ease-in-out',
-                collapsedSections[section.key] ? 'max-h-0 opacity-0' : 'max-h-40 opacity-100'
+                collapsedSections[section.key] ? 'max-h-0 opacity-0' : 'max-h-60 opacity-100'
               )}
             >
               <div className="space-y-1 px-2 pb-3">

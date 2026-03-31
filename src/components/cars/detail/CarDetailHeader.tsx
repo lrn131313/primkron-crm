@@ -235,26 +235,30 @@ export function CarDetailHeader({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuItem className="gap-2 text-sm" onSelect={() => onReserve?.()}>
-                <UserPlus className="h-3.5 w-3.5" />
-                Rezervă mașină
-              </DropdownMenuItem>
+              {car.status !== 'sold' && (
+                <>
+                  <DropdownMenuItem className="gap-2 text-sm" onSelect={() => onReserve?.()}>
+                    <UserPlus className="h-3.5 w-3.5" />
+                    Rezervă mașină
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className="gap-2 text-sm" onSelect={() => onAddTestDrive?.()}>
+                    <Key className="h-3.5 w-3.5" />
+                    Programează Test Drive
+                  </DropdownMenuItem>
+                </>
+              )}
               <DropdownMenuItem className="gap-2 text-sm" onSelect={onAddTask}>
                 <ClipboardList className="h-3.5 w-3.5" />
                 Adaugă Task
               </DropdownMenuItem>
-              <DropdownMenuItem className="gap-2 text-sm" onSelect={() => onAddTestDrive?.()}>
-                <Key className="h-3.5 w-3.5" />
-                Programează Test Drive
-              </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="gap-2 text-sm" onSelect={onShare}>
-                <Share2 className="h-3.5 w-3.5" />
-                Distribuie
-              </DropdownMenuItem>
               <DropdownMenuItem className="gap-2 text-sm" onSelect={() => onCreateDocument?.()}>
                 <FileText className="h-3.5 w-3.5" />
                 Generare Document
+              </DropdownMenuItem>
+              <DropdownMenuItem className="gap-2 text-sm" onSelect={onShare}>
+                <Share2 className="h-3.5 w-3.5" />
+                Distribuie
               </DropdownMenuItem>
               <DropdownMenuItem className="gap-2 text-sm" onSelect={onCompare}>
                 <GitCompareArrows className="h-3.5 w-3.5" />

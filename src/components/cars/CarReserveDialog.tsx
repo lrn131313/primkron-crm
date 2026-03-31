@@ -1,28 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
-import { addHours, format } from 'date-fns';
-import { ro } from 'date-fns/locale';
-import {
-  AlertTriangle,
-  Banknote,
-  Check,
-  ChevronsUpDown,
-  Clock,
-  Loader2,
-  User,
-  Users,
-} from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { AlertTriangle, ArrowLeft, Car, Check, Loader2, Search, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/command';
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -33,517 +22,372 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { useAuth } from '@/hooks/useAuth';
-import type { Car } from '@/hooks/useCars';
-import { type Customer, useCustomers } from '@/hooks/useCustomers';
-import { useWaitlistByCar, useWaitlistMutations } from '@/hooks/useReservationWaitlist';
-import { supabase } from '@/integrations/supabase/client';
-import { queryKeys } from '@/lib/queryKeys';
-import { cn } from '@/lib/utils';
-
-export interface ReserveParams {
-  carId: string;
-  customerId: string | null;
-  reservationType: 'temporary' | 'deposit';
-  depositAmount: number | null;
-}
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import type { Car as CarType } from '@/hooks/useCars';
+import { useCustomers } from '@/hooks/useCustomers';
 
 interface CarReserveDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  car: Car | null;
-  onReserve: (params: ReserveParams) => Promise<void>;
+  car: CarType | null;
+  onReserve: (params: {
+    carId: string;
+    customerId: string | null;
+    reservationType: 'temporary' | 'deposit';
+    depositAmount: number | null;
+  }) => Promise<void>;
   isLoading?: boolean;
 }
-
-type ReserveType = 'general' | 'customer';
-type ReservationKind = 'temporary' | 'deposit';
 
 export function CarReserveDialog({
   open,
   onOpenChange,
   car,
   onReserve,
-  isLoading = false,
+  isLoading: externalLoading,
 }: CarReserveDialogProps) {
-  const { profile } = useAuth();
-  const [reserveType, setReserveType] = useState<ReserveType>('general');
-  const [reservationKind, setReservationKind] = useState<ReservationKind>('temporary');
-  const [depositAmount, setDepositAmount] = useState<string>('');
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
-  const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
-  const [search, setSearch] = useState('');
-
   const { customers } = useCustomers();
-  const { addToWaitlist } = useWaitlistMutations();
+  const [step, setStep] = useState<'type' | 'customer'>('type');
+  const [reservationType, setReservationType] = useState<'temporary' | 'deposit'>('temporary');
+  const [depositAmount, setDepositAmount] = useState<string>('');
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [notes, setNotes] = useState('');
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+  const [showReplaceConfirm, setShowReplaceConfirm] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isPending = isSubmitting || externalLoading;
 
-  const isAlreadyReserved = car?.status === 'reserved';
-  const { waitlist: waitlistEntries } = useWaitlistByCar(
-    isAlreadyReserved && car ? car.id : undefined
-  );
-  const waitlistCount = waitlistEntries.length;
-
-  // Customer IDs to exclude from waitlist picker: active reservation holder + already on waitlist
-  const excludedCustomerIds = useMemo(() => {
-    const ids = new Set<string>();
-    if (car?.sold_to) ids.add(car.sold_to);
-    for (const entry of waitlistEntries) {
-      if (entry.customer_id) ids.add(entry.customer_id);
+  useEffect(() => {
+    if (open) {
+      setStep('type');
+      setReservationType('temporary');
+      setDepositAmount('');
+      setSelectedCustomerId(null);
+      setSearch('');
+      setNotes('');
     }
-    return ids;
-  }, [car?.sold_to, waitlistEntries]);
+  }, [open]);
 
-  // Fetch customer IDs that already have an active reservation
-  const { data: customersWithReservation = new Set<string>() } = useQuery({
-    queryKey: [...queryKeys.carReservations, 'active-customer-ids'],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from('car_reservations')
-        .select('customer_id')
-        .is('released_at', null)
-        .not('customer_id', 'is', null);
-      const ids = new Set<string>();
-      for (const row of data || []) {
-        if (row.customer_id) ids.add(row.customer_id);
-      }
-      return ids;
-    },
-    enabled: open,
-  });
+  const normalize = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
 
-  // Filter customers based on search (diacritic-insensitive)
-  const filteredCustomers = useMemo(() => {
-    if (!search) return customers;
-    const normalize = (s: string) =>
-      s
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase();
-    const term = normalize(search);
-    return customers.filter((customer) => {
-      const name =
-        customer.customer_type === 'business'
-          ? customer.company_name || ''
-          : `${customer.first_name || ''} ${customer.last_name || ''}`;
-      return (
-        normalize(name).includes(term) ||
-        normalize(customer.email || '').includes(term) ||
-        customer.phone?.includes(search)
-      );
-    });
-  }, [customers, search]);
+  const filteredCustomers = search.trim()
+    ? customers.filter((c) => {
+        const q = normalize(search);
+        const name =
+          c.customer_type === 'business'
+            ? c.company_name || ''
+            : `${c.first_name || ''} ${c.last_name || ''}`;
+        return (
+          normalize(name).includes(q) ||
+          normalize(c.email || '').includes(q) ||
+          c.phone?.includes(search)
+        );
+      })
+    : customers;
 
-  const selectedCustomer = customers.find((c) => c.id === selectedCustomerId);
+  const isCarAlreadyReserved = car?.status === 'reserved';
 
-  const getCustomerDisplayName = (customer: Customer) => {
-    if (customer.customer_type === 'business') {
-      return customer.company_name || 'Firmă';
+  const tryReserve = () => {
+    if (!car) return;
+    if (isCarAlreadyReserved) {
+      setShowReplaceConfirm(true);
+      return;
     }
-    return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Client';
+    handleConfirm();
   };
 
   const handleConfirm = async () => {
     if (!car) return;
-
+    setIsSubmitting(true);
     try {
-      const customerId = reserveType === 'customer' ? selectedCustomerId || null : null;
-      const parsedDeposit =
-        reservationKind === 'deposit' && depositAmount ? Number.parseFloat(depositAmount) : null;
-
+      const deposit = reservationType === 'deposit' && isValidDeposit ? parsedDeposit : null;
       await onReserve({
         carId: car.id,
-        customerId,
-        reservationType: reservationKind,
-        depositAmount: parsedDeposit,
+        customerId: selectedCustomerId,
+        reservationType,
+        depositAmount: deposit,
       });
-
-      if (reserveType === 'customer' && selectedCustomer) {
-        toast.success(`Mașină rezervată pentru ${getCustomerDisplayName(selectedCustomer)}`);
-      } else {
-        toast.success('Mașină rezervată cu succes!');
-      }
-
-      // Reset state
-      setReserveType('general');
-      setReservationKind('temporary');
-      setDepositAmount('');
-      setSelectedCustomerId('');
-      setSearch('');
+      setShowReplaceConfirm(false);
       onOpenChange(false);
-    } catch (_error) {
-      toast.error('Eroare la rezervarea mașinii');
+    } catch {
+      setShowReplaceConfirm(false);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const handleAddToWaitlist = () => {
-    if (!car || !selectedCustomerId) return;
-    addToWaitlist.mutate(
-      {
-        car_id: car.id,
-        customer_id: selectedCustomerId,
-      },
-      {
-        onSuccess: () => {
-          setReserveType('general');
-          setReservationKind('temporary');
-          setDepositAmount('');
-          setSelectedCustomerId('');
-          setSearch('');
-          onOpenChange(false);
-        },
-      }
-    );
-  };
-
-  const handleOpenChange = (open: boolean) => {
-    if (!open) {
-      // Reset state when closing
-      setReserveType('general');
-      setReservationKind('temporary');
-      setDepositAmount('');
-      setSelectedCustomerId('');
-      setSearch('');
+  // Close handler — confirm if user made changes
+  const isDirty =
+    selectedCustomerId !== null ||
+    notes.trim() !== '' ||
+    reservationType !== 'temporary' ||
+    (reservationType === 'deposit' && depositAmount !== '');
+  const handleClose = () => {
+    if (isDirty) {
+      setShowCloseConfirm(true);
+    } else {
+      onOpenChange(false);
     }
-    onOpenChange(open);
+  };
+  const confirmClose = () => {
+    setShowCloseConfirm(false);
+    onOpenChange(false);
   };
 
-  const selectedCustomerHasReservation =
-    reserveType === 'customer' &&
-    selectedCustomerId &&
-    customersWithReservation.has(selectedCustomerId);
+  const getCarLabel = () => {
+    if (!car) return '';
+    return `${car.make} ${car.model} (${car.year}) - #${car.stock_number}`;
+  };
 
-  const depositValid =
-    reservationKind !== 'deposit' || (depositAmount !== '' && Number.parseFloat(depositAmount) > 0);
-
-  const canConfirm =
-    !isAlreadyReserved &&
-    (reserveType === 'general' || (reserveType === 'customer' && selectedCustomerId)) &&
-    !selectedCustomerHasReservation &&
-    depositValid;
+  const parsedDeposit = Number(depositAmount);
+  const isValidDeposit = Number.isFinite(parsedDeposit) && parsedDeposit > 0;
+  const canProceedFromType =
+    reservationType === 'temporary' || (reservationType === 'deposit' && isValidDeposit);
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md">
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        if (!v) handleClose();
+        else onOpenChange(v);
+      }}
+    >
+      <DialogContent
+        className="max-w-lg max-h-[90vh] flex flex-col"
+        backButton={
+          step === 'customer' ? (
+            <button
+              type="button"
+              onClick={() => setStep('type')}
+              className="rounded-sm opacity-70 transition-opacity hover:opacity-100"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="sr-only">Înapoi</span>
+            </button>
+          ) : undefined
+        }
+      >
         <DialogHeader>
-          <DialogTitle>
-            {isAlreadyReserved ? 'Mașină deja rezervată' : 'Rezervă Mașină'}
+          <DialogTitle className="flex items-center justify-center gap-2 text-base">
+            <Car className="h-5 w-5" />
+            Rezervă mașină
           </DialogTitle>
           <DialogDescription>
-            {car && `${car.make} ${car.model} (${car.year}) - #${car.stock_number}`}
+            {step === 'type'
+              ? 'Alege tipul de rezervare.'
+              : `Selectează un client pentru ${getCarLabel()}.`}
           </DialogDescription>
         </DialogHeader>
 
-        {isAlreadyReserved ? (
-          <>
-            <div className="space-y-4 py-4">
-              <div className="flex items-start gap-3 p-3 rounded-md border border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/50">
-                <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-sm font-medium">Mașina este deja rezervată.</p>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {waitlistCount > 0
-                      ? `${waitlistCount} ${waitlistCount === 1 ? 'persoană' : 'persoane'} pe lista de așteptare.`
-                      : 'Nimeni pe lista de așteptare momentan.'}
-                  </p>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Poți adăuga un client pe lista de așteptare. Acesta va fi notificat când mașina
-                    devine disponibilă.
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-2 pt-2">
-                <Label>Selectează clientul pentru lista de așteptare</Label>
-                <Popover open={customerSearchOpen} onOpenChange={setCustomerSearchOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={customerSearchOpen}
-                      className="w-full justify-between font-normal"
-                    >
-                      {selectedCustomer
-                        ? getCustomerDisplayName(selectedCustomer)
-                        : 'Caută client...'}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                    <Command shouldFilter={false}>
-                      <CommandInput
-                        placeholder="Caută după nume, email, telefon..."
-                        value={search}
-                        onValueChange={setSearch}
-                      />
-                      <CommandList>
-                        <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
-                        <CommandGroup>
-                          {filteredCustomers
-                            .filter((c) => !excludedCustomerIds.has(c.id))
-                            .map((customer) => {
-                              return (
-                                <CommandItem
-                                  key={customer.id}
-                                  value={customer.id}
-                                  onSelect={() => {
-                                    setSelectedCustomerId(customer.id);
-                                    setCustomerSearchOpen(false);
-                                    setSearch('');
-                                  }}
-                                >
-                                  <Check
-                                    className={cn(
-                                      'mr-2 h-4 w-4',
-                                      selectedCustomerId === customer.id
-                                        ? 'opacity-100'
-                                        : 'opacity-0'
-                                    )}
-                                  />
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-2">
-                                      <span className="font-medium truncate">
-                                        {getCustomerDisplayName(customer)}
-                                      </span>
-                                    </div>
-                                    <div className="text-xs text-muted-foreground truncate">
-                                      {customer.phone}
-                                      {customer.email && ` • ${customer.email}`}
-                                    </div>
-                                  </div>
-                                </CommandItem>
-                              );
-                            })}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-              </div>
+        {/* Step 1: Reservation type */}
+        {step === 'type' && (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label className="text-sm">Tip rezervare</Label>
+              <Select
+                value={reservationType}
+                onValueChange={(v) => setReservationType(v as 'temporary' | 'deposit')}
+              >
+                <SelectTrigger className="h-8 text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="temporary">Temporară (48h)</SelectItem>
+                  <SelectItem value="deposit">Cu avans</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
-            <DialogFooter>
-              <Button variant="outline" onClick={() => handleOpenChange(false)}>
-                Anulează
-              </Button>
-              <Button
-                onClick={handleAddToWaitlist}
-                disabled={!selectedCustomerId || addToWaitlist.isPending}
-              >
-                {addToWaitlist.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Adaugă pe lista de așteptare
-              </Button>
-            </DialogFooter>
-          </>
-        ) : (
+            {reservationType === 'deposit' && (
+              <div className="space-y-2">
+                <Label className="text-sm">Sumă avans (RON)</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  step={100}
+                  placeholder="ex: 1000"
+                  className="h-8 text-sm"
+                  value={depositAmount}
+                  onChange={(e) => setDepositAmount(e.target.value)}
+                />
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label className="text-sm">Note interne</Label>
+              <Textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Note despre rezervare (opțional)"
+                rows={3}
+                className="text-sm"
+              />
+            </div>
+
+            {isCarAlreadyReserved && (
+              <p className="flex items-center gap-1 text-xs text-amber-600 -mt-2">
+                <AlertTriangle className="h-3 w-3 shrink-0" />
+                Mașina are deja o rezervare activă. Rezervarea existentă va fi înlocuită.
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Step 2: Customer selection */}
+        {step === 'customer' && (
           <>
-            <div className="space-y-4 py-4">
-              <RadioGroup
-                value={reserveType}
-                onValueChange={(value) => setReserveType(value as ReserveType)}
-                className="space-y-3"
-              >
-                <Label
-                  htmlFor="general"
-                  className="flex items-start gap-3 p-3 rounded-md border cursor-pointer hover:bg-muted/50 transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/5"
-                >
-                  <RadioGroupItem value="general" id="general" className="mt-0.5" />
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <User className="h-4 w-4 text-muted-foreground" />
-                      <span className="font-medium">Rezervare generală</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Marchează mașina ca rezervată fără a specifica un client
-                    </p>
-                  </div>
-                </Label>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Caută client..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9 h-8 text-sm"
+              />
+            </div>
 
-                <Label
-                  htmlFor="customer"
-                  className="flex items-start gap-3 p-3 rounded-md border cursor-pointer hover:bg-muted/50 transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/5"
-                >
-                  <RadioGroupItem value="customer" id="customer" className="mt-0.5" />
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <Users className="h-4 w-4 text-muted-foreground" />
-                      <span className="font-medium">Rezervare pentru client</span>
+            {filteredCustomers.length === 0 ? (
+              <div className="flex-1 flex items-center justify-center text-muted-foreground py-8">
+                {search.trim()
+                  ? 'Niciun client găsit pentru căutarea ta.'
+                  : 'Nu există clienți în baza de date.'}
+              </div>
+            ) : (
+              <div className="max-h-[40vh] overflow-y-auto">
+                <div className="divide-y divide-border/40">
+                  {/* Option: General reservation (no customer) */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedCustomerId(
+                        selectedCustomerId === null && step === 'customer' ? '__none__' : null
+                      )
+                    }
+                    className={`flex items-center gap-2 px-2 py-2 w-full text-left transition-all rounded-sm ${selectedCustomerId === null ? 'bg-muted/60' : 'hover:bg-muted/40 cursor-pointer'}`}
+                  >
+                    <Check
+                      className={`h-4 w-4 shrink-0 ${selectedCustomerId === null ? 'opacity-100' : 'opacity-0'}`}
+                    />
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-sm font-medium">Rezervare generală</span>
+                      <span className="text-xs text-muted-foreground">Fără client specific</span>
                     </div>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Rezervă mașina pentru un client specific din baza de date
-                    </p>
-                  </div>
-                </Label>
-              </RadioGroup>
-
-              {/* Customer selector - shown only when "customer" is selected */}
-              {reserveType === 'customer' && (
-                <div className="space-y-2 pt-2">
-                  <Label>Selectează clientul</Label>
-                  <Popover open={customerSearchOpen} onOpenChange={setCustomerSearchOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        role="combobox"
-                        aria-expanded={customerSearchOpen}
-                        className="w-full justify-between font-normal"
+                  </button>
+                  {filteredCustomers.map((c) => {
+                    const isSelected = selectedCustomerId === c.id;
+                    const name =
+                      c.customer_type === 'business'
+                        ? c.company_name || '—'
+                        : `${c.first_name || ''} ${c.last_name || ''}`.trim() || '—';
+                    return (
+                      <button
+                        type="button"
+                        key={c.id}
+                        onClick={() => setSelectedCustomerId(isSelected ? null : c.id)}
+                        className={`flex items-center gap-2 px-2 py-2 w-full text-left transition-all rounded-sm ${isSelected ? 'bg-muted/60' : 'hover:bg-muted/40 cursor-pointer'}`}
                       >
-                        {selectedCustomer
-                          ? getCustomerDisplayName(selectedCustomer)
-                          : 'Caută client...'}
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                      <Command shouldFilter={false}>
-                        <CommandInput
-                          placeholder="Caută după nume, email, telefon..."
-                          value={search}
-                          onValueChange={setSearch}
+                        <Check
+                          className={`h-4 w-4 shrink-0 ${isSelected ? 'opacity-100' : 'opacity-0'}`}
                         />
-                        <CommandList>
-                          <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
-                          <CommandGroup>
-                            {filteredCustomers
-                              .filter((c) => !excludedCustomerIds.has(c.id))
-                              .map((customer) => {
-                                const hasActiveRes = customersWithReservation.has(customer.id);
-                                return (
-                                  <CommandItem
-                                    key={customer.id}
-                                    value={customer.id}
-                                    disabled={hasActiveRes}
-                                    onSelect={() => {
-                                      if (hasActiveRes) return;
-                                      setSelectedCustomerId(customer.id);
-                                      setCustomerSearchOpen(false);
-                                      setSearch('');
-                                    }}
-                                    className={hasActiveRes ? 'opacity-50' : ''}
-                                  >
-                                    <Check
-                                      className={cn(
-                                        'mr-2 h-4 w-4',
-                                        selectedCustomerId === customer.id
-                                          ? 'opacity-100'
-                                          : 'opacity-0'
-                                      )}
-                                    />
-                                    <div className="flex-1 min-w-0">
-                                      <div className="flex items-center gap-2">
-                                        <span className="font-medium truncate">
-                                          {getCustomerDisplayName(customer)}
-                                        </span>
-                                        {hasActiveRes && (
-                                          <Badge
-                                            variant="outline"
-                                            className="text-[10px] px-1.5 py-0 h-4 border-amber-300 text-amber-600 shrink-0"
-                                          >
-                                            Are rezervare activă
-                                          </Badge>
-                                        )}
-                                      </div>
-                                      <div className="text-xs text-muted-foreground truncate">
-                                        {customer.phone}
-                                        {customer.email && ` • ${customer.email}`}
-                                      </div>
-                                    </div>
-                                  </CommandItem>
-                                );
-                              })}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
+                        <div className="flex flex-col min-w-0 flex-1">
+                          <span className="text-sm font-medium truncate">{name}</span>
+                          <span className="text-xs text-muted-foreground truncate">
+                            {c.phone || c.email || '—'}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
-
-              {/* Reservation kind: temporary (48h) vs deposit */}
-              <div className="space-y-2 pt-2">
-                <Label className="text-sm font-medium">Tip rezervare</Label>
-                <RadioGroup
-                  value={reservationKind}
-                  onValueChange={(value) => setReservationKind(value as ReservationKind)}
-                  className="space-y-2"
-                >
-                  <Label
-                    htmlFor="kind-temporary"
-                    className="flex items-start gap-3 p-3 rounded-md border cursor-pointer hover:bg-muted/50 transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/5"
-                  >
-                    <RadioGroupItem value="temporary" id="kind-temporary" className="mt-0.5" />
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-muted-foreground" />
-                        <span className="font-medium">Temporară (48h)</span>
-                      </div>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        Expiră automat după 48 de ore
-                      </p>
-                    </div>
-                  </Label>
-
-                  <Label
-                    htmlFor="kind-deposit"
-                    className="flex items-start gap-3 p-3 rounded-md border cursor-pointer hover:bg-muted/50 transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/5"
-                  >
-                    <RadioGroupItem value="deposit" id="kind-deposit" className="mt-0.5" />
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <Banknote className="h-4 w-4 text-muted-foreground" />
-                        <span className="font-medium">Cu avans</span>
-                      </div>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        Rezervare permanentă cu avans depus
-                      </p>
-                    </div>
-                  </Label>
-                </RadioGroup>
               </div>
-
-              {/* Deposit amount input */}
-              {reservationKind === 'deposit' && (
-                <div className="space-y-2">
-                  <Label htmlFor="deposit-amount">Suma avans (RON)</Label>
-                  <Input
-                    id="deposit-amount"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="ex: 500"
-                    value={depositAmount}
-                    onChange={(e) => setDepositAmount(e.target.value)}
-                  />
-                </div>
-              )}
-
-              {/* Expiration info */}
-              {reservationKind === 'temporary' && (
-                <div className="flex items-start gap-2 p-3 rounded-md border border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/50">
-                  <Clock className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
-                  <p className="text-sm text-blue-700 dark:text-blue-300">
-                    Rezervarea va expira automat pe{' '}
-                    <strong>
-                      {format(addHours(new Date(), 48), 'dd MMM yyyy, HH:mm', { locale: ro })}
-                    </strong>
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <DialogFooter>
-              <Button variant="outline" onClick={() => handleOpenChange(false)}>
-                Anulează
-              </Button>
-              <Button onClick={handleConfirm} disabled={!canConfirm || isLoading}>
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Rezervă
-              </Button>
-            </DialogFooter>
+            )}
           </>
         )}
+
+        <DialogFooter className="pt-3 border-t">
+          <Button variant="outline" size="sm" className="h-8" onClick={handleClose}>
+            Anulează
+          </Button>
+          {step === 'type' ? (
+            <Button
+              size="sm"
+              className="h-8"
+              disabled={!canProceedFromType}
+              onClick={() => setStep('customer')}
+            >
+              Continuă
+            </Button>
+          ) : (
+            <Button onClick={tryReserve} disabled={isPending} size="sm" className="h-8">
+              {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Rezervă
+            </Button>
+          )}
+        </DialogFooter>
       </DialogContent>
+
+      {/* Confirm replace existing reservation */}
+      <AlertDialog open={showReplaceConfirm} onOpenChange={setShowReplaceConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Înlocuiești rezervarea existentă?</AlertDialogTitle>
+            <AlertDialogDescription>
+              <span className="font-medium text-foreground">
+                {car?.make} {car?.model} ({car?.year})
+              </span>{' '}
+              are deja o rezervare activă. Rezervarea existentă va fi anulată automat.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Renunță</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(e) => {
+                e.preventDefault();
+                handleConfirm();
+              }}
+            >
+              Înlocuiește rezervarea
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Confirm close with unsaved changes */}
+      <AlertDialog open={showCloseConfirm} onOpenChange={setShowCloseConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Închizi formularul?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Datele introduse nu au fost salvate și vor fi pierdute.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Continuă editarea</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(e) => {
+                e.preventDefault();
+                confirmClose();
+              }}
+            >
+              Închide fără salvare
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

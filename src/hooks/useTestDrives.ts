@@ -94,7 +94,7 @@ export function useTestDrivesByCar(carId: string | undefined) {
           car_id,
           customer:customers!test_drives_customer_id_fkey(id, first_name, last_name, company_name, customer_type, phone, email),
           car:cars!test_drives_car_id_fkey(id, make, model, year, stock_number),
-          agent:profiles!test_drives_assigned_agent_id_fkey(id, first_name, last_name, full_name)
+          agent:profiles!test_drives_assigned_agent_id_profiles_fkey(id, first_name, last_name, full_name)
         `)
         .eq('dealership_id', dealershipId)
         .eq('car_id', carId)

@@ -46,6 +46,13 @@ function getCarLabel(res: CarReservation): string {
   return `${res.car.make} ${res.car.model}${res.car.year ? ` (${res.car.year})` : ''}`;
 }
 
+function getCustomerLabel(res: CarReservation): string {
+  if (!res.customer) return 'Rezervare generală';
+  const c = res.customer;
+  if (c.customer_type === 'business') return c.company_name || '—';
+  return `${c.first_name || ''} ${c.last_name || ''}`.trim() || '—';
+}
+
 function getStatusInfo(res: CarReservation): { label: string; className: string } {
   const isActive = !res.released_at;
 
@@ -113,12 +120,15 @@ interface ReservationViewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   reservation: CarReservation | null;
+  /** 'customer' = shown on customer page (title = car), 'car' = shown on car page (title = customer) */
+  context?: 'customer' | 'car';
 }
 
 export function ReservationViewDialog({
   open,
   onOpenChange,
   reservation: res,
+  context = 'customer',
 }: ReservationViewDialogProps) {
   if (!res) return null;
 
@@ -140,17 +150,35 @@ export function ReservationViewDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader className="pb-0">
           <DialogTitle className="text-lg font-bold leading-snug">
-            <button
-              type="button"
-              className="inline items-baseline text-primary hover:underline cursor-pointer"
-              onClick={() => {
-                onOpenChange(false);
-                navigate(`/cars/${res.car_id}`);
-              }}
-            >
-              {getCarLabel(res)}{' '}
-              <ExternalLink className="inline h-3.5 w-3.5 shrink-0 align-baseline" />
-            </button>
+            {context === 'car' ? (
+              res.customer_id ? (
+                <button
+                  type="button"
+                  className="inline items-baseline text-primary hover:underline cursor-pointer"
+                  onClick={() => {
+                    onOpenChange(false);
+                    navigate(`/customers/${res.customer_id}`);
+                  }}
+                >
+                  {getCustomerLabel(res)}{' '}
+                  <ExternalLink className="inline h-3.5 w-3.5 shrink-0 align-baseline" />
+                </button>
+              ) : (
+                <span>{getCustomerLabel(res)}</span>
+              )
+            ) : (
+              <button
+                type="button"
+                className="inline items-baseline text-primary hover:underline cursor-pointer"
+                onClick={() => {
+                  onOpenChange(false);
+                  navigate(`/cars/${res.car_id}`);
+                }}
+              >
+                {getCarLabel(res)}{' '}
+                <ExternalLink className="inline h-3.5 w-3.5 shrink-0 align-baseline" />
+              </button>
+            )}
           </DialogTitle>
           {carDescription ? (
             <DialogDescription className="text-xs text-muted-foreground">

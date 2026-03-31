@@ -5,10 +5,12 @@ import {
   FileText,
   History,
   Info,
-  Key,
+  Car as CarIcon,
   ListChecks,
   Lock,
   MessageSquare,
+  Receipt,
+  TrendingUp,
   Wrench,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -38,7 +40,9 @@ import {
 import { CarDocumentsTab } from './detail/CarDocumentsTab';
 import { CarEquipmentDetailTab } from './detail/CarEquipmentDetailTab';
 import { CarFinancialsTab } from './detail/CarFinancialsTab';
+import { CarInvoicesTab } from './detail/CarInvoicesTab';
 import { CarNotesTab } from './detail/CarNotesTab';
+import { CarSalesTab } from './detail/CarSalesTab';
 import { CarReservationsTab } from './detail/CarReservationsTab';
 import { CarServiceTab } from './detail/CarServiceTab';
 import { CarTasksTab } from './detail/CarTasksTab';
@@ -82,16 +86,18 @@ const SIDEBAR_SECTIONS: SidebarSection[] = [
     label: 'Financiar',
     items: [
       { id: 'financials', label: 'Financiar', Icon: DollarSign },
+      { id: 'sales', label: 'Vânzări', Icon: TrendingUp },
       { id: 'documents', label: 'Documente', Icon: FileText },
+      { id: 'invoices', label: 'Facturi', Icon: Receipt },
     ],
   },
   {
     key: 'interactiuni',
     label: 'Interacțiuni',
     items: [
-      { id: 'reservations', label: 'Rezervări', Icon: Lock },
-      { id: 'testdrives', label: 'Test Drive', Icon: Key },
       { id: 'tasks', label: 'Sarcini', Icon: ClipboardList },
+      { id: 'testdrives', label: 'Test Drive', Icon: CarIcon },
+      { id: 'reservations', label: 'Rezervări', Icon: Lock },
       { id: 'service', label: 'Service', Icon: Wrench },
     ],
   },
@@ -271,8 +277,16 @@ export function CarDetailPage({
                 <CarFinancialsTab car={car} onUpdateCar={onUpdateCar} />
               </TabsContent>
 
+              <TabsContent value="sales" className={tabCls}>
+                <CarSalesTab carId={car.id} />
+              </TabsContent>
+
               <TabsContent value="documents" className={tabCls}>
                 <CarDocumentsTab car={car} />
+              </TabsContent>
+
+              <TabsContent value="invoices" className={tabCls}>
+                <CarInvoicesTab carId={car.id} />
               </TabsContent>
 
               <TabsContent value="reservations" className={tabCls}>
@@ -280,12 +294,15 @@ export function CarDetailPage({
                   car={car}
                   onCancelReservations={onCancelReservations}
                   onUpdateReservation={onUpdateReservation}
-                  onReserve={onReserve ? () => onReserve(car) : undefined}
+                  onReserve={car.status !== 'sold' && onReserve ? () => onReserve(car) : undefined}
                 />
               </TabsContent>
 
               <TabsContent value="testdrives" className={tabCls}>
-                <CarTestDrivesTab carId={car.id} onAddTestDrive={onAddTestDrive} />
+                <CarTestDrivesTab
+                  carId={car.id}
+                  onAddTestDrive={car.status !== 'sold' ? onAddTestDrive : undefined}
+                />
               </TabsContent>
 
               <TabsContent value="tasks" className={tabCls}>
