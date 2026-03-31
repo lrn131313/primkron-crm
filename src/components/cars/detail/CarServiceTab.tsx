@@ -1,5 +1,6 @@
 import {
   Calendar,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -7,7 +8,6 @@ import {
   Plus,
   Trash2,
   Wrench,
-  XCircle,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -128,11 +128,11 @@ function ServiceCard({
       <div className="flex items-start justify-between gap-2">
         {/* Left: status icon + content */}
         <div className="flex items-start gap-2 flex-1 min-w-0">
-          {/* Status icon — checkbox for active, checkmark/X for completed/cancelled */}
+          {/* Status icon — literal clone from TestDrive */}
           {onComplete ? (
             <button
               type="button"
-              className="w-[18px] h-[18px] rounded-full border-2 border-muted-foreground/40 hover:border-primary hover:bg-primary/10 transition-colors mt-0.5 shrink-0"
+              className="w-[18px] h-[18px] rounded-full border-2 border-muted-foreground/40 hover:border-primary hover:bg-primary/10 transition-colors mt-0.5 flex-shrink-0"
               onClick={(e) => {
                 e.stopPropagation();
                 onComplete();
@@ -140,10 +140,16 @@ function ServiceCard({
               title="Finalizează"
             />
           ) : order.status === 'completed' ? (
-            <CheckCircle2 className="h-[18px] w-[18px] text-green-600 mt-0.5 shrink-0" />
+            <div className="w-[18px] h-[18px] rounded-full bg-emerald-500 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <Check className="h-3 w-3 text-white" />
+            </div>
           ) : order.status === 'cancelled' ? (
-            <XCircle className="h-[18px] w-[18px] text-muted-foreground mt-0.5 shrink-0" />
-          ) : null}
+            <div className="w-[18px] h-[18px] rounded-full bg-gray-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <span className="text-white text-[10px] font-bold leading-none">✕</span>
+            </div>
+          ) : (
+            <div className="w-[18px] h-[18px] rounded-full border-2 border-muted-foreground/40 flex-shrink-0 mt-0.5" />
+          )}
           {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click area */}
           {/* biome-ignore lint/a11y/noStaticElementInteractions: card click area */}
           <div className="flex-1 min-w-0" onClick={onView}>
