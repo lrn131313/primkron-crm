@@ -1,15 +1,6 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import {
-  Calendar,
-  Car,
-  ChevronDown,
-  ChevronRight,
-  Pencil,
-  Plus,
-  ShieldCheck,
-  Trash2,
-} from 'lucide-react';
+import { Calendar, Car, ChevronDown, ChevronRight, Pencil, Plus, Lock, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ReservationEditDialog } from '@/components/customers/ReservationEditDialog';
@@ -334,7 +325,7 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-primary" />
+            <Lock className="h-4 w-4 text-primary" />
             Rezervări
           </h3>
           {onReserve && (

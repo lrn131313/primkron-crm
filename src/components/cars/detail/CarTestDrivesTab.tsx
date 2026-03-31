@@ -405,7 +405,7 @@ export function CarTestDrivesTab({ carId, onAddTestDrive }: CarTestDrivesTabProp
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold flex items-center gap-2">
-            <Key className="h-4 w-4 text-primary" />
+            <Car className="h-4 w-4 text-primary" />
             Test Drive-uri
           </h3>
           <Button variant="outline" size="xs" onClick={onAddTestDrive ?? (() => setAddOpen(true))}>

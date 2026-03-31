@@ -15,6 +15,7 @@ import {
   Route,
   StickyNote,
   Users,
+  History,
   Wrench,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -275,7 +276,7 @@ export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
       {/* Header — h-8 matches other tabs that have an action button (Button size="xs" = h-7, with flex centering → ~32px row) */}
       <div className="flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
-          <Activity className="h-4 w-4 text-primary" />
+          <History className="h-4 w-4 text-primary" />
           Activitate
         </h3>
       </div>

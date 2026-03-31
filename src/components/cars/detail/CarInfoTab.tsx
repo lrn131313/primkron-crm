@@ -1,13 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { differenceInDays } from 'date-fns';
-import {
-  Car as CarIcon,
-  ChevronDown,
-  DollarSign,
-  ImageIcon,
-  Shield,
-  StickyNote,
-} from 'lucide-react';
+import { ChevronDown, DollarSign, ImageIcon, Info, Shield, StickyNote } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FieldGrid } from '@/components/customers/FieldGrid';
@@ -182,7 +175,7 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
         <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold flex items-center gap-2">
-              <CarIcon className="h-4 w-4 text-primary" />
+              <Info className="h-4 w-4 text-primary" />
               Detalii Vehicul
             </h3>
             <button
