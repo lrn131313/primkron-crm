@@ -58,7 +58,12 @@ export function SoldCascadeDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Anulează</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>Da, schimbă statusul</AlertDialogAction>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            onClick={onConfirm}
+          >
+            Da, schimbă statusul
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
