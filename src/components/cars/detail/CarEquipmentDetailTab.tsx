@@ -1,9 +1,20 @@
 import { Check, ListChecks, Loader2, Plus, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
 import { EQUIPMENT_CATEGORIES } from '@/constants/carEquipment';
 import type { Car } from '@/hooks/useCars';
 
@@ -18,62 +29,6 @@ const norm = (s: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
-function FeatureAdder({
-  carId,
-  currentFeatures,
-  onSave,
-}: {
-  carId: string;
-  currentFeatures: string[];
-  onSave: (data: { id: string; [key: string]: unknown }) => Promise<unknown>;
-}) {
-  const [newFeature, setNewFeature] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const handleAdd = async () => {
-    const trimmed = newFeature.trim();
-    if (!trimmed || currentFeatures.includes(trimmed)) return;
-    setSaving(true);
-    try {
-      await onSave({ id: carId, features: [...currentFeatures, trimmed] });
-      setNewFeature('');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div className="flex items-center gap-2 mt-3 pt-3 border-t">
-      <Input
-        value={newFeature}
-        onChange={(e) => setNewFeature(e.target.value)}
-        placeholder="Adauga dotare..."
-        className="flex-1 h-8 text-sm"
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            handleAdd();
-          }
-        }}
-        disabled={saving}
-      />
-      <Button
-        size="sm"
-        variant="outline"
-        className="h-8"
-        onClick={handleAdd}
-        disabled={!newFeature.trim() || saving}
-      >
-        {saving ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        ) : (
-          <Plus className="h-3.5 w-3.5" />
-        )}
-      </Button>
-    </div>
-  );
-}
-
 function CheckedFeature({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-2 py-1">
@@ -87,6 +42,10 @@ function CheckedFeature({ label }: { label: string }) {
 
 export function CarEquipmentDetailTab({ car, onUpdateCar }: CarEquipmentDetailTabProps) {
   const [equipmentSearch, setEquipmentSearch] = useState('');
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newFeatures, setNewFeatures] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
 
   const featuresSet = useMemo(() => new Set(car.features || []), [car.features]);
   const customFeatures = useMemo(() => {
@@ -102,143 +61,198 @@ export function CarEquipmentDetailTab({ car, onUpdateCar }: CarEquipmentDetailTa
 
   const q = norm(equipmentSearch.trim());
 
+  const handleAddFeatures = async () => {
+    const items = newFeatures
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s && !featuresSet.has(s));
+    if (items.length === 0) return;
+    setSaving(true);
+    try {
+      await onUpdateCar({ id: car.id, features: [...(car.features || []), ...items] });
+      setNewFeatures('');
+      setShowAddForm(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCloseAdd = () => {
+    if (newFeatures.trim()) {
+      setShowCloseConfirm(true);
+    } else {
+      setShowAddForm(false);
+    }
+  };
+
   return (
-    <div className="flex gap-4 h-full min-h-0">
-      {/* Left: equipment list — 70% */}
-      <div
-        className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent flex-1 min-w-0 flex flex-col min-h-0 overflow-hidden"
-        style={{ flex: '7' }}
-      >
-        <div className="p-4 flex-1 flex flex-col min-h-0">
-          <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
+    <>
+      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <ListChecks className="h-4 w-4 text-primary" />
             Dotări
           </h3>
-          <Tabs defaultValue="all" className="w-full flex-1 flex flex-col min-h-0">
-            <TabsList className="w-full justify-start overflow-x-auto scrollbar-none h-auto flex-wrap gap-1 bg-muted/50 p-1 shrink-0">
-              <TabsTrigger value="all" className="text-xs">
-                Toate ({car.features?.length || 0})
-              </TabsTrigger>
-              {EQUIPMENT_CATEGORIES.map((cat) => {
-                const count =
-                  cat.checkboxes.filter((cb) => featuresSet.has(cb)).length +
-                  cat.selects.filter((s) =>
-                    s.options.some((o) => featuresSet.has(`${s.label}: ${o}`))
-                  ).length;
-                return (
-                  <TabsTrigger key={cat.key} value={cat.key} className="text-xs">
-                    {cat.label}{' '}
-                    {count > 0 && <span className="ml-0.5 text-primary">({count})</span>}
-                  </TabsTrigger>
-                );
-              })}
-              {customFeatures.length > 0 && (
-                <TabsTrigger value="custom" className="text-xs">
-                  Alte dotări ({customFeatures.length})
-                </TabsTrigger>
-              )}
-            </TabsList>
+          {!showAddForm && (
+            <Button variant="outline" size="xs" onClick={() => setShowAddForm(true)}>
+              <Plus className="h-3.5 w-3.5 mr-1" />
+              Adaugă
+            </Button>
+          )}
+        </div>
 
-            {/* Search input */}
-            <div className="relative mt-2 shrink-0">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-              <input
-                type="text"
-                value={equipmentSearch}
-                onChange={(e) => setEquipmentSearch(e.target.value)}
-                placeholder="Caută dotare..."
-                className="w-full pl-8 pr-3 py-1.5 text-sm rounded-md border bg-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                style={{ fontSize: '16px' }}
+        {/* Add form (inline, expandable) */}
+        {showAddForm && (
+          <div className="mb-4 rounded-md border border-border/60 bg-background p-3 space-y-3">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Dotări noi</label>
+              <Textarea
+                value={newFeatures}
+                onChange={(e) => setNewFeatures(e.target.value)}
+                placeholder="Scrie dotările separate prin virgulă (ex: Faruri LED, Trapa panoramică, Scaune încălzite)"
+                rows={3}
+                className="text-sm"
+                disabled={saving}
               />
-              {equipmentSearch && (
-                <button
-                  type="button"
-                  onClick={() => setEquipmentSearch('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2"
-                >
-                  <X className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
-                </button>
-              )}
+              <p className="text-xs text-muted-foreground">
+                Separă dotările prin virgulă pentru a adăuga mai multe deodată.
+              </p>
             </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8"
+                onClick={handleCloseAdd}
+                disabled={saving}
+              >
+                Anulează
+              </Button>
+              <Button
+                size="sm"
+                className="h-8"
+                onClick={handleAddFeatures}
+                disabled={!newFeatures.trim() || saving}
+              >
+                {saving ? (
+                  <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5 mr-1" />
+                )}
+                Adaugă
+              </Button>
+            </div>
+          </div>
+        )}
 
-            {/* Tab: All — only checked features, grouped by category */}
-            <TabsContent value="all" className="flex-1 min-h-0 overflow-auto mt-3 pr-1 space-y-4">
-              <AllFeaturesContent
-                car={car}
-                featuresSet={featuresSet}
+        {/* Tabs + Search */}
+        <Tabs defaultValue="all" className="w-full">
+          <TabsList className="w-full justify-start overflow-x-auto scrollbar-none h-auto flex-wrap gap-1 bg-muted/50 p-1">
+            <TabsTrigger value="all" className="text-sm">
+              Toate ({car.features?.length || 0})
+            </TabsTrigger>
+            {EQUIPMENT_CATEGORIES.map((cat) => {
+              const count =
+                cat.checkboxes.filter((cb) => featuresSet.has(cb)).length +
+                cat.selects.filter((s) =>
+                  s.options.some((o) => featuresSet.has(`${s.label}: ${o}`))
+                ).length;
+              return (
+                <TabsTrigger key={cat.key} value={cat.key} className="text-sm">
+                  {cat.label}
+                  {count > 0 && <span className="ml-0.5 text-primary">({count})</span>}
+                </TabsTrigger>
+              );
+            })}
+            {customFeatures.length > 0 && (
+              <TabsTrigger value="custom" className="text-sm">
+                Alte dotări ({customFeatures.length})
+              </TabsTrigger>
+            )}
+          </TabsList>
+
+          {/* Search */}
+          <div className="relative mt-3">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              value={equipmentSearch}
+              onChange={(e) => setEquipmentSearch(e.target.value)}
+              placeholder="Caută dotare..."
+              className="pl-9 h-8 text-sm"
+            />
+            {equipmentSearch && (
+              <button
+                type="button"
+                onClick={() => setEquipmentSearch('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2"
+              >
+                <X className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
+              </button>
+            )}
+          </div>
+
+          {/* Tab: All */}
+          <TabsContent value="all" className="mt-3 space-y-4">
+            <AllFeaturesContent
+              car={car}
+              featuresSet={featuresSet}
+              customFeatures={customFeatures}
+              q={q}
+              searchText={equipmentSearch}
+            />
+          </TabsContent>
+
+          {/* Tab per category */}
+          {EQUIPMENT_CATEGORIES.map((cat) => (
+            <CategoryContent
+              key={cat.key}
+              cat={cat}
+              featuresSet={featuresSet}
+              q={q}
+              searchText={equipmentSearch}
+            />
+          ))}
+
+          {/* Tab: Custom */}
+          {customFeatures.length > 0 && (
+            <TabsContent value="custom" className="mt-3">
+              <CustomFeaturesContent
                 customFeatures={customFeatures}
                 q={q}
                 searchText={equipmentSearch}
               />
             </TabsContent>
-
-            {/* Tab per category */}
-            {EQUIPMENT_CATEGORIES.map((cat) => (
-              <CategoryContent
-                key={cat.key}
-                cat={cat}
-                featuresSet={featuresSet}
-                q={q}
-                searchText={equipmentSearch}
-              />
-            ))}
-
-            {/* Tab: Custom features */}
-            {customFeatures.length > 0 && (
-              <TabsContent value="custom" className="flex-1 min-h-0 overflow-auto mt-3 pr-1">
-                <CustomFeaturesContent
-                  customFeatures={customFeatures}
-                  q={q}
-                  searchText={equipmentSearch}
-                />
-              </TabsContent>
-            )}
-          </Tabs>
-        </div>
+          )}
+        </Tabs>
       </div>
 
-      {/* Right: Add custom feature — 30% (desktop only) */}
-      <div
-        className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent hidden lg:flex flex-col min-h-0 overflow-hidden"
-        style={{ flex: '3' }}
-      >
-        <div className="p-5 pb-3 shrink-0">
-          <h3 className="text-sm font-semibold flex items-center gap-2">
-            <Plus className="h-4 w-4 text-primary" />
-            Dotări suplimentare
-          </h3>
-        </div>
-        <div className="px-5 shrink-0">
-          <p className="text-xs text-muted-foreground mb-3">
-            Adaugă dotări custom care nu se regăsesc în lista standard.
-          </p>
-          <FeatureAdder carId={car.id} currentFeatures={car.features || []} onSave={onUpdateCar} />
-        </div>
-        {customFeatures.length > 0 && (
-          <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-4">
-            <div className="mt-4 pt-3 border-t space-y-1">
-              <p className="text-xs font-medium text-muted-foreground mb-2">
-                Adăugate ({customFeatures.length})
-              </p>
-              {customFeatures.map((f) => (
-                <div key={f} className="flex items-center gap-2 text-sm">
-                  <Check className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span className="truncate">{f}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Mobile: Add custom feature — below card */}
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent lg:hidden mt-4 absolute bottom-0 left-0 right-0">
-        <div className="p-4">
-          <p className="text-xs text-muted-foreground mb-1.5">Dotări suplimentare</p>
-          <FeatureAdder carId={car.id} currentFeatures={car.features || []} onSave={onUpdateCar} />
-        </div>
-      </div>
-    </div>
+      {/* Close confirmation */}
+      <AlertDialog open={showCloseConfirm} onOpenChange={setShowCloseConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Renunți la adăugare?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Dotările introduse nu au fost salvate și vor fi pierdute.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Continuă editarea</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(e) => {
+                e.preventDefault();
+                setShowCloseConfirm(false);
+                setNewFeatures('');
+                setShowAddForm(false);
+              }}
+            >
+              Renunță
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
@@ -260,7 +274,7 @@ function AllFeaturesContent({
   const allFeatures = car.features || [];
   if (allFeatures.length === 0)
     return (
-      <p className="text-sm text-muted-foreground text-center py-4">Nicio dotare inregistrata.</p>
+      <p className="text-sm text-muted-foreground text-center py-4">Nicio dotare înregistrată.</p>
     );
 
   let hasResults = false;
@@ -368,11 +382,7 @@ function CategoryContent({
   const totalFiltered = filteredSelects.length + filteredCbs.length;
 
   return (
-    <TabsContent
-      key={cat.key}
-      value={cat.key}
-      className="flex-1 min-h-0 overflow-auto mt-3 pr-1 space-y-3"
-    >
+    <TabsContent key={cat.key} value={cat.key} className="mt-3 space-y-3">
       {totalFiltered === 0 ? (
         <p className="text-sm text-muted-foreground text-center py-4">
           {q
