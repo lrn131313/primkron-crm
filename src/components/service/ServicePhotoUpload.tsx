@@ -164,7 +164,7 @@ function PhotoSection({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <span className="text-sm font-medium text-muted-foreground">{label}</span>
 
       {hasPhotos && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

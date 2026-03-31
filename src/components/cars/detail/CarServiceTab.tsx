@@ -128,20 +128,12 @@ function ServiceCard({
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click area */}
         {/* biome-ignore lint/a11y/noStaticElementInteractions: card click area */}
         <div className="flex-1 min-w-0" onClick={onView}>
-          {/* Row 1: order number + status */}
+          {/* Row 1: order number */}
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium">#{order.order_number}</span>
-            {!isActive && <ServiceStatusBadge status={order.status} />}
           </div>
 
-          {/* Row 2: client request */}
-          {order.client_request && (
-            <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-              {order.client_request}
-            </p>
-          )}
-
-          {/* Row 3: metadata */}
+          {/* Row 2: metadata */}
           <div className="flex items-center gap-1.5 mt-1 flex-wrap text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
               <Calendar className="h-3 w-3" />
@@ -168,8 +160,9 @@ function ServiceCard({
           </div>
         </div>
 
-        {/* Right side: hover actions */}
-        <div className="flex items-center gap-0.5">
+        {/* Right side: badge + hover actions */}
+        <div className="flex items-center gap-1">
+          {!isActive && <ServiceStatusBadge status={order.status} />}
           {(onComplete || onEdit || onDelete) && (
             <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
               {onComplete && (

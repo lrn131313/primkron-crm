@@ -14,6 +14,16 @@ import {
 } from '@/components/ui/command';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -32,7 +42,6 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useAuth } from '@/hooks/useAuth';
 import { useServiceNotes } from '@/hooks/useServiceNotes';
 import {
@@ -137,6 +146,7 @@ export function ServiceFormDialog({
   const [exchangeRate, setExchangeRate] = useState('');
   const [activeTab, setActiveTab] = useState('general');
   const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
 
   // ---- Notes (edit mode only) ----
   const {
@@ -184,7 +194,7 @@ export function ServiceFormDialog({
         setEstimatedCompletion(toLocalDatetime(order.estimated_completion));
         setKmAtReception(order.km_at_reception?.toString() || '');
         setInternalNotes(order.internal_notes || '');
-        setCurrency(order.currency || 'RON');
+        setCurrency('RON');
         setExchangeRate(order.exchange_rate?.toString() || '');
         setItems(
           order.service_items.length > 0
@@ -250,6 +260,24 @@ export function ServiceFormDialog({
     },
     enabled: !!profile?.dealership_id && open,
   });
+
+  // ---- Close confirmation ----
+  const isDirty =
+    mechanicText !== '' ||
+    internalNotes !== '' ||
+    receptionDate !== '' ||
+    kmAtReception !== '' ||
+    items.some((i) => i.description.trim() !== '') ||
+    parts.some((p) => p.part_name.trim() !== '') ||
+    pendingPhotos.length > 0;
+
+  const handleClose = () => {
+    if (isDirty && !order) {
+      setShowCloseConfirm(true);
+    } else {
+      onOpenChange(false);
+    }
+  };
 
   // ---- Computed totals ----
   const laborSubtotal = useMemo(
@@ -352,72 +380,70 @@ export function ServiceFormDialog({
         {/* TAB 1: GENERAL */}
         {/* ================================================================ */}
         <TabsContent value="general" className="space-y-4 mt-4">
-          <div className="grid gap-4 grid-cols-1">
-            {/* Car — searchable combobox */}
-            <div className="space-y-2 sm:col-span-2">
-              <Label>Mașină *</Label>
-              <Popover open={!fixedCarId && carSearchOpen} onOpenChange={setCarSearchOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={carSearchOpen}
-                    disabled={!!fixedCarId}
-                    className="w-full justify-between rounded-md font-normal"
-                  >
-                    {carId
-                      ? (() => {
-                          const c = cars.find((c) => c.id === carId);
-                          return c
-                            ? `${c.make} ${c.model} ${c.year ? `(${c.year})` : ''} ${c.registration_number ? `- ${c.registration_number}` : ''}`
-                            : 'Selectează mașina';
-                        })()
-                      : 'Selectează mașina'}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                  <Command>
-                    <CommandInput placeholder="Caută mașina..." />
-                    <CommandList>
-                      <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
-                      <CommandGroup>
-                        {cars.map((c) => {
-                          const label = `${c.make} ${c.model} ${c.year ? `(${c.year})` : ''}`;
-                          const regNum = c.registration_number ? ` - ${c.registration_number}` : '';
-                          return (
-                            <CommandItem
-                              key={c.id}
-                              value={`${label}${regNum} ${c.id}`}
-                              onSelect={() => {
-                                setCarId(c.id);
-                                setCarSearchOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  'mr-2 h-4 w-4',
-                                  carId === c.id ? 'opacity-100' : 'opacity-0'
-                                )}
-                              />
-                              {label}
-                              {regNum}
-                            </CommandItem>
-                          );
-                        })}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            </div>
+          {/* Car — searchable combobox */}
+          <div className="space-y-2">
+            <Label className="text-sm">Mașină *</Label>
+            <Popover open={!fixedCarId && carSearchOpen} onOpenChange={setCarSearchOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={carSearchOpen}
+                  disabled={!!fixedCarId}
+                  className="w-full justify-between font-normal h-8 text-sm"
+                >
+                  {carId
+                    ? (() => {
+                        const c = cars.find((car) => car.id === carId);
+                        return c
+                          ? `${c.make} ${c.model} ${c.year ? `(${c.year})` : ''}`
+                          : 'Selectează mașina';
+                      })()
+                    : 'Selectează mașina'}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                <Command>
+                  <CommandInput placeholder="Caută mașina..." />
+                  <CommandList>
+                    <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
+                    <CommandGroup>
+                      {cars.map((c) => {
+                        const carLabel = `${c.make} ${c.model} ${c.year ? `(${c.year})` : ''}`;
+                        return (
+                          <CommandItem
+                            key={c.id}
+                            value={`${carLabel} ${c.id}`}
+                            onSelect={() => {
+                              setCarId(c.id);
+                              setCarSearchOpen(false);
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                'mr-2 h-4 w-4',
+                                carId === c.id ? 'opacity-100' : 'opacity-0'
+                              )}
+                            />
+                            {carLabel}
+                          </CommandItem>
+                        );
+                      })}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </div>
 
-            {/* Status */}
+          {/* Status + Priority */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label>Status</Label>
+              <Label className="text-sm">Status</Label>
               <Select value={status} onValueChange={setStatus}>
-                <SelectTrigger className="rounded-md">
-                  <SelectValue placeholder="Selectează status" />
+                <SelectTrigger className="h-8 text-sm">
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {SERVICE_STATUSES.map((s) => (
@@ -428,13 +454,11 @@ export function ServiceFormDialog({
                 </SelectContent>
               </Select>
             </div>
-
-            {/* Priority */}
             <div className="space-y-2">
-              <Label>Prioritate</Label>
+              <Label className="text-sm">Prioritate</Label>
               <Select value={priority} onValueChange={setPriority}>
-                <SelectTrigger className="rounded-md">
-                  <SelectValue placeholder="Selectează prioritatea" />
+                <SelectTrigger className="h-8 text-sm">
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {SERVICE_PRIORITIES.map((p) => (
@@ -445,92 +469,50 @@ export function ServiceFormDialog({
                 </SelectContent>
               </Select>
             </div>
+          </div>
 
-            {/* KM at entry */}
+          {/* Data Programare */}
+          <div className="space-y-2">
+            <Label className="text-sm">Data Programare</Label>
+            <DateTimePicker
+              value={receptionDate ? new Date(receptionDate) : undefined}
+              onChange={(date) => setReceptionDate(date ? date.toISOString() : '')}
+              placeholder="Selectează data și ora"
+              minHour={6}
+              maxHour={22}
+              maxMinute={0}
+            />
+          </div>
+
+          {/* Estimare Finalizare */}
+          <div className="space-y-2">
+            <Label className="text-sm">Estimare Finalizare</Label>
+            <DateTimePicker
+              value={estimatedCompletion ? new Date(estimatedCompletion) : undefined}
+              onChange={(date) => setEstimatedCompletion(date ? date.toISOString() : '')}
+              placeholder="Selectează data estimată"
+            />
+          </div>
+
+          {/* KM Intrare + Mecanic */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label>KM Intrare</Label>
+              <Label className="text-sm">KM Intrare</Label>
               <Input
                 type="number"
-                className="rounded-md"
+                className="h-8 text-sm"
                 placeholder="ex: 125000"
                 value={kmAtReception}
                 onChange={(e) => setKmAtReception(e.target.value)}
               />
             </div>
-
-            {/* Appointment date */}
             <div className="space-y-2">
-              <Label>Data Programare</Label>
-              <DateTimePicker
-                value={receptionDate ? new Date(receptionDate) : undefined}
-                onChange={(date) => setReceptionDate(date ? date.toISOString() : '')}
-                placeholder="Selectează data și ora"
-                minHour={6}
-                maxHour={22}
-                maxMinute={0}
-              />
-            </div>
-
-            {/* Estimated completion */}
-            <div className="space-y-2">
-              <Label>Estimare Finalizare</Label>
+              <Label className="text-sm">Mecanic / Service</Label>
               <Input
-                type="date"
-                className="rounded-md"
-                value={estimatedCompletion ? estimatedCompletion.slice(0, 10) : ''}
-                onChange={(e) =>
-                  setEstimatedCompletion(e.target.value ? `${e.target.value}T00:00:00` : '')
-                }
-              />
-            </div>
-
-            {/* Mechanic (text input) */}
-            <div className="space-y-2">
-              <Label>Mecanic / Service</Label>
-              <Input
-                className="rounded-md"
+                className="h-8 text-sm"
                 placeholder="ex: Service Auto Popescu"
                 value={mechanicText}
                 onChange={(e) => setMechanicText(e.target.value)}
-              />
-            </div>
-
-            {/* Currency toggle */}
-            <div className="space-y-2">
-              <Label>Monedă</Label>
-              <ToggleGroup
-                type="single"
-                value={currency}
-                onValueChange={(v) => {
-                  if (v) setCurrency(v as 'RON' | 'EUR');
-                }}
-                className="justify-start"
-              >
-                <ToggleGroupItem
-                  value="RON"
-                  className="rounded-md px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-sm"
-                >
-                  RON
-                </ToggleGroupItem>
-                <ToggleGroupItem
-                  value="EUR"
-                  className="rounded-md px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-sm"
-                >
-                  EUR
-                </ToggleGroupItem>
-              </ToggleGroup>
-            </div>
-
-            {/* Exchange rate */}
-            <div className="space-y-2">
-              <Label>Curs {currency === 'EUR' ? 'EUR → RON' : 'RON → EUR'}</Label>
-              <Input
-                type="number"
-                step="0.0001"
-                className="rounded-md"
-                placeholder="ex: 4.97"
-                value={exchangeRate}
-                onChange={(e) => setExchangeRate(e.target.value)}
               />
             </div>
           </div>
@@ -654,10 +636,10 @@ export function ServiceFormDialog({
           ) : (
             /* New mode: simple textarea */
             <div className="space-y-2">
-              <Label>Note</Label>
+              <Label className="text-sm">Note interne</Label>
               <Textarea
-                className="rounded-md"
-                placeholder="Note vizibile doar pentru echipă..."
+                className="text-sm"
+                placeholder="Observații pentru echipă (opțional)"
                 value={internalNotes}
                 onChange={(e) => setInternalNotes(e.target.value)}
                 rows={3}
@@ -671,20 +653,18 @@ export function ServiceFormDialog({
         {/* ================================================================ */}
         <TabsContent value="items" className="space-y-3 mt-4">
           {items.map((item, index) => (
-            <div key={item._key} className="flex gap-2 items-start">
-              <div className="flex-1">
-                <Input
-                  className="rounded-md"
-                  placeholder="Descriere lucrare"
-                  value={item.description}
-                  onChange={(e) => updateItem(index, 'description', e.target.value)}
-                />
-              </div>
+            <div key={item._key} className="flex gap-2 items-center">
+              <Input
+                className="flex-1 h-8 text-sm"
+                placeholder="Descriere lucrare"
+                value={item.description}
+                onChange={(e) => updateItem(index, 'description', e.target.value)}
+              />
               <Select
                 value={item.item_type || 'labor'}
                 onValueChange={(v) => updateItem(index, 'item_type', v)}
               >
-                <SelectTrigger className="w-[140px] rounded-md">
+                <SelectTrigger className="w-[120px] h-8 text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -697,23 +677,29 @@ export function ServiceFormDialog({
               </Select>
               <Input
                 type="number"
-                className="w-[80px] rounded-md"
+                className="w-14 h-8 text-sm text-center"
                 placeholder="Cant."
                 value={item.quantity || ''}
                 onChange={(e) => updateItem(index, 'quantity', Number(e.target.value) || 0)}
               />
               <Input
                 type="number"
-                className="w-[100px] rounded-md"
-                placeholder="Pret unit."
+                className="w-24 h-8 text-sm"
+                placeholder="Preț unit."
                 value={item.unit_price || ''}
                 onChange={(e) => updateItem(index, 'unit_price', Number(e.target.value) || 0)}
               />
-              <span className="w-[90px] text-right text-sm font-medium pt-2">
-                {formatCurrency(item.total_price || 0)} {currency}
+              <span className="w-20 text-right text-xs font-medium shrink-0">
+                {formatCurrency(item.total_price || 0)} RON
               </span>
-              <Button type="button" variant="ghost" size="sm" onClick={() => removeItem(index)}>
-                <Trash2 className="h-4 w-4 text-destructive" />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 shrink-0"
+                onClick={() => removeItem(index)}
+              >
+                <Trash2 className="h-3.5 w-3.5 text-destructive" />
               </Button>
             </div>
           ))}
@@ -722,15 +708,15 @@ export function ServiceFormDialog({
             type="button"
             variant="outline"
             size="sm"
-            className="rounded-md"
+            className="h-8 text-sm"
             onClick={addItem}
           >
-            <Plus className="h-4 w-4 mr-1" />
+            <Plus className="h-3.5 w-3.5 mr-1" />
             Adaugă Lucrare
           </Button>
 
           <div className="text-right text-sm font-semibold pt-2 border-t">
-            Subtotal Manoperă: {formatCurrency(laborSubtotal)} {currency}
+            Subtotal Manoperă: {formatCurrency(laborSubtotal)} RON
           </div>
         </TabsContent>
 
@@ -739,32 +725,38 @@ export function ServiceFormDialog({
         {/* ================================================================ */}
         <TabsContent value="parts" className="space-y-3 mt-4">
           {parts.map((part, index) => (
-            <div key={part._key} className="flex gap-2 items-start">
+            <div key={part._key} className="flex gap-2 items-center">
               <Input
-                className="flex-1 rounded-md"
+                className="flex-1 h-8 text-sm"
                 placeholder="Denumire piesă"
                 value={part.part_name}
                 onChange={(e) => updatePart(index, 'part_name', e.target.value)}
               />
               <Input
                 type="number"
-                className="w-[80px] rounded-md"
+                className="w-14 h-8 text-sm text-center"
                 placeholder="Cant."
                 value={part.quantity || ''}
                 onChange={(e) => updatePart(index, 'quantity', Number(e.target.value) || 0)}
               />
               <Input
                 type="number"
-                className="w-[100px] rounded-md"
+                className="w-24 h-8 text-sm"
                 placeholder="Preț unit."
                 value={part.unit_price || ''}
                 onChange={(e) => updatePart(index, 'unit_price', Number(e.target.value) || 0)}
               />
-              <span className="w-[90px] text-right text-sm font-medium pt-2">
-                {formatCurrency(part.total_price || 0)} {currency}
+              <span className="w-20 text-right text-xs font-medium shrink-0">
+                {formatCurrency(part.total_price || 0)} RON
               </span>
-              <Button type="button" variant="ghost" size="sm" onClick={() => removePart(index)}>
-                <Trash2 className="h-4 w-4 text-destructive" />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 shrink-0"
+                onClick={() => removePart(index)}
+              >
+                <Trash2 className="h-3.5 w-3.5 text-destructive" />
               </Button>
             </div>
           ))}
@@ -773,15 +765,15 @@ export function ServiceFormDialog({
             type="button"
             variant="outline"
             size="sm"
-            className="rounded-md"
+            className="h-8 text-sm"
             onClick={addPart}
           >
-            <Plus className="h-4 w-4 mr-1" />
+            <Plus className="h-3.5 w-3.5 mr-1" />
             Adaugă Piesă
           </Button>
 
           <div className="text-right text-sm font-semibold pt-2 border-t">
-            Subtotal Piese: {formatCurrency(partsSubtotal)} {currency}
+            Subtotal Piese: {formatCurrency(partsSubtotal)} RON
           </div>
         </TabsContent>
 
@@ -897,175 +889,53 @@ export function ServiceFormDialog({
     );
   }
 
-  // ---- Dialog mode: simplified form (essentials only) ----
-  const dialogContent = (
-    <div className="space-y-4">
-      {/* Car — searchable combobox */}
-      <div className="space-y-2">
-        <Label className="text-sm">Mașină *</Label>
-        <Popover open={!fixedCarId && carSearchOpen} onOpenChange={setCarSearchOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              role="combobox"
-              aria-expanded={carSearchOpen}
-              disabled={!!fixedCarId}
-              className="w-full justify-between rounded-md font-normal h-8 text-sm"
-            >
-              {carId
-                ? (() => {
-                    const c = cars.find((car) => car.id === carId);
-                    return c
-                      ? `${c.make} ${c.model} ${c.year ? `(${c.year})` : ''}`
-                      : 'Selectează mașina';
-                  })()
-                : 'Selectează mașina'}
-              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-            <Command>
-              <CommandInput placeholder="Caută mașina..." />
-              <CommandList>
-                <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
-                <CommandGroup>
-                  {cars.map((c) => {
-                    const carLabel = `${c.make} ${c.model} ${c.year ? `(${c.year})` : ''}`;
-                    return (
-                      <CommandItem
-                        key={c.id}
-                        value={`${carLabel} ${c.id}`}
-                        onSelect={() => {
-                          setCarId(c.id);
-                          setCarSearchOpen(false);
-                        }}
-                      >
-                        <Check
-                          className={cn(
-                            'mr-2 h-4 w-4',
-                            carId === c.id ? 'opacity-100' : 'opacity-0'
-                          )}
-                        />
-                        {carLabel}
-                      </CommandItem>
-                    );
-                  })}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-      </div>
-
-      {/* Status + Priority */}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-2">
-          <Label className="text-sm">Status</Label>
-          <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger className="h-8 text-sm">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SERVICE_STATUSES.map((s) => (
-                <SelectItem key={s.value} value={s.value}>
-                  {s.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Label className="text-sm">Prioritate</Label>
-          <Select value={priority} onValueChange={setPriority}>
-            <SelectTrigger className="h-8 text-sm">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SERVICE_PRIORITIES.map((p) => (
-                <SelectItem key={p.value} value={p.value}>
-                  {p.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {/* Date + Mechanic */}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-2">
-          <Label className="text-sm">Data Programare</Label>
-          <DateTimePicker
-            value={receptionDate ? new Date(receptionDate) : undefined}
-            onChange={(date) => setReceptionDate(date ? date.toISOString() : '')}
-            placeholder="Selectează data"
-            minHour={6}
-            maxHour={22}
-            maxMinute={0}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label className="text-sm">Mecanic / Service</Label>
-          <Input
-            className="h-8 text-sm"
-            placeholder="ex: Service Auto Popescu"
-            value={mechanicText}
-            onChange={(e) => setMechanicText(e.target.value)}
-          />
-        </div>
-      </div>
-
-      {/* KM */}
-      <div className="space-y-2">
-        <Label className="text-sm">KM Intrare</Label>
-        <Input
-          type="number"
-          className="h-8 text-sm"
-          placeholder="ex: 125000"
-          value={kmAtReception}
-          onChange={(e) => setKmAtReception(e.target.value)}
-        />
-      </div>
-
-      {/* Internal notes */}
-      <div className="space-y-2">
-        <Label className="text-sm">Note interne</Label>
-        <Textarea
-          className="text-sm"
-          rows={3}
-          placeholder="Observații pentru echipă..."
-          value={internalNotes}
-          onChange={(e) => setInternalNotes(e.target.value)}
-        />
-      </div>
-
-      {/* Footer */}
-      <div className="flex justify-end gap-2 pt-3 border-t">
-        <Button variant="outline" size="sm" className="h-8" onClick={() => onOpenChange(false)}>
-          Anulează
-        </Button>
-        <Button size="sm" className="h-8" onClick={handleSubmit} disabled={isSubmitting || !carId}>
-          {isSubmitting ? 'Se salvează...' : order ? 'Salvează' : 'Programează'}
-        </Button>
-      </div>
-    </div>
-  );
-
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-base">
-            {order ? 'Editează Comanda' : 'Programează Service'}
-          </DialogTitle>
-          <DialogDescription>
-            {order
-              ? `Editează detaliile comenzii ${order.order_number}.`
-              : 'Completează datele esențiale. Lucrări și piese pot fi adăugate ulterior.'}
-          </DialogDescription>
-        </DialogHeader>
-        {dialogContent}
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={(v) => {
+          if (!v) handleClose();
+          else onOpenChange(v);
+        }}
+      >
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-base">
+              {order ? 'Editează Comanda' : 'Programează Service'}
+            </DialogTitle>
+            <DialogDescription>
+              {order
+                ? `Editează detaliile comenzii ${order.order_number}.`
+                : 'Completează datele comenzii de service.'}
+            </DialogDescription>
+          </DialogHeader>
+          {formContent}
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={showCloseConfirm} onOpenChange={setShowCloseConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Închizi formularul?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Datele introduse nu au fost salvate și vor fi pierdute.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Continuă editarea</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(e) => {
+                e.preventDefault();
+                setShowCloseConfirm(false);
+                onOpenChange(false);
+              }}
+            >
+              Închide fără salvare
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
