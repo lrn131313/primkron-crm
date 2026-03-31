@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { differenceInDays } from 'date-fns';
-import { ChevronDown, DollarSign, ImageIcon, Info, Shield, StickyNote } from 'lucide-react';
+import { ChevronDown, DollarSign, ImageIcon, Info, Shield, StickyNote, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FieldGrid } from '@/components/customers/FieldGrid';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { Car } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';
@@ -78,6 +79,7 @@ function getDaysInStockColor(days: number): string {
 
 export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProps) {
   const fmt = useCurrencyFormat();
+  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
   // Collapsible state for Vehicle Details card
   const [detailsExpanded, setDetailsExpanded] = useState(() => {
@@ -138,19 +140,23 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
         <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
           {heroImage ? (
             <>
+              {/* biome-ignore lint/a11y/useKeyWithClickEvents: image click */}
               <img
                 src={heroImage}
                 alt={`${car.make} ${car.model}`}
-                className="w-full max-w-[280px] aspect-square object-cover rounded-lg"
+                className="w-full max-w-[280px] aspect-square object-cover rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
+                onClick={() => setLightboxImage(heroImage)}
               />
               {images.length > 1 && (
                 <div className="flex items-center gap-2 mt-3">
                   {thumbnailImages.map((img) => (
+                    // biome-ignore lint/a11y/useKeyWithClickEvents: thumbnail click
                     <img
                       key={img.id}
                       src={img.image_url}
                       alt=""
-                      className="h-16 w-16 rounded-md object-cover border border-border"
+                      className="h-16 w-16 rounded-md object-cover border border-border cursor-pointer hover:opacity-80 transition-opacity"
+                      onClick={() => setLightboxImage(img.image_url)}
                     />
                   ))}
                   {overflowCount > 0 && (
@@ -447,6 +453,19 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
           </div>
         )}
       </div>
+
+      {/* Lightbox */}
+      <Dialog open={!!lightboxImage} onOpenChange={() => setLightboxImage(null)}>
+        <DialogContent className="max-w-3xl p-0 bg-transparent border-none shadow-none [&>button]:text-white [&>button]:bg-black/50 [&>button]:rounded-full [&>button]:h-8 [&>button]:w-8">
+          {lightboxImage && (
+            <img
+              src={lightboxImage}
+              alt={`${car.make} ${car.model}`}
+              className="w-full rounded-lg"
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
