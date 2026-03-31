@@ -800,12 +800,14 @@ export function ServiceFormDialog({
       {/* ================================================================ */}
       {/* SHARED FOOTER — matches car form pattern */}
       {/* ================================================================ */}
-      <div className="flex justify-between pt-4 border-t">
+      <div className="flex justify-between pt-3 border-t">
         <div>
           {activeTab !== 'general' && (
             <Button
               type="button"
               variant="outline"
+              size="sm"
+              className="h-8"
               onClick={() => {
                 const order = ['general', 'items', 'parts', 'photos'];
                 const idx = order.indexOf(activeTab);
@@ -816,12 +818,23 @@ export function ServiceFormDialog({
             </Button>
           )}
         </div>
-        <div className="flex gap-3">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8"
+            onClick={() => onOpenChange(false)}
+          >
             Anulează
           </Button>
           {activeTab === 'photos' ? (
-            <Button onClick={handleSubmit} disabled={isSubmitting || !carId}>
+            <Button
+              size="sm"
+              className="h-8"
+              onClick={handleSubmit}
+              disabled={isSubmitting || !carId}
+            >
               {isSubmitting ? 'Se salvează...' : order ? 'Salvează' : 'Adaugă Comandă'}
             </Button>
           ) : (
@@ -830,6 +843,8 @@ export function ServiceFormDialog({
                 <Button
                   type="button"
                   variant="default"
+                  size="sm"
+                  className="h-8"
                   onClick={handleSubmit}
                   disabled={isSubmitting || !carId}
                 >
@@ -839,6 +854,8 @@ export function ServiceFormDialog({
               )}
               <Button
                 type="button"
+                size="sm"
+                className="h-8"
                 onClick={() => {
                   const tabOrder = ['general', 'items', 'parts', 'photos'];
                   const idx = tabOrder.indexOf(activeTab);
@@ -884,8 +901,14 @@ export function ServiceFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{order ? 'Editează Comanda' : 'Comandă Nouă de Service'}</DialogTitle>
-          <DialogDescription className="sr-only">Formular comandă service</DialogDescription>
+          <DialogTitle className="text-base">
+            {order ? 'Editează Comanda' : 'Comandă Nouă de Service'}
+          </DialogTitle>
+          <DialogDescription>
+            {order
+              ? `Editează detaliile comenzii ${order.order_number}.`
+              : 'Completează datele pentru a crea o comandă nouă de service.'}
+          </DialogDescription>
         </DialogHeader>
         {formContent}
       </DialogContent>
