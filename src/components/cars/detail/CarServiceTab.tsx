@@ -7,6 +7,7 @@ import {
   Plus,
   Trash2,
   Wrench,
+  XCircle,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -125,10 +126,10 @@ function ServiceCard({
   return (
     <div className="group bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer">
       <div className="flex items-start justify-between gap-2">
-        {/* Left: checkbox + content */}
+        {/* Left: status icon + content */}
         <div className="flex items-start gap-2 flex-1 min-w-0">
-          {/* Checkbox circle — same as Tasks */}
-          {onComplete && (
+          {/* Status icon — checkbox for active, checkmark/X for completed/cancelled */}
+          {onComplete ? (
             <button
               type="button"
               className="w-[18px] h-[18px] rounded-full border-2 border-muted-foreground/40 hover:border-primary hover:bg-primary/10 transition-colors mt-0.5 shrink-0"
@@ -138,7 +139,11 @@ function ServiceCard({
               }}
               title="Finalizează"
             />
-          )}
+          ) : order.status === 'completed' ? (
+            <CheckCircle2 className="h-[18px] w-[18px] text-green-600 mt-0.5 shrink-0" />
+          ) : order.status === 'cancelled' ? (
+            <XCircle className="h-[18px] w-[18px] text-muted-foreground mt-0.5 shrink-0" />
+          ) : null}
           {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click area */}
           {/* biome-ignore lint/a11y/noStaticElementInteractions: card click area */}
           <div className="flex-1 min-w-0" onClick={onView}>
