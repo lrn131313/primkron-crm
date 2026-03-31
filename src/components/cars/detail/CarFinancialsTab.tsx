@@ -51,7 +51,7 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
     potentialProfit != null && daysInInventory > 0 ? potentialProfit / daysInInventory : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Profit KPI Row */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div className="p-3 rounded-md border bg-muted/30 text-center">
@@ -116,7 +116,7 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
       </div>
 
       {/* Cost Breakdown + Acquisition side by side */}
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2">
         {/* Cost Breakdown */}
         <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
           <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
@@ -298,7 +298,7 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
         </div>
 
         {/* Right column: Acquisition + extras */}
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* Acquisition */}
           <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
             <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">

@@ -117,8 +117,7 @@ export function useCarReservationMutations() {
       if (error) throw error;
     },
     onSuccess: () => {
-      // carReservations (['car-reservations']) cascades to customer-specific
-      // queries (['car-reservations', customerId]) via React Query prefix matching
+      toast.success('Rezervare actualizată');
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
       queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
@@ -149,6 +148,7 @@ export function useCarReservationMutations() {
       return data;
     },
     onSuccess: (_data, variables) => {
+      toast.success('Rezervare creată cu succes');
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
       queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
@@ -190,6 +190,7 @@ export function useCarReservationMutations() {
       return data;
     },
     onSuccess: (_data, variables) => {
+      toast.success('Rezervare anulată');
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
       queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
       queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });

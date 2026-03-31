@@ -13,7 +13,7 @@ import {
   TrendingUp,
   Wrench,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertDialog,
@@ -27,6 +27,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import type { Car } from '@/hooks/useCars';
+import { useCarNotes } from '@/hooks/useCarNotes';
+import { useCarReservationsByCar } from '@/hooks/useCarReservations';
+import { useServiceOrders } from '@/hooks/useServiceOrders';
+import { useTestDrivesByCar } from '@/hooks/useTestDrives';
+import { useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import { CarActivityTab } from './detail/CarActivityTab';
 import { CarDetailHeader } from './detail/CarDetailHeader';
@@ -70,40 +75,20 @@ interface CarDetailPageProps {
 
 // ── Valid tabs & sidebar config ─────────────────────────────────────
 
-const SIDEBAR_SECTIONS: SidebarSection[] = [
-  {
-    key: 'general',
-    label: 'General',
-    items: [
-      { id: 'info', label: 'Info', Icon: Info },
-      { id: 'equipment', label: 'Dotări', Icon: ListChecks },
-      { id: 'notes', label: 'Note', Icon: MessageSquare },
-      { id: 'activity', label: 'Activitate', Icon: History },
-    ],
-  },
-  {
-    key: 'financiar',
-    label: 'Financiar',
-    items: [
-      { id: 'financials', label: 'Financiar', Icon: DollarSign },
-      { id: 'sales', label: 'Vânzări', Icon: TrendingUp },
-      { id: 'documents', label: 'Documente', Icon: FileText },
-      { id: 'invoices', label: 'Facturi', Icon: Receipt },
-    ],
-  },
-  {
-    key: 'interactiuni',
-    label: 'Interacțiuni',
-    items: [
-      { id: 'tasks', label: 'Sarcini', Icon: ClipboardList },
-      { id: 'testdrives', label: 'Test Drive', Icon: CarIcon },
-      { id: 'reservations', label: 'Rezervări', Icon: Lock },
-      { id: 'service', label: 'Service', Icon: Wrench },
-    ],
-  },
+const VALID_TABS = [
+  'info',
+  'equipment',
+  'notes',
+  'activity',
+  'financials',
+  'sales',
+  'documents',
+  'invoices',
+  'tasks',
+  'testdrives',
+  'reservations',
+  'service',
 ];
-
-const VALID_TABS = SIDEBAR_SECTIONS.flatMap((s) => s.items.map((i) => i.id));
 
 // ── Component ───────────────────────────────────────────────────────
 
@@ -165,6 +150,85 @@ export function CarDetailPage({
   const hashTab = location.hash.replace('#', '');
   const activeTab = VALID_TABS.includes(hashTab) ? hashTab : 'info';
   const changeTab = (val: string) => navigate(`#${val}`, { replace: true });
+
+  // ── Sidebar badge counts ────────────────────────────────────────
+  const { notes: carNotes } = useCarNotes(car.id);
+  const { data: carTestDrives = [] } = useTestDrivesByCar(car.id);
+  const { activeReservations: carActiveReservations } = useCarReservationsByCar(car.id);
+  const { data: allTasks = [] } = useTasks({});
+  const { orders: serviceOrders = [] } = useServiceOrders({ carId: car.id });
+
+  const openTasksForCar = allTasks.filter(
+    (t) => t.car_id === car.id && t.status === 'pending'
+  ).length;
+  const activeTestDrives = carTestDrives.filter(
+    (td) => td.status === 'scheduled' || td.status === 'in_progress'
+  ).length;
+  const activeServiceOrders = serviceOrders.filter(
+    (so) => so.status !== 'completed' && so.status !== 'cancelled'
+  ).length;
+
+  const sidebarSections: SidebarSection[] = useMemo(
+    () => [
+      {
+        key: 'general',
+        label: 'General',
+        items: [
+          { id: 'info', label: 'Info', Icon: Info },
+          { id: 'equipment', label: 'Dotări', Icon: ListChecks },
+          { id: 'notes', label: 'Note', Icon: MessageSquare, count: carNotes?.length || undefined },
+          { id: 'activity', label: 'Activitate', Icon: History },
+        ],
+      },
+      {
+        key: 'financiar',
+        label: 'Financiar',
+        items: [
+          { id: 'financials', label: 'Financiar', Icon: DollarSign },
+          { id: 'sales', label: 'Vânzări', Icon: TrendingUp },
+          { id: 'documents', label: 'Documente', Icon: FileText },
+          { id: 'invoices', label: 'Facturi', Icon: Receipt },
+        ],
+      },
+      {
+        key: 'interactiuni',
+        label: 'Interacțiuni',
+        items: [
+          {
+            id: 'tasks',
+            label: 'Sarcini',
+            Icon: ClipboardList,
+            count: openTasksForCar || undefined,
+          },
+          {
+            id: 'testdrives',
+            label: 'Test Drive',
+            Icon: CarIcon,
+            count: activeTestDrives || undefined,
+          },
+          {
+            id: 'reservations',
+            label: 'Rezervări',
+            Icon: Lock,
+            count: carActiveReservations.length || undefined,
+          },
+          {
+            id: 'service',
+            label: 'Service',
+            Icon: Wrench,
+            count: activeServiceOrders || undefined,
+          },
+        ],
+      },
+    ],
+    [
+      carNotes?.length,
+      openTasksForCar,
+      activeTestDrives,
+      carActiveReservations.length,
+      activeServiceOrders,
+    ]
+  );
 
   // ── Header data queries ─────────────────────────────────────────
   const { data: carSale } = useQuery({
@@ -231,7 +295,7 @@ export function CarDetailPage({
       <div className="flex flex-1 min-h-0 overflow-x-clip">
         {/* Desktop sidebar */}
         <CarDetailDesktopSidebar
-          sections={SIDEBAR_SECTIONS}
+          sections={sidebarSections}
           activeTab={activeTab}
           onTabChange={changeTab}
         />
@@ -240,7 +304,7 @@ export function CarDetailPage({
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Mobile drawer trigger */}
           <CarDetailMobileNav
-            sections={SIDEBAR_SECTIONS}
+            sections={sidebarSections}
             activeTab={activeTab}
             onTabChange={changeTab}
           />
