@@ -141,7 +141,7 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
               <img
                 src={heroImage}
                 alt={`${car.make} ${car.model}`}
-                className="w-full h-64 object-cover rounded-lg"
+                className="w-full max-w-[280px] aspect-square object-cover rounded-lg"
               />
               {images.length > 1 && (
                 <div className="flex items-center gap-2 mt-3">
