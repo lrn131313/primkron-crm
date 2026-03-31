@@ -1,20 +1,234 @@
-import { Calendar, CheckCircle2, Eye, Pencil, Plus, Trash2, Wrench } from 'lucide-react';
+import {
+  Calendar,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Pencil,
+  Plus,
+  Trash2,
+  Wrench,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ServiceFormDialog } from '@/components/service/ServiceFormDialog';
 import { ServiceStatusBadge } from '@/components/service/ServiceStatusBadge';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-
-import { type ServiceOrderWithRelations, useServiceOrders } from '@/hooks/useServiceOrders';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { type ServiceOrderWithRelations, useServiceOrders } from '@/hooks/useServiceOrders';
 import { safeFormatDate } from '@/lib/utils';
+
+// --- Section Component (same pattern as Tasks/TestDrives) ---
+
+function ServiceSection({
+  title,
+  items,
+  onView,
+  onEdit,
+  onComplete,
+  onDelete,
+  collapsible,
+  isActive,
+}: {
+  title: string;
+  items: ServiceOrderWithRelations[];
+  onView: (order: ServiceOrderWithRelations) => void;
+  onEdit?: (order: ServiceOrderWithRelations) => void;
+  onComplete?: (order: ServiceOrderWithRelations) => void;
+  onDelete?: (order: ServiceOrderWithRelations) => void;
+  collapsible?: boolean;
+  isActive?: boolean;
+}) {
+  const [expanded, setExpanded] = useState(!collapsible);
+  if (items.length === 0) return null;
+
+  return (
+    <div className="mt-4 first:mt-0">
+      {collapsible ? (
+        <button
+          type="button"
+          className="flex items-center gap-2 w-full mb-2"
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? (
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+          ) : (
+            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+          )}
+          <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            {title} ({items.length})
+          </h4>
+          <div className="flex-1 border-t border-border/40" />
+        </button>
+      ) : (
+        <div className="flex items-center gap-2 mb-2">
+          <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            {title}
+          </h4>
+          <div className="flex-1 border-t border-border/40" />
+        </div>
+      )}
+      <div
+        className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
+        style={{ gridTemplateRows: expanded ? '1fr' : '0fr' }}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="space-y-2">
+            {items.map((order) => (
+              <ServiceCard
+                key={order.id}
+                order={order}
+                onView={() => onView(order)}
+                onEdit={onEdit ? () => onEdit(order) : undefined}
+                onComplete={onComplete ? () => onComplete(order) : undefined}
+                onDelete={onDelete ? () => onDelete(order) : undefined}
+                isActive={isActive}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- Card Component ---
+
+function ServiceCard({
+  order,
+  onView,
+  onEdit,
+  onComplete,
+  onDelete,
+  isActive,
+}: {
+  order: ServiceOrderWithRelations;
+  onView: () => void;
+  onEdit?: () => void;
+  onComplete?: () => void;
+  onDelete?: () => void;
+  isActive?: boolean;
+}) {
+  const fmt = useCurrencyFormat();
+
+  return (
+    <div className="group bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer">
+      <div className="flex items-start justify-between gap-2">
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click area */}
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: card click area */}
+        <div className="flex-1 min-w-0" onClick={onView}>
+          {/* Row 1: order number + status */}
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium">#{order.order_number}</span>
+            {!isActive && <ServiceStatusBadge status={order.status} />}
+          </div>
+
+          {/* Row 2: client request */}
+          {order.client_request && (
+            <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+              {order.client_request}
+            </p>
+          )}
+
+          {/* Row 3: metadata */}
+          <div className="flex items-center gap-1.5 mt-1 flex-wrap text-xs text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <Calendar className="h-3 w-3" />
+              {safeFormatDate(order.reception_date, 'dd MMM yyyy') || '—'}
+            </span>
+            {order.mechanic_text && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span>{order.mechanic_text}</span>
+              </>
+            )}
+            {order.total_amount > 0 && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span className="font-medium text-foreground">{fmt(order.total_amount)}</span>
+              </>
+            )}
+            {!isActive && order.completed_at && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span>Finalizat: {safeFormatDate(order.completed_at, 'dd MMM yyyy')}</span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Right side: hover actions */}
+        <div className="flex items-center gap-0.5">
+          {(onComplete || onEdit || onDelete) && (
+            <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+              {onComplete && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-green-600 hover:text-green-700 hover:bg-green-50"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onComplete();
+                  }}
+                  title="Finalizează"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                </Button>
+              )}
+              {onEdit && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit();
+                  }}
+                  title="Editează"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+              )}
+              {onDelete && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete();
+                  }}
+                  title="Șterge"
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- Main Component ---
 
 export function CarServiceTab({ carId }: { carId: string }) {
   const navigate = useNavigate();
-  const fmt = useCurrencyFormat();
   const {
     orders: carServiceOrders,
+    isLoading,
     addOrder,
     updateOrder,
     updateStatus: updateServiceStatus,
@@ -23,213 +237,126 @@ export function CarServiceTab({ carId }: { carId: string }) {
 
   const [isServiceFormOpen, setIsServiceFormOpen] = useState(false);
   const [editingService, setEditingService] = useState<ServiceOrderWithRelations | null>(null);
+  const [deletingService, setDeletingService] = useState<ServiceOrderWithRelations | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const activeServices = useMemo(
     () => carServiceOrders.filter((o) => o.status === 'scheduled' || o.status === 'in_service'),
     [carServiceOrders]
   );
-  const completedServices = useMemo(
+  const pastServices = useMemo(
     () => carServiceOrders.filter((o) => o.status === 'completed' || o.status === 'cancelled'),
     [carServiceOrders]
   );
 
+  const totalCount = activeServices.length + pastServices.length;
+
+  const handleDelete = async () => {
+    if (!deletingService) return;
+    setIsDeleting(true);
+    try {
+      await deleteOrder.mutateAsync(deletingService.id);
+      toast.success('Comandă service ștearsă');
+    } catch {
+      toast.error('Eroare la ștergerea comenzii');
+    } finally {
+      setIsDeleting(false);
+      setDeletingService(null);
+    }
+  };
+
   return (
     <>
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Active Services */}
-        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 flex-1 flex flex-col min-h-0 overflow-hidden">
-          <div className="shrink-0">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold flex items-center gap-2">
-                <Wrench className="h-4 w-4 text-primary" />
-                Service Active
-              </h3>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setEditingService(null);
-                  setIsServiceFormOpen(true);
-                }}
-              >
-                <Plus className="h-4 w-4 sm:mr-1" />
-                <span className="hidden sm:inline">Adaugă service</span>
-              </Button>
-            </div>
-          </div>
-          <div className="flex-1 overflow-auto">
-            {activeServices.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">
-                Nicio comandă de service activă.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {activeServices.map((order) => (
-                  <div
-                    key={order.id}
-                    className="group flex items-center justify-between gap-3 rounded-md border border-border/60 bg-background p-3 hover:bg-muted/50 transition-colors"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-medium">#{order.order_number}</span>
-                        <ServiceStatusBadge status={order.status} />
-                      </div>
-                      {order.client_request && (
-                        <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                          {order.client_request}
-                        </p>
-                      )}
-                      <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1.5">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
-                          {safeFormatDate(order.reception_date, 'dd MMM yyyy') || '—'}
-                        </span>
-                        {order.mechanic_text && <span>{order.mechanic_text}</span>}
-                        {order.total_amount > 0 && (
-                          <span className="font-medium text-foreground">
-                            {fmt(order.total_amount)}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex gap-1 shrink-0">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-green-600 hover:text-green-700 hover:bg-green-50"
-                        title="Finalizează"
-                        onClick={() =>
-                          updateServiceStatus.mutate({ id: order.id, status: 'completed' })
-                        }
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        title="Detalii"
-                        onClick={() => navigate(`/service/${order.id}`)}
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        title="Editează"
-                        onClick={() => {
-                          setEditingService(order);
-                          setIsServiceFormOpen(true);
-                        }}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive hover:text-destructive"
-                        title="Șterge"
-                        onClick={() => {
-                          deleteOrder.mutate(order.id);
-                        }}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <Wrench className="h-4 w-4 text-primary" />
+            Service
+          </h3>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => {
+              setEditingService(null);
+              setIsServiceFormOpen(true);
+            }}
+          >
+            <Plus className="h-3.5 w-3.5 mr-1" />
+            Adaugă
+          </Button>
         </div>
 
-        {/* Completed / Cancelled Services */}
-        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 flex-1 flex flex-col min-h-0 overflow-hidden">
-          <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
-            <CheckCircle2 className="h-4 w-4 text-primary" />
-            Service Finalizate
-          </h3>
-          <div className="flex-1 overflow-auto">
-            {completedServices.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">
-                Niciun service finalizat.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {completedServices.map((order) => (
-                  <div
-                    key={order.id}
-                    className="group flex items-center justify-between gap-3 rounded-md border border-border/60 bg-background p-3 opacity-75 hover:opacity-100 transition-all"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-medium">#{order.order_number}</span>
-                        <ServiceStatusBadge status={order.status} />
-                      </div>
-                      {order.client_request && (
-                        <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                          {order.client_request}
-                        </p>
-                      )}
-                      <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1.5">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
-                          {safeFormatDate(order.reception_date, 'dd MMM yyyy') || '—'}
-                        </span>
-                        {order.completed_at && (
-                          <span>
-                            Finalizat: {safeFormatDate(order.completed_at, 'dd MMM yyyy')}
-                          </span>
-                        )}
-                        {order.total_amount > 0 && (
-                          <span className="font-medium text-foreground">
-                            {fmt(order.total_amount)}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex gap-1 shrink-0">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        title="Detalii"
-                        onClick={() => navigate(`/service/${order.id}`)}
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        title="Editează"
-                        onClick={() => {
-                          setEditingService(order);
-                          setIsServiceFormOpen(true);
-                        }}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive hover:text-destructive"
-                        title="Șterge"
-                        onClick={() => {
-                          deleteOrder.mutate(order.id);
-                        }}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+        {/* Content */}
+        {isLoading ? (
+          <div className="space-y-3">
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-16 w-full" />
           </div>
-        </div>
+        ) : totalCount === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <Wrench className="h-12 w-12 text-muted-foreground/40 mb-3" />
+            <p className="text-sm text-muted-foreground">Nicio comandă de service.</p>
+          </div>
+        ) : (
+          <>
+            <ServiceSection
+              title="Active"
+              items={activeServices}
+              onView={(o) => navigate(`/service/${o.id}`)}
+              onEdit={(o) => {
+                setEditingService(o);
+                setIsServiceFormOpen(true);
+              }}
+              onComplete={(o) => updateServiceStatus.mutate({ id: o.id, status: 'completed' })}
+              onDelete={setDeletingService}
+              isActive
+            />
+            <ServiceSection
+              title="Istoric"
+              items={pastServices}
+              onView={(o) => navigate(`/service/${o.id}`)}
+              onEdit={(o) => {
+                setEditingService(o);
+                setIsServiceFormOpen(true);
+              }}
+              onDelete={setDeletingService}
+              collapsible
+            />
+          </>
+        )}
       </div>
+
+      {/* Delete Confirmation */}
+      <AlertDialog
+        open={!!deletingService}
+        onOpenChange={(open) => {
+          if (!open) setDeletingService(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Șterge comanda de service</AlertDialogTitle>
+            <AlertDialogDescription>
+              Sigur vrei să ștergi comanda{' '}
+              <span className="font-medium text-foreground">#{deletingService?.order_number}</span>?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Nu</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={isDeleting}
+              onClick={(e) => {
+                e.preventDefault();
+                handleDelete();
+              }}
+            >
+              {isDeleting ? 'Se șterge...' : 'Șterge'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Service Form Dialog */}
       <ServiceFormDialog
