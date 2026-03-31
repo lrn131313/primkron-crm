@@ -25,7 +25,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Form, FormField } from '@/components/ui/form';
-import { useAllTestDrives, useCreateTestDrive } from '@/hooks/useAllTestDrives';
+import {
+  type ActiveTestDriveInfo,
+  useActiveTestDriveForCar,
+  useAllTestDrives,
+  useCreateOrReplaceTestDrive,
+} from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomers } from '@/hooks/useCustomers';
 import {
@@ -33,7 +38,6 @@ import {
   TestDriveFormFields,
   testDriveFormSchema,
   checkOverlap,
-  hasActiveTestDrive,
 } from './TestDriveFormFields';
 
 // Extended schema that includes customer_id for when no customerId prop is given
@@ -52,18 +56,27 @@ interface TestDriveAddDialogProps {
   carId?: string;
 }
 
+function getActiveCustomerLabel(active: ActiveTestDriveInfo): string {
+  if (active.customer_type === 'business') return active.customer_company_name || '—';
+  return `${active.customer_first_name || ''} ${active.customer_last_name || ''}`.trim() || '—';
+}
+
 export function TestDriveAddDialog({
   open,
   onOpenChange,
   customerId,
   carId,
 }: TestDriveAddDialogProps) {
-  const createTestDrive = useCreateTestDrive();
+  const createOrReplace = useCreateOrReplaceTestDrive();
   const { profile } = useAuth();
   const { data: allTestDrives = [] } = useAllTestDrives();
 
   const isCustomerFixed = !!customerId;
   const { customers } = useCustomers();
+
+  // Watch car_id for pre-check
+  const [watchedCarId, setWatchedCarId] = useState<string | undefined>(carId);
+  const { data: activeTD } = useActiveTestDriveForCar(watchedCarId);
 
   // Always require customer_id
   const resolvedSchema = dialogFormSchema.refine((data) => !!data.customer_id, {
@@ -103,11 +116,21 @@ export function TestDriveAddDialog({
         test_drive_interested: false,
         notes: '',
       });
+      setWatchedCarId(carId);
     }
   }, [open, form, profile?.id, carId, customerId]);
 
+  // Watch car_id changes from the form
+  const formCarId = form.watch('car_id');
+  useEffect(() => {
+    const resolvedCar = formCarId || carId;
+    if (resolvedCar !== watchedCarId) {
+      setWatchedCarId(resolvedCar || undefined);
+    }
+  }, [formCarId, carId, watchedCarId]);
+
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
-  const [showActiveWarning, setShowActiveWarning] = useState(false);
+  const [showReplaceConfirm, setShowReplaceConfirm] = useState(false);
   const [pendingValues, setPendingValues] = useState<DialogFormValues | null>(null);
 
   // Subscribe to isDirty by reading during render (react-hook-form proxy requirement)
@@ -126,27 +149,35 @@ export function TestDriveAddDialog({
     onOpenChange(false);
   };
 
-  const doCreate = async (values: DialogFormValues) => {
+  const doCreate = async (values: DialogFormValues, forceReplace: boolean) => {
     const resolvedCarId = carId || values.car_id;
     const resolvedCustomerId = customerId || values.customer_id;
 
+    if (!resolvedCarId || !resolvedCustomerId) {
+      toast.error('Selectează mașina și clientul');
+      return;
+    }
+
     try {
-      await createTestDrive.mutateAsync({
+      await createOrReplace.mutateAsync({
         customer_id: resolvedCustomerId,
-        car_id: resolvedCarId || undefined,
+        car_id: resolvedCarId,
         assigned_agent_id: values.assigned_agent_id || undefined,
         test_drive_date: values.test_drive_date || undefined,
         test_drive_route: values.test_drive_route || undefined,
         test_drive_duration: values.test_drive_duration || undefined,
         test_drive_km_start: values.test_drive_km_start || undefined,
-        test_drive_km_end: values.test_drive_km_end || undefined,
-        status: values.status || undefined,
-        test_drive_interested: values.test_drive_interested || undefined,
         notes: values.notes || undefined,
+        force_replace: forceReplace,
       });
       onOpenChange(false);
-    } catch {
-      // Error handled by mutation
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('TD_ACTIVE_CAR_CONFLICT')) {
+        // Server confirmed conflict — show replace dialog
+        setPendingValues(values);
+        setShowReplaceConfirm(true);
+      }
     }
   };
 
@@ -171,25 +202,30 @@ export function TestDriveAddDialog({
       }
     }
 
-    // Soft warning: car has another active test drive (different time)
-    if (resolvedCarId && hasActiveTestDrive(allTestDrives, resolvedCarId)) {
+    // If we know from pre-check there's an active TD, show confirm immediately
+    if (activeTD && resolvedCarId) {
       setPendingValues(values);
-      setShowActiveWarning(true);
+      setShowReplaceConfirm(true);
       return;
     }
 
-    await doCreate(values);
+    // Otherwise, try creating — server will catch conflicts we missed
+    await doCreate(values, false);
   };
 
   return (
     <>
-      <Dialog open={open} onOpenChange={(v) => { if (!v) handleClose(); else onOpenChange(v); }}>
+      <Dialog
+        open={open}
+        onOpenChange={(v) => {
+          if (!v) handleClose();
+          else onOpenChange(v);
+        }}
+      >
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-base">Programează Test Drive</DialogTitle>
-            <DialogDescription>
-              Selectează mașina și completează detaliile.
-            </DialogDescription>
+            <DialogDescription>Selectează mașina și completează detaliile.</DialogDescription>
           </DialogHeader>
 
           <Form {...form}>
@@ -213,6 +249,29 @@ export function TestDriveAddDialog({
                 }
               />
 
+              {/* Active TD warning banner */}
+              {activeTD && (
+                <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/50 p-3">
+                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                  <div className="text-xs text-amber-800 dark:text-amber-300">
+                    <p className="font-medium">Mașina are un test drive activ</p>
+                    <p className="mt-0.5">
+                      Client:{' '}
+                      <span className="font-medium">{getActiveCustomerLabel(activeTD)}</span>
+                      {activeTD.status === 'in_progress' && (
+                        <>
+                          {' '}
+                          · <span className="text-amber-600 font-medium">În desfășurare</span>
+                        </>
+                      )}
+                    </p>
+                    <p className="mt-0.5 text-amber-600 dark:text-amber-400">
+                      Programarea va înlocui test drive-ul existent.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               <DialogFooter className="pt-3 border-t">
                 <Button
                   type="button"
@@ -227,9 +286,9 @@ export function TestDriveAddDialog({
                   type="submit"
                   size="sm"
                   className="h-8"
-                  disabled={createTestDrive.isPending}
+                  disabled={createOrReplace.isPending}
                 >
-                  {createTestDrive.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  {createOrReplace.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                   Programează
                 </Button>
               </DialogFooter>
@@ -258,33 +317,44 @@ export function TestDriveAddDialog({
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={showActiveWarning} onOpenChange={setShowActiveWarning}>
+      {/* Replace active TD confirmation */}
+      <AlertDialog open={showReplaceConfirm} onOpenChange={setShowReplaceConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center justify-center gap-2">
               <AlertTriangle className="h-5 w-5 text-amber-500" />
-              Mașină cu test drive activ
+              Înlocuiești test drive-ul activ?
             </AlertDialogTitle>
-            <AlertDialogDescription>
-              Această mașină are deja un test drive programat. Ești sigur că vrei să programezi încă
-              unul?
+            <AlertDialogDescription className="space-y-2">
+              <span className="block">
+                Mașina are deja un test drive{' '}
+                {activeTD?.status === 'in_progress' ? 'în desfășurare' : 'programat'} pentru{' '}
+                <span className="font-medium text-foreground">
+                  {activeTD ? getActiveCustomerLabel(activeTD) : ''}
+                </span>
+                .
+              </span>
+              <span className="block">Test drive-ul existent va fi anulat automat.</span>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="h-8 text-sm" onClick={() => setPendingValues(null)}>
-              Anulează
+              Renunță
             </AlertDialogCancel>
             <AlertDialogAction
-              className="h-8 text-sm"
-              onClick={async () => {
+              className="h-8 text-sm bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={createOrReplace.isPending}
+              onClick={async (e) => {
+                e.preventDefault();
                 if (pendingValues) {
-                  await doCreate(pendingValues);
+                  await doCreate(pendingValues, true);
                   setPendingValues(null);
                 }
-                setShowActiveWarning(false);
+                setShowReplaceConfirm(false);
               }}
             >
-              Programează oricum
+              {createOrReplace.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Înlocuiește
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

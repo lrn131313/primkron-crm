@@ -416,20 +416,14 @@ export function CarDetailsSheet({
               <DetailRow label="Anvelope" value={fmt(car.cost_tires)} />
               <DetailRow label="Mentenanță" value={fmt(car.cost_maintenance)} />
               <DetailRow label="Alte costuri" value={fmt(car.cost_other)} />
-              <DetailRow
-                label="Comision Achizitor"
-                value={fmt(car.cost_buyer_commission)}
-              />
+              <DetailRow label="Comision Achizitor" value={fmt(car.cost_buyer_commission)} />
               <DetailRow label="Publicare Platformă" value={fmt(car.cost_ad_platform)} />
               <DetailRow label="Cost T/V" value={fmt(car.cost_tv)} />
               <DetailRow label="Activități RAR" value={fmt(car.cost_rar)} />
               <DetailRow label="Numere Provizorii" value={fmt(car.cost_temp_plates)} />
               <DetailRow label="Asigurare RCA" value={fmt(car.cost_rca)} />
               <DetailRow label="Garanție Auto" value={fmt(car.cost_warranty)} />
-              <DetailRow
-                label="Comision Vânzare"
-                value={fmt(car.cost_sale_commission)}
-              />
+              <DetailRow label="Comision Vânzare" value={fmt(car.cost_sale_commission)} />
               <DetailRow label="Alte Costuri 2" value={fmt(car.cost_other_2)} />
               <DetailRow label="Alte Costuri 3" value={fmt(car.cost_other_3)} />
               <div className="pt-2 border-t">

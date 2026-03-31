@@ -350,6 +350,7 @@ export function useCreateTestDrive() {
       queryClient.invalidateQueries({ queryKey: queryKeys.testDrives });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['test-drives-by-car'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Test drive programat cu succes');
       // Log activity
@@ -368,7 +369,9 @@ export function useCreateTestDrive() {
       }
       // Invalidate activity logs
       if (data?.customer_id) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(data.customer_id) });
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.customerActivityLog(data.customer_id),
+        });
       }
       if (data?.car_id) {
         queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
@@ -470,6 +473,7 @@ export function useUpdateTestDrive() {
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
       queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['test-drives-by-car'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
@@ -497,7 +501,7 @@ export function useUpdateTestDriveStatus() {
         .update({ status, updated_at: new Date().toISOString() })
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id)
-        .select('id, customer_id')
+        .select('id, customer_id, car_id')
         .single();
 
       if (error) throw error;
@@ -509,6 +513,7 @@ export function useUpdateTestDriveStatus() {
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
       queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['test-drives-by-car'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Status actualizat cu succes');
@@ -537,6 +542,10 @@ export function useUpdateTestDriveStatus() {
             queryKey: queryKeys.customerActivityLog(data.customer_id),
           });
         }
+        if (data?.car_id) {
+          queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
+          queryClient.invalidateQueries({ queryKey: ['active-test-drive-for-car', data.car_id] });
+        }
       }
     },
     onError: () => {
@@ -560,7 +569,7 @@ export function useUpdateTestDriveKmEnd() {
         >)
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id)
-        .select('id, customer_id')
+        .select('id, customer_id, car_id')
         .single();
 
       if (error) throw error;
@@ -571,6 +580,7 @@ export function useUpdateTestDriveKmEnd() {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['test-drives-by-car'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('KM final salvat cu succes');
       if (profile?.dealership_id && profile?.id) {
@@ -590,6 +600,9 @@ export function useUpdateTestDriveKmEnd() {
           queryClient.invalidateQueries({
             queryKey: queryKeys.customerActivityLog(data.customer_id),
           });
+        }
+        if (data?.car_id) {
+          queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
         }
       }
     },
@@ -614,7 +627,7 @@ export function useUpdateTestDriveInterested() {
         } as Record<string, unknown>)
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id)
-        .select('id, customer_id')
+        .select('id, customer_id, car_id')
         .single();
 
       if (error) throw error;
@@ -672,7 +685,149 @@ export function useUpdateTestDriveInterested() {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['test-drives-by-car'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+    },
+  });
+}
+
+// --- Error code mapping (server → Romanian) ---
+
+const TD_ERROR_MESSAGES: Record<string, string> = {
+  TD_ACTIVE_CAR_CONFLICT: 'Mașina selectată are deja un test drive activ.',
+  TD_CAR_REQUIRED: 'Selectați o mașină pentru a programa test drive-ul.',
+  TD_FORBIDDEN: 'Nu aveți permisiunea necesară.',
+  TD_NOT_FOUND: 'Test drive-ul nu a fost găsit.',
+  TD_CAR_SOLD: 'Nu se poate programa test drive pentru o mașină vândută.',
+};
+
+function mapTestDriveError(error: unknown): string {
+  const msg = error instanceof Error ? error.message : String(error);
+  // Check for RPC error codes embedded in the message
+  for (const [code, label] of Object.entries(TD_ERROR_MESSAGES)) {
+    if (msg.includes(code)) return label;
+  }
+  return 'Eroare la programarea test drive-ului';
+}
+
+// --- Pre-check: active TD for a given car ---
+
+export interface ActiveTestDriveInfo {
+  id: string;
+  customer_id: string;
+  customer_first_name: string | null;
+  customer_last_name: string | null;
+  customer_company_name: string | null;
+  customer_type: string | null;
+  car_id: string;
+  assigned_agent_id: string | null;
+  agent_full_name: string | null;
+  test_drive_date: string | null;
+  status: string;
+}
+
+export function useActiveTestDriveForCar(carId: string | undefined) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ['active-test-drive-for-car', carId, profile?.dealership_id],
+    queryFn: async () => {
+      if (!profile?.dealership_id || !carId) return null;
+      const { data, error } = await supabase.rpc('get_active_test_drive_for_car', {
+        p_dealership_id: profile.dealership_id,
+        p_car_id: carId,
+      });
+      if (error) throw error;
+      return (data && data.length > 0 ? data[0] : null) as ActiveTestDriveInfo | null;
+    },
+    enabled: !!profile?.dealership_id && !!carId,
+  });
+}
+
+// --- Create or Replace test drive via RPC ---
+
+interface CreateOrReplaceInput {
+  customer_id: string;
+  car_id: string;
+  assigned_agent_id?: string;
+  test_drive_date?: string;
+  test_drive_route?: string;
+  test_drive_duration?: number;
+  test_drive_km_start?: number;
+  notes?: string;
+  force_replace?: boolean;
+}
+
+export function useCreateOrReplaceTestDrive() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (input: CreateOrReplaceInput) => {
+      if (!profile?.dealership_id) throw new Error('Dealership ID is required');
+      const { data, error } = await supabase.rpc('create_or_replace_test_drive', {
+        p_dealership_id: profile.dealership_id,
+        p_customer_id: input.customer_id,
+        p_car_id: input.car_id,
+        p_assigned_agent_id: input.assigned_agent_id || null,
+        p_test_drive_date: input.test_drive_date || null,
+        p_test_drive_route: input.test_drive_route || null,
+        p_test_drive_duration: input.test_drive_duration || null,
+        p_test_drive_km_start: input.test_drive_km_start || null,
+        p_notes: input.notes || null,
+        p_force_replace: input.force_replace || false,
+      });
+      if (error) throw error;
+      return data as { id: string; replaced_id: string | null; status: string };
+    },
+    onSuccess: async (data, input) => {
+      // Invalidate all relevant caches
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDrives });
+      queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
+      queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['test-drives-by-car'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
+      queryClient.invalidateQueries({ queryKey: ['active-test-drive-for-car', input.car_id] });
+      queryClient.invalidateQueries({ queryKey: ['test-drives-by-car', input.car_id] });
+
+      if (data.replaced_id) {
+        toast.success('Test drive înlocuit cu succes');
+      } else {
+        toast.success('Test drive programat cu succes');
+      }
+
+      // Activity is logged by the RPC itself, just invalidate activity caches
+      if (input.customer_id) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.customerActivityLog(input.customer_id),
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: ['car-activity-log', input.car_id] });
+      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+
+      // Insert notes into test_drive_notes table
+      if (profile?.id && profile?.dealership_id && input.notes?.trim()) {
+        try {
+          await supabase.from('test_drive_notes').insert({
+            test_drive_id: data.id,
+            dealership_id: profile.dealership_id,
+            created_by: profile.id,
+            content: input.notes.trim(),
+            note_type: 'note',
+          });
+          queryClient.invalidateQueries({ queryKey: ['test-drive-notes', data.id] });
+        } catch (e) {
+          console.error('Failed to insert test drive notes:', e);
+        }
+      }
+    },
+    onError: (error: Error) => {
+      const message = mapTestDriveError(error);
+      // Don't show toast for conflict — frontend handles it with dialog
+      if (!error.message.includes('TD_ACTIVE_CAR_CONFLICT')) {
+        toast.error(message);
+      }
     },
   });
 }
@@ -689,7 +844,7 @@ export function useDeleteTestDrive() {
         .delete()
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id)
-        .select('id, customer_id')
+        .select('id, customer_id, car_id')
         .single();
 
       if (error) throw error;
@@ -701,6 +856,7 @@ export function useDeleteTestDrive() {
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
       queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
+      queryClient.invalidateQueries({ queryKey: ['test-drives-by-car'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Test drive șters');
@@ -719,6 +875,10 @@ export function useDeleteTestDrive() {
           queryClient.invalidateQueries({
             queryKey: queryKeys.customerActivityLog(data.customer_id),
           });
+        }
+        if (data?.car_id) {
+          queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
+          queryClient.invalidateQueries({ queryKey: ['active-test-drive-for-car', data.car_id] });
         }
       }
     },
