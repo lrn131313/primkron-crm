@@ -165,8 +165,8 @@ export function TestDriveAddDialog({
         assigned_agent_id: values.assigned_agent_id || undefined,
         test_drive_date: values.test_drive_date || undefined,
         test_drive_route: values.test_drive_route || undefined,
-        test_drive_duration: values.test_drive_duration || undefined,
-        test_drive_km_start: values.test_drive_km_start || undefined,
+        test_drive_duration: values.test_drive_duration ?? undefined,
+        test_drive_km_start: values.test_drive_km_start ?? undefined,
         notes: values.notes || undefined,
         force_replace: forceReplace,
       });
@@ -174,10 +174,10 @@ export function TestDriveAddDialog({
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (msg.includes('TD_ACTIVE_CAR_CONFLICT')) {
-        // Server confirmed conflict — show replace dialog
         setPendingValues(values);
         setShowReplaceConfirm(true);
       }
+      // Non-conflict errors are already toasted by the mutation's onError handler
     }
   };
 
@@ -185,10 +185,14 @@ export function TestDriveAddDialog({
     const resolvedCarId = carId || values.car_id;
 
     // Hard block: time overlap (same car, same time slot)
+    // Exclude the active TD that would be replaced from the overlap check
     if (resolvedCarId && values.test_drive_date && values.test_drive_duration) {
+      const tdListForOverlap = activeTD
+        ? allTestDrives.filter((td) => td.id !== activeTD.id)
+        : allTestDrives;
       if (
         checkOverlap(
-          allTestDrives,
+          tdListForOverlap,
           resolvedCarId,
           values.test_drive_date,
           values.test_drive_duration
@@ -318,7 +322,13 @@ export function TestDriveAddDialog({
       </AlertDialog>
 
       {/* Replace active TD confirmation */}
-      <AlertDialog open={showReplaceConfirm} onOpenChange={setShowReplaceConfirm}>
+      <AlertDialog
+        open={showReplaceConfirm}
+        onOpenChange={(open) => {
+          setShowReplaceConfirm(open);
+          if (!open) setPendingValues(null);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center justify-center gap-2">

@@ -352,6 +352,9 @@ export function useCreateTestDrive() {
       queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
       queryClient.invalidateQueries({ queryKey: ['test-drives-by-car'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      if (data?.car_id) {
+        queryClient.invalidateQueries({ queryKey: ['active-test-drive-for-car', data.car_id] });
+      }
       toast.success('Test drive programat cu succes');
       // Log activity
       if (profile?.dealership_id && profile?.id) {
@@ -772,8 +775,8 @@ export function useCreateOrReplaceTestDrive() {
         p_assigned_agent_id: input.assigned_agent_id || null,
         p_test_drive_date: input.test_drive_date || null,
         p_test_drive_route: input.test_drive_route || null,
-        p_test_drive_duration: input.test_drive_duration || null,
-        p_test_drive_km_start: input.test_drive_km_start || null,
+        p_test_drive_duration: input.test_drive_duration ?? null,
+        p_test_drive_km_start: input.test_drive_km_start ?? null,
         p_notes: input.notes || null,
         p_force_replace: input.force_replace || false,
       });
