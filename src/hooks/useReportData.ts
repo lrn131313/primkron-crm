@@ -366,7 +366,7 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     ];
     const ageDistribution: AgeDistribution[] = ageBuckets.map(([range, min, max]) => {
       const matching = available.filter((c) => {
-        const stockDate = c.invoice_date || c.created_at;
+        const stockDate = c.invoice_date;
         if (!stockDate) return false;
         const d = daysAgo(stockDate);
         return d >= min && d <= max;
@@ -393,12 +393,11 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
         listPrice,
         margin,
         marginPct: listPrice > 0 ? fmt((margin / listPrice) * 100) : 0,
-        daysInStock:
-          c.invoice_date || c.created_at
-            ? c.sold_at
-              ? daysBetween(c.invoice_date || c.created_at!, c.sold_at)
-              : daysAgo(c.invoice_date || c.created_at!)
-            : 0,
+        daysInStock: c.invoice_date
+          ? c.sold_at
+            ? daysBetween(c.invoice_date!, c.sold_at)
+            : daysAgo(c.invoice_date!)
+          : 0,
         costTransport: c.cost_transport || 0,
         costReconditioning: c.cost_reconditioning || 0,
         costDetailing: c.cost_detailing || 0,
@@ -473,14 +472,12 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     ].filter((item) => item.value > 0);
 
     // Stock rotation
-    const soldWithDates = filteredSold.filter((c) => (c.invoice_date || c.created_at) && c.sold_at);
+    const soldWithDates = filteredSold.filter((c) => c.invoice_date && c.sold_at);
     const avgDaysToSell =
       soldWithDates.length > 0
         ? fmt(
-            soldWithDates.reduce(
-              (s, c) => s + daysBetween((c.invoice_date || c.created_at)!, c.sold_at!),
-              0
-            ) / soldWithDates.length
+            soldWithDates.reduce((s, c) => s + daysBetween(c.invoice_date!, c.sold_at!), 0) /
+              soldWithDates.length
           )
         : 0;
 
@@ -503,14 +500,12 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
         const d = new Date(c.sold_at);
         return d >= month && d <= monthEnd;
       });
-      const monthSoldWithDates = monthSold.filter((c) => c.invoice_date || c.created_at);
+      const monthSoldWithDates = monthSold.filter((c) => c.invoice_date);
       const avgDays =
         monthSoldWithDates.length > 0
           ? fmt(
-              monthSoldWithDates.reduce(
-                (s, c) => s + daysBetween((c.invoice_date || c.created_at)!, c.sold_at!),
-                0
-              ) / monthSoldWithDates.length
+              monthSoldWithDates.reduce((s, c) => s + daysBetween(c.invoice_date!, c.sold_at!), 0) /
+                monthSoldWithDates.length
             )
           : 0;
       return { month: monthLabel, sold: monthSold.length, avgDays };
@@ -520,7 +515,7 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     const byBrand = new Map<string, number[]>();
     const byModel = new Map<string, number[]>();
     soldWithDates.forEach((c) => {
-      const days = daysBetween((c.invoice_date || c.created_at)!, c.sold_at!);
+      const days = daysBetween(c.invoice_date!, c.sold_at!);
       const brand = c.make || 'Necunoscut';
       const model = `${c.make} ${c.model}`;
       byBrand.set(brand, [...(byBrand.get(brand) || []), days]);
@@ -549,7 +544,7 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     const customerMap = new Map(allCustomers.map((c) => [c.id, c]));
     const bySource = new Map<string, number[]>();
     soldWithDates.forEach((c) => {
-      const days = daysBetween((c.invoice_date || c.created_at)!, c.sold_at!);
+      const days = daysBetween(c.invoice_date!, c.sold_at!);
       const customer = c.sold_to ? customerMap.get(c.sold_to) : null;
       const source = customer?.lead_source || 'necunoscut';
       bySource.set(source, [...(bySource.get(source) || []), days]);
@@ -579,11 +574,9 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
 
     // Aging losses (>120 days)
     const agingCars: AgingLoss[] = available
-      .filter(
-        (c) => (c.invoice_date || c.created_at) && daysAgo((c.invoice_date || c.created_at)!) > 120
-      )
+      .filter((c) => c.invoice_date && daysAgo(c.invoice_date!) > 120)
       .map((c) => {
-        const days = daysAgo((c.invoice_date || c.created_at)!);
+        const days = daysAgo(c.invoice_date!);
         const totalCost = c.total_cost || 0;
         const listPrice = c.list_price || 0;
         const initialMargin = listPrice - totalCost;
@@ -614,8 +607,7 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     // Risk scoring for available cars
     const carsAtRisk: CarAtRisk[] = available
       .map((c) => {
-        const days =
-          c.invoice_date || c.created_at ? daysAgo((c.invoice_date || c.created_at)!) : 0;
+        const days = c.invoice_date ? daysAgo(c.invoice_date!) : 0;
         const totalCost = c.total_cost || 0;
         const listPrice = c.list_price || 0;
         const margin = listPrice - totalCost;
@@ -1375,9 +1367,7 @@ export const useEntrepreneurDashboard = () => {
     const totalStockValue = available.reduce((s, c) => s + (c.list_price || 0), 0);
     const totalStockCost = available.reduce((s, c) => s + (c.total_cost || 0), 0);
 
-    const carsOver90 = available.filter(
-      (c) => (c.invoice_date || c.created_at) && daysAgo((c.invoice_date || c.created_at)!) > 90
-    );
+    const carsOver90 = available.filter((c) => c.invoice_date && daysAgo(c.invoice_date!) > 90);
     const cashBlocked90 = carsOver90.reduce((s, c) => s + (c.total_cost || 0), 0);
 
     const pricedCars = available.filter((c) => (c.list_price || 0) > 0);

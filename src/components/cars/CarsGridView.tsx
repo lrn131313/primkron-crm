@@ -118,7 +118,7 @@ export const CarsGridView = ({
     <div className="space-y-4" ref={gridRef}>
       <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
         {paginatedCars.map((car) => {
-          const { days, label } = getDaysInStock(car.invoice_date || car.created_at);
+          const { days, label } = getDaysInStock(car.invoice_date);
           return (
             <div
               key={car.id}

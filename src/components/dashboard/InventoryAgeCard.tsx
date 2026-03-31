@@ -46,7 +46,7 @@ export function InventoryAgeCard() {
     let oldStockCount = 0;
 
     cars.forEach((car) => {
-      const days = calculateDaysInStock(car.invoice_date || car.created_at);
+      const days = calculateDaysInStock(car.invoice_date);
 
       // Count cars older than 90 days
       if (days > 90) oldStockCount++;

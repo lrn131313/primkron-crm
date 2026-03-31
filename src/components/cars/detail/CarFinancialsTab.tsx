@@ -10,9 +10,9 @@ function formatNumber(value: number | null | undefined): string {
   return new Intl.NumberFormat('ro-RO').format(value);
 }
 
-function calculateDaysInInventory(createdAt: string | null): number {
-  if (!createdAt) return 0;
-  const created = new Date(createdAt);
+function calculateDaysInInventory(invoiceDate: string | null): number | null {
+  if (!invoiceDate) return null;
+  const created = new Date(invoiceDate);
   const now = new Date();
   return Math.ceil(Math.abs(now.getTime() - created.getTime()) / (1000 * 60 * 60 * 24));
 }
@@ -38,17 +38,21 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
       : !hasListPrice
         ? 'Lipsă preț vânzare'
         : 'Lipsă cost total';
-  const daysInInventory = calculateDaysInInventory(car.invoice_date || car.created_at);
+  const daysInInventory = calculateDaysInInventory(car.invoice_date);
   const daysColor =
-    daysInInventory <= 30
-      ? 'text-green-600'
-      : daysInInventory <= 60
-        ? 'text-yellow-600'
-        : daysInInventory <= 90
-          ? 'text-orange-500'
-          : 'text-destructive';
+    daysInInventory == null
+      ? 'text-muted-foreground'
+      : daysInInventory <= 30
+        ? 'text-green-600'
+        : daysInInventory <= 60
+          ? 'text-yellow-600'
+          : daysInInventory <= 90
+            ? 'text-orange-500'
+            : 'text-destructive';
   const profitPerDay =
-    potentialProfit != null && daysInInventory > 0 ? potentialProfit / daysInInventory : null;
+    potentialProfit != null && daysInInventory != null && daysInInventory > 0
+      ? potentialProfit / daysInInventory
+      : null;
 
   return (
     <div className="space-y-5">
@@ -95,7 +99,9 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
         <div className="p-3 rounded-md border bg-muted/30 text-center">
           <p className="text-xs text-muted-foreground">Zile Inventar</p>
           <div className="flex items-center justify-center gap-1.5 mt-0.5">
-            <p className={`text-base font-bold ${daysColor}`}>{daysInInventory}</p>
+            <p className={`text-base font-bold ${daysColor}`}>
+              {daysInInventory != null ? daysInInventory : '—'}
+            </p>
           </div>
         </div>
         <div className="p-3 rounded-md border bg-muted/30 text-center">

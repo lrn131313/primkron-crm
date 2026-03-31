@@ -127,7 +127,7 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
   const thumbnailImages = images.slice(0, 5);
   const overflowCount = images.length > 5 ? images.length - 5 : 0;
 
-  const daysInStock = getDaysInStock(car.created_at);
+  const daysInStock = getDaysInStock(car.invoice_date);
   const hasNotes = !!(car.notes || car.inspection_notes);
 
   // Price calculations
@@ -308,14 +308,18 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
                 {CONDITION_LABELS[car.vehicle_condition] || car.vehicle_condition}
               </span>
             </div>
-            {daysInStock != null && (
-              <div className="flex items-center justify-between py-1.5">
-                <span className="text-sm text-muted-foreground">Zile în Stoc</span>
+            <div className="flex items-center justify-between py-1.5">
+              <span className="text-sm text-muted-foreground">Zile în Stoc</span>
+              {daysInStock != null ? (
                 <span className={cn('text-sm font-medium', getDaysInStockColor(daysInStock))}>
                   {daysInStock} zile
                 </span>
-              </div>
-            )}
+              ) : (
+                <span className="text-xs text-amber-600 dark:text-amber-400">
+                  Setează data facturii
+                </span>
+              )}
+            </div>
 
             {/* ITP / RCA alerts */}
             {(car.itp_expiry_date || car.rca_expiry_date) && (

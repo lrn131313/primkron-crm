@@ -139,13 +139,18 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
     potentialProfit != null && hasTotalCost ? (potentialProfit / car.total_cost!) * 100 : null;
 
   const daysInInventory = (() => {
-    const d = car.invoice_date || car.created_at;
-    if (!d) return 0;
-    return Math.ceil(Math.abs(Date.now() - new Date(d).getTime()) / 86400000);
+    if (!car.invoice_date) return null;
+    return Math.ceil(Math.abs(Date.now() - new Date(car.invoice_date).getTime()) / 86400000);
   })();
 
   const daysColor =
-    daysInInventory <= 30 ? colors.green : daysInInventory <= 60 ? colors.amber : colors.red;
+    daysInInventory == null
+      ? colors.amber
+      : daysInInventory <= 30
+        ? colors.green
+        : daysInInventory <= 60
+          ? colors.amber
+          : colors.red;
 
   const profitColor = potentialProfit != null && potentialProfit >= 0 ? colors.green : colors.red;
 
@@ -177,7 +182,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
       },
       {
         label: 'Zile în Stoc',
-        value: String(daysInInventory),
+        value: daysInInventory != null ? String(daysInInventory) : '—',
         icon: Clock,
         iconBg: daysColor.bg,
         iconColor: daysColor.text,
@@ -207,7 +212,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
       },
       {
         label: 'Zile în Stoc',
-        value: String(daysInInventory),
+        value: daysInInventory != null ? String(daysInInventory) : '—',
         icon: Clock,
         iconBg: daysColor.bg,
         iconColor: daysColor.text,
@@ -297,7 +302,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
       },
       {
         label: 'Zile în Stoc',
-        value: String(daysInInventory),
+        value: daysInInventory != null ? String(daysInInventory) : '—',
         icon: Clock,
         iconBg: daysColor.bg,
         iconColor: daysColor.text,

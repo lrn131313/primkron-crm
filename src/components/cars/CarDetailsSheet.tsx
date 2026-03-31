@@ -160,7 +160,7 @@ export function CarDetailsSheet({
   const profitMargin = car.total_cost
     ? ((potentialProfit / car.total_cost) * 100).toFixed(1)
     : null;
-  const daysInInventory = calculateDaysInInventory(car.invoice_date || car.created_at);
+  const daysInInventory = calculateDaysInInventory(car.invoice_date);
 
   const images = carImages || [];
   const hasMultipleImages = images.length > 1;

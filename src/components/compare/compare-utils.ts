@@ -27,7 +27,7 @@ export interface ComparisonSection {
 }
 
 const getDaysInStock = (car: Car): number | null => {
-  const dateStr = car.invoice_date || car.created_at;
+  const dateStr = car.invoice_date;
   if (!dateStr) return null;
   const parsed = parseISO(dateStr);
   if (!isValid(parsed)) return null;

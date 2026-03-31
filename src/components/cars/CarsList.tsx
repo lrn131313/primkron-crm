@@ -410,7 +410,7 @@ export const CarsList = ({
       {/* Mobile & Tablet: Card view */}
       <div className="grid gap-3 lg:hidden">
         {paginatedCars.map((car) => {
-          const { days, label } = getDaysInStock(car.invoice_date || car.created_at);
+          const { days, label } = getDaysInStock(car.invoice_date);
           return (
             <Card
               key={car.id}
@@ -600,7 +600,7 @@ export const CarsList = ({
                 </TableCell>
                 <TableCell>
                   {(() => {
-                    const { days, label } = getDaysInStock(car.invoice_date || car.created_at);
+                    const { days, label } = getDaysInStock(car.invoice_date);
                     return (
                       <div className="flex items-center gap-2">
                         <span className={cn('h-2 w-2 rounded-full', getAgeDotClass(days))} />
