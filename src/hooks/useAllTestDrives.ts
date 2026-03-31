@@ -346,14 +346,21 @@ export function useCreateTestDrive() {
       if (error) throw error;
       return data;
     },
-    onSuccess: async (data: any) => {
+    onSuccess: async (data) => {
+      const td = data as {
+        id: string;
+        customer_id?: string;
+        car_id?: string;
+        notes?: string;
+        customer_feedback?: string;
+      } | null;
       queryClient.invalidateQueries({ queryKey: queryKeys.testDrives });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
       queryClient.invalidateQueries({ queryKey: ['test-drives-by-car'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
-      if (data?.car_id) {
-        queryClient.invalidateQueries({ queryKey: ['active-test-drive-for-car', data.car_id] });
+      if (td?.car_id) {
+        queryClient.invalidateQueries({ queryKey: ['active-test-drive-for-car', td.car_id] });
       }
       toast.success('Test drive programat cu succes');
       // Log activity
@@ -364,43 +371,43 @@ export function useCreateTestDrive() {
           userName: profile.full_name || 'Utilizator',
           actionType: 'test_drive_created',
           entityType: 'test_drive',
-          entityId: data?.id,
-          customerId: data?.customer_id || undefined,
-          carId: data?.car_id || undefined,
+          entityId: td?.id,
+          customerId: td?.customer_id || undefined,
+          carId: td?.car_id || undefined,
           description: 'Test drive programat',
         });
       }
       // Invalidate activity logs
-      if (data?.customer_id) {
+      if (td?.customer_id) {
         queryClient.invalidateQueries({
-          queryKey: queryKeys.customerActivityLog(data.customer_id),
+          queryKey: queryKeys.customerActivityLog(td.customer_id),
         });
       }
-      if (data?.car_id) {
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
+      if (td?.car_id) {
+        queryClient.invalidateQueries({ queryKey: ['car-activity-log', td.car_id] });
       }
       // Also insert note into test_drive_notes table so it appears in the Notițe tab
       if (profile?.id && profile?.dealership_id) {
         try {
-          if (data?.notes?.trim()) {
+          if (td?.notes?.trim()) {
             await supabase.from('test_drive_notes').insert({
-              test_drive_id: data.id,
+              test_drive_id: td.id,
               dealership_id: profile.dealership_id,
               created_by: profile.id,
-              content: data.notes.trim(),
+              content: td.notes.trim(),
               note_type: 'note',
             });
           }
-          if (data?.customer_feedback?.trim()) {
+          if (td?.customer_feedback?.trim()) {
             await supabase.from('test_drive_notes').insert({
-              test_drive_id: data.id,
+              test_drive_id: td.id,
               dealership_id: profile.dealership_id,
               created_by: profile.id,
-              content: data.customer_feedback.trim(),
+              content: td.customer_feedback.trim(),
               note_type: 'feedback',
             });
           }
-          queryClient.invalidateQueries({ queryKey: ['test-drive-notes', data.id] });
+          queryClient.invalidateQueries({ queryKey: ['test-drive-notes', td.id] });
         } catch (e) {
           console.error('Failed to insert test drive notes:', e);
         }
@@ -438,10 +445,13 @@ export function useUpdateTestDrive() {
       const previous = queryClient.getQueryData(['test-drive', id, profile?.dealership_id]);
 
       // Optimistically update the cache
-      queryClient.setQueryData(['test-drive', id, profile?.dealership_id], (old: any) => {
-        if (!old) return old;
-        return { ...old, ...updates, updated_at: new Date().toISOString() };
-      });
+      queryClient.setQueryData(
+        ['test-drive', id, profile?.dealership_id],
+        (old: Record<string, unknown> | undefined) => {
+          if (!old) return old;
+          return { ...old, ...updates, updated_at: new Date().toISOString() };
+        }
+      );
 
       return { previous, id };
     },
@@ -455,7 +465,8 @@ export function useUpdateTestDrive() {
       }
       toast.error('Eroare la actualizarea test drive-ului');
     },
-    onSuccess: async (data: any) => {
+    onSuccess: async (data) => {
+      const td = data as { id?: string; customer_id?: string; car_id?: string } | null;
       toast.success('Test drive actualizat');
       if (profile?.dealership_id && profile?.id) {
         await logActivity({
@@ -464,14 +475,15 @@ export function useUpdateTestDrive() {
           userName: profile.full_name || 'Utilizator',
           actionType: 'test_drive_updated',
           entityType: 'test_drive',
-          entityId: data?.id,
-          customerId: data?.customer_id || undefined,
-          carId: data?.car_id || undefined,
+          entityId: td?.id,
+          customerId: td?.customer_id || undefined,
+          carId: td?.car_id || undefined,
           description: 'Test drive actualizat',
         });
       }
     },
-    onSettled: (data: any) => {
+    onSettled: (data) => {
+      const td = data as { customer_id?: string; car_id?: string } | null;
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
@@ -480,13 +492,13 @@ export function useUpdateTestDrive() {
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
-      if (data?.customer_id) {
+      if (td?.customer_id) {
         queryClient.invalidateQueries({
-          queryKey: queryKeys.customerActivityLog(data.customer_id),
+          queryKey: queryKeys.customerActivityLog(td.customer_id),
         });
       }
-      if (data?.car_id) {
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
+      if (td?.car_id) {
+        queryClient.invalidateQueries({ queryKey: ['car-activity-log', td.car_id] });
       }
     },
   });
@@ -645,10 +657,17 @@ export function useUpdateTestDriveInterested() {
       const previous = queryClient.getQueryData(['test-drive', id, profile?.dealership_id]);
 
       // Optimistically update the cache
-      queryClient.setQueryData(['test-drive', id, profile?.dealership_id], (old: any) => {
-        if (!old) return old;
-        return { ...old, test_drive_interested: interested, updated_at: new Date().toISOString() };
-      });
+      queryClient.setQueryData(
+        ['test-drive', id, profile?.dealership_id],
+        (old: Record<string, unknown> | undefined) => {
+          if (!old) return old;
+          return {
+            ...old,
+            test_drive_interested: interested,
+            updated_at: new Date().toISOString(),
+          };
+        }
+      );
 
       return { previous, id };
     },
@@ -758,6 +777,7 @@ interface CreateOrReplaceInput {
   test_drive_duration?: number;
   test_drive_km_start?: number;
   notes?: string;
+  customer_feedback?: string;
   force_replace?: boolean;
 }
 
@@ -779,6 +799,7 @@ export function useCreateOrReplaceTestDrive() {
         p_test_drive_km_start: input.test_drive_km_start ?? null,
         p_notes: input.notes || null,
         p_force_replace: input.force_replace || false,
+        p_customer_feedback: input.customer_feedback || null,
       });
       if (error) throw error;
       return data as { id: string; replaced_id: string | null; status: string };
@@ -809,20 +830,9 @@ export function useCreateOrReplaceTestDrive() {
       queryClient.invalidateQueries({ queryKey: ['car-activity-log', input.car_id] });
       queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
 
-      // Insert notes into test_drive_notes table
-      if (profile?.id && profile?.dealership_id && input.notes?.trim()) {
-        try {
-          await supabase.from('test_drive_notes').insert({
-            test_drive_id: data.id,
-            dealership_id: profile.dealership_id,
-            created_by: profile.id,
-            content: input.notes.trim(),
-            note_type: 'note',
-          });
-          queryClient.invalidateQueries({ queryKey: ['test-drive-notes', data.id] });
-        } catch (e) {
-          console.error('Failed to insert test drive notes:', e);
-        }
+      // Notes are now inserted atomically by the RPC — just invalidate cache
+      if (input.notes?.trim() || input.customer_feedback?.trim()) {
+        queryClient.invalidateQueries({ queryKey: ['test-drive-notes', data.id] });
       }
     },
     onError: (error: Error) => {
