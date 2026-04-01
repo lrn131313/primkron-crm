@@ -85,7 +85,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     userId: string,
     shouldUpdateLastLogin = false,
     userCreatedAt?: string,
-    providerFromEvent?: string
+    providerFromEvent?: string,
+    sessionUser?: User | null
   ): Promise<boolean> => {
     try {
       // Fetch profile
@@ -112,7 +113,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           // or if user was invited via admin invite (metadata.invited = true)
           // This prevents an existing user whose profile was deleted from re-entering signup flow
           if (userCreatedAt) {
-            const isInvitedUser = user.user_metadata?.invited === true;
+            const isInvitedUser = sessionUser?.app_metadata?.invited === true || sessionUser?.user_metadata?.invited === true;
             const createdAt = new Date(userCreatedAt).getTime();
             const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
             if (createdAt < fiveMinutesAgo && !isInvitedUser) {
@@ -223,7 +224,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           setIsLoading(true);
           setTimeout(() => {
             if (latestUserId === userId) {
-              fetchUserData(userId, isSignIn, session.user.created_at, provider)
+              fetchUserData(userId, isSignIn, session.user.created_at, provider, session.user)
                 .then(async (success) => {
                   if (success) {
                     // Check MFA on every session restore (prevents bypass on refresh)
@@ -251,7 +252,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           silentRetryCount++;
           setTimeout(() => {
             if (latestUserId === userId) {
-              fetchUserData(userId, false, session.user.created_at, provider)
+              fetchUserData(userId, false, session.user.created_at, provider, session.user)
                 .then(async (success) => {
                   if (success) {
                     silentRetryCount = 0; // Reset on success

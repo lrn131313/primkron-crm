@@ -20,32 +20,28 @@ export default function SetPasswordPage() {
     if (!isValid) return;
     setLoading(true);
     try {
+      // 1. Set the password
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
 
-      // Activate dealership if it's pending (invited user first login)
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
-      if (currentUser) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('dealership_id')
-          .eq('id', currentUser.id)
-          .single();
+      // 2. Call accept-invite Edge Function (server-side activation)
+      // This activates dealership, marks invite as accepted — all with service role
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) {
+        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://rlimecnytanppzmgbtlp.supabase.co';
+        const res = await fetch(`${supabaseUrl}/functions/v1/accept-invite`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({}),
+        });
 
-        if (profile?.dealership_id) {
-          // Activate dealership
-          await supabase
-            .from('dealerships')
-            .update({ status: 'active', is_active: true })
-            .eq('id', profile.dealership_id)
-            .eq('status', 'pending');
-
-          // Mark invite as accepted
-          await supabase
-            .from('admin_invites')
-            .update({ status: 'accepted', accepted_at: new Date().toISOString() })
-            .eq('user_id', currentUser.id)
-            .eq('status', 'pending');
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          console.error('Accept invite error:', body);
+          // Non-fatal: password was set, user can still proceed
         }
       }
 
