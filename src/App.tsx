@@ -24,6 +24,8 @@ const AdminFeatures = lazy(() => import('./pages/admin/AdminFeatures'));
 const AdminAuditLog = lazy(() => import('./pages/admin/AdminAuditLog'));
 const AdminReports = lazy(() => import('./pages/admin/AdminReports'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
+const InviteAcceptPage = lazy(() => import('./pages/auth/InviteAcceptPage'));
+const SetPasswordPage = lazy(() => import('./pages/auth/SetPasswordPage'));
 const CarDetailPageRoute = lazy(() => import('./pages/cars/CarDetailPageRoute'));
 const CarEditPage = lazy(() => import('./pages/cars/CarEditPage'));
 const CarFormPage = lazy(() => import('./pages/cars/CarFormPage'));
@@ -99,193 +101,195 @@ const App = () => (
               <TooltipProvider>
                 <Sonner />
                 <BrowserRouter>
-                <Suspense fallback={<SuspenseFallback />}>
-                  <Routes>
-                    <Route path="/" element={<Index />} />
-                    <Route path="/login" element={<Navigate to="/" replace />} />
-                    <Route path="/reset-password" element={<ResetPasswordPage />} />
-                    <Route
-                      path="/share/car/:token"
-                      element={
-                        <Suspense fallback={<SuspenseFallback />}>
-                          <SharedCarPage />
-                        </Suspense>
-                      }
-                    />
+                  <Suspense fallback={<SuspenseFallback />}>
+                    <Routes>
+                      <Route path="/" element={<Index />} />
+                      <Route path="/login" element={<Navigate to="/" replace />} />
+                      <Route path="/reset-password" element={<ResetPasswordPage />} />
+                      <Route path="/invite-accept" element={<InviteAcceptPage />} />
+                      <Route path="/set-password" element={<SetPasswordPage />} />
+                      <Route
+                        path="/share/car/:token"
+                        element={
+                          <Suspense fallback={<SuspenseFallback />}>
+                            <SharedCarPage />
+                          </Suspense>
+                        }
+                      />
 
-                    {/* Onboarding - Owner only, no onboarding check */}
-                    <Route
-                      element={
-                        <ProtectedRoute allowedRoles={['owner']} requireOnboarding={false} />
-                      }
-                    >
-                      <Route path="/onboarding" element={<OnboardingPage />} />
-                    </Route>
-
-                    {/* Admin - SaaS Admin only */}
-                    <Route
-                      element={
-                        <ProtectedRoute allowedRoles={['saas_admin']} requireOnboarding={false} />
-                      }
-                    >
-                      <Route element={<AdminLayout />}>
-                        <Route path="/admin" element={<AdminDashboard />} />
-                        <Route path="/admin/dealers" element={<AdminDealers />} />
-                        <Route path="/admin/dealers/:id" element={<AdminDealerDetail />} />
-                        <Route path="/admin/features" element={<AdminFeatures />} />
-                        <Route path="/admin/audit-log" element={<AdminAuditLog />} />
-                        <Route path="/admin/reports" element={<AdminReports />} />
-                        <Route path="/admin/settings" element={<AdminSettings />} />
+                      {/* Onboarding - Owner only, no onboarding check */}
+                      <Route
+                        element={
+                          <ProtectedRoute allowedRoles={['owner']} requireOnboarding={false} />
+                        }
+                      >
+                        <Route path="/onboarding" element={<OnboardingPage />} />
                       </Route>
-                    </Route>
 
-                    {/* Protected CRM Routes with shared layout */}
-                    <Route
-                      element={<ProtectedRoute allowedRoles={['owner', 'agent', 'saas_admin']} />}
-                    >
-                      <Route element={<ProtectedLayout />}>
-                        <Route path="/dashboard" element={<Dashboard />} />
-                        <Route path="/cars" element={<CarsIndex />} />
-                        <Route path="/cars/new" element={<CarFormPage />} />
-                        <Route
-                          path="/cars/:id"
-                          element={
-                            <ErrorBoundary>
-                              <CarDetailPageRoute />
-                            </ErrorBoundary>
-                          }
-                        />
-                        <Route path="/cars/:id/edit" element={<CarEditPage />} />
-                        <Route path="/customers" element={<CustomersIndex />} />
-                        <Route path="/customers/new" element={<CustomerFormPage />} />
-                        <Route
-                          path="/customers/:id"
-                          element={
-                            <ErrorBoundary>
-                              <CustomerDetailsPage />
-                            </ErrorBoundary>
-                          }
-                        />
-                        <Route path="/customers/:id/edit" element={<CustomerEditPage />} />
-                        <Route path="/tasks" element={<TasksIndex />} />
-                        <Route path="/tasks/new" element={<TaskFormPage />} />
-                        <Route path="/tasks/:id/edit" element={<TaskFormPage />} />
-                        <Route
-                          path="/tasks/:id"
-                          element={
-                            <ErrorBoundary>
-                              <TaskDetailPage />
-                            </ErrorBoundary>
-                          }
-                        />
-                        <Route path="/pipeline" element={<PipelineIndex />} />
-                        <Route path="/pipeline/deals/new" element={<DealFormPage />} />
-                        <Route path="/pipeline/deals/:id/edit" element={<DealFormPage />} />
-                        <Route
-                          path="/pipeline/deals/:id"
-                          element={
-                            <ErrorBoundary>
-                              <DealDetailPageRoute />
-                            </ErrorBoundary>
-                          }
-                        />
-                        <Route path="/test-drives/new" element={<TestDriveFormPage />} />
-                        <Route path="/test-drives/:id/edit" element={<TestDriveFormPage />} />
-                        <Route
-                          path="/test-drives/:id"
-                          element={
-                            <ErrorBoundary>
-                              <TestDriveDetailPage />
-                            </ErrorBoundary>
-                          }
-                        />
-                        <Route path="/test-drives" element={<TestDrivesIndex />} />
-                        <Route path="/documente" element={<DocumentsLayout />}>
-                          <Route index element={<Navigate to="/documente/lista" replace />} />
-                          <Route path="lista" element={<DocumentsListPage />} />
-                          <Route path="generator" element={<DocumentsGeneratorPage />} />
+                      {/* Admin - SaaS Admin only */}
+                      <Route
+                        element={
+                          <ProtectedRoute allowedRoles={['saas_admin']} requireOnboarding={false} />
+                        }
+                      >
+                        <Route element={<AdminLayout />}>
+                          <Route path="/admin" element={<AdminDashboard />} />
+                          <Route path="/admin/dealers" element={<AdminDealers />} />
+                          <Route path="/admin/dealers/:id" element={<AdminDealerDetail />} />
+                          <Route path="/admin/features" element={<AdminFeatures />} />
+                          <Route path="/admin/audit-log" element={<AdminAuditLog />} />
+                          <Route path="/admin/reports" element={<AdminReports />} />
+                          <Route path="/admin/settings" element={<AdminSettings />} />
                         </Route>
-                        <Route
-                          path="/documente/:id"
-                          element={
-                            <ErrorBoundary>
-                              <DocumentDetailPage />
-                            </ErrorBoundary>
-                          }
-                        />
-                        <Route path="/compare" element={<CompareIndex />} />
-                        <Route path="/reports" element={<ReportsIndex />} />
-                        <Route path="/sales-reports" element={<SalesReportsPage />} />
-                        <Route path="/sales" element={<SalesIndex />} />
-                        <Route
-                          path="/sales/:id"
-                          element={
-                            <ErrorBoundary>
-                              <SaleDetailPage />
-                            </ErrorBoundary>
-                          }
-                        />
-                        <Route path="/facturi" element={<InvoicesPage />} />
-                        <Route
-                          path="/facturi/:id"
-                          element={
-                            <ErrorBoundary>
-                              <InvoiceDetailPage />
-                            </ErrorBoundary>
-                          }
-                        />
-                        <Route path="/service" element={<ServiceIndex />} />
-                        <Route path="/service/new" element={<ServiceFormPage />} />
-                        <Route
-                          path="/service/:id"
-                          element={
-                            <ErrorBoundary>
-                              <ServiceDetailPage />
-                            </ErrorBoundary>
-                          }
-                        />
-                        <Route path="/service/:id/edit" element={<ServiceFormPage />} />
-                        <Route path="/alerte" element={<AlertsPage />} />
-                        <Route path="/calendar" element={<CalendarTestIndex />} />
-                        <Route path="/messages" element={<MessagesPage />} />
-                        <Route path="/performanta" element={<PerformancePage />} />
-
-                        {/* Settings — unified with sidebar navigation */}
-                        <Route path="/settings" element={<SettingsLayout />}>
-                          <Route index element={<Navigate to="/settings/profil" replace />} />
-                          <Route path="profil" element={<ProfileSection />} />
-                          <Route path="preferinte" element={<PreferencesSection />} />
-                          <Route path="notificari" element={<NotificationsSection />} />
-                          <Route path="securitate" element={<SecuritySection />} />
-                          <Route path="firma" element={<CompanySection />} />
-                          <Route path="echipa" element={<TeamSection />} />
-                          <Route path="puncte-de-lucru" element={<BranchesSection />} />
-                          <Route path="serii" element={<SeriesSection />} />
-                          <Route path="automatizari" element={<AutomationsSection />} />
-                          <Route path="efactura" element={<EfacturaSection />} />
-                          <Route path="plan" element={<PlanSection />} />
-                          <Route path="facturare" element={<BillingSection />} />
-                          <Route path="recomanda" element={<ReferralSection />} />
-                          <Route path="securitate-org" element={<SecurityOrgSection />} />
-                          <Route path="obiective" element={<ObjectivesSection />} />
-                        </Route>
-
-                        {/* Pricing — separate full page */}
-                        <Route path="/planuri" element={<PricingPage />} />
-
-                        {/* Backward-compatible redirects */}
-                        <Route
-                          path="/profil"
-                          element={<Navigate to="/settings/profil" replace />}
-                        />
-                        <Route path="/cont" element={<Navigate to="/settings/plan" replace />} />
                       </Route>
-                    </Route>
 
-                    {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
-                </Suspense>
+                      {/* Protected CRM Routes with shared layout */}
+                      <Route
+                        element={<ProtectedRoute allowedRoles={['owner', 'agent', 'saas_admin']} />}
+                      >
+                        <Route element={<ProtectedLayout />}>
+                          <Route path="/dashboard" element={<Dashboard />} />
+                          <Route path="/cars" element={<CarsIndex />} />
+                          <Route path="/cars/new" element={<CarFormPage />} />
+                          <Route
+                            path="/cars/:id"
+                            element={
+                              <ErrorBoundary>
+                                <CarDetailPageRoute />
+                              </ErrorBoundary>
+                            }
+                          />
+                          <Route path="/cars/:id/edit" element={<CarEditPage />} />
+                          <Route path="/customers" element={<CustomersIndex />} />
+                          <Route path="/customers/new" element={<CustomerFormPage />} />
+                          <Route
+                            path="/customers/:id"
+                            element={
+                              <ErrorBoundary>
+                                <CustomerDetailsPage />
+                              </ErrorBoundary>
+                            }
+                          />
+                          <Route path="/customers/:id/edit" element={<CustomerEditPage />} />
+                          <Route path="/tasks" element={<TasksIndex />} />
+                          <Route path="/tasks/new" element={<TaskFormPage />} />
+                          <Route path="/tasks/:id/edit" element={<TaskFormPage />} />
+                          <Route
+                            path="/tasks/:id"
+                            element={
+                              <ErrorBoundary>
+                                <TaskDetailPage />
+                              </ErrorBoundary>
+                            }
+                          />
+                          <Route path="/pipeline" element={<PipelineIndex />} />
+                          <Route path="/pipeline/deals/new" element={<DealFormPage />} />
+                          <Route path="/pipeline/deals/:id/edit" element={<DealFormPage />} />
+                          <Route
+                            path="/pipeline/deals/:id"
+                            element={
+                              <ErrorBoundary>
+                                <DealDetailPageRoute />
+                              </ErrorBoundary>
+                            }
+                          />
+                          <Route path="/test-drives/new" element={<TestDriveFormPage />} />
+                          <Route path="/test-drives/:id/edit" element={<TestDriveFormPage />} />
+                          <Route
+                            path="/test-drives/:id"
+                            element={
+                              <ErrorBoundary>
+                                <TestDriveDetailPage />
+                              </ErrorBoundary>
+                            }
+                          />
+                          <Route path="/test-drives" element={<TestDrivesIndex />} />
+                          <Route path="/documente" element={<DocumentsLayout />}>
+                            <Route index element={<Navigate to="/documente/lista" replace />} />
+                            <Route path="lista" element={<DocumentsListPage />} />
+                            <Route path="generator" element={<DocumentsGeneratorPage />} />
+                          </Route>
+                          <Route
+                            path="/documente/:id"
+                            element={
+                              <ErrorBoundary>
+                                <DocumentDetailPage />
+                              </ErrorBoundary>
+                            }
+                          />
+                          <Route path="/compare" element={<CompareIndex />} />
+                          <Route path="/reports" element={<ReportsIndex />} />
+                          <Route path="/sales-reports" element={<SalesReportsPage />} />
+                          <Route path="/sales" element={<SalesIndex />} />
+                          <Route
+                            path="/sales/:id"
+                            element={
+                              <ErrorBoundary>
+                                <SaleDetailPage />
+                              </ErrorBoundary>
+                            }
+                          />
+                          <Route path="/facturi" element={<InvoicesPage />} />
+                          <Route
+                            path="/facturi/:id"
+                            element={
+                              <ErrorBoundary>
+                                <InvoiceDetailPage />
+                              </ErrorBoundary>
+                            }
+                          />
+                          <Route path="/service" element={<ServiceIndex />} />
+                          <Route path="/service/new" element={<ServiceFormPage />} />
+                          <Route
+                            path="/service/:id"
+                            element={
+                              <ErrorBoundary>
+                                <ServiceDetailPage />
+                              </ErrorBoundary>
+                            }
+                          />
+                          <Route path="/service/:id/edit" element={<ServiceFormPage />} />
+                          <Route path="/alerte" element={<AlertsPage />} />
+                          <Route path="/calendar" element={<CalendarTestIndex />} />
+                          <Route path="/messages" element={<MessagesPage />} />
+                          <Route path="/performanta" element={<PerformancePage />} />
+
+                          {/* Settings — unified with sidebar navigation */}
+                          <Route path="/settings" element={<SettingsLayout />}>
+                            <Route index element={<Navigate to="/settings/profil" replace />} />
+                            <Route path="profil" element={<ProfileSection />} />
+                            <Route path="preferinte" element={<PreferencesSection />} />
+                            <Route path="notificari" element={<NotificationsSection />} />
+                            <Route path="securitate" element={<SecuritySection />} />
+                            <Route path="firma" element={<CompanySection />} />
+                            <Route path="echipa" element={<TeamSection />} />
+                            <Route path="puncte-de-lucru" element={<BranchesSection />} />
+                            <Route path="serii" element={<SeriesSection />} />
+                            <Route path="automatizari" element={<AutomationsSection />} />
+                            <Route path="efactura" element={<EfacturaSection />} />
+                            <Route path="plan" element={<PlanSection />} />
+                            <Route path="facturare" element={<BillingSection />} />
+                            <Route path="recomanda" element={<ReferralSection />} />
+                            <Route path="securitate-org" element={<SecurityOrgSection />} />
+                            <Route path="obiective" element={<ObjectivesSection />} />
+                          </Route>
+
+                          {/* Pricing — separate full page */}
+                          <Route path="/planuri" element={<PricingPage />} />
+
+                          {/* Backward-compatible redirects */}
+                          <Route
+                            path="/profil"
+                            element={<Navigate to="/settings/profil" replace />}
+                          />
+                          <Route path="/cont" element={<Navigate to="/settings/plan" replace />} />
+                        </Route>
+                      </Route>
+
+                      {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </Suspense>
                 </BrowserRouter>
               </TooltipProvider>
             </CompareProvider>

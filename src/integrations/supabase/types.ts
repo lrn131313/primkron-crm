@@ -149,6 +149,67 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_invites: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          dealership_id: string | null
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string
+          notes: string | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          dealership_id?: string | null
+          email: string
+          expires_at?: string
+          id?: string
+          invited_by: string
+          notes?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          dealership_id?: string | null
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string
+          notes?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_invites_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_invites_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_invites_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agent_achievements: {
         Row: {
           achievement_code: string

@@ -109,11 +109,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           }
 
           // Email/password: only allow new user flow if account was created recently (< 5 min)
+          // or if user was invited via admin invite (metadata.invited = true)
           // This prevents an existing user whose profile was deleted from re-entering signup flow
           if (userCreatedAt) {
+            const isInvitedUser = user.user_metadata?.invited === true;
             const createdAt = new Date(userCreatedAt).getTime();
             const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
-            if (createdAt < fiveMinutesAgo) {
+            if (createdAt < fiveMinutesAgo && !isInvitedUser) {
               console.error('Existing user has no profile — signing out for safety');
               await supabase.auth.signOut();
               return false;

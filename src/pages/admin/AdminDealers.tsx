@@ -48,6 +48,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   type DealerWithAccess,
   useAdminActivate,
@@ -58,6 +59,8 @@ import {
   useDeleteDealership,
 } from '@/hooks/useAdminData';
 import { useAuth } from '@/hooks/useAuth';
+import { AdminInvitesTab } from './AdminInvitesTab';
+import { InviteDealershipDialog } from './InviteDealershipDialog';
 
 // ─── Status Badge ──────────────────────────────────────────────────────────────
 
@@ -123,6 +126,7 @@ export default function AdminDealers() {
   const deleteDealership = useDeleteDealership();
 
   const [search, setSearch] = useState('');
+  const [showInviteDialog, setShowInviteDialog] = useState(false);
 
   // Activate dialog state
   const [activateDialog, setActivateDialog] = useState<{
@@ -419,62 +423,86 @@ export default function AdminDealers() {
             Gestionează abonamente, planuri și acces dealeri
           </p>
         </div>
-        <div className="relative flex-1 min-w-[220px] max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Caută dealer..."
-            className="pl-9"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+        <div className="flex items-center gap-3">
+          <div className="relative flex-1 min-w-[220px] max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Caută dealer..."
+              className="pl-9"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <Button size="sm" onClick={() => setShowInviteDialog(true)}>
+            <Mail className="h-4 w-4 mr-1" />
+            Invită Dealership
+          </Button>
         </div>
       </div>
 
-      {/* Without subscription */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <XCircle className="h-5 w-5 text-amber-500" />
-            Fără abonament ({inactiveDealers.length})
-          </CardTitle>
-          <CardDescription>Dealeri fără abonament activ</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            renderSkeletons()
-          ) : inactiveDealers.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">
-              Toți dealerii au abonament activ
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {inactiveDealers.map((dealer) => renderInactiveRow(dealer))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <Tabs defaultValue="dealers">
+        <TabsList>
+          <TabsTrigger value="dealers">Dealerships</TabsTrigger>
+          <TabsTrigger value="invites">Invitații</TabsTrigger>
+        </TabsList>
 
-      {/* Active Dealers */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CheckCircle className="h-5 w-5 text-green-500" />
-            Activi ({activeDealers.length})
-          </CardTitle>
-          <CardDescription>Dealeri cu abonament activ</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            renderSkeletons()
-          ) : activeDealers.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">Niciun dealer activ</p>
-          ) : (
-            <div className="space-y-3">
-              {activeDealers.map((dealer) => renderActiveRow(dealer))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        <TabsContent value="dealers" className="space-y-6 mt-4">
+          {/* Without subscription */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <XCircle className="h-5 w-5 text-amber-500" />
+                Fără abonament ({inactiveDealers.length})
+              </CardTitle>
+              <CardDescription>Dealeri fără abonament activ</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoading ? (
+                renderSkeletons()
+              ) : inactiveDealers.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">
+                  Toți dealerii au abonament activ
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {inactiveDealers.map((dealer) => renderInactiveRow(dealer))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Active Dealers */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CheckCircle className="h-5 w-5 text-green-500" />
+                Activi ({activeDealers.length})
+              </CardTitle>
+              <CardDescription>Dealeri cu abonament activ</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoading ? (
+                renderSkeletons()
+              ) : activeDealers.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">
+                  Niciun dealer activ
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {activeDealers.map((dealer) => renderActiveRow(dealer))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="invites" className="mt-4">
+          <AdminInvitesTab />
+        </TabsContent>
+      </Tabs>
+
+      {/* Invite Dialog */}
+      <InviteDealershipDialog open={showInviteDialog} onOpenChange={setShowInviteDialog} />
 
       {/* ─── Activate Dialog ────────────────────────────────────────────────── */}
       <Dialog
