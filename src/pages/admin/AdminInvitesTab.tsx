@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Loader2, Mail, RefreshCw, XCircle } from 'lucide-react';
+import { Loader2, Mail, RefreshCw, Trash2, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +9,7 @@ import {
   type AdminInvite,
   useAdminInvites,
   useCancelInvite,
+  useDeleteInvite,
   useSendInvite,
 } from '@/hooks/useAdminInvites';
 
@@ -60,6 +61,7 @@ export function AdminInvitesTab() {
   const { data: invites = [], isLoading } = useAdminInvites();
   const sendInvite = useSendInvite();
   const cancelInvite = useCancelInvite();
+  const deleteInvite = useDeleteInvite();
 
   if (isLoading) {
     return (
@@ -163,6 +165,26 @@ export function AdminInvitesTab() {
                       >
                         <XCircle className="h-3 w-3 mr-1" />
                         Anulează
+                      </Button>
+                    )}
+                    {invite.status !== 'accepted' && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-xs text-destructive"
+                        disabled={deleteInvite.isPending}
+                        onClick={() => {
+                          if (confirm(`Șterge invitația pentru ${invite.email}? Utilizatorul va fi eliminat complet din sistem.`)) {
+                            deleteInvite.mutate(invite.id);
+                          }
+                        }}
+                      >
+                        {deleteInvite.isPending ? (
+                          <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-3 w-3 mr-1" />
+                        )}
+                        Șterge
                       </Button>
                     )}
                   </div>

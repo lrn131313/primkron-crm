@@ -82,3 +82,28 @@ export function useCancelInvite() {
     },
   });
 }
+
+export function useDeleteInvite() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (inviteId: string) => {
+      const res = await supabase.functions.invoke('delete-invite', {
+        body: { invite_id: inviteId },
+      });
+
+      if (res.error) throw new Error(res.error.message || 'Eroare la ștergere');
+      const body = res.data as { success?: boolean; error?: string };
+      if (body.error) throw new Error(body.error);
+      return body;
+    },
+    onSuccess: () => {
+      toast.success('Invitație ștearsă — utilizatorul a fost eliminat din sistem');
+      queryClient.invalidateQueries({ queryKey: ['admin-invites'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-log'] });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+  });
+}

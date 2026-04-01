@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.invite-dealership-owner]
 verify_jwt = false
+
+[functions.delete-invite]
+verify_jwt = false
