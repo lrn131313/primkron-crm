@@ -22,6 +22,25 @@ export default function SetPasswordPage() {
     try {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
+
+      // Activate dealership if it's pending (invited user first login)
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (currentUser) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('dealership_id')
+          .eq('id', currentUser.id)
+          .single();
+
+        if (profile?.dealership_id) {
+          await supabase
+            .from('dealerships')
+            .update({ status: 'active', is_active: true })
+            .eq('id', profile.dealership_id)
+            .eq('status', 'pending');
+        }
+      }
+
       toast.success('Parolă setată cu succes!');
       navigate('/', { replace: true });
     } catch {
