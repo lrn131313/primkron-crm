@@ -2662,6 +2662,7 @@ export type Database = {
             | Database["public"]["Enums"]["approval_status"]
             | null
           settings_change_requested_at: string | null
+          status: string
           subscription_end_date: string | null
           subscription_plan: string | null
           subscription_start_date: string | null
@@ -2694,6 +2695,7 @@ export type Database = {
             | Database["public"]["Enums"]["approval_status"]
             | null
           settings_change_requested_at?: string | null
+          status?: string
           subscription_end_date?: string | null
           subscription_plan?: string | null
           subscription_start_date?: string | null
@@ -2726,6 +2728,7 @@ export type Database = {
             | Database["public"]["Enums"]["approval_status"]
             | null
           settings_change_requested_at?: string | null
+          status?: string
           subscription_end_date?: string | null
           subscription_plan?: string | null
           subscription_start_date?: string | null
@@ -6260,6 +6263,7 @@ export type Database = {
         Returns: boolean
       }
       cleanup_orphan_auth_users: { Args: never; Returns: undefined }
+      cleanup_stale_pending_dealerships: { Args: never; Returns: number }
       complete_assigned_task: {
         Args: { p_status?: string; p_task_id: string }
         Returns: undefined
