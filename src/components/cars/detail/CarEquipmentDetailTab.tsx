@@ -13,6 +13,13 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Select as SelectUI,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { EQUIPMENT_CATEGORIES } from '@/constants/carEquipment';
@@ -42,6 +49,7 @@ function CheckedFeature({ label }: { label: string }) {
 
 export function CarEquipmentDetailTab({ car, onUpdateCar }: CarEquipmentDetailTabProps) {
   const [equipmentSearch, setEquipmentSearch] = useState('');
+  const [activeCategory, setActiveCategory] = useState('all');
   const [showAddForm, setShowAddForm] = useState(false);
   const [newFeatures, setNewFeatures] = useState('');
   const [saving, setSaving] = useState(false);
@@ -147,8 +155,9 @@ export function CarEquipmentDetailTab({ car, onUpdateCar }: CarEquipmentDetailTa
         )}
 
         {/* Tabs + Search */}
-        <Tabs defaultValue="all" className="w-full">
-          <TabsList className="w-full justify-start overflow-x-auto scrollbar-none h-auto flex-wrap gap-1 bg-muted/50 p-1">
+        <Tabs value={activeCategory} onValueChange={setActiveCategory} className="w-full">
+          {/* Desktop: horizontal tabs */}
+          <TabsList className="hidden sm:flex w-full justify-start overflow-x-auto scrollbar-none h-auto flex-wrap gap-1 bg-muted/50 p-1">
             <TabsTrigger value="all" className="text-sm">
               Toate ({car.features?.length || 0})
             </TabsTrigger>
@@ -171,6 +180,34 @@ export function CarEquipmentDetailTab({ car, onUpdateCar }: CarEquipmentDetailTa
               </TabsTrigger>
             )}
           </TabsList>
+
+          {/* Mobile: dropdown select */}
+          <div className="sm:hidden">
+            <SelectUI value={activeCategory} onValueChange={setActiveCategory}>
+              <SelectTrigger className="h-8 text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toate ({car.features?.length || 0})</SelectItem>
+                {EQUIPMENT_CATEGORIES.map((cat) => {
+                  const count =
+                    cat.checkboxes.filter((cb) => featuresSet.has(cb)).length +
+                    cat.selects.filter((s) =>
+                      s.options.some((o) => featuresSet.has(`${s.label}: ${o}`))
+                    ).length;
+                  return (
+                    <SelectItem key={cat.key} value={cat.key}>
+                      {cat.label}
+                      {count > 0 ? ` (${count})` : ''}
+                    </SelectItem>
+                  );
+                })}
+                {customFeatures.length > 0 && (
+                  <SelectItem value="custom">Alte dotări ({customFeatures.length})</SelectItem>
+                )}
+              </SelectContent>
+            </SelectUI>
+          </div>
 
           {/* Search */}
           <div className="relative mt-3">
