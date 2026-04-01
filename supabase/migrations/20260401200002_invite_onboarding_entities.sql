@@ -22,16 +22,12 @@ DECLARE
   stale_ids uuid[];
   deleted_count integer;
 BEGIN
-  -- Collect stale dealership IDs
+  -- Only delete dealerships still in 'pending' status after 30 days
+  -- If status changed to 'active', they were accepted and should not be cleaned up
   SELECT ARRAY_AGG(d.id) INTO stale_ids
   FROM dealerships d
   WHERE d.status = 'pending'
-    AND d.created_at < NOW() - INTERVAL '30 days'
-    AND NOT EXISTS (
-      SELECT 1 FROM profiles p
-      WHERE p.dealership_id = d.id
-        AND p.last_login IS NOT NULL
-    );
+    AND d.created_at < NOW() - INTERVAL '30 days';
 
   IF stale_ids IS NULL OR array_length(stale_ids, 1) IS NULL THEN
     RETURN 0;
@@ -50,7 +46,10 @@ BEGIN
 END;
 $$;
 
--- 3. pg_cron job: run cleanup weekly (Sunday 03:00)
+-- 3. Revoke public execute (security — prevent RPC exposure)
+REVOKE EXECUTE ON FUNCTION public.cleanup_stale_pending_dealerships() FROM PUBLIC, anon, authenticated;
+
+-- 4. pg_cron job: run cleanup weekly (Sunday 03:00)
 SELECT cron.schedule(
   'cleanup-stale-pending-dealerships',
   '0 3 * * 0',
