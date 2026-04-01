@@ -144,58 +144,72 @@ function DocumentEntry({ contract }: { contract: Contract }) {
   const status = getStatusStyle(contract.status);
 
   return (
-    <div className="flex items-center justify-between gap-2 rounded-md px-3 py-2 hover:bg-muted/50 transition-colors group">
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-          <span className="text-sm font-medium truncate">
-            {contract.contract_number || 'Fără număr'}
-          </span>
-          <ContractTypeBadge type={contract.document_type} />
-          <Badge variant="outline" className={cn('rounded-md', status.color)}>
-            {status.label}
-          </Badge>
+    <div
+      className="bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all group cursor-pointer"
+      onClick={() => navigate(`/documente/${contract.id}`)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') navigate(`/documente/${contract.id}`);
+      }}
+      role="button"
+      tabIndex={0}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 flex items-center gap-3">
+          <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center shrink-0">
+            <FileText className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-medium truncate">
+                {contract.contract_number || 'Fără număr'}
+              </span>
+              <ContractTypeBadge type={contract.document_type} />
+              <Badge variant="outline" className={cn('rounded-md', status.color)}>
+                {status.label}
+              </Badge>
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="shrink-0 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7"
-          title="Vizualizează"
-          onClick={(e) => {
-            e.stopPropagation();
-            navigate(`/documente/${contract.id}`);
-          }}
-        >
-          <Eye className="h-4 w-4" />
-        </Button>
-        {contract.pdf_url && (
+        <div className="shrink-0 flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
           <Button
             variant="ghost"
             size="icon"
             className="h-7 w-7"
-            title="Descarcă PDF"
+            title="Vizualizează"
             onClick={(e) => {
               e.stopPropagation();
-              window.open(contract.pdf_url ?? '', '_blank', 'noopener,noreferrer');
+              navigate(`/documente/${contract.id}`);
             }}
           >
-            <Download className="h-4 w-4" />
+            <Eye className="h-4 w-4" />
           </Button>
-        )}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7"
-          title="Editează"
-          onClick={(e) => {
-            e.stopPropagation();
-            navigate(`/documente/${contract.id}`);
-          }}
-        >
-          <Pencil className="h-4 w-4" />
-        </Button>
+          {contract.pdf_url && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              title="Descarcă PDF"
+              onClick={(e) => {
+                e.stopPropagation();
+                window.open(contract.pdf_url ?? '', '_blank', 'noopener,noreferrer');
+              }}
+            >
+              <Download className="h-4 w-4" />
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            title="Editează"
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/documente/${contract.id}`);
+            }}
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
     </div>
   );
