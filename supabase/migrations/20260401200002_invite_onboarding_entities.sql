@@ -19,38 +19,33 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
+  stale_ids uuid[];
   deleted_count integer;
 BEGIN
-  WITH stale AS (
-    SELECT d.id
-    FROM dealerships d
-    WHERE d.status = 'pending'
-      AND d.created_at < NOW() - INTERVAL '30 days'
-      -- No user has ever logged into this dealership
-      AND NOT EXISTS (
-        SELECT 1 FROM profiles p
-        WHERE p.dealership_id = d.id
-          AND p.last_login IS NOT NULL
-      )
-  ),
-  -- Delete related rows first
-  del_onboarding AS (
-    DELETE FROM onboarding_progress WHERE dealership_id IN (SELECT id FROM stale)
-  ),
-  del_roles AS (
-    DELETE FROM user_roles WHERE user_id IN (
-      SELECT id FROM profiles WHERE dealership_id IN (SELECT id FROM stale)
-    )
-  ),
-  del_profiles AS (
-    DELETE FROM profiles WHERE dealership_id IN (SELECT id FROM stale)
-  ),
-  del_dealerships AS (
-    DELETE FROM dealerships WHERE id IN (SELECT id FROM stale)
-    RETURNING id
-  )
-  SELECT COUNT(*) INTO deleted_count FROM del_dealerships;
+  -- Collect stale dealership IDs
+  SELECT ARRAY_AGG(d.id) INTO stale_ids
+  FROM dealerships d
+  WHERE d.status = 'pending'
+    AND d.created_at < NOW() - INTERVAL '30 days'
+    AND NOT EXISTS (
+      SELECT 1 FROM profiles p
+      WHERE p.dealership_id = d.id
+        AND p.last_login IS NOT NULL
+    );
 
+  IF stale_ids IS NULL OR array_length(stale_ids, 1) IS NULL THEN
+    RETURN 0;
+  END IF;
+
+  -- Delete sequentially to respect FK constraints
+  DELETE FROM onboarding_progress WHERE dealership_id = ANY(stale_ids);
+  DELETE FROM user_roles WHERE user_id IN (
+    SELECT id FROM profiles WHERE dealership_id = ANY(stale_ids)
+  );
+  DELETE FROM profiles WHERE dealership_id = ANY(stale_ids);
+  DELETE FROM dealerships WHERE id = ANY(stale_ids);
+
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
   RETURN deleted_count;
 END;
 $$;
