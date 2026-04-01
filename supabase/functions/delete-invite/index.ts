@@ -116,18 +116,24 @@ Deno.serve(async (req) => {
     }
 
     // 5e. Delete auth user
-    if (userId) {
-      const { error: authDeleteErr } = await admin.auth.admin.deleteUser(userId);
+    let authUserId = userId;
+
+    // If user_id not linked on invite, look up by email
+    if (!authUserId) {
+      const { data: { users } } = await admin.auth.admin.listUsers({ filter: invite.email });
+      const match = users?.find((u: { email?: string }) => u.email === invite.email);
+      if (match) authUserId = match.id;
+    }
+
+    if (authUserId) {
+      // Also clean up roles/profile if they weren't linked to invite
+      if (!userId) {
+        await admin.from('user_roles').delete().eq('user_id', authUserId);
+        await admin.from('profiles').delete().eq('id', authUserId);
+      }
+      const { error: authDeleteErr } = await admin.auth.admin.deleteUser(authUserId);
       if (authDeleteErr) {
         console.error('Auth user delete error:', authDeleteErr);
-        // Non-fatal — user might have been deleted already
-      }
-    } else {
-      // user_id not linked — try to find by email
-      const { data: { users } } = await admin.auth.admin.listUsers();
-      const authUser = users?.find((u: { email?: string }) => u.email === invite.email);
-      if (authUser) {
-        await admin.auth.admin.deleteUser(authUser.id);
       }
     }
 
