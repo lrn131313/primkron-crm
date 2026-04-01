@@ -1,11 +1,25 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, Download, Eye, FileText, Pencil, Plus, Shield } from 'lucide-react';
+import {
+  ChevronDown,
+  Download,
+  Eye,
+  FileText,
+  Loader2,
+  Paperclip,
+  Pencil,
+  Plus,
+  Shield,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
+import { type CarDocument, useCarDocuments } from '@/hooks/useCarDocuments';
 import { type Contract, type ContractStatus, useContracts } from '@/hooks/useContracts';
 import type { Car } from '@/hooks/useCars';
 import { cn, safeFormatDate } from '@/lib/utils';
@@ -247,18 +261,262 @@ function ItpRcaSection({ car }: { car: Car }) {
   );
 }
 
+// --- File Upload Helpers (literal clone from Customer DocumentsTab) ---
+
+const MAX_FILE_SIZE = 25 * 1024 * 1024;
+const ACCEPTED_TYPES = [
+  '.pdf',
+  '.docx',
+  '.doc',
+  '.odt',
+  '.txt',
+  '.xlsx',
+  '.xls',
+  '.csv',
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+  '.heic',
+  '.tiff',
+  '.bmp',
+].join(',');
+const ACCEPTED_EXTENSIONS = new Set(ACCEPTED_TYPES.split(',').map((ext) => ext.toLowerCase()));
+
+function formatFileSize(bytes: number | null): string {
+  if (!bytes) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatDate(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString('ro-RO', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
+function isImageFile(fileType: string | null, fileName: string): boolean {
+  if (fileType?.startsWith('image/')) return true;
+  const ext = fileName.split('.').pop()?.toLowerCase();
+  return ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'tiff', 'heic'].includes(ext || '');
+}
+
+function UploadedDocumentEntry({
+  doc,
+  onDelete,
+}: {
+  doc: CarDocument;
+  onDelete: (id: string) => void;
+}) {
+  const isImage = isImageFile(doc.file_type, doc.file_name);
+
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: file entry click
+    <div
+      className="bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all group cursor-pointer"
+      onClick={() => window.open(doc.file_url, '_blank', 'noopener,noreferrer')}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 flex items-center gap-3">
+          {isImage ? (
+            <img
+              src={doc.file_url}
+              alt={doc.file_name}
+              className="h-10 w-10 rounded-md object-cover shrink-0 border border-border/50"
+            />
+          ) : (
+            <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center shrink-0">
+              <Paperclip className="h-4 w-4 text-muted-foreground" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <span className="text-sm font-medium truncate block">{doc.file_name}</span>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              {doc.file_size && <span>{formatFileSize(doc.file_size)}</span>}
+              {doc.file_size && doc.created_at && <span>·</span>}
+              {doc.created_at && <span>{formatDate(doc.created_at)}</span>}
+            </div>
+          </div>
+        </div>
+        <div className="shrink-0 flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            title="Descarcă"
+            onClick={(e) => {
+              e.stopPropagation();
+              window.open(doc.file_url, '_blank', 'noopener,noreferrer');
+            }}
+          >
+            <Download className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-destructive"
+            title="Șterge"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(doc.id);
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function UploadZone({
+  isUploading,
+  onFileSelect,
+  onDrop,
+  fileInputRef,
+}: {
+  isUploading: boolean;
+  onFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onDrop: (e: React.DragEvent) => void;
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
+}) {
+  const [isDragOver, setIsDragOver] = useState(false);
+  const dragCounter = useRef(0);
+
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: upload zone click
+    <div
+      className={cn(
+        'relative border-2 border-dashed rounded-xl bg-background py-8 px-6 text-center transition-all duration-200 cursor-pointer',
+        isDragOver
+          ? 'border-primary bg-primary/5 scale-[1.01]'
+          : 'border-muted-foreground/20 hover:border-primary/40 hover:bg-muted/30',
+        isUploading && 'pointer-events-none opacity-60'
+      )}
+      onClick={() => fileInputRef.current?.click()}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setIsDragOver(true);
+      }}
+      onDragEnter={(e) => {
+        e.preventDefault();
+        dragCounter.current++;
+        setIsDragOver(true);
+      }}
+      onDragLeave={() => {
+        dragCounter.current--;
+        if (dragCounter.current <= 0) {
+          dragCounter.current = 0;
+          setIsDragOver(false);
+        }
+      }}
+      onDrop={(e) => {
+        dragCounter.current = 0;
+        setIsDragOver(false);
+        onDrop(e);
+      }}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        className="hidden"
+        multiple
+        accept={ACCEPTED_TYPES}
+        onChange={onFileSelect}
+      />
+      {isUploading ? (
+        <div className="flex flex-col items-center gap-2">
+          <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+            <Loader2 className="h-5 w-5 text-primary animate-spin" />
+          </div>
+          <p className="text-sm font-medium text-foreground">Se încarcă...</p>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-3">
+          <div
+            className={cn(
+              'h-10 w-10 rounded-full flex items-center justify-center transition-colors',
+              isDragOver ? 'bg-primary/15' : 'bg-muted'
+            )}
+          >
+            <Upload
+              className={cn(
+                'h-5 w-5 transition-colors',
+                isDragOver ? 'text-primary' : 'text-muted-foreground'
+              )}
+            />
+          </div>
+          <div>
+            <p className="text-sm text-foreground">
+              <span className="font-medium text-primary">Alege fișiere</span> sau trage aici
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              PDF, DOCX, XLSX, JPG, PNG · max 25MB
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // --- Main Component ---
 
 export function CarDocumentsTab({ car }: { car: Car }) {
   const navigate = useNavigate();
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: allContracts = [], isLoading, isError } = useContracts({ carId: car.id });
   const contracts = allContracts.filter((c) => c.document_type !== 'test_drive');
   const groups = groupContractsByCustomer(contracts);
 
+  const {
+    documents,
+    isLoading: docsLoading,
+    uploadDocument,
+    deleteDocument,
+  } = useCarDocuments(car.id);
+
   const toggleGroup = (key: string) =>
     setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const files = Array.from(e.dataTransfer.files);
+    for (const file of files) {
+      const ext = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
+      if (!ACCEPTED_EXTENSIONS.has(ext)) {
+        toast.error(`${file.name} — tip de fișier neacceptat`);
+        continue;
+      }
+      if (file.size > MAX_FILE_SIZE) {
+        toast.error(`${file.name} depășește limita de 25MB`);
+        continue;
+      }
+      uploadDocument.mutate(file);
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    for (const file of files) {
+      if (file.size > MAX_FILE_SIZE) {
+        toast.error(`${file.name} depășește limita de 25MB`);
+        continue;
+      }
+      uploadDocument.mutate(file);
+    }
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleDeleteDocument = (docId: string) => {
+    if (!window.confirm('Ești sigur că vrei să ștergi acest document?')) return;
+    deleteDocument.mutate(docId);
+  };
 
   return (
     <div className="space-y-5">
@@ -337,6 +595,37 @@ export function CarDocumentsTab({ car }: { car: Car }) {
             })}
           </div>
         )}
+      </div>
+
+      {/* Uploaded Files Card (literal clone from Customer DocumentsTab) */}
+      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <Paperclip className="h-4 w-4 text-primary" />
+            Fișiere încărcate
+          </h3>
+        </div>
+
+        {docsLoading ? (
+          <div className="space-y-2">
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ) : documents.length > 0 ? (
+          <div className="space-y-3">
+            {documents.map((doc) => (
+              <UploadedDocumentEntry key={doc.id} doc={doc} onDelete={handleDeleteDocument} />
+            ))}
+          </div>
+        ) : null}
+
+        <div className="max-w-sm mx-auto mt-4">
+          <UploadZone
+            isUploading={uploadDocument.isPending}
+            onFileSelect={handleFileSelect}
+            onDrop={handleDrop}
+            fileInputRef={fileInputRef}
+          />
+        </div>
       </div>
 
       {/* ITP/RCA Info Card */}
