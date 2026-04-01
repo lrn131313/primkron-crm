@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { differenceInDays } from 'date-fns';
-import { ChevronDown, DollarSign, ImageIcon, Info, Shield, StickyNote, X } from 'lucide-react';
+import { ChevronDown, DollarSign, Info, Shield, StickyNote, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import carImagePlaceholder from '@/assets/placeholders/car-image-placeholder.svg';
 import { FieldGrid } from '@/components/customers/FieldGrid';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -170,9 +171,12 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
               )}
             </>
           ) : (
-            <div className="w-full h-64 rounded-lg bg-muted/50 flex flex-col items-center justify-center gap-2">
-              <ImageIcon className="h-12 w-12 text-muted-foreground/40" />
-              <span className="text-sm text-muted-foreground">Nicio imagine disponibilă</span>
+            <div className="w-full max-w-[280px] rounded-lg border border-border/60 bg-slate-50 overflow-hidden">
+              <img
+                src={carImagePlaceholder}
+                alt="Placeholder imagine mașină"
+                className="block w-full aspect-square object-cover"
+              />
             </div>
           )}
         </div>

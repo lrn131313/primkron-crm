@@ -31,7 +31,7 @@ import { useCarNotes } from '@/hooks/useCarNotes';
 import { useCarReservationsByCar } from '@/hooks/useCarReservations';
 import { useServiceOrders } from '@/hooks/useServiceOrders';
 import { useTestDrivesByCar } from '@/hooks/useTestDrives';
-import { useTasks } from '@/hooks/useTasks';
+import { normalizeTaskStatus, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import { CarActivityTab } from './detail/CarActivityTab';
 import { CarDetailHeader } from './detail/CarDetailHeader';
@@ -151,22 +151,61 @@ export function CarDetailPage({
   const activeTab = VALID_TABS.includes(hashTab) ? hashTab : 'info';
   const changeTab = (val: string) => navigate(`#${val}`, { replace: true });
 
+  useEffect(() => {
+    if (!location.hash) {
+      navigate('#info', { replace: true });
+    }
+  }, [location.hash, navigate]);
+
   // ── Sidebar badge counts ────────────────────────────────────────
   const { notes: carNotes } = useCarNotes(car.id);
   const { data: carTestDrives = [] } = useTestDrivesByCar(car.id);
   const { activeReservations: carActiveReservations } = useCarReservationsByCar(car.id);
-  const { data: allTasks = [] } = useTasks({});
+  const { tasks: carTasks = [] } = useTasks({
+    carId: car.id,
+    status: ['pending', 'completed', 'cancelled'],
+    showCompleted: true,
+  });
   const { orders: serviceOrders = [] } = useServiceOrders({ carId: car.id });
 
-  const openTasksForCar = allTasks.filter(
-    (t) => t.car_id === car.id && t.status === 'pending'
+  const openTasksForCar = carTasks.filter(
+    (task) => normalizeTaskStatus(task.status) === 'pending'
   ).length;
+  const overdueTasksForCar = carTasks.filter((task) => {
+    if (normalizeTaskStatus(task.status) !== 'pending' || !task.due_date) return false;
+    return new Date(task.due_date) < new Date();
+  }).length;
+  const completedTasksForCar = carTasks.filter((task) => task.status === 'completed').length;
   const activeTestDrives = carTestDrives.filter(
     (td) => td.status === 'scheduled' || td.status === 'in_progress'
   ).length;
+  const completedTestDrives = carTestDrives.filter((td) => td.status === 'completed').length;
+  const interestedCompletedTestDrives = carTestDrives.filter(
+    (td) => td.status === 'completed' && td.test_drive_interested === true
+  ).length;
+  const cancelledTestDrives = carTestDrives.filter(
+    (td) => td.status === 'cancelled' || td.status === 'no_show'
+  ).length;
+  const testDriveInterestRate =
+    completedTestDrives > 0 ? (interestedCompletedTestDrives / completedTestDrives) * 100 : null;
   const activeServiceOrders = serviceOrders.filter(
     (so) => so.status !== 'completed' && so.status !== 'cancelled'
   ).length;
+  const completedServiceOrders = serviceOrders.filter((so) => so.status === 'completed').length;
+  const totalServiceCost = serviceOrders
+    .filter((so) => so.status !== 'cancelled')
+    .reduce((sum, so) => sum + Number(so.total_amount || 0), 0);
+  const expiringReservationsToday = carActiveReservations.filter((reservation) => {
+    if (reservation.reservation_type !== 'temporary' || !reservation.expires_at) return false;
+    return new Date(reservation.expires_at).getTime() - Date.now() < 86400000;
+  }).length;
+  const depositReservations = carActiveReservations.filter(
+    (reservation) => reservation.reservation_type === 'deposit'
+  );
+  const totalDepositValue = depositReservations.reduce(
+    (sum, reservation) => sum + Number(reservation.deposit_amount || 0),
+    0
+  );
 
   const sidebarSections: SidebarSection[] = useMemo(
     () => [
@@ -315,7 +354,25 @@ export function CarDetailPage({
             style={{ scrollbarGutter: 'stable' }}
           >
             {/* KPI Cards — contextual based on active tab */}
-            <CarDetailKPIs activeTab={activeTab} car={car} changeTab={changeTab} />
+            <CarDetailKPIs
+              activeTab={activeTab}
+              car={car}
+              changeTab={changeTab}
+              activeResCount={carActiveReservations.length}
+              expiringTodayCount={expiringReservationsToday}
+              depositResCount={depositReservations.length}
+              totalDepositValue={totalDepositValue}
+              scheduledTdCount={activeTestDrives}
+              completedTdCount={completedTestDrives}
+              interestRate={testDriveInterestRate}
+              cancelledTdCount={cancelledTestDrives}
+              openTasksCount={openTasksForCar}
+              overdueTasksCount={overdueTasksForCar}
+              completedTasksCount={completedTasksForCar}
+              activeServiceCount={activeServiceOrders}
+              completedServiceCount={completedServiceOrders}
+              totalServiceCost={totalServiceCost}
+            />
             <Tabs
               value={activeTab}
               onValueChange={changeTab}
