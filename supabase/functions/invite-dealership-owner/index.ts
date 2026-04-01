@@ -155,7 +155,7 @@ Deno.serve(async (req) => {
     }
 
     // 6. Send invite via Supabase Auth
-    const { error: inviteErr } = await admin.auth.admin.inviteUserByEmail(email, {
+    const { data: inviteData, error: inviteErr } = await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo: `${origin}/invite-accept`,
       data: { invited: true },
     });
@@ -180,17 +180,99 @@ Deno.serve(async (req) => {
       );
     }
 
-    // 7. Audit log
+    // 7. Create dealership + profile + role + onboarding_progress
+    const invitedUserId = inviteData.user.id;
+
+    // 7a. Create dealership (pending status, placeholder data)
+    const tempCui = `TEMP_${Date.now()}`;
+    const { data: dealership, error: dealershipErr } = await admin
+      .from('dealerships')
+      .insert({
+        company_name: 'Companie nouă',
+        cui: tempCui,
+        email,
+        status: 'pending',
+        is_active: false,
+        subscription_status: 'trial',
+        subscription_plan: 'basic',
+      })
+      .select('id')
+      .single();
+
+    if (dealershipErr) {
+      console.error('Dealership create error:', dealershipErr);
+      return new Response(
+        JSON.stringify({
+          success: true,
+          invite_id: invite.id,
+          warning: 'Invitație trimisă, dar dealership-ul nu a fost creat automat. Contactează suportul.',
+        }),
+        { headers }
+      );
+    }
+
+    const dealershipId = dealership.id;
+
+    // 7b. Create profile (minimal, linked to dealership)
+    const { error: profileErr } = await admin.from('profiles').insert({
+      id: invitedUserId,
+      email,
+      full_name: email.split('@')[0],
+      dealership_id: dealershipId,
+      is_active: true,
+    });
+
+    if (profileErr) {
+      console.error('Profile create error:', profileErr);
+      // Cleanup: remove dealership
+      await admin.from('dealerships').delete().eq('id', dealershipId);
+    }
+
+    // 7c. Create user_role (owner)
+    if (!profileErr) {
+      const { error: roleErr } = await admin.from('user_roles').insert({
+        user_id: invitedUserId,
+        role: 'owner',
+      });
+      if (roleErr) console.error('Role create error:', roleErr);
+    }
+
+    // 7d. Create onboarding_progress (all steps false)
+    if (!profileErr) {
+      const { error: onboardingErr } = await admin.from('onboarding_progress').insert({
+        dealership_id: dealershipId,
+      });
+      if (onboardingErr) console.error('Onboarding progress create error:', onboardingErr);
+    }
+
+    // 7e. Link invite to dealership
+    await admin.from('admin_invites').update({
+      dealership_id: dealershipId,
+      user_id: invitedUserId,
+    }).eq('id', invite.id);
+
+    // 8. Audit log
     await admin.from('admin_audit_log').insert({
       admin_id: callerId,
       action: 'invite_dealership',
       entity_type: 'invite',
       entity_id: invite.id,
       entity_name: email,
-      details: { notes: body.notes },
+      details: {
+        notes: body.notes,
+        dealership_id: dealershipId,
+        invited_user_id: invitedUserId,
+      },
     });
 
-    return new Response(JSON.stringify({ success: true, invite_id: invite.id }), { headers });
+    return new Response(
+      JSON.stringify({
+        success: true,
+        invite_id: invite.id,
+        dealership_id: dealershipId,
+      }),
+      { headers }
+    );
   } catch (err) {
     console.error('Invite error:', err);
     return new Response(JSON.stringify({ error: 'Eroare internă' }), { status: 500, headers });
