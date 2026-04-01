@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.lookup-cui]
 verify_jwt = false
+
+[functions.invite-dealership-owner]
+verify_jwt = false
