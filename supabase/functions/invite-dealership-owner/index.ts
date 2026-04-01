@@ -245,7 +245,22 @@ Deno.serve(async (req) => {
       if (onboardingErr) console.error('Onboarding progress create error:', onboardingErr);
     }
 
-    // 7e. Link invite to dealership
+    // 7e. Create subscription (trial, 30 days)
+    if (!profileErr) {
+      const trialEnd = new Date();
+      trialEnd.setDate(trialEnd.getDate() + 30);
+      const { error: subErr } = await admin.from('subscriptions').insert({
+        dealership_id: dealershipId,
+        plan_id: 'fcd7c538-1266-41e9-9031-d6f76aada18c', // Basic plan
+        status: 'trial',
+        current_period_start: new Date().toISOString(),
+        current_period_end: trialEnd.toISOString(),
+        trial_ends_at: trialEnd.toISOString(),
+      });
+      if (subErr) console.error('Subscription create error:', subErr);
+    }
+
+    // 7f. Link invite to dealership (keep status 'pending' — accepted only when user sets password)
     await admin.from('admin_invites').update({
       dealership_id: dealershipId,
       user_id: invitedUserId,

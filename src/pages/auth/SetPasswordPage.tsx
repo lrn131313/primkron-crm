@@ -33,10 +33,18 @@ export default function SetPasswordPage() {
           .single();
 
         if (profile?.dealership_id) {
+          // Activate dealership
           await supabase
             .from('dealerships')
             .update({ status: 'active', is_active: true })
             .eq('id', profile.dealership_id)
+            .eq('status', 'pending');
+
+          // Mark invite as accepted
+          await supabase
+            .from('admin_invites')
+            .update({ status: 'accepted', accepted_at: new Date().toISOString() })
+            .eq('user_id', currentUser.id)
             .eq('status', 'pending');
         }
       }
