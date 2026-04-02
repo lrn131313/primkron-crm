@@ -1,25 +1,70 @@
+import { useQuery } from '@tanstack/react-query';
 import { Building2, CalendarPlus, PhoneForwarded, User, Users } from 'lucide-react';
-import { useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import type { Customer } from '@/hooks/useCustomers';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
-interface CustomersKpiCardsProps {
-  customers: Customer[];
-}
+/**
+ * KPI cards for the customers list.
+ *
+ * Uses separate exact-count queries against Supabase so that KPIs remain
+ * accurate regardless of how many rows have been loaded via pagination.
+ */
+export const CustomersKpiCards = () => {
+  const { dealershipId } = useAuth();
 
-export const CustomersKpiCards = ({ customers }: CustomersKpiCardsProps) => {
-  const { total, pf, pj, toRecontact, addedThisMonth } = useMemo(() => {
-    const total = customers.length;
-    const pf = customers.filter((c) => c.customer_type === 'individual').length;
-    const pj = customers.filter((c) => c.customer_type === 'business').length;
-    const toRecontact = customers.filter((c) => c.lead_status === 'de_recontactat').length;
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const addedThisMonth = customers.filter(
-      (c) => c.created_at && new Date(c.created_at) >= monthStart
-    ).length;
-    return { total, pf, pj, toRecontact, addedThisMonth };
-  }, [customers]);
+  const { data: counts } = useQuery({
+    queryKey: [...queryKeys.customers, 'kpi-counts', dealershipId],
+    staleTime: 5 * 60 * 1000,
+    enabled: !!dealershipId,
+    queryFn: async () => {
+      if (!dealershipId) return { total: 0, pf: 0, pj: 0, toRecontact: 0, addedThisMonth: 0 };
+
+      // Run all count queries in parallel
+      const baseFilter = (q: ReturnType<typeof supabase.from>) =>
+        q.eq('dealership_id', dealershipId).is('deleted_at', null);
+
+      const now = new Date();
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+
+      const [totalRes, pfRes, pjRes, recontactRes, monthRes] = await Promise.all([
+        baseFilter(supabase.from('customers').select('*', { count: 'exact', head: true })),
+        baseFilter(supabase.from('customers').select('*', { count: 'exact', head: true })).eq(
+          'customer_type',
+          'individual'
+        ),
+        baseFilter(supabase.from('customers').select('*', { count: 'exact', head: true })).eq(
+          'customer_type',
+          'business'
+        ),
+        baseFilter(supabase.from('customers').select('*', { count: 'exact', head: true })).eq(
+          'lead_status',
+          'de_recontactat'
+        ),
+        baseFilter(supabase.from('customers').select('*', { count: 'exact', head: true })).gte(
+          'created_at',
+          monthStart
+        ),
+      ]);
+
+      return {
+        total: totalRes.count ?? 0,
+        pf: pfRes.count ?? 0,
+        pj: pjRes.count ?? 0,
+        toRecontact: recontactRes.count ?? 0,
+        addedThisMonth: monthRes.count ?? 0,
+      };
+    },
+  });
+
+  const { total, pf, pj, toRecontact, addedThisMonth } = counts ?? {
+    total: 0,
+    pf: 0,
+    pj: 0,
+    toRecontact: 0,
+    addedThisMonth: 0,
+  };
 
   const cards = [
     {

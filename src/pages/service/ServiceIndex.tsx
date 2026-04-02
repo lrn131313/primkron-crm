@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Loader2, Plus } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -23,7 +23,7 @@ import {
   type ServiceFilters,
   type ServiceOrderStatus,
   type ServiceOrderWithRelations,
-  useServiceOrders,
+  useServiceOrdersPaginated,
 } from '@/hooks/useServiceOrders';
 
 const ServiceIndex = () => {
@@ -37,7 +37,17 @@ const ServiceIndex = () => {
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
 
-  const { orders, isLoading, error, updateStatus, deleteOrder } = useServiceOrders(filters);
+  const {
+    data: orders,
+    isLoading,
+    isFetchingNextPage,
+    hasMore,
+    loadMore,
+    totalCount,
+    error,
+    updateStatus,
+    deleteOrder,
+  } = useServiceOrdersPaginated(filters);
 
   // ---- Form handlers ----
   const handleOpenForm = (order?: ServiceOrderWithRelations) => {
@@ -280,6 +290,29 @@ const ServiceIndex = () => {
         onSelectionChange={setSelectedServiceIds}
         displayCurrency={displayCurrency}
       />
+
+      {/* Load more */}
+      {hasMore && (
+        <div className="flex justify-center pt-2">
+          <Button variant="outline" size="sm" onClick={loadMore} disabled={isFetchingNextPage}>
+            {isFetchingNextPage ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Se încarcă...
+              </>
+            ) : (
+              'Încarcă mai multe'
+            )}
+          </Button>
+        </div>
+      )}
+
+      {/* Total count indicator */}
+      {totalCount !== null && orders.length > 0 && (
+        <p className="text-xs text-muted-foreground text-center">
+          {orders.length} din {totalCount} comenzi
+        </p>
+      )}
 
       {/* Details Sheet */}
       <ServiceDetailsSheet

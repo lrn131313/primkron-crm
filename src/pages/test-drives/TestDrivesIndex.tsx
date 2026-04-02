@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { Plus } from 'lucide-react';
+import { Loader2, Plus } from 'lucide-react';
 import { useCallback, useEffect, useReducer, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -35,6 +35,7 @@ import {
   type TestDriveFilters,
   type TestDriveWithRelations,
   useAllTestDrives,
+  useAllTestDrivesPaginated,
   useDeleteTestDrive,
   useTestDriveKPIs,
   useUpdateTestDriveInterested,
@@ -87,7 +88,16 @@ const TestDrivesIndex = () => {
 
   // Data
   const { profile } = useAuth();
-  const { data: testDrives = [], isLoading, isError } = useAllTestDrives(filters);
+  const {
+    data: testDrives,
+    isLoading,
+    isFetchingNextPage,
+    hasMore,
+    loadMore,
+    totalCount,
+    error: tdError,
+  } = useAllTestDrivesPaginated(filters);
+  const isError = !!tdError;
   const { data: allTestDrives = [], isLoading: isLoadingAll } = useAllTestDrives({});
   const { data: kpis, isLoading: isLoadingKPIs } = useTestDriveKPIs();
   const updateStatus = useUpdateTestDriveStatus();
@@ -337,6 +347,29 @@ const TestDrivesIndex = () => {
         selectedIds={selectedTestDriveIds}
         onSelectionChange={setSelectedTestDriveIds}
       />
+
+      {/* Load more */}
+      {hasMore && (
+        <div className="flex justify-center pt-2">
+          <Button variant="outline" size="sm" onClick={loadMore} disabled={isFetchingNextPage}>
+            {isFetchingNextPage ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Se încarcă...
+              </>
+            ) : (
+              'Încarcă mai multe'
+            )}
+          </Button>
+        </div>
+      )}
+
+      {/* Total count indicator */}
+      {totalCount !== null && testDrives.length > 0 && (
+        <p className="text-xs text-muted-foreground text-center">
+          {testDrives.length} din {totalCount} test drive-uri
+        </p>
+      )}
 
       {/* Delete Confirmation */}
       <AlertDialog

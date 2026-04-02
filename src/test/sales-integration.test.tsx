@@ -1021,13 +1021,13 @@ describe('SalesKpiCards — KPI rendering', () => {
 // 10. SALESINDEX PAGE — ERROR STATE
 // ============================================================================
 
-// We test this by mocking useSales to return error
-const mockUseSales = vi.fn();
+// We test this by mocking useSalesPaginated to return error/data
+const mockUseSalesPaginated = vi.fn();
 vi.mock('@/hooks/useSales', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/hooks/useSales')>();
   return {
     ...actual,
-    useSales: (...args: unknown[]) => mockUseSales(...args),
+    useSalesPaginated: (...args: unknown[]) => mockUseSalesPaginated(...args),
   };
 });
 
@@ -1038,11 +1038,22 @@ describe('SalesIndex — page states', () => {
     vi.clearAllMocks();
   });
 
-  it('renders error message when useSales returns error', () => {
-    mockUseSales.mockReturnValue({
-      sales: [],
+  const paginationDefaults = {
+    isFetchingNextPage: false,
+    hasMore: false,
+    loadMore: vi.fn(),
+    refetch: vi.fn(),
+    totalCount: null,
+    updateSale: { mutateAsync: vi.fn() },
+    deleteSale: { mutateAsync: vi.fn() },
+  };
+
+  it('renders error message when useSalesPaginated returns error', () => {
+    mockUseSalesPaginated.mockReturnValue({
+      data: [],
       isLoading: false,
       error: new Error('Network error'),
+      ...paginationDefaults,
     });
 
     render(
@@ -1055,10 +1066,11 @@ describe('SalesIndex — page states', () => {
   });
 
   it('renders page title and subtitle', () => {
-    mockUseSales.mockReturnValue({
-      sales: [],
+    mockUseSalesPaginated.mockReturnValue({
+      data: [],
       isLoading: false,
       error: null,
+      ...paginationDefaults,
     });
 
     render(
@@ -1072,10 +1084,11 @@ describe('SalesIndex — page states', () => {
   });
 
   it('renders loading state via SalesList', () => {
-    mockUseSales.mockReturnValue({
-      sales: [],
+    mockUseSalesPaginated.mockReturnValue({
+      data: [],
       isLoading: true,
       error: null,
+      ...paginationDefaults,
     });
 
     const { container } = render(
@@ -1090,10 +1103,11 @@ describe('SalesIndex — page states', () => {
   });
 
   it('renders empty state when no sales and not loading', () => {
-    mockUseSales.mockReturnValue({
-      sales: [],
+    mockUseSalesPaginated.mockReturnValue({
+      data: [],
       isLoading: false,
       error: null,
+      ...paginationDefaults,
     });
 
     render(
@@ -1106,8 +1120,8 @@ describe('SalesIndex — page states', () => {
   });
 
   it('renders sales list when data is available', () => {
-    mockUseSales.mockReturnValue({
-      sales: [
+    mockUseSalesPaginated.mockReturnValue({
+      data: [
         createMockSaleWithRelations({
           id: 'page-sale-1',
           customer: {
@@ -1130,6 +1144,7 @@ describe('SalesIndex — page states', () => {
       ],
       isLoading: false,
       error: null,
+      ...paginationDefaults,
     });
 
     render(

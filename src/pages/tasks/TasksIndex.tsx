@@ -1,4 +1,4 @@
-import { Kanban, LayoutGrid, List, Plus } from 'lucide-react';
+import { Kanban, LayoutGrid, List, Loader2, Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -36,7 +36,7 @@ import {
   TASK_TYPES,
   type TasksFilters,
   type TaskWithRelations,
-  useTasks,
+  useTasksPaginated,
 } from '@/hooks/useTasks';
 import type { TaskTemplate } from '@/hooks/useTaskTemplates';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
@@ -69,8 +69,12 @@ const TasksIndex = () => {
   }, [viewMode, filters]);
 
   const {
-    tasks,
+    data: tasks,
     isLoading,
+    isFetchingNextPage,
+    hasMore,
+    loadMore,
+    totalCount,
     error,
     updateTask,
     deleteTask,
@@ -78,7 +82,7 @@ const TasksIndex = () => {
     bulkComplete,
     bulkDelete,
     bulkReassign,
-  } = useTasks(kanbanFilters);
+  } = useTasksPaginated(kanbanFilters);
 
   useEffect(() => {
     localStorage.setItem('tasks-view-mode', viewMode);
@@ -355,6 +359,29 @@ const TasksIndex = () => {
           onViewDetails={handleViewDetails}
           onEdit={handleOpenForm}
         />
+      )}
+
+      {/* Load more (only in list view) */}
+      {viewMode === 'list' && hasMore && (
+        <div className="flex justify-center pt-2">
+          <Button variant="outline" size="sm" onClick={loadMore} disabled={isFetchingNextPage}>
+            {isFetchingNextPage ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Se încarcă...
+              </>
+            ) : (
+              'Încarcă mai multe'
+            )}
+          </Button>
+        </div>
+      )}
+
+      {/* Total count indicator */}
+      {viewMode === 'list' && totalCount !== null && tasks.length > 0 && (
+        <p className="text-xs text-muted-foreground text-center">
+          {tasks.length} din {totalCount} task-uri
+        </p>
       )}
 
       {/* Delete Confirmation (single) */}

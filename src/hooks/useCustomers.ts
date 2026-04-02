@@ -1,6 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
+import {
+  type ServerFilter,
+  type ServerPaginatedResult,
+  useServerPaginatedQuery,
+} from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
@@ -295,6 +301,128 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
     updateCustomer: updateCustomerMutation.mutateAsync,
     deleteCustomer: deleteCustomerMutation.mutateAsync,
     isAdding: addCustomerMutation.isPending,
+    isUpdating: updateCustomerMutation.isPending,
+    isDeleting: deleteCustomerMutation.isPending,
+  };
+};
+
+// ============================================================================
+// SERVER-PAGINATED HOOK (keyset pagination, server-side search & filters)
+// ============================================================================
+
+export interface UseCustomersPaginatedResult extends ServerPaginatedResult<Customer> {
+  /** Mutations from the original hook, for status/delete/etc. */
+  updateCustomer: ReturnType<typeof useCustomers>['updateCustomer'];
+  deleteCustomer: ReturnType<typeof useCustomers>['deleteCustomer'];
+  isUpdating: boolean;
+  isDeleting: boolean;
+}
+
+export const useCustomersPaginated = (
+  filters: CustomersFilters = {}
+): UseCustomersPaginatedResult => {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const dealershipId = profile?.dealership_id;
+
+  // Build server-side filters from the filters object
+  const serverFilters = useMemo<ServerFilter[]>(() => {
+    const result: ServerFilter[] = [];
+
+    if (filters.customerType) {
+      result.push({ column: 'customer_type', op: 'eq', value: filters.customerType });
+    }
+    if (filters.leadStatus && filters.leadStatus.length > 0) {
+      result.push({ column: 'lead_status', op: 'in', value: filters.leadStatus });
+    }
+    if (filters.leadSource && filters.leadSource.length > 0) {
+      result.push({ column: 'lead_source', op: 'in', value: filters.leadSource });
+    }
+    if (filters.customerId) {
+      result.push({ column: 'id', op: 'eq', value: filters.customerId });
+    }
+
+    return result;
+  }, [filters.customerType, filters.leadStatus, filters.leadSource, filters.customerId]);
+
+  const paginated = useServerPaginatedQuery<Customer>({
+    table: 'customers',
+    select: '*, active_deal:sales_pipeline(id, stage, deal_name)',
+    dealershipId,
+    filters: serverFilters,
+    search: filters.search,
+    searchColumns: ['first_name', 'last_name', 'company_name', 'phone', 'email'],
+    searchVectorColumn: 'search_vector',
+    sortColumn: 'updated_at',
+    sortDirection: 'desc',
+    pageSize: 25,
+    softDelete: true,
+    queryKeyPrefix: queryKeys.customers,
+  });
+
+  // --- Mutations (same as useCustomers) ---
+
+  const updateCustomerMutation = useMutation({
+    mutationFn: async ({ id, ...updates }: CustomerUpdate & { id: string }) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+
+      const { data, error } = await supabase
+        .from('customers')
+        .update(updates)
+        .eq('id', id)
+        .eq('dealership_id', dealershipId)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: async (data) => {
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.customers] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      if (profile && data) {
+        await logActivity({
+          actionType: 'customer_updated',
+          entityType: 'customers',
+          entityId: data.id,
+          customerId: data.id,
+          description: `Client actualizat: ${data.customer_type === 'business' ? data.company_name : `${data.first_name} ${data.last_name}`}`,
+        });
+        queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(data.id) });
+      }
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut actualiza clientul.');
+    },
+  });
+
+  const deleteCustomerMutation = useMutation({
+    mutationFn: async (customerId: string) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+
+      const { error } = await supabase
+        .from('customers')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', customerId)
+        .eq('dealership_id', dealershipId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.customers] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut șterge clientul.');
+    },
+  });
+
+  return {
+    ...paginated,
+    updateCustomer: updateCustomerMutation.mutateAsync,
+    deleteCustomer: deleteCustomerMutation.mutateAsync,
     isUpdating: updateCustomerMutation.isPending,
     isDeleting: deleteCustomerMutation.isPending,
   };

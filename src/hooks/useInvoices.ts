@@ -1,5 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { toast } from 'sonner';
+import {
+  type ServerFilter,
+  type ServerPaginatedResult,
+  useServerPaginatedQuery,
+} from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
@@ -332,6 +338,78 @@ export function useInvoice(id: string | undefined) {
     },
     enabled: !!id && id !== 'new' && !!profile?.dealership_id,
   });
+}
+
+// ============================================================================
+// SERVER-PAGINATED HOOK (keyset pagination, server-side filters)
+// ============================================================================
+
+export interface InvoicesFilters {
+  search?: string;
+  invoiceType?: InvoiceType[];
+  anafStatus?: AnafStatus[];
+}
+
+export interface UseInvoicesPaginatedResult extends ServerPaginatedResult<Invoice> {
+  deleteInvoice: ReturnType<typeof useInvoices>['deleteInvoice'];
+}
+
+export function useInvoicesPaginated(filters: InvoicesFilters = {}): UseInvoicesPaginatedResult {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const dealershipId = profile?.dealership_id;
+
+  const serverFilters = useMemo<ServerFilter[]>(() => {
+    const result: ServerFilter[] = [];
+
+    if (filters.invoiceType && filters.invoiceType.length > 0) {
+      result.push({ column: 'invoice_type', op: 'in', value: filters.invoiceType });
+    }
+    if (filters.anafStatus && filters.anafStatus.length > 0) {
+      result.push({ column: 'anaf_status', op: 'in', value: filters.anafStatus });
+    }
+
+    return result;
+  }, [filters.invoiceType, filters.anafStatus]);
+
+  const paginated = useServerPaginatedQuery<Invoice>({
+    table: 'invoices',
+    select: '*',
+    dealershipId,
+    filters: serverFilters,
+    search: filters.search,
+    searchColumns: ['invoice_number', 'customer_name'],
+    sortColumn: 'issue_date',
+    sortDirection: 'desc',
+    pageSize: 25,
+    softDelete: false,
+    queryKeyPrefix: ['invoices'],
+  });
+
+  const deleteInvoice = useMutation({
+    mutationFn: async (id: string) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+      const { error } = await supabase
+        .from('invoices')
+        .delete()
+        .eq('id', id)
+        .eq('dealership_id', dealershipId);
+      if (error) throw error;
+      return id;
+    },
+    onSuccess: () => {
+      toast.success('Factura a fost ștearsă.');
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut șterge factura.');
+    },
+  });
+
+  return {
+    ...paginated,
+    deleteInvoice,
+  };
 }
 
 /**

@@ -1,4 +1,11 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -268,6 +275,187 @@ export function useAllTestDrives(filters?: TestDriveFilters) {
     },
     enabled: !!dealershipId,
   });
+}
+
+// ============================================================================
+// SERVER-PAGINATED HOOK (offset-based via existing RPC)
+// ============================================================================
+
+const TD_PAGE_SIZE = 25;
+
+interface TdPage {
+  rows: TestDriveWithRelations[];
+  hasMore: boolean;
+  offset: number;
+  totalCount: number | null;
+}
+
+export interface UseAllTestDrivesPaginatedResult {
+  data: TestDriveWithRelations[];
+  isLoading: boolean;
+  isFetchingNextPage: boolean;
+  hasMore: boolean;
+  loadMore: () => void;
+  refetch: () => void;
+  totalCount: number | null;
+  error: Error | null;
+}
+
+export function useAllTestDrivesPaginated(
+  filters?: TestDriveFilters
+): UseAllTestDrivesPaginatedResult {
+  const { profile, role } = useAuth();
+  const dealershipId = profile?.dealership_id;
+
+  const infiniteQuery = useInfiniteQuery<TdPage, Error>({
+    queryKey: ['all-test-drives', 'paginated', dealershipId, filters],
+    staleTime: 5 * 60 * 1000,
+
+    queryFn: async ({ pageParam }) => {
+      const offset = (pageParam as number) ?? 0;
+      const isFirstPage = offset === 0;
+
+      if (!dealershipId) {
+        return { rows: [], hasMore: false, offset: 0, totalCount: 0 };
+      }
+
+      // Fetch one extra to detect hasMore
+      const { data, error } = await supabase.rpc('search_test_drives', {
+        p_dealership_id: dealershipId,
+        p_search: filters?.search || null,
+        p_statuses: filters?.statuses?.length ? filters.statuses : null,
+        p_agent_ids: filters?.agentIds?.length ? filters.agentIds : null,
+        p_accord: filters?.accord || 'all',
+        p_date_from: filters?.dateFrom || null,
+        p_date_to: filters?.dateTo || null,
+        p_customer_id: filters?.customerId || null,
+        p_limit: TD_PAGE_SIZE + 1,
+        p_offset: offset,
+      } as Record<string, unknown>);
+
+      if (error) throw error;
+
+      const rawRows = (data || []) as Record<string, unknown>[];
+      const hasMore = rawRows.length > TD_PAGE_SIZE;
+      const pageRows = hasMore ? rawRows.slice(0, TD_PAGE_SIZE) : rawRows;
+
+      const rows = pageRows.map(
+        (row): TestDriveWithRelations => ({
+          id: row.id,
+          created_at: row.created_at,
+          updated_at: row.updated_at,
+          test_drive_date: row.test_drive_date,
+          test_drive_route: row.test_drive_route,
+          test_drive_duration: row.test_drive_duration,
+          test_drive_km_start: row.test_drive_km_start,
+          test_drive_km_end: row.test_drive_km_end,
+          test_drive_interested: row.test_drive_interested,
+          assigned_agent_id: row.assigned_agent_id,
+          status: row.status,
+          notes: row.notes,
+          customer_feedback: (row.customer_feedback as string | null) ?? null,
+          test_drive_checklist:
+            (row.test_drive_checklist as Record<string, boolean> | null) ?? null,
+          contract_id: (row.contract_id as string | null) ?? null,
+          customer_id: row.customer_id,
+          car_id: row.car_id,
+          customer: row.customer_id
+            ? {
+                id: row.customer_id,
+                first_name: row.customer_first_name,
+                last_name: row.customer_last_name,
+                company_name: row.customer_company_name,
+                customer_type: row.customer_type,
+                phone: row.customer_phone,
+                email: row.customer_email,
+              }
+            : null,
+          car: row.car_id
+            ? {
+                id: row.car_id,
+                make: row.car_make,
+                model: row.car_model,
+                year: row.car_year,
+                stock_number: row.car_stock_number,
+              }
+            : null,
+          agent: row.assigned_agent_id
+            ? {
+                id: row.assigned_agent_id,
+                first_name: row.agent_first_name,
+                last_name: row.agent_last_name,
+                full_name: row.agent_full_name,
+              }
+            : null,
+          permissions: computeTestDrivePermissions(
+            row.assigned_agent_id as string | null,
+            (row.created_by as string | null) ?? null,
+            profile?.id || '',
+            role || ''
+          ),
+        })
+      );
+
+      // For total count on first page, do a separate count query
+      let totalCount: number | null = null;
+      if (isFirstPage) {
+        // Approximate: use current page info. The RPC doesn't return count natively.
+        // If we got less than a full page, total = offset + rows.length
+        if (!hasMore) {
+          totalCount = offset + rows.length;
+        }
+        // Otherwise we don't know the exact total — leave as null
+      }
+
+      return { rows, hasMore, offset: offset + rows.length, totalCount };
+    },
+
+    initialPageParam: 0,
+
+    getNextPageParam: (lastPage): number | null => {
+      if (!lastPage.hasMore) return null;
+      return lastPage.offset;
+    },
+
+    enabled: !!dealershipId,
+  });
+
+  const data = useMemo(() => {
+    if (!infiniteQuery.data?.pages) return [];
+    return infiniteQuery.data.pages.flatMap((page) => page.rows);
+  }, [infiniteQuery.data]);
+
+  const totalCount = useMemo(() => {
+    const firstPage = infiniteQuery.data?.pages?.[0];
+    return firstPage?.totalCount ?? null;
+  }, [infiniteQuery.data]);
+
+  const hasMore = useMemo(() => {
+    const pages = infiniteQuery.data?.pages;
+    if (!pages || pages.length === 0) return false;
+    return pages[pages.length - 1].hasMore;
+  }, [infiniteQuery.data]);
+
+  const loadMore = useCallback(() => {
+    if (infiniteQuery.hasNextPage && !infiniteQuery.isFetchingNextPage) {
+      infiniteQuery.fetchNextPage();
+    }
+  }, [infiniteQuery]);
+
+  const refetch = useCallback(() => {
+    infiniteQuery.refetch();
+  }, [infiniteQuery]);
+
+  return {
+    data,
+    isLoading: infiniteQuery.isLoading,
+    isFetchingNextPage: infiniteQuery.isFetchingNextPage,
+    hasMore,
+    loadMore,
+    refetch,
+    totalCount,
+    error: infiniteQuery.error,
+  };
 }
 
 export function useTestDriveKPIs() {

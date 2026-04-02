@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { LayoutGrid, LayoutList, Plus } from 'lucide-react';
+import { LayoutGrid, LayoutList, Loader2, Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -33,7 +33,7 @@ import {
   checkIncidentServiceOrder,
   checkSoldContracts,
   revertSoldCascade,
-  useCars,
+  useCarsPaginated,
 } from '@/hooks/useCars';
 import type { ContractType } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
@@ -98,16 +98,18 @@ const CarsIndex = () => {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const {
-    cars: allCars,
+    data: allCars,
     isLoading,
+    isFetchingNextPage,
+    hasMore,
+    loadMore,
+    totalCount,
     error,
     deleteCar,
     isDeleting,
-    addCar,
     updateCar,
-    isAdding,
     isUpdating,
-  } = useCars(filters);
+  } = useCarsPaginated(filters);
 
   // Client-side ITP/RCA alert filtering
   const cars = useMemo(() => {
@@ -575,7 +577,7 @@ const CarsIndex = () => {
       </div>
 
       {/* KPI Cards */}
-      <CarsKpiCards cars={cars} />
+      <CarsKpiCards />
 
       {/* Filters */}
       <CarsFilters
@@ -618,6 +620,29 @@ const CarsIndex = () => {
           onReserve={handleReserve}
           onAdd={handleAddCar}
         />
+      )}
+
+      {/* Load more */}
+      {hasMore && (
+        <div className="flex justify-center pt-2">
+          <Button variant="outline" size="sm" onClick={loadMore} disabled={isFetchingNextPage}>
+            {isFetchingNextPage ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Se încarcă...
+              </>
+            ) : (
+              'Încarcă mai multe'
+            )}
+          </Button>
+        </div>
+      )}
+
+      {/* Total count indicator */}
+      {totalCount !== null && cars.length > 0 && (
+        <p className="text-xs text-muted-foreground text-center">
+          {cars.length} din {totalCount} mașini
+        </p>
       )}
 
       {/* Delete Confirmation Dialog */}

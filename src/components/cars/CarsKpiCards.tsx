@@ -1,18 +1,63 @@
+import { useQuery } from '@tanstack/react-query';
 import { BadgeCheck, Car, CircleCheck, Clock, Truck, Wrench } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import type { Car as CarType } from '@/hooks/useCars';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
-interface CarsKpiCardsProps {
-  cars: CarType[];
-}
+/**
+ * KPI cards for the cars inventory list.
+ *
+ * Uses separate exact-count queries against Supabase so that KPIs remain
+ * accurate regardless of how many rows have been loaded via pagination.
+ */
+export const CarsKpiCards = () => {
+  const { dealershipId } = useAuth();
 
-export const CarsKpiCards = ({ cars }: CarsKpiCardsProps) => {
-  const total = cars.length;
-  const available = cars.filter((c) => c.status === 'available').length;
-  const reserved = cars.filter((c) => c.status === 'reserved').length;
-  const sold = cars.filter((c) => c.status === 'sold').length;
-  const inTransit = cars.filter((c) => c.status === 'in_transit').length;
-  const inCompliance = cars.filter((c) => c.status === 'in_compliance').length;
+  const { data: counts } = useQuery({
+    queryKey: [...queryKeys.cars, 'kpi-counts', dealershipId],
+    staleTime: 5 * 60 * 1000,
+    enabled: !!dealershipId,
+    queryFn: async () => {
+      if (!dealershipId)
+        return { total: 0, available: 0, reserved: 0, sold: 0, inTransit: 0, inCompliance: 0 };
+
+      const base = () =>
+        supabase
+          .from('cars')
+          .select('*', { count: 'exact', head: true })
+          .eq('dealership_id', dealershipId)
+          .is('deleted_at', null);
+
+      const [totalRes, availableRes, reservedRes, soldRes, inTransitRes, inComplianceRes] =
+        await Promise.all([
+          base(),
+          base().eq('status', 'available'),
+          base().eq('status', 'reserved'),
+          base().eq('status', 'sold'),
+          base().eq('status', 'in_transit'),
+          base().eq('status', 'in_compliance'),
+        ]);
+
+      return {
+        total: totalRes.count ?? 0,
+        available: availableRes.count ?? 0,
+        reserved: reservedRes.count ?? 0,
+        sold: soldRes.count ?? 0,
+        inTransit: inTransitRes.count ?? 0,
+        inCompliance: inComplianceRes.count ?? 0,
+      };
+    },
+  });
+
+  const { total, available, reserved, sold, inTransit, inCompliance } = counts ?? {
+    total: 0,
+    available: 0,
+    reserved: 0,
+    sold: 0,
+    inTransit: 0,
+    inCompliance: 0,
+  };
 
   const cards = [
     { label: 'Total Mașini', value: total, icon: Car, color: 'text-primary', bg: 'bg-primary/10' },

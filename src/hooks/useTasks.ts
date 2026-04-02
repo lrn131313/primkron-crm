@@ -1,5 +1,11 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
@@ -219,6 +225,13 @@ export function expandTaskStatusesForQuery(statuses: string[]): string[] {
 
   return Array.from(new Set([...statuses, 'overdue']));
 }
+
+/** Diacritic-insensitive normalization for search */
+const normalizeSearch = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 
 export function useTasks(filters: TasksFilters = {}) {
   const { profile, role } = useAuth();
@@ -793,6 +806,456 @@ export function useTasks(filters: TasksFilters = {}) {
     isLoading,
     error,
     addTask,
+    updateTask,
+    deleteTask,
+    completeTask,
+    completeAssignedTask,
+    bulkComplete,
+    bulkDelete,
+    bulkReassign,
+  };
+}
+
+// ============================================================================
+// SERVER-PAGINATED HOOK (offset-based, reuses same query logic)
+// ============================================================================
+
+const TASKS_PAGE_SIZE = 25;
+
+interface TaskPage {
+  rows: TaskWithRelations[];
+  hasMore: boolean;
+  offset: number;
+  totalCount: number | null;
+}
+
+export interface UseTasksPaginatedResult {
+  data: TaskWithRelations[];
+  isLoading: boolean;
+  isFetchingNextPage: boolean;
+  hasMore: boolean;
+  loadMore: () => void;
+  refetch: () => void;
+  totalCount: number | null;
+  error: Error | null;
+  // Mutations
+  updateTask: ReturnType<typeof useTasks>['updateTask'];
+  deleteTask: ReturnType<typeof useTasks>['deleteTask'];
+  completeTask: ReturnType<typeof useTasks>['completeTask'];
+  completeAssignedTask: ReturnType<typeof useTasks>['completeAssignedTask'];
+  bulkComplete: ReturnType<typeof useTasks>['bulkComplete'];
+  bulkDelete: ReturnType<typeof useTasks>['bulkDelete'];
+  bulkReassign: ReturnType<typeof useTasks>['bulkReassign'];
+}
+
+export function useTasksPaginated(filters: TasksFilters = {}): UseTasksPaginatedResult {
+  const { profile, role } = useAuth();
+  const queryClient = useQueryClient();
+  const isOwner = role === 'owner';
+
+  // Fetch owner IDs for permission checks
+  const { data: ownerIds = new Set<string>() } = useQuery({
+    queryKey: ['owner-ids', profile?.dealership_id],
+    queryFn: async () => {
+      if (!profile?.dealership_id) return new Set<string>();
+      const { data } = await supabase.from('user_roles').select('user_id').in('role', ['owner']);
+      return new Set((data ?? []).map((r) => r.user_id));
+    },
+    enabled: !!profile?.dealership_id,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const [debouncedSearch, setDebouncedSearch] = useState(filters.search || '');
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(filters.search || ''), 300);
+    return () => clearTimeout(timer);
+  }, [filters.search]);
+
+  const { search: _search, ...serverFilters } = filters;
+
+  const infiniteQuery = useInfiniteQuery<TaskPage, Error>({
+    queryKey: ['tasks', 'paginated', profile?.dealership_id, profile?.id, role, serverFilters],
+    staleTime: 5 * 60 * 1000,
+
+    queryFn: async ({ pageParam }) => {
+      const offset = (pageParam as number) ?? 0;
+      const isFirstPage = offset === 0;
+
+      if (!profile?.dealership_id) {
+        return { rows: [], hasMore: false, offset: 0, totalCount: 0 };
+      }
+
+      const isAgentFiltered =
+        role === 'agent' && !!profile.id && !filters.customerId && !filters.carId;
+      const hasAssignedToFilter =
+        !isAgentFiltered && filters.assignedTo && filters.assignedTo.length > 0;
+      const needsInnerJoin = isAgentFiltered || hasAssignedToFilter;
+
+      const selectStr = needsInnerJoin
+        ? `
+            *,
+            task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
+            my_assignment:task_assignees!inner(user_id),
+            assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
+            creator:profiles!tasks_created_by_fkey(id, full_name),
+            customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
+            car:cars(id, make, model, stock_number, deleted_at)
+          `
+        : `
+            *,
+            task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
+            assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
+            creator:profiles!tasks_created_by_fkey(id, full_name),
+            customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
+            car:cars(id, make, model, stock_number, deleted_at)
+          `;
+
+      let query = supabase
+        .from('tasks')
+        .select(selectStr, isFirstPage ? { count: 'exact', head: false } : undefined)
+        .eq('dealership_id', profile.dealership_id);
+
+      if (isAgentFiltered) {
+        query = query.eq('my_assignment.user_id', profile.id);
+      } else if (hasAssignedToFilter) {
+        query = query.in('my_assignment.user_id', filters.assignedTo!);
+      }
+
+      if (filters.status && filters.status.length > 0) {
+        query = query.in('status', expandTaskStatusesForQuery(filters.status));
+      } else if (filters.showCompleted && filters.overdueOnly) {
+        query = query.neq('status', 'cancelled');
+      } else if (filters.showCompleted) {
+        query = query.eq('status', 'completed');
+      } else {
+        query = query.neq('status', 'completed').neq('status', 'cancelled');
+      }
+
+      if (filters.priority && filters.priority.length > 0) {
+        query = query.in('priority', filters.priority);
+      }
+      if (filters.taskType && filters.taskType.length > 0) {
+        query = query.in('task_type', filters.taskType);
+      }
+      if (filters.customerId) {
+        query = query.eq('related_customer_id', filters.customerId);
+      }
+      if (filters.carId) {
+        query = query.eq('related_car_id', filters.carId);
+      }
+      if (filters.agentOnly) {
+        query = query.is('related_customer_id', null).is('related_car_id', null);
+      }
+      if (filters.dueDateFrom && !Number.isNaN(Date.parse(filters.dueDateFrom))) {
+        query = query.gte('due_date', new Date(filters.dueDateFrom).toISOString());
+      }
+      if (filters.dueDateTo && !Number.isNaN(Date.parse(filters.dueDateTo))) {
+        const endOfDay = new Date(filters.dueDateTo);
+        endOfDay.setHours(23, 59, 59, 999);
+        query = query.lte('due_date', endOfDay.toISOString());
+      }
+
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+
+      if (filters.showCompleted && filters.overdueOnly) {
+        // no date restriction
+      } else if (filters.overdueOnly) {
+        query = query.lt('due_date', todayStart.toISOString()).not('due_date', 'is', null);
+      } else if (!filters.dueDateFrom && !filters.dueDateTo && !filters.showCompleted) {
+        query = query.gte('due_date', todayStart.toISOString());
+      }
+
+      query = query
+        .order('due_date', { ascending: true, nullsFirst: false })
+        .range(offset, offset + TASKS_PAGE_SIZE);
+
+      const { data, error, count } = await query;
+      if (error) throw error;
+
+      // Clean soft-deleted relations
+      const cleaned = (
+        data as (TaskWithRelations & {
+          customer: { deleted_at?: string | null } | null;
+          car: { deleted_at?: string | null } | null;
+        })[]
+      ).map((task) => {
+        const cleaned_task = { ...task };
+        if (
+          cleaned_task.customer &&
+          (cleaned_task.customer as { deleted_at?: string | null }).deleted_at
+        ) {
+          cleaned_task.customer = null;
+        }
+        if (cleaned_task.car && (cleaned_task.car as { deleted_at?: string | null }).deleted_at) {
+          cleaned_task.car = null;
+        }
+        return cleaned_task;
+      }) as TaskWithRelations[];
+
+      const hasMore = cleaned.length > TASKS_PAGE_SIZE;
+      const pageRows = hasMore ? cleaned.slice(0, TASKS_PAGE_SIZE) : cleaned;
+
+      return {
+        rows: pageRows,
+        hasMore,
+        offset: offset + pageRows.length,
+        totalCount: isFirstPage ? (count ?? null) : null,
+      };
+    },
+
+    initialPageParam: 0,
+
+    getNextPageParam: (lastPage): number | null => {
+      if (!lastPage.hasMore) return null;
+      return lastPage.offset;
+    },
+
+    enabled: !!profile?.dealership_id,
+  });
+
+  // Flatten + attach permissions
+  const rawData = useMemo(() => {
+    if (!infiniteQuery.data?.pages) return [];
+    return infiniteQuery.data.pages.flatMap((page) => page.rows);
+  }, [infiniteQuery.data]);
+
+  const data = useMemo(() => {
+    const profileId = profile?.id || '';
+
+    // Apply client-side search
+    let filtered = rawData;
+    if (debouncedSearch?.trim()) {
+      const term = normalizeSearch(debouncedSearch.trim());
+      filtered = filtered.filter((t) => {
+        const fields = [t.title, t.description].filter(Boolean) as string[];
+        return fields.some((f) => normalizeSearch(f).includes(term));
+      });
+    }
+
+    return filtered.map((task) => ({
+      ...task,
+      permissions: computeTaskPermissions(task, profileId, isOwner, ownerIds),
+    }));
+  }, [rawData, debouncedSearch, profile?.id, isOwner, ownerIds]);
+
+  const totalCount = useMemo(() => {
+    const firstPage = infiniteQuery.data?.pages?.[0];
+    return firstPage?.totalCount ?? null;
+  }, [infiniteQuery.data]);
+
+  const hasMore = useMemo(() => {
+    const pages = infiniteQuery.data?.pages;
+    if (!pages || pages.length === 0) return false;
+    return pages[pages.length - 1].hasMore;
+  }, [infiniteQuery.data]);
+
+  const loadMore = useCallback(() => {
+    if (infiniteQuery.hasNextPage && !infiniteQuery.isFetchingNextPage) {
+      infiniteQuery.fetchNextPage();
+    }
+  }, [infiniteQuery]);
+
+  const refetch = useCallback(() => {
+    infiniteQuery.refetch();
+  }, [infiniteQuery]);
+
+  // --- Mutations (same as useTasks) ---
+
+  const updateTask = useMutation({
+    mutationFn: async ({
+      id,
+      assignee_ids,
+      ...updates
+    }: TaskUpdate & { id: string; assignee_ids?: string[] }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+      if (assignee_ids && assignee_ids.length > 0) {
+        const { error } = await supabase.rpc('update_task_with_assignees', {
+          p_task_id: id,
+          p_updates: updates,
+          p_assignee_ids: assignee_ids,
+        });
+        if (error) throw error;
+        return { id, ...updates } as Task;
+      }
+      const { data, error } = await supabase
+        .from('tasks')
+        .update(updates)
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut actualiza task-ul.');
+    },
+    onSuccess: () => {
+      toast.success('Task actualizat.');
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+    },
+  });
+
+  const deleteTask = useMutation({
+    mutationFn: async (id: string) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+      const { data, error } = await supabase
+        .from('tasks')
+        .delete()
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id)
+        .select('id, title, related_customer_id, related_car_id')
+        .single();
+      if (error) throw error;
+      return {
+        id: data.id,
+        title: data.title,
+        customerId: data.related_customer_id,
+        carId: data.related_car_id,
+      };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      toast.success('Task-ul a fost șters.');
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut șterge task-ul.');
+    },
+  });
+
+  const completeTask = useMutation({
+    mutationFn: async (id: string) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+      const { data, error } = await supabase
+        .from('tasks')
+        .update({ status: 'completed', completed_at: new Date().toISOString() })
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id)
+        .select()
+        .maybeSingle();
+      if (!data && !error) {
+        const { error: rpcError } = await supabase.rpc('complete_assigned_task', {
+          p_task_id: id,
+          p_status: 'completed',
+        });
+        if (rpcError) throw rpcError;
+        return { id } as Task;
+      }
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      toast.success('Task-ul a fost marcat ca finalizat.');
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut finaliza task-ul.');
+    },
+  });
+
+  const completeAssignedTask = useMutation({
+    mutationFn: async ({
+      id,
+      status = 'completed',
+    }: {
+      id: string;
+      status?: 'completed' | 'cancelled';
+    }) => {
+      const { error } = await supabase.rpc('complete_assigned_task', {
+        p_task_id: id,
+        p_status: status,
+      });
+      if (error) throw error;
+      return id;
+    },
+    onSuccess: () => {
+      toast.success('Task-ul a fost marcat ca finalizat.');
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut finaliza task-ul.');
+    },
+  });
+
+  const bulkComplete = useMutation({
+    mutationFn: async (ids: string[]) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+      const { error } = await supabase
+        .from('tasks')
+        .update({ status: 'completed', completed_at: new Date().toISOString() })
+        .in('id', ids)
+        .eq('dealership_id', profile.dealership_id);
+      if (error) throw error;
+    },
+    onSuccess: (_, ids) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      toast.success(`${ids.length} task-uri marcate ca finalizate.`);
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-au putut finaliza task-urile.');
+    },
+  });
+
+  const bulkDelete = useMutation({
+    mutationFn: async (ids: string[]) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+      const { error } = await supabase
+        .from('tasks')
+        .delete()
+        .in('id', ids)
+        .eq('dealership_id', profile.dealership_id);
+      if (error) throw error;
+    },
+    onSuccess: (_, ids) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      toast.success(`${ids.length} task-uri șterse.`);
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-au putut șterge task-urile.');
+    },
+  });
+
+  const bulkReassign = useMutation({
+    mutationFn: async ({ ids, assignedTo }: { ids: string[]; assignedTo: string }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+      const { error } = await supabase.rpc('bulk_update_task_assignees', {
+        p_task_ids: ids,
+        p_assignee_ids: [assignedTo],
+      });
+      if (error) throw error;
+    },
+    onSuccess: (_, { ids }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      toast.success(`${ids.length} task-uri reasignate.`);
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-au putut reasigna task-urile.');
+    },
+  });
+
+  return {
+    data,
+    isLoading: infiniteQuery.isLoading,
+    isFetchingNextPage: infiniteQuery.isFetchingNextPage,
+    hasMore,
+    loadMore,
+    refetch,
+    totalCount,
+    error: infiniteQuery.error,
     updateTask,
     deleteTask,
     completeTask,

@@ -1,7 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { toast } from 'sonner';
 import { useCurrentBranch } from '@/components/layout/BranchSelector';
 import { useAuth } from '@/hooks/useAuth';
+import {
+  type ServerFilter,
+  type ServerPaginatedResult,
+  useServerPaginatedQuery,
+} from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
@@ -506,5 +512,91 @@ export const useCars = (filters: CarsFilters = {}) => {
     error: carsQuery.error,
     refetch: carsQuery.refetch,
     ...mutations,
+  };
+};
+
+// ============================================================================
+// SERVER-PAGINATED HOOK (keyset pagination, server-side search & filters)
+// ============================================================================
+
+export interface UseCarsPaginatedResult extends ServerPaginatedResult<Car> {
+  /** Mutations from the original hook */
+  updateCar: ReturnType<typeof useCarMutations>['updateCar'];
+  deleteCar: ReturnType<typeof useCarMutations>['deleteCar'];
+  isUpdating: boolean;
+  isDeleting: boolean;
+}
+
+export const useCarsPaginated = (filters: CarsFilters = {}): UseCarsPaginatedResult => {
+  const { profile } = useAuth();
+  const branchId = useCurrentBranch();
+  const dealershipId = profile?.dealership_id;
+
+  // Build server-side filters from the filters object
+  const serverFilters = useMemo<ServerFilter[]>(() => {
+    const result: ServerFilter[] = [];
+
+    if (branchId) {
+      result.push({ column: 'branch_id', op: 'eq', value: branchId });
+    }
+    if (filters.status && filters.status.length > 0) {
+      result.push({ column: 'status', op: 'in', value: filters.status });
+    }
+    if (filters.condition) {
+      result.push({ column: 'vehicle_condition', op: 'eq', value: filters.condition });
+    }
+    if (filters.make && filters.make.length > 0) {
+      result.push({ column: 'make', op: 'in', value: filters.make });
+    }
+    if (filters.yearFrom) {
+      result.push({ column: 'year', op: 'gte', value: filters.yearFrom });
+    }
+    if (filters.yearTo) {
+      result.push({ column: 'year', op: 'lte', value: filters.yearTo });
+    }
+    if (filters.priceMin) {
+      result.push({ column: 'list_price', op: 'gte', value: filters.priceMin });
+    }
+    if (filters.priceMax) {
+      result.push({ column: 'list_price', op: 'lte', value: filters.priceMax });
+    }
+
+    return result;
+  }, [
+    branchId,
+    filters.status,
+    filters.condition,
+    filters.make,
+    filters.yearFrom,
+    filters.yearTo,
+    filters.priceMin,
+    filters.priceMax,
+  ]);
+
+  const paginated = useServerPaginatedQuery<Car>({
+    table: 'cars',
+    select:
+      '*, reserved_customer:customers!cars_sold_to_fkey(id, first_name, last_name, company_name, customer_type)',
+    dealershipId,
+    filters: serverFilters,
+    search: filters.search,
+    searchColumns: ['make', 'model', 'vin', 'stock_number'],
+    searchVectorColumn: 'search_vector',
+    sortColumn: 'updated_at',
+    sortDirection: 'desc',
+    pageSize: 25,
+    softDelete: true,
+    queryKeyPrefix: queryKeys.cars,
+    queryKeyExtra: [branchId],
+  });
+
+  const mutations = useCarMutations();
+
+  return {
+    ...paginated,
+    updateCar: mutations.updateCar,
+    deleteCar: mutations.deleteCar,
+    isUpdating: mutations.isUpdating,
+    isDeleting: mutations.isDeleting,
   };
 };

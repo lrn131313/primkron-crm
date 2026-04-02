@@ -1,7 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useCurrentBranch } from '@/components/layout/BranchSelector';
+import {
+  type ServerFilter,
+  type ServerPaginatedResult,
+  useServerPaginatedQuery,
+} from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables, TablesUpdate } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
@@ -401,4 +406,156 @@ export function useSales(filters: SalesFilters = {}) {
   });
 
   return { sales, isLoading, error, updateSale, deleteSale };
+}
+
+// ============================================================================
+// SERVER-PAGINATED HOOK (keyset pagination, server-side filters)
+// ============================================================================
+
+const SALE_SELECT = `
+  *,
+  customer:customers!customer_id(id, first_name, last_name, company_name, customer_type, phone, email, cnp, cui, representative_cnp, representative_id_series, representative_id_number, representative_first_name, representative_last_name),
+  car:cars!car_id(id, make, model, year, stock_number, vin),
+  agent:profiles!fk_sale_agent(id, full_name, avatar_url)
+`;
+
+export interface UseSalesPaginatedResult extends ServerPaginatedResult<SaleWithRelations> {
+  updateSale: ReturnType<typeof useSales>['updateSale'];
+  deleteSale: ReturnType<typeof useSales>['deleteSale'];
+}
+
+export function useSalesPaginated(filters: SalesFilters = {}): UseSalesPaginatedResult {
+  const { profile, role } = useAuth();
+  const branchId = useCurrentBranch();
+  const queryClient = useQueryClient();
+  const dealershipId = profile?.dealership_id;
+
+  const serverFilters = useMemo<ServerFilter[]>(() => {
+    const result: ServerFilter[] = [];
+
+    if (branchId) {
+      result.push({ column: 'branch_id', op: 'eq', value: branchId });
+    }
+    // Agent sees only own sales
+    if (role === 'agent' && profile?.id) {
+      result.push({ column: 'agent_id', op: 'eq', value: profile.id });
+    }
+    if (filters.status?.length) {
+      result.push({ column: 'status', op: 'in', value: filters.status });
+    }
+    if (filters.agentId) {
+      result.push({ column: 'agent_id', op: 'eq', value: filters.agentId });
+    }
+    if (filters.agentIds?.length) {
+      result.push({ column: 'agent_id', op: 'in', value: filters.agentIds });
+    }
+    if (filters.dateFrom) {
+      result.push({ column: 'created_at', op: 'gte', value: filters.dateFrom });
+    }
+    if (filters.dateTo) {
+      result.push({ column: 'created_at', op: 'lte', value: `${filters.dateTo}T23:59:59` });
+    }
+
+    return result;
+  }, [
+    branchId,
+    role,
+    profile?.id,
+    filters.status,
+    filters.agentId,
+    filters.agentIds,
+    filters.dateFrom,
+    filters.dateTo,
+  ]);
+
+  const paginated = useServerPaginatedQuery<SaleWithRelations>({
+    table: 'sales',
+    select: SALE_SELECT,
+    dealershipId,
+    filters: serverFilters,
+    // No search — sales are searched via customer/car names (joined data)
+    sortColumn: 'updated_at',
+    sortDirection: 'desc',
+    pageSize: 25,
+    softDelete: false,
+    queryKeyPrefix: queryKeys.sales,
+    queryKeyExtra: [branchId, role, profile?.id],
+  });
+
+  // --- Mutations (same as useSales) ---
+
+  const updateSale = useMutation({
+    mutationFn: async ({
+      id,
+      version,
+      ...updates
+    }: SaleUpdate & { id: string; version?: number }) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+      const payload = version != null ? { ...updates, version: version + 1 } : updates;
+      const { data, error } = await supabase
+        .from('sales')
+        .update(payload)
+        .eq('id', id)
+        .eq('dealership_id', dealershipId)
+        .select()
+        .single();
+      if (error) {
+        if (error.message?.includes('Conflict: sale was modified')) {
+          throw new Error(
+            'Vânzarea a fost modificată de alt utilizator. Reîncarcă pagina și încearcă din nou.'
+          );
+        }
+        throw error;
+      }
+      return data;
+    },
+    onSuccess: (data) => {
+      toast.success('Vânzare actualizată.');
+      if (profile && data) {
+        logActivity({
+          actionType: 'sale_updated',
+          entityType: 'sale',
+          entityId: data.id,
+          customerId: data.customer_id || undefined,
+          carId: data.car_id || undefined,
+          description: `Vânzare actualizată — status: ${getStatusLabel(data.status)}`,
+        });
+      }
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut actualiza vânzarea.');
+    },
+    onSettled: (data) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
+      if (data) {
+        queryClient.invalidateQueries({ queryKey: ['sale', data.id] });
+      }
+    },
+  });
+
+  const deleteSale = useMutation({
+    mutationFn: async (id: string) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+      const { error } = await supabase
+        .from('sales')
+        .delete()
+        .eq('id', id)
+        .eq('dealership_id', dealershipId);
+      if (error) throw error;
+      return id;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
+      toast.success('Vânzare ștearsă.');
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut șterge vânzarea.');
+    },
+  });
+
+  return {
+    ...paginated,
+    updateSale,
+    deleteSale,
+  };
 }

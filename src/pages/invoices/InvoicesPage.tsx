@@ -44,7 +44,7 @@ import {
   getAnafStatusLabel,
   getInvoiceTypeLabel,
   type Invoice,
-  useInvoices,
+  useInvoicesPaginated,
 } from '@/hooks/useInvoices';
 import {
   MESSAGE_TYPE_LABELS,
@@ -222,7 +222,15 @@ function ReceivedInvoicesTab() {
 
 export default function InvoicesPage() {
   const navigate = useNavigate();
-  const { invoices, isLoading, deleteInvoice } = useInvoices();
+  const {
+    data: invoices,
+    isLoading,
+    isFetchingNextPage,
+    hasMore,
+    loadMore,
+    totalCount,
+    deleteInvoice,
+  } = useInvoicesPaginated();
   const { data: spvSettings, isLoading: spvLoading } = useSpvSettings();
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
@@ -383,6 +391,35 @@ export default function InvoicesPage() {
               )}
             </CardContent>
           </Card>
+
+          {/* Load more */}
+          {hasMore && (
+            <div className="flex justify-center pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={loadMore}
+                disabled={isFetchingNextPage}
+                className="gap-2"
+              >
+                {isFetchingNextPage ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Se încarcă...
+                  </>
+                ) : (
+                  'Încarcă mai multe'
+                )}
+              </Button>
+            </div>
+          )}
+
+          {/* Total count indicator */}
+          {totalCount !== null && invoices.length > 0 && (
+            <p className="text-xs text-muted-foreground text-center mt-2">
+              {invoices.length} din {totalCount} facturi
+            </p>
+          )}
         </TabsContent>
 
         {/* ============================================================ */}

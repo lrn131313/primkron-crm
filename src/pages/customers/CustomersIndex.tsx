@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Loader2, Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -29,7 +29,7 @@ import {
   CUSTOMER_STATUSES,
   type Customer,
   type CustomersFilters as FiltersType,
-  useCustomers,
+  useCustomersPaginated,
 } from '@/hooks/useCustomers';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
@@ -87,8 +87,18 @@ const CustomersIndex = () => {
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
 
-  const { customers, isLoading, updateCustomer, deleteCustomer, isDeleting, error } =
-    useCustomers(filters);
+  const {
+    data: customers,
+    isLoading,
+    isFetchingNextPage,
+    hasMore,
+    loadMore,
+    totalCount,
+    updateCustomer,
+    deleteCustomer,
+    isDeleting,
+    error,
+  } = useCustomersPaginated(filters);
 
   // Clear selection when filters change
   useEffect(() => {
@@ -393,7 +403,7 @@ const CustomersIndex = () => {
       </div>
 
       {/* KPI Cards */}
-      <CustomersKpiCards customers={customers} />
+      <CustomersKpiCards />
 
       {/* Filters */}
       <CustomersFilters
@@ -427,6 +437,29 @@ const CustomersIndex = () => {
         onBatchDelete={() => setShowBatchDeleteConfirm(true)}
         onBatchExport={handleExport}
       />
+
+      {/* Load more */}
+      {hasMore && (
+        <div className="flex justify-center pt-2">
+          <Button variant="outline" size="sm" onClick={loadMore} disabled={isFetchingNextPage}>
+            {isFetchingNextPage ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Se încarcă...
+              </>
+            ) : (
+              'Încarcă mai multe'
+            )}
+          </Button>
+        </div>
+      )}
+
+      {/* Total count indicator */}
+      {totalCount !== null && customers.length > 0 && (
+        <p className="text-xs text-muted-foreground text-center">
+          {customers.length} din {totalCount} clienți
+        </p>
+      )}
 
       {/* Delete Confirmation */}
       <AlertDialog open={!!customerToDelete} onOpenChange={() => setCustomerToDelete(null)}>

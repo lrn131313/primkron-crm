@@ -1,6 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
+import {
+  type ServerFilter,
+  type ServerPaginatedResult,
+  useServerPaginatedQuery,
+} from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { useAuth } from './useAuth';
@@ -588,6 +593,198 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
     error,
     kpis,
     addOrder,
+    updateOrder,
+    updateStatus,
+    deleteOrder,
+  };
+}
+
+// ============================================================================
+// SERVER-PAGINATED HOOK (keyset pagination, server-side filters)
+// ============================================================================
+
+const SERVICE_ORDER_SELECT = `
+  *,
+  customer:customers(id, first_name, last_name, company_name, customer_type, phone),
+  car:cars(id, make, model, year, vin, registration_number),
+  mechanic:profiles!mechanic_id(id, full_name, avatar_url),
+  creator:profiles!created_by(id, full_name),
+  service_items(*),
+  service_parts(*)
+`;
+
+export interface UseServiceOrdersPaginatedResult
+  extends ServerPaginatedResult<ServiceOrderWithRelations> {
+  updateOrder: ReturnType<typeof useServiceOrders>['updateOrder'];
+  updateStatus: ReturnType<typeof useServiceOrders>['updateStatus'];
+  deleteOrder: ReturnType<typeof useServiceOrders>['deleteOrder'];
+}
+
+export function useServiceOrdersPaginated(
+  filters: ServiceFilters = {}
+): UseServiceOrdersPaginatedResult {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const dealershipId = profile?.dealership_id;
+
+  const serverFilters = useMemo<ServerFilter[]>(() => {
+    const result: ServerFilter[] = [];
+
+    if (filters.status && filters.status.length > 0) {
+      result.push({ column: 'status', op: 'in', value: filters.status });
+    }
+    if (filters.priority && filters.priority.length > 0) {
+      result.push({ column: 'priority', op: 'in', value: filters.priority });
+    }
+    if (filters.mechanicId) {
+      result.push({ column: 'mechanic_id', op: 'eq', value: filters.mechanicId });
+    }
+    if (filters.carId) {
+      result.push({ column: 'car_id', op: 'eq', value: filters.carId });
+    }
+    if (filters.customerId) {
+      result.push({ column: 'customer_id', op: 'eq', value: filters.customerId });
+    }
+
+    return result;
+  }, [filters.status, filters.priority, filters.mechanicId, filters.carId, filters.customerId]);
+
+  const paginated = useServerPaginatedQuery<ServiceOrderWithRelations>({
+    table: 'service_orders',
+    select: SERVICE_ORDER_SELECT,
+    dealershipId,
+    filters: serverFilters,
+    search: filters.search,
+    searchColumns: ['order_number'],
+    sortColumn: 'updated_at',
+    sortDirection: 'desc',
+    pageSize: 25,
+    softDelete: false,
+    queryKeyPrefix: queryKeys.serviceOrders,
+  });
+
+  // --- Mutations (forwarded from useServiceOrders) ---
+  // We instantiate minimal mutations here to avoid a circular dependency
+
+  const updateOrder = useMutation({
+    mutationFn: async ({
+      id,
+      items,
+      parts,
+      ...updates
+    }: Partial<ServiceOrderInsert> & {
+      id: string;
+      items?: ServiceItemInsert[];
+      parts?: ServicePartInsert[];
+    }) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+
+      const { error: updateError } = await supabase
+        .from('service_orders')
+        .update(updates)
+        .eq('id', id)
+        .eq('dealership_id', dealershipId);
+
+      if (updateError) throw updateError;
+
+      if (items !== undefined) {
+        await supabase.from('service_items').delete().eq('service_order_id', id);
+        if (items.length > 0) {
+          const { error: itemsError } = await supabase.from('service_items').insert(
+            items.map((item, idx) => ({
+              service_order_id: id,
+              description: item.description,
+              item_type: item.item_type || 'labor',
+              quantity: item.quantity || 1,
+              unit_price: item.unit_price || 0,
+              total_price: (item.quantity || 1) * (item.unit_price || 0),
+              sort_order: item.sort_order ?? idx,
+            }))
+          );
+          if (itemsError) throw itemsError;
+        }
+      }
+
+      if (parts !== undefined) {
+        await supabase.from('service_parts').delete().eq('service_order_id', id);
+        if (parts.length > 0) {
+          const { error: partsError } = await supabase.from('service_parts').insert(
+            parts.map((part, idx) => ({
+              service_order_id: id,
+              part_name: part.part_name,
+              part_number: part.part_number || null,
+              quantity: part.quantity || 1,
+              unit_price: part.unit_price || 0,
+              total_price: (part.quantity || 1) * (part.unit_price || 0),
+              supplier: part.supplier || null,
+              sort_order: part.sort_order ?? idx,
+            }))
+          );
+          if (partsError) throw partsError;
+        }
+      }
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
+      queryClient.invalidateQueries({ queryKey: ['service_order', variables.id] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      toast.success('Comanda a fost actualizată.');
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut actualiza comanda.');
+    },
+  });
+
+  const updateStatus = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: ServiceOrderStatus }) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+
+      const updates: { status: ServiceOrderStatus; completed_at?: string } = { status };
+      if (status === 'completed') {
+        updates.completed_at = new Date().toISOString();
+      }
+
+      const { error } = await supabase
+        .from('service_orders')
+        .update(updates)
+        .eq('id', id)
+        .eq('dealership_id', dealershipId);
+
+      if (error) throw error;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
+      queryClient.invalidateQueries({ queryKey: ['service_order', variables.id] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      toast.success('Statusul a fost actualizat.');
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut actualiza statusul.');
+    },
+  });
+
+  const deleteOrder = useMutation({
+    mutationFn: async (id: string) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+      const { error } = await supabase
+        .from('service_orders')
+        .delete()
+        .eq('id', id)
+        .eq('dealership_id', dealershipId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      toast.success('Comanda a fost ștearsă.');
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut șterge comanda.');
+    },
+  });
+
+  return {
+    ...paginated,
     updateOrder,
     updateStatus,
     deleteOrder,
