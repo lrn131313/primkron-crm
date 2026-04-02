@@ -131,59 +131,26 @@ export function useCreateIncident() {
       const dealershipId = profile?.dealership_id;
       if (!dealershipId || !profile?.id) throw new Error('Nu sunteți autentificat');
 
-      // a) Insert incident
-      const { data: incident, error: incidentError } = await supabase
-        .from('test_drive_incidents')
-        .insert({
-          test_drive_id: input.test_drive_id,
-          car_id: input.car_id,
-          reported_by: profile.id,
-          description: input.description,
-          damage_zones: input.damage_zones || null,
-          responsible_party: input.responsible_party,
-          police_report_number: input.police_report_number || null,
-          insurance_policy_number: input.insurance_policy_number || null,
-          insurance_type: input.insurance_type || null,
-          insurance_company: input.insurance_company || null,
-          dealership_id: dealershipId,
-        })
-        .select()
-        .single();
+      // a) Call RPC — creates incident + service order + updates car + logs activity atomically
+      const { data, error } = await supabase.rpc('report_test_drive_incident', {
+        p_test_drive_id: input.test_drive_id,
+        p_description: input.description,
+        p_responsible_party: input.responsible_party,
+        p_damage_zones: input.damage_zones || null,
+      });
+      if (error) throw error;
 
-      if (incidentError) throw incidentError;
+      const result = data as {
+        incident_id: string;
+        service_order_id: string;
+        test_drive_id: string;
+      };
 
-      // b) Create service order
-      const { data: serviceOrder, error: soError } = await supabase
-        .from('service_orders')
-        .insert({
-          dealership_id: dealershipId,
-          car_id: input.car_id,
-          client_request: `Incident test-drive: ${input.description}`,
-          internal_notes: `Zone afectate: ${input.damage_zones || 'nespecificate'}. Generat automat din test-drive.`,
-          status: 'scheduled',
-          priority: 'normal',
-          km_at_reception: input.km_end || null,
-          created_by: profile.id,
-          order_number: '', // trigger-generated
-        })
-        .select()
-        .single();
-
-      if (soError) throw soError;
-
-      // c) Update incident with service_order_id
-      const { error: updateError } = await supabase
-        .from('test_drive_incidents')
-        .update({ service_order_id: serviceOrder.id })
-        .eq('id', incident.id);
-
-      if (updateError) throw updateError;
-
-      // d) Upload photos
+      // b) Upload photos (client-side — involves Storage)
       const photos = input.photos || [];
       for (const photo of photos) {
         const ext = photo.name.includes('.') ? `.${photo.name.split('.').pop()}` : '';
-        const storagePath = `${dealershipId}/${incident.id}/photos/${crypto.randomUUID()}${ext}`;
+        const storagePath = `${dealershipId}/${result.incident_id}/photos/${crypto.randomUUID()}${ext}`;
 
         const { error: uploadErr } = await supabase.storage
           .from('incident-files')
@@ -191,7 +158,7 @@ export function useCreateIncident() {
         if (uploadErr) throw uploadErr;
 
         const { error: attErr } = await supabase.from('incident_attachments').insert({
-          incident_id: incident.id,
+          incident_id: result.incident_id,
           dealership_id: dealershipId,
           file_type: 'photo',
           file_name: photo.name,
@@ -201,11 +168,11 @@ export function useCreateIncident() {
         if (attErr) throw attErr;
       }
 
-      // e) Upload documents
+      // c) Upload documents (client-side — involves Storage)
       const documents = input.documents || [];
       for (const doc of documents) {
         const ext = doc.name.includes('.') ? `.${doc.name.split('.').pop()}` : '';
-        const storagePath = `${dealershipId}/${incident.id}/documents/${crypto.randomUUID()}${ext}`;
+        const storagePath = `${dealershipId}/${result.incident_id}/documents/${crypto.randomUUID()}${ext}`;
 
         const { error: uploadErr } = await supabase.storage
           .from('incident-files')
@@ -213,7 +180,7 @@ export function useCreateIncident() {
         if (uploadErr) throw uploadErr;
 
         const { error: attErr } = await supabase.from('incident_attachments').insert({
-          incident_id: incident.id,
+          incident_id: result.incident_id,
           dealership_id: dealershipId,
           file_type: 'document',
           file_name: doc.name,
@@ -223,44 +190,30 @@ export function useCreateIncident() {
         if (attErr) throw attErr;
       }
 
-      // f) Check and update car status
-      const { data: car } = await supabase
-        .from('cars')
-        .select('status')
-        .eq('id', input.car_id)
-        .single();
-
-      if (car?.status === 'in_compliance') {
-        toast.info('Mașina este deja în conformare.');
-      } else {
-        const { error: carErr } = await supabase
-          .from('cars')
-          .update({ status: 'in_compliance' })
-          .eq('id', input.car_id);
-        if (carErr) throw carErr;
+      // d) If extra insurance fields provided, update incident
+      if (
+        input.insurance_policy_number ||
+        input.insurance_type ||
+        input.insurance_company ||
+        input.police_report_number
+      ) {
+        await supabase
+          .from('test_drive_incidents')
+          .update({
+            police_report_number: input.police_report_number || null,
+            insurance_policy_number: input.insurance_policy_number || null,
+            insurance_type: input.insurance_type || null,
+            insurance_company: input.insurance_company || null,
+          })
+          .eq('id', result.incident_id);
       }
 
-      // g) Touch test-drive updated_at so it appears first in list
-      await supabase
-        .from('test_drives')
-        .update({ updated_at: new Date().toISOString() })
-        .eq('id', input.test_drive_id);
-
-      // h) Log activity
-      await supabase.from('activity_log').insert({
-        entity_type: 'test_drive',
-        entity_id: input.test_drive_id,
-        action_type: 'test_drive_incident_reported',
-        description: 'Incident raportat — service order creat automat',
-        dealership_id: dealershipId,
-        user_id: profile.id,
-        user_name: profile.full_name || 'Utilizator',
-      });
-
-      return { incident, serviceOrder };
+      return {
+        incident: { id: result.incident_id },
+        serviceOrder: { id: result.service_order_id },
+      };
     },
     onSuccess: ({ serviceOrder }) => {
-      // h) Success toast with navigation action
       toast.success('Incident raportat! Service order creat automat.', {
         action: {
           label: 'Vezi Service Order →',
@@ -268,12 +221,14 @@ export function useCreateIncident() {
         },
       });
 
-      // i) Invalidate queries
+      // Invalidate queries
       queryClient.invalidateQueries({ queryKey: ['test-drive-incident'] });
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
+      // Activity logged by RPC — just invalidate cache
+      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
     },
     onError: (error) => {
       toast.error(error.message || 'Eroare la raportarea incidentului.');

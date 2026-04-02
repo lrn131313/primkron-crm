@@ -334,85 +334,66 @@ export function useCreateTestDrive() {
   return useMutation({
     mutationFn: async (input: TestDriveCreateInput) => {
       if (!profile?.dealership_id) throw new Error('Dealership ID is required');
-      const { data, error } = await supabase
-        .from('test_drives')
-        .insert({
-          ...input,
-          dealership_id: profile.dealership_id,
-          created_by: profile.id,
-          status: input.status || 'scheduled',
-        })
-        .select()
-        .single();
+      if (!input.car_id) throw new Error('Car ID is required');
+
+      const { data, error } = await supabase.rpc('schedule_test_drive', {
+        p_customer_id: input.customer_id,
+        p_car_id: input.car_id,
+        p_test_drive_date: input.test_drive_date || new Date().toISOString(),
+        p_notes: input.notes || null,
+      });
       if (error) throw error;
-      return data;
+
+      const result = data as { id: string; status: string };
+
+      // Insert notes via RPC (notes and feedback are separate from scheduling)
+      if (profile?.id) {
+        try {
+          if (input.notes?.trim()) {
+            await supabase.rpc('add_test_drive_note', {
+              p_test_drive_id: result.id,
+              p_content: input.notes.trim(),
+              p_note_type: 'note',
+            });
+          }
+          if (input.customer_feedback?.trim()) {
+            await supabase.rpc('add_test_drive_note', {
+              p_test_drive_id: result.id,
+              p_content: input.customer_feedback.trim(),
+              p_note_type: 'feedback',
+            });
+          }
+        } catch (e) {
+          console.error('Failed to insert test drive notes:', e);
+          toast.warning('Test drive creat, dar notele nu au putut fi salvate');
+        }
+      }
+
+      return { ...result, customer_id: input.customer_id, car_id: input.car_id };
     },
     onSuccess: async (data) => {
-      const td = data as {
-        id: string;
-        customer_id?: string;
-        car_id?: string;
-        notes?: string;
-        customer_feedback?: string;
-      } | null;
       queryClient.invalidateQueries({ queryKey: queryKeys.testDrives });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: ['test-drive-kpis'] });
       queryClient.invalidateQueries({ queryKey: ['test-drives-by-car'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       queryClient.invalidateQueries({ queryKey: ['upcoming-test-drives'] });
-      if (td?.car_id) {
-        queryClient.invalidateQueries({ queryKey: ['active-test-drive-for-car', td.car_id] });
+      if (data?.car_id) {
+        queryClient.invalidateQueries({ queryKey: ['active-test-drive-for-car', data.car_id] });
       }
       toast.success('Test drive programat cu succes');
-      // Log activity
-      if (profile) {
-        await logActivity({
-          actionType: 'test_drive_created',
-          entityType: 'test_drive',
-          entityId: td?.id,
-          customerId: td?.customer_id || undefined,
-          carId: td?.car_id || undefined,
-          description: 'Test drive programat',
-        });
-      }
-      // Invalidate activity logs
-      if (td?.customer_id) {
+      // Activity logged by RPC — just invalidate caches
+      if (data?.customer_id) {
         queryClient.invalidateQueries({
-          queryKey: queryKeys.customerActivityLog(td.customer_id),
+          queryKey: queryKeys.customerActivityLog(data.customer_id),
         });
       }
-      if (td?.car_id) {
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', td.car_id] });
+      if (data?.car_id) {
+        queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
       }
-      // Insert notes into test_drive_notes table (separate writes — legacy hook)
-      if (profile?.id && profile?.dealership_id) {
-        try {
-          if (td?.notes?.trim()) {
-            const { error: noteErr } = await supabase.from('test_drive_notes').insert({
-              test_drive_id: td.id,
-              dealership_id: profile.dealership_id,
-              created_by: profile.id,
-              content: td.notes.trim(),
-              note_type: 'note',
-            });
-            if (noteErr) throw noteErr;
-          }
-          if (td?.customer_feedback?.trim()) {
-            const { error: fbErr } = await supabase.from('test_drive_notes').insert({
-              test_drive_id: td.id,
-              dealership_id: profile.dealership_id,
-              created_by: profile.id,
-              content: td.customer_feedback.trim(),
-              note_type: 'feedback',
-            });
-            if (fbErr) throw fbErr;
-          }
-          queryClient.invalidateQueries({ queryKey: ['test-drive-notes', td.id] });
-        } catch (e) {
-          console.error('Failed to insert test drive notes:', e);
-          toast.warning('Test drive creat, dar notele nu au putut fi salvate');
-        }
+      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      if (data?.id) {
+        queryClient.invalidateQueries({ queryKey: ['test-drive-notes', data.id] });
       }
     },
     onError: (error: Error) => {
@@ -510,17 +491,57 @@ export function useUpdateTestDriveStatus() {
   return useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       if (!profile?.dealership_id) throw new Error('Dealership ID is required');
-      const { data, error } = await supabase
-        .from('test_drives')
-        .update({ status, updated_at: new Date().toISOString() })
-        .eq('id', id)
-        .eq('dealership_id', profile.dealership_id)
-        .select('id, customer_id, car_id')
-        .single();
 
-      if (error) throw error;
-      if (!data) throw new Error('Test drive-ul nu a fost găsit');
-      return data;
+      let usedRpc = false;
+
+      switch (status) {
+        case 'cancelled': {
+          const { data: cancelData, error: cancelErr } = await supabase.rpc('cancel_test_drive', {
+            p_test_drive_id: id,
+            p_reason: null,
+          });
+          if (cancelErr) throw cancelErr;
+          usedRpc = true;
+          break;
+        }
+
+        case 'no_show': {
+          const { data: _noShowData, error: noShowErr } = await supabase.rpc('no_show_test_drive', {
+            p_test_drive_id: id,
+          });
+          if (noShowErr) throw noShowErr;
+          usedRpc = true;
+          break;
+        }
+
+        case 'in_progress':
+        case 'completed': {
+          // check_in/complete RPCs require km_start/km_end params not available here.
+          // Fall back to direct update (proper RPC calls happen via detail page UI).
+          const { data: directData, error: directErr } = await supabase
+            .from('test_drives')
+            .update({ status, updated_at: new Date().toISOString() })
+            .eq('id', id)
+            .eq('dealership_id', profile.dealership_id)
+            .select('id, customer_id, car_id')
+            .single();
+          if (directErr) throw directErr;
+          if (!directData) throw new Error('Test drive-ul nu a fost găsit');
+          return { ...directData, _usedRpc: false };
+        }
+
+        default:
+          throw new Error(`Unknown status: ${status}`);
+      }
+
+      // For RPC calls, refetch to get customer_id/car_id for cache invalidation
+      const { data: td, error: fetchErr } = await supabase
+        .from('test_drives')
+        .select('id, customer_id, car_id')
+        .eq('id', id)
+        .single();
+      if (fetchErr) throw fetchErr;
+      return { ...td, _usedRpc: usedRpc };
     },
     onSuccess: async (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
@@ -531,7 +552,8 @@ export function useUpdateTestDriveStatus() {
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Status actualizat cu succes');
-      if (profile) {
+      // Only log activity client-side for direct write cases (RPC logs internally)
+      if (!data?._usedRpc && profile) {
         const statusLabels: Record<string, string> = {
           scheduled: 'Programat',
           completed: 'Finalizat',
@@ -547,16 +569,16 @@ export function useUpdateTestDriveStatus() {
           description: `Status schimbat la „${label}"`,
           metadata: { new_status: variables.status },
         });
-        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
-        if (data?.customer_id) {
-          queryClient.invalidateQueries({
-            queryKey: queryKeys.customerActivityLog(data.customer_id),
-          });
-        }
-        if (data?.car_id) {
-          queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
-          queryClient.invalidateQueries({ queryKey: ['active-test-drive-for-car', data.car_id] });
-        }
+      }
+      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      if (data?.customer_id) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.customerActivityLog(data.customer_id),
+        });
+      }
+      if (data?.car_id) {
+        queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
+        queryClient.invalidateQueries({ queryKey: ['active-test-drive-for-car', data.car_id] });
       }
     },
     onError: () => {
@@ -711,6 +733,12 @@ const TD_ERROR_MESSAGES: Record<string, string> = {
   TD_FORBIDDEN: 'Nu aveți permisiunea necesară.',
   TD_NOT_FOUND: 'Test drive-ul nu a fost găsit.',
   TD_CAR_SOLD: 'Nu se poate programa test drive pentru o mașină vândută.',
+  // RPC error messages
+  'Test drive not found or access denied': 'Test drive-ul nu a fost găsit.',
+  'Invalid status transition': 'Tranziția de status nu este permisă.',
+  'Car is currently in use': 'Mașina este în uz la un alt test drive.',
+  'Customer not found or access denied': 'Clientul nu a fost găsit.',
+  'Can only reschedule a scheduled': 'Se poate reprograma doar un test drive programat.',
 };
 
 function mapTestDriveError(error: unknown): string {

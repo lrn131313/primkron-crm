@@ -64,21 +64,26 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
 
   const addNote = useMutation({
     mutationFn: async (content: string) => {
-      if (!profile?.dealership_id || !profile?.id || !testDriveId) throw new Error('Date invalide');
-      const { data, error } = await supabase
-        .from('test_drive_notes')
-        .insert({
-          test_drive_id: testDriveId,
-          note_type: noteType,
-          dealership_id: profile.dealership_id,
-          created_by: profile.id,
-          content,
-        })
-        .select('*')
-        .single();
+      if (!profile?.id || !testDriveId) throw new Error('Date invalide');
+
+      const { data, error } = await supabase.rpc('add_test_drive_note', {
+        p_test_drive_id: testDriveId,
+        p_content: content,
+        p_note_type: noteType,
+      });
       if (error) throw error;
+
+      const result = data as { id: string; test_drive_id: string };
+      // Return a shape matching TestDriveNote for optimistic update reconciliation
       return {
-        ...data,
+        id: result.id,
+        test_drive_id: testDriveId,
+        note_type: noteType,
+        content,
+        created_by: profile.id,
+        dealership_id: profile.dealership_id || '',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
         author: { id: profile.id, full_name: profile.full_name || 'Eu', avatar_url: null },
       } as TestDriveNote;
     },
@@ -118,15 +123,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
     },
     onSuccess: async () => {
       toast.success(noteType === 'note' ? 'Notă adăugată' : 'Feedback adăugat');
-      if (testDriveId) await touchTestDrive(testDriveId);
-      if (profile && testDriveId) {
-        await logActivity({
-          actionType: noteType === 'note' ? 'test_drive_note_added' : 'test_drive_feedback_added',
-          entityType: 'test_drive',
-          entityId: testDriveId,
-          description: noteType === 'note' ? 'Notă adăugată' : 'Feedback adăugat',
-        });
-      }
+      // RPC handles touchTestDrive and logActivity internally
       queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
     },
   });

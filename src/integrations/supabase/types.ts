@@ -6218,6 +6218,30 @@ export type Database = {
       }
     }
     Functions: {
+      _assert_car_available: {
+        Args: { p_car_id: string; p_dealership_id: string }
+        Returns: undefined
+      }
+      _assert_customer_belongs_to_dealership: {
+        Args: { p_customer_id: string; p_dealership_id: string }
+        Returns: undefined
+      }
+      _assert_test_drive_belongs_to_dealership: {
+        Args: { p_dealership_id: string; p_test_drive_id: string }
+        Returns: undefined
+      }
+      _validate_test_drive_status_transition: {
+        Args: { p_current_status: string; p_new_status: string }
+        Returns: undefined
+      }
+      add_test_drive_note: {
+        Args: {
+          p_content: string
+          p_note_type?: string
+          p_test_drive_id: string
+        }
+        Returns: Json
+      }
       admin_activate_subscription: {
         Args: {
           p_duration_days?: number
@@ -6252,7 +6276,19 @@ export type Database = {
         Returns: undefined
       }
       can_manage_users: { Args: { _user_id: string }; Returns: boolean }
+      cancel_test_drive: {
+        Args: { p_reason?: string; p_test_drive_id: string }
+        Returns: Json
+      }
       check_and_update_streak: { Args: { p_agent_id: string }; Returns: Json }
+      check_in_test_drive: {
+        Args: {
+          p_test_drive_checklist?: Json
+          p_test_drive_id: string
+          p_test_drive_km_start: number
+        }
+        Returns: Json
+      }
       check_itp_rca_expiring: { Args: never; Returns: Json }
       check_rate_limit: {
         Args: {
@@ -6267,6 +6303,15 @@ export type Database = {
       complete_assigned_task: {
         Args: { p_status?: string; p_task_id: string }
         Returns: undefined
+      }
+      complete_test_drive: {
+        Args: {
+          p_customer_feedback?: string
+          p_test_drive_id: string
+          p_test_drive_interested?: boolean
+          p_test_drive_km_end: number
+        }
+        Returns: Json
       }
       create_or_replace_test_drive:
         | {
@@ -6519,6 +6564,7 @@ export type Database = {
         Returns: undefined
       }
       next_stock_number: { Args: { p_dealership_id: string }; Returns: string }
+      no_show_test_drive: { Args: { p_test_drive_id: string }; Returns: Json }
       notify_overdue_tasks: { Args: never; Returns: undefined }
       promote_waitlist: {
         Args: { p_waitlist_entry_id: string }
@@ -6528,6 +6574,19 @@ export type Database = {
       record_login_event: {
         Args: { p_user_agent?: string }
         Returns: undefined
+      }
+      report_test_drive_incident: {
+        Args: {
+          p_damage_zones?: string
+          p_description: string
+          p_responsible_party?: string
+          p_test_drive_id: string
+        }
+        Returns: Json
+      }
+      reschedule_test_drive: {
+        Args: { p_test_drive_date: string; p_test_drive_id: string }
+        Returns: Json
       }
       reserve_car:
         | {
@@ -6569,6 +6628,15 @@ export type Database = {
           p_targets?: Json
         }
         Returns: undefined
+      }
+      schedule_test_drive: {
+        Args: {
+          p_car_id: string
+          p_customer_id: string
+          p_notes?: string
+          p_test_drive_date: string
+        }
+        Returns: Json
       }
       search_test_drives: {
         Args: {
