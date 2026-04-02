@@ -43,6 +43,13 @@ const Index = () => {
   useEffect(() => {
     if (authLoading || !user || !isEmailConfirmed || mfaRequired) return;
 
+    // Invited user who hasn't set password yet → send to set-password
+    // user_metadata.invited is set by Supabase inviteUserByEmail
+    if (user.user_metadata?.invited === true) {
+      navigate('/set-password', { replace: true });
+      return;
+    }
+
     // saas_admin → dashboard
     if (role === 'saas_admin') {
       navigate('/dashboard', { replace: true });

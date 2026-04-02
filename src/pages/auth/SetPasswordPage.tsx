@@ -20,15 +20,21 @@ export default function SetPasswordPage() {
     if (!isValid) return;
     setLoading(true);
     try {
-      // 1. Set the password
-      const { error } = await supabase.auth.updateUser({ password });
+      // 1. Set the password and clear invited flag
+      const { error } = await supabase.auth.updateUser({
+        password,
+        data: { invited: false },
+      });
       if (error) throw error;
 
       // 2. Call accept-invite Edge Function (server-side activation)
       // This activates dealership, marks invite as accepted — all with service role
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (session?.access_token) {
-        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://rlimecnytanppzmgbtlp.supabase.co';
+        const supabaseUrl =
+          import.meta.env.VITE_SUPABASE_URL || 'https://rlimecnytanppzmgbtlp.supabase.co';
         const res = await fetch(`${supabaseUrl}/functions/v1/accept-invite`, {
           method: 'POST',
           headers: {

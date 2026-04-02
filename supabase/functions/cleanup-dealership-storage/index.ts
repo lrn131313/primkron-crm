@@ -26,12 +26,6 @@ interface WebhookPayload {
   };
 }
 
-interface PendingUserDeletion {
-  id: string;
-  user_id: string;
-  dealership_id: string;
-}
-
 Deno.serve(async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
@@ -162,61 +156,76 @@ Deno.serve(async (req) => {
     const userErrors: string[] = [];
 
     try {
-      // Query pending_user_deletions table for users to delete
-      const { data: pendingDeletions, error: queryError } = await adminClient
-        .from('pending_user_deletions')
-        .select('id, user_id')
+      // Find all users linked to this dealership via user_roles
+      const { data: dealershipUsers, error: queryError } = await adminClient
+        .from('user_roles')
+        .select('user_id')
         .eq('dealership_id', dealershipId);
 
       if (queryError) {
-        console.error('Error querying pending_user_deletions:', queryError);
+        console.error('Error querying user_roles:', queryError);
         userErrors.push(`Query error: ${queryError.message}`);
-      } else if (pendingDeletions && pendingDeletions.length > 0) {
-        console.log(`Found ${pendingDeletions.length} users to delete`);
+      } else if (dealershipUsers && dealershipUsers.length > 0) {
+        console.log(`Found ${dealershipUsers.length} users linked to dealership`);
 
-        for (const pending of pendingDeletions) {
+        for (const entry of dealershipUsers) {
           try {
             // Check if user belongs to another dealership before deleting
-            const { data: otherProfiles } = await adminClient
-              .from('profiles')
+            const { data: otherRoles } = await adminClient
+              .from('user_roles')
               .select('id')
-              .eq('id', pending.user_id)
+              .eq('user_id', entry.user_id)
               .neq('dealership_id', dealershipId)
               .limit(1);
 
-            if (otherProfiles && otherProfiles.length > 0) {
+            if (otherRoles && otherRoles.length > 0) {
               console.log(
-                `User ${pending.user_id} belongs to other dealerships — skipping auth deletion`
+                `User ${entry.user_id} belongs to other dealerships — skipping auth deletion`
               );
-              // Only remove the queue entry, don't delete the user
-              await adminClient.from('pending_user_deletions').delete().eq('id', pending.id);
               continue;
             }
 
-            // Delete user from auth.users
+            // Delete user from auth.users (cascades profiles, user_roles, etc.)
             const { error: deleteUserError } = await adminClient.auth.admin.deleteUser(
-              pending.user_id
+              entry.user_id
             );
 
             if (deleteUserError) {
-              console.error(`Error deleting user ${pending.user_id}:`, deleteUserError);
-              userErrors.push(`Delete user ${pending.user_id}: ${deleteUserError.message}`);
-              // Don't remove queue entry on failure — allow retry
+              console.error(`Error deleting user ${entry.user_id}:`, deleteUserError);
+              userErrors.push(`Delete user ${entry.user_id}: ${deleteUserError.message}`);
               continue;
             }
 
             deletedUsers++;
-            console.log(`Deleted user: ${pending.user_id}`);
-
-            // Only remove from queue AFTER successful deletion
-            await adminClient.from('pending_user_deletions').delete().eq('id', pending.id);
+            console.log(`Deleted auth user: ${entry.user_id}`);
           } catch (userErr) {
-            console.error(`Unexpected error deleting user ${pending.user_id}:`, userErr);
-            userErrors.push(`Unexpected error for user ${pending.user_id}: ${userErr}`);
+            console.error(`Unexpected error deleting user ${entry.user_id}:`, userErr);
+            userErrors.push(`Unexpected error for user ${entry.user_id}: ${userErr}`);
           }
         }
       } else {
-        console.log('No pending user deletions found');
+        console.log('No users found for this dealership');
+      }
+
+      // Also clean up any pending invites for this dealership
+      const { data: pendingInvites, error: inviteError } = await adminClient
+        .from('admin_invites')
+        .select('id, email, user_id')
+        .eq('dealership_id', dealershipId);
+
+      if (!inviteError && pendingInvites && pendingInvites.length > 0) {
+        console.log(`Cleaning up ${pendingInvites.length} pending invites`);
+        for (const invite of pendingInvites) {
+          // If invite created an auth user, delete it too
+          if (invite.user_id) {
+            const { error: delErr } = await adminClient.auth.admin.deleteUser(invite.user_id);
+            if (!delErr) deletedUsers++;
+          }
+        }
+        await adminClient
+          .from('admin_invites')
+          .delete()
+          .eq('dealership_id', dealershipId);
       }
     } catch (err) {
       console.error('Error in user deletion process:', err);

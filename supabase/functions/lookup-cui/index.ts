@@ -266,6 +266,16 @@ Deno.serve(async (req) => {
   }
 
   try {
+    const body = await req.json();
+
+    // Warm-up ping: respond instantly without auth or DB/API calls
+    if (body.ping) {
+      return new Response(JSON.stringify({ pong: true, ts: Date.now() }), {
+        status: 200,
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+      });
+    }
+
     // Validate authorization — caller must be authenticated
     const authHeader = req.headers.get('Authorization');
     if (!authHeader?.startsWith('Bearer ')) {
@@ -288,16 +298,6 @@ Deno.serve(async (req) => {
     if (authError || !userData?.user) {
       return new Response(JSON.stringify({ error: 'Token invalid' }), {
         status: 401,
-        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
-      });
-    }
-
-    const body = await req.json();
-
-    // Warm-up ping: respond instantly without any DB/API calls
-    if (body.ping) {
-      return new Response(JSON.stringify({ pong: true, ts: Date.now() }), {
-        status: 200,
         headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
