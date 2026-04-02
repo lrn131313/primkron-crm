@@ -207,11 +207,8 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       return data;
     },
     onSuccess: async (data) => {
-      if (dealershipId && profile?.id) {
+      if (profile) {
         await logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'deal_created',
           entityType: 'sales_pipeline',
           entityId: data.id,
@@ -314,11 +311,8 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       return data;
     },
     onSuccess: async (data) => {
-      if (dealershipId && profile?.id) {
+      if (profile) {
         await logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'deal_updated',
           entityType: 'sales_pipeline',
           entityId: data.id,
@@ -441,15 +435,12 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       return { ...data, prevStage: prevDeal?.stage };
     },
     onSuccess: async (data) => {
-      if (dealershipId && profile?.id) {
+      if (profile) {
         const oldStage = data.prevStage || 'necunoscut';
         const newStage = data.stage || 'necunoscut';
         const oldLabel = PIPELINE_STAGES.find((s) => s.value === oldStage)?.label || oldStage;
         const newLabel = PIPELINE_STAGES.find((s) => s.value === newStage)?.label || newStage;
         await logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'deal_stage_changed',
           entityType: 'sales_pipeline',
           entityId: data.id,
@@ -497,11 +488,8 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       };
     },
     onSuccess: async (result) => {
-      if (dealershipId && profile?.id && result) {
+      if (profile && result) {
         await logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'deal_deleted',
           entityType: 'sales_pipeline',
           entityId: result.id,

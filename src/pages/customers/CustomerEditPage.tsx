@@ -29,15 +29,12 @@ const CustomerEditPage = () => {
         await updateCustomer({ id, ...data });
         toast.success('Client actualizat cu succes!');
 
-        if (dealershipId && profile?.id) {
+        if (profile) {
           const customerName =
             data.customer_type === 'business'
               ? data.company_name || 'Companie'
               : `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'Client necunoscut';
           void logActivity({
-            dealershipId,
-            userId: profile.id,
-            userName: profile.full_name || '',
             actionType: 'update',
             entityType: 'customer',
             entityId: id,

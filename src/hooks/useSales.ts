@@ -358,11 +358,8 @@ export function useSales(filters: SalesFilters = {}) {
     },
     onSuccess: (data) => {
       toast.success('Vânzare actualizată.');
-      if (profile?.dealership_id && profile?.id && data) {
+      if (profile && data) {
         logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'sale_updated',
           entityType: 'sale',
           entityId: data.id,

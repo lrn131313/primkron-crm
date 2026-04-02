@@ -354,11 +354,8 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       queryClient.invalidateQueries({ queryKey: ['service_orders'], exact: false });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Comanda de service a fost creată.');
-      if (dealershipId && profile?.id) {
+      if (profile) {
         await logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'service_created',
           entityType: 'service_orders',
           entityId: order.id,
@@ -464,11 +461,8 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       toast.success('Comanda a fost actualizată.');
       // Find the order in cache to get customer_id
       const order = orders.find((o) => o.id === variables.id);
-      if (dealershipId && profile?.id && order) {
+      if (profile && order) {
         await logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'service_updated',
           entityType: 'service_orders',
           entityId: variables.id,
@@ -514,11 +508,8 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       toast.success('Statusul a fost actualizat.');
       // Find the order in cache to get customer_id
       const order = orders.find((o) => o.id === variables.id);
-      if (dealershipId && profile?.id) {
+      if (profile) {
         await logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'service_status_changed',
           entityType: 'service_orders',
           entityId: variables.id,
@@ -569,11 +560,8 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Comanda a fost ștearsă.');
-      if (dealershipId && profile?.id && result) {
+      if (profile && result) {
         await logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'service_deleted',
           entityType: 'service_orders',
           entityId: result.id,

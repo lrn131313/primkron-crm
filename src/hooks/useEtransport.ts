@@ -86,11 +86,8 @@ export function useSaveEtransportData() {
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.sale() });
       queryClient.invalidateQueries({ queryKey: queryKeys.sales });
-      if (profile?.dealership_id) {
+      if (profile) {
         logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || '',
           actionType: 'etransport_draft',
           entityType: 'sale',
           entityId: variables.saleId,
@@ -134,11 +131,8 @@ export function useSendEtransportDeclaration() {
       queryClient.invalidateQueries({ queryKey: queryKeys.sale() });
       queryClient.invalidateQueries({ queryKey: queryKeys.sales });
 
-      if (profile?.dealership_id) {
+      if (profile) {
         logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || '',
           actionType: data?.uit ? 'etransport_confirmed' : 'etransport_sent',
           entityType: 'sale',
           entityId: variables.saleId,
@@ -187,11 +181,8 @@ export function useCheckEtransportStatus() {
     },
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.sale() });
-      if (data?.uit && profile?.dealership_id) {
+      if (data?.uit && profile) {
         logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || '',
           actionType: 'etransport_confirmed',
           entityType: 'sale',
           entityId: variables.saleId,

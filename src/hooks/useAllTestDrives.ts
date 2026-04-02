@@ -366,11 +366,8 @@ export function useCreateTestDrive() {
       }
       toast.success('Test drive programat cu succes');
       // Log activity
-      if (profile?.dealership_id && profile?.id) {
+      if (profile) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'test_drive_created',
           entityType: 'test_drive',
           entityId: td?.id,
@@ -473,11 +470,8 @@ export function useUpdateTestDrive() {
     onSuccess: async (data) => {
       const td = data as { id?: string; customer_id?: string; car_id?: string } | null;
       toast.success('Test drive actualizat');
-      if (profile?.dealership_id && profile?.id) {
+      if (profile) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'test_drive_updated',
           entityType: 'test_drive',
           entityId: td?.id,
@@ -537,7 +531,7 @@ export function useUpdateTestDriveStatus() {
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Status actualizat cu succes');
-      if (profile?.dealership_id && profile?.id) {
+      if (profile) {
         const statusLabels: Record<string, string> = {
           scheduled: 'Programat',
           completed: 'Finalizat',
@@ -546,9 +540,6 @@ export function useUpdateTestDriveStatus() {
         };
         const label = statusLabels[variables.status] || variables.status;
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'test_drive_status_changed',
           entityType: 'test_drive',
           entityId: variables.id,
@@ -603,11 +594,8 @@ export function useUpdateTestDriveKmEnd() {
       queryClient.invalidateQueries({ queryKey: ['test-drives-by-car'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('KM final salvat cu succes');
-      if (profile?.dealership_id && profile?.id) {
+      if (profile) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'test_drive_km_end_updated',
           entityType: 'test_drive',
           entityId: variables.id,
@@ -688,11 +676,8 @@ export function useUpdateTestDriveInterested() {
     },
     onSuccess: async (data, variables) => {
       toast.success('Interes actualizat');
-      if (profile?.dealership_id && profile?.id) {
+      if (profile) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'test_drive_interested_toggled',
           entityType: 'test_drive',
           entityId: variables.id,
@@ -878,11 +863,8 @@ export function useDeleteTestDrive() {
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Test drive șters');
-      if (profile?.dealership_id && profile?.id) {
+      if (profile) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'test_drive_deleted',
           entityType: 'test_drive',
           entityId: id,

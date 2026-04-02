@@ -142,15 +142,12 @@ const CustomersIndex = () => {
       toast.success('Status actualizat!');
 
       // Log activity
-      if (dealershipId && profile?.id) {
+      if (profile) {
         const customerName =
           customer?.customer_type === 'business'
             ? customer?.company_name || 'Companie'
             : `${customer?.first_name || ''} ${customer?.last_name || ''}`.trim();
         void logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || '',
           actionType: 'status_change',
           entityType: 'customer',
           entityId: customerId,

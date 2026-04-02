@@ -160,11 +160,8 @@ export const useCarMutations = () => {
     },
     onSuccess: async (data) => {
       queryClient.invalidateQueries({ queryKey: [...queryKeys.cars, dealershipId] });
-      if (dealershipId && profile?.id && data) {
+      if (profile && data) {
         await logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'car_created',
           entityType: 'cars',
           entityId: data.id,
@@ -246,7 +243,7 @@ export const useCarMutations = () => {
     onSuccess: async (result) => {
       queryClient.invalidateQueries({ queryKey: [...queryKeys.cars, dealershipId] });
       queryClient.invalidateQueries({ queryKey: ['car'] });
-      if (!result?.car || !dealershipId || !profile?.id) return;
+      if (!result?.car || !profile) return;
       const { car, prevStatus } = result;
       const customerId = car.sold_to || result.prevSoldTo;
 
@@ -274,9 +271,6 @@ export const useCarMutations = () => {
             }
           }
           await logActivity({
-            dealershipId,
-            userId: profile.id,
-            userName: profile.full_name || 'Utilizator',
             actionType: 'car_reserved',
             entityType: 'cars',
             entityId: car.id,
@@ -307,9 +301,6 @@ export const useCarMutations = () => {
             // Fallback to generic description if customer fetch fails
           }
           await logActivity({
-            dealershipId,
-            userId: profile.id,
-            userName: profile.full_name || 'Utilizator',
             actionType: 'car_reservation_cancelled',
             entityType: 'cars',
             entityId: car.id,
@@ -320,9 +311,6 @@ export const useCarMutations = () => {
           queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
         } else {
           await logActivity({
-            dealershipId,
-            userId: profile.id,
-            userName: profile.full_name || 'Utilizator',
             actionType: 'car_status_changed',
             entityType: 'cars',
             entityId: car.id,
@@ -338,9 +326,6 @@ export const useCarMutations = () => {
       } else {
         // Log general car update (no status change)
         await logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'car_updated',
           entityType: 'cars',
           entityId: car.id,

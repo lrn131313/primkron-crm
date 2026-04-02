@@ -247,11 +247,8 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
     onSuccess: async (data) => {
       queryClient.invalidateQueries({ queryKey: [...queryKeys.customers, dealershipId] });
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
-      if (dealershipId && profile?.id && data) {
+      if (profile && data) {
         await logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'customer_updated',
           entityType: 'customers',
           entityId: data.id,

@@ -237,11 +237,8 @@ export default function TaskDetailPage() {
       toast.success('Statusul a fost actualizat.');
 
       // Activity log (fire-and-forget — don't block UI)
-      if (profile?.dealership_id && profile?.id) {
+      if (profile) {
         logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: newStatus === 'completed' ? 'task_completed' : 'task_updated',
           entityType: 'tasks',
           entityId: task.id,

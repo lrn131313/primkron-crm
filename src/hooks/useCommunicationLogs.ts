@@ -185,13 +185,10 @@ export function useCommunicationLogs(
     },
     onSuccess: async (newLog) => {
       toast.success('Comunicare înregistrată');
-      if (profile?.dealership_id && profile?.id && customerId) {
+      if (profile && customerId) {
         const channelLabel = CHANNEL_LABELS[newLog.channel] || newLog.channel;
         const dirLabel = DIRECTION_LABELS[newLog.direction] || newLog.direction;
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'communication_logged',
           entityType: 'communication',
           customerId,
@@ -239,11 +236,8 @@ export function useCommunicationLogs(
     },
     onSuccess: async () => {
       toast.success('Comunicare ștearsă');
-      if (profile?.dealership_id && profile?.id && customerId) {
+      if (profile && customerId) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'communication_deleted',
           entityType: 'communication',
           customerId,

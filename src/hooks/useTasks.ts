@@ -443,11 +443,8 @@ export function useTasks(filters: TasksFilters = {}) {
       queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Task creat cu succes.');
-      if (profile?.dealership_id && profile?.id) {
+      if (profile) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'task_created',
           entityType: 'tasks',
           entityId: taskId,
@@ -519,7 +516,7 @@ export function useTasks(filters: TasksFilters = {}) {
     },
     onSuccess: (data, variables) => {
       toast.success('Task actualizat.');
-      if (profile?.dealership_id && profile?.id && data) {
+      if (profile && data) {
         const actionType = variables.status === 'completed' ? 'task_completed' : 'task_updated';
         const desc =
           variables.status === 'completed'
@@ -527,9 +524,6 @@ export function useTasks(filters: TasksFilters = {}) {
             : `Task editat: ${data.title}`;
         // Fire-and-forget — don't block UI with activity logging
         logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType,
           entityType: 'tasks',
           entityId: data.id,
@@ -578,11 +572,8 @@ export function useTasks(filters: TasksFilters = {}) {
       queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       toast.success('Task-ul a fost șters.');
-      if (profile?.dealership_id && profile?.id && result) {
+      if (profile && result) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'task_deleted',
           entityType: 'tasks',
           entityId: result.id,
@@ -661,11 +652,8 @@ export function useTasks(filters: TasksFilters = {}) {
     },
     onSuccess: async (data) => {
       toast.success('Task-ul a fost marcat ca finalizat.');
-      if (profile?.dealership_id && profile?.id && data) {
+      if (profile && data) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'task_completed',
           entityType: 'tasks',
           entityId: data.id,

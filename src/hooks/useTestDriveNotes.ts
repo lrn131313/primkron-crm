@@ -119,11 +119,8 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
     onSuccess: async () => {
       toast.success(noteType === 'note' ? 'Notă adăugată' : 'Feedback adăugat');
       if (testDriveId) await touchTestDrive(testDriveId);
-      if (profile?.dealership_id && profile?.id && testDriveId) {
+      if (profile && testDriveId) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: noteType === 'note' ? 'test_drive_note_added' : 'test_drive_feedback_added',
           entityType: 'test_drive',
           entityId: testDriveId,
@@ -167,11 +164,8 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
     onSuccess: async () => {
       toast.success(noteType === 'note' ? 'Notă actualizată' : 'Feedback actualizat');
       if (testDriveId) await touchTestDrive(testDriveId);
-      if (profile?.dealership_id && profile?.id && testDriveId) {
+      if (profile && testDriveId) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: noteType === 'note' ? 'test_drive_note_edited' : 'test_drive_feedback_edited',
           entityType: 'test_drive',
           entityId: testDriveId,
@@ -213,11 +207,8 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
     onSuccess: async () => {
       toast.success(noteType === 'note' ? 'Notă ștearsă' : 'Feedback șters');
       if (testDriveId) await touchTestDrive(testDriveId);
-      if (profile?.dealership_id && profile?.id && testDriveId) {
+      if (profile && testDriveId) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType:
             noteType === 'note' ? 'test_drive_note_deleted' : 'test_drive_feedback_deleted',
           entityType: 'test_drive',

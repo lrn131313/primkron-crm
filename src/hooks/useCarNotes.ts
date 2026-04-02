@@ -88,13 +88,10 @@ export function useCarNotes(carId: string | null) {
     },
     onSuccess: async (newNote) => {
       toast.success('Notă adăugată');
-      if (profile?.dealership_id && profile?.id && carId) {
+      if (profile && carId) {
         const preview =
           newNote.content.length > 40 ? `${newNote.content.slice(0, 40)}...` : newNote.content;
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'note_created',
           entityType: 'cars',
           entityId: carId,
@@ -138,11 +135,8 @@ export function useCarNotes(carId: string | null) {
     },
     onSuccess: async () => {
       toast.success('Notă actualizată');
-      if (profile?.dealership_id && profile?.id && carId) {
+      if (profile && carId) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'note_updated',
           entityType: 'cars',
           entityId: carId,
@@ -184,11 +178,8 @@ export function useCarNotes(carId: string | null) {
     },
     onSuccess: async () => {
       toast.success('Notă ștearsă');
-      if (profile?.dealership_id && profile?.id && carId) {
+      if (profile && carId) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'note_deleted',
           entityType: 'cars',
           entityId: carId,

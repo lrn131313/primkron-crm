@@ -390,11 +390,8 @@ export const useCreateContract = () => {
         queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       }
       toast.success(isTestDrive ? 'Test drive programat cu succes' : 'Document creat cu succes');
-      if (profile?.dealership_id && user?.id) {
+      if (profile) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: user.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: isTestDrive ? 'test_drive_created' : 'contract_created',
           entityType: isTestDrive ? 'test_drives' : 'contracts',
           entityId: data.id,
@@ -550,12 +547,9 @@ export const useUpdateContract = () => {
       } else {
         toast.success('Document actualizat cu succes');
       }
-      if (profile?.dealership_id && user?.id) {
+      if (profile) {
         const statusLabel = variables.status ? getContractStatusInfo(variables.status).label : null;
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: user.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: isSigned ? 'contract_signed' : 'contract_updated',
           entityType: 'contracts',
           entityId: data.id,
@@ -632,11 +626,8 @@ export const useDeleteContract = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.upcomingTestDrives() });
       const isTestDrive = result?.documentType === 'test_drive';
       toast.success(isTestDrive ? 'Test drive șters' : 'Document șters');
-      if (profile?.dealership_id && user?.id && result) {
+      if (profile && result) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: user.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: isTestDrive ? 'test_drive_deleted' : 'contract_deleted',
           entityType: isTestDrive ? 'test_drives' : 'contracts',
           entityId: result.id,

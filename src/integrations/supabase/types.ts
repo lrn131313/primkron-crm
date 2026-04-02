@@ -6498,6 +6498,18 @@ export type Database = {
       is_dealership_owner: { Args: { _user_id?: string }; Returns: boolean }
       is_owner_or_admin: { Args: never; Returns: boolean }
       is_saas_admin: { Args: { _user_id: string }; Returns: boolean }
+      log_activity: {
+        Args: {
+          p_action_type: string
+          p_car_id?: string
+          p_customer_id?: string
+          p_description?: string
+          p_entity_id?: string
+          p_entity_type: string
+          p_metadata?: Json
+        }
+        Returns: string
+      }
       mark_channel_read: {
         Args: { p_channel_id: string; p_last_message_id: string }
         Returns: undefined

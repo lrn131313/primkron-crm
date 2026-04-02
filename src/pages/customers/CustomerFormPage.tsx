@@ -30,15 +30,12 @@ const CustomerFormPage = () => {
         const newCustomer = await addCustomer(data);
         toast.success('Client adăugat cu succes!');
 
-        if (dealershipId && profile?.id) {
+        if (profile) {
           const customerName =
             data.customer_type === 'business'
               ? data.company_name || 'Companie'
               : `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'Client necunoscut';
           void logActivity({
-            dealershipId,
-            userId: profile.id,
-            userName: profile.full_name || '',
             actionType: 'create',
             entityType: 'customer',
             entityId: newCustomer?.id,

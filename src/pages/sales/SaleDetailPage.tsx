@@ -279,11 +279,8 @@ export default function SaleDetailPage() {
       return data;
     },
     onSuccess: async (data) => {
-      if (profile?.dealership_id && profile?.id && profile?.full_name) {
+      if (profile) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name,
           actionType: 'update',
           entityType: 'sale_payments',
           entityId: id,
@@ -366,11 +363,8 @@ export default function SaleDetailPage() {
     onSuccess: async (newStatus) => {
       const oldLabel = SALE_STATUSES.find((s) => s.value === sale?.status)?.label || sale?.status;
       const newLabel = SALE_STATUSES.find((s) => s.value === newStatus)?.label || newStatus;
-      if (profile?.dealership_id && profile?.id && profile?.full_name) {
+      if (profile) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name,
           actionType: 'status_change',
           entityType: 'sale',
           entityId: id,
@@ -639,9 +633,7 @@ export default function SaleDetailPage() {
                 <p className="text-xs text-muted-foreground">Preț vânzare</p>
               </div>
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">
-                  {fmt(sale.discount_amount)}
-                </p>
+                <p className="text-lg font-bold">{fmt(sale.discount_amount)}</p>
                 <p className="text-xs text-muted-foreground">Discount</p>
               </div>
               <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
@@ -936,8 +928,7 @@ export default function SaleDetailPage() {
                     )}
                     {sale.car?.list_price != null && (
                       <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                        <CreditCard className="h-3 w-3 shrink-0" />{' '}
-                        {fmt(sale.car.list_price)}
+                        <CreditCard className="h-3 w-3 shrink-0" /> {fmt(sale.car.list_price)}
                       </p>
                     )}
                   </div>
@@ -971,22 +962,12 @@ export default function SaleDetailPage() {
                   <CardTitle className="text-base">Sumar Financiar</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-0">
-                  <InfoRow
-                    label="Preț vânzare"
-                    value={fmt(sale.sale_price)}
-                  />
+                  <InfoRow label="Preț vânzare" value={fmt(sale.sale_price)} />
                   <InfoRow
                     label="Discount"
-                    value={
-                      sale.discount_amount > 0
-                        ? fmt(sale.discount_amount)
-                        : null
-                    }
+                    value={sale.discount_amount > 0 ? fmt(sale.discount_amount) : null}
                   />
-                  <InfoRow
-                    label="Achitat"
-                    value={fmt(sale.total_paid)}
-                  />
+                  <InfoRow label="Achitat" value={fmt(sale.total_paid)} />
                   <Separator className="my-1" />
                   <div className="flex items-start justify-between py-1.5">
                     <span className="text-sm text-muted-foreground shrink-0">Rest de plată</span>
@@ -1039,11 +1020,7 @@ export default function SaleDetailPage() {
                     )}
                     <InfoRow
                       label="Valoare"
-                      value={
-                        sale.trade_in_value
-                          ? fmt(sale.trade_in_value)
-                          : null
-                      }
+                      value={sale.trade_in_value ? fmt(sale.trade_in_value) : null}
                     />
                     {sale.trade_in_car && (
                       <div className="pt-1">
@@ -1173,9 +1150,7 @@ export default function SaleDetailPage() {
                               </div>
                             </div>
                             <div className="text-right shrink-0">
-                              <p className="text-sm font-medium">
-                                {fmt(so.total_amount || 0)}
-                              </p>
+                              <p className="text-sm font-medium">{fmt(so.total_amount || 0)}</p>
                               <p className="text-xs text-muted-foreground">
                                 {so.reception_date
                                   ? format(new Date(so.reception_date), 'dd MMM yyyy', {
@@ -1320,15 +1295,8 @@ export default function SaleDetailPage() {
                               onClick={() => {
                                 deletePayment.mutate(p.id, {
                                   onSuccess: async () => {
-                                    if (
-                                      profile?.dealership_id &&
-                                      profile?.id &&
-                                      profile?.full_name
-                                    ) {
+                                    if (profile) {
                                       await logActivity({
-                                        dealershipId: profile.dealership_id,
-                                        userId: profile.id,
-                                        userName: profile.full_name,
                                         actionType: 'delete',
                                         entityType: 'sale_payments',
                                         entityId: id,
@@ -1710,11 +1678,7 @@ export default function SaleDetailPage() {
                     )}
                     <InfoRow
                       label="Valoare trade-in"
-                      value={
-                        sale.trade_in_value
-                          ? fmt(sale.trade_in_value)
-                          : null
-                      }
+                      value={sale.trade_in_value ? fmt(sale.trade_in_value) : null}
                     />
                   </CardContent>
                 </Card>

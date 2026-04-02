@@ -160,11 +160,8 @@ export function useCarReservationMutations() {
       queryClient.invalidateQueries({ queryKey: ['car'] });
       queryClient.invalidateQueries({ queryKey: ['reserved-cars-lookup'] });
       // Log activity for customer timeline
-      if (variables.p_customer_id && dealershipId && profile?.id) {
+      if (variables.p_customer_id && profile) {
         logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'reservation_created',
           entityType: 'reservations',
           description: `Rezervare ${variables.p_reservation_type === 'deposit' ? 'cu avans' : 'temporară'} creată`,
@@ -202,11 +199,8 @@ export function useCarReservationMutations() {
       queryClient.invalidateQueries({ queryKey: ['car'] });
       queryClient.invalidateQueries({ queryKey: ['reserved-cars-lookup'] });
 
-      if (variables.customer_id && dealershipId && profile?.id) {
+      if (variables.customer_id && profile) {
         logActivity({
-          dealershipId,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'reservation_released',
           entityType: 'reservations',
           description: 'Rezervare anulată',

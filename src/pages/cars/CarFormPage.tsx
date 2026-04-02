@@ -54,11 +54,8 @@ const CarFormPage = () => {
         }
 
         // Log activity
-        if (dealershipId && profile?.id) {
+        if (profile) {
           void logActivity({
-            dealershipId,
-            userId: profile.id,
-            userName: profile.full_name || '',
             actionType: 'create',
             entityType: 'car',
             entityId: carId,

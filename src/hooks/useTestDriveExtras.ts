@@ -50,11 +50,8 @@ export function useUpdateChecklist() {
     onSuccess: async (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
-      if (profile?.dealership_id && profile?.id) {
+      if (profile) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'test_drive_checklist_updated',
           entityType: 'test_drive',
           entityId: variables.id,
@@ -92,11 +89,8 @@ export function useUpdateCustomerFeedback() {
       queryClient.invalidateQueries({ queryKey: ['test-drive'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       toast.success('Feedback salvat');
-      if (profile?.dealership_id && profile?.id) {
+      if (profile) {
         await logActivity({
-          dealershipId: profile.dealership_id,
-          userId: profile.id,
-          userName: profile.full_name || 'Utilizator',
           actionType: 'test_drive_customer_feedback_updated',
           entityType: 'test_drive',
           entityId: variables.id,
@@ -143,7 +137,6 @@ export function useTestDriveActivity(testDriveId: string | undefined) {
 
 export function useLogTestDriveActivity() {
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({
@@ -161,21 +154,15 @@ export function useLogTestDriveActivity() {
       customerId?: string;
       carId?: string | null;
     }) => {
-      if (!profile?.dealership_id) throw new Error('Dealership ID required');
-      const { error } = await supabase.from('activity_log').insert({
-        dealership_id: profile.dealership_id,
-        user_id: profile?.id,
-        user_name:
-          profile?.full_name || `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim(),
-        action_type: actionType,
-        entity_type: 'test_drive',
-        entity_id: testDriveId,
+      await logActivity({
+        actionType,
+        entityType: 'test_drive',
+        entityId: testDriveId,
         description,
-        metadata: metadata || null,
-        customer_id: customerId || null,
-        car_id: carId || null,
+        metadata,
+        customerId,
+        carId: carId || undefined,
       });
-      if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
