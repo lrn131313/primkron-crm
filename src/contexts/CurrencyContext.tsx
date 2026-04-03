@@ -61,9 +61,10 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
     const fetchRate = async () => {
       setIsLoadingRate(true);
       try {
+        const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
         const res = await fetch(
           `${import.meta.env.VITE_SUPABASE_URL || 'https://rlimecnytanppzmgbtlp.supabase.co'}/functions/v1/fetch-bnr-rate`,
-          { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || '' } }
+          { headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` } }
         );
         const data = res.ok ? await res.json() : null;
         if (!data?.rate) throw new Error('Failed to fetch rate');
