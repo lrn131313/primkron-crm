@@ -69,6 +69,7 @@ export type Car = CarRow & {
     last_name: string | null;
     company_name: string | null;
     customer_type: string;
+    phone: string | null;
   } | null;
 };
 export type CarInsert = Database['public']['Tables']['cars']['Insert'];
@@ -104,7 +105,7 @@ export const useCarById = (id?: string) => {
       const { data, error } = await supabase
         .from('cars')
         .select(
-          '*, reserved_customer:customers!cars_sold_to_fkey(id, first_name, last_name, company_name, customer_type)'
+          '*, reserved_customer:customers!cars_sold_to_fkey(id, first_name, last_name, company_name, customer_type, phone)'
         )
         .eq('id', id!)
         .eq('dealership_id', dealershipId!)
@@ -401,7 +402,7 @@ export const useCars = (filters: CarsFilters = {}) => {
       let query = supabase
         .from('cars')
         .select(
-          '*, reserved_customer:customers!cars_sold_to_fkey(id, first_name, last_name, company_name, customer_type)'
+          '*, reserved_customer:customers!cars_sold_to_fkey(id, first_name, last_name, company_name, customer_type, phone)'
         )
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
@@ -576,7 +577,7 @@ export const useCarsPaginated = (filters: CarsFilters = {}): UseCarsPaginatedRes
   const paginated = useServerPaginatedQuery<Car>({
     table: 'cars',
     select:
-      '*, reserved_customer:customers!cars_sold_to_fkey(id, first_name, last_name, company_name, customer_type)',
+      '*, reserved_customer:customers!cars_sold_to_fkey(id, first_name, last_name, company_name, customer_type, phone)',
     dealershipId,
     filters: serverFilters,
     search: filters.search,

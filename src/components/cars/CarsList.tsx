@@ -14,6 +14,7 @@ import {
   ImageIcon,
   MoreVertical,
   Pencil,
+  Phone,
   Plus,
   RefreshCw,
   Share2,
@@ -27,6 +28,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -170,6 +172,17 @@ const CarActionsDropdown = ({
           >
             <CalendarCheck className="h-4 w-4 mr-2" />
             Vezi rezervarea
+          </DropdownMenuItem>
+        )}
+        {car.status === 'reserved' && car.reserved_customer?.phone && (
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              window.open(`tel:${car.reserved_customer!.phone}`, '_self');
+            }}
+          >
+            <Phone className="h-4 w-4 mr-2" />
+            Sună clientul
           </DropdownMenuItem>
         )}
         {car.status === 'reserved' && onStatusChange && (
@@ -608,44 +621,72 @@ export const CarsList = ({
                   />
                 </TableCell>
                 <TableCell className="text-xs font-medium">
-                  <div className="truncate">
-                    <button
-                      type="button"
-                      className="text-left bg-transparent border-none p-0 cursor-pointer hover:underline inline"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onViewDetails(car);
-                      }}
-                    >
-                      <span className="font-medium">{car.make}</span>{' '}
-                      <span className="text-muted-foreground">{car.model}</span>
-                    </button>
-                    {car.trim && (
-                      <span className="text-muted-foreground text-xs ml-1">({car.trim})</span>
+                  <div className="flex items-center gap-2.5">
+                    {car.primary_image_url ? (
+                      <img
+                        src={car.primary_image_url}
+                        alt={`${car.make} ${car.model}`}
+                        className="h-10 w-10 rounded object-cover object-center shrink-0"
+                      />
+                    ) : (
+                      <div className="h-10 w-10 rounded bg-muted flex items-center justify-center shrink-0">
+                        <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                      </div>
                     )}
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
-                    {car.stock_number && <span>#{car.stock_number}</span>}
-                    {car.vin && (
-                      <span className="inline-flex items-center gap-0.5 font-mono">
-                        <span className="truncate max-w-[120px]">{car.vin}</span>
+                    <div className="min-w-0">
+                      <div className="truncate">
                         <button
-                          onClick={(e) => handleCopyVIN(car, e)}
-                          className="inline-flex items-center justify-center h-5 w-5 rounded hover:bg-primary/15 hover:text-primary transition-colors shrink-0"
-                          title="Copiază VIN"
-                          aria-label="Copiază VIN"
+                          type="button"
+                          className="text-left bg-transparent border-none p-0 cursor-pointer hover:underline inline"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onViewDetails(car);
+                          }}
                         >
-                          <Copy className="h-3 w-3" />
+                          <span className="font-medium">{car.make}</span>{' '}
+                          <span className="text-muted-foreground">{car.model}</span>
                         </button>
-                      </span>
-                    )}
+                        {car.trim && (
+                          <span className="text-muted-foreground text-xs ml-1">({car.trim})</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
+                        {car.vehicle_condition && (
+                          <Badge
+                            variant="outline"
+                            className={cn(
+                              'rounded-md text-[10px] px-1 py-0 leading-tight font-medium',
+                              car.vehicle_condition === 'new'
+                                ? 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800'
+                                : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-700',
+                            )}
+                          >
+                            {car.vehicle_condition === 'new' ? 'NOU' : 'SH'}
+                          </Badge>
+                        )}
+                        {car.stock_number && <span>#{car.stock_number}</span>}
+                        {car.vin && (
+                          <span className="inline-flex items-center gap-0.5 font-mono">
+                            <span className="truncate max-w-[120px]">{car.vin}</span>
+                            <button
+                              onClick={(e) => handleCopyVIN(car, e)}
+                              className="inline-flex items-center justify-center h-5 w-5 rounded hover:bg-primary/15 hover:text-primary transition-colors shrink-0"
+                              title="Copiază VIN"
+                              aria-label="Copiază VIN"
+                            >
+                              <Copy className="h-3 w-3" />
+                            </button>
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </TableCell>
-                <TableCell
-                  className="text-muted-foreground text-xs truncate"
-                  title={car.fuel_type || undefined}
-                >
-                  {car.fuel_type || '—'}
+                <TableCell className="text-muted-foreground text-xs truncate">
+                  <div>{car.fuel_type || '—'}</div>
+                  {car.transmission && (
+                    <div className="text-xs text-muted-foreground">{car.transmission}</div>
+                  )}
                 </TableCell>
                 <TableCell className="text-xs">
                   {(() => {
@@ -665,7 +706,8 @@ export const CarsList = ({
                   <ItpRcaAlerts
                     itpExpiryDate={car.itp_expiry_date}
                     rcaExpiryDate={car.rca_expiry_date}
-                    compact
+                    inline
+                    hideOk
                   />
                 </TableCell>
                 <TableCell className="font-medium text-xs truncate">

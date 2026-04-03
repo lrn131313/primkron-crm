@@ -85,8 +85,8 @@ export const CarsKpiCards = () => {
       label: 'Vândute',
       value: sold,
       icon: BadgeCheck,
-      color: 'text-blue-700 dark:text-blue-300',
-      bg: 'bg-blue-100 dark:bg-blue-950',
+      color: 'text-red-700 dark:text-red-300',
+      bg: 'bg-red-100 dark:bg-red-950',
     },
     {
       label: 'Pe Drum',
