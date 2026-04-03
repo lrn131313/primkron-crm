@@ -1,5 +1,5 @@
 import { LayoutGrid, List, Plus } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { DealDetailsSheet } from '@/components/pipeline/DealDetailsSheet';
@@ -19,8 +19,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   DEAL_PRIORITIES,
   LEAD_SOURCES,
@@ -30,47 +28,48 @@ import {
   usePipeline,
 } from '@/hooks/usePipeline';
 import { exportToCSV } from '@/lib/reportExport';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+
+type ViewMode = 'kanban' | 'list';
 
 const PipelineIndex = () => {
   const navigate = useNavigate();
-  const [viewMode, setViewMode] = useState<'kanban' | 'list'>(() => {
-    const saved = localStorage.getItem('pipeline-view-mode');
-    return saved === 'list' ? 'list' : 'kanban';
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    const stored = localStorage.getItem('pipeline-view-mode');
+    return stored === 'list' ? 'list' : 'kanban';
   });
-  const handleViewModeChange = useCallback((v: string | undefined) => {
-    if (!v) return;
-    const mode = v as 'kanban' | 'list';
-    setViewMode(mode);
-    localStorage.setItem('pipeline-view-mode', mode);
-  }, []);
   const [filters, setFilters] = useState<PipelineFiltersType>({ showClosed: true });
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [deleteConfirmDeal, setDeleteConfirmDeal] = useState<PipelineDeal | null>(null);
   const [selectedDealIds, setSelectedDealIds] = useState<Set<string>>(new Set());
+  const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
+  const [isBatchDeleting, setIsBatchDeleting] = useState(false);
 
   const { deals, isLoading, error, updateStage, deleteDeal } = usePipeline(filters);
 
   const selectedDeal = useMemo(
-    () => deals.find((d) => d.id === selectedDealId) || null,
+    () => deals.find((deal) => deal.id === selectedDealId) || null,
     [deals, selectedDealId]
   );
 
-  const activeDealsCount = useMemo(() => {
-    return deals.filter((d) => d.stage !== 'castigat' && d.stage !== 'pierdut').length;
-  }, [deals]);
+  useEffect(() => {
+    localStorage.setItem('pipeline-view-mode', viewMode);
+  }, [viewMode]);
+
+  const handleFiltersChange = useCallback((nextFilters: PipelineFiltersType) => {
+    setFilters(nextFilters);
+    setSelectedDealIds(new Set());
+  }, []);
 
   const handleDealClick = useCallback((deal: PipelineDeal) => {
     setSelectedDealId(deal.id);
     setIsDetailsOpen(true);
   }, []);
 
-  const handleAddDeal = useCallback(
-    (stage: string) => {
-      navigate(`/pipeline/deals/new?stage=${stage}`);
-    },
-    [navigate]
-  );
+  const handleAddDeal = useCallback((_stage?: string) => {
+    navigate('/pipeline/deals/new');
+  }, [navigate]);
 
   const handleEditDeal = useCallback(
     (deal: PipelineDeal) => {
@@ -85,13 +84,13 @@ const PipelineIndex = () => {
   }, []);
 
   const confirmDelete = useCallback(async () => {
-    if (deleteConfirmDeal) {
-      try {
-        await deleteDeal.mutateAsync(deleteConfirmDeal.id);
-      } finally {
-        setDeleteConfirmDeal(null);
-        setIsDetailsOpen(false);
-      }
+    if (!deleteConfirmDeal) return;
+
+    try {
+      await deleteDeal.mutateAsync(deleteConfirmDeal.id);
+    } finally {
+      setDeleteConfirmDeal(null);
+      setIsDetailsOpen(false);
     }
   }, [deleteConfirmDeal, deleteDeal]);
 
@@ -103,7 +102,10 @@ const PipelineIndex = () => {
   );
 
   const handleExportCSV = useCallback(() => {
-    if (deals.length === 0) {
+    const dataToExport =
+      selectedDealIds.size > 0 ? deals.filter((deal) => selectedDealIds.has(deal.id)) : deals;
+
+    if (dataToExport.length === 0) {
       toast.error('Nu sunt lead-uri de exportat');
       return;
     }
@@ -120,48 +122,54 @@ const PipelineIndex = () => {
     };
 
     const getStageLabel = (stage: string | null) =>
-      PIPELINE_STAGES.find((s) => s.value === stage)?.label || stage || '';
+      PIPELINE_STAGES.find((item) => item.value === stage)?.label || stage || '';
 
     const getSourceLabel = (source: string | null) =>
-      LEAD_SOURCES.find((s) => s.value === source)?.label || source || '';
+      LEAD_SOURCES.find((item) => item.value === source)?.label || source || '';
 
     const getPriorityLabel = (priority: string | null) =>
-      DEAL_PRIORITIES.find((p) => p.value === priority)?.label || priority || '';
+      DEAL_PRIORITIES.find((item) => item.value === priority)?.label || priority || '';
 
     exportToCSV(
-      deals,
+      dataToExport,
       [
-        { header: 'Nume Deal', accessor: (d) => d.deal_name || '' },
-        { header: 'Client', accessor: (d) => getCustomerName(d) },
-        { header: 'Mașină', accessor: (d) => getCarInfo(d) },
-        { header: 'Etapă', accessor: (d) => getStageLabel(d.stage) },
-        { header: 'Prioritate', accessor: (d) => getPriorityLabel(d.priority) },
-        { header: 'Valoare (EUR)', accessor: (d) => d.expected_price ?? '' },
-        { header: 'Probabilitate (%)', accessor: (d) => d.probability_percentage ?? '' },
-        { header: 'Agent', accessor: (d) => d.assigned?.full_name || '' },
-        { header: 'Sursă', accessor: (d) => getSourceLabel(d.source) },
-        { header: 'Data închidere', accessor: (d) => d.closed_date || '' },
-        { header: 'Motiv pierdere', accessor: (d) => d.loss_reason || '' },
-        { header: 'Note', accessor: (d) => d.notes || '' },
-        { header: 'Creat la', accessor: (d) => d.created_at || '' },
-        { header: 'Actualizat la', accessor: (d) => d.updated_at || '' },
+        { header: 'Nume Deal', accessor: (deal) => deal.deal_name || '' },
+        { header: 'Client', accessor: (deal) => getCustomerName(deal) },
+        { header: 'Mașină', accessor: (deal) => getCarInfo(deal) },
+        { header: 'Etapă', accessor: (deal) => getStageLabel(deal.stage) },
+        { header: 'Prioritate', accessor: (deal) => getPriorityLabel(deal.priority) },
+        { header: 'Valoare (EUR)', accessor: (deal) => deal.expected_price ?? '' },
+        {
+          header: 'Probabilitate (%)',
+          accessor: (deal) => deal.probability_percentage ?? '',
+        },
+        { header: 'Agent', accessor: (deal) => deal.assigned?.full_name || '' },
+        { header: 'Sursă', accessor: (deal) => getSourceLabel(deal.source) },
+        { header: 'Data închidere', accessor: (deal) => deal.closed_date || '' },
+        { header: 'Motiv pierdere', accessor: (deal) => deal.loss_reason || '' },
+        { header: 'Note', accessor: (deal) => deal.notes || '' },
+        { header: 'Creat la', accessor: (deal) => deal.created_at || '' },
+        { header: 'Actualizat la', accessor: (deal) => deal.updated_at || '' },
       ],
       `lead-uri_${new Date().toISOString().slice(0, 10)}`
     );
 
-    toast.success(`${deals.length} lead-uri exportate`);
-  }, [deals]);
+    toast.success(`${dataToExport.length} lead-uri exportate`);
+  }, [deals, selectedDealIds]);
 
   const handleBatchStageChange = useCallback(
     async (stage: string) => {
       if (selectedDealIds.size === 0) return;
+
       const results = await Promise.allSettled(
         Array.from(selectedDealIds).map((id) => updateStage.mutateAsync({ id, stage }))
       );
-      const succeeded = results.filter((r) => r.status === 'fulfilled').length;
-      const failed = results.filter((r) => r.status === 'rejected').length;
+      const succeeded = results.filter((result) => result.status === 'fulfilled').length;
+      const failed = results.filter((result) => result.status === 'rejected').length;
+
       if (succeeded > 0) toast.success(`${succeeded} lead-uri actualizate`);
       if (failed > 0) toast.error(`${failed} lead-uri nu au putut fi actualizate`);
+
       setSelectedDealIds(new Set());
     },
     [selectedDealIds, updateStage]
@@ -169,43 +177,47 @@ const PipelineIndex = () => {
 
   const handleBatchDelete = useCallback(async () => {
     if (selectedDealIds.size === 0) return;
+    setIsBatchDeleting(true);
     const results = await Promise.allSettled(
       Array.from(selectedDealIds).map((id) => deleteDeal.mutateAsync(id))
     );
-    const succeeded = results.filter((r) => r.status === 'fulfilled').length;
-    const failed = results.filter((r) => r.status === 'rejected').length;
+    const succeeded = results.filter((result) => result.status === 'fulfilled').length;
+    const failed = results.filter((result) => result.status === 'rejected').length;
+    setIsBatchDeleting(false);
+    setShowBatchDeleteConfirm(false);
     if (succeeded > 0) toast.success(`${succeeded} lead-uri șterse`);
     if (failed > 0) toast.error(`${failed} lead-uri nu au putut fi șterse`);
+
     setSelectedDealIds(new Set());
   }, [selectedDealIds, deleteDeal]);
 
-  if (error)
+  if (error) {
     return (
       <ErrorCard
         message="Nu s-au putut încărca lead-urile."
         onRetry={() => window.location.reload()}
       />
     );
+  }
 
   return (
-    <div
-      className={
-        viewMode === 'kanban' ? 'flex flex-col h-full gap-4 md:gap-6' : 'space-y-4 md:space-y-6'
-      }
-    >
-      {/* Header — matches Inventory pattern: Title | Toggle + Action Button */}
+    <div className={viewMode === 'kanban' ? 'flex flex-col h-full gap-5' : 'space-y-5'}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-bold">Lead-uri</h1>
           <p className="text-sm text-muted-foreground">
-            {isLoading ? 'Se încarcă...' : `${activeDealsCount} lead-uri active`}
+            Gestionează lead-urile și oportunitățile de vânzare ale dealership-ului.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <ToggleGroup
             type="single"
             value={viewMode}
-            onValueChange={handleViewModeChange}
+            onValueChange={(value) => {
+              if (value === 'kanban' || value === 'list') {
+                setViewMode(value);
+              }
+            }}
             className="border rounded-md"
           >
             <ToggleGroupItem
@@ -223,37 +235,27 @@ const PipelineIndex = () => {
               <List className="h-4 w-4" />
             </ToggleGroupItem>
           </ToggleGroup>
-          <Button className="w-full sm:w-auto gap-2" onClick={() => handleAddDeal('nou')}>
-            <Plus className="h-4 w-4" />
+          <Button size="sm" onClick={() => handleAddDeal()}>
+            <Plus className="h-4 w-4 mr-2" />
             Lead Nou
           </Button>
         </div>
       </div>
 
-      {/* KPI Cards */}
-      {!isLoading && <PipelineKpiCards deals={deals} />}
+      <PipelineKpiCards />
 
-      {/* Filters — responsive (desktop inline, mobile Sheet) */}
       <PipelineFilters
         filters={filters}
-        onFiltersChange={setFilters}
+        onFiltersChange={handleFiltersChange}
         onExport={handleExportCSV}
         selectedCount={selectedDealIds.size}
+        onBatchExport={handleExportCSV}
         onBatchStatusChange={handleBatchStageChange}
-        onBatchDelete={handleBatchDelete}
+        onBatchDelete={() => setShowBatchDeleteConfirm(true)}
         onClearSelection={() => setSelectedDealIds(new Set())}
       />
 
-      {/* Content */}
-      {isLoading ? (
-        <div className="flex gap-3 overflow-x-auto pb-4">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="min-w-[240px] w-[240px] flex-shrink-0">
-              <Skeleton className="h-[400px] w-full rounded-md" />
-            </div>
-          ))}
-        </div>
-      ) : viewMode === 'kanban' ? (
+      {viewMode === 'kanban' ? (
         <PipelineKanban
           deals={deals}
           onDealClick={handleDealClick}
@@ -263,17 +265,20 @@ const PipelineIndex = () => {
       ) : (
         <PipelineList
           deals={deals}
+          isLoading={isLoading}
           onView={handleDealClick}
           onEdit={handleEditDeal}
           onDelete={handleDeleteDeal}
           onStageChange={handleUpdateStage}
-          onAdd={() => handleAddDeal('nou')}
+          onAdd={handleAddDeal}
           selectedIds={selectedDealIds}
           onSelectionChange={setSelectedDealIds}
+          onBatchStatusChange={handleBatchStageChange}
+          onBatchDelete={() => setShowBatchDeleteConfirm(true)}
+          onBatchExport={handleExportCSV}
         />
       )}
 
-      {/* Deal Details Sheet */}
       <DealDetailsSheet
         deal={selectedDeal}
         open={isDetailsOpen}
@@ -283,7 +288,6 @@ const PipelineIndex = () => {
         onUpdateStage={handleUpdateStage}
       />
 
-      {/* Delete Confirmation */}
       <AlertDialog open={!!deleteConfirmDeal} onOpenChange={() => setDeleteConfirmDeal(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -298,11 +302,36 @@ const PipelineIndex = () => {
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
-                confirmDelete();
+                void confirmDelete();
               }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Șterge
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={showBatchDeleteConfirm} onOpenChange={setShowBatchDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmare ștergere în masă</AlertDialogTitle>
+            <AlertDialogDescription>
+              Sigur doriți să ștergeți <strong>{selectedDealIds.size} lead-uri</strong>? Această
+              acțiune nu poate fi anulată.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void handleBatchDelete();
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={isBatchDeleting}
+            >
+              {isBatchDeleting ? 'Se șterg...' : `Șterge ${selectedDealIds.size} lead-uri`}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

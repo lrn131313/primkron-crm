@@ -1,5 +1,5 @@
-import { Loader2, Plus } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ServiceDetailsSheet } from '@/components/service/ServiceDetailsSheet';
@@ -29,7 +29,6 @@ import {
 const ServiceIndex = () => {
   const navigate = useNavigate();
   const [filters, setFilters] = useState<ServiceFilters>({});
-  const [displayCurrency, setDisplayCurrency] = useState<'EUR' | 'RON'>('RON');
   const [detailsOrder, setDetailsOrder] = useState<ServiceOrderWithRelations | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [deleteOrderId, setDeleteOrderId] = useState<string | null>(null);
@@ -43,11 +42,20 @@ const ServiceIndex = () => {
     isFetchingNextPage,
     hasMore,
     loadMore,
-    totalCount,
     error,
     updateStatus,
     deleteOrder,
   } = useServiceOrdersPaginated(filters);
+
+  useEffect(() => {
+    setSelectedServiceIds(new Set());
+  }, [filters]);
+
+  useEffect(() => {
+    if (hasMore && !isFetchingNextPage) {
+      void loadMore();
+    }
+  }, [hasMore, isFetchingNextPage, loadMore]);
 
   // ---- Form handlers ----
   const handleOpenForm = (order?: ServiceOrderWithRelations) => {
@@ -219,8 +227,7 @@ const ServiceIndex = () => {
   }
 
   return (
-    <div className="space-y-4 md:space-y-6">
-      {/* Header */}
+    <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-bold">Service Auto</h1>
@@ -228,54 +235,26 @@ const ServiceIndex = () => {
             Gestionează comenzile de service și reparații.
           </p>
         </div>
-        <Button className="w-full sm:w-auto" onClick={() => handleOpenForm()}>
-          <Plus className="mr-2 h-4 w-4" />
-          Comandă Nouă
+        <Button size="sm" onClick={() => handleOpenForm()}>
+          <Plus className="h-4 w-4 mr-2" />
+          Adaugă Comandă
         </Button>
       </div>
 
       {/* KPI Cards */}
-      <ServiceKPICards orders={orders} displayCurrency={displayCurrency} />
+      <ServiceKPICards />
 
-      {/* Filters + Currency Toggle */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="flex-1 min-w-0">
-          <ServiceFiltersComponent
-            filters={filters}
-            onFiltersChange={setFilters}
-            onExport={handleExport}
-            selectedCount={selectedServiceIds.size}
-            onBatchExport={handleExport}
-            onBatchStatusChange={handleBatchStatusChange}
-            onBatchDelete={() => setShowBatchDeleteConfirm(true)}
-            onClearSelection={() => setSelectedServiceIds(new Set())}
-          />
-        </div>
-        <div className="inline-flex items-center rounded-md border text-xs shrink-0">
-          <button
-            type="button"
-            onClick={() => setDisplayCurrency('EUR')}
-            className={`px-2.5 py-1 rounded-l-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'EUR' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-            aria-pressed={displayCurrency === 'EUR'}
-          >
-            {displayCurrency === 'EUR' && (
-              <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-            )}
-            EUR
-          </button>
-          <button
-            type="button"
-            onClick={() => setDisplayCurrency('RON')}
-            className={`px-2.5 py-1 rounded-r-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'RON' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-            aria-pressed={displayCurrency === 'RON'}
-          >
-            {displayCurrency === 'RON' && (
-              <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-            )}
-            RON
-          </button>
-        </div>
-      </div>
+      {/* Filters */}
+      <ServiceFiltersComponent
+        filters={filters}
+        onFiltersChange={setFilters}
+        onExport={handleExport}
+        selectedCount={selectedServiceIds.size}
+        onBatchExport={handleExport}
+        onBatchStatusChange={handleBatchStatusChange}
+        onBatchDelete={() => setShowBatchDeleteConfirm(true)}
+        onClearSelection={() => setSelectedServiceIds(new Set())}
+      />
 
       {/* List */}
       <ServiceList
@@ -288,31 +267,11 @@ const ServiceIndex = () => {
         onAdd={() => handleOpenForm()}
         selectedIds={selectedServiceIds}
         onSelectionChange={setSelectedServiceIds}
-        displayCurrency={displayCurrency}
+        onBatchExport={handleExport}
+        onBatchStatusChange={handleBatchStatusChange}
+        onBatchDelete={() => setShowBatchDeleteConfirm(true)}
+        onClearSelection={() => setSelectedServiceIds(new Set())}
       />
-
-      {/* Load more */}
-      {hasMore && (
-        <div className="flex justify-center pt-2">
-          <Button variant="outline" size="sm" onClick={loadMore} disabled={isFetchingNextPage}>
-            {isFetchingNextPage ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Se încarcă...
-              </>
-            ) : (
-              'Încarcă mai multe'
-            )}
-          </Button>
-        </div>
-      )}
-
-      {/* Total count indicator */}
-      {totalCount !== null && orders.length > 0 && (
-        <p className="text-xs text-muted-foreground text-center">
-          {orders.length} din {totalCount} comenzi
-        </p>
-      )}
 
       {/* Details Sheet */}
       <ServiceDetailsSheet

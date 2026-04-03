@@ -96,7 +96,7 @@ export function ServiceActionsDropdown({
         <DropdownMenuSub>
           <DropdownMenuSubTrigger onClick={(e) => e.stopPropagation()}>
             <RefreshCw className="h-4 w-4 mr-2" />
-            Schimbă Status
+            Schimbă status
           </DropdownMenuSubTrigger>
           <DropdownMenuPortal>
             <DropdownMenuSubContent>

@@ -1,61 +1,202 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { Plus } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { SalesFilters } from '@/components/sales/SalesFilters';
 import { SalesKpiCards } from '@/components/sales/SalesKpiCards';
 import { SalesList } from '@/components/sales/SalesList';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { ErrorCard } from '@/components/ui/error-card';
 import { useContracts } from '@/hooks/useContracts';
 import {
-  type SalesFilters as Filters,
   SALE_STATUSES,
   type SaleWithRelations,
+  type SalesFilters as FiltersType,
   useSalesPaginated,
 } from '@/hooks/useSales';
-import { supabase } from '@/integrations/supabase/client';
-import { translateDbError } from '@/lib/translateDbError';
 
 export default function SalesIndex() {
   const navigate = useNavigate();
-  const [filters, setFilters] = useState<Filters>({});
-  const queryClient = useQueryClient();
+  const [filters, setFilters] = useState<FiltersType>({});
+  const [selectedSaleIds, setSelectedSaleIds] = useState<Set<string>>(new Set());
+  const [isBatchDeleting, setIsBatchDeleting] = useState(false);
+  const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
+
   const {
     data: sales,
     isLoading,
     isFetchingNextPage,
     hasMore,
     loadMore,
-    totalCount,
     error,
+    updateSale,
+    deleteSale,
   } = useSalesPaginated(filters);
   const { data: contracts = [] } = useContracts();
 
-  const handleStatusChange = async (sale: SaleWithRelations, newStatus: string) => {
-    const { error: updateError } = await supabase
-      .from('sales')
-      .update({ status: newStatus })
-      .eq('id', sale.id);
-    if (updateError) {
-      toast.error(translateDbError(updateError.message) || 'Nu s-a putut actualiza statusul.');
-    } else {
-      const label = SALE_STATUSES.find((s) => s.value === newStatus)?.label || newStatus;
-      toast.success(`Status schimbat: ${label}`);
-      queryClient.invalidateQueries({ queryKey: ['sales'] });
+  useEffect(() => {
+    setSelectedSaleIds(new Set());
+  }, [filters]);
+
+  const selectedSales = useMemo(
+    () => sales.filter((sale) => selectedSaleIds.has(sale.id)),
+    [sales, selectedSaleIds]
+  );
+
+  const handleStatusChange = useCallback(
+    async (sale: SaleWithRelations, newStatus: string) => {
+      try {
+        await updateSale.mutateAsync({ id: sale.id, status: newStatus });
+      } catch {
+        // Mutation already surfaces the error toast.
+      }
+    },
+    [updateSale]
+  );
+
+  const handleExport = useCallback(() => {
+    const rowsToExport = selectedSaleIds.size > 0 ? selectedSales : sales;
+
+    if (rowsToExport.length === 0) {
+      toast.error('Nu sunt vânzări de exportat');
+      return;
     }
-  };
+
+    const escCsv = (value: string | number | null | undefined) => {
+      if (value === null || value === undefined) return '';
+      const text = String(value);
+      return /[",\n;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
+
+    const customerName = (sale: SaleWithRelations) => {
+      if (!sale.customer) return '';
+      if (sale.customer.customer_type === 'business') return sale.customer.company_name || '';
+      return [sale.customer.first_name, sale.customer.last_name].filter(Boolean).join(' ');
+    };
+
+    const carLabel = (sale: SaleWithRelations) =>
+      sale.car ? `${sale.car.make} ${sale.car.model}` : '';
+
+    const financial = (sale: SaleWithRelations) =>
+      (sale.substatus as Record<string, string>)?.financial || 'unpaid';
+
+    const headers = [
+      'Status',
+      'Stare financiară',
+      'Client',
+      'Telefon',
+      'Email',
+      'Mașină',
+      'VIN',
+      'Agent',
+      'Data',
+      'Sumă',
+      'Rest',
+    ];
+
+    const lines = rowsToExport.map((sale) =>
+      [
+        sale.status,
+        financial(sale),
+        customerName(sale),
+        sale.customer?.phone || '',
+        sale.customer?.email || '',
+        carLabel(sale),
+        sale.car?.vin || '',
+        sale.agent?.full_name || '',
+        sale.created_at || '',
+        sale.sale_price ?? 0,
+        sale.remaining_amount ?? 0,
+      ]
+        .map(escCsv)
+        .join(',')
+    );
+
+    const bom = '\uFEFF';
+    const csv = `${bom + headers.map(escCsv).join(',')}\n${lines.join('\n')}`;
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `vanzari_${new Date().toISOString().slice(0, 10)}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+
+    toast.success(`${rowsToExport.length} vânzări exportate`);
+  }, [sales, selectedSales, selectedSaleIds.size]);
+
+  const handleBatchDelete = useCallback(async () => {
+    const ids = Array.from(selectedSaleIds);
+    setIsBatchDeleting(true);
+    let deleted = 0;
+    const failedIds: string[] = [];
+
+    for (const id of ids) {
+      try {
+        await deleteSale.mutateAsync(id);
+        deleted++;
+      } catch {
+        failedIds.push(id);
+      }
+    }
+
+    setIsBatchDeleting(false);
+    setShowBatchDeleteConfirm(false);
+    setSelectedSaleIds(new Set(failedIds));
+
+    if (deleted > 0) {
+      toast.success(`${deleted} vânzări șterse`);
+    }
+    if (failedIds.length > 0) {
+      toast.error(`${failedIds.length} vânzări nu au putut fi șterse`);
+    }
+  }, [deleteSale, selectedSaleIds]);
+
+  const handleBatchStatusChange = useCallback(
+    async (status: string) => {
+      const ids = Array.from(selectedSaleIds);
+      let updated = 0;
+      const failedIds: string[] = [];
+
+      for (const id of ids) {
+        try {
+          await updateSale.mutateAsync({ id, status });
+          updated++;
+        } catch {
+          failedIds.push(id);
+        }
+      }
+
+      setSelectedSaleIds(new Set(failedIds));
+
+      if (updated > 0) {
+        toast.success(
+          `${updated} vânzări actualizate la „${SALE_STATUSES.find((s) => s.value === status)?.label || status}”`
+        );
+      }
+      if (failedIds.length > 0) {
+        toast.error(`${failedIds.length} vânzări nu au putut fi actualizate`);
+      }
+    },
+    [selectedSaleIds, updateSale]
+  );
 
   if (error) {
-    return (
-      <div className="p-8 text-center">
-        <p className="text-destructive">Nu s-au putut încărca vânzările.</p>
-      </div>
-    );
+    return <ErrorCard message="Nu s-au putut încărca vânzările." onRetry={() => window.location.reload()} />;
   }
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-bold">Vânzări & Livrări</h1>
@@ -63,11 +204,24 @@ export default function SalesIndex() {
             Gestionează vânzările din Pipeline și fluxul de livrare.
           </p>
         </div>
+        <Button size="sm" onClick={() => navigate('/sales/new')}>
+          <Plus className="mr-2 h-4 w-4" />
+          Adaugă vânzare
+        </Button>
       </div>
 
       <SalesKpiCards sales={sales} />
 
-      <SalesFilters filters={filters} onFiltersChange={setFilters} />
+      <SalesFilters
+        filters={filters}
+        onFiltersChange={setFilters}
+        onExport={handleExport}
+        selectedCount={selectedSaleIds.size}
+        onBatchExport={handleExport}
+        onBatchStatusChange={handleBatchStatusChange}
+        onBatchDelete={() => setShowBatchDeleteConfirm(true)}
+        onClearSelection={() => setSelectedSaleIds(new Set())}
+      />
 
       <SalesList
         sales={sales}
@@ -76,30 +230,39 @@ export default function SalesIndex() {
         onView={(sale) => navigate(`/sales/${sale.id}`)}
         onEdit={(sale) => navigate(`/sales/${sale.id}#sumar`)}
         onStatusChange={handleStatusChange}
+        onAdd={() => navigate('/sales/new')}
+        selectedIds={selectedSaleIds}
+        onSelectionChange={setSelectedSaleIds}
+        onBatchStatusChange={handleBatchStatusChange}
+        onBatchDelete={() => setShowBatchDeleteConfirm(true)}
+        onBatchExport={handleExport}
+        onClearSelection={() => setSelectedSaleIds(new Set())}
       />
 
-      {/* Load more */}
-      {hasMore && (
-        <div className="flex justify-center pt-2">
-          <Button variant="outline" size="sm" onClick={loadMore} disabled={isFetchingNextPage}>
-            {isFetchingNextPage ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Se încarcă...
-              </>
-            ) : (
-              'Încarcă mai multe'
-            )}
-          </Button>
-        </div>
-      )}
-
-      {/* Total count indicator */}
-      {totalCount !== null && sales.length > 0 && (
-        <p className="text-xs text-muted-foreground text-center">
-          {sales.length} din {totalCount} vânzări
-        </p>
-      )}
+      <AlertDialog open={showBatchDeleteConfirm} onOpenChange={setShowBatchDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmare ștergere în masă</AlertDialogTitle>
+            <AlertDialogDescription>
+              Sigur doriți să ștergeți <strong>{selectedSaleIds.size} vânzări</strong>? Această
+              acțiune nu poate fi anulată.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleBatchDelete();
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={isBatchDeleting}
+            >
+              {isBatchDeleting ? 'Se șterg...' : `Șterge ${selectedSaleIds.size} vânzări`}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

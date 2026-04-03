@@ -1,23 +1,32 @@
 import { addMinutes, format, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Calendar,
   Car,
   Clock,
+  Download,
   Eye,
   MapPin,
-  Pencil,
   Phone,
   Plus,
   Timer,
-  Trash2,
+  X,
   User,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   Select,
   SelectContent,
@@ -49,6 +58,10 @@ interface TestDriveHistoryTableProps {
   onDelete?: (td: TestDriveWithRelations) => void;
   selectedIds: Set<string>;
   onSelectionChange: (ids: Set<string>) => void;
+  onBatchStatusChange?: (status: string) => void;
+  onBatchDelete?: () => void;
+  onBatchExport?: () => void;
+  onClearSelection?: () => void;
 }
 
 const ITEMS_PER_PAGE = 20;
@@ -158,6 +171,10 @@ export const TestDriveHistoryTable = ({
   onDelete,
   selectedIds,
   onSelectionChange,
+  onBatchStatusChange,
+  onBatchDelete,
+  onBatchExport,
+  onClearSelection,
 }: TestDriveHistoryTableProps) => {
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
@@ -167,14 +184,15 @@ export const TestDriveHistoryTable = ({
     listRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const totalPages = Math.ceil(testDrives.length / ITEMS_PER_PAGE);
+  const totalPages = Math.max(1, Math.ceil(testDrives.length / ITEMS_PER_PAGE));
+  const page = Math.min(currentPage, totalPages);
   useEffect(() => {
-    if (currentPage > Math.max(1, totalPages)) {
-      setCurrentPage(1); // reset silențios, fără scroll
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
     }
   }, [currentPage, totalPages]);
 
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const startIndex = (page - 1) * ITEMS_PER_PAGE;
   const paginatedTestDrives = testDrives.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   const toggleSelect = (id: string) => {
@@ -183,17 +201,17 @@ export const TestDriveHistoryTable = ({
     onSelectionChange(next);
   };
 
-  const allSelected = testDrives.length > 0 && testDrives.every((td) => selectedIds.has(td.id));
-  const someSelected = testDrives.some((td) => selectedIds.has(td.id)) && !allSelected;
+  const allPageSelected =
+    paginatedTestDrives.length > 0 && paginatedTestDrives.every((td) => selectedIds.has(td.id));
+  const someSelected = selectedIds.size > 0;
 
   const toggleAll = () => {
-    const next = new Set(selectedIds);
-    if (allSelected) {
-      testDrives.forEach((td) => next.delete(td.id));
+    if (allPageSelected) {
+      const pageIds = new Set(paginatedTestDrives.map((td) => td.id));
+      onSelectionChange(new Set([...selectedIds].filter((id) => !pageIds.has(id))));
     } else {
-      testDrives.forEach((td) => next.add(td.id));
+      onSelectionChange(new Set([...selectedIds, ...paginatedTestDrives.map((td) => td.id)]));
     }
-    onSelectionChange(next);
   };
 
   if (isLoading) {
@@ -212,14 +230,12 @@ export const TestDriveHistoryTable = ({
         <div className="rounded-full bg-muted p-4">
           <Calendar className="h-12 w-12 text-muted-foreground" />
         </div>
-        <h3 className="mt-4 text-lg font-semibold">Niciun test drive</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Nu există test drive-uri care să corespundă filtrelor.
-        </p>
+        <h3 className="mt-4 text-lg font-semibold">Nu există test drive-uri</h3>
+        <p className="mt-1 text-sm text-muted-foreground">Adaugă primul test drive pentru a începe.</p>
         {onAdd && (
           <Button className="mt-4" onClick={onAdd}>
             <Plus className="mr-2 h-4 w-4" />
-            Programează test drive
+            Adaugă test drive
           </Button>
         )}
       </div>
@@ -227,16 +243,12 @@ export const TestDriveHistoryTable = ({
   }
 
   return (
-    <div
-      className="flex flex-col gap-4 flex-1 min-h-0"
-      ref={listRef}
-      style={{ overflowAnchor: 'none' }}
-    >
+    <div className="flex flex-col gap-4" ref={listRef} style={{ overflowAnchor: 'none' }}>
       {/* Mobile Card View */}
       <div className="grid gap-3 lg:hidden">
         {paginatedTestDrives.map((td) => (
           <Card key={td.id} className={cn('p-4', selectedIds.has(td.id) && 'ring-2 ring-primary')}>
-            <div className="flex items-start gap-3">
+            <div className="flex items-start justify-between gap-3">
               <Checkbox
                 checked={selectedIds.has(td.id)}
                 onCheckedChange={() => toggleSelect(td.id)}
@@ -318,15 +330,6 @@ export const TestDriveHistoryTable = ({
               </div>
 
               <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => onEdit(td)}
-                  title="Editează"
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
                 <TestDriveActionsDropdown
                   testDrive={td}
                   onView={onView}
@@ -342,36 +345,103 @@ export const TestDriveHistoryTable = ({
       </div>
 
       {/* Desktop Table */}
-      <div className="hidden lg:block rounded-md border overflow-auto flex-1 min-h-[50vh] bg-white dark:bg-background">
+      <div className="hidden lg:block rounded-md border overflow-auto bg-white dark:bg-background">
         <Table className="table-fixed w-full">
           <colgroup>
-            <col style={{ width: '3%' }} />
+            <col style={{ width: '4%' }} />
             <col style={{ width: '18%' }} />
             <col style={{ width: '16%' }} />
             <col style={{ width: '12%' }} />
             <col style={{ width: '8%' }} />
+            <col style={{ width: '10%' }} />
             <col style={{ width: '11%' }} />
-            <col style={{ width: '11%' }} />
-            <col style={{ width: '13%' }} />
+            <col style={{ width: '16%' }} />
             <col style={{ width: '8%' }} />
           </colgroup>
-          <TableHeader className="sticky top-0 z-10 bg-muted/40 dark:bg-muted/40">
+          <TableHeader className="sticky top-0 z-10">
             <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
               <TableHead>
                 <Checkbox
-                  checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+                  checked={allPageSelected ? true : someSelected ? 'indeterminate' : false}
                   onCheckedChange={toggleAll}
-                  aria-label="Selectează toate"
+                  aria-label="Selectează toate test drive-urile"
                 />
               </TableHead>
-              <TableHead>Client</TableHead>
-              <TableHead>Mașină</TableHead>
-              <TableHead>Data</TableHead>
-              <TableHead>Durată</TableHead>
-              <TableHead>Rută</TableHead>
-              <TableHead>Agent</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Acțiuni</TableHead>
+              {someSelected ? (
+                <TableHead colSpan={8}>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium whitespace-nowrap">
+                      {selectedIds.size} selectați
+                    </span>
+                    {onBatchStatusChange && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="outline" size="sm" className="h-7 text-xs px-2 gap-1">
+                            Status
+                            <ChevronDown className="h-3 w-3" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="text-xs">
+                          {statusOptions.map((o) => (
+                            <DropdownMenuItem
+                              key={o.value}
+                              className="text-xs"
+                              onSelect={() => onBatchStatusChange(o.value)}
+                            >
+                              {o.label}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                    {onBatchDelete && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-xs text-destructive hover:text-destructive"
+                        onClick={onBatchDelete}
+                      >
+                        <Trash2 className="h-3 w-3 mr-1" />
+                        Șterge
+                      </Button>
+                    )}
+                    {onBatchExport && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-xs"
+                        onClick={onBatchExport}
+                      >
+                        <Download className="h-3 w-3 mr-1" />
+                        Export
+                      </Button>
+                    )}
+                    {onClearSelection && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 px-0"
+                        onClick={onClearSelection}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                </TableHead>
+              ) : (
+                <>
+                  <TableHead className="text-xs uppercase tracking-wider">Client</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Mașină</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Data</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Durată</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Rută</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Agent</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
+                    Acțiuni
+                  </TableHead>
+                </>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -379,7 +449,7 @@ export const TestDriveHistoryTable = ({
               <TableRow
                 key={td.id}
                 className={cn(
-                  'bg-white dark:bg-background hover:bg-muted/50',
+                  'h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30',
                   selectedIds.has(td.id) && 'bg-primary/5'
                 )}
               >
@@ -390,8 +460,8 @@ export const TestDriveHistoryTable = ({
                     aria-label={`Selectează test drive pentru ${getCustomerName(td.customer)}`}
                   />
                 </TableCell>
-                <TableCell>
-                  <div className="font-medium text-sm truncate">
+                <TableCell className="text-xs font-medium truncate">
+                  <div className="truncate">
                     <span className="cursor-pointer hover:underline" onClick={() => onView(td)}>
                       {getCustomerName(td.customer)}
                     </span>
@@ -403,9 +473,9 @@ export const TestDriveHistoryTable = ({
                     </div>
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell className="text-xs">
                   {td.car ? (
-                    <div className="text-sm truncate">
+                    <div className="truncate">
                       {td.car.make} {td.car.model}
                       <span className="text-muted-foreground ml-1">({td.car.year})</span>
                     </div>
@@ -413,7 +483,7 @@ export const TestDriveHistoryTable = ({
                     <span className="text-muted-foreground">—</span>
                   )}
                 </TableCell>
-                <TableCell className="text-sm">
+                <TableCell className="text-xs">
                   {td.test_drive_date ? (
                     <>
                       {formatDate(td.test_drive_date)}
@@ -427,7 +497,7 @@ export const TestDriveHistoryTable = ({
                     '—'
                   )}
                 </TableCell>
-                <TableCell className="text-sm">
+                <TableCell className="text-xs">
                   {td.test_drive_duration ? (
                     <span>
                       {td.test_drive_duration} min
@@ -449,8 +519,8 @@ export const TestDriveHistoryTable = ({
                     '—'
                   )}
                 </TableCell>
-                <TableCell className="text-sm truncate">{td.test_drive_route || '—'}</TableCell>
-                <TableCell className="text-sm truncate">{getAgentName(td.agent)}</TableCell>
+                <TableCell className="text-xs truncate">{td.test_drive_route || '—'}</TableCell>
+                <TableCell className="text-xs truncate">{getAgentName(td.agent)}</TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <Select
                     value={td.status || 'scheduled'}
@@ -478,41 +548,16 @@ export const TestDriveHistoryTable = ({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
+                      className="h-7 w-7"
                       onClick={(e) => {
                         e.stopPropagation();
                         onView(td);
                       }}
                       title="Detalii"
+                      aria-label="Detalii test drive"
                     >
-                      <Eye className="h-4 w-4 text-muted-foreground" />
+                      <Eye className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onEdit(td);
-                      }}
-                      title="Editează"
-                    >
-                      <Pencil className="h-4 w-4 text-muted-foreground" />
-                    </Button>
-                    {onDelete && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-destructive hover:text-destructive"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDelete(td);
-                        }}
-                        title="Șterge"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    )}
                     <TestDriveActionsDropdown
                       testDrive={td}
                       onView={onView}
@@ -530,47 +575,111 @@ export const TestDriveHistoryTable = ({
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex flex-col items-center gap-2 px-2">
-          <div className="flex gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => goToPage(Math.max(1, currentPage - 1))}
-              disabled={currentPage === 1}
-            >
-              Anterior
-            </Button>
-            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-              let pageNum: number;
-              if (totalPages <= 5) pageNum = i + 1;
-              else if (currentPage <= 3) pageNum = i + 1;
-              else if (currentPage >= totalPages - 2) pageNum = totalPages - 4 + i;
-              else pageNum = currentPage - 2 + i;
-              return (
-                <Button
-                  key={pageNum}
-                  variant={currentPage === pageNum ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => goToPage(pageNum)}
-                >
-                  {pageNum}
-                </Button>
-              );
-            })}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
-              disabled={currentPage === totalPages}
-            >
-              Următor
-            </Button>
-          </div>
+      {testDrives.length > 0 && (
+        <div className="flex items-center justify-between gap-2 px-2">
           <p className="text-sm text-muted-foreground">
             Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, testDrives.length)} din{' '}
             {testDrives.length} test drive-uri
           </p>
+          {totalPages > 1 && (
+            <div className="flex gap-1">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => goToPage(Math.max(1, page - 1))}
+                disabled={page === 1}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              {(() => {
+                const items: ReactNode[] = [];
+                if (totalPages <= 7) {
+                  for (let p = 1; p <= totalPages; p++) {
+                    items.push(
+                      <Button
+                        key={p}
+                        variant={page === p ? 'default' : 'outline'}
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => goToPage(p)}
+                      >
+                        {p}
+                      </Button>
+                    );
+                  }
+                } else {
+                  items.push(
+                    <Button
+                      key={1}
+                      variant={page === 1 ? 'default' : 'outline'}
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => goToPage(1)}
+                    >
+                      1
+                    </Button>
+                  );
+                  if (page > 3) {
+                    items.push(
+                      <span
+                        key="ellipsis-left"
+                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
+                      >
+                        …
+                      </span>
+                    );
+                  }
+                  const start = Math.max(2, page - 1);
+                  const end = Math.min(totalPages - 1, page + 1);
+                  for (let p = start; p <= end; p++) {
+                    items.push(
+                      <Button
+                        key={p}
+                        variant={page === p ? 'default' : 'outline'}
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => goToPage(p)}
+                      >
+                        {p}
+                      </Button>
+                    );
+                  }
+                  if (page < totalPages - 2) {
+                    items.push(
+                      <span
+                        key="ellipsis-right"
+                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
+                      >
+                        …
+                      </span>
+                    );
+                  }
+                  items.push(
+                    <Button
+                      key={totalPages}
+                      variant={page === totalPages ? 'default' : 'outline'}
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => goToPage(totalPages)}
+                    >
+                      {totalPages}
+                    </Button>
+                  );
+                }
+                return items;
+              })()}
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => goToPage(Math.min(totalPages, page + 1))}
+                disabled={page === totalPages}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>

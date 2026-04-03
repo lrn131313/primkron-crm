@@ -1,19 +1,5 @@
-import {
-  CarFront,
-  CheckSquare,
-  Eye,
-  FileText,
-  MoreVertical,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Target,
-  Trash2,
-  User,
-} from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Eye, Plus, Target, X } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -21,11 +7,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuPortal,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -43,14 +24,32 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { DEAL_PRIORITIES, PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
+import { PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
 import { cn } from '@/lib/utils';
+import { PipelineActionsDropdown } from './PipelineActionsDropdown';
 import { PipelineStageBadge } from './PipelineStageBadge';
+
+interface PipelineListProps {
+  deals: PipelineDeal[];
+  isLoading: boolean;
+  onView: (deal: PipelineDeal) => void;
+  onEdit: (deal: PipelineDeal) => void;
+  onDelete: (deal: PipelineDeal) => void;
+  onStageChange?: (dealId: string, stage: string) => void;
+  onAdd?: () => void;
+  selectedIds: Set<string>;
+  onSelectionChange: (ids: Set<string>) => void;
+  onBatchStatusChange?: (status: string) => void;
+  onBatchDelete?: () => void;
+  onBatchExport?: () => void;
+}
+
+const ITEMS_PER_PAGE = 20;
 
 const stageTriggerClass = (stage: string | null) => {
   switch (stage) {
     case 'nou':
-      return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800';
+      return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700';
     case 'contactat':
       return 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
     case 'interesat':
@@ -64,37 +63,13 @@ const stageTriggerClass = (stage: string | null) => {
     case 'pierdut':
       return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
     default:
-      return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800';
+      return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700';
   }
-};
-
-interface PipelineListProps {
-  deals: PipelineDeal[];
-  onView: (deal: PipelineDeal) => void;
-  onEdit: (deal: PipelineDeal) => void;
-  onDelete: (deal: PipelineDeal) => void;
-  onStageChange?: (dealId: string, stage: string) => void;
-  onAdd?: () => void;
-  selectedIds: Set<string>;
-  onSelectionChange: (ids: Set<string>) => void;
-}
-
-const ITEMS_PER_PAGE = 15;
-
-const PRIORITY_DOT_COLORS: Record<string, string> = {
-  high: 'bg-red-500',
-  medium: 'bg-yellow-500',
-  low: 'bg-gray-400',
-};
-
-const PRIORITY_TEXT_COLORS: Record<string, string> = {
-  high: 'text-red-600',
-  medium: 'text-yellow-600',
-  low: 'text-gray-500',
 };
 
 export const PipelineList = ({
   deals,
+  isLoading,
   onView,
   onEdit,
   onDelete,
@@ -102,8 +77,10 @@ export const PipelineList = ({
   onAdd,
   selectedIds,
   onSelectionChange,
+  onBatchStatusChange,
+  onBatchDelete,
+  onBatchExport,
 }: PipelineListProps) => {
-  const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -112,14 +89,14 @@ export const PipelineList = ({
     listRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Reset to valid page when data changes
-  const totalPages = Math.ceil(deals.length / ITEMS_PER_PAGE);
+  const totalPages = Math.max(1, Math.ceil(deals.length / ITEMS_PER_PAGE));
+  const page = Math.min(currentPage, totalPages);
+
   useEffect(() => {
-    if (currentPage > Math.max(1, totalPages)) {
-      setCurrentPage(1);
-    }
+    if (currentPage > totalPages) setCurrentPage(totalPages);
   }, [totalPages, currentPage]);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+
+  const startIndex = (page - 1) * ITEMS_PER_PAGE;
   const paginatedDeals = deals.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   const toggleSelect = (id: string) => {
@@ -127,14 +104,17 @@ export const PipelineList = ({
     next.has(id) ? next.delete(id) : next.add(id);
     onSelectionChange(next);
   };
-  const allSelected = deals.length > 0 && selectedIds.size === deals.length;
-  const someSelected = selectedIds.size > 0 && selectedIds.size < deals.length;
+
+  const allPageSelected =
+    paginatedDeals.length > 0 && paginatedDeals.every((deal) => selectedIds.has(deal.id));
+  const someSelected = selectedIds.size > 0;
 
   const toggleAll = () => {
-    if (allSelected) {
-      onSelectionChange(new Set());
+    if (allPageSelected) {
+      const pageIds = new Set(paginatedDeals.map((deal) => deal.id));
+      onSelectionChange(new Set([...selectedIds].filter((id) => !pageIds.has(id))));
     } else {
-      onSelectionChange(new Set(deals.map((d) => d.id)));
+      onSelectionChange(new Set([...selectedIds, ...paginatedDeals.map((deal) => deal.id)]));
     }
   };
 
@@ -160,625 +140,408 @@ export const PipelineList = ({
     return `${deal.car.make || ''} ${deal.car.model || ''} ${deal.car.year || ''}`.trim() || '—';
   };
 
-  const getPriorityInfo = (priority: string | null) => {
-    if (!priority) return null;
-    return DEAL_PRIORITIES.find((p) => p.value === priority) || null;
-  };
-
-  const getDaysInStage = (stageChangedAt: string | null): number | null => {
-    if (!stageChangedAt) return null;
-    try {
-      const changed = new Date(stageChangedAt);
-      if (Number.isNaN(changed.getTime())) return null;
-      const now = new Date();
-      return Math.max(0, Math.floor((now.getTime() - changed.getTime()) / (1000 * 60 * 60 * 24)));
-    } catch {
-      return null;
-    }
-  };
-
-  // Early return empty state (matches Customers pattern)
-  if (deals.length === 0) {
+  if (!isLoading && deals.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         <div className="rounded-full bg-muted p-4">
           <Target className="h-12 w-12 text-muted-foreground" />
         </div>
-        <h3 className="mt-4 text-lg font-semibold">Nu există deal-uri</h3>
-        <p className="mt-1 text-sm text-muted-foreground">Adaugă primul deal pentru a începe.</p>
+        <h3 className="mt-4 text-lg font-semibold">Nu există lead-uri</h3>
         {onAdd && (
-          <Button className="mt-4" onClick={onAdd}>
-            <Plus className="mr-2 h-4 w-4" />
-            Adaugă deal
-          </Button>
+          <>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Adaugă primul lead pentru a începe.
+            </p>
+            <Button className="mt-4" onClick={onAdd}>
+              <Plus className="mr-2 h-4 w-4" />
+              Adaugă lead
+            </Button>
+          </>
         )}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4 flex-1 min-h-0" ref={listRef}>
-      {/* Mobile & Tablet: Card view */}
+    <div className="flex flex-col gap-4" ref={listRef}>
       <div className="grid gap-3 lg:hidden">
-        {paginatedDeals.map((deal) => {
-          const priorityInfo = getPriorityInfo(deal.priority);
-          const daysInStage = getDaysInStage(deal.stage_changed_at);
-          return (
-            <Card
-              key={deal.id}
-              className={cn('p-4', selectedIds.has(deal.id) && 'ring-2 ring-primary')}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <Checkbox
-                  checked={selectedIds.has(deal.id)}
-                  onCheckedChange={() => toggleSelect(deal.id)}
-                  onClick={(e) => e.stopPropagation()}
-                  className="mt-1 shrink-0"
-                />
-                <div className="flex-1 min-w-0 space-y-2">
-                  <div
-                    className="font-medium truncate cursor-pointer hover:underline text-primary"
-                    onClick={() => navigate(`/pipeline/deals/${deal.id}`)}
-                  >
-                    {deal.deal_name}
-                  </div>
-                  <div className="text-sm text-muted-foreground truncate">
-                    {getCustomerName(deal)}
-                  </div>
-                  {deal.car && (
-                    <div className="text-sm text-muted-foreground truncate">{getCarInfo(deal)}</div>
-                  )}
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {onStageChange ? (
-                      <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="flex items-center gap-1.5"
-                      >
-                        <Select
-                          value={deal.stage || 'nou'}
-                          onValueChange={(val) => onStageChange(deal.id, val)}
-                        >
-                          <SelectTrigger
-                            className={cn(
-                              'h-7 w-[140px] text-xs font-medium',
-                              stageTriggerClass(deal.stage)
-                            )}
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {PIPELINE_STAGES.map((s) => (
-                              <SelectItem key={s.value} value={s.value}>
-                                {s.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {daysInStage !== null && (
-                          <span className="text-xs text-muted-foreground">
-                            ({daysInStage} zile)
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1.5">
-                        <PipelineStageBadge stage={deal.stage} />
-                        {daysInStage !== null && (
-                          <span className="text-xs text-muted-foreground">
-                            ({daysInStage} zile)
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    {priorityInfo && (
-                      <div className="flex items-center gap-1">
-                        <div
-                          className={cn(
-                            'w-2 h-2 rounded-full',
-                            PRIORITY_DOT_COLORS[priorityInfo.value]
-                          )}
-                        />
-                      </div>
-                    )}
-                    <span className="font-medium text-sm">
-                      {formatCurrency(deal.expected_price)}
-                    </span>
-                    {deal.probability_percentage != null && (
-                      <span className="text-xs text-muted-foreground">
-                        ({deal.probability_percentage}%)
-                      </span>
-                    )}
-                  </div>
-                  {deal.assigned && (
-                    <div className="flex items-center gap-2">
-                      <Avatar className="h-5 w-5">
-                        <AvatarImage src={deal.assigned?.avatar_url || undefined} />
-                        <AvatarFallback className="text-[8px]">
-                          {deal.assigned?.full_name
-                            ?.split(' ')
-                            .filter(Boolean)
-                            .map((n) => n.charAt(0))
-                            .join('')
-                            .toUpperCase()
-                            .slice(0, 2) || '?'}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="text-xs text-muted-foreground">
-                        {deal.assigned?.full_name}
-                      </span>
-                    </div>
-                  )}
-                </div>
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEdit(deal);
+        {paginatedDeals.map((deal) => (
+          <Card
+            key={deal.id}
+            className={cn('p-4', selectedIds.has(deal.id) && 'ring-2 ring-primary')}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <Checkbox
+                checked={selectedIds.has(deal.id)}
+                onCheckedChange={() => toggleSelect(deal.id)}
+                onClick={(event) => event.stopPropagation()}
+                className="mt-1 shrink-0"
+              />
+              <div className="flex-1 min-w-0 space-y-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    className="font-medium truncate hover:underline text-left w-full"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onView(deal);
                     }}
-                    title="Editează"
-                    aria-label="Editează deal-ul"
                   >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <MoreVertical className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-52">
-                      <DropdownMenuItem
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/documente/generator?dealId=${deal.id}`);
-                        }}
-                      >
-                        <FileText className="h-4 w-4 mr-2" />
-                        Generare Ofertă
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/tasks/new?dealId=${deal.id}`);
-                        }}
-                      >
-                        <CheckSquare className="h-4 w-4 mr-2" />
-                        Adaugă Task
-                      </DropdownMenuItem>
-                      {deal.customer_id && (
-                        <DropdownMenuItem
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(
-                              '/test-drives/new?customerId=' +
-                                deal.customer_id +
-                                (deal.car_id ? '&carId=' + deal.car_id : '')
-                            );
-                          }}
-                        >
-                          <CarFront className="h-4 w-4 mr-2" />
-                          Programează test drive
-                        </DropdownMenuItem>
-                      )}
-                      {deal.customer_id && (
-                        <DropdownMenuItem
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate('/customers/' + deal.customer_id);
-                          }}
-                        >
-                          <User className="h-4 w-4 mr-2" />
-                          Vezi client
-                        </DropdownMenuItem>
-                      )}
+                    {deal.deal_name || '—'}
+                  </button>
+                </div>
 
-                      <DropdownMenuSeparator />
+                <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+                  <span className="truncate">{getCustomerName(deal)}</span>
+                  {deal.car && <span className="truncate">{getCarInfo(deal)}</span>}
+                  <span>{formatCurrency(deal.expected_price)}</span>
+                </div>
 
-                      <DropdownMenuItem
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onView(deal);
-                        }}
+                <div className="flex items-center gap-2 flex-wrap">
+                  {onStageChange ? (
+                    <Select
+                      value={deal.stage || 'nou'}
+                      onValueChange={(value) => onStageChange(deal.id, value)}
+                    >
+                      <SelectTrigger
+                        className={cn(
+                          'h-7 w-[140px] text-xs md:text-xs font-medium px-2.5 py-1',
+                          stageTriggerClass(deal.stage)
+                        )}
                       >
-                        <Eye className="h-4 w-4 mr-2" />
-                        Detalii
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onEdit(deal);
-                        }}
-                      >
-                        <Pencil className="h-4 w-4 mr-2" />
-                        Editează
-                      </DropdownMenuItem>
-
-                      {onStageChange && (
-                        <DropdownMenuSub>
-                          <DropdownMenuSubTrigger onClick={(e) => e.stopPropagation()}>
-                            <RefreshCw className="h-4 w-4 mr-2" />
-                            Schimbă status
-                          </DropdownMenuSubTrigger>
-                          <DropdownMenuPortal>
-                            <DropdownMenuSubContent>
-                              {PIPELINE_STAGES.filter((s) => s.value !== deal.stage).map((s) => (
-                                <DropdownMenuItem
-                                  key={s.value}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onStageChange(deal.id, s.value);
-                                  }}
-                                >
-                                  {s.label}
-                                </DropdownMenuItem>
-                              ))}
-                            </DropdownMenuSubContent>
-                          </DropdownMenuPortal>
-                        </DropdownMenuSub>
-                      )}
-
-                      <DropdownMenuItem
-                        className="text-destructive focus:text-destructive"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDelete(deal);
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Șterge
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PIPELINE_STAGES.map((stage) => (
+                          <SelectItem key={stage.value} value={stage.value}>
+                            {stage.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <PipelineStageBadge stage={deal.stage} />
+                  )}
+                  {deal.probability_percentage != null && (
+                    <span className="text-xs text-muted-foreground">
+                      {deal.probability_percentage}%
+                    </span>
+                  )}
                 </div>
               </div>
-            </Card>
-          );
-        })}
+
+              <div className="flex items-center gap-1">
+                <PipelineActionsDropdown
+                  deal={deal}
+                  onView={onView}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                  onStageChange={onStageChange}
+                  triggerClassName="h-8 w-8"
+                />
+              </div>
+            </div>
+          </Card>
+        ))}
       </div>
 
-      {/* Desktop: Table view */}
-      <div className="hidden lg:block rounded-md border overflow-auto flex-1 min-h-[50vh] bg-white dark:bg-background">
+      <div className="hidden lg:block rounded-md border overflow-auto bg-white dark:bg-background">
         <Table className="table-fixed w-full">
           <colgroup>
-            <col style={{ width: '3%' }} />
-            <col style={{ width: '15%' }} />
-            <col style={{ width: '12%' }} />
-            <col style={{ width: '12%' }} />
+            <col style={{ width: '4%' }} />
+            <col style={{ width: '18%' }} />
+            <col style={{ width: '14%' }} />
+            <col style={{ width: '14%' }} />
             <col style={{ width: '10%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '7%' }} />
-            <col style={{ width: '11%' }} />
-            <col style={{ width: '12%' }} />
+            <col style={{ width: '8%' }} />
+            <col style={{ width: '8%' }} />
+            <col style={{ width: '16%' }} />
             <col style={{ width: '8%' }} />
           </colgroup>
-          <TableHeader className="sticky top-0 z-10 bg-muted/40 dark:bg-muted/40">
+          <TableHeader className="sticky top-0 z-10">
             <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
               <TableHead>
                 <Checkbox
-                  checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+                  checked={allPageSelected ? true : someSelected ? 'indeterminate' : false}
                   onCheckedChange={toggleAll}
+                  aria-label="Selectează toate lead-urile"
                 />
               </TableHead>
-              <TableHead>Deal</TableHead>
-              <TableHead>Client</TableHead>
-              <TableHead>Mașină</TableHead>
-              <TableHead>Prioritate</TableHead>
-              <TableHead>Valoare</TableHead>
-              <TableHead>Prob.</TableHead>
-              <TableHead>Agent</TableHead>
-              <TableHead>Etapă</TableHead>
-              <TableHead className="w-[8%] whitespace-nowrap text-left">Acțiuni</TableHead>
+              {someSelected || allPageSelected ? (
+                <TableHead colSpan={8}>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium whitespace-nowrap">
+                      {selectedIds.size} selectați
+                    </span>
+                    {onBatchStatusChange && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="outline" size="sm" className="h-7 text-xs px-2 gap-1">
+                            Etapă
+                            <ChevronDown className="h-3 w-3" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="text-xs">
+                          {PIPELINE_STAGES.map((stage) => (
+                            <DropdownMenuItem
+                              key={stage.value}
+                              className="text-xs"
+                              onSelect={() => onBatchStatusChange(stage.value)}
+                            >
+                              {stage.label}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                    {onBatchDelete && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-xs text-destructive hover:text-destructive"
+                        onClick={onBatchDelete}
+                      >
+                        Șterge
+                      </Button>
+                    )}
+                    {onBatchExport && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-xs"
+                        onClick={onBatchExport}
+                      >
+                        <Download className="h-3 w-3 mr-1" />
+                        Export
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 w-7 px-0"
+                      onClick={() => onSelectionChange(new Set())}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </TableHead>
+              ) : (
+                <>
+                  <TableHead className="text-xs uppercase tracking-wider">Deal</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Client</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Mașină</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Valoare</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Prob.</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Agent</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Etapă</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
+                    Acțiuni
+                  </TableHead>
+                </>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {paginatedDeals.map((deal) => {
-              const priorityInfo = getPriorityInfo(deal.priority);
-              const _daysInStage = getDaysInStage(deal.stage_changed_at);
-              return (
-                <TableRow
-                  key={deal.id}
-                  className={cn(
-                    'bg-white dark:bg-background hover:bg-muted/50',
-                    selectedIds.has(deal.id) && 'bg-primary/5'
-                  )}
-                >
-                  <TableCell className="pl-4" onClick={(e) => e.stopPropagation()}>
-                    <Checkbox
-                      checked={selectedIds.has(deal.id)}
-                      onCheckedChange={() => toggleSelect(deal.id)}
-                    />
-                  </TableCell>
-                  <TableCell className="font-medium truncate">
-                    <span
-                      className="cursor-pointer hover:underline text-primary"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/pipeline/deals/${deal.id}`);
-                      }}
+            {paginatedDeals.map((deal) => (
+              <TableRow
+                key={deal.id}
+                className={cn(
+                  'h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30',
+                  selectedIds.has(deal.id) && 'bg-primary/5'
+                )}
+              >
+                <TableCell className="pl-4">
+                  <Checkbox
+                    checked={selectedIds.has(deal.id)}
+                    onCheckedChange={() => toggleSelect(deal.id)}
+                  />
+                </TableCell>
+                <TableCell className="text-xs font-medium truncate">
+                  <button
+                    type="button"
+                    className="cursor-pointer hover:underline text-left"
+                    onClick={() => onView(deal)}
+                  >
+                    {deal.deal_name || '—'}
+                  </button>
+                </TableCell>
+                <TableCell className="text-muted-foreground text-xs truncate">
+                  {getCustomerName(deal)}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-xs truncate">
+                  {getCarInfo(deal)}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-xs truncate">
+                  {formatCurrency(deal.expected_price)}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-xs truncate">
+                  {deal.probability_percentage != null ? `${deal.probability_percentage}%` : '—'}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-xs truncate">
+                  {deal.assigned?.full_name || '—'}
+                </TableCell>
+                <TableCell>
+                  {onStageChange ? (
+                    <Select
+                      value={deal.stage || 'nou'}
+                      onValueChange={(value) => onStageChange(deal.id, value)}
                     >
-                      {deal.deal_name}
-                    </span>
-                  </TableCell>
-                  <TableCell
-                    className="text-muted-foreground text-sm truncate"
-                    title={getCustomerName(deal)}
-                  >
-                    {getCustomerName(deal)}
-                  </TableCell>
-                  <TableCell
-                    className="text-muted-foreground text-sm truncate"
-                    title={getCarInfo(deal)}
-                  >
-                    {getCarInfo(deal)}
-                  </TableCell>
-                  <TableCell>
-                    {priorityInfo ? (
-                      <div className="flex items-center gap-1.5">
-                        <div
-                          className={cn(
-                            'w-2 h-2 rounded-full',
-                            PRIORITY_DOT_COLORS[priorityInfo.value]
-                          )}
-                        />
-                        <span className={cn('text-sm', PRIORITY_TEXT_COLORS[priorityInfo.value])}>
-                          {priorityInfo.label}
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="font-medium">
-                    {formatCurrency(deal.expected_price)}
-                  </TableCell>
-                  <TableCell>
-                    {deal.probability_percentage != null ? `${deal.probability_percentage}%` : '—'}
-                  </TableCell>
-                  <TableCell
-                    className="text-muted-foreground text-sm truncate"
-                    title={deal.assigned?.full_name || '—'}
-                  >
-                    {deal.assigned?.full_name || '—'}
-                  </TableCell>
-                  <TableCell onClick={(e) => e.stopPropagation()}>
-                    <div className="space-y-0.5">
-                      {onStageChange ? (
-                        <Select
-                          value={deal.stage || 'nou'}
-                          onValueChange={(val) => onStageChange(deal.id, val)}
-                        >
-                          <SelectTrigger
-                            className={cn(
-                              'h-7 w-[140px] text-xs font-medium',
-                              stageTriggerClass(deal.stage)
-                            )}
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {PIPELINE_STAGES.map((s) => (
-                              <SelectItem key={s.value} value={s.value}>
-                                {s.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <PipelineStageBadge stage={deal.stage} />
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-left">
-                    <div className="flex items-center gap-0.5 justify-start">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onView(deal);
-                        }}
-                        title="Detalii"
-                        aria-label="Vizualizează"
+                      <SelectTrigger
+                        className={cn(
+                          'h-7 w-[140px] text-xs md:text-xs font-medium px-2.5 py-1',
+                          stageTriggerClass(deal.stage)
+                        )}
                       >
-                        <Eye className="h-4 w-4 text-muted-foreground" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onEdit(deal);
-                        }}
-                        title="Editează"
-                        aria-label="Editează"
-                      >
-                        <Pencil className="h-4 w-4 text-muted-foreground" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-destructive hover:text-destructive"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDelete(deal);
-                        }}
-                        title="Șterge"
-                        aria-label="Șterge"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-52">
-                          <DropdownMenuItem
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              navigate(`/documente/generator?dealId=${deal.id}`);
-                            }}
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="[&_*]:!text-xs">
+                        {PIPELINE_STAGES.map((stage) => (
+                          <SelectItem
+                            key={stage.value}
+                            value={stage.value}
+                            className="text-xs py-1 pl-6"
                           >
-                            <FileText className="h-4 w-4 mr-2" />
-                            Generare Ofertă
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              navigate(`/tasks/new?dealId=${deal.id}`);
-                            }}
-                          >
-                            <CheckSquare className="h-4 w-4 mr-2" />
-                            Adaugă Task
-                          </DropdownMenuItem>
-                          {deal.customer_id && (
-                            <DropdownMenuItem
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                navigate(
-                                  '/test-drives/new?customerId=' +
-                                    deal.customer_id +
-                                    (deal.car_id ? '&carId=' + deal.car_id : '')
-                                );
-                              }}
-                            >
-                              <CarFront className="h-4 w-4 mr-2" />
-                              Programează test drive
-                            </DropdownMenuItem>
-                          )}
-                          {deal.customer_id && (
-                            <DropdownMenuItem
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                navigate('/customers/' + deal.customer_id);
-                              }}
-                            >
-                              <User className="h-4 w-4 mr-2" />
-                              Vezi client
-                            </DropdownMenuItem>
-                          )}
-
-                          <DropdownMenuSeparator />
-
-                          <DropdownMenuItem
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onView(deal);
-                            }}
-                          >
-                            <Eye className="h-4 w-4 mr-2" />
-                            Detalii
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onEdit(deal);
-                            }}
-                          >
-                            <Pencil className="h-4 w-4 mr-2" />
-                            Editează
-                          </DropdownMenuItem>
-
-                          {onStageChange && (
-                            <DropdownMenuSub>
-                              <DropdownMenuSubTrigger onClick={(e) => e.stopPropagation()}>
-                                <RefreshCw className="h-4 w-4 mr-2" />
-                                Schimbă status
-                              </DropdownMenuSubTrigger>
-                              <DropdownMenuPortal>
-                                <DropdownMenuSubContent>
-                                  {PIPELINE_STAGES.filter((s) => s.value !== deal.stage).map(
-                                    (s) => (
-                                      <DropdownMenuItem
-                                        key={s.value}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          onStageChange(deal.id, s.value);
-                                        }}
-                                      >
-                                        {s.label}
-                                      </DropdownMenuItem>
-                                    )
-                                  )}
-                                </DropdownMenuSubContent>
-                              </DropdownMenuPortal>
-                            </DropdownMenuSub>
-                          )}
-
-                          <DropdownMenuItem
-                            className="text-destructive focus:text-destructive"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onDelete(deal);
-                            }}
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Șterge
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+                            {stage.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <PipelineStageBadge stage={deal.stage} />
+                  )}
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-0.5">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7"
+                      onClick={() => onView(deal)}
+                      title="Detalii"
+                      aria-label="Detalii lead"
+                    >
+                      <Eye className="h-3.5 w-3.5 text-muted-foreground" />
+                    </Button>
+                    <PipelineActionsDropdown
+                      deal={deal}
+                      onView={onView}
+                      onEdit={onEdit}
+                      onDelete={onDelete}
+                      onStageChange={onStageChange}
+                      triggerClassName="h-7 w-7"
+                    />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
       </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex flex-col items-center gap-2 px-2">
-          <div className="flex gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => goToPage(Math.max(1, currentPage - 1))}
-              disabled={currentPage === 1}
-            >
-              Anterior
-            </Button>
-            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-              let pageNum: number;
-              if (totalPages <= 5) {
-                pageNum = i + 1;
-              } else if (currentPage <= 3) {
-                pageNum = i + 1;
-              } else if (currentPage >= totalPages - 2) {
-                pageNum = totalPages - 4 + i;
-              } else {
-                pageNum = currentPage - 2 + i;
-              }
-              return (
-                <Button
-                  key={pageNum}
-                  variant={currentPage === pageNum ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => goToPage(pageNum)}
-                >
-                  {pageNum}
-                </Button>
-              );
-            })}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
-              disabled={currentPage === totalPages}
-            >
-              Următor
-            </Button>
-          </div>
+      {deals.length > 0 && (
+        <div className="flex items-center justify-between gap-2 px-2">
           <p className="text-sm text-muted-foreground">
-            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, deals.length)} din{' '}
-            {deals.length} deal-uri
+            {`Afișare ${startIndex + 1}-${Math.min(startIndex + ITEMS_PER_PAGE, deals.length)} din ${deals.length} lead-uri`}
           </p>
+          {totalPages > 1 && (
+            <div className="flex gap-1">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => goToPage(Math.max(1, page - 1))}
+                disabled={page === 1}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              {(() => {
+                const items: ReactNode[] = [];
+                if (totalPages <= 7) {
+                  for (let pageNumber = 1; pageNumber <= totalPages; pageNumber++) {
+                    items.push(
+                      <Button
+                        key={pageNumber}
+                        variant={page === pageNumber ? 'default' : 'outline'}
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => goToPage(pageNumber)}
+                      >
+                        {pageNumber}
+                      </Button>
+                    );
+                  }
+                } else {
+                  items.push(
+                    <Button
+                      key={1}
+                      variant={page === 1 ? 'default' : 'outline'}
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => goToPage(1)}
+                    >
+                      1
+                    </Button>
+                  );
+                  if (page > 3) {
+                    items.push(
+                      <span
+                        key="ellipsis-left"
+                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
+                      >
+                        …
+                      </span>
+                    );
+                  }
+                  const start = Math.max(2, page - 1);
+                  const end = Math.min(totalPages - 1, page + 1);
+                  for (let pageNumber = start; pageNumber <= end; pageNumber++) {
+                    items.push(
+                      <Button
+                        key={pageNumber}
+                        variant={page === pageNumber ? 'default' : 'outline'}
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => goToPage(pageNumber)}
+                      >
+                        {pageNumber}
+                      </Button>
+                    );
+                  }
+                  if (page < totalPages - 2) {
+                    items.push(
+                      <span
+                        key="ellipsis-right"
+                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
+                      >
+                        …
+                      </span>
+                    );
+                  }
+                  items.push(
+                    <Button
+                      key={totalPages}
+                      variant={page === totalPages ? 'default' : 'outline'}
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => goToPage(totalPages)}
+                    >
+                      {totalPages}
+                    </Button>
+                  );
+                }
+                return items;
+              })()}
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => goToPage(Math.min(totalPages, page + 1))}
+                disabled={page === totalPages}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>

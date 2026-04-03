@@ -385,7 +385,7 @@ export const CustomersList = ({
               <TableRow
                 key={customer.id}
                 className={cn(
-                  'bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30',
+                  'h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30',
                   selectedIds.has(customer.id) && 'bg-primary/5'
                 )}
               >

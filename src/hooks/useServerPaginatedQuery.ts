@@ -54,6 +54,8 @@ export interface ServerPaginatedConfig<T> {
    * Use for reshaping joined data, computing permissions, etc.
    */
   transform?: (rows: Record<string, unknown>[]) => T[];
+  /** Raw Supabase `.or()` filter string, applied after standard filters */
+  rawOrFilter?: string;
   /** Soft-delete filter: if true, adds `.is('deleted_at', null)` */
   softDelete?: boolean;
   /** staleTime for React Query (ms). Default: 5 * 60 * 1000 */
@@ -147,6 +149,7 @@ export function useServerPaginatedQuery<T = Record<string, unknown>>(
     queryKeyPrefix,
     queryKeyExtra = [],
     transform,
+    rawOrFilter,
     softDelete = false,
     staleTime = 5 * 60 * 1000,
   } = config;
@@ -161,7 +164,7 @@ export function useServerPaginatedQuery<T = Record<string, unknown>>(
     'paginated',
     dealershipId,
     ...queryKeyExtra,
-    { filters, search: trimmedSearch, sortColumn, sortDirection, pageSize },
+    { filters, search: trimmedSearch, sortColumn, sortDirection, pageSize, rawOrFilter },
   ];
 
   const infiniteQuery = useInfiniteQuery<PageData<T>, Error>({
@@ -215,6 +218,11 @@ export function useServerPaginatedQuery<T = Record<string, unknown>>(
             query = query.lt(f.column, f.value as string | number);
             break;
         }
+      }
+
+      // 3b. Apply raw OR filter
+      if (rawOrFilter) {
+        query = query.or(rawOrFilter);
       }
 
       // 4. Apply search

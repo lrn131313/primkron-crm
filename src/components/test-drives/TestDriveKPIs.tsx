@@ -1,68 +1,52 @@
 import { CalendarCheck, Car, CheckCircle, UserX, XCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
 import type { TestDriveKPIs as KPIData } from '@/hooks/useAllTestDrives';
 
 interface TestDriveKPIsProps {
   kpis: KPIData | undefined;
-  isLoading: boolean;
 }
 
 const kpiConfig = [
-  { key: 'total', label: 'Total', icon: Car, color: 'text-primary', bg: 'bg-primary/10' },
+  {
+    key: 'total',
+    label: 'Total Test Drive-uri',
+    icon: Car,
+    color: 'text-slate-700 dark:text-slate-300',
+    bg: 'bg-slate-100 dark:bg-slate-950',
+  },
   {
     key: 'scheduled',
     label: 'Programate',
     icon: CalendarCheck,
-    color: 'text-blue-600 dark:text-blue-400',
-    bg: 'bg-blue-100 dark:bg-blue-900/30',
+    color: 'text-blue-700 dark:text-blue-300',
+    bg: 'bg-blue-100 dark:bg-blue-950',
   },
   {
     key: 'completed',
     label: 'Finalizate',
     icon: CheckCircle,
-    color: 'text-green-600 dark:text-green-400',
-    bg: 'bg-green-100 dark:bg-green-900/30',
+    color: 'text-green-700 dark:text-green-300',
+    bg: 'bg-green-100 dark:bg-green-950',
   },
   {
     key: 'cancelled',
     label: 'Anulate',
     icon: XCircle,
-    color: 'text-red-600 dark:text-red-400',
-    bg: 'bg-red-100 dark:bg-red-900/30',
+    color: 'text-red-700 dark:text-red-300',
+    bg: 'bg-red-100 dark:bg-red-950',
   },
   {
     key: 'no_show',
     label: 'Neprezentați',
     icon: UserX,
-    color: 'text-orange-600 dark:text-orange-400',
-    bg: 'bg-orange-100 dark:bg-orange-900/30',
+    color: 'text-orange-700 dark:text-orange-300',
+    bg: 'bg-orange-100 dark:bg-orange-950',
   },
 ] as const;
 
-export const TestDriveKPICards = ({ kpis, isLoading }: TestDriveKPIsProps) => {
-  if (isLoading) {
-    return (
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {[1, 2, 3, 4, 5].map((i) => (
-          <Card key={i}>
-            <CardContent className="pt-4 pb-4 px-4">
-              <div className="flex items-center gap-3">
-                <Skeleton className="h-9 w-9 rounded-md" />
-                <div>
-                  <Skeleton className="h-6 w-10 mb-1" />
-                  <Skeleton className="h-4 w-16" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    );
-  }
-
+export const TestDriveKPICards = ({ kpis }: TestDriveKPIsProps) => {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+    <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
       {kpiConfig.map((kpi) => {
         const value = kpis?.[kpi.key as keyof KPIData] ?? 0;
         return (
@@ -73,8 +57,8 @@ export const TestDriveKPICards = ({ kpis, isLoading }: TestDriveKPIsProps) => {
                   <kpi.icon className={`h-5 w-5 ${kpi.color}`} />
                 </div>
                 <div>
-                  <p className="text-lg font-bold">{value}</p>
-                  <p className="text-xs text-muted-foreground">{kpi.label}</p>
+                  <p className="text-base font-bold leading-tight">{value}</p>
+                  <p className="text-xs text-muted-foreground leading-tight">{kpi.label}</p>
                 </div>
               </div>
             </CardContent>

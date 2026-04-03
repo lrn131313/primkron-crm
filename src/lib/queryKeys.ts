@@ -4,6 +4,8 @@ export const queryKeys = {
   car: (id: string) => ['car', id] as const,
   carActivityLog: (carId?: string) => ['car-activity-log', carId] as const,
   carAlerts: (dealershipId?: string) => ['car-alerts', dealershipId] as const,
+  alerts: ['alerts'] as const,
+  alertsKpi: (dealershipId?: string) => ['alerts-kpi', dealershipId] as const,
   carImages: (carId?: string) => ['car-images', carId] as const,
   carNotes: (carId?: string) => ['car-notes', carId] as const,
   carReservations: ['car-reservations'] as const,

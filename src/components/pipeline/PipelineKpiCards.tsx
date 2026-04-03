@@ -1,82 +1,104 @@
-import { Handshake, Phone, Send, Sparkles, Target, Trophy, UserPlus, XCircle } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { CircleDot, PhoneCall, Target, Trophy, XCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import type { PipelineDeal } from '@/hooks/usePipeline';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
-interface PipelineKpiCardsProps {
-  deals: PipelineDeal[];
-}
+export const PipelineKpiCards = () => {
+  const { dealershipId } = useAuth();
 
-export const PipelineKpiCards = ({ deals }: PipelineKpiCardsProps) => {
-  const total = deals.length;
-  const nou = deals.filter((d) => d.stage === 'nou').length;
-  const contactat = deals.filter((d) => d.stage === 'contactat').length;
-  const interesat = deals.filter((d) => d.stage === 'interesat').length;
-  const ofertaTrimisa = deals.filter((d) => d.stage === 'oferta_trimisa').length;
-  const negociere = deals.filter((d) => d.stage === 'negociere').length;
-  const castigat = deals.filter((d) => d.stage === 'castigat').length;
-  const pierdut = deals.filter((d) => d.stage === 'pierdut').length;
+  const { data: counts } = useQuery({
+    queryKey: [...queryKeys.pipeline, 'kpi-counts', dealershipId],
+    staleTime: 5 * 60 * 1000,
+    enabled: !!dealershipId,
+    queryFn: async () => {
+      if (!dealershipId) {
+        return { total: 0, newLeads: 0, active: 0, won: 0, lost: 0 };
+      }
+
+      const baseFilter = (q: ReturnType<typeof supabase.from>) =>
+        q.eq('dealership_id', dealershipId);
+
+      const [totalRes, newRes, activeRes, wonRes, lostRes] = await Promise.all([
+        baseFilter(supabase.from('sales_pipeline').select('*', { count: 'exact', head: true })),
+        baseFilter(supabase.from('sales_pipeline').select('*', { count: 'exact', head: true })).eq(
+          'stage',
+          'nou'
+        ),
+        baseFilter(supabase.from('sales_pipeline').select('*', { count: 'exact', head: true })).not(
+          'stage',
+          'in',
+          '("castigat","pierdut")'
+        ),
+        baseFilter(supabase.from('sales_pipeline').select('*', { count: 'exact', head: true })).eq(
+          'stage',
+          'castigat'
+        ),
+        baseFilter(supabase.from('sales_pipeline').select('*', { count: 'exact', head: true })).eq(
+          'stage',
+          'pierdut'
+        ),
+      ]);
+
+      return {
+        total: totalRes.count ?? 0,
+        newLeads: newRes.count ?? 0,
+        active: activeRes.count ?? 0,
+        won: wonRes.count ?? 0,
+        lost: lostRes.count ?? 0,
+      };
+    },
+  });
+
+  const { total, newLeads, active, won, lost } = counts ?? {
+    total: 0,
+    newLeads: 0,
+    active: 0,
+    won: 0,
+    lost: 0,
+  };
 
   const cards = [
     {
       label: 'Total Lead-uri',
       value: total,
       icon: Target,
-      color: 'text-primary',
-      bg: 'bg-primary/10',
+      color: 'text-slate-700 dark:text-slate-300',
+      bg: 'bg-slate-100 dark:bg-slate-950',
     },
     {
-      label: 'Noi',
-      value: nou,
-      icon: UserPlus,
-      color: 'text-slate-600 dark:text-slate-400',
-      bg: 'bg-slate-100 dark:bg-slate-900/30',
+      label: 'Lead-uri Noi',
+      value: newLeads,
+      icon: CircleDot,
+      color: 'text-blue-700 dark:text-blue-300',
+      bg: 'bg-blue-100 dark:bg-blue-950',
     },
     {
-      label: 'Contactați',
-      value: contactat,
-      icon: Phone,
-      color: 'text-blue-600 dark:text-blue-400',
-      bg: 'bg-blue-100 dark:bg-blue-900/30',
-    },
-    {
-      label: 'Interesați',
-      value: interesat,
-      icon: Sparkles,
-      color: 'text-cyan-600 dark:text-cyan-400',
-      bg: 'bg-cyan-100 dark:bg-cyan-900/30',
-    },
-    {
-      label: 'Ofertă trimisă',
-      value: ofertaTrimisa,
-      icon: Send,
-      color: 'text-yellow-600 dark:text-yellow-400',
-      bg: 'bg-yellow-100 dark:bg-yellow-900/30',
-    },
-    {
-      label: 'Negociere',
-      value: negociere,
-      icon: Handshake,
-      color: 'text-amber-600 dark:text-amber-400',
-      bg: 'bg-amber-100 dark:bg-amber-900/30',
+      label: 'În Lucru',
+      value: active,
+      icon: PhoneCall,
+      color: 'text-amber-700 dark:text-amber-300',
+      bg: 'bg-amber-100 dark:bg-amber-950',
     },
     {
       label: 'Câștigate',
-      value: castigat,
+      value: won,
       icon: Trophy,
-      color: 'text-green-600 dark:text-green-400',
-      bg: 'bg-green-100 dark:bg-green-900/30',
+      color: 'text-green-700 dark:text-green-300',
+      bg: 'bg-green-100 dark:bg-green-950',
     },
     {
       label: 'Pierdute',
-      value: pierdut,
+      value: lost,
       icon: XCircle,
-      color: 'text-red-600 dark:text-red-400',
-      bg: 'bg-red-100 dark:bg-red-900/30',
+      color: 'text-red-700 dark:text-red-300',
+      bg: 'bg-red-100 dark:bg-red-950',
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-3">
+    <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
       {cards.map((card) => (
         <Card key={card.label}>
           <CardContent className="pt-4 pb-4 px-4">
@@ -85,8 +107,8 @@ export const PipelineKpiCards = ({ deals }: PipelineKpiCardsProps) => {
                 <card.icon className={`h-5 w-5 ${card.color}`} />
               </div>
               <div>
-                <p className="text-lg font-bold">{card.value}</p>
-                <p className="text-xs text-muted-foreground">{card.label}</p>
+                <p className="text-base font-bold leading-tight">{card.value}</p>
+                <p className="text-xs text-muted-foreground leading-tight">{card.label}</p>
               </div>
             </div>
           </CardContent>

@@ -1,30 +1,153 @@
-import { ChevronsUpDown, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronsUpDown, Download, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { FINANCIAL_STATUSES, type SalesFilters as Filters, SALE_STATUSES } from '@/hooks/useSales';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
+import { FINANCIAL_STATUSES, SALE_STATUSES, type SalesFilters as Filters } from '@/hooks/useSales';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
+
+const SALE_STATUS_DOT_COLORS: Record<string, string> = {
+  prospect: 'bg-slate-500',
+  calificat: 'bg-indigo-500',
+  oferta: 'bg-yellow-500',
+  negociere: 'bg-orange-500',
+  castigat: 'bg-emerald-500',
+  pregatire_livrare: 'bg-teal-500',
+  livrat: 'bg-green-500',
+  pierdut: 'bg-red-500',
+  waiting_payment: 'bg-amber-500',
+  preparation: 'bg-blue-500',
+  documents: 'bg-purple-500',
+  ready: 'bg-cyan-500',
+  delivered: 'bg-green-500',
+  cancelled: 'bg-red-500',
+};
 
 interface SalesFiltersProps {
   filters: Filters;
   onFiltersChange: (filters: Filters) => void;
+  onExport?: () => void;
+  selectedCount?: number;
+  onBatchExport?: () => void;
+  onBatchStatusChange?: (status: string) => void;
+  onBatchDelete?: () => void;
+  onClearSelection?: () => void;
 }
 
-export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
+const MultiSelectPopover = ({
+  open,
+  onOpenChange,
+  label,
+  items,
+  selected,
+  onToggle,
+  onReset,
+  width = 'sm:w-[130px]',
+  mobileWidth,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  label: string;
+  items: { value: string; label: string }[];
+  selected: string[];
+  onToggle: (value: string) => void;
+  onReset: () => void;
+  width?: string;
+  mobileWidth?: string;
+}) => (
+  <Popover open={open} onOpenChange={onOpenChange}>
+    <PopoverTrigger asChild>
+      <Button
+        variant="outline"
+        size={mobileWidth ? undefined : 'sm'}
+        role="combobox"
+        className={cn(
+          mobileWidth || width,
+          'justify-between font-normal',
+          mobileWidth ? 'h-8 text-sm' : 'h-8 text-sm',
+          selected.length > 0 && 'border-primary/50'
+        )}
+      >
+        {label}
+        <ChevronsUpDown className={cn('shrink-0 opacity-50', mobileWidth ? 'ml-2 h-4 w-4' : 'ml-1.5 h-3.5 w-3.5')} />
+      </Button>
+    </PopoverTrigger>
+    <PopoverContent className={cn(mobileWidth ? 'w-[--radix-popover-trigger-width]' : 'w-[180px]', 'p-0')} align="start">
+      <div className="flex flex-col max-h-[280px] overflow-auto">
+        {items.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            className={cn(
+              'flex items-center gap-2 hover:bg-muted transition-colors text-left',
+              mobileWidth ? 'px-3 py-2 text-sm' : 'px-2.5 py-1.5 text-sm'
+            )}
+            onClick={() => onToggle(item.value)}
+          >
+            <Checkbox checked={selected.includes(item.value)} className="pointer-events-none" />
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {selected.length > 0 && (
+        <>
+          <div className="border-t" />
+          <button
+            type="button"
+            className={cn(
+              'flex items-center gap-2 text-muted-foreground hover:bg-muted transition-colors w-full',
+              mobileWidth ? 'px-3 py-2 text-sm' : 'px-2.5 py-1.5 text-sm'
+            )}
+            onClick={() => {
+              onReset();
+              onOpenChange(false);
+            }}
+          >
+            <X className={mobileWidth ? 'h-3.5 w-3.5' : 'h-3 w-3'} /> Resetează
+          </button>
+        </>
+      )}
+    </PopoverContent>
+  </Popover>
+);
+
+export function SalesFilters({
+  filters,
+  onFiltersChange,
+  onExport,
+  selectedCount = 0,
+  onBatchExport,
+  onBatchStatusChange,
+  onBatchDelete,
+  onClearSelection,
+}: SalesFiltersProps) {
+  const { members } = useTeamMembers();
   const [searchValue, setSearchValue] = useState(filters.search || '');
   const [statusOpen, setStatusOpen] = useState(false);
   const [financialOpen, setFinancialOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [mobileBatchOpen, setMobileBatchOpen] = useState(false);
   const [mobileStatusOpen, setMobileStatusOpen] = useState(false);
   const [mobileFinancialOpen, setMobileFinancialOpen] = useState(false);
   const [mobileAgentOpen, setMobileAgentOpen] = useState(false);
-  const { members } = useTeamMembers();
+
+  const selectedStatuses = filters.status || [];
+  const selectedFinancial = filters.financialStatus || [];
+  const selectedAgents = filters.agentIds || [];
+  const validMembers = (members || []).filter((member) => member.id && member.full_name);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -36,20 +159,23 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
   }, [searchValue, filters, onFiltersChange]);
 
   const toggleStatus = (value: string) => {
-    const current = filters.status || [];
-    const next = current.includes(value) ? current.filter((s) => s !== value) : [...current, value];
+    const next = selectedStatuses.includes(value)
+      ? selectedStatuses.filter((s) => s !== value)
+      : [...selectedStatuses, value];
     onFiltersChange({ ...filters, status: next.length > 0 ? next : undefined });
   };
 
   const toggleFinancial = (value: string) => {
-    const current = filters.financialStatus || [];
-    const next = current.includes(value) ? current.filter((s) => s !== value) : [...current, value];
+    const next = selectedFinancial.includes(value)
+      ? selectedFinancial.filter((s) => s !== value)
+      : [...selectedFinancial, value];
     onFiltersChange({ ...filters, financialStatus: next.length > 0 ? next : undefined });
   };
 
   const toggleAgent = (id: string) => {
-    const current = filters.agentIds || [];
-    const next = current.includes(id) ? current.filter((a) => a !== id) : [...current, id];
+    const next = selectedAgents.includes(id)
+      ? selectedAgents.filter((a) => a !== id)
+      : [...selectedAgents, id];
     onFiltersChange({ ...filters, agentIds: next.length > 0 ? next : undefined });
   };
 
@@ -65,14 +191,11 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
     (filters.agentIds && filters.agentIds.length > 0);
 
   const activeFilterCount = [
+    filters.search,
     filters.status && filters.status.length > 0,
     filters.financialStatus && filters.financialStatus.length > 0,
     filters.agentIds && filters.agentIds.length > 0,
   ].filter(Boolean).length;
-
-  const selectedStatuses = filters.status || [];
-  const selectedFinancial = filters.financialStatus || [];
-  const selectedAgents = filters.agentIds || [];
 
   const getStatusLabel = () => {
     if (selectedStatuses.length === 0) return 'Status';
@@ -91,280 +214,93 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
   const getAgentLabel = () => {
     if (selectedAgents.length === 0) return 'Agent';
     if (selectedAgents.length === 1)
-      return members.find((m) => m.id === selectedAgents[0])?.full_name || 'Agent';
+      return validMembers.find((m) => m.id === selectedAgents[0])?.full_name || 'Agent';
     return `${selectedAgents.length} agenți`;
   };
 
   const desktopFilterControls = () => (
     <>
-      <Popover open={statusOpen} onOpenChange={setStatusOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            role="combobox"
-            className={cn(
-              'sm:w-[150px] justify-between font-normal text-xs h-8',
-              selectedStatuses.length > 0 && 'border-primary/50'
-            )}
-          >
-            {getStatusLabel()}
-            <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-[180px] p-0" align="start">
-          <div className="flex flex-col">
-            {SALE_STATUSES.map((status) => (
-              <button
-                key={status.value}
-                type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
-                onClick={() => toggleStatus(status.value)}
-              >
-                <Checkbox
-                  checked={selectedStatuses.includes(status.value)}
-                  className="pointer-events-none h-3.5 w-3.5"
-                />
-                {status.label}
-              </button>
-            ))}
-            {selectedStatuses.length > 0 && (
-              <>
-                <div className="border-t" />
-                <button
-                  type="button"
-                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
-                  onClick={() => {
-                    onFiltersChange({ ...filters, status: undefined });
-                    setStatusOpen(false);
-                  }}
-                >
-                  <X className="h-3 w-3" /> Resetează
-                </button>
-              </>
-            )}
-          </div>
-        </PopoverContent>
-      </Popover>
+      <MultiSelectPopover
+        open={statusOpen}
+        onOpenChange={setStatusOpen}
+        label={getStatusLabel()}
+        items={SALE_STATUSES.map((s) => ({ value: s.value, label: s.label }))}
+        selected={selectedStatuses}
+        onToggle={toggleStatus}
+        onReset={() => onFiltersChange({ ...filters, status: undefined })}
+      />
 
-      <Popover open={financialOpen} onOpenChange={setFinancialOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            role="combobox"
-            className={cn(
-              'sm:w-[140px] justify-between font-normal text-xs h-8',
-              selectedFinancial.length > 0 && 'border-primary/50'
-            )}
-          >
-            {getFinancialLabel()}
-            <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-[180px] p-0" align="start">
-          <div className="flex flex-col">
-            {FINANCIAL_STATUSES.map((status) => (
-              <button
-                key={status.value}
-                type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
-                onClick={() => toggleFinancial(status.value)}
-              >
-                <Checkbox
-                  checked={selectedFinancial.includes(status.value)}
-                  className="pointer-events-none h-3.5 w-3.5"
-                />
-                {status.label}
-              </button>
-            ))}
-            {selectedFinancial.length > 0 && (
-              <>
-                <div className="border-t" />
-                <button
-                  type="button"
-                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
-                  onClick={() => {
-                    onFiltersChange({ ...filters, financialStatus: undefined });
-                    setFinancialOpen(false);
-                  }}
-                >
-                  <X className="h-3 w-3" /> Resetează
-                </button>
-              </>
-            )}
-          </div>
-        </PopoverContent>
-      </Popover>
+      <MultiSelectPopover
+        open={financialOpen}
+        onOpenChange={setFinancialOpen}
+        label={getFinancialLabel()}
+        items={FINANCIAL_STATUSES.map((s) => ({ value: s.value, label: s.label }))}
+        selected={selectedFinancial}
+        onToggle={toggleFinancial}
+        onReset={() => onFiltersChange({ ...filters, financialStatus: undefined })}
+        width="sm:w-[130px]"
+      />
 
-      <Popover open={agentOpen} onOpenChange={setAgentOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            role="combobox"
-            className={cn(
-              'sm:w-[150px] justify-between font-normal text-xs h-8',
-              selectedAgents.length > 0 && 'border-primary/50'
-            )}
-          >
-            {getAgentLabel()}
-            <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-[180px] p-0" align="start">
-          <div className="flex flex-col">
-            {members.map((member) => (
-              <button
-                key={member.id}
-                type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
-                onClick={() => toggleAgent(member.id)}
-              >
-                <Checkbox
-                  checked={selectedAgents.includes(member.id)}
-                  className="pointer-events-none h-3.5 w-3.5"
-                />
-                <span className="truncate">{member.full_name}</span>
-              </button>
-            ))}
-            {selectedAgents.length > 0 && (
-              <>
-                <div className="border-t" />
-                <button
-                  type="button"
-                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
-                  onClick={() => {
-                    onFiltersChange({ ...filters, agentIds: undefined });
-                    setAgentOpen(false);
-                  }}
-                >
-                  <X className="h-3 w-3" /> Resetează
-                </button>
-              </>
-            )}
-          </div>
-        </PopoverContent>
-      </Popover>
+      <MultiSelectPopover
+        open={agentOpen}
+        onOpenChange={setAgentOpen}
+        label={getAgentLabel()}
+        items={validMembers.map((m) => ({ value: m.id, label: m.full_name }))}
+        selected={selectedAgents}
+        onToggle={toggleAgent}
+        onReset={() => onFiltersChange({ ...filters, agentIds: undefined })}
+      />
     </>
   );
 
   const mobileFilterControls = () => (
     <>
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">Status</label>
-        <Popover open={mobileStatusOpen} onOpenChange={setMobileStatusOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              role="combobox"
-              className={cn(
-                'w-full justify-between font-normal',
-                selectedStatuses.length > 0 && 'border-primary/50'
-              )}
-            >
-              {getStatusLabel()}
-              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-            <div className="flex flex-col">
-              {SALE_STATUSES.map((status) => (
-                <button
-                  key={status.value}
-                  type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleStatus(status.value)}
-                >
-                  <Checkbox
-                    checked={selectedStatuses.includes(status.value)}
-                    className="pointer-events-none"
-                  />
-                  {status.label}
-                </button>
-              ))}
-            </div>
-          </PopoverContent>
-        </Popover>
+        <label className="text-sm font-medium text-muted-foreground">Status</label>
+        <MultiSelectPopover
+          open={mobileStatusOpen}
+          onOpenChange={setMobileStatusOpen}
+          label={getStatusLabel()}
+          items={SALE_STATUSES.map((s) => ({ value: s.value, label: s.label }))}
+          selected={selectedStatuses}
+          onToggle={toggleStatus}
+          onReset={() => onFiltersChange({ ...filters, status: undefined })}
+          mobileWidth="w-full"
+        />
       </div>
+
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">Plată</label>
-        <Popover open={mobileFinancialOpen} onOpenChange={setMobileFinancialOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              role="combobox"
-              className={cn(
-                'w-full justify-between font-normal',
-                selectedFinancial.length > 0 && 'border-primary/50'
-              )}
-            >
-              {getFinancialLabel()}
-              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-            <div className="flex flex-col">
-              {FINANCIAL_STATUSES.map((status) => (
-                <button
-                  key={status.value}
-                  type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleFinancial(status.value)}
-                >
-                  <Checkbox
-                    checked={selectedFinancial.includes(status.value)}
-                    className="pointer-events-none"
-                  />
-                  {status.label}
-                </button>
-              ))}
-            </div>
-          </PopoverContent>
-        </Popover>
+        <label className="text-sm font-medium text-muted-foreground">Plată</label>
+        <MultiSelectPopover
+          open={mobileFinancialOpen}
+          onOpenChange={setMobileFinancialOpen}
+          label={getFinancialLabel()}
+          items={FINANCIAL_STATUSES.map((s) => ({ value: s.value, label: s.label }))}
+          selected={selectedFinancial}
+          onToggle={toggleFinancial}
+          onReset={() => onFiltersChange({ ...filters, financialStatus: undefined })}
+          mobileWidth="w-full"
+        />
       </div>
+
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">Agent</label>
-        <Popover open={mobileAgentOpen} onOpenChange={setMobileAgentOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              role="combobox"
-              className={cn(
-                'w-full justify-between font-normal',
-                selectedAgents.length > 0 && 'border-primary/50'
-              )}
-            >
-              {getAgentLabel()}
-              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-            <div className="flex flex-col">
-              {members.map((member) => (
-                <button
-                  key={member.id}
-                  type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleAgent(member.id)}
-                >
-                  <Checkbox
-                    checked={selectedAgents.includes(member.id)}
-                    className="pointer-events-none"
-                  />
-                  <span className="truncate">{member.full_name}</span>
-                </button>
-              ))}
-            </div>
-          </PopoverContent>
-        </Popover>
+        <label className="text-sm font-medium text-muted-foreground">Agent</label>
+        <MultiSelectPopover
+          open={mobileAgentOpen}
+          onOpenChange={setMobileAgentOpen}
+          label={getAgentLabel()}
+          items={validMembers.map((m) => ({ value: m.id, label: m.full_name }))}
+          selected={selectedAgents}
+          onToggle={toggleAgent}
+          onReset={() => onFiltersChange({ ...filters, agentIds: undefined })}
+          mobileWidth="w-full"
+        />
       </div>
     </>
   );
 
   return (
     <div className="space-y-2">
-      {/* Mobile/Tablet */}
       <div className="lg:hidden space-y-2">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -372,57 +308,210 @@ export function SalesFilters({ filters, onFiltersChange }: SalesFiltersProps) {
             placeholder="Caută client, mașină, VIN..."
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
-            className="pl-9"
+            className="pl-9 h-8"
           />
         </div>
-        <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen} modal={false}>
-          <SheetTrigger asChild>
-            <Button variant="outline" className="w-full">
-              <SlidersHorizontal className="h-4 w-4 mr-2" />
-              Filtre
-              {activeFilterCount > 0 && (
-                <Badge
-                  variant="secondary"
-                  className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full"
-                >
-                  {activeFilterCount}
-                </Badge>
-              )}
+
+        <div className="flex gap-2">
+          <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen} modal={false}>
+            <SheetTrigger asChild>
+              <Button variant="outline" className="flex-1 h-8">
+                <SlidersHorizontal className="h-4 w-4 mr-2" />
+                Filtre
+                {activeFilterCount > 0 && (
+                  <Badge
+                    variant="secondary"
+                    className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-sm rounded-full"
+                  >
+                    {activeFilterCount}
+                  </Badge>
+                )}
+              </Button>
+            </SheetTrigger>
+            <SheetContent
+              side="right"
+              className="w-[320px] sm:w-[380px] p-0 [&>button:last-child]:hidden"
+            >
+              <SheetHeader className="flex flex-row items-center justify-between px-4 pt-4 pb-2 border-b space-y-0">
+                <SheetTitle className="text-sm font-semibold">Filtre</SheetTitle>
+                <SheetClose asChild>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full">
+                    <X className="h-4 w-4" />
+                    <span className="sr-only">Închide</span>
+                  </Button>
+                </SheetClose>
+              </SheetHeader>
+              <div className="px-4 py-4 space-y-4">
+                {mobileFilterControls()}
+                {hasActiveFilters && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={resetFilters}
+                    className="w-full h-8"
+                  >
+                    <X className="h-4 w-4 mr-1" />
+                    Resetează toate filtrele
+                  </Button>
+                )}
+              </div>
+            </SheetContent>
+          </Sheet>
+
+          {selectedCount === 0 && onExport && (
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8 shrink-0"
+              onClick={onExport}
+              title="Export CSV"
+              aria-label="Export CSV"
+            >
+              <Download className="h-4 w-4" />
             </Button>
-          </SheetTrigger>
-          <SheetContent side="right" className="w-[320px] sm:w-[380px]">
-            <SheetHeader>
-              <SheetTitle>Filtre</SheetTitle>
-            </SheetHeader>
-            <div className="mt-6 space-y-4">
-              {mobileFilterControls()}
-              {hasActiveFilters && (
-                <Button variant="secondary" size="sm" onClick={resetFilters} className="w-full">
-                  <X className="h-4 w-4 mr-1" />
-                  Resetează toate filtrele
-                </Button>
+          )}
+        </div>
+
+        {selectedCount > 0 && (
+          <>
+            {!mobileBatchOpen &&
+              createPortal(
+                <div
+                  className="fixed right-4 z-50 md:hidden"
+                  style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}
+                >
+                  <button
+                    type="button"
+                    className="h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center text-lg font-bold hover:bg-primary/90 transition-colors"
+                    aria-label={`Acțiuni pentru ${selectedCount} vânzări selectate`}
+                    onClick={() => setMobileBatchOpen(true)}
+                  >
+                    {selectedCount}
+                  </button>
+                </div>,
+                document.body
               )}
-            </div>
-          </SheetContent>
-        </Sheet>
+            <Sheet open={mobileBatchOpen} onOpenChange={setMobileBatchOpen}>
+              <SheetContent
+                side="bottom"
+                className="rounded-t-xl px-0 pb-[env(safe-area-inset-bottom,0px)]"
+                aria-describedby={undefined}
+              >
+                <div className="mx-auto mt-2 mb-1 h-1.5 w-12 rounded-full bg-muted" />
+                <SheetHeader className="px-4 py-3 border-b space-y-0">
+                  <SheetTitle className="text-sm font-semibold text-left">
+                    {selectedCount} {selectedCount === 1 ? 'vânzare selectată' : 'vânzări selectate'}
+                  </SheetTitle>
+                </SheetHeader>
+                {onBatchStatusChange && (
+                  <div className="px-2 pt-2 pb-1">
+                    <p className="px-2 py-1 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                      Schimbă status
+                    </p>
+                    {SALE_STATUSES.map((status) => (
+                      <button
+                        key={status.value}
+                        type="button"
+                        aria-label={`Schimbă status în ${status.label}`}
+                        className="flex items-center gap-3 w-full px-3 py-2.5 text-sm rounded-md hover:bg-muted transition-colors text-left"
+                        onClick={() => {
+                          onBatchStatusChange(status.value);
+                          setMobileBatchOpen(false);
+                        }}
+                      >
+                        <span
+                          className={cn(
+                            'h-2 w-2 rounded-full shrink-0',
+                            SALE_STATUS_DOT_COLORS[status.value] ?? 'bg-muted-foreground'
+                          )}
+                        />
+                        {status.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="border-t mx-4" />
+                <div className="p-2 grid grid-cols-2 gap-2">
+                  {onBatchExport && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-9 text-sm"
+                      onClick={() => {
+                        onBatchExport();
+                        setMobileBatchOpen(false);
+                      }}
+                    >
+                      <Download className="h-3.5 w-3.5 mr-1.5" />
+                      Export CSV
+                    </Button>
+                  )}
+                  {onBatchDelete && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-9 text-sm text-destructive hover:text-destructive"
+                      onClick={() => {
+                        onBatchDelete();
+                        setMobileBatchOpen(false);
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                      Șterge
+                    </Button>
+                  )}
+                </div>
+                {onClearSelection && (
+                  <div className="px-2 pb-4">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full h-9 text-sm text-muted-foreground"
+                      onClick={() => {
+                        onClearSelection();
+                        setMobileBatchOpen(false);
+                      }}
+                    >
+                      <X className="h-3.5 w-3.5 mr-1.5" />
+                      Deselectează tot
+                    </Button>
+                  </div>
+                )}
+              </SheetContent>
+            </Sheet>
+          </>
+        )}
       </div>
 
-      {/* Desktop */}
       <div className="hidden lg:flex lg:flex-wrap gap-2 items-center">
-        <div className="relative flex-1 min-w-[200px] max-w-sm">
+        <div className="relative flex-1 min-w-[160px] max-w-[250px]">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             placeholder="Caută client, mașină, VIN..."
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
-            className="pl-8 h-8 text-xs"
+            className="pl-8 h-8 text-sm"
           />
         </div>
+
         {desktopFilterControls()}
+
         {hasActiveFilters && (
-          <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs h-8">
+          <Button variant="ghost" size="sm" onClick={resetFilters} className="text-sm h-8">
             <X className="h-3 w-3 mr-1" />
             Resetează
+          </Button>
+        )}
+
+        {onExport && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onExport}
+            className="ml-auto shrink-0 h-8 text-sm"
+          >
+            <Download className="h-3.5 w-3.5 mr-1.5" />
+            Export CSV
           </Button>
         )}
       </div>

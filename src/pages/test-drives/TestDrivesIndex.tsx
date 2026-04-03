@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { Loader2, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useReducer, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -19,7 +19,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -94,7 +93,6 @@ const TestDrivesIndex = () => {
     isFetchingNextPage,
     hasMore,
     loadMore,
-    totalCount,
     error: tdError,
   } = useAllTestDrivesPaginated(filters);
   const isError = !!tdError;
@@ -116,6 +114,16 @@ const TestDrivesIndex = () => {
       dateTo: today,
     }));
   }, [searchParams]);
+
+  useEffect(() => {
+    setSelectedTestDriveIds(new Set());
+  }, [filters]);
+
+  useEffect(() => {
+    if (hasMore && !isFetchingNextPage) {
+      void loadMore();
+    }
+  }, [hasMore, isFetchingNextPage, loadMore]);
 
   // Handlers
   const handleView = (td: TestDriveWithRelations) => navigate(`/test-drives/${td.id}`);
@@ -290,8 +298,7 @@ const TestDrivesIndex = () => {
   }
 
   return (
-    <div className="space-y-4 md:space-y-6">
-      {/* Header */}
+    <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-bold">Test Drive-uri</h1>
@@ -299,14 +306,13 @@ const TestDrivesIndex = () => {
             Gestionează programările, urmărește statusul și generează documente.
           </p>
         </div>
-        <Button className="w-full sm:w-auto" onClick={() => navigate('/test-drives/new')}>
+        <Button size="sm" onClick={() => navigate('/test-drives/new')}>
           <Plus className="mr-2 h-4 w-4" />
-          Programează Test Drive
+          Adaugă test drive
         </Button>
       </div>
 
-      {/* KPI Cards — immediately after header (matches Cars pattern) */}
-      <TestDriveKPICards kpis={kpis} isLoading={isLoadingKPIs} />
+      {!isLoadingKPIs && <TestDriveKPICards kpis={kpis} />}
 
       {/* Agenda Programări Viitoare */}
       <div>
@@ -346,30 +352,11 @@ const TestDrivesIndex = () => {
         onDelete={(td) => dispatch({ type: 'open', dialog: 'delete', data: td })}
         selectedIds={selectedTestDriveIds}
         onSelectionChange={setSelectedTestDriveIds}
+        onBatchStatusChange={handleBatchStatusChange}
+        onBatchDelete={() => setShowBatchDeleteConfirm(true)}
+        onBatchExport={handleExportCSV}
+        onClearSelection={() => setSelectedTestDriveIds(new Set())}
       />
-
-      {/* Load more */}
-      {hasMore && (
-        <div className="flex justify-center pt-2">
-          <Button variant="outline" size="sm" onClick={loadMore} disabled={isFetchingNextPage}>
-            {isFetchingNextPage ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Se încarcă...
-              </>
-            ) : (
-              'Încarcă mai multe'
-            )}
-          </Button>
-        </div>
-      )}
-
-      {/* Total count indicator */}
-      {totalCount !== null && testDrives.length > 0 && (
-        <p className="text-xs text-muted-foreground text-center">
-          {testDrives.length} din {totalCount} test drive-uri
-        </p>
-      )}
 
       {/* Delete Confirmation */}
       <AlertDialog

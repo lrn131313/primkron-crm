@@ -70,7 +70,7 @@ const TestDriveFormPage = lazy(() => import('./pages/test-drives/TestDriveFormPa
 const TestDrivesIndex = lazy(() => import('./pages/test-drives/TestDrivesIndex'));
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 const CalendarTestIndex = lazy(() => import('./pages/calendar/CalendarTestIndex'));
-const AlertsPage = lazy(() => import('./pages/cars/AlertsPage'));
+const AlertsIndex = lazy(() => import('./pages/alerts/AlertsIndex'));
 const InvoiceDetailPage = lazy(() => import('./pages/invoices/InvoiceDetailPage'));
 const InvoicesPage = lazy(() => import('./pages/invoices/InvoicesPage'));
 const SalesReportsPage = lazy(() => import('./pages/reports/SalesReportsPage'));
@@ -249,7 +249,7 @@ const App = () => (
                             }
                           />
                           <Route path="/service/:id/edit" element={<ServiceFormPage />} />
-                          <Route path="/alerte" element={<AlertsPage />} />
+                          <Route path="/alerte" element={<AlertsIndex />} />
                           <Route path="/calendar" element={<CalendarTestIndex />} />
                           <Route path="/messages" element={<MessagesPage />} />
                           <Route path="/performanta" element={<PerformancePage />} />

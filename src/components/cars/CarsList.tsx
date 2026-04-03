@@ -2,6 +2,7 @@ import {
   CalendarCheck,
   Car as CarIcon,
   CarFront,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -360,6 +361,7 @@ export const CarsList = ({
   };
 
   const fmt = useCurrencyFormat();
+  const [copiedVinId, setCopiedVinId] = useState<string | null>(null);
 
   const getDaysInStock = (createdAt: string | null) => {
     if (!createdAt) return { days: 0, label: '—' };
@@ -380,7 +382,13 @@ export const CarsList = ({
       if (navigator.clipboard?.writeText) {
         navigator.clipboard
           .writeText(car.vin)
-          .then(() => toast.success(`VIN copiat: ${car.vin}`))
+          .then(() => {
+            toast.success(`VIN copiat: ${car.vin}`);
+            setCopiedVinId(car.id);
+            window.setTimeout(() => {
+              setCopiedVinId((current) => (current === car.id ? null : current));
+            }, 2000);
+          })
           .catch(() => toast.error('Eroare: Nu am putut copia VIN-ul'));
       } else {
         toast.error('Clipboard indisponibil (necesită HTTPS)');
@@ -514,12 +522,11 @@ export const CarsList = ({
         <Table className="table-fixed w-full">
           <colgroup>
             <col style={{ width: '3%' }} />
-            <col style={{ width: '23%' }} />
-            <col style={{ width: '8%' }} />
+            <col style={{ width: '25%' }} />
+            <col style={{ width: '14%' }} />
+            <col style={{ width: '9%' }} />
             <col style={{ width: '12%' }} />
-            <col style={{ width: '8%' }} />
-            <col style={{ width: '11%' }} />
-            <col style={{ width: '11%' }} />
+            <col style={{ width: '13%' }} />
             <col style={{ width: '16%' }} />
             <col style={{ width: '8%' }} />
           </colgroup>
@@ -533,7 +540,7 @@ export const CarsList = ({
                 />
               </TableHead>
               {someSelected || allPageSelected ? (
-                <TableHead colSpan={8}>
+                <TableHead colSpan={7}>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium whitespace-nowrap">
                       {selectedIds.size} selectați
@@ -594,7 +601,6 @@ export const CarsList = ({
               ) : (
                 <>
                   <TableHead className="text-xs uppercase tracking-wider">Mașină</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Combustibil</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">An / KM</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Stoc</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">ITP/RCA</TableHead>
@@ -610,7 +616,7 @@ export const CarsList = ({
               <TableRow
                 key={car.id}
                 className={cn(
-                  'bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30',
+                  'h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30',
                   selectedIds.has(car.id) && 'bg-primary/5'
                 )}
               >
@@ -660,16 +666,17 @@ export const CarsList = ({
                               title="Copiază VIN"
                               aria-label="Copiază VIN"
                             >
-                              <Copy className="h-3 w-3" />
+                              {copiedVinId === car.id ? (
+                                <Check className="h-3 w-3 text-green-600 dark:text-green-400" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
                             </button>
                           </span>
                         )}
                       </div>
                     </div>
                   </div>
-                </TableCell>
-                <TableCell className="text-muted-foreground text-xs truncate">
-                  {car.fuel_type || '—'}
                 </TableCell>
                 <TableCell className="text-xs">
                   <span>{car.year}</span>

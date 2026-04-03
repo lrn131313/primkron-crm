@@ -1,4 +1,4 @@
-import { Kanban, LayoutGrid, List, Loader2, Plus } from 'lucide-react';
+import { Kanban, LayoutGrid, List, Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -74,7 +74,6 @@ const TasksIndex = () => {
     isFetchingNextPage,
     hasMore,
     loadMore,
-    totalCount,
     error,
     updateTask,
     deleteTask,
@@ -87,6 +86,12 @@ const TasksIndex = () => {
   useEffect(() => {
     localStorage.setItem('tasks-view-mode', viewMode);
   }, [viewMode]);
+
+  useEffect(() => {
+    if (viewMode === 'list' && hasMore && !isFetchingNextPage) {
+      void loadMore();
+    }
+  }, [viewMode, hasMore, isFetchingNextPage, loadMore]);
 
   // Redirect ?taskId= deep links to dedicated detail page
   useEffect(() => {
@@ -258,7 +263,7 @@ const TasksIndex = () => {
     );
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -274,7 +279,7 @@ const TasksIndex = () => {
               variant={viewMode === 'list' ? 'default' : 'ghost'}
               size="icon"
               className={cn(
-                'h-9 w-9 rounded-r-none',
+                'h-8 w-8 rounded-r-none',
                 viewMode !== 'list' && 'text-muted-foreground'
               )}
               onClick={() => setViewMode('list')}
@@ -286,7 +291,7 @@ const TasksIndex = () => {
               variant={viewMode === 'kanban' ? 'default' : 'ghost'}
               size="icon"
               className={cn(
-                'h-9 w-9 rounded-none border-x',
+                'h-8 w-8 rounded-none border-x',
                 viewMode !== 'kanban' && 'text-muted-foreground'
               )}
               onClick={() => setViewMode('kanban')}
@@ -298,7 +303,7 @@ const TasksIndex = () => {
               variant={viewMode === 'typeboard' ? 'default' : 'ghost'}
               size="icon"
               className={cn(
-                'h-9 w-9 rounded-l-none',
+                'h-8 w-8 rounded-l-none',
                 viewMode !== 'typeboard' && 'text-muted-foreground'
               )}
               onClick={() => setViewMode('typeboard')}
@@ -307,7 +312,7 @@ const TasksIndex = () => {
               <LayoutGrid className="h-4 w-4" />
             </Button>
           </div>
-          <Button className="w-full sm:w-auto" onClick={() => handleOpenForm()}>
+          <Button size="sm" onClick={() => handleOpenForm()}>
             <Plus className="mr-2 h-4 w-4" />
             Adaugă Task
           </Button>
@@ -323,6 +328,7 @@ const TasksIndex = () => {
         onFiltersChange={setFilters}
         onExport={handleExportCSV}
         selectedCount={selectedIds.size}
+        onBatchExport={handleExportCSV}
         onBatchComplete={handleBulkComplete}
         onBatchReassign={() => setBulkReassignOpen(true)}
         onBatchDelete={() => setBulkDeleteOpen(true)}
@@ -343,6 +349,11 @@ const TasksIndex = () => {
           onStatusChange={handleKanbanStatusChange}
           onSnooze={handleSnooze}
           onAdd={() => handleOpenForm()}
+          onBatchComplete={handleBulkComplete}
+          onBatchReassign={() => setBulkReassignOpen(true)}
+          onBatchDelete={() => setBulkDeleteOpen(true)}
+          onBatchExport={handleExportCSV}
+          onClearSelection={() => setSelectedIds(new Set())}
         />
       ) : viewMode === 'kanban' ? (
         <TasksKanban
@@ -359,29 +370,6 @@ const TasksIndex = () => {
           onViewDetails={handleViewDetails}
           onEdit={handleOpenForm}
         />
-      )}
-
-      {/* Load more (only in list view) */}
-      {viewMode === 'list' && hasMore && (
-        <div className="flex justify-center pt-2">
-          <Button variant="outline" size="sm" onClick={loadMore} disabled={isFetchingNextPage}>
-            {isFetchingNextPage ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Se încarcă...
-              </>
-            ) : (
-              'Încarcă mai multe'
-            )}
-          </Button>
-        </div>
-      )}
-
-      {/* Total count indicator */}
-      {viewMode === 'list' && totalCount !== null && tasks.length > 0 && (
-        <p className="text-xs text-muted-foreground text-center">
-          {tasks.length} din {totalCount} task-uri
-        </p>
       )}
 
       {/* Delete Confirmation (single) */}

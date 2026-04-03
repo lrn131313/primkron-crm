@@ -6,6 +6,7 @@ import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
 import { ContractKPICards } from '@/components/contracts/ContractKPICards';
 import { ContractsFilters } from '@/components/contracts/ContractsFilters';
 import { ContractsList } from '@/components/contracts/ContractsList';
+import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,6 +29,7 @@ import {
   useUpdateContract,
 } from '@/hooks/useContracts';
 import { exportToCSV } from '@/lib/reportExport';
+import { Plus } from 'lucide-react';
 
 export default function DocumentsListPage() {
   const navigate = useNavigate();
@@ -75,6 +77,10 @@ export default function DocumentsListPage() {
 
   const handleView = (contract: Contract) => {
     navigate(`/documente/${contract.id}`);
+  };
+
+  const handleAdd = () => {
+    navigate('/documente/generator');
   };
 
   const handleDetails = (contract: Contract) => {
@@ -198,7 +204,20 @@ export default function DocumentsListPage() {
     );
 
   return (
-    <>
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl font-bold">Documente</h1>
+          <p className="text-sm text-muted-foreground">
+            Gestionează documentele de vânzare, contractele și actele aferente.
+          </p>
+        </div>
+        <Button size="sm" onClick={handleAdd}>
+          <Plus className="mr-2 h-4 w-4" />
+          Adaugă Document
+        </Button>
+      </div>
+
       {/* KPI Cards */}
       <ContractKPICards contracts={filteredContracts} />
 
@@ -222,7 +241,7 @@ export default function DocumentsListPage() {
         onEdit={handleEdit}
         onDelete={handleDelete}
         onDetails={handleDetails}
-        onAdd={() => {}}
+        onAdd={handleAdd}
         onStatusChange={handleStatusChange}
         selectedIds={selectedContractIds}
         onSelectionChange={setSelectedContractIds}
@@ -300,6 +319,6 @@ export default function DocumentsListPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </div>
   );
 }

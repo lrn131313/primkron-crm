@@ -1,6 +1,6 @@
-import { CheckCircle2, Clock, FileText } from 'lucide-react';
+import { CheckCircle2, FileQuestion, FileSpreadsheet, FileText, FileX } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import type { Contract } from '@/hooks/useContracts';
+import { type Contract } from '@/hooks/useContracts';
 
 interface ContractKPICardsProps {
   contracts: Contract[];
@@ -8,37 +8,51 @@ interface ContractKPICardsProps {
 
 export const ContractKPICards = ({ contracts }: ContractKPICardsProps) => {
   const total = contracts.length;
-  const finalized = contracts.filter((c) => c.status === 'signed').length;
-  const inProgress = contracts.filter(
-    (c) => c.status === 'draft' || c.status === 'generated'
-  ).length;
+  const draft = contracts.filter((c) => c.status === 'draft').length;
+  const generated = contracts.filter((c) => c.status === 'generated').length;
+  const signed = contracts.filter((c) => c.status === 'signed').length;
+  const cancelled = contracts.filter((c) => c.status === 'cancelled').length;
 
   const cards = [
     {
-      value: total,
       label: 'Total Documente',
+      value: total,
       icon: FileText,
-      color: 'text-primary',
-      bg: 'bg-primary/10',
+      color: 'text-slate-700 dark:text-slate-300',
+      bg: 'bg-slate-100 dark:bg-slate-950',
     },
     {
-      value: finalized,
-      label: 'Semnate / Finalizate',
+      label: 'Draft',
+      value: draft,
+      icon: FileQuestion,
+      color: 'text-blue-700 dark:text-blue-300',
+      bg: 'bg-blue-100 dark:bg-blue-950',
+    },
+    {
+      label: 'Generate',
+      value: generated,
+      icon: FileSpreadsheet,
+      color: 'text-amber-700 dark:text-amber-300',
+      bg: 'bg-amber-100 dark:bg-amber-950',
+    },
+    {
+      label: 'Semnate',
+      value: signed,
       icon: CheckCircle2,
-      color: 'text-green-600 dark:text-green-400',
-      bg: 'bg-green-100 dark:bg-green-900/30',
+      color: 'text-green-700 dark:text-green-300',
+      bg: 'bg-green-100 dark:bg-green-950',
     },
     {
-      value: inProgress,
-      label: 'În Așteptare',
-      icon: Clock,
-      color: 'text-amber-600 dark:text-amber-400',
-      bg: 'bg-amber-100 dark:bg-amber-900/30',
+      label: 'Anulate',
+      value: cancelled,
+      icon: FileX,
+      color: 'text-red-700 dark:text-red-300',
+      bg: 'bg-red-100 dark:bg-red-950',
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+    <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
       {cards.map((card) => (
         <Card key={card.label}>
           <CardContent className="pt-4 pb-4 px-4">
@@ -47,8 +61,8 @@ export const ContractKPICards = ({ contracts }: ContractKPICardsProps) => {
                 <card.icon className={`h-5 w-5 ${card.color}`} />
               </div>
               <div>
-                <p className="text-lg font-bold">{card.value.toLocaleString('ro-RO')}</p>
-                <p className="text-xs text-muted-foreground">{card.label}</p>
+                <p className="text-base font-bold leading-tight">{card.value}</p>
+                <p className="text-xs text-muted-foreground leading-tight">{card.label}</p>
               </div>
             </div>
           </CardContent>
