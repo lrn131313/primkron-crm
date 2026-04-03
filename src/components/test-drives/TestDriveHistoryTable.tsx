@@ -81,6 +81,16 @@ const getCustomerName = (customer: TestDriveWithRelations['customer']) => {
   return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || customer.email;
 };
 
+const getTestDriveTitle = (td: TestDriveWithRelations) => {
+  const customerName = getCustomerName(td.customer);
+  const carLabel = td.car ? `${td.car.make} ${td.car.model}` : '';
+
+  if (customerName && carLabel) return `${customerName} - ${carLabel}`;
+  if (customerName) return customerName;
+  if (carLabel) return carLabel;
+  return 'Test drive fără titlu';
+};
+
 const getStatusBadge = (status: string | null) => {
   switch (status) {
     case 'cancelled':
@@ -262,17 +272,10 @@ export const TestDriveHistoryTable = ({
                     className="font-medium text-sm cursor-pointer hover:underline"
                     onClick={() => onView(td)}
                   >
-                    {getCustomerName(td.customer)}
+                    {getTestDriveTitle(td)}
                   </span>
                   {getStatusBadge(td.status)}
                 </div>
-
-                {td.car && (
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Car className="h-3.5 w-3.5" />
-                    {td.car.make} {td.car.model} ({td.car.year})
-                  </div>
-                )}
 
                 <div className="flex items-center gap-3 flex-wrap text-xs text-muted-foreground">
                   {td.test_drive_date && (
@@ -349,8 +352,7 @@ export const TestDriveHistoryTable = ({
         <Table className="table-fixed w-full">
           <colgroup>
             <col style={{ width: '4%' }} />
-            <col style={{ width: '18%' }} />
-            <col style={{ width: '16%' }} />
+            <col style={{ width: '30%' }} />
             <col style={{ width: '12%' }} />
             <col style={{ width: '8%' }} />
             <col style={{ width: '10%' }} />
@@ -368,7 +370,7 @@ export const TestDriveHistoryTable = ({
                 />
               </TableHead>
               {someSelected ? (
-                <TableHead colSpan={8}>
+                <TableHead colSpan={7}>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium whitespace-nowrap">
                       {selectedIds.size} selectați
@@ -430,8 +432,7 @@ export const TestDriveHistoryTable = ({
                 </TableHead>
               ) : (
                 <>
-                  <TableHead className="text-xs uppercase tracking-wider">Client</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Mașină</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Test Drive</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Data</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Durată</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Rută</TableHead>
@@ -463,25 +464,9 @@ export const TestDriveHistoryTable = ({
                 <TableCell className="text-xs font-medium truncate">
                   <div className="truncate">
                     <span className="cursor-pointer hover:underline" onClick={() => onView(td)}>
-                      {getCustomerName(td.customer)}
+                      {getTestDriveTitle(td)}
                     </span>
                   </div>
-                  {td.customer?.phone && (
-                    <div className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Phone className="h-3 w-3" />
-                      {td.customer.phone}
-                    </div>
-                  )}
-                </TableCell>
-                <TableCell className="text-xs">
-                  {td.car ? (
-                    <div className="truncate">
-                      {td.car.make} {td.car.model}
-                      <span className="text-muted-foreground ml-1">({td.car.year})</span>
-                    </div>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
                 </TableCell>
                 <TableCell className="text-xs">
                   {td.test_drive_date ? (

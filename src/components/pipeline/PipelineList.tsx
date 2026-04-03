@@ -135,9 +135,15 @@ export const PipelineList = ({
     return `${deal.customer.first_name || ''} ${deal.customer.last_name || ''}`.trim() || '—';
   };
 
-  const getCarInfo = (deal: PipelineDeal) => {
-    if (!deal.car) return '—';
-    return `${deal.car.make || ''} ${deal.car.model || ''} ${deal.car.year || ''}`.trim() || '—';
+  const getDealTitle = (deal: PipelineDeal) => {
+    if (deal.deal_name?.trim()) return deal.deal_name.trim();
+    const customerName = getCustomerName(deal);
+    const carLabel = deal.car ? `${deal.car.make || ''} ${deal.car.model || ''}`.trim() : '';
+
+    if (customerName !== '—' && carLabel) return `${customerName} - ${carLabel}`;
+    if (customerName !== '—') return customerName;
+    if (carLabel) return carLabel;
+    return 'Lead fără titlu';
   };
 
   if (!isLoading && deals.length === 0) {
@@ -187,14 +193,13 @@ export const PipelineList = ({
                       onView(deal);
                     }}
                   >
-                    {deal.deal_name || '—'}
+                    {getDealTitle(deal)}
                   </button>
                 </div>
 
                 <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-                  <span className="truncate">{getCustomerName(deal)}</span>
-                  {deal.car && <span className="truncate">{getCarInfo(deal)}</span>}
                   <span>{formatCurrency(deal.expected_price)}</span>
+                  <span className="truncate">{deal.assigned?.full_name || '—'}</span>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
@@ -249,12 +254,10 @@ export const PipelineList = ({
         <Table className="table-fixed w-full">
           <colgroup>
             <col style={{ width: '4%' }} />
-            <col style={{ width: '18%' }} />
-            <col style={{ width: '14%' }} />
-            <col style={{ width: '14%' }} />
+            <col style={{ width: '34%' }} />
+            <col style={{ width: '12%' }} />
             <col style={{ width: '10%' }} />
-            <col style={{ width: '8%' }} />
-            <col style={{ width: '8%' }} />
+            <col style={{ width: '16%' }} />
             <col style={{ width: '16%' }} />
             <col style={{ width: '8%' }} />
           </colgroup>
@@ -268,7 +271,7 @@ export const PipelineList = ({
                 />
               </TableHead>
               {someSelected || allPageSelected ? (
-                <TableHead colSpan={8}>
+                <TableHead colSpan={6}>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium whitespace-nowrap">
                       {selectedIds.size} selectați
@@ -328,8 +331,6 @@ export const PipelineList = ({
               ) : (
                 <>
                   <TableHead className="text-xs uppercase tracking-wider">Deal</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Client</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Mașină</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Valoare</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Prob.</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Agent</TableHead>
@@ -362,14 +363,8 @@ export const PipelineList = ({
                     className="cursor-pointer hover:underline text-left"
                     onClick={() => onView(deal)}
                   >
-                    {deal.deal_name || '—'}
+                    {getDealTitle(deal)}
                   </button>
-                </TableCell>
-                <TableCell className="text-muted-foreground text-xs truncate">
-                  {getCustomerName(deal)}
-                </TableCell>
-                <TableCell className="text-muted-foreground text-xs truncate">
-                  {getCarInfo(deal)}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs truncate">
                   {formatCurrency(deal.expected_price)}

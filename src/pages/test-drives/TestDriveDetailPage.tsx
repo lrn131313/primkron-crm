@@ -368,6 +368,12 @@ export default function TestDriveDetailPage() {
       ? td.customer.company_name || EMPTY
       : `${td.customer.first_name || ''} ${td.customer.last_name || ''}`.trim() || EMPTY
     : EMPTY;
+  const testDriveTitle =
+    customerName !== EMPTY && carLabel !== EMPTY
+      ? `${customerName} - ${carLabel}`
+      : customerName !== EMPTY
+        ? customerName
+        : carLabel;
   const agentLabel = td.agent
     ? td.agent.full_name ||
       `${td.agent.first_name || ''} ${td.agent.last_name || ''}`.trim() ||
@@ -422,7 +428,7 @@ export default function TestDriveDetailPage() {
               <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div className="flex items-center gap-2">
                   {getStatusBadge(td.status)}
-                  <h1 className="text-lg font-bold">{carLabel}</h1>
+                  <h1 className="text-lg font-bold">{testDriveTitle}</h1>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <Select

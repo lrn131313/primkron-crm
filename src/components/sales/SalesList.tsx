@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Download,
   Eye,
-  FileText,
   MoreVertical,
   Pencil,
   Plus,
@@ -37,15 +36,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { Contract } from '@/hooks/useContracts';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 import { cn } from '@/lib/utils';
-import { FinancialBadge, SaleStatusBadge } from './SaleStatusBadge';
+import { SaleStatusBadge } from './SaleStatusBadge';
 
 interface SalesListProps {
   sales: SaleWithRelations[];
   isLoading: boolean;
-  contracts?: Contract[];
   onView: (sale: SaleWithRelations) => void;
   onEdit?: (sale: SaleWithRelations) => void;
   onStatusChange?: (sale: SaleWithRelations, newStatus: string) => void;
@@ -71,10 +68,6 @@ function getCarLabel(sale: SaleWithRelations) {
   return `${sale.car.make} ${sale.car.model}`;
 }
 
-function getFinancial(sale: SaleWithRelations): string {
-  return (sale.substatus as Record<string, string>)?.financial || 'unpaid';
-}
-
 function saleStatusTriggerClass(status: string) {
   const found = SALE_STATUSES.find((s) => s.value === status);
   return found?.color || '';
@@ -83,7 +76,6 @@ function saleStatusTriggerClass(status: string) {
 export function SalesList({
   sales,
   isLoading,
-  contracts = [],
   onView,
   onEdit,
   onStatusChange,
@@ -102,13 +94,6 @@ export function SalesList({
     setCurrentPage(page);
     listRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  const docMap = new Map<string, number>();
-  for (const contract of contracts) {
-    if (!contract.customer_id) continue;
-    const key = `${contract.customer_id}__${contract.car_id || ''}`;
-    docMap.set(key, (docMap.get(key) || 0) + 1);
-  }
 
   const totalPages = Math.max(1, Math.ceil(sales.length / ITEMS_PER_PAGE));
   const page = Math.min(currentPage, totalPages);
@@ -198,28 +183,16 @@ export function SalesList({
                   <span className="text-sm font-medium">
                     {sale.sale_price.toLocaleString('ro-RO')} RON
                   </span>
-                  <FinancialBadge financial={getFinancial(sale)} />
-                  {(() => {
-                    const count = docMap.get(`${sale.customer_id}__${sale.car_id || ''}`) || 0;
-                    if (count === 0) return null;
-                    return (
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          window.open(
-                            `/documente/lista?customerId=${sale.customer_id}&carId=${sale.car_id || ''}`,
-                            '_self'
-                          );
-                        }}
-                        title="Vezi documente"
-                      >
-                        <FileText className="h-3.5 w-3.5" />
-                        <span>{count}</span>
-                      </button>
-                    );
-                  })()}
+                  <span
+                    className={cn(
+                      'text-sm',
+                      (sale.remaining_amount || 0) > 0
+                        ? 'text-red-600 font-medium'
+                        : 'text-muted-foreground'
+                    )}
+                  >
+                    Rest: {(sale.remaining_amount || 0).toLocaleString('ro-RO')} RON
+                  </span>
                 </div>
               </div>
               <div className="flex items-center gap-1">
@@ -251,15 +224,13 @@ export function SalesList({
         <Table className="table-fixed w-full">
           <colgroup>
             <col style={{ width: '4%' }} />
-            <col style={{ width: '16%' }} />
+            <col style={{ width: '18%' }} />
+            <col style={{ width: '18%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '8%' }} />
             <col style={{ width: '14%' }} />
-            <col style={{ width: '8%' }} />
-            <col style={{ width: '8%' }} />
-            <col style={{ width: '7%' }} />
-            <col style={{ width: '7%' }} />
-            <col style={{ width: '7%' }} />
-            <col style={{ width: '7%' }} />
-            <col style={{ width: '16%' }} />
             <col style={{ width: '8%' }} />
           </colgroup>
           <TableHeader className="sticky top-0 z-10">
@@ -272,7 +243,7 @@ export function SalesList({
                 />
               </TableHead>
               {someSelected || allPageSelected ? (
-                <TableHead colSpan={10}>
+                <TableHead colSpan={8}>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium whitespace-nowrap">
                       {selectedIds.size} selectați
@@ -331,10 +302,8 @@ export function SalesList({
                   <TableHead className="text-xs uppercase tracking-wider">Mașină</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Agent</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Data</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Plată</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Sumă</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Rest</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Documente</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
                     Acțiuni
@@ -388,9 +357,6 @@ export function SalesList({
                       })
                     : '—'}
                 </TableCell>
-                <TableCell>
-                  <FinancialBadge financial={getFinancial(sale)} />
-                </TableCell>
                 <TableCell className="text-xs font-medium">
                   {sale.sale_price.toLocaleString('ro-RO')} RON
                 </TableCell>
@@ -405,28 +371,6 @@ export function SalesList({
                   {(sale.remaining_amount || 0) > 0
                     ? `${sale.remaining_amount || 0}`.toLocaleString('ro-RO')
                     : '0'}
-                </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
-                  {(() => {
-                    const count = docMap.get(`${sale.customer_id}__${sale.car_id || ''}`) || 0;
-                    if (count === 0) return '—';
-                    return (
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
-                        onClick={() =>
-                          window.open(
-                            `/documente/lista?customerId=${sale.customer_id}&carId=${sale.car_id || ''}`,
-                            '_self'
-                          )
-                        }
-                        title="Vezi documente"
-                      >
-                        <FileText className="h-3 w-3" />
-                        <span className="font-medium">{count}</span>
-                      </button>
-                    );
-                  })()}
                 </TableCell>
                 <TableCell>
                   {onStatusChange ? (
