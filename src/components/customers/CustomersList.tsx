@@ -487,13 +487,12 @@ export const CustomersList = ({
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
+      {customers.length > 0 && (
         <div className="flex items-center justify-between gap-2 px-2">
           <p className="text-sm text-muted-foreground">
-            {customers.length === 0
-              ? 'Niciun client'
-              : `Afișare ${startIndex + 1}-${Math.min(startIndex + ITEMS_PER_PAGE, customers.length)} din ${customers.length} clienți`}
+            {`Afișare ${startIndex + 1}-${Math.min(startIndex + ITEMS_PER_PAGE, customers.length)} din ${customers.length} clienți`}
           </p>
+          {totalPages > 1 && (
           <div className="flex gap-1">
             <Button
               variant="outline"
@@ -591,6 +590,7 @@ export const CustomersList = ({
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
+          )}
         </div>
       )}
 

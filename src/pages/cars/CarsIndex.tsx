@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { LayoutGrid, LayoutList, Loader2, Plus } from 'lucide-react';
+import { LayoutGrid, LayoutList, Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -100,10 +100,6 @@ const CarsIndex = () => {
   const {
     data: allCars,
     isLoading,
-    isFetchingNextPage,
-    hasMore,
-    loadMore,
-    totalCount,
     error,
     deleteCar,
     isDeleting,
@@ -538,7 +534,7 @@ const CarsIndex = () => {
 
   // List view (default)
   return (
-    <div className="space-y-4 md:space-y-6">
+    <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -569,7 +565,7 @@ const CarsIndex = () => {
               <LayoutGrid className="h-4 w-4" />
             </ToggleGroupItem>
           </ToggleGroup>
-          <Button className="w-full sm:w-auto" onClick={handleAddCar}>
+          <Button size="sm" className="w-full sm:w-auto" onClick={handleAddCar}>
             <Plus className="h-4 w-4 mr-2" />
             Adaugă mașină
           </Button>
@@ -607,6 +603,9 @@ const CarsIndex = () => {
           onAdd={handleAddCar}
           selectedIds={selectedCarIds}
           onSelectionChange={setSelectedCarIds}
+          onBatchStatusChange={handleBatchStatusChange}
+          onBatchDelete={() => setShowBatchDeleteConfirm(true)}
+          onBatchExport={handleExport}
         />
       ) : (
         <CarsGridView
@@ -622,28 +621,6 @@ const CarsIndex = () => {
         />
       )}
 
-      {/* Load more */}
-      {hasMore && (
-        <div className="flex justify-center pt-2">
-          <Button variant="outline" size="sm" onClick={loadMore} disabled={isFetchingNextPage}>
-            {isFetchingNextPage ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Se încarcă...
-              </>
-            ) : (
-              'Încarcă mai multe'
-            )}
-          </Button>
-        </div>
-      )}
-
-      {/* Total count indicator */}
-      {totalCount !== null && cars.length > 0 && (
-        <p className="text-xs text-muted-foreground text-center">
-          {cars.length} din {totalCount} mașini
-        </p>
-      )}
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={!!carToDelete} onOpenChange={() => setCarToDelete(null)}>

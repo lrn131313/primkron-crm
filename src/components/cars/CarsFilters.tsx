@@ -1,5 +1,6 @@
 import { ChevronsUpDown, Download, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CAR_MAKES } from '@/components/ui/car-make-combobox';
@@ -21,7 +22,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import type { CarsFilters as FiltersType } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
 
@@ -254,7 +262,7 @@ export const CarsFilters = ({
             variant="outline"
             role="combobox"
             className={cn(
-              'sm:w-[140px] justify-between font-normal text-xs h-8',
+              'sm:w-[140px] justify-between font-normal text-sm h-8',
               selectedStatuses.length > 0 && 'border-primary/50'
             )}
             size="sm"
@@ -269,7 +277,7 @@ export const CarsFilters = ({
               <button
                 key={option.value}
                 type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
                 onClick={() => toggleStatus(option.value)}
               >
                 <Checkbox
@@ -284,7 +292,7 @@ export const CarsFilters = ({
                 <div className="border-t" />
                 <button
                   type="button"
-                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors"
                   onClick={() => {
                     onFiltersChange({ ...filters, status: undefined });
                     setStatusOpen(false);
@@ -312,7 +320,7 @@ export const CarsFilters = ({
             role="combobox"
             size="sm"
             className={cn(
-              'sm:w-[160px] justify-between font-normal text-xs h-8',
+              'sm:w-[160px] justify-between font-normal text-sm h-8',
               selectedMakes.length > 0 && 'border-primary/50'
             )}
           >
@@ -347,7 +355,7 @@ export const CarsFilters = ({
               <div className="border-t" />
               <button
                 type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors w-full"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
                 onClick={() => {
                   onFiltersChange({ ...filters, make: undefined });
                   setMakeOpen(false);
@@ -363,15 +371,15 @@ export const CarsFilters = ({
 
       {/* Condition */}
       <Select value={filters.condition || 'all'} onValueChange={handleConditionChange}>
-        <SelectTrigger className="sm:w-[140px] text-xs md:text-xs h-8">
+        <SelectTrigger className="sm:w-[140px] text-sm h-8">
           {filters.condition ? <SelectValue /> : <span>Nou / SH</span>}
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all" className="text-xs">
+          <SelectItem value="all" className="text-sm">
             Toate
           </SelectItem>
           {conditionOptions.map((option) => (
-            <SelectItem key={option.value} value={option.value} className="text-xs">
+            <SelectItem key={option.value} value={option.value} className="text-sm">
               {option.label}
             </SelectItem>
           ))}
@@ -384,7 +392,7 @@ export const CarsFilters = ({
           <Button
             variant="outline"
             size="sm"
-            className="sm:w-[130px] justify-between font-normal text-xs h-8"
+            className="sm:w-[130px] justify-between font-normal text-sm h-8"
           >
             {filters.yearFrom || filters.yearTo
               ? `${filters.yearFrom || '...'} – ${filters.yearTo || '...'}`
@@ -420,7 +428,7 @@ export const CarsFilters = ({
               <div className="border-t" />
               <button
                 type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors w-full"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
                 onClick={() =>
                   onFiltersChange({ ...filters, yearFrom: undefined, yearTo: undefined })
                 }
@@ -438,7 +446,7 @@ export const CarsFilters = ({
           <Button
             variant="outline"
             size="sm"
-            className="sm:w-[130px] justify-between font-normal text-xs h-8"
+            className="sm:w-[130px] justify-between font-normal text-sm h-8"
           >
             {filters.priceMin || filters.priceMax
               ? `${filters.priceMin?.toLocaleString('ro-RO') || '...'} – ${filters.priceMax?.toLocaleString('ro-RO') || '...'} €`
@@ -472,7 +480,7 @@ export const CarsFilters = ({
               <div className="border-t" />
               <button
                 type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors w-full"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
                 onClick={() => {
                   setPriceMinValue('');
                   setPriceMaxValue('');
@@ -494,7 +502,7 @@ export const CarsFilters = ({
             role="combobox"
             size="sm"
             className={cn(
-              'sm:w-[140px] justify-between font-normal text-xs h-8',
+              'sm:w-[140px] justify-between font-normal text-sm h-8',
               selectedAgeRanges.length > 0 && 'border-primary/50'
             )}
           >
@@ -508,7 +516,7 @@ export const CarsFilters = ({
               <button
                 key={option.value}
                 type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
                 onClick={() => toggleAgeRange(option.value)}
               >
                 <Checkbox
@@ -523,7 +531,7 @@ export const CarsFilters = ({
                 <div className="border-t" />
                 <button
                   type="button"
-                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors"
                   onClick={() => {
                     onFiltersChange({ ...filters, ageRange: undefined });
                     setAgeOpen(false);
@@ -546,7 +554,7 @@ export const CarsFilters = ({
               role="combobox"
               size="sm"
               className={cn(
-                'sm:w-[140px] justify-between font-normal text-xs h-8',
+                'sm:w-[140px] justify-between font-normal text-sm h-8',
                 alertFilters.length > 0 && 'border-primary/50'
               )}
             >
@@ -560,7 +568,7 @@ export const CarsFilters = ({
                 <button
                   key={option.value}
                   type="button"
-                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-muted transition-colors text-left"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
                   onClick={() => toggleAlert(option.value)}
                 >
                   <Checkbox
@@ -575,7 +583,7 @@ export const CarsFilters = ({
                   <div className="border-t" />
                   <button
                     type="button"
-                    className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
+                    className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors"
                     onClick={() => {
                       onAlertFiltersChange([]);
                       setAlertOpen(false);
@@ -608,7 +616,7 @@ export const CarsFilters = ({
     <>
       {/* Status */}
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">Status</label>
+        <label className="text-sm font-medium text-muted-foreground">Status</label>
         <Popover open={mobileStatusOpen} onOpenChange={setMobileStatusOpen}>
           <PopoverTrigger asChild>
             <Button
@@ -661,7 +669,7 @@ export const CarsFilters = ({
 
       {/* Make */}
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">Marca</label>
+        <label className="text-sm font-medium text-muted-foreground">Marca</label>
         <Popover
           open={mobileMakeOpen}
           onOpenChange={(open) => {
@@ -726,7 +734,7 @@ export const CarsFilters = ({
 
       {/* Condition */}
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">Nou / SH</label>
+        <label className="text-sm font-medium text-muted-foreground">Nou / SH</label>
         <Select value={filters.condition || 'all'} onValueChange={handleConditionChange}>
           <SelectTrigger className="w-full">
             {filters.condition ? <SelectValue /> : <span>Nou / SH</span>}
@@ -744,7 +752,7 @@ export const CarsFilters = ({
 
       {/* Year Range */}
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">An fabricație</label>
+        <label className="text-sm font-medium text-muted-foreground">An fabricație</label>
         <div className="flex gap-2">
           <Input
             type="number"
@@ -769,7 +777,7 @@ export const CarsFilters = ({
 
       {/* Price Range */}
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">Preț (EUR)</label>
+        <label className="text-sm font-medium text-muted-foreground">Preț (EUR)</label>
         <div className="flex gap-2">
           <Input
             type="number"
@@ -792,7 +800,7 @@ export const CarsFilters = ({
 
       {/* Age Range */}
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">Vechime</label>
+        <label className="text-sm font-medium text-muted-foreground">Vechime</label>
         <Popover open={mobileAgeOpen} onOpenChange={setMobileAgeOpen}>
           <PopoverTrigger asChild>
             <Button
@@ -846,7 +854,7 @@ export const CarsFilters = ({
       {/* Alerte ITP/RCA */}
       {onAlertFiltersChange && (
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-muted-foreground">Alerte ITP/RCA</label>
+          <label className="text-sm font-medium text-muted-foreground">Alerte ITP/RCA</label>
           <Popover open={mobileAlertOpen} onOpenChange={setMobileAlertOpen}>
             <PopoverTrigger asChild>
               <Button
@@ -910,33 +918,47 @@ export const CarsFilters = ({
             placeholder="Caută marcă, model, culoare, VIN..."
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
-            className="pl-9"
+            className="pl-9 h-8"
           />
         </div>
-        <div className="space-y-2">
+        <div className="flex gap-2">
           <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen} modal={false}>
             <SheetTrigger asChild>
-              <Button variant="outline" className="w-full">
+              <Button variant="outline" className="flex-1 h-8">
                 <SlidersHorizontal className="h-4 w-4 mr-2" />
                 Filtre
                 {activeFilterCount > 0 && (
                   <Badge
                     variant="secondary"
-                    className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full"
+                    className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-sm rounded-full"
                   >
                     {activeFilterCount}
                   </Badge>
                 )}
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[320px] sm:w-[380px]">
-              <SheetHeader>
-                <SheetTitle>Filtre</SheetTitle>
+            <SheetContent
+              side="right"
+              className="w-[320px] sm:w-[380px] p-0 [&>button:last-child]:hidden"
+            >
+              <SheetHeader className="flex flex-row items-center justify-between px-4 pt-4 pb-2 border-b space-y-0">
+                <SheetTitle className="text-sm font-semibold">Filtre</SheetTitle>
+                <SheetClose asChild>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full">
+                    <X className="h-4 w-4" />
+                    <span className="sr-only">Închide</span>
+                  </Button>
+                </SheetClose>
               </SheetHeader>
-              <div className="mt-6 space-y-4">
+              <div className="px-4 py-4 space-y-4">
                 {mobileFilterControls()}
                 {hasActiveFilters && (
-                  <Button variant="secondary" size="sm" onClick={resetFilters} className="w-full">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={resetFilters}
+                    className="w-full h-8"
+                  >
                     <X className="h-4 w-4 mr-1" />
                     Resetează toate filtrele
                   </Button>
@@ -946,31 +968,64 @@ export const CarsFilters = ({
           </Sheet>
 
           {selectedCount === 0 && onExport && (
-            <Button variant="outline" className="w-full" size="sm" onClick={onExport}>
-              <Download className="h-4 w-4 mr-1.5" />
-              Export CSV
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8 shrink-0"
+              onClick={onExport}
+              title="Export CSV"
+              aria-label="Export CSV"
+            >
+              <Download className="h-4 w-4" />
             </Button>
           )}
         </div>
 
-        {/* Mobile batch actions — FAB bottom-right */}
         {selectedCount > 0 && (
-          <div
-            className="fixed right-4 z-30 flex flex-col items-end gap-2"
-            style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}
-          >
-            {mobileBatchOpen && (
-              <div className="bg-background border rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 min-w-[170px] max-h-[60vh] overflow-auto overscroll-contain animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2">
+          <>
+            {!mobileBatchOpen &&
+              createPortal(
+                <div
+                  className="fixed right-4 z-50 md:hidden"
+                  style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}
+                >
+                  <button
+                    type="button"
+                    className="h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center text-lg font-bold hover:bg-primary/90 transition-colors"
+                    aria-label={`Acțiuni pentru ${selectedCount} mașini selectate`}
+                    onClick={() => setMobileBatchOpen(true)}
+                  >
+                    {selectedCount}
+                  </button>
+                </div>,
+                document.body
+              )}
+            <Sheet open={mobileBatchOpen} onOpenChange={setMobileBatchOpen}>
+              <SheetContent
+                side="bottom"
+                className="rounded-t-xl px-0 pb-[env(safe-area-inset-bottom,0px)]"
+                aria-describedby={undefined}
+              >
+                {/* Drag handle */}
+                <div className="mx-auto mt-2 mb-1 h-1.5 w-12 rounded-full bg-muted" />
+                {/* Header */}
+                <SheetHeader className="px-4 py-3 border-b space-y-0">
+                  <SheetTitle className="text-sm font-semibold text-left">
+                    {selectedCount} {selectedCount === 1 ? 'mașină selectată' : 'mașini selectate'}
+                  </SheetTitle>
+                </SheetHeader>
+                {/* Status options */}
                 {onBatchStatusChange && (
-                  <>
-                    <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                  <div className="px-2 pt-2 pb-1">
+                    <p className="px-2 py-1 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
                       Schimbă status
                     </p>
                     {statusOptions.map((s) => (
                       <button
                         key={s.value}
                         type="button"
-                        className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
+                        aria-label={`Schimbă status în ${s.label}`}
+                        className="flex items-center gap-3 w-full px-3 py-2.5 text-sm rounded-md hover:bg-muted transition-colors text-left"
                         onClick={() => {
                           onBatchStatusChange(s.value);
                           setMobileBatchOpen(false);
@@ -979,125 +1034,89 @@ export const CarsFilters = ({
                         {s.label}
                       </button>
                     ))}
-                    <div className="border-t my-1" />
-                  </>
+                  </div>
                 )}
-                {onBatchExport && (
-                  <button
-                    type="button"
-                    className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left"
-                    onClick={() => {
-                      onBatchExport();
-                      setMobileBatchOpen(false);
-                    }}
-                  >
-                    <Download className="h-3.5 w-3.5" /> Export
-                  </button>
-                )}
-                {onBatchDelete && (
-                  <button
-                    type="button"
-                    className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-destructive"
-                    onClick={() => {
-                      onBatchDelete();
-                      setMobileBatchOpen(false);
-                    }}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> Șterge
-                  </button>
-                )}
-                <div className="border-t my-1" />
+                {/* Export + Delete */}
+                <div className="border-t mx-4" />
+                <div className="p-2 grid grid-cols-2 gap-2">
+                  {onBatchExport && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-9 text-sm"
+                      onClick={() => {
+                        onBatchExport();
+                        setMobileBatchOpen(false);
+                      }}
+                    >
+                      <Download className="h-3.5 w-3.5 mr-1.5" />
+                      Export CSV
+                    </Button>
+                  )}
+                  {onBatchDelete && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-9 text-sm text-destructive hover:text-destructive"
+                      onClick={() => {
+                        onBatchDelete();
+                        setMobileBatchOpen(false);
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                      Șterge
+                    </Button>
+                  )}
+                </div>
+                {/* Deselect */}
                 {onClearSelection && (
-                  <button
-                    type="button"
-                    className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted rounded-md transition-colors text-left text-muted-foreground"
-                    onClick={() => {
-                      onClearSelection();
-                      setMobileBatchOpen(false);
-                    }}
-                  >
-                    <X className="h-3.5 w-3.5" /> Deselectează
-                  </button>
+                  <div className="px-2 pb-4">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full h-9 text-sm text-muted-foreground"
+                      onClick={() => {
+                        onClearSelection();
+                        setMobileBatchOpen(false);
+                      }}
+                    >
+                      <X className="h-3.5 w-3.5 mr-1.5" />
+                      Deselectează tot
+                    </Button>
+                  </div>
                 )}
-              </div>
-            )}
-            <button
-              type="button"
-              className="h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center text-lg font-bold hover:bg-primary/90 transition-colors"
-              onClick={() => setMobileBatchOpen(!mobileBatchOpen)}
-            >
-              {selectedCount}
-            </button>
-          </div>
+              </SheetContent>
+            </Sheet>
+          </>
         )}
       </div>
 
       {/* Desktop: Search + filters inline */}
       <div className="hidden lg:flex lg:flex-wrap gap-2 items-center">
-        <div className="relative flex-1 min-w-[200px] max-w-sm">
+        <div className="relative flex-1 min-w-[160px] max-w-[250px]">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             placeholder="Caută marcă, model, culoare, VIN..."
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
-            className="pl-8 h-8 text-xs"
+            className="pl-8 h-8 text-sm"
           />
         </div>
 
         {desktopFilterControls()}
 
         {hasActiveFilters && (
-          <Button variant="ghost" size="sm" onClick={resetFilters}>
-            <X className="h-4 w-4 mr-1" />
+          <Button variant="ghost" size="sm" className="text-sm h-8" onClick={resetFilters}>
+            <X className="h-3 w-3 mr-1" />
             Resetează
           </Button>
         )}
 
-        {/* Export / Batch actions — pushed to the right */}
-        {selectedCount > 0 ? (
-          <div className="ml-auto flex items-center gap-2 shrink-0">
-            <Badge variant="secondary" className="shrink-0 h-9 px-3 flex items-center text-xs">
-              {selectedCount} selectați
-            </Badge>
-            {onBatchStatusChange && (
-              <Select onValueChange={onBatchStatusChange}>
-                <SelectTrigger className="h-8 w-[155px] text-xs">
-                  <SelectValue placeholder="Schimbă status" />
-                </SelectTrigger>
-                <SelectContent>
-                  {statusOptions.map((s) => (
-                    <SelectItem key={s.value} value={s.value} className="text-xs">
-                      {s.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            {onBatchDelete && (
-              <Button variant="destructive" size="sm" onClick={onBatchDelete}>
-                <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                Șterge
-              </Button>
-            )}
-            {onClearSelection && (
-              <Button variant="ghost" size="sm" className="px-2" onClick={onClearSelection}>
-                <X className="h-4 w-4" />
-              </Button>
-            )}
-            {onBatchExport && (
-              <Button variant="outline" size="sm" onClick={onBatchExport}>
-                <Download className="h-4 w-4 mr-1.5" />
-                Export selectați
-              </Button>
-            )}
-          </div>
-        ) : (
-          onExport && (
-            <Button variant="outline" size="sm" onClick={onExport} className="ml-auto shrink-0">
-              <Download className="h-4 w-4 mr-1.5" />
-              Export CSV
-            </Button>
-          )
+        {onExport && (
+          <Button variant="outline" size="sm" onClick={onExport} className="ml-auto h-8 text-sm">
+            <Download className="h-3.5 w-3.5 mr-1" />
+            Export CSV
+          </Button>
         )}
       </div>
     </div>

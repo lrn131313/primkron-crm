@@ -2,7 +2,11 @@ import {
   CalendarCheck,
   Car as CarIcon,
   CarFront,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Copy,
+  Download,
   ExternalLink,
   Eye,
   FileText,
@@ -17,8 +21,9 @@ import {
   UserPlus,
   UserX,
   Wrench,
+  X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { toast } from 'sonner';
@@ -71,6 +76,9 @@ interface CarsListProps {
   onAdd?: () => void;
   selectedIds: Set<string>;
   onSelectionChange: (ids: Set<string>) => void;
+  onBatchStatusChange?: (status: string) => void;
+  onBatchDelete?: () => void;
+  onBatchExport?: () => void;
 }
 
 const ITEMS_PER_PAGE = 20;
@@ -291,6 +299,9 @@ export const CarsList = ({
   onAdd,
   selectedIds,
   onSelectionChange,
+  onBatchStatusChange,
+  onBatchDelete,
+  onBatchExport,
 }: CarsListProps) => {
   const toggleSelect = (id: string) => {
     const next = new Set(selectedIds);
@@ -350,13 +361,6 @@ export const CarsList = ({
     if (days <= 60) return 'text-yellow-600';
     if (days <= 90) return 'text-orange-500';
     return 'text-red-600';
-  };
-
-  const getAgeDotClass = (days: number): string => {
-    if (days <= 30) return 'bg-green-500';
-    if (days <= 60) return 'bg-yellow-500';
-    if (days <= 90) return 'bg-orange-500';
-    return 'bg-red-500';
   };
 
   const handleCopyVIN = (car: Car, e: React.MouseEvent) => {
@@ -460,7 +464,7 @@ export const CarsList = ({
                         >
                           <SelectTrigger
                             className={cn(
-                              'h-7 w-[140px] text-xs font-medium',
+                              'h-7 w-[140px] text-xs md:text-xs font-medium px-2.5 py-1',
                               statusTriggerClass(car.status)
                             )}
                           >
@@ -485,10 +489,7 @@ export const CarsList = ({
                     rcaExpiryDate={car.rca_expiry_date}
                     compact
                   />
-                  <div className="flex items-center gap-2 text-sm">
-                    <span className={cn('h-2 w-2 rounded-full', getAgeDotClass(days))} />
-                    <span className={cn('text-sm', getAgeColorClass(days))}>{label}</span>
-                  </div>
+                  <span className={cn('text-sm font-medium', getAgeColorClass(days))}>{label}</span>
                 </div>
 
                 {/* Actions */}
@@ -525,22 +526,86 @@ export const CarsList = ({
             <col style={{ width: '13%' }} />
             <col style={{ width: '8%' }} />
           </colgroup>
-          <TableHeader className="sticky top-0 z-10 bg-muted/40 dark:bg-muted/40">
+          <TableHeader className="sticky top-0 z-10">
             <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
               <TableHead>
                 <Checkbox
                   checked={allSelected ? true : someSelected ? 'indeterminate' : false}
                   onCheckedChange={toggleAll}
+                  aria-label="Selectează toate mașinile"
                 />
               </TableHead>
-              <TableHead>Mașină</TableHead>
-              <TableHead>Motor</TableHead>
-              <TableHead>În stoc</TableHead>
-              <TableHead>An / KM</TableHead>
-              <TableHead>ITP/RCA</TableHead>
-              <TableHead>Preț</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-left">Acțiuni</TableHead>
+              {someSelected || allSelected ? (
+                <TableHead colSpan={8}>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium whitespace-nowrap">
+                      {selectedIds.size} selectați
+                    </span>
+                    {onBatchStatusChange && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="outline" size="sm" className="h-7 text-xs px-2 gap-1">
+                            Status
+                            <ChevronDown className="h-3 w-3" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="text-xs">
+                          {STATUS_OPTIONS.map((o) => (
+                            <DropdownMenuItem
+                              key={o.value}
+                              className="text-xs"
+                              onSelect={() => onBatchStatusChange(o.value)}
+                            >
+                              {o.label}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                    {onBatchDelete && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-xs text-destructive hover:text-destructive"
+                        onClick={onBatchDelete}
+                      >
+                        <Trash2 className="h-3 w-3 mr-1" />
+                        Șterge
+                      </Button>
+                    )}
+                    {onBatchExport && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-xs"
+                        onClick={onBatchExport}
+                      >
+                        <Download className="h-3 w-3 mr-1" />
+                        Export
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 w-7 px-0"
+                      onClick={() => onSelectionChange(new Set())}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </TableHead>
+              ) : (
+                <>
+                  <TableHead className="text-xs uppercase tracking-wider">Mașină</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Motor</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">În stoc</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">An / KM</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">ITP/RCA</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Preț</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Acțiuni</TableHead>
+                </>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -548,7 +613,7 @@ export const CarsList = ({
               <TableRow
                 key={car.id}
                 className={cn(
-                  'hover:bg-muted/50 bg-white dark:bg-background',
+                  'bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30',
                   selectedIds.has(car.id) && 'bg-primary/5'
                 )}
               >
@@ -558,7 +623,7 @@ export const CarsList = ({
                     onCheckedChange={() => toggleSelect(car.id)}
                   />
                 </TableCell>
-                <TableCell>
+                <TableCell className="text-xs font-medium">
                   <div className="truncate">
                     <button
                       type="button"
@@ -593,25 +658,20 @@ export const CarsList = ({
                   </div>
                 </TableCell>
                 <TableCell
-                  className="text-sm text-muted-foreground truncate"
+                  className="text-muted-foreground text-xs truncate"
                   title={car.fuel_type || undefined}
                 >
                   {car.fuel_type || '—'}
                 </TableCell>
-                <TableCell>
+                <TableCell className="text-xs">
                   {(() => {
                     const { days, label } = getDaysInStock(car.invoice_date);
                     return (
-                      <div className="flex items-center gap-2">
-                        <span className={cn('h-2 w-2 rounded-full', getAgeDotClass(days))} />
-                        <span className={cn('text-sm font-medium', getAgeColorClass(days))}>
-                          {label}
-                        </span>
-                      </div>
+                      <span className={cn('font-medium', getAgeColorClass(days))}>{label}</span>
                     );
                   })()}
                 </TableCell>
-                <TableCell className="text-sm">
+                <TableCell className="text-xs">
                   <div>{car.year}</div>
                   <div className="text-xs text-muted-foreground">
                     {car.mileage ? `${car.mileage.toLocaleString('ro-RO')} km` : '—'}
@@ -624,7 +684,7 @@ export const CarsList = ({
                     compact
                   />
                 </TableCell>
-                <TableCell className="font-medium text-sm truncate">
+                <TableCell className="font-medium text-xs truncate">
                   {fmt(car.list_price)}
                 </TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
@@ -635,15 +695,15 @@ export const CarsList = ({
                     >
                       <SelectTrigger
                         className={cn(
-                          'h-7 w-[140px] text-xs font-medium',
+                          'h-7 w-[140px] text-xs md:text-xs font-medium px-2.5 py-1',
                           statusTriggerClass(car.status)
                         )}
                       >
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="[&_*]:!text-xs">
                         {STATUS_OPTIONS.map((o) => (
-                          <SelectItem key={o.value} value={o.value}>
+                          <SelectItem key={o.value} value={o.value} className="text-xs py-1 pl-6">
                             {o.label}
                           </SelectItem>
                         ))}
@@ -658,38 +718,14 @@ export const CarsList = ({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 hidden xl:inline-flex"
+                      className="h-7 w-7"
                       title="Detalii"
                       onClick={(e) => {
                         e.stopPropagation();
                         onViewDetails(car);
                       }}
                     >
-                      <Eye className="h-4 w-4 text-muted-foreground" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 hidden xl:inline-flex"
-                      title="Editează"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onEdit(car);
-                      }}
-                    >
-                      <Pencil className="h-4 w-4 text-muted-foreground" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-destructive hover:text-destructive hidden xl:inline-flex"
-                      title="Șterge"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDelete(car);
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
+                      <Eye className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>
                     <CarActionsDropdown
                       car={car}
@@ -712,47 +748,110 @@ export const CarsList = ({
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex flex-col items-center gap-2 px-2">
+      {cars.length > 0 && (
+        <div className="flex items-center justify-between gap-2 px-2">
+          <p className="text-sm text-muted-foreground">
+            {`Afișare ${startIndex + 1}-${Math.min(startIndex + ITEMS_PER_PAGE, cars.length)} din ${cars.length} mașini`}
+          </p>
+          {totalPages > 1 && (
           <div className="flex gap-1">
             <Button
               variant="outline"
-              size="sm"
+              size="icon"
+              className="h-8 w-8"
               onClick={() => goToPage(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
             >
-              Anterior
+              <ChevronLeft className="h-4 w-4" />
             </Button>
-            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-              let pageNum: number;
-              if (totalPages <= 5) pageNum = i + 1;
-              else if (currentPage <= 3) pageNum = i + 1;
-              else if (currentPage >= totalPages - 2) pageNum = totalPages - 4 + i;
-              else pageNum = currentPage - 2 + i;
-              return (
-                <Button
-                  key={pageNum}
-                  variant={currentPage === pageNum ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => goToPage(pageNum)}
-                >
-                  {pageNum}
-                </Button>
-              );
-            })}
+            {(() => {
+              const items: React.ReactNode[] = [];
+              if (totalPages <= 7) {
+                for (let p = 1; p <= totalPages; p++) {
+                  items.push(
+                    <Button
+                      key={p}
+                      variant={currentPage === p ? 'default' : 'outline'}
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => goToPage(p)}
+                    >
+                      {p}
+                    </Button>
+                  );
+                }
+              } else {
+                items.push(
+                  <Button
+                    key={1}
+                    variant={currentPage === 1 ? 'default' : 'outline'}
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => goToPage(1)}
+                  >
+                    1
+                  </Button>
+                );
+                if (currentPage > 3) {
+                  items.push(
+                    <span
+                      key="ellipsis-left"
+                      className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
+                    >
+                      …
+                    </span>
+                  );
+                }
+                const start = Math.max(2, currentPage - 1);
+                const end = Math.min(totalPages - 1, currentPage + 1);
+                for (let p = start; p <= end; p++) {
+                  items.push(
+                    <Button
+                      key={p}
+                      variant={currentPage === p ? 'default' : 'outline'}
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => goToPage(p)}
+                    >
+                      {p}
+                    </Button>
+                  );
+                }
+                if (currentPage < totalPages - 2) {
+                  items.push(
+                    <span
+                      key="ellipsis-right"
+                      className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
+                    >
+                      …
+                    </span>
+                  );
+                }
+                items.push(
+                  <Button
+                    key={totalPages}
+                    variant={currentPage === totalPages ? 'default' : 'outline'}
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => goToPage(totalPages)}
+                  >
+                    {totalPages}
+                  </Button>
+                );
+              }
+              return items;
+            })()}
             <Button
               variant="outline"
-              size="sm"
+              size="icon"
+              className="h-8 w-8"
               onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage === totalPages}
             >
-              Următor
+              <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Afișare {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, cars.length)} din{' '}
-            {cars.length} mașini
-          </p>
+          )}
         </div>
       )}
       {/* Reservation info dialog */}

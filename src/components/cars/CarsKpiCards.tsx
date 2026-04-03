@@ -60,46 +60,52 @@ export const CarsKpiCards = () => {
   };
 
   const cards = [
-    { label: 'Total Mașini', value: total, icon: Car, color: 'text-primary', bg: 'bg-primary/10' },
+    {
+      label: 'Total Mașini',
+      value: total,
+      icon: Car,
+      color: 'text-slate-700 dark:text-slate-300',
+      bg: 'bg-slate-100 dark:bg-slate-950',
+    },
     {
       label: 'Disponibile',
       value: available,
       icon: CircleCheck,
-      color: 'text-green-600 dark:text-green-400',
-      bg: 'bg-green-100 dark:bg-green-900/30',
+      color: 'text-green-700 dark:text-green-300',
+      bg: 'bg-green-100 dark:bg-green-950',
     },
     {
       label: 'Rezervate',
       value: reserved,
       icon: Clock,
-      color: 'text-amber-600 dark:text-amber-400',
-      bg: 'bg-amber-100 dark:bg-amber-900/30',
+      color: 'text-amber-700 dark:text-amber-300',
+      bg: 'bg-amber-100 dark:bg-amber-950',
     },
     {
       label: 'Vândute',
       value: sold,
       icon: BadgeCheck,
-      color: 'text-blue-600 dark:text-blue-400',
-      bg: 'bg-blue-100 dark:bg-blue-900/30',
+      color: 'text-blue-700 dark:text-blue-300',
+      bg: 'bg-blue-100 dark:bg-blue-950',
     },
     {
       label: 'Pe Drum',
       value: inTransit,
       icon: Truck,
-      color: 'text-purple-600 dark:text-purple-400',
-      bg: 'bg-purple-100 dark:bg-purple-900/30',
+      color: 'text-purple-700 dark:text-purple-300',
+      bg: 'bg-purple-100 dark:bg-purple-950',
     },
     {
       label: 'În Conformizare',
       value: inCompliance,
       icon: Wrench,
-      color: 'text-orange-600 dark:text-orange-400',
-      bg: 'bg-orange-100 dark:bg-orange-900/30',
+      color: 'text-orange-700 dark:text-orange-300',
+      bg: 'bg-orange-100 dark:bg-orange-950',
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+    <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
       {cards.map((card) => (
         <Card key={card.label}>
           <CardContent className="pt-4 pb-4 px-4">
@@ -108,8 +114,8 @@ export const CarsKpiCards = () => {
                 <card.icon className={`h-5 w-5 ${card.color}`} />
               </div>
               <div>
-                <p className="text-lg font-bold">{card.value}</p>
-                <p className="text-xs text-muted-foreground">{card.label}</p>
+                <p className="text-base font-bold leading-tight">{card.value}</p>
+                <p className="text-xs text-muted-foreground leading-tight">{card.label}</p>
               </div>
             </div>
           </CardContent>
