@@ -62,7 +62,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
       // Only show loading spinner if we have no cached value at all
       if (!cached?.rate) setIsLoadingRate(true);
       try {
-        const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+        const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
         const res = await fetch(
           `${import.meta.env.VITE_SUPABASE_URL || 'https://rlimecnytanppzmgbtlp.supabase.co'}/functions/v1/fetch-bnr-rate`,
           { headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` } }
