@@ -5,6 +5,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const ANAF_AUTHORIZE_URL = 'https://logincert.anaf.ro/anaf-oauth2/v1/authorize';
 
 const ALLOWED_ORIGINS = [
+  'https://app.primkron.ro',
   'https://primkron.ro',
   'https://www.primkron.ro',
   'http://localhost:8080',

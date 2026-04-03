@@ -6,6 +6,7 @@ const ANAF_ETRANSPORT_TEST = 'https://webserviceapl.anaf.ro/test/ETRANSPORT/ws/v
 const ANAF_TOKEN_URL = 'https://logincert.anaf.ro/anaf-oauth2/v1/token';
 
 const ALLOWED_ORIGINS = [
+  'https://app.primkron.ro',
   'https://primkron.ro',
   'https://www.primkron.ro',
   'http://localhost:8080',

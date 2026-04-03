@@ -4,6 +4,7 @@ import Stripe from 'https://esm.sh/stripe@14.x?target=deno';
 // ---------- CORS ----------
 
 const ALLOWED_ORIGINS = [
+  'https://app.primkron.ro',
   'https://primkron.ro',
   'https://www.primkron.ro',
   'http://localhost:8080',

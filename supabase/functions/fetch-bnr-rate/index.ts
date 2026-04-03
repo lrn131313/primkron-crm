@@ -4,6 +4,7 @@ const BNR_XML_URL = 'https://www.bnr.ro/nbrfxrates.xml';
 const FALLBACK_RATE = 4.97;
 
 const ALLOWED_ORIGINS = [
+  'https://app.primkron.ro',
   'https://primkron.ro',
   'https://www.primkron.ro',
   'http://localhost:8080',

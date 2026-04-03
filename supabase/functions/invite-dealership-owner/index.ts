@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const ALLOWED_ORIGINS = [
+  'https://app.primkron.ro',
   'https://primkron.ro',
   'https://www.primkron.ro',
   'http://localhost:8080',
@@ -69,7 +70,7 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: 'Email invalid' }), { status: 400, headers });
     }
 
-    const origin = req.headers.get('Origin') || 'https://primkron.ro';
+    const origin = req.headers.get('Origin') || 'https://app.primkron.ro';
     const isResend = body.resend === true;
 
     if (isResend) {
