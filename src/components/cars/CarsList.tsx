@@ -514,11 +514,12 @@ export const CarsList = ({
         <Table className="table-fixed w-full">
           <colgroup>
             <col style={{ width: '3%' }} />
-            <col style={{ width: '25%' }} />
-            <col style={{ width: '14%' }} />
-            <col style={{ width: '9%' }} />
+            <col style={{ width: '23%' }} />
+            <col style={{ width: '8%' }} />
             <col style={{ width: '12%' }} />
-            <col style={{ width: '13%' }} />
+            <col style={{ width: '8%' }} />
+            <col style={{ width: '11%' }} />
+            <col style={{ width: '11%' }} />
             <col style={{ width: '16%' }} />
             <col style={{ width: '8%' }} />
           </colgroup>
@@ -532,7 +533,7 @@ export const CarsList = ({
                 />
               </TableHead>
               {someSelected || allPageSelected ? (
-                <TableHead colSpan={7}>
+                <TableHead colSpan={8}>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium whitespace-nowrap">
                       {selectedIds.size} selectați
@@ -593,6 +594,7 @@ export const CarsList = ({
               ) : (
                 <>
                   <TableHead className="text-xs uppercase tracking-wider">Mașină</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Combustibil</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">An / KM</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Stoc</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">ITP/RCA</TableHead>
@@ -665,6 +667,9 @@ export const CarsList = ({
                       </div>
                     </div>
                   </div>
+                </TableCell>
+                <TableCell className="text-muted-foreground text-xs truncate">
+                  {car.fuel_type || '—'}
                 </TableCell>
                 <TableCell className="text-xs">
                   <span>{car.year}</span>

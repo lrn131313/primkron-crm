@@ -1,6 +1,8 @@
 import {
+  CalendarCheck,
   Car as CarIcon,
   CarFront,
+  Check,
   Copy,
   Eye,
   FileText,
@@ -8,10 +10,13 @@ import {
   ImageIcon,
   MoreVertical,
   Pencil,
+  Phone,
   Plus,
   RefreshCw,
+  Share2,
   Trash2,
   UserPlus,
+  UserX,
   Wrench,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -35,6 +40,7 @@ import type { Car } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
 import { CarStatusBadge } from './CarStatusBadge';
 import { ItpRcaAlerts } from './ItpRcaBadge';
+import { ShareCarDialog } from './ShareCarDialog';
 
 interface CarsGridViewProps {
   cars: Car[];
@@ -58,6 +64,35 @@ const STATUS_OPTIONS = [
   { value: 'sold', label: 'Vândut' },
 ];
 
+const CopyableVin = ({ vin }: { vin: string }) => {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className="flex items-center gap-1 text-xs text-muted-foreground font-mono truncate hover:text-foreground transition-colors"
+      onClick={(e) => {
+        e.stopPropagation();
+        navigator.clipboard
+          .writeText(vin)
+          .then(() => {
+            toast.success('VIN copiat');
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          })
+          .catch(() => toast.error('Nu s-a putut copia'));
+      }}
+      title="Click pentru a copia VIN"
+    >
+      <span className="truncate">{vin}</span>
+      {copied ? (
+        <Check className="h-3 w-3 shrink-0 text-green-600 dark:text-green-400" />
+      ) : (
+        <Copy className="h-3 w-3 shrink-0 text-muted-foreground" />
+      )}
+    </button>
+  );
+};
+
 export const CarsGridView = ({
   cars,
   isLoading,
@@ -70,6 +105,7 @@ export const CarsGridView = ({
   onAdd,
 }: CarsGridViewProps) => {
   const [currentPage, setCurrentPage] = useState(1);
+  const [shareCar, setShareCar] = useState<Car | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -176,7 +212,40 @@ export const CarsGridView = ({
                           }}
                         >
                           <UserPlus className="h-4 w-4 mr-2" />
-                          Rezervă
+                          Rezervă mașină
+                        </DropdownMenuItem>
+                      )}
+                      {car.status === 'reserved' && (
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onViewDetails(car);
+                          }}
+                        >
+                          <CalendarCheck className="h-4 w-4 mr-2" />
+                          Vezi rezervarea
+                        </DropdownMenuItem>
+                      )}
+                      {car.status === 'reserved' && car.reserved_customer?.phone && (
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            window.open(`tel:${car.reserved_customer!.phone}`, '_self');
+                          }}
+                        >
+                          <Phone className="h-4 w-4 mr-2" />
+                          Sună clientul
+                        </DropdownMenuItem>
+                      )}
+                      {car.status === 'reserved' && onStatusChange && (
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onStatusChange(car, 'available');
+                          }}
+                        >
+                          <UserX className="h-4 w-4 mr-2" />
+                          Anulează rezervarea
                         </DropdownMenuItem>
                       )}
                       {onCreateDocument && (
@@ -216,6 +285,15 @@ export const CarsGridView = ({
                       >
                         <Wrench className="h-4 w-4 mr-2" />
                         Adaugă la service
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setShareCar(car);
+                        }}
+                      >
+                        <Share2 className="h-4 w-4 mr-2" />
+                        Distribuie
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
@@ -330,10 +408,10 @@ export const CarsGridView = ({
                 <ItpRcaAlerts
                   itpExpiryDate={car.itp_expiry_date}
                   rcaExpiryDate={car.rca_expiry_date}
-                  compact
+                  inline
                 />
 
-                <div className="text-xs text-muted-foreground">Stoc #{car.stock_number}</div>
+                {car.vin && <CopyableVin vin={car.vin} />}
               </div>
             </div>
           );
@@ -388,6 +466,13 @@ export const CarsGridView = ({
             {cars.length} mașini
           </p>
         </div>
+      )}
+      {shareCar && (
+        <ShareCarDialog
+          car={shareCar}
+          open={!!shareCar}
+          onOpenChange={(open) => !open && setShareCar(null)}
+        />
       )}
     </div>
   );
