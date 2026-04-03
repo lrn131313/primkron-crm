@@ -49,17 +49,18 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Fetch BNR rate on mount if cache expired
+  // Stale-while-revalidate: show cached rate instantly, always fetch fresh in background
   useEffect(() => {
     const cached = getCachedRate();
-    if (isCacheValid(cached)) {
-      setExchangeRate(cached!.rate);
-      setRateLastUpdated(new Date(cached!.timestamp));
-      return;
+    // Show cached value immediately (no blank flash)
+    if (cached?.rate) {
+      setExchangeRate(cached.rate);
+      setRateLastUpdated(new Date(cached.timestamp));
     }
 
     const fetchRate = async () => {
-      setIsLoadingRate(true);
+      // Only show loading spinner if we have no cached value at all
+      if (!cached?.rate) setIsLoadingRate(true);
       try {
         const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
         const res = await fetch(
@@ -84,9 +85,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
         localStorage.setItem(CACHE_KEY_RATE, JSON.stringify(cacheData));
       } catch (err) {
         console.error('Failed to fetch BNR rate:', err);
-        // Keep existing rate or fallback
-        // Keep existing rate if we have one, otherwise stay at 0 (no display)
-        setExchangeRate((prev) => prev);
+        // Keep existing cached rate if fetch fails
       } finally {
         setIsLoadingRate(false);
       }

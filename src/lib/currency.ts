@@ -40,7 +40,7 @@ export function formatPrice(
 export const DEFAULT_EXCHANGE_RATE = 4.97;
 export const CACHE_KEY_CURRENCY = 'crm-currency';
 export const CACHE_KEY_RATE = 'crm-exchange-rate';
-export const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+export const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 
 export interface CachedRate {
   rate: number;
