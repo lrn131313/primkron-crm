@@ -407,7 +407,7 @@ export const CarsList = ({
   }
 
   return (
-    <div className="flex flex-col gap-4 flex-1 min-h-0" ref={tableRef}>
+    <div className="flex flex-col gap-4" ref={tableRef}>
       {/* Mobile & Tablet: Card view */}
       <div className="grid gap-3 lg:hidden">
         {paginatedCars.map((car) => {
@@ -510,17 +510,16 @@ export const CarsList = ({
       </div>
 
       {/* Desktop: Table view */}
-      <div className="hidden lg:block rounded-md border overflow-auto flex-1 min-h-[50vh] bg-white dark:bg-background">
+      <div className="hidden lg:block rounded-md border overflow-auto bg-white dark:bg-background">
         <Table className="table-fixed w-full">
           <colgroup>
             <col style={{ width: '3%' }} />
-            <col style={{ width: '27%' }} />
-            <col style={{ width: '8%' }} />
+            <col style={{ width: '33%' }} />
             <col style={{ width: '10%' }} />
-            <col style={{ width: '9%' }} />
-            <col style={{ width: '11%' }} />
-            <col style={{ width: '11%' }} />
-            <col style={{ width: '13%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '12%' }} />
+            <col style={{ width: '14%' }} />
             <col style={{ width: '8%' }} />
           </colgroup>
           <TableHeader className="sticky top-0 z-10">
@@ -533,7 +532,7 @@ export const CarsList = ({
                 />
               </TableHead>
               {someSelected || allPageSelected ? (
-                <TableHead colSpan={8}>
+                <TableHead colSpan={7}>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium whitespace-nowrap">
                       {selectedIds.size} selectați
@@ -598,7 +597,7 @@ export const CarsList = ({
                   <TableHead className="text-xs uppercase tracking-wider">În stoc</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">An / KM</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">ITP/RCA</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Preț</TableHead>
+
                   <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Acțiuni</TableHead>
                 </>
@@ -649,6 +648,11 @@ export const CarsList = ({
                         {car.trim && (
                           <span className="text-muted-foreground text-xs ml-1">({car.trim})</span>
                         )}
+                        {car.list_price != null && (
+                          <span className="text-orange-600 dark:text-orange-400 font-semibold text-xs ml-auto whitespace-nowrap">
+                            {fmt(car.list_price)}
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
                         {car.vehicle_condition && (
@@ -658,13 +662,12 @@ export const CarsList = ({
                               'rounded-md text-[10px] px-1 py-0 leading-tight font-medium',
                               car.vehicle_condition === 'new'
                                 ? 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800'
-                                : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-700',
+                                : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-700'
                             )}
                           >
                             {car.vehicle_condition === 'new' ? 'NOU' : 'SH'}
                           </Badge>
                         )}
-                        {car.stock_number && <span>#{car.stock_number}</span>}
                         {car.vin && (
                           <span className="inline-flex items-center gap-0.5 font-mono">
                             <span className="truncate max-w-[120px]">{car.vin}</span>
@@ -709,9 +712,6 @@ export const CarsList = ({
                     inline
                     hideOk
                   />
-                </TableCell>
-                <TableCell className="font-medium text-xs truncate">
-                  {fmt(car.list_price)}
                 </TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   {onStatusChange ? (

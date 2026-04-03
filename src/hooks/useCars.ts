@@ -456,9 +456,10 @@ export const useCars = (filters: CarsFilters = {}) => {
       if (filters.ageRange && filters.ageRange.length > 0) {
         const ranges = filters.ageRange.map((r) => AGE_RANGE_DAYS[r]).filter(Boolean);
         result = result.filter((car) => {
-          if (!car.created_at) return false;
+          if (!car.invoice_date) return false;
+          const dateStr = car.invoice_date;
           const days = Math.floor(
-            (Date.now() - new Date(car.created_at).getTime()) / (1000 * 60 * 60 * 24)
+            (Date.now() - new Date(dateStr).getTime()) / (1000 * 60 * 60 * 24)
           );
           return ranges.some((range) => days >= range.min && days <= range.max);
         });

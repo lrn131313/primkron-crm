@@ -93,6 +93,8 @@ export const CarsFilters = ({
   const [searchValue, setSearchValue] = useState(filters.search || '');
   const [priceMinValue, setPriceMinValue] = useState(filters.priceMin?.toString() || '');
   const [priceMaxValue, setPriceMaxValue] = useState(filters.priceMax?.toString() || '');
+  const [yearFromValue, setYearFromValue] = useState(filters.yearFrom?.toString() || '');
+  const [yearToValue, setYearToValue] = useState(filters.yearTo?.toString() || '');
   const [statusOpen, setStatusOpen] = useState(false);
   const [makeOpen, setMakeOpen] = useState(false);
   const [ageOpen, setAgeOpen] = useState(false);
@@ -103,6 +105,8 @@ export const CarsFilters = ({
 
   const priceMinTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
   const priceMaxTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const yearFromTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const yearToTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
   const filtersRef = useRef(filters);
 
   useEffect(() => {
@@ -113,17 +117,43 @@ export const CarsFilters = ({
     return () => {
       clearTimeout(priceMinTimeoutRef.current);
       clearTimeout(priceMaxTimeoutRef.current);
+      clearTimeout(yearFromTimeoutRef.current);
+      clearTimeout(yearToTimeoutRef.current);
     };
   }, []);
 
+  // Bug 2: Sync searchValue when filters change externally
+  useEffect(() => {
+    setSearchValue(filters.search || '');
+  }, [filters.search]);
+
+  // Bug 2: Search debounce using filtersRef to avoid stale closure
   useEffect(() => {
     const timeoutId = setTimeout(() => {
-      if (searchValue !== filters.search) {
-        onFiltersChange({ ...filters, search: searchValue || undefined });
+      const current = searchValue || undefined;
+      if (current !== filtersRef.current.search) {
+        onFiltersChange({ ...filtersRef.current, search: current });
       }
     }, 300);
     return () => clearTimeout(timeoutId);
-  }, [searchValue, filters, onFiltersChange]);
+  }, [searchValue]);
+
+  // Bug 4: Sync price values when filters change externally
+  useEffect(() => {
+    setPriceMinValue(filters.priceMin?.toString() || '');
+  }, [filters.priceMin]);
+
+  useEffect(() => {
+    setPriceMaxValue(filters.priceMax?.toString() || '');
+  }, [filters.priceMax]);
+
+  useEffect(() => {
+    setYearFromValue(filters.yearFrom?.toString() || '');
+  }, [filters.yearFrom]);
+
+  useEffect(() => {
+    setYearToValue(filters.yearTo?.toString() || '');
+  }, [filters.yearTo]);
 
   const toggleStatus = (value: string) => {
     const current = filters.status || [];
@@ -141,12 +171,23 @@ export const CarsFilters = ({
     onFiltersChange({ ...filters, condition: value === 'all' ? undefined : value });
   };
 
+  // Bug 1: Year inputs with debounce (like price)
   const handleYearFromChange = (value: string) => {
-    onFiltersChange({ ...filters, yearFrom: value === 'all' ? undefined : parseInt(value, 10) });
+    setYearFromValue(value);
+    clearTimeout(yearFromTimeoutRef.current);
+    yearFromTimeoutRef.current = setTimeout(() => {
+      const num = parseInt(value, 10);
+      onFiltersChange({ ...filtersRef.current, yearFrom: Number.isNaN(num) ? undefined : num });
+    }, 500);
   };
 
   const handleYearToChange = (value: string) => {
-    onFiltersChange({ ...filters, yearTo: value === 'all' ? undefined : parseInt(value, 10) });
+    setYearToValue(value);
+    clearTimeout(yearToTimeoutRef.current);
+    yearToTimeoutRef.current = setTimeout(() => {
+      const num = parseInt(value, 10);
+      onFiltersChange({ ...filtersRef.current, yearTo: Number.isNaN(num) ? undefined : num });
+    }, 500);
   };
 
   const toggleAgeRange = (value: string) => {
@@ -191,21 +232,26 @@ export const CarsFilters = ({
   const resetFilters = () => {
     clearTimeout(priceMinTimeoutRef.current);
     clearTimeout(priceMaxTimeoutRef.current);
+    clearTimeout(yearFromTimeoutRef.current);
+    clearTimeout(yearToTimeoutRef.current);
     setSearchValue('');
     setPriceMinValue('');
     setPriceMaxValue('');
+    setYearFromValue('');
+    setYearToValue('');
     onFiltersChange({});
     onAlertFiltersChange?.([]);
   };
 
+  // Bug 3: Use != null instead of truthy checks for numeric filters
   const hasActiveFilters =
     (filters.status && filters.status.length > 0) ||
     filters.condition ||
     (filters.make && filters.make.length > 0) ||
-    filters.yearFrom ||
-    filters.yearTo ||
-    filters.priceMin ||
-    filters.priceMax ||
+    filters.yearFrom != null ||
+    filters.yearTo != null ||
+    filters.priceMin != null ||
+    filters.priceMax != null ||
     (filters.ageRange && filters.ageRange.length > 0) ||
     alertFilters.length > 0;
 
@@ -213,8 +259,8 @@ export const CarsFilters = ({
     filters.status && filters.status.length > 0,
     filters.condition,
     filters.make && filters.make.length > 0,
-    filters.yearFrom || filters.yearTo,
-    filters.priceMin || filters.priceMax,
+    filters.yearFrom != null || filters.yearTo != null,
+    filters.priceMin != null || filters.priceMax != null,
     filters.ageRange && filters.ageRange.length > 0,
     alertFilters.length > 0,
   ].filter(Boolean).length;
@@ -252,8 +298,36 @@ export const CarsFilters = ({
     return `${selectedAgeRanges.length} perioade`;
   };
 
-  // Desktop filter controls (Popovers)
-  const desktopFilterControls = () => (
+  // Advanced filter count (year, price, age, alerts only)
+  const advancedCount = [
+    filters.yearFrom != null || filters.yearTo != null,
+    filters.priceMin != null || filters.priceMax != null,
+    filters.condition,
+    alertFilters.length > 0,
+  ].filter(Boolean).length;
+
+  const resetAdvancedFilters = () => {
+    clearTimeout(priceMinTimeoutRef.current);
+    clearTimeout(priceMaxTimeoutRef.current);
+    clearTimeout(yearFromTimeoutRef.current);
+    clearTimeout(yearToTimeoutRef.current);
+    setPriceMinValue('');
+    setPriceMaxValue('');
+    setYearFromValue('');
+    setYearToValue('');
+    onFiltersChange({
+      ...filters,
+      yearFrom: undefined,
+      yearTo: undefined,
+      priceMin: undefined,
+      priceMax: undefined,
+      condition: undefined,
+    });
+    onAlertFiltersChange?.([]);
+  };
+
+  // Desktop primary filter controls (Status, Marca, În stoc de)
+  const primaryFilterControls = () => (
     <>
       {/* Status */}
       <Popover open={statusOpen} onOpenChange={setStatusOpen}>
@@ -274,18 +348,22 @@ export const CarsFilters = ({
         <PopoverContent className="w-[180px] p-0" align="start">
           <div className="flex flex-col">
             {statusOptions.map((option) => (
-              <button
+              <div
                 key={option.value}
-                type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
+                role="option"
+                tabIndex={0}
+                className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left cursor-pointer"
                 onClick={() => toggleStatus(option.value)}
+                onKeyDown={(e) =>
+                  e.key === 'Enter' || e.key === ' ' ? toggleStatus(option.value) : undefined
+                }
               >
                 <Checkbox
                   checked={selectedStatuses.includes(option.value)}
                   className="pointer-events-none h-3.5 w-3.5"
                 />
                 {option.label}
-              </button>
+              </div>
             ))}
             {selectedStatuses.length > 0 && (
               <>
@@ -369,132 +447,7 @@ export const CarsFilters = ({
         </PopoverContent>
       </Popover>
 
-      {/* Condition */}
-      <Select value={filters.condition || 'all'} onValueChange={handleConditionChange}>
-        <SelectTrigger className="sm:w-[140px] text-sm h-8">
-          {filters.condition ? <SelectValue /> : <span>Nou / SH</span>}
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all" className="text-sm">
-            Toate
-          </SelectItem>
-          {conditionOptions.map((option) => (
-            <SelectItem key={option.value} value={option.value} className="text-sm">
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      {/* Year Range */}
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            className="sm:w-[130px] justify-between font-normal text-sm h-8"
-          >
-            {filters.yearFrom || filters.yearTo
-              ? `${filters.yearFrom || '...'} – ${filters.yearTo || '...'}`
-              : 'An fabricație'}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-56 p-0" align="start">
-          <div className="p-3 space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">An fabricație</p>
-            <div className="flex gap-2">
-              <Input
-                type="number"
-                placeholder="De la"
-                value={filters.yearFrom || ''}
-                onChange={(e) => handleYearFromChange(e.target.value || 'all')}
-                min={1990}
-                max={currentYear}
-                className="h-8 text-sm"
-              />
-              <Input
-                type="number"
-                placeholder="Până la"
-                value={filters.yearTo || ''}
-                onChange={(e) => handleYearToChange(e.target.value || 'all')}
-                min={1990}
-                max={currentYear}
-                className="h-8 text-sm"
-              />
-            </div>
-          </div>
-          {(filters.yearFrom || filters.yearTo) && (
-            <>
-              <div className="border-t" />
-              <button
-                type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-                onClick={() =>
-                  onFiltersChange({ ...filters, yearFrom: undefined, yearTo: undefined })
-                }
-              >
-                <X className="h-3 w-3" /> Resetează
-              </button>
-            </>
-          )}
-        </PopoverContent>
-      </Popover>
-
-      {/* Price Range */}
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            className="sm:w-[130px] justify-between font-normal text-sm h-8"
-          >
-            {filters.priceMin || filters.priceMax
-              ? `${filters.priceMin?.toLocaleString('ro-RO') || '...'} – ${filters.priceMax?.toLocaleString('ro-RO') || '...'} €`
-              : 'Preț (€)'}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-56 p-0" align="start">
-          <div className="p-3 space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">Preț (EUR)</p>
-            <div className="flex gap-2">
-              <Input
-                type="number"
-                placeholder="Min"
-                value={priceMinValue}
-                onChange={(e) => handlePriceMinChange(e.target.value)}
-                min={0}
-                className="h-8 text-sm"
-              />
-              <Input
-                type="number"
-                placeholder="Max"
-                value={priceMaxValue}
-                onChange={(e) => handlePriceMaxChange(e.target.value)}
-                min={0}
-                className="h-8 text-sm"
-              />
-            </div>
-          </div>
-          {(filters.priceMin || filters.priceMax) && (
-            <>
-              <div className="border-t" />
-              <button
-                type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-                onClick={() => {
-                  setPriceMinValue('');
-                  setPriceMaxValue('');
-                  onFiltersChange({ ...filters, priceMin: undefined, priceMax: undefined });
-                }}
-              >
-                <X className="h-3 w-3" /> Resetează
-              </button>
-            </>
-          )}
-        </PopoverContent>
-      </Popover>
-
-      {/* Age Range */}
+      {/* Age Range (În stoc de) */}
       <Popover open={ageOpen} onOpenChange={setAgeOpen}>
         <PopoverTrigger asChild>
           <Button
@@ -513,18 +466,22 @@ export const CarsFilters = ({
         <PopoverContent className="w-[180px] p-0" align="start">
           <div className="flex flex-col">
             {ageRangeOptions.map((option) => (
-              <button
+              <div
                 key={option.value}
-                type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
+                role="option"
+                tabIndex={0}
+                className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left cursor-pointer"
                 onClick={() => toggleAgeRange(option.value)}
+                onKeyDown={(e) =>
+                  e.key === 'Enter' || e.key === ' ' ? toggleAgeRange(option.value) : undefined
+                }
               >
                 <Checkbox
                   checked={selectedAgeRanges.includes(option.value)}
                   className="pointer-events-none h-3.5 w-3.5"
                 />
                 {option.label}
-              </button>
+              </div>
             ))}
             {selectedAgeRanges.length > 0 && (
               <>
@@ -544,60 +501,175 @@ export const CarsFilters = ({
           </div>
         </PopoverContent>
       </Popover>
-
-      {/* Alerte ITP/RCA */}
-      {onAlertFiltersChange && (
-        <Popover open={alertOpen} onOpenChange={setAlertOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              role="combobox"
-              size="sm"
-              className={cn(
-                'sm:w-[140px] justify-between font-normal text-sm h-8',
-                alertFilters.length > 0 && 'border-primary/50'
-              )}
-            >
-              {getAlertLabel()}
-              <ChevronsUpDown className="h-3.5 w-3.5 ml-1.5 shrink-0 opacity-50" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[220px] p-0" align="start">
-            <div className="flex flex-col">
-              {ALERT_FILTER_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleAlert(option.value)}
-                >
-                  <Checkbox
-                    checked={alertFilters.includes(option.value)}
-                    className="pointer-events-none h-3.5 w-3.5"
-                  />
-                  {option.label}
-                </button>
-              ))}
-              {alertFilters.length > 0 && (
-                <>
-                  <div className="border-t" />
-                  <button
-                    type="button"
-                    className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                    onClick={() => {
-                      onAlertFiltersChange([]);
-                      setAlertOpen(false);
-                    }}
-                  >
-                    <X className="h-3 w-3" /> Resetează
-                  </button>
-                </>
-              )}
-            </div>
-          </PopoverContent>
-        </Popover>
-      )}
     </>
+  );
+
+  // Desktop advanced filters Popover (Year, Price, Age, ITP/RCA)
+  const advancedFiltersPopover = () => (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className={cn('h-8 text-sm gap-1.5', advancedCount > 0 && 'border-primary/50')}
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Filtre
+          {advancedCount > 0 && (
+            <Badge
+              variant="secondary"
+              className="ml-0.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full"
+            >
+              {advancedCount}
+            </Badge>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 p-0" align="start">
+        <div className="p-4 space-y-4">
+          {/* Year Range */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">An fabricație</label>
+            <div className="flex gap-2">
+              <Input
+                type="number"
+                placeholder="De la"
+                value={yearFromValue}
+                onChange={(e) => handleYearFromChange(e.target.value)}
+                min={1990}
+                max={currentYear}
+                className="h-8 text-sm"
+              />
+              <Input
+                type="number"
+                placeholder="Până la"
+                value={yearToValue}
+                onChange={(e) => handleYearToChange(e.target.value)}
+                min={1990}
+                max={currentYear}
+                className="h-8 text-sm"
+              />
+            </div>
+          </div>
+
+          {/* Price Range */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Preț (EUR)</label>
+            <div className="flex gap-2">
+              <Input
+                type="number"
+                placeholder="Min"
+                value={priceMinValue}
+                onChange={(e) => handlePriceMinChange(e.target.value)}
+                min={0}
+                className="h-8 text-sm"
+              />
+              <Input
+                type="number"
+                placeholder="Max"
+                value={priceMaxValue}
+                onChange={(e) => handlePriceMaxChange(e.target.value)}
+                min={0}
+                className="h-8 text-sm"
+              />
+            </div>
+          </div>
+
+          {/* Condition (Nou / SH) */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Nou / SH</label>
+            <Select value={filters.condition || 'all'} onValueChange={handleConditionChange}>
+              <SelectTrigger className="w-full text-sm h-8">
+                {filters.condition ? <SelectValue /> : <span>Toate</span>}
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all" className="text-sm">
+                  Toate
+                </SelectItem>
+                {conditionOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value} className="text-sm">
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Alerte ITP/RCA */}
+          {onAlertFiltersChange && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Alerte ITP/RCA</label>
+              <Popover open={alertOpen} onOpenChange={setAlertOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    size="sm"
+                    className={cn(
+                      'w-full justify-between font-normal text-sm h-8',
+                      alertFilters.length > 0 && 'border-primary/50'
+                    )}
+                  >
+                    {getAlertLabel()}
+                    <ChevronsUpDown className="h-3.5 w-3.5 ml-1.5 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[220px] p-0" align="start">
+                  <div className="flex flex-col">
+                    {ALERT_FILTER_OPTIONS.map((option) => (
+                      <div
+                        key={option.value}
+                        role="option"
+                        tabIndex={0}
+                        className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left cursor-pointer"
+                        onClick={() => toggleAlert(option.value)}
+                        onKeyDown={(e) =>
+                          e.key === 'Enter' || e.key === ' ' ? toggleAlert(option.value) : undefined
+                        }
+                      >
+                        <Checkbox
+                          checked={alertFilters.includes(option.value)}
+                          className="pointer-events-none h-3.5 w-3.5"
+                        />
+                        {option.label}
+                      </div>
+                    ))}
+                    {alertFilters.length > 0 && (
+                      <>
+                        <div className="border-t" />
+                        <button
+                          type="button"
+                          className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                          onClick={() => {
+                            onAlertFiltersChange([]);
+                            setAlertOpen(false);
+                          }}
+                        >
+                          <X className="h-3 w-3" /> Resetează
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+          )}
+
+          {/* Reset advanced filters */}
+          {advancedCount > 0 && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={resetAdvancedFilters}
+              className="w-full h-8 text-sm"
+            >
+              <X className="h-3 w-3 mr-1" />
+              Resetează filtre avansate
+            </Button>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 
   // Mobile filter controls (inline, no Popovers)
@@ -634,18 +706,22 @@ export const CarsFilters = ({
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <div className="flex flex-col">
               {statusOptions.map((option) => (
-                <button
+                <div
                   key={option.value}
-                  type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                  role="option"
+                  tabIndex={0}
+                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left cursor-pointer"
                   onClick={() => toggleStatus(option.value)}
+                  onKeyDown={(e) =>
+                    e.key === 'Enter' || e.key === ' ' ? toggleStatus(option.value) : undefined
+                  }
                 >
                   <Checkbox
                     checked={selectedStatuses.includes(option.value)}
                     className="pointer-events-none"
                   />
                   {option.label}
-                </button>
+                </div>
               ))}
               {selectedStatuses.length > 0 && (
                 <>
@@ -757,8 +833,8 @@ export const CarsFilters = ({
           <Input
             type="number"
             placeholder="De la"
-            value={filters.yearFrom || ''}
-            onChange={(e) => handleYearFromChange(e.target.value || 'all')}
+            value={yearFromValue}
+            onChange={(e) => handleYearFromChange(e.target.value)}
             min={1990}
             max={currentYear}
             className="h-9 text-sm"
@@ -766,8 +842,8 @@ export const CarsFilters = ({
           <Input
             type="number"
             placeholder="Până la"
-            value={filters.yearTo || ''}
-            onChange={(e) => handleYearToChange(e.target.value || 'all')}
+            value={yearToValue}
+            onChange={(e) => handleYearToChange(e.target.value)}
             min={1990}
             max={currentYear}
             className="h-9 text-sm"
@@ -818,18 +894,22 @@ export const CarsFilters = ({
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <div className="flex flex-col">
               {ageRangeOptions.map((option) => (
-                <button
+                <div
                   key={option.value}
-                  type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                  role="option"
+                  tabIndex={0}
+                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left cursor-pointer"
                   onClick={() => toggleAgeRange(option.value)}
+                  onKeyDown={(e) =>
+                    e.key === 'Enter' || e.key === ' ' ? toggleAgeRange(option.value) : undefined
+                  }
                 >
                   <Checkbox
                     checked={selectedAgeRanges.includes(option.value)}
                     className="pointer-events-none"
                   />
                   {option.label}
-                </button>
+                </div>
               ))}
               {selectedAgeRanges.length > 0 && (
                 <>
@@ -872,18 +952,22 @@ export const CarsFilters = ({
             <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
               <div className="flex flex-col">
                 {ALERT_FILTER_OPTIONS.map((option) => (
-                  <button
+                  <div
                     key={option.value}
-                    type="button"
-                    className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                    role="option"
+                    tabIndex={0}
+                    className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left cursor-pointer"
                     onClick={() => toggleAlert(option.value)}
+                    onKeyDown={(e) =>
+                      e.key === 'Enter' || e.key === ' ' ? toggleAlert(option.value) : undefined
+                    }
                   >
                     <Checkbox
                       checked={alertFilters.includes(option.value)}
                       className="pointer-events-none"
                     />
                     {option.label}
-                  </button>
+                  </div>
                 ))}
                 {alertFilters.length > 0 && (
                   <>
@@ -986,7 +1070,7 @@ export const CarsFilters = ({
             {!mobileBatchOpen &&
               createPortal(
                 <div
-                  className="fixed right-4 z-50 md:hidden"
+                  className="fixed right-4 z-50 lg:hidden"
                   style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}
                 >
                   <button
@@ -1091,7 +1175,7 @@ export const CarsFilters = ({
         )}
       </div>
 
-      {/* Desktop: Search + filters inline */}
+      {/* Desktop: Search + primary filters + advanced popover inline */}
       <div className="hidden lg:flex lg:flex-wrap gap-2 items-center">
         <div className="relative flex-1 min-w-[160px] max-w-[250px]">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -1103,7 +1187,8 @@ export const CarsFilters = ({
           />
         </div>
 
-        {desktopFilterControls()}
+        {primaryFilterControls()}
+        {advancedFiltersPopover()}
 
         {hasActiveFilters && (
           <Button variant="ghost" size="sm" className="text-sm h-8" onClick={resetFilters}>
