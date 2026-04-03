@@ -87,7 +87,7 @@ export interface CarsFilters {
   ageRange?: string[];
 }
 
-const AGE_RANGE_DAYS: Record<string, { min: number; max: number }> = {
+export const AGE_RANGE_DAYS: Record<string, { min: number; max: number }> = {
   '0-30': { min: 0, max: 30 },
   '31-60': { min: 31, max: 60 },
   '61-90': { min: 61, max: 90 },
@@ -452,18 +452,8 @@ export const useCars = (filters: CarsFilters = {}) => {
 
       let result = data as Car[];
 
-      // Apply age range filter client-side (since it's calculated)
-      if (filters.ageRange && filters.ageRange.length > 0) {
-        const ranges = filters.ageRange.map((r) => AGE_RANGE_DAYS[r]).filter(Boolean);
-        result = result.filter((car) => {
-          if (!car.invoice_date) return false;
-          const dateStr = car.invoice_date;
-          const days = Math.floor(
-            (Date.now() - new Date(dateStr).getTime()) / (1000 * 60 * 60 * 24)
-          );
-          return ranges.some((range) => days >= range.min && days <= range.max);
-        });
-      }
+      // NOTE: ageRange filtering is done client-side in CarsIndex.tsx (useMemo)
+      // because it depends on calculated days, not DB fields
 
       // Apply search filter client-side (diacritic-insensitive, multi-token)
       // e.g. "kia verde" → tokens ["kia", "verde"] → match make=Kia AND color_exterior=Verde

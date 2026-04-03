@@ -28,6 +28,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useCarReservationMutations } from '@/hooks/useCarReservations';
 import { useAuth } from '@/hooks/useAuth';
 import {
+  AGE_RANGE_DAYS,
   type Car,
   type CarsFilters as FiltersType,
   checkIncidentServiceOrder,
@@ -107,33 +108,51 @@ const CarsIndex = () => {
     isUpdating,
   } = useCarsPaginated(filters);
 
-  // Client-side ITP/RCA alert filtering
+  // Client-side filtering: ITP/RCA alerts + age range (both depend on calculated dates, not DB fields)
   const cars = useMemo(() => {
-    if (alertFilters.length === 0) return allCars;
-    const now = new Date();
-    const in30 = new Date();
-    in30.setDate(in30.getDate() + 30);
+    let result = allCars;
 
-    return allCars.filter((car) => {
-      return alertFilters.some((filter) => {
-        const itpDate = car.itp_expiry_date ? new Date(car.itp_expiry_date) : null;
-        const rcaDate = car.rca_expiry_date ? new Date(car.rca_expiry_date) : null;
-
-        switch (filter) {
-          case 'itp_expired':
-            return itpDate && itpDate < now;
-          case 'itp_30':
-            return itpDate && itpDate >= now && itpDate <= in30;
-          case 'rca_expired':
-            return rcaDate && rcaDate < now;
-          case 'rca_30':
-            return rcaDate && rcaDate >= now && rcaDate <= in30;
-          default:
-            return false;
-        }
+    // Age range filter
+    if (filters.ageRange && filters.ageRange.length > 0) {
+      const ranges = filters.ageRange.map((r) => AGE_RANGE_DAYS[r]).filter(Boolean);
+      result = result.filter((car) => {
+        if (!car.invoice_date) return false;
+        const days = Math.floor(
+          (Date.now() - new Date(car.invoice_date).getTime()) / (1000 * 60 * 60 * 24)
+        );
+        return ranges.some((range) => days >= range.min && days <= range.max);
       });
-    });
-  }, [allCars, alertFilters]);
+    }
+
+    // ITP/RCA alert filter
+    if (alertFilters.length > 0) {
+      const now = new Date();
+      const in30 = new Date();
+      in30.setDate(in30.getDate() + 30);
+
+      result = result.filter((car) => {
+        return alertFilters.some((filter) => {
+          const itpDate = car.itp_expiry_date ? new Date(car.itp_expiry_date) : null;
+          const rcaDate = car.rca_expiry_date ? new Date(car.rca_expiry_date) : null;
+
+          switch (filter) {
+            case 'itp_expired':
+              return itpDate && itpDate < now;
+            case 'itp_30':
+              return itpDate && itpDate >= now && itpDate <= in30;
+            case 'rca_expired':
+              return rcaDate && rcaDate < now;
+            case 'rca_30':
+              return rcaDate && rcaDate >= now && rcaDate <= in30;
+            default:
+              return false;
+          }
+        });
+      });
+    }
+
+    return result;
+  }, [allCars, filters.ageRange, alertFilters]);
   const { reserveCarRpc, unreserveCarRpc } = useCarReservationMutations();
 
   // Open car detail from URL param (e.g. from ITP/RCA alert click)
@@ -620,7 +639,6 @@ const CarsIndex = () => {
           onAdd={handleAddCar}
         />
       )}
-
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={!!carToDelete} onOpenChange={() => setCarToDelete(null)}>

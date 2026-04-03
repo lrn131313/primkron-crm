@@ -514,12 +514,12 @@ export const CarsList = ({
         <Table className="table-fixed w-full">
           <colgroup>
             <col style={{ width: '3%' }} />
-            <col style={{ width: '33%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '12%' }} />
+            <col style={{ width: '25%' }} />
             <col style={{ width: '14%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '12%' }} />
+            <col style={{ width: '13%' }} />
+            <col style={{ width: '16%' }} />
             <col style={{ width: '8%' }} />
           </colgroup>
           <TableHeader className="sticky top-0 z-10">
@@ -593,11 +593,10 @@ export const CarsList = ({
               ) : (
                 <>
                   <TableHead className="text-xs uppercase tracking-wider">Mașină</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Motor</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">În stoc</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">An / KM</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Stoc</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">ITP/RCA</TableHead>
-
+                  <TableHead className="text-xs uppercase tracking-wider">Preț</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Acțiuni</TableHead>
                 </>
@@ -648,26 +647,8 @@ export const CarsList = ({
                         {car.trim && (
                           <span className="text-muted-foreground text-xs ml-1">({car.trim})</span>
                         )}
-                        {car.list_price != null && (
-                          <span className="text-orange-600 dark:text-orange-400 font-semibold text-xs ml-auto whitespace-nowrap">
-                            {fmt(car.list_price)}
-                          </span>
-                        )}
                       </div>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
-                        {car.vehicle_condition && (
-                          <Badge
-                            variant="outline"
-                            className={cn(
-                              'rounded-md text-[10px] px-1 py-0 leading-tight font-medium',
-                              car.vehicle_condition === 'new'
-                                ? 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800'
-                                : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-700'
-                            )}
-                          >
-                            {car.vehicle_condition === 'new' ? 'NOU' : 'SH'}
-                          </Badge>
-                        )}
                         {car.vin && (
                           <span className="inline-flex items-center gap-0.5 font-mono">
                             <span className="truncate max-w-[120px]">{car.vin}</span>
@@ -685,11 +666,12 @@ export const CarsList = ({
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="text-muted-foreground text-xs truncate">
-                  <div>{car.fuel_type || '—'}</div>
-                  {car.transmission && (
-                    <div className="text-xs text-muted-foreground">{car.transmission}</div>
-                  )}
+                <TableCell className="text-xs">
+                  <span>{car.year}</span>
+                  <span className="text-muted-foreground"> / </span>
+                  <span className="text-muted-foreground">
+                    {car.mileage != null ? `${car.mileage.toLocaleString('ro-RO')} km` : '—'}
+                  </span>
                 </TableCell>
                 <TableCell className="text-xs">
                   {(() => {
@@ -699,12 +681,6 @@ export const CarsList = ({
                     );
                   })()}
                 </TableCell>
-                <TableCell className="text-xs">
-                  <div>{car.year}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {car.mileage != null ? `${car.mileage.toLocaleString('ro-RO')} km` : '—'}
-                  </div>
-                </TableCell>
                 <TableCell>
                   <ItpRcaAlerts
                     itpExpiryDate={car.itp_expiry_date}
@@ -712,6 +688,9 @@ export const CarsList = ({
                     inline
                     hideOk
                   />
+                </TableCell>
+                <TableCell className="font-medium text-xs truncate">
+                  {fmt(car.list_price)}
                 </TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   {onStatusChange ? (

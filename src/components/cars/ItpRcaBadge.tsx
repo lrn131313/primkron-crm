@@ -108,9 +108,9 @@ export function ItpRcaBadge({
         <TooltipTrigger asChild>
           <span
             className={cn(
-              'inline-flex items-center gap-1 text-[11px] font-medium leading-tight cursor-default',
+              'inline-flex items-center gap-1 text-xs font-medium leading-tight cursor-default',
               textColorClass[alert.level],
-              className,
+              className
             )}
           >
             {shortLabel}
