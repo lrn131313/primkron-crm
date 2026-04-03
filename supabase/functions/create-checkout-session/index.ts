@@ -97,9 +97,17 @@ Deno.serve(async (req) => {
     // Create or retrieve Stripe customer
     const { data: sub } = await supabase
       .from('subscriptions')
-      .select('stripe_customer_id')
+      .select('stripe_customer_id, stripe_subscription_id')
       .eq('dealership_id', profile.dealership_id)
       .single();
+
+    // F8: Guard against creating checkout for already-active subscription
+    if (sub?.stripe_subscription_id) {
+      return new Response(JSON.stringify({ error: 'Abonamentul este deja activ. Folosește portalul pentru modificări.' }), {
+        status: 400,
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+      });
+    }
 
     let customerId = sub?.stripe_customer_id;
 
@@ -114,21 +122,26 @@ Deno.serve(async (req) => {
       customerId = customer.id;
 
       // Save stripe_customer_id immediately
-      await supabase
+      const { error: saveError } = await supabase
         .from('subscriptions')
         .update({ stripe_customer_id: customerId })
         .eq('dealership_id', profile.dealership_id);
+      if (saveError) {
+        console.error('Failed to save stripe_customer_id:', saveError);
+        // Don't block checkout — customer ID will be saved by webhook
+      }
     }
 
     // Create Checkout Session
-    const origin = req.headers.get('origin') || ALLOWED_ORIGINS[0];
+    const origin = req.headers.get('Origin') || '';
+    const safeOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
 
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       mode: 'subscription',
       line_items: [{ price: price_id, quantity: 1 }],
-      success_url: `${origin}/settings/plan?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/settings/plan`,
+      success_url: `${safeOrigin}/settings/plan?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${safeOrigin}/settings/plan`,
       metadata: {
         dealership_id: profile.dealership_id,
         user_id: user.id,

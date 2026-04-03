@@ -88,11 +88,12 @@ Deno.serve(async (req) => {
     });
 
     // Create Billing Portal session
-    const origin = req.headers.get('origin') || ALLOWED_ORIGINS[0];
+    const origin = req.headers.get('Origin') || '';
+    const safeOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
 
     const session = await stripe.billingPortal.sessions.create({
       customer: sub.stripe_customer_id,
-      return_url: `${origin}/settings/plan`,
+      return_url: `${safeOrigin}/settings/plan`,
     });
 
     return new Response(JSON.stringify({ url: session.url }), {

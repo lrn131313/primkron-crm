@@ -43,6 +43,9 @@ const STRIPE_STATUS_MAP: Record<string, string> = {
   canceled: 'cancelled',
   unpaid: 'suspended',
   trialing: 'trial',
+  incomplete: 'suspended',
+  incomplete_expired: 'expired',
+  paused: 'suspended',
 };
 
 // ---------- Handler ----------
@@ -95,12 +98,15 @@ Deno.serve(async (req) => {
       .insert({ id: event.id, type: event.type });
 
     if (insertError) {
-      // Unique constraint violation = duplicate event → skip
-      console.log(`Duplicate webhook event ${event.id}, skipping`);
-      return new Response(JSON.stringify({ received: true, duplicate: true }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      if (insertError.code === '23505') {
+        // Unique constraint violation = duplicate event → skip
+        console.log(`Duplicate webhook event ${event.id}, skipping`);
+        return new Response(JSON.stringify({ received: true, duplicate: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      throw insertError; // Non-duplicate error — let Stripe retry
     }
 
     // ---------- Process events ----------
@@ -122,9 +128,10 @@ Deno.serve(async (req) => {
         const planCode = mapPriceIdToPlanCode(priceId);
         const planId = await getPlanId(supabase, planCode);
 
-        await supabase
+        const { error: upsertError } = await supabase
           .from('subscriptions')
-          .update({
+          .upsert({
+            dealership_id: dealershipId,
             status: 'active',
             plan_id: planId,
             stripe_subscription_id: subscriptionId,
@@ -132,8 +139,8 @@ Deno.serve(async (req) => {
             current_period_start: new Date(subscription.current_period_start * 1000).toISOString(),
             current_period_end: new Date(subscription.current_period_end * 1000).toISOString(),
             activated_at: new Date().toISOString(),
-          })
-          .eq('dealership_id', dealershipId);
+          }, { onConflict: 'dealership_id' });
+        if (upsertError) throw upsertError;
 
         console.log(`Activated subscription for dealership ${dealershipId}, plan: ${planCode}`);
         break;
@@ -141,49 +148,41 @@ Deno.serve(async (req) => {
 
       case 'customer.subscription.updated': {
         const subscription = event.data.object as Stripe.Subscription;
-        const dealershipId = subscription.metadata?.dealership_id;
-
-        if (!dealershipId) {
-          console.error('customer.subscription.updated missing dealership_id in metadata');
-          break;
-        }
+        const subscriptionStripeId = subscription.id;
 
         const priceId = subscription.items.data[0].price.id;
         const planCode = mapPriceIdToPlanCode(priceId);
         const planId = await getPlanId(supabase, planCode);
 
-        await supabase
+        const { error: updateError } = await supabase
           .from('subscriptions')
           .update({
             plan_id: planId,
-            status: STRIPE_STATUS_MAP[subscription.status] || 'active',
+            status: STRIPE_STATUS_MAP[subscription.status] || 'suspended',
             current_period_start: new Date(subscription.current_period_start * 1000).toISOString(),
             current_period_end: new Date(subscription.current_period_end * 1000).toISOString(),
           })
-          .eq('dealership_id', dealershipId);
+          .eq('stripe_subscription_id', subscriptionStripeId);
+        if (updateError) throw updateError;
 
-        console.log(`Updated subscription for dealership ${dealershipId}, status: ${subscription.status}`);
+        console.log(`Updated subscription ${subscriptionStripeId}, status: ${subscription.status}`);
         break;
       }
 
       case 'customer.subscription.deleted': {
         const subscription = event.data.object as Stripe.Subscription;
-        const dealershipId = subscription.metadata?.dealership_id;
+        const subscriptionStripeId = subscription.id;
 
-        if (!dealershipId) {
-          console.error('customer.subscription.deleted missing dealership_id in metadata');
-          break;
-        }
-
-        await supabase
+        const { error: deleteError } = await supabase
           .from('subscriptions')
           .update({
             status: 'cancelled',
             cancelled_at: new Date().toISOString(),
           })
-          .eq('dealership_id', dealershipId);
+          .eq('stripe_subscription_id', subscriptionStripeId);
+        if (deleteError) throw deleteError;
 
-        console.log(`Cancelled subscription for dealership ${dealershipId}`);
+        console.log(`Cancelled subscription ${subscriptionStripeId}`);
         break;
       }
 
@@ -193,18 +192,17 @@ Deno.serve(async (req) => {
         if (!subscriptionId) break;
 
         const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-        const dealershipId = subscription.metadata?.dealership_id;
-        if (!dealershipId) break;
 
-        await supabase
+        const { error: paidError } = await supabase
           .from('subscriptions')
           .update({
             status: 'active',
             current_period_end: new Date(subscription.current_period_end * 1000).toISOString(),
           })
-          .eq('dealership_id', dealershipId);
+          .eq('stripe_subscription_id', subscriptionId);
+        if (paidError) throw paidError;
 
-        console.log(`Invoice paid, extended subscription for dealership ${dealershipId}`);
+        console.log(`Invoice paid, extended subscription ${subscriptionId}`);
         break;
       }
 
@@ -213,16 +211,13 @@ Deno.serve(async (req) => {
         const subscriptionId = invoice.subscription as string;
         if (!subscriptionId) break;
 
-        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-        const dealershipId = subscription.metadata?.dealership_id;
-        if (!dealershipId) break;
-
-        await supabase
+        const { error: failError } = await supabase
           .from('subscriptions')
           .update({ status: 'suspended' })
-          .eq('dealership_id', dealershipId);
+          .eq('stripe_subscription_id', subscriptionId);
+        if (failError) throw failError;
 
-        console.log(`Payment failed for dealership ${dealershipId}, status set to suspended`);
+        console.log(`Payment failed for subscription ${subscriptionId}, status set to suspended`);
         break;
       }
 
