@@ -156,7 +156,8 @@ export const ContractsList = ({
   const paginatedContracts = contracts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
   const pageIds = new Set(paginatedContracts.map((contract) => contract.id));
   const allPageSelected =
-    paginatedContracts.length > 0 && paginatedContracts.every((contract) => selectedIds.has(contract.id));
+    paginatedContracts.length > 0 &&
+    paginatedContracts.every((contract) => selectedIds.has(contract.id));
   const someSelected = selectedIds.size > 0;
 
   const goToPage = (nextPage: number) => {
@@ -176,7 +177,9 @@ export const ContractsList = ({
       return;
     }
 
-    onSelectionChange(new Set([...selectedIds, ...paginatedContracts.map((contract) => contract.id)]));
+    onSelectionChange(
+      new Set([...selectedIds, ...paginatedContracts.map((contract) => contract.id)])
+    );
   };
 
   const handleGeneratePdf = (e: MouseEvent, contract: Contract) => {
@@ -347,7 +350,9 @@ export const ContractsList = ({
                     <DropdownMenuItem
                       onClick={(e) => {
                         e.stopPropagation();
-                        navigate(`/pipeline?customerId=${contract.customer_id}&carId=${contract.car_id}`);
+                        navigate(
+                          `/pipeline?customerId=${contract.customer_id}&carId=${contract.car_id}`
+                        );
                       }}
                     >
                       <Handshake className="mr-2 h-4 w-4" />
@@ -381,16 +386,18 @@ export const ContractsList = ({
                       </DropdownMenuSubTrigger>
                       <DropdownMenuPortal>
                         <DropdownMenuSubContent>
-                          {CONTRACT_STATUSES.filter((status) => status.value !== contract.status).map(
-                            (status) => (
-                              <DropdownMenuItem
-                                key={status.value}
-                                onSelect={() => onStatusChange(contract, status.value as ContractStatus)}
-                              >
-                                {status.label}
-                              </DropdownMenuItem>
-                            )
-                          )}
+                          {CONTRACT_STATUSES.filter(
+                            (status) => status.value !== contract.status
+                          ).map((status) => (
+                            <DropdownMenuItem
+                              key={status.value}
+                              onSelect={() =>
+                                onStatusChange(contract, status.value as ContractStatus)
+                              }
+                            >
+                              {status.label}
+                            </DropdownMenuItem>
+                          ))}
                         </DropdownMenuSubContent>
                       </DropdownMenuPortal>
                     </DropdownMenuSub>
@@ -473,7 +480,12 @@ export const ContractsList = ({
                       </Button>
                     )}
                     {onBatchExport && (
-                      <Button variant="outline" size="sm" className="h-7 text-xs" onClick={onBatchExport}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-xs"
+                        onClick={onBatchExport}
+                      >
                         <Download className="h-3 w-3 mr-1" />
                         Export
                       </Button>
@@ -492,7 +504,9 @@ export const ContractsList = ({
                 <>
                   <TableHead className="text-xs uppercase tracking-wider">Număr</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Tip</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Client / Mașină</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">
+                    Client / Mașină
+                  </TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Data</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Agent</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Valoare</TableHead>
@@ -520,10 +534,7 @@ export const ContractsList = ({
                   />
                 </TableCell>
                 <TableCell className="text-xs font-medium truncate">
-                  <span
-                    className="cursor-pointer hover:underline"
-                    onClick={() => onView(contract)}
-                  >
+                  <span className="cursor-pointer hover:underline" onClick={() => onView(contract)}>
                     {contract.contract_number}
                   </span>
                 </TableCell>
@@ -566,7 +577,11 @@ export const ContractsList = ({
                       </SelectTrigger>
                       <SelectContent className="[&_*]:!text-xs">
                         {CONTRACT_STATUSES.map((status) => (
-                          <SelectItem key={status.value} value={status.value} className="text-xs py-1 pl-6">
+                          <SelectItem
+                            key={status.value}
+                            value={status.value}
+                            className="text-xs py-1 pl-6"
+                          >
                             {status.label}
                           </SelectItem>
                         ))}
@@ -683,18 +698,18 @@ export const ContractsList = ({
                             </DropdownMenuSubTrigger>
                             <DropdownMenuPortal>
                               <DropdownMenuSubContent>
-                                {CONTRACT_STATUSES.filter((status) => status.value !== contract.status).map(
-                                  (status) => (
-                                    <DropdownMenuItem
-                                      key={status.value}
-                                      onSelect={() =>
-                                        onStatusChange(contract, status.value as ContractStatus)
-                                      }
-                                    >
-                                      {status.label}
-                                    </DropdownMenuItem>
-                                  )
-                                )}
+                                {CONTRACT_STATUSES.filter(
+                                  (status) => status.value !== contract.status
+                                ).map((status) => (
+                                  <DropdownMenuItem
+                                    key={status.value}
+                                    onSelect={() =>
+                                      onStatusChange(contract, status.value as ContractStatus)
+                                    }
+                                  >
+                                    {status.label}
+                                  </DropdownMenuItem>
+                                ))}
                               </DropdownMenuSubContent>
                             </DropdownMenuPortal>
                           </DropdownMenuSub>

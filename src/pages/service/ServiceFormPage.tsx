@@ -73,7 +73,7 @@ async function uploadPendingPhotos(
 const ServiceFormPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { profile } = useAuth();
   const isEditMode = !!id;
 
@@ -85,6 +85,19 @@ const ServiceFormPage = () => {
   const defaultTab = searchParams.get('tab') || undefined;
   const fixedCarId = !isEditMode ? searchParams.get('carId') || undefined : undefined;
   const backUrl = isEditMode && id ? `/service/${id}` : '/service';
+
+  const syncTabToUrl = (tab: string) => {
+    if (!tab) {
+      return;
+    }
+    setSearchParams(
+      (prev) => {
+        prev.set('tab', tab);
+        return prev;
+      },
+      { replace: true }
+    );
+  };
 
   if (isEditMode && isLoading) {
     return (
@@ -152,6 +165,7 @@ const ServiceFormPage = () => {
         mode="page"
         defaultTab={defaultTab}
         fixedCarId={fixedCarId}
+        onTabChangeExternal={syncTabToUrl}
       />
     </div>
   );

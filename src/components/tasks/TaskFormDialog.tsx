@@ -156,57 +156,71 @@ export function TaskFormDialog({
 
   return (
     <>
-    <Dialog open={open} onOpenChange={(v) => { if (!v) handleClose(); else onOpenChange(v); }}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-base">{task ? 'Editează Sarcina' : 'Sarcină Nouă'}</DialogTitle>
-          <DialogDescription>
-            {task ? 'Modifică detaliile sarcinii.' : 'Completează detaliile pentru noua sarcină.'}
-          </DialogDescription>
-        </DialogHeader>
+      <Dialog
+        open={open}
+        onOpenChange={(v) => {
+          if (!v) handleClose();
+          else onOpenChange(v);
+        }}
+      >
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-base">
+              {task ? 'Editează Sarcina' : 'Sarcină Nouă'}
+            </DialogTitle>
+            <DialogDescription>
+              {task ? 'Modifică detaliile sarcinii.' : 'Completează detaliile pentru noua sarcină.'}
+            </DialogDescription>
+          </DialogHeader>
 
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-3">
-            <TaskFormFields
-              form={form}
-              fixedCustomerId={fixedCustomerId}
-              fixedCarId={fixedCarId}
-              alwaysIncludeCarId={task?.related_car_id || fixedCarId}
-              compact
-            />
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-3">
+              <TaskFormFields
+                form={form}
+                fixedCustomerId={fixedCustomerId}
+                fixedCarId={fixedCarId}
+                alwaysIncludeCarId={task?.related_car_id || fixedCarId}
+                compact
+              />
 
-            <DialogFooter className="pt-3 border-t">
-              <Button type="button" variant="outline" size="sm" className="h-8" onClick={handleClose}>
-                Anulează
-              </Button>
-              <Button type="submit" size="sm" className="h-8" disabled={isSubmitting}>
-                {isSubmitting ? 'Se salvează...' : task ? 'Salvează' : 'Adaugă Sarcină'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+              <DialogFooter className="pt-3 border-t">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                  onClick={handleClose}
+                >
+                  Anulează
+                </Button>
+                <Button type="submit" size="sm" className="h-8" disabled={isSubmitting}>
+                  {isSubmitting ? 'Se salvează...' : task ? 'Salvează' : 'Adaugă Sarcină'}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
 
-    <AlertDialog open={showCloseConfirm} onOpenChange={setShowCloseConfirm}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Închizi formularul?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Datele introduse nu au fost salvate și vor fi pierdute.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Continuă editarea</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={confirmClose}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            Închide fără salvare
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      <AlertDialog open={showCloseConfirm} onOpenChange={setShowCloseConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Închizi formularul?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Datele introduse nu au fost salvate și vor fi pierdute.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Continuă editarea</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmClose}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Închide fără salvare
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

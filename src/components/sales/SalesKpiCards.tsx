@@ -12,8 +12,12 @@ export function SalesKpiCards({ sales }: SalesKpiCardsProps) {
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
-  const thisMonth = sales.filter((sale) => sale.created_at >= monthStart && sale.status !== 'cancelled');
-  const pending = sales.filter((sale) => !['delivered', 'cancelled', 'livrat'].includes(sale.status));
+  const thisMonth = sales.filter(
+    (sale) => sale.created_at >= monthStart && sale.status !== 'cancelled'
+  );
+  const pending = sales.filter(
+    (sale) => !['delivered', 'cancelled', 'livrat'].includes(sale.status)
+  );
   const unpaidTotal = sales.reduce((sum, sale) => sum + Math.max(sale.remaining_amount || 0, 0), 0);
   const delivered = sales.filter((sale) => ['delivered', 'livrat'].includes(sale.status));
 

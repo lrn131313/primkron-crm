@@ -178,11 +178,7 @@ export const ContractDetailsSheet = ({
                     value={fmt(contract.sale_price)}
                   />
                   {contract.down_payment && (
-                    <DetailRow
-                      icon={CreditCard}
-                      label="Avans"
-                      value={fmt(contract.down_payment)}
-                    />
+                    <DetailRow icon={CreditCard} label="Avans" value={fmt(contract.down_payment)} />
                   )}
                   {contract.payment_method && (
                     <DetailRow

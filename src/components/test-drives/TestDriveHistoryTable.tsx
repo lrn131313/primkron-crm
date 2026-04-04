@@ -241,7 +241,9 @@ export const TestDriveHistoryTable = ({
           <Calendar className="h-12 w-12 text-muted-foreground" />
         </div>
         <h3 className="mt-4 text-lg font-semibold">Nu există test drive-uri</h3>
-        <p className="mt-1 text-sm text-muted-foreground">Adaugă primul test drive pentru a începe.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Adaugă primul test drive pentru a începe.
+        </p>
         {onAdd && (
           <Button className="mt-4" onClick={onAdd}>
             <Plus className="mr-2 h-4 w-4" />

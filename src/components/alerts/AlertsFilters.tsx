@@ -10,13 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import type { AlertsFiltersType } from '@/hooks/useAlertsPaginated';
 
 interface AlertsFiltersProps {
@@ -101,10 +95,7 @@ export const AlertsFilters = ({ filters, onFiltersChange }: AlertsFiltersProps) 
             <div className="mt-6 space-y-4">
               <div className="space-y-1.5">
                 <p className="text-xs font-medium text-muted-foreground">Tip document</p>
-                <Select
-                  value={filters.documentType ?? 'all'}
-                  onValueChange={handleDocTypeChange}
-                >
+                <Select value={filters.documentType ?? 'all'} onValueChange={handleDocTypeChange}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
@@ -118,10 +109,7 @@ export const AlertsFilters = ({ filters, onFiltersChange }: AlertsFiltersProps) 
 
               <div className="space-y-1.5">
                 <p className="text-xs font-medium text-muted-foreground">Status mașină</p>
-                <Select
-                  value={filters.carStatus ?? 'all'}
-                  onValueChange={handleCarStatusChange}
-                >
+                <Select value={filters.carStatus ?? 'all'} onValueChange={handleCarStatusChange}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
@@ -156,31 +144,37 @@ export const AlertsFilters = ({ filters, onFiltersChange }: AlertsFiltersProps) 
           />
         </div>
 
-        <Select
-          value={filters.documentType ?? 'all'}
-          onValueChange={handleDocTypeChange}
-        >
+        <Select value={filters.documentType ?? 'all'} onValueChange={handleDocTypeChange}>
           <SelectTrigger className="w-[140px] text-sm h-8">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all" className="text-sm">ITP / RCA</SelectItem>
-            <SelectItem value="ITP" className="text-sm">ITP</SelectItem>
-            <SelectItem value="RCA" className="text-sm">RCA</SelectItem>
+            <SelectItem value="all" className="text-sm">
+              ITP / RCA
+            </SelectItem>
+            <SelectItem value="ITP" className="text-sm">
+              ITP
+            </SelectItem>
+            <SelectItem value="RCA" className="text-sm">
+              RCA
+            </SelectItem>
           </SelectContent>
         </Select>
 
-        <Select
-          value={filters.carStatus ?? 'all'}
-          onValueChange={handleCarStatusChange}
-        >
+        <Select value={filters.carStatus ?? 'all'} onValueChange={handleCarStatusChange}>
           <SelectTrigger className="w-[140px] text-sm h-8">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all" className="text-sm">Toate</SelectItem>
-            <SelectItem value="in_stock" className="text-sm">În stoc</SelectItem>
-            <SelectItem value="sold" className="text-sm">Vândută</SelectItem>
+            <SelectItem value="all" className="text-sm">
+              Toate
+            </SelectItem>
+            <SelectItem value="in_stock" className="text-sm">
+              În stoc
+            </SelectItem>
+            <SelectItem value="sold" className="text-sm">
+              Vândută
+            </SelectItem>
           </SelectContent>
         </Select>
 

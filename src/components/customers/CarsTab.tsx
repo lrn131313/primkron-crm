@@ -164,7 +164,6 @@ export function CarsTab({ customerId, enabled, onReserve }: CarsTabProps) {
 
   const totalCount = cars.length;
 
-
   return (
     <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
       {/* Header */}
@@ -207,18 +206,8 @@ export function CarsTab({ customerId, enabled, onReserve }: CarsTabProps) {
         </div>
       ) : (
         <div className="space-y-2">
-          <CarSection
-            title="Mașini de interes"
-            cars={interest}
-            fmt={fmt}
-            navigate={navigate}
-          />
-          <CarSection
-            title="Mașini achiziționate"
-            cars={purchased}
-            fmt={fmt}
-            navigate={navigate}
-          />
+          <CarSection title="Mașini de interes" cars={interest} fmt={fmt} navigate={navigate} />
+          <CarSection title="Mașini achiziționate" cars={purchased} fmt={fmt} navigate={navigate} />
           <CarSection title="Istoric" cars={history} fmt={fmt} navigate={navigate} />
         </div>
       )}

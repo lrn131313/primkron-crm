@@ -280,16 +280,16 @@ export const TestDrivesFilters = ({
             ))}
           </div>
           {selectedAgentIds.length > 0 && (
-              <>
-                <div className="border-t" />
-                <button
-                  type="button"
-                  className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-                  onClick={() => {
-                    onFiltersChange({ ...filters, agentIds: undefined });
-                    setAgentOpen(false);
-                  }}
-                >
+            <>
+              <div className="border-t" />
+              <button
+                type="button"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
+                onClick={() => {
+                  onFiltersChange({ ...filters, agentIds: undefined });
+                  setAgentOpen(false);
+                }}
+              >
                 <X className="h-3 w-3" /> Resetează
               </button>
             </>
@@ -532,7 +532,10 @@ export const TestDrivesFilters = ({
                 )}
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[320px] sm:w-[380px] p-0 [&>button:last-child]:hidden">
+            <SheetContent
+              side="right"
+              className="w-[320px] sm:w-[380px] p-0 [&>button:last-child]:hidden"
+            >
               <SheetHeader className="flex flex-row items-center justify-between px-4 pt-4 pb-2 border-b space-y-0">
                 <SheetTitle className="text-sm font-semibold">Filtre</SheetTitle>
                 <SheetClose asChild>
@@ -602,7 +605,8 @@ export const TestDrivesFilters = ({
                 <div className="mx-auto mt-2 mb-1 h-1.5 w-12 rounded-full bg-muted" />
                 <SheetHeader className="px-4 py-3 border-b space-y-0">
                   <SheetTitle className="text-sm font-semibold text-left">
-                    {selectedCount} {selectedCount === 1 ? 'test drive selectat' : 'test drive-uri selectate'}
+                    {selectedCount}{' '}
+                    {selectedCount === 1 ? 'test drive selectat' : 'test drive-uri selectate'}
                   </SheetTitle>
                 </SheetHeader>
                 {onBatchStatusChange && (

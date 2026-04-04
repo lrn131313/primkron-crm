@@ -18,7 +18,8 @@ export const ServiceKPICards = () => {
         return { total: 0, scheduled: 0, inService: 0, completed: 0, valueRon: 0, exchangeRate: 0 };
       }
 
-      const baseFilter = (query: ReturnType<typeof supabase.from>) => query.eq('dealership_id', dealershipId);
+      const baseFilter = (query: ReturnType<typeof supabase.from>) =>
+        query.eq('dealership_id', dealershipId);
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
@@ -46,7 +47,8 @@ export const ServiceKPICards = () => {
       const exchangeRate = valueRes.data?.find((order) => order.exchange_rate)?.exchange_rate || 0;
       const valueRon = (valueRes.data || []).reduce((sum, order) => {
         const amount = Number(order.total_amount || 0);
-        if (order.currency === 'EUR') return sum + amount * (order.exchange_rate || exchangeRate || 5.0);
+        if (order.currency === 'EUR')
+          return sum + amount * (order.exchange_rate || exchangeRate || 5.0);
         return sum + amount;
       }, 0);
 

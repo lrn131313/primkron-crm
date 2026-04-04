@@ -148,7 +148,10 @@ export function SalesList({
     <div className="flex flex-col gap-4" ref={listRef}>
       <div className="grid gap-3 lg:hidden">
         {paginatedSales.map((sale) => (
-          <Card key={sale.id} className={cn('p-4', selectedIds.has(sale.id) && 'ring-2 ring-primary')}>
+          <Card
+            key={sale.id}
+            className={cn('p-4', selectedIds.has(sale.id) && 'ring-2 ring-primary')}
+          >
             <div className="flex items-start justify-between gap-3">
               <Checkbox
                 checked={selectedIds.has(sale.id)}
@@ -281,7 +284,12 @@ export function SalesList({
                       </Button>
                     )}
                     {onBatchExport && (
-                      <Button variant="outline" size="sm" className="h-7 text-xs" onClick={onBatchExport}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-xs"
+                        onClick={onBatchExport}
+                      >
                         <Download className="h-3 w-3 mr-1" />
                         Export
                       </Button>
@@ -329,7 +337,10 @@ export function SalesList({
                 </TableCell>
                 <TableCell className="text-xs font-medium truncate">
                   {sale.customer ? (
-                    <Link to={`/customers/${sale.customer.id}`} className="cursor-pointer hover:underline text-primary">
+                    <Link
+                      to={`/customers/${sale.customer.id}`}
+                      className="cursor-pointer hover:underline text-primary"
+                    >
                       {getCustomerName(sale)}
                     </Link>
                   ) : (
@@ -453,10 +464,10 @@ export function SalesList({
               </Button>
               {(() => {
                 const items: JSX.Element[] = [];
-              if (totalPages <= 7) {
-                for (let p = 1; p <= totalPages; p++) {
-                  items.push(
-                    <Button
+                if (totalPages <= 7) {
+                  for (let p = 1; p <= totalPages; p++) {
+                    items.push(
+                      <Button
                         key={p}
                         variant={page === p ? 'default' : 'outline'}
                         size="icon"

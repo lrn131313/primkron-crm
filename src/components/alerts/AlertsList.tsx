@@ -40,23 +40,28 @@ const ITEMS_PER_PAGE = 20;
 const CAR_STATUS_LABELS: Record<string, { label: string; className: string }> = {
   available: {
     label: 'Disponibil',
-    className: 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
+    className:
+      'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
   },
   reserved: {
     label: 'Rezervat',
-    className: 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
+    className:
+      'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
   },
   sold: {
     label: 'Vândut',
-    className: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+    className:
+      'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
   },
   in_transit: {
     label: 'Pe drum',
-    className: 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
+    className:
+      'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
   },
   in_compliance: {
     label: 'Conformizare',
-    className: 'bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800',
+    className:
+      'bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800',
   },
 };
 
@@ -81,11 +86,7 @@ interface AlertsListProps {
   hasActiveFilters: boolean;
 }
 
-export const AlertsList = ({
-  cars,
-  isLoading,
-  hasActiveFilters,
-}: AlertsListProps) => {
+export const AlertsList = ({ cars, isLoading, hasActiveFilters }: AlertsListProps) => {
   const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
@@ -125,9 +126,7 @@ export const AlertsList = ({
               <CheckCircle2 className="h-12 w-12 text-green-500" />
             </div>
             <h3 className="mt-4 text-lg font-semibold">Toate documentele sunt în regulă</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Nu există alerte ITP/RCA active.
-            </p>
+            <p className="mt-1 text-sm text-muted-foreground">Nu există alerte ITP/RCA active.</p>
           </>
         )}
       </div>
@@ -227,7 +226,9 @@ export const AlertsList = ({
               <TableHead className="text-xs uppercase tracking-wider">RCA Expiră</TableHead>
               <TableHead className="text-xs uppercase tracking-wider">Client</TableHead>
               <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
-              <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">Acțiuni</TableHead>
+              <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
+                Acțiuni
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -342,103 +343,103 @@ export const AlertsList = ({
             {`Afișare ${startIndex + 1}-${Math.min(startIndex + ITEMS_PER_PAGE, cars.length)} din ${cars.length} mașini cu alerte`}
           </p>
           {totalPages > 1 && (
-          <div className="flex gap-1">
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => goToPage(Math.max(1, page - 1))}
-              disabled={page === 1}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            {(() => {
-              const items: React.ReactNode[] = [];
-              if (totalPages <= 7) {
-                for (let p = 1; p <= totalPages; p++) {
+            <div className="flex gap-1">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => goToPage(Math.max(1, page - 1))}
+                disabled={page === 1}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              {(() => {
+                const items: React.ReactNode[] = [];
+                if (totalPages <= 7) {
+                  for (let p = 1; p <= totalPages; p++) {
+                    items.push(
+                      <Button
+                        key={p}
+                        variant={page === p ? 'default' : 'outline'}
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => goToPage(p)}
+                      >
+                        {p}
+                      </Button>
+                    );
+                  }
+                } else {
                   items.push(
                     <Button
-                      key={p}
-                      variant={page === p ? 'default' : 'outline'}
+                      key={1}
+                      variant={page === 1 ? 'default' : 'outline'}
                       size="icon"
                       className="h-8 w-8"
-                      onClick={() => goToPage(p)}
+                      onClick={() => goToPage(1)}
                     >
-                      {p}
+                      1
+                    </Button>
+                  );
+                  if (page > 3) {
+                    items.push(
+                      <span
+                        key="ellipsis-left"
+                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
+                      >
+                        …
+                      </span>
+                    );
+                  }
+                  const start = Math.max(2, page - 1);
+                  const end = Math.min(totalPages - 1, page + 1);
+                  for (let p = start; p <= end; p++) {
+                    items.push(
+                      <Button
+                        key={p}
+                        variant={page === p ? 'default' : 'outline'}
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => goToPage(p)}
+                      >
+                        {p}
+                      </Button>
+                    );
+                  }
+                  if (page < totalPages - 2) {
+                    items.push(
+                      <span
+                        key="ellipsis-right"
+                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
+                      >
+                        …
+                      </span>
+                    );
+                  }
+                  items.push(
+                    <Button
+                      key={totalPages}
+                      variant={page === totalPages ? 'default' : 'outline'}
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => goToPage(totalPages)}
+                    >
+                      {totalPages}
                     </Button>
                   );
                 }
-              } else {
-                items.push(
-                  <Button
-                    key={1}
-                    variant={page === 1 ? 'default' : 'outline'}
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => goToPage(1)}
-                  >
-                    1
-                  </Button>
-                );
-                if (page > 3) {
-                  items.push(
-                    <span
-                      key="ellipsis-left"
-                      className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-                    >
-                      …
-                    </span>
-                  );
-                }
-                const start = Math.max(2, page - 1);
-                const end = Math.min(totalPages - 1, page + 1);
-                for (let p = start; p <= end; p++) {
-                  items.push(
-                    <Button
-                      key={p}
-                      variant={page === p ? 'default' : 'outline'}
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => goToPage(p)}
-                    >
-                      {p}
-                    </Button>
-                  );
-                }
-                if (page < totalPages - 2) {
-                  items.push(
-                    <span
-                      key="ellipsis-right"
-                      className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-                    >
-                      …
-                    </span>
-                  );
-                }
-                items.push(
-                  <Button
-                    key={totalPages}
-                    variant={page === totalPages ? 'default' : 'outline'}
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => goToPage(totalPages)}
-                  >
-                    {totalPages}
-                  </Button>
-                );
-              }
-              return items;
-            })()}
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => goToPage(Math.min(totalPages, page + 1))}
-              disabled={page === totalPages}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
+                return items;
+              })()}
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => goToPage(Math.min(totalPages, page + 1))}
+                disabled={page === totalPages}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
           )}
         </div>
       )}

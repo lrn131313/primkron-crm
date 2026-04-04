@@ -14,7 +14,11 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { SERVICE_PRIORITIES, SERVICE_STATUSES, type ServiceFilters as ServiceFiltersType } from '@/hooks/useServiceOrders';
+import {
+  SERVICE_PRIORITIES,
+  SERVICE_STATUSES,
+  type ServiceFilters as ServiceFiltersType,
+} from '@/hooks/useServiceOrders';
 import { cn } from '@/lib/utils';
 
 const STATUS_DOT_COLORS: Record<string, string> = {
@@ -71,10 +75,7 @@ const MultiSelectPopover = ({
       >
         {label}
         <ChevronsUpDown
-          className={cn(
-            'shrink-0 opacity-50',
-            mobileWidth ? 'ml-2 h-4 w-4' : 'ml-1.5 h-3.5 w-3.5'
-          )}
+          className={cn('shrink-0 opacity-50', mobileWidth ? 'ml-2 h-4 w-4' : 'ml-1.5 h-3.5 w-3.5')}
         />
       </Button>
     </PopoverTrigger>
@@ -365,7 +366,8 @@ export function ServiceFilters({
                 <div className="mx-auto mt-2 mb-1 h-1.5 w-12 rounded-full bg-muted" />
                 <SheetHeader className="px-4 py-3 border-b space-y-0">
                   <SheetTitle className="text-sm font-semibold text-left">
-                    {selectedCount} {selectedCount === 1 ? 'comandă selectată' : 'comenzi selectate'}
+                    {selectedCount}{' '}
+                    {selectedCount === 1 ? 'comandă selectată' : 'comenzi selectate'}
                   </SheetTitle>
                 </SheetHeader>
                 {onBatchStatusChange && (

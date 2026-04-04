@@ -216,8 +216,7 @@ export const PipelineFilters = ({
     if (selectedPriorities.length === 0) return 'Prioritate';
     if (selectedPriorities.length === 1) {
       return (
-        DEAL_PRIORITIES.find((item) => item.value === selectedPriorities[0])?.label ||
-        'Prioritate'
+        DEAL_PRIORITIES.find((item) => item.value === selectedPriorities[0])?.label || 'Prioritate'
       );
     }
     return `${selectedPriorities.length} priorități`;
@@ -392,7 +391,9 @@ export const PipelineFilters = ({
                       onFiltersChange({ ...filters, showClosed: !Boolean(checked) })
                     }
                   />
-                  <span className="text-sm font-medium text-muted-foreground">Doar lead-uri active</span>
+                  <span className="text-sm font-medium text-muted-foreground">
+                    Doar lead-uri active
+                  </span>
                 </label>
 
                 {hasActiveFilters && (

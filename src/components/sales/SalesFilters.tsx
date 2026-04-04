@@ -81,10 +81,15 @@ const MultiSelectPopover = ({
         )}
       >
         {label}
-        <ChevronsUpDown className={cn('shrink-0 opacity-50', mobileWidth ? 'ml-2 h-4 w-4' : 'ml-1.5 h-3.5 w-3.5')} />
+        <ChevronsUpDown
+          className={cn('shrink-0 opacity-50', mobileWidth ? 'ml-2 h-4 w-4' : 'ml-1.5 h-3.5 w-3.5')}
+        />
       </Button>
     </PopoverTrigger>
-    <PopoverContent className={cn(mobileWidth ? 'w-[--radix-popover-trigger-width]' : 'w-[180px]', 'p-0')} align="start">
+    <PopoverContent
+      className={cn(mobileWidth ? 'w-[--radix-popover-trigger-width]' : 'w-[180px]', 'p-0')}
+      align="start"
+    >
       <div className="flex flex-col max-h-[280px] overflow-auto">
         {items.map((item) => (
           <button
@@ -400,7 +405,8 @@ export function SalesFilters({
                 <div className="mx-auto mt-2 mb-1 h-1.5 w-12 rounded-full bg-muted" />
                 <SheetHeader className="px-4 py-3 border-b space-y-0">
                   <SheetTitle className="text-sm font-semibold text-left">
-                    {selectedCount} {selectedCount === 1 ? 'vânzare selectată' : 'vânzări selectate'}
+                    {selectedCount}{' '}
+                    {selectedCount === 1 ? 'vânzare selectată' : 'vânzări selectate'}
                   </SheetTitle>
                 </SheetHeader>
                 {onBatchStatusChange && (

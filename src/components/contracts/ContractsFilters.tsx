@@ -84,7 +84,10 @@ const MultiSelectPopover = ({
         />
       </Button>
     </PopoverTrigger>
-    <PopoverContent className={cn(mobileWidth ? 'w-[--radix-popover-trigger-width]' : 'w-[180px]', 'p-0')} align="start">
+    <PopoverContent
+      className={cn(mobileWidth ? 'w-[--radix-popover-trigger-width]' : 'w-[180px]', 'p-0')}
+      align="start"
+    >
       <div className="flex flex-col max-h-[280px] overflow-auto">
         {items.map((item) => (
           <button
@@ -189,7 +192,10 @@ export const ContractsFilters = ({
     const next = current.includes(value as ContractType)
       ? current.filter((t) => t !== value)
       : [...current, value];
-    onFiltersChange({ ...filters, documentTypes: next.length > 0 ? (next as ContractType[]) : undefined });
+    onFiltersChange({
+      ...filters,
+      documentTypes: next.length > 0 ? (next as ContractType[]) : undefined,
+    });
   };
 
   const toggleStatus = (value: string) => {
@@ -197,7 +203,10 @@ export const ContractsFilters = ({
     const next = current.includes(value as ContractStatus)
       ? current.filter((s) => s !== value)
       : [...current, value];
-    onFiltersChange({ ...filters, statuses: next.length > 0 ? (next as ContractStatus[]) : undefined });
+    onFiltersChange({
+      ...filters,
+      statuses: next.length > 0 ? (next as ContractStatus[]) : undefined,
+    });
   };
 
   const toggleAgent = (id: string) => {

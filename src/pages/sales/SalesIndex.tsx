@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
+import { useAuth } from '@/hooks/useAuth';
 import { useContracts } from '@/hooks/useContracts';
 import {
   SALE_STATUSES,
@@ -27,6 +28,8 @@ import {
 
 export default function SalesIndex() {
   const navigate = useNavigate();
+  const { role } = useAuth();
+  const canCreate = role === 'owner' || role === 'saas_admin';
   const [filters, setFilters] = useState<FiltersType>({});
   const [selectedSaleIds, setSelectedSaleIds] = useState<Set<string>>(new Set());
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
@@ -192,7 +195,12 @@ export default function SalesIndex() {
   );
 
   if (error) {
-    return <ErrorCard message="Nu s-au putut încărca vânzările." onRetry={() => window.location.reload()} />;
+    return (
+      <ErrorCard
+        message="Nu s-au putut încărca vânzările."
+        onRetry={() => window.location.reload()}
+      />
+    );
   }
 
   return (
@@ -204,10 +212,12 @@ export default function SalesIndex() {
             Gestionează vânzările din Pipeline și fluxul de livrare.
           </p>
         </div>
-        <Button size="sm" onClick={() => navigate('/sales/new')}>
-          <Plus className="mr-2 h-4 w-4" />
-          Adaugă vânzare
-        </Button>
+        {canCreate && (
+          <Button size="sm" onClick={() => navigate('/sales/new')}>
+            <Plus className="mr-2 h-4 w-4" />
+            Adaugă vânzare
+          </Button>
+        )}
       </div>
 
       <SalesKpiCards sales={sales} />
@@ -228,9 +238,9 @@ export default function SalesIndex() {
         isLoading={isLoading}
         contracts={contracts}
         onView={(sale) => navigate(`/sales/${sale.id}`)}
-        onEdit={(sale) => navigate(`/sales/${sale.id}#sumar`)}
+        onEdit={(sale) => navigate(`/sales/${sale.id}/edit`)}
         onStatusChange={handleStatusChange}
-        onAdd={() => navigate('/sales/new')}
+        onAdd={canCreate ? () => navigate('/sales/new') : undefined}
         selectedIds={selectedSaleIds}
         onSelectionChange={setSelectedSaleIds}
         onBatchStatusChange={handleBatchStatusChange}

@@ -33,25 +33,16 @@ export const AlertsKpiCards = ({ onKpiClick, activeSeverity }: AlertsKpiCardsPro
 
       const [totalRes, expiredRes, criticalRes, soldRes] = await Promise.all([
         // Total: any doc ≤30 days
-        orExpiring(
-          supabase.from('cars').select('*', { count: 'exact', head: true }),
-          in30
-        ),
+        orExpiring(supabase.from('cars').select('*', { count: 'exact', head: true }), in30),
         // Expired: any doc ≤ today
-        orExpiring(
-          supabase.from('cars').select('*', { count: 'exact', head: true }),
-          today
-        ),
+        orExpiring(supabase.from('cars').select('*', { count: 'exact', head: true }), today),
         // Critical: any doc ≤7 days (includes expired)
-        orExpiring(
-          supabase.from('cars').select('*', { count: 'exact', head: true }),
-          in7
-        ),
+        orExpiring(supabase.from('cars').select('*', { count: 'exact', head: true }), in7),
         // Sold with alerts
-        orExpiring(
-          supabase.from('cars').select('*', { count: 'exact', head: true }),
-          in30
-        ).eq('status', 'sold'),
+        orExpiring(supabase.from('cars').select('*', { count: 'exact', head: true }), in30).eq(
+          'status',
+          'sold'
+        ),
       ]);
 
       const total = totalRes.count ?? 0;

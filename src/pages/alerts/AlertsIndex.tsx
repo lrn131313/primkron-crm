@@ -48,11 +48,7 @@ const AlertsIndex = () => {
       <AlertsFilters filters={filters} onFiltersChange={handleFiltersChange} />
 
       {/* List */}
-      <AlertsList
-        cars={cars}
-        isLoading={isLoading}
-        hasActiveFilters={hasActiveFilters}
-      />
+      <AlertsList cars={cars} isLoading={isLoading} hasActiveFilters={hasActiveFilters} />
     </div>
   );
 };

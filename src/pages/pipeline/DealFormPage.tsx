@@ -1,60 +1,130 @@
+import { Loader2 } from 'lucide-react';
+import { useCallback } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { DealFormDialog } from '@/components/pipeline/DealFormDialog';
+
+import { DealFormContent } from '@/components/pipeline/DealFormContent';
+import { DealFormShell } from '@/components/pipeline/DealFormShell';
+import { Form } from '@/components/ui/form';
+import { useDealForm } from '@/hooks/useDealForm';
 import { type DealFormData, usePipeline } from '@/hooks/usePipeline';
 
 const DealFormPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+
   const defaultStage = searchParams.get('stage') || 'nou';
   const defaultCustomerId = searchParams.get('customerId') || undefined;
   const defaultCarId = searchParams.get('carId') || undefined;
+  const defaultTab = searchParams.get('tab') || undefined;
 
-  const { deals, addDeal, updateDeal } = usePipeline();
-  const editingDeal = id ? deals.find((d) => d.id === id) || null : null;
+  const { deals, isLoading, addDeal, updateDeal } = usePipeline(id ? { showClosed: true } : {});
+  const deal = id ? deals.find((item) => item.id === id) || null : null;
+  const isSubmitting = addDeal.isPending || updateDeal.isPending;
 
-  const handleSubmit = (data: DealFormData) => {
-    if (editingDeal) {
-      updateDeal.mutate(
-        { ...data, id: editingDeal.id },
-        {
-          onSuccess: () => {
-            toast.success('Lead actualizat cu succes!');
-            navigate('/pipeline');
-          },
-          onError: (err) => {
-            toast.error(err instanceof Error ? err.message : 'Eroare la actualizarea lead-ului');
-          },
-        }
+  const closePath = deal?.id ? `/pipeline/deals/${deal.id}` : '/pipeline';
+
+  const syncTabToUrl = useCallback(
+    (tab: string) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set('tab', tab);
+          return next;
+        },
+        { replace: true }
       );
-    } else {
-      addDeal.mutate(data, {
-        onSuccess: () => {
-          toast.success('Lead adăugat cu succes!');
-          navigate('/pipeline');
-        },
-        onError: (err) => {
-          toast.error(err instanceof Error ? err.message : 'Eroare la adăugarea lead-ului');
-        },
-      });
-    }
-  };
+    },
+    [setSearchParams]
+  );
+
+  const handleSubmit = useCallback(
+    async (data: DealFormData) => {
+      if (deal) {
+        await updateDeal.mutateAsync({ ...data, id: deal.id });
+        toast.success('Lead actualizat cu succes!');
+        navigate(`/pipeline/deals/${deal.id}`);
+        return;
+      }
+
+      await addDeal.mutateAsync(data);
+      toast.success('Lead adăugat cu succes!');
+      navigate('/pipeline');
+    },
+    [addDeal, deal, navigate, updateDeal]
+  );
+
+  const {
+    form,
+    activeTab,
+    handleTabChange,
+    goToNextTab,
+    goToPrevTab,
+    showCloseConfirm,
+    setShowCloseConfirm,
+    handleCloseAttempt,
+    confirmClose,
+    submitForm,
+    customerPopoverOpen,
+    setCustomerPopoverOpen,
+    carPopoverOpen,
+    setCarPopoverOpen,
+    customers,
+    availableCars,
+    teamMembers,
+    notesState,
+  } = useDealForm({
+    deal,
+    onSubmit: handleSubmit,
+    onClose: () => navigate(closePath),
+    defaultStage: deal?.stage || defaultStage,
+    defaultCustomerId,
+    defaultCarId,
+    defaultTab,
+    onTabChangeExternal: syncTabToUrl,
+  });
+
+  if (id && isLoading && !deal) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
-    <DealFormDialog
-      open={true}
-      onOpenChange={(open) => {
-        if (!open) navigate('/pipeline');
-      }}
-      deal={editingDeal}
-      defaultStage={editingDeal?.stage || defaultStage}
-      defaultCustomerId={defaultCustomerId}
-      defaultCarId={defaultCarId}
-      onSubmit={handleSubmit}
-      isLoading={addDeal.isPending || updateDeal.isPending}
-      mode="page"
-    />
+    <Form {...form}>
+      <DealFormShell
+        deal={deal}
+        activeTab={activeTab}
+        isSubmitting={isSubmitting}
+        onClose={handleCloseAttempt}
+        onContinue={goToNextTab}
+        onBack={goToPrevTab}
+        onSubmit={submitForm}
+        showCloseConfirm={showCloseConfirm}
+        setShowCloseConfirm={setShowCloseConfirm}
+        onConfirmClose={confirmClose}
+      >
+        <DealFormContent
+          form={form}
+          deal={deal}
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          customers={customers}
+          availableCars={availableCars}
+          teamMembers={teamMembers}
+          customerPopoverOpen={customerPopoverOpen}
+          setCustomerPopoverOpen={setCustomerPopoverOpen}
+          carPopoverOpen={carPopoverOpen}
+          setCarPopoverOpen={setCarPopoverOpen}
+          notesState={notesState}
+          defaultCustomerId={defaultCustomerId}
+          defaultCarId={defaultCarId}
+        />
+      </DealFormShell>
+    </Form>
   );
 };
 

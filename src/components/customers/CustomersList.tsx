@@ -493,103 +493,103 @@ export const CustomersList = ({
             {`Afișare ${startIndex + 1}-${Math.min(startIndex + ITEMS_PER_PAGE, customers.length)} din ${customers.length} clienți`}
           </p>
           {totalPages > 1 && (
-          <div className="flex gap-1">
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => goToPage(Math.max(1, page - 1))}
-              disabled={page === 1}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            {(() => {
-              const items: React.ReactNode[] = [];
-              if (totalPages <= 7) {
-                for (let p = 1; p <= totalPages; p++) {
+            <div className="flex gap-1">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => goToPage(Math.max(1, page - 1))}
+                disabled={page === 1}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              {(() => {
+                const items: React.ReactNode[] = [];
+                if (totalPages <= 7) {
+                  for (let p = 1; p <= totalPages; p++) {
+                    items.push(
+                      <Button
+                        key={p}
+                        variant={page === p ? 'default' : 'outline'}
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => goToPage(p)}
+                      >
+                        {p}
+                      </Button>
+                    );
+                  }
+                } else {
                   items.push(
                     <Button
-                      key={p}
-                      variant={page === p ? 'default' : 'outline'}
+                      key={1}
+                      variant={page === 1 ? 'default' : 'outline'}
                       size="icon"
                       className="h-8 w-8"
-                      onClick={() => goToPage(p)}
+                      onClick={() => goToPage(1)}
                     >
-                      {p}
+                      1
+                    </Button>
+                  );
+                  if (page > 3) {
+                    items.push(
+                      <span
+                        key="ellipsis-left"
+                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
+                      >
+                        …
+                      </span>
+                    );
+                  }
+                  const start = Math.max(2, page - 1);
+                  const end = Math.min(totalPages - 1, page + 1);
+                  for (let p = start; p <= end; p++) {
+                    items.push(
+                      <Button
+                        key={p}
+                        variant={page === p ? 'default' : 'outline'}
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => goToPage(p)}
+                      >
+                        {p}
+                      </Button>
+                    );
+                  }
+                  if (page < totalPages - 2) {
+                    items.push(
+                      <span
+                        key="ellipsis-right"
+                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
+                      >
+                        …
+                      </span>
+                    );
+                  }
+                  items.push(
+                    <Button
+                      key={totalPages}
+                      variant={page === totalPages ? 'default' : 'outline'}
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => goToPage(totalPages)}
+                    >
+                      {totalPages}
                     </Button>
                   );
                 }
-              } else {
-                items.push(
-                  <Button
-                    key={1}
-                    variant={page === 1 ? 'default' : 'outline'}
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => goToPage(1)}
-                  >
-                    1
-                  </Button>
-                );
-                if (page > 3) {
-                  items.push(
-                    <span
-                      key="ellipsis-left"
-                      className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-                    >
-                      …
-                    </span>
-                  );
-                }
-                const start = Math.max(2, page - 1);
-                const end = Math.min(totalPages - 1, page + 1);
-                for (let p = start; p <= end; p++) {
-                  items.push(
-                    <Button
-                      key={p}
-                      variant={page === p ? 'default' : 'outline'}
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => goToPage(p)}
-                    >
-                      {p}
-                    </Button>
-                  );
-                }
-                if (page < totalPages - 2) {
-                  items.push(
-                    <span
-                      key="ellipsis-right"
-                      className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-                    >
-                      …
-                    </span>
-                  );
-                }
-                items.push(
-                  <Button
-                    key={totalPages}
-                    variant={page === totalPages ? 'default' : 'outline'}
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => goToPage(totalPages)}
-                  >
-                    {totalPages}
-                  </Button>
-                );
-              }
-              return items;
-            })()}
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => goToPage(Math.min(totalPages, page + 1))}
-              disabled={page === totalPages}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
+                return items;
+              })()}
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => goToPage(Math.min(totalPages, page + 1))}
+                disabled={page === totalPages}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
           )}
         </div>
       )}

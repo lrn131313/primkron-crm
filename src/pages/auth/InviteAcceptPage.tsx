@@ -32,7 +32,9 @@ export default function InviteAcceptPage() {
       }
 
       // Verify session is established
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) {
         setError('Sesiunea nu a putut fi stabilită. Încearcă din nou.');
         return;

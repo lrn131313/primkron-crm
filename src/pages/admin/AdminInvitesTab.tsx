@@ -174,7 +174,11 @@ export function AdminInvitesTab() {
                         className="h-7 text-xs text-destructive"
                         disabled={deleteInvite.isPending}
                         onClick={() => {
-                          if (confirm(`Șterge invitația pentru ${invite.email}? Utilizatorul va fi eliminat complet din sistem.`)) {
+                          if (
+                            confirm(
+                              `Șterge invitația pentru ${invite.email}? Utilizatorul va fi eliminat complet din sistem.`
+                            )
+                          ) {
                             deleteInvite.mutate(invite.id);
                           }
                         }}

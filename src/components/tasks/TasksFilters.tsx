@@ -671,7 +671,12 @@ export function TasksFilters({
                 {mobileFilterControls()}
 
                 {hasActiveFilters && (
-                  <Button variant="secondary" size="sm" onClick={clearFilters} className="w-full h-8">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={clearFilters}
+                    className="w-full h-8"
+                  >
                     <X className="h-4 w-4 mr-1" />
                     Resetează toate filtrele
                   </Button>

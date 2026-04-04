@@ -295,7 +295,11 @@ export function TasksList({
                           </SelectTrigger>
                           <SelectContent className="[&_*]:!text-xs">
                             {TASK_STATUSES.map((status) => (
-                              <SelectItem key={status.value} value={status.value} className="px-3 py-1 text-xs">
+                              <SelectItem
+                                key={status.value}
+                                value={status.value}
+                                className="px-3 py-1 text-xs"
+                              >
                                 {status.label}
                               </SelectItem>
                             ))}
@@ -672,16 +676,16 @@ export function TasksList({
                               </DropdownMenuSubTrigger>
                               <DropdownMenuPortal>
                                 <DropdownMenuSubContent>
-                                  {TASK_STATUSES.filter((status) => status.value !== task.status).map(
-                                    (status) => (
-                                      <DropdownMenuItem
-                                        key={status.value}
-                                        onSelect={() => onStatusChange(task.id, status.value)}
-                                      >
-                                        {status.label}
-                                      </DropdownMenuItem>
-                                    )
-                                  )}
+                                  {TASK_STATUSES.filter(
+                                    (status) => status.value !== task.status
+                                  ).map((status) => (
+                                    <DropdownMenuItem
+                                      key={status.value}
+                                      onSelect={() => onStatusChange(task.id, status.value)}
+                                    >
+                                      {status.label}
+                                    </DropdownMenuItem>
+                                  ))}
                                 </DropdownMenuSubContent>
                               </DropdownMenuPortal>
                             </DropdownMenuSub>

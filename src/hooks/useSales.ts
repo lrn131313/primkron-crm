@@ -8,12 +8,14 @@ import {
   useServerPaginatedQuery,
 } from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
-import type { Tables, TablesUpdate } from '@/integrations/supabase/types';
+import type { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { translateDbError } from '@/lib/translateDbError';
+import { useAuth } from './useAuth';
 
 export type Sale = Tables<'sales'>;
+export type SaleInsert = TablesInsert<'sales'>;
 export type SaleUpdate = TablesUpdate<'sales'>;
 
 export interface SalesFilters {
@@ -236,10 +238,226 @@ const normalize = (s: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
-export function useSales(filters: SalesFilters = {}) {
+export const SALE_DETAIL_SELECT = `*,
+  customer:customers!customer_id(
+    id,
+    first_name,
+    last_name,
+    company_name,
+    customer_type,
+    phone,
+    email,
+    cnp,
+    cui,
+    representative_cnp,
+    representative_id_series,
+    representative_id_number,
+    representative_first_name,
+    representative_last_name,
+    city,
+    county,
+    lead_status
+  ),
+  car:cars!car_id(
+    id,
+    make,
+    model,
+    year,
+    stock_number,
+    vin,
+    status,
+    vehicle_condition,
+    horsepower,
+    fuel_type,
+    transmission,
+    mileage,
+    list_price,
+    primary_image_url
+  ),
+  agent:profiles!fk_sale_agent(
+    id,
+    full_name,
+    avatar_url
+  ),
+  trade_in_car:cars!fk_sale_trade_in_car(
+    id,
+    make,
+    model,
+    year,
+    vin,
+    stock_number,
+    status
+  )`;
+
+export function useSaleById(id?: string) {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+
+  return useQuery({
+    queryKey: queryKeys.sale(id),
+    queryFn: async () => {
+      if (!id || !dealershipId) return null;
+      const { data, error } = await supabase
+        .from('sales')
+        .select(SALE_DETAIL_SELECT)
+        .eq('id', id)
+        .eq('dealership_id', dealershipId)
+        .single();
+      if (error) throw error;
+      return data as SaleWithRelations;
+    },
+    enabled: !!id && !!dealershipId,
+  });
+}
+
+export function useCreateSale() {
   const { profile, role } = useAuth();
   const branchId = useCurrentBranch();
   const queryClient = useQueryClient();
+  const dealershipId = profile?.dealership_id;
+  const canCreate = role === 'owner' || role === 'saas_admin';
+
+  return useMutation({
+    mutationFn: async (
+      input: Omit<SaleInsert, 'dealership_id' | 'branch_id'> & { branch_id?: string | null }
+    ) => {
+      if (!dealershipId || !profile?.id) {
+        throw new Error('Utilizator neautentificat');
+      }
+      if (!canCreate) {
+        throw new Error('Doar owner/admin poate crea manual o vânzare.');
+      }
+
+      const insertData: SaleInsert = {
+        ...input,
+        dealership_id: dealershipId,
+        branch_id: input.branch_id ?? branchId ?? null,
+      };
+
+      const { data, error } = await supabase.from('sales').insert(insertData).select().single();
+
+      if (error) {
+        throw new Error(translateDbError(error.message || 'Nu s-a putut crea vânzarea.'));
+      }
+
+      return data;
+    },
+    onSuccess: async (data) => {
+      toast.success('Vânzare creată.');
+      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
+      queryClient.invalidateQueries({ queryKey: queryKeys.sale(data.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerSales(data.customer_id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(data.customer_id) });
+      if (data.car_id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.carSale(data.car_id) });
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
+      }
+
+      if (profile) {
+        await logActivity({
+          actionType: 'sale_created',
+          entityType: 'sale',
+          entityId: data.id,
+          customerId: data.customer_id || undefined,
+          carId: data.car_id || undefined,
+          description: `Vânzare creată — status: ${getStatusLabel(data.status)}`,
+        });
+      }
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut crea vânzarea.');
+    },
+  });
+}
+
+export function useUpdateSaleMutation() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const dealershipId = profile?.dealership_id;
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      version,
+      ...updates
+    }: SaleUpdate & { id: string; version?: number }) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+
+      const payload = version != null ? { ...updates, version: version + 1 } : updates;
+
+      const { data, error } = await supabase
+        .from('sales')
+        .update(payload)
+        .eq('id', id)
+        .eq('dealership_id', dealershipId)
+        .select()
+        .single();
+
+      if (error) {
+        if (error.message?.includes('Conflict: sale was modified')) {
+          throw new Error(
+            'Vânzarea a fost modificată de alt utilizator. Reîncarcă pagina și încearcă din nou.'
+          );
+        }
+        throw new Error(translateDbError(error.message || 'Nu s-a putut actualiza vânzarea.'));
+      }
+
+      return data;
+    },
+    onSuccess: async (data) => {
+      toast.success('Vânzare actualizată.');
+      if (profile && data) {
+        await logActivity({
+          actionType: 'sale_updated',
+          entityType: 'sale',
+          entityId: data.id,
+          customerId: data.customer_id || undefined,
+          carId: data.car_id || undefined,
+          description: `Vânzare actualizată — status: ${getStatusLabel(data.status)}`,
+        });
+      }
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut actualiza vânzarea.');
+    },
+    onSettled: (data) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
+      if (data) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.sale(data.id) });
+      }
+    },
+  });
+}
+
+export function useDeleteSaleMutation() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const dealershipId = profile?.dealership_id;
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+      const { error } = await supabase
+        .from('sales')
+        .delete()
+        .eq('id', id)
+        .eq('dealership_id', dealershipId);
+      if (error) throw error;
+      return id;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
+      toast.success('Vânzare ștearsă.');
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut șterge vânzarea.');
+    },
+  });
+}
+
+export function useSales(filters: SalesFilters = {}) {
+  const { profile, role } = useAuth();
+  const branchId = useCurrentBranch();
 
   const [debouncedSearch, setDebouncedSearch] = useState(filters.search || '');
   useEffect(() => {
@@ -332,78 +550,8 @@ export function useSales(filters: SalesFilters = {}) {
     enabled: !!profile?.dealership_id,
   });
 
-  const updateSale = useMutation({
-    mutationFn: async ({
-      id,
-      version,
-      ...updates
-    }: SaleUpdate & { id: string; version?: number }) => {
-      if (!profile?.dealership_id) throw new Error('Dealership invalid');
-
-      // Optimistic locking: bump version if provided
-      const payload = version != null ? { ...updates, version: version + 1 } : updates;
-
-      const { data, error } = await supabase
-        .from('sales')
-        .update(payload)
-        .eq('id', id)
-        .eq('dealership_id', profile.dealership_id)
-        .select()
-        .single();
-      if (error) {
-        // Translate optimistic lock error
-        if (error.message?.includes('Conflict: sale was modified')) {
-          throw new Error(
-            'Vânzarea a fost modificată de alt utilizator. Reîncarcă pagina și încearcă din nou.'
-          );
-        }
-        throw error;
-      }
-      return data;
-    },
-    onSuccess: (data) => {
-      toast.success('Vânzare actualizată.');
-      if (profile && data) {
-        logActivity({
-          actionType: 'sale_updated',
-          entityType: 'sale',
-          entityId: data.id,
-          customerId: data.customer_id || undefined,
-          carId: data.car_id || undefined,
-          description: `Vânzare actualizată — status: ${getStatusLabel(data.status)}`,
-        });
-      }
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut actualiza vânzarea.');
-    },
-    onSettled: (data) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
-      if (data) {
-        queryClient.invalidateQueries({ queryKey: ['sale', data.id] });
-      }
-    },
-  });
-
-  const deleteSale = useMutation({
-    mutationFn: async (id: string) => {
-      if (!profile?.dealership_id) throw new Error('Dealership invalid');
-      const { error } = await supabase
-        .from('sales')
-        .delete()
-        .eq('id', id)
-        .eq('dealership_id', profile.dealership_id);
-      if (error) throw error;
-      return id;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
-      toast.success('Vânzare ștearsă.');
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut șterge vânzarea.');
-    },
-  });
+  const updateSale = useUpdateSaleMutation();
+  const deleteSale = useDeleteSaleMutation();
 
   return { sales, isLoading, error, updateSale, deleteSale };
 }
@@ -427,7 +575,6 @@ export interface UseSalesPaginatedResult extends ServerPaginatedResult<SaleWithR
 export function useSalesPaginated(filters: SalesFilters = {}): UseSalesPaginatedResult {
   const { profile, role } = useAuth();
   const branchId = useCurrentBranch();
-  const queryClient = useQueryClient();
   const dealershipId = profile?.dealership_id;
 
   const serverFilters = useMemo<ServerFilter[]>(() => {
@@ -483,75 +630,8 @@ export function useSalesPaginated(filters: SalesFilters = {}): UseSalesPaginated
   });
 
   // --- Mutations (same as useSales) ---
-
-  const updateSale = useMutation({
-    mutationFn: async ({
-      id,
-      version,
-      ...updates
-    }: SaleUpdate & { id: string; version?: number }) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-      const payload = version != null ? { ...updates, version: version + 1 } : updates;
-      const { data, error } = await supabase
-        .from('sales')
-        .update(payload)
-        .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .select()
-        .single();
-      if (error) {
-        if (error.message?.includes('Conflict: sale was modified')) {
-          throw new Error(
-            'Vânzarea a fost modificată de alt utilizator. Reîncarcă pagina și încearcă din nou.'
-          );
-        }
-        throw error;
-      }
-      return data;
-    },
-    onSuccess: (data) => {
-      toast.success('Vânzare actualizată.');
-      if (profile && data) {
-        logActivity({
-          actionType: 'sale_updated',
-          entityType: 'sale',
-          entityId: data.id,
-          customerId: data.customer_id || undefined,
-          carId: data.car_id || undefined,
-          description: `Vânzare actualizată — status: ${getStatusLabel(data.status)}`,
-        });
-      }
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut actualiza vânzarea.');
-    },
-    onSettled: (data) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
-      if (data) {
-        queryClient.invalidateQueries({ queryKey: ['sale', data.id] });
-      }
-    },
-  });
-
-  const deleteSale = useMutation({
-    mutationFn: async (id: string) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-      const { error } = await supabase
-        .from('sales')
-        .delete()
-        .eq('id', id)
-        .eq('dealership_id', dealershipId);
-      if (error) throw error;
-      return id;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
-      toast.success('Vânzare ștearsă.');
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut șterge vânzarea.');
-    },
-  });
+  const updateSale = useUpdateSaleMutation();
+  const deleteSale = useDeleteSaleMutation();
 
   return {
     ...paginated,

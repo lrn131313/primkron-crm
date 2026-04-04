@@ -81,6 +81,17 @@ const TYPE_ICONS: Record<CalendarEventType, React.ElementType> = {
   task: CheckSquare,
 };
 
+const FALLBACK_EVENT_TYPE: CalendarEventType = 'task';
+
+function getSafeEventType(
+  type: CalendarEvent['type'] | string | null | undefined
+): CalendarEventType {
+  if (type === 'test_drive' || type === 'service' || type === 'sale' || type === 'task') {
+    return type;
+  }
+  return FALLBACK_EVENT_TYPE;
+}
+
 // Map our view names to FullCalendar view names
 const VIEW_MAP: Record<'month' | 'week' | 'day', string> = {
   month: 'dayGridMonth',
@@ -522,7 +533,7 @@ export function FullCalendarView({
         );
       }
 
-      const type = event.type;
+      const type = getSafeEventType(event.type);
       const hexColor = TYPE_HEX_COLORS[type];
       const TypeIcon = TYPE_ICONS[type];
       const label = getEventLabel(event);
@@ -698,8 +709,9 @@ export function FullCalendarView({
                 </p>
               ) : (
                 dayEvents.map((event) => {
-                  const hexColor = TYPE_HEX_COLORS[event.type];
-                  const TypeIcon = TYPE_ICONS[event.type];
+                  const eventType = getSafeEventType(event.type);
+                  const hexColor = TYPE_HEX_COLORS[eventType];
+                  const TypeIcon = TYPE_ICONS[eventType];
 
                   return (
                     <div
@@ -722,9 +734,9 @@ export function FullCalendarView({
                             className="text-[10px] font-bold uppercase tracking-wide"
                             style={{ color: hexColor }}
                           >
-                            {event.type === 'task' && event.taskSubType
+                            {eventType === 'task' && event.taskSubType
                               ? TASK_SUBTYPE_LABELS[event.taskSubType]
-                              : EVENT_LABELS[event.type]}
+                              : EVENT_LABELS[eventType]}
                           </span>
                         </div>
                         <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
@@ -786,8 +798,9 @@ export function FullCalendarView({
             {/* Event list */}
             <div className="flex-1 overflow-y-auto py-1">
               {hourSlotEvents.map((event) => {
-                const hexColor = TYPE_HEX_COLORS[event.type];
-                const TypeIcon = TYPE_ICONS[event.type];
+                const eventType = getSafeEventType(event.type);
+                const hexColor = TYPE_HEX_COLORS[eventType];
+                const TypeIcon = TYPE_ICONS[eventType];
                 const label = event.customerName || event.carInfo || event.title;
 
                 return (
@@ -826,20 +839,25 @@ export function FullCalendarView({
         {selectedEvent && (
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <Badge
-                  variant="outline"
-                  className={cn(
-                    'rounded-md text-xs font-medium',
-                    EVENT_COLORS[selectedEvent.type].bg,
-                    EVENT_COLORS[selectedEvent.type].text
-                  )}
-                >
-                  {selectedEvent.type === 'task' && selectedEvent.taskSubType
-                    ? TASK_SUBTYPE_LABELS[selectedEvent.taskSubType]
-                    : EVENT_LABELS[selectedEvent.type]}
-                </Badge>
-              </div>
+              {(() => {
+                const eventType = getSafeEventType(selectedEvent.type);
+                return (
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        'rounded-md text-xs font-medium',
+                        EVENT_COLORS[eventType].bg,
+                        EVENT_COLORS[eventType].text
+                      )}
+                    >
+                      {eventType === 'task' && selectedEvent.taskSubType
+                        ? TASK_SUBTYPE_LABELS[selectedEvent.taskSubType]
+                        : EVENT_LABELS[eventType]}
+                    </Badge>
+                  </div>
+                );
+              })()}
               <DialogTitle className="text-base">{selectedEvent.title}</DialogTitle>
               <DialogDescription className="sr-only">Detalii eveniment calendar</DialogDescription>
             </DialogHeader>

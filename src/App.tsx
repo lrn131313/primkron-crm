@@ -75,6 +75,7 @@ const InvoiceDetailPage = lazy(() => import('./pages/invoices/InvoiceDetailPage'
 const InvoicesPage = lazy(() => import('./pages/invoices/InvoicesPage'));
 const SalesReportsPage = lazy(() => import('./pages/reports/SalesReportsPage'));
 const SaleDetailPage = lazy(() => import('./pages/sales/SaleDetailPage'));
+const SaleFormPage = lazy(() => import('./pages/sales/SaleFormPage'));
 const SalesIndex = lazy(() => import('./pages/sales/SalesIndex'));
 const ServiceDetailPage = lazy(() => import('./pages/service/ServiceDetailPage'));
 const ServiceFormPage = lazy(() => import('./pages/service/ServiceFormPage'));
@@ -221,6 +222,8 @@ const App = () => (
                           <Route path="/reports" element={<ReportsIndex />} />
                           <Route path="/sales-reports" element={<SalesReportsPage />} />
                           <Route path="/sales" element={<SalesIndex />} />
+                          <Route path="/sales/new" element={<SaleFormPage />} />
+                          <Route path="/sales/:id/edit" element={<SaleFormPage />} />
                           <Route
                             path="/sales/:id"
                             element={

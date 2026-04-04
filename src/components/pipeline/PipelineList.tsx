@@ -1,4 +1,13 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Eye, Plus, Target, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Eye,
+  Plus,
+  Target,
+  X,
+} from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';

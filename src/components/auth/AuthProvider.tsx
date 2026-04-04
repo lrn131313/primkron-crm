@@ -113,7 +113,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           // or if user was invited via admin invite (metadata.invited = true)
           // This prevents an existing user whose profile was deleted from re-entering signup flow
           if (userCreatedAt) {
-            const isInvitedUser = sessionUser?.app_metadata?.invited === true || sessionUser?.user_metadata?.invited === true;
+            const isInvitedUser =
+              sessionUser?.app_metadata?.invited === true ||
+              sessionUser?.user_metadata?.invited === true;
             const createdAt = new Date(userCreatedAt).getTime();
             const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
             if (createdAt < fiveMinutesAgo && !isInvitedUser) {

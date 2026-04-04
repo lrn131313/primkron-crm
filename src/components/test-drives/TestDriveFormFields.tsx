@@ -190,7 +190,7 @@ export function TestDriveFormFields({
         const isFixed = !!fixedCarId;
         return (
           <FormItem className="flex flex-col min-w-0">
-            <FormLabel>Mașină *</FormLabel>
+            <FormLabel className="text-xs">Mașină *</FormLabel>
             <Popover open={isFixed ? false : carOpen} onOpenChange={setCarOpen}>
               <PopoverTrigger asChild>
                 <FormControl>
@@ -200,7 +200,7 @@ export function TestDriveFormFields({
                     role="combobox"
                     disabled={isFixed}
                     className={cn(
-                      'w-full justify-between font-normal h-8 text-sm min-w-0 overflow-hidden',
+                      'w-full justify-between font-normal h-9 text-sm min-w-0 overflow-hidden',
                       !field.value && 'text-muted-foreground'
                     )}
                   >
@@ -321,7 +321,7 @@ export function TestDriveFormFields({
               : teamMembers;
             return (
               <FormItem className="flex flex-col">
-                <FormLabel>Agent</FormLabel>
+                <FormLabel className="text-xs">Agent</FormLabel>
                 <Popover open={isAgent ? false : agentOpen} onOpenChange={setAgentOpen}>
                   <PopoverTrigger asChild>
                     <FormControl>
@@ -331,7 +331,7 @@ export function TestDriveFormFields({
                         role="combobox"
                         disabled={isAgent}
                         className={cn(
-                          'w-full justify-between font-normal h-8 text-sm min-w-0 overflow-hidden',
+                          'w-full justify-between font-normal h-9 text-sm min-w-0 overflow-hidden',
                           !field.value && 'text-muted-foreground'
                         )}
                       >
@@ -388,7 +388,7 @@ export function TestDriveFormFields({
           name="test_drive_date"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>Data și Ora</FormLabel>
+              <FormLabel className="text-xs">Data și Ora</FormLabel>
               <FormControl>
                 <DateTimePicker
                   value={field.value ? new Date(field.value) : undefined}
@@ -397,7 +397,7 @@ export function TestDriveFormFields({
                   minHour={6}
                   maxHour={21}
                   maxMinute={30}
-                  className="h-8 text-sm"
+                  className="h-9 text-sm"
                 />
               </FormControl>
               <FormMessage />
@@ -413,9 +413,9 @@ export function TestDriveFormFields({
           name="test_drive_route"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>Traseu</FormLabel>
+              <FormLabel className="text-xs">Traseu</FormLabel>
               <FormControl>
-                <Input placeholder="ex: București - Otopeni" className="h-8 text-sm" {...field} />
+                <Input placeholder="ex: București - Otopeni" className="h-9 text-sm" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -454,13 +454,13 @@ export function TestDriveFormFields({
 
             return (
               <FormItem className="flex flex-col">
-                <FormLabel>Durată</FormLabel>
+                <FormLabel className="text-xs">Durată</FormLabel>
                 <Select
                   onValueChange={(val) => field.onChange(Number(val))}
                   value={field.value ? String(field.value) : ''}
                 >
                   <FormControl>
-                    <SelectTrigger className="h-8 text-sm">
+                    <SelectTrigger className="h-9 text-sm">
                       <SelectValue placeholder="Selectează durata" />
                     </SelectTrigger>
                   </FormControl>
@@ -508,13 +508,13 @@ export function TestDriveFormFields({
             const carMileage = selectedCar?.mileage;
             return (
               <FormItem className="flex flex-col">
-                <FormLabel>Km la plecare</FormLabel>
+                <FormLabel className="text-xs">Km la plecare</FormLabel>
                 <div className="flex gap-2">
                   <FormControl>
                     <Input
                       type="number"
                       placeholder="ex: 45230"
-                      className="h-8 text-sm"
+                      className="h-9 text-sm"
                       {...field}
                       value={field.value ?? ''}
                       onChange={(e) =>
@@ -527,7 +527,7 @@ export function TestDriveFormFields({
                       type="button"
                       variant="outline"
                       size="icon"
-                      className="shrink-0 h-8 w-8"
+                      className="shrink-0 h-9 w-9"
                       title={`Sincronizează cu KM mașină (${carMileage.toLocaleString('ro-RO')} km)`}
                       onClick={() => field.onChange(carMileage)}
                     >
@@ -553,12 +553,12 @@ export function TestDriveFormFields({
             const kmStart = form.watch('test_drive_km_start');
             return (
               <FormItem className="flex flex-col">
-                <FormLabel>KM la sosire (final)</FormLabel>
+                <FormLabel className="text-xs">KM la sosire (final)</FormLabel>
                 <FormControl>
                   <Input
                     type="number"
                     placeholder="ex: 45280"
-                    className="h-8 text-sm"
+                    className="h-9 text-sm"
                     {...field}
                     value={field.value ?? ''}
                     onChange={(e) =>
@@ -592,10 +592,10 @@ export function TestDriveFormFields({
           name="status"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>Status</FormLabel>
+              <FormLabel className="text-xs">Status</FormLabel>
               <Select value={field.value} onValueChange={field.onChange}>
                 <FormControl>
-                  <SelectTrigger className="h-8 text-sm">
+                  <SelectTrigger className="h-9 text-sm">
                     <SelectValue />
                   </SelectTrigger>
                 </FormControl>
@@ -616,14 +616,14 @@ export function TestDriveFormFields({
           name="test_drive_interested"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel className="hidden sm:block invisible">Interes</FormLabel>
+              <FormLabel className="invisible hidden text-xs sm:block">Interes</FormLabel>
               <FormControl>
                 <label
                   className={cn(
-                    'flex items-center gap-3 rounded-md border px-3 cursor-pointer transition-colors h-8',
+                    'flex h-9 cursor-pointer items-center gap-3 rounded-md border px-3 transition-colors',
                     field.value
-                      ? 'border-green-300 bg-green-50 dark:border-green-800 dark:bg-green-950/30'
-                      : 'border-border hover:bg-muted/50'
+                      ? 'border-green-500 bg-white shadow-sm dark:border-green-700 dark:bg-background'
+                      : 'border-border/60 bg-white hover:border-green-500 dark:bg-background dark:hover:border-green-700'
                   )}
                 >
                   <Checkbox checked={field.value} onCheckedChange={field.onChange} />
@@ -643,7 +643,7 @@ export function TestDriveFormFields({
           name="notes"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>Observații</FormLabel>
+              <FormLabel className="text-xs">Observații</FormLabel>
               <FormControl>
                 <Textarea
                   rows={3}
@@ -674,7 +674,7 @@ function EndTimeDisplay({ form }: { form: UseFormReturn<TestDriveFormValues> }) 
     if (Number.isNaN(startDate.getTime())) return null;
     const endDate = addMinutes(startDate, tdDuration);
     return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground rounded-md border bg-muted/30 h-8 px-3">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground rounded-md border bg-muted/30 h-9 px-3">
         <Clock className="h-4 w-4" />
         <span>
           Ora estimată de sfârșit:{' '}

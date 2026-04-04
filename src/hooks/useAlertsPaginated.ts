@@ -61,7 +61,11 @@ export function useAlertsPaginated(filters: AlertsFiltersType): ServerPaginatedR
     if (filters.carStatus === 'sold') {
       f.push({ column: 'status', op: 'eq', value: 'sold' });
     } else if (filters.carStatus === 'in_stock') {
-      f.push({ column: 'status', op: 'in', value: ['available', 'reserved', 'in_transit', 'in_compliance'] });
+      f.push({
+        column: 'status',
+        op: 'in',
+        value: ['available', 'reserved', 'in_transit', 'in_compliance'],
+      });
     }
 
     // Document type: narrow to only cars where that specific doc is expiring

@@ -22,9 +22,7 @@ interface PipelineForecastReportProps {
   exportSlotRef?: HTMLDivElement | null;
 }
 
-export const PipelineForecastReport = ({
-  exportSlotRef,
-}: PipelineForecastReportProps) => {
+export const PipelineForecastReport = ({ exportSlotRef }: PipelineForecastReportProps) => {
   const { currency } = useCurrency();
   const {
     stageMetrics,

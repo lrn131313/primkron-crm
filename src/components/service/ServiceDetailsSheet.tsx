@@ -165,9 +165,7 @@ export function ServiceDetailsSheet({
                 ))}
                 <div className="flex justify-between text-sm font-medium border-t pt-1">
                   <span>Subtotal Manoperă</span>
-                  <span>
-                    {fmt(toRon(order.labor_total, orderCur, order.exchange_rate), 2)}
-                  </span>
+                  <span>{fmt(toRon(order.labor_total, orderCur, order.exchange_rate), 2)}</span>
                 </div>
               </div>
             </div>
@@ -197,9 +195,7 @@ export function ServiceDetailsSheet({
                 ))}
                 <div className="flex justify-between text-sm font-medium border-t pt-1">
                   <span>Subtotal Piese</span>
-                  <span>
-                    {fmt(toRon(order.parts_total, orderCur, order.exchange_rate), 2)}
-                  </span>
+                  <span>{fmt(toRon(order.parts_total, orderCur, order.exchange_rate), 2)}</span>
                 </div>
               </div>
             </div>
@@ -209,9 +205,7 @@ export function ServiceDetailsSheet({
           <div className="border-t pt-3">
             <div className="flex justify-between text-lg font-bold">
               <span>Total</span>
-              <span>
-                {fmt(toRon(order.total_amount, orderCur, order.exchange_rate))}
-              </span>
+              <span>{fmt(toRon(order.total_amount, orderCur, order.exchange_rate))}</span>
             </div>
           </div>
 

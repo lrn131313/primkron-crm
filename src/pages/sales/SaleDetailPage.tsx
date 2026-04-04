@@ -27,6 +27,7 @@ import {
   MapPin,
   Package,
   Phone,
+  Pencil,
   Plus,
   Printer,
   Receipt,
@@ -130,9 +131,7 @@ export default function SaleDetailPage() {
   if (id && !UUID_REGEX.test(id)) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <p className="text-muted-foreground">
-          Pagina de creare deal nou va fi disponibilă în curând.
-        </p>
+        <p className="text-muted-foreground">ID de vânzare invalid.</p>
         <button
           type="button"
           className="text-sm text-primary hover:underline"
@@ -503,6 +502,15 @@ export default function SaleDetailPage() {
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <FinancialBadge financial={financial} />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={() => navigate(`/sales/${sale.id}/edit`)}
+                  >
+                    <Pencil className="h-4 w-4" />
+                    Editează
+                  </Button>
                   <Select
                     value={sale.status}
                     onValueChange={(v) => {

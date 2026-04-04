@@ -1,4 +1,14 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Eye, Plus, Trash2, Wrench, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Eye,
+  Plus,
+  Trash2,
+  Wrench,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -350,7 +360,11 @@ export function ServiceList({
                         </SelectTrigger>
                         <SelectContent className="[&_*]:!text-xs">
                           {SERVICE_STATUS_OPTIONS.map((option) => (
-                            <SelectItem key={option.value} value={option.value} className="text-xs py-1 pl-6">
+                            <SelectItem
+                              key={option.value}
+                              value={option.value}
+                              className="text-xs py-1 pl-6"
+                            >
                               {option.label}
                             </SelectItem>
                           ))}
@@ -468,7 +482,9 @@ export function ServiceList({
                   <TableHead className="text-xs uppercase tracking-wider">Nr. Comandă</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Mașină</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Dată</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Mecanic / Service</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">
+                    Mecanic / Service
+                  </TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Lucrare</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Total</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
@@ -534,7 +550,11 @@ export function ServiceList({
                       </SelectTrigger>
                       <SelectContent className="[&_*]:!text-xs">
                         {SERVICE_STATUS_OPTIONS.map((option) => (
-                          <SelectItem key={option.value} value={option.value} className="text-xs py-1 pl-6">
+                          <SelectItem
+                            key={option.value}
+                            value={option.value}
+                            className="text-xs py-1 pl-6"
+                          >
                             {option.label}
                           </SelectItem>
                         ))}

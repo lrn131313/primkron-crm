@@ -145,7 +145,11 @@ export function exportToPDF(config: PdfReportConfig) {
 // ---------- CURRENCY HELPER ----------
 
 /** Convert a RON value for export. RON stays as-is; EUR divides by rate. */
-export function currencyVal(v: number | null | undefined, currency: Currency, exchangeRate?: number): number {
+export function currencyVal(
+  v: number | null | undefined,
+  currency: Currency,
+  exchangeRate?: number
+): number {
   const val = v ?? 0;
   if (currency === 'EUR') return val / (exchangeRate || DEFAULT_EXCHANGE_RATE);
   return val;

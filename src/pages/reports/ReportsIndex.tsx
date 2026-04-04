@@ -413,31 +413,19 @@ const ReportsIndex = () => {
         ) && <div ref={setExportSlotContainer} className="flex items-center gap-2 justify-end" />}
 
         <TabsContent value="inventory">
-          <InventoryReports
-            filters={filters}
-            exportSlotRef={exportSlotContainer}
-          />
+          <InventoryReports filters={filters} exportSlotRef={exportSlotContainer} />
         </TabsContent>
 
         <TabsContent value="sales">
-          <SalesAgentReports
-            filters={filters}
-            exportSlotRef={exportSlotContainer}
-          />
+          <SalesAgentReports filters={filters} exportSlotRef={exportSlotContainer} />
         </TabsContent>
 
         <TabsContent value="financial">
-          <FinancialReports
-            filters={filters}
-            exportSlotRef={exportSlotContainer}
-          />
+          <FinancialReports filters={filters} exportSlotRef={exportSlotContainer} />
         </TabsContent>
 
         <TabsContent value="service">
-          <ServiceReports
-            filters={filters}
-            exportSlotRef={exportSlotContainer}
-          />
+          <ServiceReports filters={filters} exportSlotRef={exportSlotContainer} />
         </TabsContent>
 
         <TabsContent value="leads">

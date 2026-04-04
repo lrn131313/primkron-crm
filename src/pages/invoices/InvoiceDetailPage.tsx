@@ -514,13 +514,9 @@ export default function InvoiceDetailPage() {
                         </TableCell>
                         <TableCell className="text-right">{line.quantity}</TableCell>
                         <TableCell>{line.unit_code}</TableCell>
-                        <TableCell className="text-right">
-                          {fmt(line.unit_price, 2)}
-                        </TableCell>
+                        <TableCell className="text-right">{fmt(line.unit_price, 2)}</TableCell>
                         <TableCell className="text-right">{line.vat_rate}%</TableCell>
-                        <TableCell className="text-right">
-                          {fmt(line.vat_amount, 2)}
-                        </TableCell>
+                        <TableCell className="text-right">{fmt(line.vat_amount, 2)}</TableCell>
                         <TableCell className="text-right font-medium">
                           {fmt(line.line_total, 2)}
                         </TableCell>
