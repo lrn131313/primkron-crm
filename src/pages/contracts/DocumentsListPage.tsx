@@ -28,7 +28,7 @@ import {
   useDeleteContract,
   useUpdateContract,
 } from '@/hooks/useContracts';
-import { exportToCSV } from '@/lib/reportExport';
+import { exportToCSV } from '@/lib/csvExport';
 import { Plus } from 'lucide-react';
 
 export default function DocumentsListPage() {

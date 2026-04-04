@@ -15,7 +15,8 @@ import {
 } from '@/components/ui/table';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { type ReportFilters, useServiceReport } from '@/hooks/useReportData';
-import { currencyVal, exportToCSV, exportToPDF, fmtNum } from '@/lib/reportExport';
+import { currencyVal, exportToCSV, fmtNum } from '@/lib/csvExport';
+import { exportToPDF } from '@/lib/pdfExport';
 
 interface ServiceReportsProps {
   filters: ReportFilters;
@@ -71,8 +72,8 @@ export const ServiceReports = ({ filters, exportSlotRef }: ServiceReportsProps) 
     );
   };
 
-  const handleExportPDF = () => {
-    exportToPDF({
+  const handleExportPDF = async () => {
+    await exportToPDF({
       title: 'Raport Service',
       subtitle: 'Primkron CRM',
       currency,

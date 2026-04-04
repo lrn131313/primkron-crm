@@ -22,7 +22,7 @@ import { useCars } from '@/hooks/useCars';
 import { useAuth } from '@/hooks/useAuth';
 import { useIntrastatReports } from '@/hooks/useIntrastatReports';
 import { type ReportFilters } from '@/hooks/useReportData';
-import { exportToCSV } from '@/lib/reportExport';
+import { exportToCSV } from '@/lib/csvExport';
 import { safeFormatDate } from '@/lib/utils';
 
 interface IntrastatReportProps {

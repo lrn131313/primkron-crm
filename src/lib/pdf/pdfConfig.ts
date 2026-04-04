@@ -1,21 +1,39 @@
+// src/lib/pdf/pdfConfig.ts
 // TODO: Audit #32 — For production legal documents, consider moving PDF generation
 // to a server-side Edge Function with Puppeteer for byte-identical output.
-// Current client-side generation (pdfmake) works but may produce slightly different
-// output across browsers/devices due to font rendering differences.
-import pdfMake from 'pdfmake/build/pdfmake';
-import pdfFonts from 'pdfmake/build/vfs_fonts';
+import type pdfMakeType from 'pdfmake/build/pdfmake';
 
-// pdfmake v0.3.x exports fonts directly as top-level keys
-(pdfMake as unknown as { vfs: typeof pdfFonts }).vfs = pdfFonts;
+let pdfMakePromise: Promise<typeof pdfMakeType> | null = null;
 
-pdfMake.fonts = {
-  Roboto: {
-    normal: 'Roboto-Regular.ttf',
-    bold: 'Roboto-Medium.ttf',
-    italics: 'Roboto-Italic.ttf',
-    bolditalics: 'Roboto-MediumItalic.ttf',
-  },
-};
+/**
+ * Lazy-loads pdfmake + fonts on first call. Caches the Promise to prevent
+ * concurrent loads (race condition safe). ~1.88MB loaded on demand only.
+ */
+export function getPdfMake(): Promise<typeof pdfMakeType> {
+  if (!pdfMakePromise) {
+    pdfMakePromise = (async () => {
+      const [{ default: pdfMake }, pdfFonts] = await Promise.all([
+        import('pdfmake/build/pdfmake'),
+        import('pdfmake/build/vfs_fonts'),
+      ]);
+
+      // pdfmake v0.3.x exports fonts directly as top-level keys
+      (pdfMake as unknown as { vfs: typeof pdfFonts }).vfs = pdfFonts;
+
+      pdfMake.fonts = {
+        Roboto: {
+          normal: 'Roboto-Regular.ttf',
+          bold: 'Roboto-Medium.ttf',
+          italics: 'Roboto-Italic.ttf',
+          bolditalics: 'Roboto-MediumItalic.ttf',
+        },
+      };
+
+      return pdfMake;
+    })();
+  }
+  return pdfMakePromise;
+}
 
 export const PDF_STYLES: Record<string, object> = {
   contractTitle: {
@@ -76,5 +94,3 @@ export const PDF_STYLES: Record<string, object> = {
 };
 
 export const PAGE_MARGINS: [number, number, number, number] = [40, 60, 40, 50];
-
-export { pdfMake };

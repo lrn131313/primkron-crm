@@ -28,7 +28,7 @@ import {
   useDeleteContract,
   useUpdateContract,
 } from '@/hooks/useContracts';
-import { exportToCSV } from '@/lib/reportExport';
+import { exportToCSV } from '@/lib/csvExport';
 
 const ContractsIndex = () => {
   const [searchParams] = useSearchParams();

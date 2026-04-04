@@ -10,7 +10,7 @@ import {
   useTopBrandsRPC,
 } from '@/hooks/useReportData';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
-import { exportToPDF } from '@/lib/reportExport';
+import { exportToPDF } from '@/lib/pdfExport';
 
 interface KpiCardProps {
   label: string;
@@ -64,8 +64,8 @@ export const EntrepreneurDashboard = () => {
 
   const fmt = useCurrencyFormat();
 
-  const handleExportPDF = () => {
-    exportToPDF({
+  const handleExportPDF = async () => {
+    await exportToPDF({
       title: 'Dashboard Antreprenor',
       subtitle: 'Primkron CRM',
       currency,

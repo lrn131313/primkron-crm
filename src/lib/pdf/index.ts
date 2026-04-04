@@ -1,4 +1,4 @@
-import { pdfMake } from './pdfConfig';
+import { getPdfMake } from './pdfConfig';
 import { buildCvcDocument } from './templates/cvcTemplate';
 import { buildOfertaDocument } from './templates/ofertaTemplate';
 import { buildProcesVerbalDocument } from './templates/procesVerbalTemplate';
@@ -69,6 +69,7 @@ export async function generatePdf(
   }
 
   // pdfmake v0.3.x: getBlob() returns Promise<Blob> directly (not callback)
+  const pdfMake = await getPdfMake();
   const doc = pdfMake.createPdf(docDefinition);
   const blob: Blob = await (doc as unknown as { getBlob(): Promise<Blob> }).getBlob();
   return blob;
@@ -96,6 +97,7 @@ export async function generateSalePdf(
     signatureBase64
   );
 
+  const pdfMake = await getPdfMake();
   const doc = pdfMake.createPdf(docDefinition);
   const blob: Blob = await (doc as unknown as { getBlob(): Promise<Blob> }).getBlob();
   return blob;

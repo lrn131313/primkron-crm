@@ -7,6 +7,29 @@ import { defineConfig } from 'vite';
 export default defineConfig(({ mode }) => ({
   build: {
     sourcemap: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          // Heavy feature libs — lazy-loaded, separate chunks
+          if (id.includes('/pdfmake/') || id.includes('/vfs_fonts/')) return 'pdfmake';
+          if (id.includes('/recharts/')) return 'recharts';
+          if (id.includes('/@fullcalendar/')) return 'fullcalendar';
+          // Core vendor — stable, rarely changes, one cacheable chunk
+          if (
+            id.includes('/react/') ||
+            id.includes('/react-dom/') ||
+            id.includes('/react-router') ||
+            id.includes('/@tanstack/') ||
+            id.includes('/scheduler/')
+          )
+            return 'vendor-core';
+          // UI framework — radix + lucide, changes with shadcn updates
+          if (id.includes('/@radix-ui/') || id.includes('/lucide-react/'))
+            return 'vendor-ui';
+        },
+      },
+    },
   },
   server: {
     host: '::',

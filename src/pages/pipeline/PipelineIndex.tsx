@@ -27,7 +27,7 @@ import {
   type PipelineFilters as PipelineFiltersType,
   usePipeline,
 } from '@/hooks/usePipeline';
-import { exportToCSV } from '@/lib/reportExport';
+import { exportToCSV } from '@/lib/csvExport';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 type ViewMode = 'kanban' | 'list';

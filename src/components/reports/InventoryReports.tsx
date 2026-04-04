@@ -28,7 +28,8 @@ import {
 } from '@/components/ui/table';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { type ReportFilters, type RiskLevel, useInventoryReport } from '@/hooks/useReportData';
-import { currencyVal, exportToCSV, exportToPDF, fmtNum } from '@/lib/reportExport';
+import { currencyVal, exportToCSV, fmtNum } from '@/lib/csvExport';
+import { exportToPDF } from '@/lib/pdfExport';
 
 const COLORS = [
   '#3b82f6',
@@ -221,8 +222,8 @@ export const InventoryReports = ({ filters, exportSlotRef }: InventoryReportsPro
     );
   };
 
-  const handleExportPDF = () => {
-    exportToPDF({
+  const handleExportPDF = async () => {
+    await exportToPDF({
       title: 'Raport Inventar',
       subtitle: 'Primkron CRM',
       currency,

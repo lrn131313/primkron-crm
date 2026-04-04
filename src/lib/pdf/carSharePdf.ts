@@ -1,5 +1,5 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
-import { PAGE_MARGINS, PDF_STYLES, pdfMake } from './pdfConfig';
+import { PAGE_MARGINS, PDF_STYLES, getPdfMake } from './pdfConfig';
 import {
   formatCurrency,
   translateDrivetrain,
@@ -195,6 +195,7 @@ export async function generateCarSharePdf(
     },
   };
 
+  const pdfMake = await getPdfMake();
   const doc = pdfMake.createPdf(docDefinition);
   const blob: Blob = await (doc as unknown as { getBlob(): Promise<Blob> }).getBlob();
   return blob;

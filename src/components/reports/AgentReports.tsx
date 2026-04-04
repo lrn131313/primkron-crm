@@ -20,7 +20,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { type ReportFilters, useProfiles, useSalesReport } from '@/hooks/useReportData';
 import { supabase } from '@/integrations/supabase/client';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
-import { currencyVal, exportToCSV } from '@/lib/reportExport';
+import { currencyVal, exportToCSV } from '@/lib/csvExport';
 import { safeFormatDate } from '@/lib/utils';
 
 // ---------- types ----------

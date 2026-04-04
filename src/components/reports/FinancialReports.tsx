@@ -16,7 +16,8 @@ import {
 } from '@/components/ui/table';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { type ReportFilters, useFinancialReport } from '@/hooks/useReportData';
-import { currencyVal, exportToCSV, exportToPDF, fmtNum } from '@/lib/reportExport';
+import { currencyVal, exportToCSV, fmtNum } from '@/lib/csvExport';
+import { exportToPDF } from '@/lib/pdfExport';
 
 interface FinancialReportsProps {
   filters: ReportFilters;
@@ -54,8 +55,8 @@ export const FinancialReports = ({ filters, exportSlotRef }: FinancialReportsPro
     );
   };
 
-  const handleExportPDF = () => {
-    exportToPDF({
+  const handleExportPDF = async () => {
+    await exportToPDF({
       title: 'Raport Financiar',
       subtitle: 'Primkron CRM',
       currency,

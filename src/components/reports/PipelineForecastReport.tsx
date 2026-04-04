@@ -16,7 +16,8 @@ import {
 } from '@/components/ui/table';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { usePipelineForecast } from '@/hooks/useReportData';
-import { currencyVal, exportToPDF, fmtNum } from '@/lib/reportExport';
+import { currencyVal, fmtNum } from '@/lib/csvExport';
+import { exportToPDF } from '@/lib/pdfExport';
 
 interface PipelineForecastReportProps {
   exportSlotRef?: HTMLDivElement | null;
@@ -50,8 +51,8 @@ export const PipelineForecastReport = ({ exportSlotRef }: PipelineForecastReport
     );
   }
 
-  const handleExportPDF = () => {
-    exportToPDF({
+  const handleExportPDF = async () => {
+    await exportToPDF({
       title: 'Raport Pipeline & Forecast',
       subtitle: 'Primkron CRM',
       currency,

@@ -15,7 +15,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { type ReportFilters, useLeadReport } from '@/hooks/useReportData';
-import { exportToCSV, exportToPDF } from '@/lib/reportExport';
+import { exportToCSV } from '@/lib/csvExport';
+import { exportToPDF } from '@/lib/pdfExport';
 import { LeadFunnelSection } from './LeadFunnelSection';
 
 interface LeadReportsProps {
@@ -75,8 +76,8 @@ export const LeadReports = ({ filters, exportSlotRef }: LeadReportsProps) => {
     );
   };
 
-  const handleExportPDF = () => {
-    exportToPDF({
+  const handleExportPDF = async () => {
+    await exportToPDF({
       title: 'Raport Lead-uri',
       subtitle: 'Primkron CRM',
       currency: 'EUR',

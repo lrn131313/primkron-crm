@@ -40,7 +40,7 @@ import {
 } from '@/hooks/useTasks';
 import type { TaskTemplate } from '@/hooks/useTaskTemplates';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
-import { exportToCSV } from '@/lib/reportExport';
+import { exportToCSV } from '@/lib/csvExport';
 import { cn } from '@/lib/utils';
 
 type ViewMode = 'list' | 'kanban' | 'typeboard';
