@@ -47,6 +47,7 @@ export const queryKeys = {
   taskDepsBlockedBy: (taskId?: string) => ['task-deps-blocked-by', taskId] as const,
   taskDepsBlocks: (taskId?: string) => ['task-deps-blocks', taskId] as const,
   taskHistory: (taskId?: string) => ['task-history', taskId] as const,
+  taskNotes: (taskId?: string) => ['task-notes', taskId] as const,
   taskTemplates: ['task-templates'] as const,
 
   // Test Drives

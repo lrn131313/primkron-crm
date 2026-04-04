@@ -10,8 +10,8 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from './useAuth';
 
 export type Task = Tables<'tasks'>;
 export type TaskInsert = TablesInsert<'tasks'>;
@@ -189,6 +189,7 @@ export function canDeleteTask(
 
 export const TASK_STATUSES = [
   { value: 'pending', label: 'În așteptare', color: 'gray' },
+  { value: 'in_progress', label: 'În lucru', color: 'blue' },
   { value: 'completed', label: 'Finalizat', color: 'green' },
   { value: 'cancelled', label: 'Anulat', color: 'red' },
 ] as const;
@@ -209,8 +210,8 @@ export const TASK_TYPES = [
 
 export function normalizeTaskStatus(
   status: string | null | undefined
-): 'pending' | 'completed' | 'cancelled' {
-  if (status === 'completed' || status === 'cancelled') {
+): 'pending' | 'in_progress' | 'completed' | 'cancelled' {
+  if (status === 'in_progress' || status === 'completed' || status === 'cancelled') {
     return status;
   }
 
