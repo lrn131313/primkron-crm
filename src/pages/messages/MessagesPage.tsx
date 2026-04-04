@@ -4,7 +4,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { useTeamChat } from '@/hooks/useTeamChat';
+import { useChannels } from '@/hooks/useChannels';
 import { useTeamUnread } from '@/hooks/useTeamUnread';
 import { ChannelSidebar } from '@/components/messages/ChannelSidebar';
 import { ChatPanel } from '@/components/messages/ChatPanel';
@@ -13,19 +13,7 @@ const MessagesPage = () => {
   const { dealershipId } = useAuth();
   const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
-  const {
-    channels,
-    channelsLoading,
-    contacts,
-    typingUsers,
-    sendMessage,
-    isSending,
-    deleteMessage,
-    openPrivateChannel,
-    sendTypingIndicator,
-    subscribeTyping,
-    isOwner,
-  } = useTeamChat();
+  const { channels, channelsLoading, contacts, openPrivateChannel, isOwner } = useChannels();
   const { channelUnread } = useTeamUnread();
 
   // Active channel from URL
@@ -41,13 +29,6 @@ const MessagesPage = () => {
       }
     }
   }, [activeChannelId, channels, setSearchParams]);
-
-  // Subscribe to typing for active channel
-  useEffect(() => {
-    if (activeChannelId) {
-      subscribeTyping(activeChannelId);
-    }
-  }, [activeChannelId, subscribeTyping]);
 
   // Get active channel info
   const activeChannel = useMemo(
@@ -77,13 +58,6 @@ const MessagesPage = () => {
     },
     [openPrivateChannel, setSearchParams, isMobile]
   );
-
-  // Handle typing
-  const handleTyping = useCallback(() => {
-    if (activeChannelId) {
-      sendTypingIndicator(activeChannelId);
-    }
-  }, [activeChannelId, sendTypingIndicator]);
 
   // Loading state
   if (channelsLoading) {
@@ -117,11 +91,6 @@ const MessagesPage = () => {
             channelName={activeChannel?.name || 'Conversație'}
             channelType={activeChannel?.type || 'general'}
             members={contacts}
-            typingUsers={typingUsers}
-            onSend={sendMessage}
-            isSending={isSending}
-            onTyping={handleTyping}
-            onDelete={deleteMessage}
             isOwner={isOwner}
             dealershipId={dealershipId || ''}
           />
@@ -164,11 +133,6 @@ const MessagesPage = () => {
         channelName={activeChannel?.name || 'Conversație'}
         channelType={activeChannel?.type || 'general'}
         members={contacts}
-        typingUsers={typingUsers}
-        onSend={sendMessage}
-        isSending={isSending}
-        onTyping={handleTyping}
-        onDelete={deleteMessage}
         isOwner={isOwner}
         dealershipId={dealershipId || ''}
       />

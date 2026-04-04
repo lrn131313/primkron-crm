@@ -14,9 +14,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { type TeamMessage } from '@/hooks/useTeamMessages';
+import { type TeamMessage } from '@/hooks/messages';
 import { MessageAttachment } from './MessageAttachment';
-import { MessageReplyQuote } from './MessageReplyQuote';
 
 interface MessageBubbleProps {
   message: TeamMessage;
@@ -71,13 +70,26 @@ export const MessageBubble = ({
   const displayName = senderName ?? message.sender?.full_name ?? 'Utilizator';
   const avatarUrl = message.sender?.avatar_url ?? null;
   const initials = getInitials(displayName);
-  const nameColor = isOwn ? 'text-primary' : getNameColor(message.sender_id || 'unknown');
+  const nameColor = getNameColor(message.sender_id || 'unknown');
 
   const timestamp = format(new Date(message.created_at), 'HH:mm', { locale: ro });
 
-  // Actions buttons (hover reveal)
+  // Reply quote — smaller bubble above with sender name
+  const replyQuote = message.reply_to ? (
+    <div className="flex flex-col items-stretch mb-1">
+      <p className="text-[11px] text-muted-foreground mb-0.5">
+        {isOwn ? 'Ai răspuns lui' : `A răspuns lui`}{' '}
+        <span className="font-medium">{replyToSenderName || 'Utilizator'}</span>
+      </p>
+      <div className="bg-muted/50 dark:bg-muted/40 rounded-md px-3 py-1.5 text-sm text-muted-foreground line-clamp-2">
+        {message.reply_to.content}
+      </div>
+    </div>
+  ) : null;
+
+  // Actions (hover reveal)
   const actions = (
-    <div className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity self-start mt-0.5 flex gap-0.5">
+    <div className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity self-center flex gap-0.5">
       <Button
         variant="ghost"
         size="icon"
@@ -122,23 +134,15 @@ export const MessageBubble = ({
   );
 
   if (isOwn) {
-    // Own messages: right-aligned, bubble style
     return (
-      <div className="group flex justify-end gap-1.5 px-4 py-1">
+      <div className="group flex justify-end gap-1.5 px-4 py-0.5">
         {actions}
-        <div className="max-w-[75%]">
-          <div className="bg-muted/50 rounded-md rounded-tr-none px-3 py-2">
-            <div className="flex items-baseline gap-2 mb-0.5">
-              <span className="font-semibold text-sm text-primary">Eu</span>
-              <span className="text-[11px] text-muted-foreground">{timestamp}</span>
-            </div>
-
-            {message.reply_to && (
-              <MessageReplyQuote replyTo={message.reply_to} senderName={replyToSenderName} />
-            )}
-
-            <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
-
+        <div className="max-w-[85%] flex flex-col items-end">
+          {replyQuote}
+          <div className="bg-primary rounded-md px-4 py-2">
+            <p className="text-sm text-primary-foreground whitespace-pre-wrap break-words">
+              {message.content}
+            </p>
             {message.attachment_url && (
               <MessageAttachment
                 url={message.attachment_url}
@@ -148,32 +152,25 @@ export const MessageBubble = ({
               />
             )}
           </div>
+          <span className="text-[10px] text-muted-foreground mt-0.5 mr-1">{timestamp}</span>
         </div>
       </div>
     );
   }
 
-  // Other users: left-aligned with avatar
+  // Other users
   return (
-    <div className="group flex gap-2.5 px-4 py-1">
-      <Avatar className="h-8 w-8 shrink-0 mt-0.5">
+    <div className="group flex gap-2 px-4 py-0.5">
+      <Avatar className="h-7 w-7 shrink-0 mt-auto mb-5">
         {avatarUrl && <AvatarImage src={avatarUrl} alt={displayName} />}
-        <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+        <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
       </Avatar>
 
-      <div className="max-w-[75%]">
-        <div className="bg-muted/50 rounded-md rounded-tl-none px-3 py-2">
-          <div className="flex items-baseline gap-2 mb-0.5">
-            <span className={`font-semibold text-sm ${nameColor}`}>{displayName}</span>
-            <span className="text-[11px] text-muted-foreground">{timestamp}</span>
-          </div>
-
-          {message.reply_to && (
-            <MessageReplyQuote replyTo={message.reply_to} senderName={replyToSenderName} />
-          )}
-
+      <div className="max-w-[85%] flex flex-col items-start">
+        <span className={`text-xs font-semibold mb-0.5 ${nameColor}`}>{displayName}</span>
+        {replyQuote}
+        <div className="bg-muted/70 dark:bg-muted rounded-md px-4 py-2">
           <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
-
           {message.attachment_url && (
             <MessageAttachment
               url={message.attachment_url}
@@ -183,6 +180,7 @@ export const MessageBubble = ({
             />
           )}
         </div>
+        <span className="text-[10px] text-muted-foreground mt-0.5 ml-1">{timestamp}</span>
       </div>
 
       {actions}

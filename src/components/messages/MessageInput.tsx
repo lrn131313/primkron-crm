@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
-import type { TeamMemberContact } from '@/hooks/useTeamChat';
+import type { TeamMemberContact } from '@/hooks/useChannels';
 import { MentionAutocomplete } from './MentionAutocomplete';
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -71,6 +71,13 @@ export const MessageInput = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastTypingRef = useRef<number>(0);
+
+  // Focus textarea when reply is set
+  useEffect(() => {
+    if (replyTo) {
+      textareaRef.current?.focus();
+    }
+  }, [replyTo]);
 
   // Auto-resize textarea
   const resizeTextarea = useCallback(() => {
@@ -254,15 +261,14 @@ export const MessageInput = ({
     <div className="border-t border-border px-4 py-3 bg-background">
       {/* Reply preview */}
       {replyTo && (
-        <div className="mb-2 flex items-center gap-2 rounded-md bg-muted px-3 py-1.5 text-sm">
-          <span className="flex-1 truncate text-muted-foreground">
-            <span className="font-medium text-foreground">
-              Răspuns la {replyTo.senderName ?? 'mesaj'}:
-            </span>{' '}
+        <div className="mb-1.5 ml-10 inline-flex items-center gap-1 rounded-md bg-muted/60 border-l-2 border-primary/40 pl-2 pr-1 py-1 text-sm">
+          <span className="truncate text-muted-foreground max-w-[400px]">
+            <span className="font-medium text-foreground">{replyTo.senderName ?? 'mesaj'}</span>
+            {' · '}
             {replyTo.content}
           </span>
           <Button variant="ghost" size="icon" className="h-5 w-5 shrink-0" onClick={onCancelReply}>
-            <X className="h-3.5 w-3.5" />
+            <X className="h-3 w-3" />
           </Button>
         </div>
       )}
@@ -300,7 +306,7 @@ export const MessageInput = ({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-9 w-9 shrink-0"
+          className="h-8 w-8 shrink-0"
           onClick={() => fileInputRef.current?.click()}
           disabled={isBusy || disabled}
           title="Atașează fișier"
@@ -324,13 +330,13 @@ export const MessageInput = ({
           placeholder="Scrie un mesaj..."
           disabled={disabled}
           rows={1}
-          className="min-h-[36px] flex-1 resize-none overflow-hidden py-2 text-sm leading-5"
+          className="min-h-[32px] h-8 flex-1 resize-none overflow-hidden py-1.5 text-sm leading-5"
         />
 
         <Button
           type="button"
           size="icon"
-          className="h-9 w-9 shrink-0"
+          className="h-8 w-8 shrink-0"
           onClick={handleSend}
           disabled={!canSend}
           title="Trimite"

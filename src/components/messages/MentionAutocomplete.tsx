@@ -1,5 +1,5 @@
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import type { TeamMemberContact } from '@/hooks/useTeamChat';
+import type { TeamMemberContact } from '@/hooks/useChannels';
 
 interface MentionAutocompleteProps {
   members: TeamMemberContact[];

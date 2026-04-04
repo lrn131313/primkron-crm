@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, Loader2, Megaphone, Hash, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { useTeamMessages } from '@/hooks/useTeamMessages';
-import type { TeamMessage } from '@/hooks/useTeamMessages';
-import type { TeamMemberContact } from '@/hooks/useTeamChat';
+import { useMessages } from '@/hooks/messages';
+import type { TeamMemberContact } from '@/hooks/useChannels';
+import { useTyping } from '@/hooks/useTyping';
 import { MessageBubble } from './MessageBubble';
 import { MessageInput } from './MessageInput';
 import { TypingIndicator } from './TypingIndicator';
@@ -14,20 +14,6 @@ interface ChatPanelProps {
   channelName: string;
   channelType: 'announcements' | 'general' | 'private';
   members: TeamMemberContact[];
-  typingUsers: { userId: string; name: string }[];
-  onSend: (params: {
-    channelId: string;
-    content: string;
-    replyToId?: string;
-    attachmentUrl?: string;
-    attachmentType?: string;
-    attachmentName?: string;
-    attachmentSizeBytes?: number;
-    mentionUserIds?: string[];
-  }) => Promise<string>;
-  isSending: boolean;
-  onTyping: () => void;
-  onDelete: (params: { messageId: string; channelId: string }) => Promise<string>;
   isOwner: boolean;
   dealershipId: string;
 }
@@ -37,11 +23,6 @@ export const ChatPanel = ({
   channelName,
   channelType,
   members,
-  typingUsers,
-  onSend,
-  isSending,
-  onTyping,
-  onDelete,
   isOwner,
   dealershipId,
 }: ChatPanelProps) => {
@@ -54,7 +35,11 @@ export const ChatPanel = ({
     isLoadingMore,
     markAsRead,
     firstUnreadMessageId,
-  } = useTeamMessages(channelId);
+    sendMessage,
+    isSending,
+    deleteMessage,
+  } = useMessages(channelId);
+  const { typingUsers, sendTyping } = useTyping(channelId);
   const [replyTo, setReplyTo] = useState<{
     id: string;
     content: string;
@@ -147,9 +132,9 @@ export const ChatPanel = ({
   const handleDelete = useCallback(
     async (messageId: string) => {
       if (!channelId) return;
-      await onDelete({ messageId, channelId });
+      await deleteMessage({ messageId, channelId });
     },
-    [channelId, onDelete]
+    [channelId, deleteMessage]
   );
 
   // Handle reply
@@ -166,7 +151,7 @@ export const ChatPanel = ({
     [messages]
   );
 
-  // Handle send — wraps onSend with channelId
+  // Handle send — wraps sendMessage with channelId
   const handleSend = useCallback(
     async (params: {
       content: string;
@@ -178,15 +163,14 @@ export const ChatPanel = ({
       mentionUserIds?: string[];
     }) => {
       if (!channelId) throw new Error('No channel selected');
-      const result = await onSend({ channelId, ...params });
+      await sendMessage({ channelId, ...params });
       setReplyTo(null);
       // Scroll to bottom after sending own message
       setTimeout(() => {
         scrollToBottom(true);
       }, 100);
-      return result;
     },
-    [channelId, onSend, scrollToBottom]
+    [channelId, sendMessage, scrollToBottom]
   );
 
   // No channel selected — empty state
@@ -262,6 +246,14 @@ export const ChatPanel = ({
                 onDelete={handleDelete}
                 canDelete={message.sender_id === profile?.id || isOwner}
                 senderName={message.sender?.full_name}
+                replyToSenderName={
+                  message.reply_to?.sender_id
+                    ? message.reply_to.sender_id === profile?.id
+                      ? 'Eu'
+                      : messages.find((m) => m.sender_id === message.reply_to?.sender_id)?.sender
+                          ?.full_name
+                    : undefined
+                }
               />
             </div>
           ))
@@ -276,11 +268,11 @@ export const ChatPanel = ({
 
       {/* Scroll to bottom button */}
       {showScrollButton && (
-        <div className="relative">
+        <div className="relative flex justify-center">
           <button
             type="button"
             onClick={() => scrollToBottom(true)}
-            className="absolute -top-12 right-4 flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-lg hover:bg-primary/90 transition-colors z-10"
+            className="absolute -top-12 flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-lg hover:bg-primary/90 transition-colors z-10"
           >
             <ArrowDown className="h-3.5 w-3.5" />
             {newMessageCount > 0
@@ -292,7 +284,7 @@ export const ChatPanel = ({
 
       {/* Input area */}
       {canWrite ? (
-        <div className="border-t p-3">
+        <div className="px-3 py-2">
           <MessageInput
             channelId={channelId}
             members={members}
@@ -300,7 +292,7 @@ export const ChatPanel = ({
             isSending={isSending}
             replyTo={replyTo}
             onCancelReply={() => setReplyTo(null)}
-            onTyping={onTyping}
+            onTyping={sendTyping}
             dealershipId={dealershipId}
           />
         </div>
