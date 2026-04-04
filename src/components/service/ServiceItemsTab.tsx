@@ -23,6 +23,20 @@ const formatCurrency = (value: number) =>
   }).format(value);
 
 export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
+  const items = form.form.watch('items');
+
+  const handleRemove = (index: number) => {
+    if (form.itemFields.fields.length <= 1) {
+      form.form.setValue(
+        `items.0`,
+        { item_type: 'labor', description: '', quantity: 1, unit_price: 0 },
+        { shouldDirty: true }
+      );
+      return;
+    }
+    form.itemFields.remove(index);
+  };
+
   return (
     <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
       <p className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -31,29 +45,30 @@ export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
       </p>
 
       <div className="space-y-3">
-        {form.items.map((item, index) => (
-          <div key={item._key} className="space-y-2 rounded-md border border-border/60 p-3">
+        {form.itemFields.fields.map((field, index) => (
+          <div key={field._rhf_id} className="space-y-2 rounded-md border border-border/60 p-3">
             <div className="flex items-center gap-2">
               <Input
                 className="flex-1 h-9 text-sm"
                 placeholder="Descriere lucrare"
-                value={item.description}
-                onChange={(e) => form.updateItem(index, 'description', e.target.value)}
+                {...form.form.register(`items.${index}.description`)}
               />
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 shrink-0"
-                onClick={() => form.removeItem(index)}
+                onClick={() => handleRemove(index)}
               >
                 <Trash2 className="h-3.5 w-3.5 text-destructive" />
               </Button>
             </div>
             <div className="flex items-center gap-2">
               <Select
-                value={item.item_type || 'labor'}
-                onValueChange={(value) => form.updateItem(index, 'item_type', value)}
+                value={items[index]?.item_type || 'labor'}
+                onValueChange={(value) =>
+                  form.form.setValue(`items.${index}.item_type`, value, { shouldDirty: true })
+                }
               >
                 <SelectTrigger className="w-[120px] h-9 text-sm">
                   <SelectValue />
@@ -70,18 +85,27 @@ export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
                 type="number"
                 className="w-16 h-9 text-sm text-center"
                 placeholder="Cant."
-                value={item.quantity || ''}
-                onChange={(e) => form.updateItem(index, 'quantity', Number(e.target.value) || 0)}
+                value={items[index]?.quantity ?? ''}
+                onChange={(e) =>
+                  form.form.setValue(`items.${index}.quantity`, Number(e.target.value) || 0, {
+                    shouldDirty: true,
+                  })
+                }
               />
               <Input
                 type="number"
                 className="w-28 h-9 text-sm"
                 placeholder="Preț unit."
-                value={item.unit_price || ''}
-                onChange={(e) => form.updateItem(index, 'unit_price', Number(e.target.value) || 0)}
+                value={items[index]?.unit_price ?? ''}
+                onChange={(e) =>
+                  form.form.setValue(`items.${index}.unit_price`, Number(e.target.value) || 0, {
+                    shouldDirty: true,
+                  })
+                }
               />
               <span className="ml-auto text-sm font-medium shrink-0">
-                {formatCurrency(item.total_price || 0)} RON
+                {formatCurrency((items[index]?.quantity || 0) * (items[index]?.unit_price || 0))}{' '}
+                RON
               </span>
             </div>
           </div>
@@ -93,7 +117,14 @@ export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
         variant="outline"
         size="sm"
         className="h-9 text-sm"
-        onClick={form.addItem}
+        onClick={() =>
+          form.itemFields.append({
+            item_type: 'labor',
+            description: '',
+            quantity: 1,
+            unit_price: 0,
+          })
+        }
       >
         <Plus className="h-3.5 w-3.5 mr-1" />
         Adaugă Lucrare

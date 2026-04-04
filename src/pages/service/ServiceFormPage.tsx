@@ -2,73 +2,9 @@ import { Loader2 } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ServiceFormDialog } from '@/components/service/ServiceFormDialog';
-import type { PendingPhoto } from '@/components/service/ServicePhotoUpload';
 import { useAuth } from '@/hooks/useAuth';
 import { useServiceOrderById, useServiceOrders } from '@/hooks/useServiceOrders';
-import { supabase } from '@/integrations/supabase/client';
-import { validateFileMagicBytes } from '@/lib/fileValidation';
-
-const ALLOWED_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp']);
-
-async function uploadPendingPhotos(
-  orderId: string,
-  dealershipId: string,
-  userId: string,
-  pendingPhotos: PendingPhoto[]
-) {
-  let uploaded = 0;
-  let failed = 0;
-
-  try {
-    for (const photo of pendingPhotos) {
-      try {
-        const ext = (photo.file.name.split('.').pop() || 'jpg').toLowerCase();
-        if (!ALLOWED_EXTENSIONS.has(ext)) {
-          failed++;
-          continue;
-        }
-
-        // Validate magic bytes
-        const isValidFile = await validateFileMagicBytes(photo.file);
-        if (!isValidFile) {
-          failed++;
-          continue;
-        }
-
-        const storagePath = `${dealershipId}/${orderId}/${crypto.randomUUID()}.${ext}`;
-
-        const { error: uploadError } = await supabase.storage
-          .from('service-photos')
-          .upload(storagePath, photo.file);
-        if (uploadError) throw uploadError;
-
-        const { error: dbError } = await supabase.from('service_photos').insert({
-          service_order_id: orderId,
-          dealership_id: dealershipId,
-          uploaded_by: userId,
-          photo_type: photo.photoType,
-          storage_path: storagePath,
-          description: photo.description.trim() || null,
-          sort_order: uploaded,
-        });
-        if (dbError) {
-          // Cleanup orphaned storage file
-          await supabase.storage.from('service-photos').remove([storagePath]);
-          throw dbError;
-        }
-        uploaded++;
-      } catch (err) {
-        console.error('Failed to upload photo:', err);
-        failed++;
-      }
-    }
-  } finally {
-    // Always cleanup preview URLs even if loop throws
-    pendingPhotos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
-  }
-
-  return { uploaded, failed };
-}
+import { uploadPendingPhotos } from '@/hooks/useServicePhotoUpload';
 
 const ServiceFormPage = () => {
   const { id } = useParams<{ id: string }>();

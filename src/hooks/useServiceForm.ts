@@ -1,15 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useFieldArray, useForm, useWatch, type UseFormReturn } from 'react-hook-form';
+import { z } from 'zod';
 
 import { useAuth } from '@/hooks/useAuth';
 import { useServiceNotes, type ServiceNote } from '@/hooks/useServiceNotes';
 import {
   type ServiceItemInsert,
   type ServiceOrderInsert,
-  type ServiceOrderStatus,
   type ServiceOrderWithRelations,
   type ServicePartInsert,
-  type ServicePriority,
 } from '@/hooks/useServiceOrders';
 import { supabase } from '@/integrations/supabase/client';
 import { type PendingPhoto } from '@/components/service/ServicePhotoUpload';
@@ -33,13 +34,141 @@ export interface ServiceCarOption {
   registration_number: string | null;
 }
 
-export interface ServiceFormItem extends ServiceItemInsert {
-  _key: string;
+// ============================================================================
+// ZOD SCHEMA
+// ============================================================================
+
+const nullableNumber = z.preprocess(
+  (val) => (val === '' || val === null || val === undefined ? null : Number(val)),
+  z.number().nullable().default(null)
+);
+
+const serviceItemSchema = z.object({
+  id: z.string().optional(),
+  item_type: z.string().default('labor'),
+  description: z.string().default(''),
+  quantity: z.coerce.number().min(0).default(1),
+  unit_price: z.coerce.number().min(0).default(0),
+  sort_order: z.number().optional().nullable(),
+});
+
+const servicePartSchema = z.object({
+  id: z.string().optional(),
+  part_name: z.string().default(''),
+  part_number: z.string().nullable().default(null),
+  quantity: z.coerce.number().min(0).default(1),
+  unit_price: z.coerce.number().min(0).default(0),
+  supplier: z.string().nullable().default(null),
+  sort_order: z.number().optional().nullable(),
+});
+
+export const serviceFormSchema = z.object({
+  car_id: z.string().min(1, 'Mașina este obligatorie'),
+  status: z.enum(['scheduled', 'in_service', 'completed', 'cancelled']).default('scheduled'),
+  priority: z.enum(['low', 'normal', 'high']).default('normal'),
+  reception_date: z.string().min(1, 'Data recepției este obligatorie'),
+  estimated_completion: z.string().nullable().default(null),
+  km_at_reception: nullableNumber.pipe(z.number().int().min(0).nullable()),
+  mechanic_text: z.string().nullable().default(null),
+  internal_notes: z.string().nullable().default(null),
+  currency: z.enum(['RON', 'EUR']).default('RON'),
+  exchange_rate: nullableNumber.pipe(z.number().min(0).nullable()),
+  items: z.array(serviceItemSchema).default([]),
+  parts: z.array(servicePartSchema).default([]),
+});
+
+export type ServiceFormValues = z.infer<typeof serviceFormSchema>;
+
+const EMPTY_VALUES: ServiceFormValues = {
+  car_id: '',
+  status: 'scheduled',
+  priority: 'normal',
+  reception_date: '',
+  estimated_completion: null,
+  km_at_reception: null,
+  mechanic_text: null,
+  internal_notes: null,
+  currency: 'RON',
+  exchange_rate: null,
+  items: [{ item_type: 'labor', description: '', quantity: 1, unit_price: 0 }],
+  parts: [{ part_name: '', part_number: null, quantity: 1, unit_price: 0, supplier: null }],
+};
+
+// ============================================================================
+// HELPERS
+// ============================================================================
+
+function getTabWithFirstError(errors: Record<string, unknown>): ServiceFormTabValue | null {
+  if (
+    errors.car_id ||
+    errors.reception_date ||
+    errors.status ||
+    errors.priority ||
+    errors.km_at_reception ||
+    errors.mechanic_text ||
+    errors.internal_notes ||
+    errors.currency ||
+    errors.exchange_rate ||
+    errors.estimated_completion
+  )
+    return 'general';
+  if (errors.items) return 'items';
+  if (errors.parts) return 'parts';
+  return null;
 }
 
-export interface ServiceFormPart extends ServicePartInsert {
-  _key: string;
+const toLocalDatetime = (iso?: string | null) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const offset = d.getTimezoneOffset();
+  const local = new Date(d.getTime() - offset * 60000);
+  return local.toISOString().slice(0, 16);
+};
+
+const isValidTab = (tab?: string): tab is ServiceFormTabValue =>
+  !!tab && (SERVICE_FORM_TABS as readonly string[]).includes(tab);
+
+function mapOrderToFormValues(order: ServiceOrderWithRelations): ServiceFormValues {
+  return {
+    car_id: order.car_id,
+    status: order.status || 'scheduled',
+    priority: order.priority,
+    reception_date: toLocalDatetime(order.reception_date),
+    estimated_completion: toLocalDatetime(order.estimated_completion) || null,
+    km_at_reception: order.km_at_reception ?? null,
+    mechanic_text: order.mechanic_text || null,
+    internal_notes: order.internal_notes || null,
+    currency: order.currency || 'RON',
+    exchange_rate: order.exchange_rate ?? null,
+    items:
+      order.service_items.length > 0
+        ? order.service_items.map((item) => ({
+            id: item.id,
+            description: item.description,
+            item_type: item.item_type,
+            quantity: item.quantity,
+            unit_price: item.unit_price,
+            sort_order: item.sort_order,
+          }))
+        : EMPTY_VALUES.items,
+    parts:
+      order.service_parts.length > 0
+        ? order.service_parts.map((part) => ({
+            id: part.id,
+            part_name: part.part_name,
+            part_number: part.part_number,
+            quantity: part.quantity,
+            unit_price: part.unit_price,
+            supplier: part.supplier,
+            sort_order: part.sort_order,
+          }))
+        : EMPTY_VALUES.parts,
+  };
 }
+
+// ============================================================================
+// TYPES
+// ============================================================================
 
 export interface ServiceFormSubmitData extends ServiceOrderInsert {
   pendingPhotos: PendingPhoto[];
@@ -56,6 +185,19 @@ export interface UseServiceFormParams {
 }
 
 export interface UseServiceFormResult {
+  form: UseFormReturn<ServiceFormValues>;
+  itemFields: {
+    fields: Array<ServiceFormValues['items'][number] & { _rhf_id: string }>;
+    append: (value: ServiceFormValues['items'][number]) => void;
+    remove: (index: number) => void;
+  };
+  partFields: {
+    fields: Array<ServiceFormValues['parts'][number] & { _rhf_id: string }>;
+    append: (value: ServiceFormValues['parts'][number]) => void;
+    remove: (index: number) => void;
+  };
+  laborSubtotal: number;
+  partsSubtotal: number;
   order: ServiceOrderWithRelations | null;
   currentUserId: string | null;
   isCarLocked: boolean;
@@ -65,28 +207,8 @@ export interface UseServiceFormResult {
   handleTabChange: (tab: string) => void;
   handleContinue: () => void;
   handleBack: () => void;
-  carId: string;
-  setCarId: (value: string) => void;
   carSearchOpen: boolean;
   setCarSearchOpen: (value: boolean) => void;
-  mechanicText: string;
-  setMechanicText: (value: string) => void;
-  status: ServiceOrderStatus;
-  setStatus: (value: ServiceOrderStatus) => void;
-  priority: ServicePriority;
-  setPriority: (value: ServicePriority) => void;
-  receptionDate: string;
-  setReceptionDate: (value: string) => void;
-  estimatedCompletion: string;
-  setEstimatedCompletion: (value: string) => void;
-  kmAtReception: string;
-  setKmAtReception: (value: string) => void;
-  internalNotes: string;
-  setInternalNotes: (value: string) => void;
-  currency: 'RON' | 'EUR';
-  setCurrency: (value: 'RON' | 'EUR') => void;
-  exchangeRate: string;
-  setExchangeRate: (value: string) => void;
   pendingPhotos: PendingPhoto[];
   setPendingPhotos: (value: PendingPhoto[]) => void;
   serviceNotes: ServiceNote[];
@@ -100,17 +222,7 @@ export interface UseServiceFormResult {
   setEditingNoteId: (value: string | null) => void;
   editingNoteContent: string;
   setEditingNoteContent: (value: string) => void;
-  items: ServiceFormItem[];
-  parts: ServiceFormPart[];
-  laborSubtotal: number;
-  partsSubtotal: number;
-  updateItem: (index: number, field: keyof ServiceItemInsert, value: string | number) => void;
-  addItem: () => void;
-  removeItem: (index: number) => void;
-  updatePart: (index: number, field: keyof ServicePartInsert, value: string | number) => void;
-  addPart: () => void;
-  removePart: (index: number) => void;
-  handleSubmit: () => void;
+  onFormSubmit: (e?: React.BaseSyntheticEvent) => Promise<void>;
   canSubmit: boolean;
   showCloseConfirm: boolean;
   setShowCloseConfirm: (value: boolean) => void;
@@ -118,33 +230,9 @@ export interface UseServiceFormResult {
   confirmClose: () => void;
 }
 
-const emptyItem = (): ServiceItemInsert => ({
-  description: '',
-  item_type: 'labor',
-  quantity: 1,
-  unit_price: 0,
-  total_price: 0,
-});
-
-const emptyPart = (): ServicePartInsert => ({
-  part_name: '',
-  part_number: null,
-  quantity: 1,
-  unit_price: 0,
-  total_price: 0,
-  supplier: null,
-});
-
-const toLocalDatetime = (iso?: string | null) => {
-  if (!iso) return '';
-  const d = new Date(iso);
-  const offset = d.getTimezoneOffset();
-  const local = new Date(d.getTime() - offset * 60000);
-  return local.toISOString().slice(0, 16);
-};
-
-const isValidTab = (tab?: string): tab is ServiceFormTabValue =>
-  !!tab && (SERVICE_FORM_TABS as readonly string[]).includes(tab);
+// ============================================================================
+// HOOK
+// ============================================================================
 
 export function useServiceForm({
   open,
@@ -157,23 +245,26 @@ export function useServiceForm({
 }: UseServiceFormParams): UseServiceFormResult {
   const { profile } = useAuth();
 
-  const [carId, setCarId] = useState('');
-  const [carSearchOpen, setCarSearchOpen] = useState(false);
-  const [mechanicText, setMechanicText] = useState('');
-  const [status, setStatus] = useState<ServiceOrderStatus>('scheduled');
-  const [priority, setPriority] = useState<ServicePriority>('normal');
-  const [receptionDate, setReceptionDate] = useState('');
-  const [estimatedCompletion, setEstimatedCompletion] = useState('');
-  const [kmAtReception, setKmAtReception] = useState('');
-  const [internalNotes, setInternalNotes] = useState('');
-  const [currency, setCurrency] = useState<'RON' | 'EUR'>('RON');
-  const [exchangeRate, setExchangeRate] = useState('');
-  const [activeTab, setActiveTab] = useState<ServiceFormTabValue>(
+  // ── RHF form ───────────────────────────────────────────────────────
+  const form = useForm<ServiceFormValues>({
+    resolver: zodResolver(serviceFormSchema),
+    defaultValues: EMPTY_VALUES,
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
+  });
+
+  const itemFields = useFieldArray({ control: form.control, name: 'items', keyName: '_rhf_id' });
+  const partFields = useFieldArray({ control: form.control, name: 'parts', keyName: '_rhf_id' });
+
+  // ── UI state (NOT form data) ──────────────────────────────────────
+  const [activeTab, setActiveTabState] = useState<ServiceFormTabValue>(
     isValidTab(defaultTab) ? defaultTab : 'general'
   );
+  const [carSearchOpen, setCarSearchOpen] = useState(false);
   const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
 
+  // Notes (mutations, not form state)
   const {
     notes: serviceNotes,
     isLoading: notesLoading,
@@ -185,13 +276,18 @@ export function useServiceForm({
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
 
-  const nextKeyRef = useRef(0);
+  // ── Photo cleanup ref ──────────────────────────────────────────────
   const pendingPhotosRef = useRef<PendingPhoto[]>([]);
-  const getKey = useCallback(() => `k${nextKeyRef.current++}`, []);
+  useEffect(() => {
+    pendingPhotosRef.current = pendingPhotos;
+  }, [pendingPhotos]);
+  useEffect(() => {
+    return () => {
+      pendingPhotosRef.current.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+    };
+  }, []);
 
-  const [items, setItems] = useState<ServiceFormItem[]>([{ ...emptyItem(), _key: 'k0' }]);
-  const [parts, setParts] = useState<ServiceFormPart[]>([{ ...emptyPart(), _key: 'k0' }]);
-
+  // ── Cars query ─────────────────────────────────────────────────────
   const { data: cars = [] } = useQuery({
     queryKey: ['cars_select', profile?.dealership_id],
     queryFn: async () => {
@@ -205,99 +301,50 @@ export function useServiceForm({
     enabled: !!profile?.dealership_id && open,
   });
 
+  // ── form.reset — ONLY when entity identity changes ────────────────
+  const orderIdRef = useRef<string | undefined>();
   useEffect(() => {
-    pendingPhotosRef.current = pendingPhotos;
-  }, [pendingPhotos]);
+    if (!open) {
+      // Clear orderIdRef so reopening the same order resets the form
+      orderIdRef.current = undefined;
+      return;
+    }
 
-  useEffect(() => {
-    return () => {
-      pendingPhotosRef.current.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-
-    nextKeyRef.current = 0;
-    setActiveTab(isValidTab(defaultTab) ? defaultTab : 'general');
+    // Reset UI state on every open
+    setActiveTabState(isValidTab(defaultTab) ? defaultTab : 'general');
     setCarSearchOpen(false);
     setNewNote('');
     setEditingNoteId(null);
     setEditingNoteContent('');
     setShowCloseConfirm(false);
-    pendingPhotosRef.current.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
+    pendingPhotosRef.current.forEach((p) => URL.revokeObjectURL(p.previewUrl));
     pendingPhotosRef.current = [];
     setPendingPhotos([]);
 
-    if (order) {
-      setCarId(order.car_id);
-      setMechanicText(order.mechanic_text || '');
-      setStatus(order.status || 'scheduled');
-      setPriority(order.priority);
-      setReceptionDate(toLocalDatetime(order.reception_date));
-      setEstimatedCompletion(toLocalDatetime(order.estimated_completion));
-      setKmAtReception(order.km_at_reception?.toString() || '');
-      setInternalNotes(order.internal_notes || '');
-      setCurrency('RON');
-      setExchangeRate(order.exchange_rate?.toString() || '');
-      setItems(
-        order.service_items.length > 0
-          ? order.service_items.map((item) => ({
-              description: item.description,
-              item_type: item.item_type,
-              quantity: item.quantity,
-              unit_price: item.unit_price,
-              total_price: item.total_price,
-              sort_order: item.sort_order,
-              _key: getKey(),
-            }))
-          : [{ ...emptyItem(), _key: getKey() }]
-      );
-      setParts(
-        order.service_parts.length > 0
-          ? order.service_parts.map((part) => ({
-              part_name: part.part_name,
-              part_number: part.part_number,
-              quantity: part.quantity,
-              unit_price: part.unit_price,
-              total_price: part.total_price,
-              supplier: part.supplier,
-              sort_order: part.sort_order,
-              _key: getKey(),
-            }))
-          : [{ ...emptyPart(), _key: getKey() }]
-      );
-    } else {
-      setCarId(fixedCarId || '');
-      setMechanicText('');
-      setStatus('scheduled');
-      setPriority('normal');
-      setReceptionDate('');
-      setEstimatedCompletion('');
-      setKmAtReception('');
-      setInternalNotes('');
-      setCurrency('RON');
-      setExchangeRate('');
-      setItems([{ ...emptyItem(), _key: getKey() }]);
-      setParts([{ ...emptyPart(), _key: getKey() }]);
-    }
-  }, [open, order, getKey, fixedCarId]);
+    // Reset form ONLY when entity identity changes
+    const currentOrderId = order?.id;
+    if (currentOrderId === orderIdRef.current && currentOrderId !== undefined) return;
+    orderIdRef.current = currentOrderId;
 
+    if (order) {
+      form.reset(mapOrderToFormValues(order));
+    } else {
+      form.reset({
+        ...EMPTY_VALUES,
+        car_id: fixedCarId || '',
+      });
+    }
+  }, [open, order, form, fixedCarId, defaultTab]);
+
+  // Sync defaultTab → URL on first open
   useEffect(() => {
     if (!open) return;
     if (isValidTab(defaultTab)) return;
     onTabChangeExternal?.(activeTab);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const isDirty =
-    mechanicText !== '' ||
-    internalNotes !== '' ||
-    receptionDate !== '' ||
-    kmAtReception !== '' ||
-    items.some((item) => item.description.trim() !== '') ||
-    parts.some((part) => part.part_name.trim() !== '') ||
-    pendingPhotos.length > 0;
+  // ── Dirty tracking + beforeunload ──────────────────────────────────
+  const isDirty = form.formState.isDirty || pendingPhotos.length > 0;
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -310,57 +357,36 @@ export function useServiceForm({
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [isDirty]);
 
+  // ── Computed: subtotals (useWatch for isolated re-renders) ──────────
+  const watchedItems = useWatch({ control: form.control, name: 'items' });
+  const watchedParts = useWatch({ control: form.control, name: 'parts' });
+
   const laborSubtotal = useMemo(
-    () => items.reduce((sum, item) => sum + (item.total_price || 0), 0),
-    [items]
+    () =>
+      (watchedItems || []).reduce(
+        (sum, item) => sum + (item.quantity || 0) * (item.unit_price || 0),
+        0
+      ),
+    [watchedItems]
   );
   const partsSubtotal = useMemo(
-    () => parts.reduce((sum, part) => sum + (part.total_price || 0), 0),
-    [parts]
+    () =>
+      (watchedParts || []).reduce(
+        (sum, part) => sum + (part.quantity || 0) * (part.unit_price || 0),
+        0
+      ),
+    [watchedParts]
   );
 
-  const updateItem = (index: number, field: keyof ServiceItemInsert, value: string | number) => {
-    setItems((prev) => {
-      const next = [...prev];
-      const item = { ...next[index], [field]: value };
-      if (field === 'quantity' || field === 'unit_price') {
-        item.total_price = (item.quantity || 0) * (item.unit_price || 0);
-      }
-      next[index] = item as ServiceFormItem;
-      return next;
-    });
-  };
-
-  const addItem = () => setItems((prev) => [...prev, { ...emptyItem(), _key: getKey() }]);
-  const removeItem = (index: number) => {
-    setItems((prev) =>
-      prev.length <= 1 ? [{ ...emptyItem(), _key: getKey() }] : prev.filter((_, i) => i !== index)
-    );
-  };
-
-  const updatePart = (index: number, field: keyof ServicePartInsert, value: string | number) => {
-    setParts((prev) => {
-      const next = [...prev];
-      const part = { ...next[index], [field]: value };
-      if (field === 'quantity' || field === 'unit_price') {
-        part.total_price = (part.quantity || 0) * (part.unit_price || 0);
-      }
-      next[index] = part as ServiceFormPart;
-      return next;
-    });
-  };
-
-  const addPart = () => setParts((prev) => [...prev, { ...emptyPart(), _key: getKey() }]);
-  const removePart = (index: number) => {
-    setParts((prev) =>
-      prev.length <= 1 ? [{ ...emptyPart(), _key: getKey() }] : prev.filter((_, i) => i !== index)
-    );
-  };
+  // ── Tab navigation ─────────────────────────────────────────────────
+  const setActiveTab = useCallback((tab: ServiceFormTabValue) => {
+    setActiveTabState(tab);
+  }, []);
 
   const handleTabChange = useCallback(
     (tab: string) => {
       if (!isValidTab(tab)) return;
-      setActiveTab(tab);
+      setActiveTabState(tab);
       onTabChangeExternal?.(tab);
     },
     [onTabChangeExternal]
@@ -370,7 +396,7 @@ export function useServiceForm({
     const currentIndex = SERVICE_FORM_TABS.indexOf(activeTab);
     if (currentIndex < SERVICE_FORM_TABS.length - 1) {
       const next = SERVICE_FORM_TABS[currentIndex + 1];
-      setActiveTab(next);
+      setActiveTabState(next);
       onTabChangeExternal?.(next);
     }
   }, [activeTab, onTabChangeExternal]);
@@ -379,11 +405,12 @@ export function useServiceForm({
     const currentIndex = SERVICE_FORM_TABS.indexOf(activeTab);
     if (currentIndex > 0) {
       const prev = SERVICE_FORM_TABS[currentIndex - 1];
-      setActiveTab(prev);
+      setActiveTabState(prev);
       onTabChangeExternal?.(prev);
     }
   }, [activeTab, onTabChangeExternal]);
 
+  // ── Close handling ─────────────────────────────────────────────────
   const handleCloseAttempt = useCallback(() => {
     if (isDirty && !order) {
       setShowCloseConfirm(true);
@@ -397,40 +424,67 @@ export function useServiceForm({
     onClose();
   }, [onClose]);
 
-  const handleSubmit = useCallback(() => {
-    void onSubmit({
-      car_id: carId,
-      mechanic_text: mechanicText || null,
-      status,
-      priority,
-      reception_date: receptionDate,
-      estimated_completion: estimatedCompletion || null,
-      km_at_reception: kmAtReception ? Number(kmAtReception) : null,
-      internal_notes: internalNotes || null,
-      currency,
-      exchange_rate: exchangeRate ? Number(exchangeRate) : null,
-      items: items.filter((item) => item.description.trim()).map(({ _key, ...rest }) => rest),
-      parts: parts.filter((part) => part.part_name.trim()).map(({ _key, ...rest }) => rest),
-      pendingPhotos,
-    });
-  }, [
-    onSubmit,
-    carId,
-    mechanicText,
-    status,
-    priority,
-    receptionDate,
-    estimatedCompletion,
-    kmAtReception,
-    internalNotes,
-    currency,
-    exchangeRate,
-    items,
-    parts,
-    pendingPhotos,
-  ]);
+  // ── Submit via RHF handleSubmit ────────────────────────────────────
+  const onFormSubmit = form.handleSubmit(
+    (data) => {
+      const submitData = {
+        car_id: data.car_id,
+        mechanic_text: data.mechanic_text || null,
+        status: data.status,
+        priority: data.priority,
+        reception_date: data.reception_date,
+        estimated_completion: data.estimated_completion || null,
+        km_at_reception: data.km_at_reception,
+        internal_notes: data.internal_notes || null,
+        currency: data.currency,
+        exchange_rate: data.exchange_rate,
+        items: data.items
+          .filter((item) => item.description.trim())
+          .map((item, i) => ({
+            ...(item.id ? { id: item.id } : {}),
+            description: item.description,
+            item_type: item.item_type,
+            quantity: item.quantity,
+            unit_price: item.unit_price,
+            total_price: item.quantity * item.unit_price,
+            sort_order: i,
+          })),
+        parts: data.parts
+          .filter((part) => part.part_name.trim())
+          .map((part, i) => ({
+            ...(part.id ? { id: part.id } : {}),
+            part_name: part.part_name,
+            part_number: part.part_number,
+            quantity: part.quantity,
+            unit_price: part.unit_price,
+            total_price: part.quantity * part.unit_price,
+            supplier: part.supplier,
+            sort_order: i,
+          })),
+        pendingPhotos: pendingPhotosRef.current,
+      };
+      return onSubmit(submitData);
+    },
+    (errors) => {
+      const tab = getTabWithFirstError(errors);
+      if (tab) {
+        setActiveTabState(tab);
+        onTabChangeExternal?.(tab);
+      }
+    }
+  );
 
+  // ── canSubmit ──────────────────────────────────────────────────────
+  const watchedCarId = form.watch('car_id');
+  const canSubmit = !!watchedCarId;
+
+  // ── Return ─────────────────────────────────────────────────────────
   return {
+    form,
+    itemFields: { fields: itemFields.fields, append: itemFields.append, remove: itemFields.remove },
+    partFields: { fields: partFields.fields, append: partFields.append, remove: partFields.remove },
+    laborSubtotal,
+    partsSubtotal,
     order,
     currentUserId: profile?.id || null,
     isCarLocked: !!fixedCarId,
@@ -440,28 +494,8 @@ export function useServiceForm({
     handleTabChange,
     handleContinue,
     handleBack,
-    carId,
-    setCarId,
     carSearchOpen,
     setCarSearchOpen,
-    mechanicText,
-    setMechanicText,
-    status,
-    setStatus,
-    priority,
-    setPriority,
-    receptionDate,
-    setReceptionDate,
-    estimatedCompletion,
-    setEstimatedCompletion,
-    kmAtReception,
-    setKmAtReception,
-    internalNotes,
-    setInternalNotes,
-    currency,
-    setCurrency,
-    exchangeRate,
-    setExchangeRate,
     pendingPhotos,
     setPendingPhotos,
     serviceNotes,
@@ -475,18 +509,8 @@ export function useServiceForm({
     setEditingNoteId,
     editingNoteContent,
     setEditingNoteContent,
-    items: items as ServiceFormItem[],
-    parts: parts as ServiceFormPart[],
-    laborSubtotal,
-    partsSubtotal,
-    updateItem,
-    addItem,
-    removeItem,
-    updatePart,
-    addPart,
-    removePart,
-    handleSubmit,
-    canSubmit: !!carId,
+    onFormSubmit,
+    canSubmit,
     showCloseConfirm,
     setShowCloseConfirm,
     handleCloseAttempt,

@@ -34,7 +34,7 @@ interface ServiceFormShellProps {
   onClose: () => void;
   onContinue: () => void;
   onBack: () => void;
-  onSubmit: () => void;
+  onSubmit: (e?: React.BaseSyntheticEvent) => Promise<void>;
   showCloseConfirm: boolean;
   setShowCloseConfirm: (open: boolean) => void;
   onConfirmClose: () => void;
@@ -61,7 +61,7 @@ export function ServiceFormShell({
 
   const content = (
     <>
-      <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
+      <form onSubmit={onSubmit} className="space-y-6">
         {children}
 
         <div className="flex justify-between pt-4 border-t">
@@ -84,22 +84,16 @@ export function ServiceFormShell({
               <span className="hidden sm:inline">Anulează</span>
             </Button>
             {activeTab === 'photos' ? (
-              <Button
-                type="button"
-                size="sm"
-                onClick={onSubmit}
-                disabled={isSubmitting || !canSubmit}
-              >
+              <Button type="submit" size="sm" disabled={isSubmitting || !canSubmit}>
                 {isSubmitting ? 'Se salvează...' : isEditMode ? 'Salvează' : 'Adaugă Comandă'}
               </Button>
             ) : (
               <>
                 {isEditMode && (
                   <Button
-                    type="button"
+                    type="submit"
                     variant="default"
                     size="sm"
-                    onClick={onSubmit}
                     disabled={isSubmitting || !canSubmit}
                   >
                     <Save className="h-4 w-4 mr-2" />

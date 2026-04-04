@@ -49,7 +49,7 @@ export function ServiceFormDialog({
       onClose={form.handleCloseAttempt}
       onContinue={form.handleContinue}
       onBack={form.handleBack}
-      onSubmit={form.handleSubmit}
+      onSubmit={form.onFormSubmit}
       showCloseConfirm={form.showCloseConfirm}
       setShowCloseConfirm={form.setShowCloseConfirm}
       onConfirmClose={form.confirmClose}

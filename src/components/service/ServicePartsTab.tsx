@@ -15,6 +15,20 @@ const formatCurrency = (value: number) =>
   }).format(value);
 
 export function ServicePartsTab({ form }: ServicePartsTabProps) {
+  const parts = form.form.watch('parts');
+
+  const handleRemove = (index: number) => {
+    if (form.partFields.fields.length <= 1) {
+      form.form.setValue(
+        `parts.0`,
+        { part_name: '', part_number: null, quantity: 1, unit_price: 0, supplier: null },
+        { shouldDirty: true }
+      );
+      return;
+    }
+    form.partFields.remove(index);
+  };
+
   return (
     <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
       <p className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -23,21 +37,20 @@ export function ServicePartsTab({ form }: ServicePartsTabProps) {
       </p>
 
       <div className="space-y-3">
-        {form.parts.map((part, index) => (
-          <div key={part._key} className="space-y-2 rounded-md border border-border/60 p-3">
+        {form.partFields.fields.map((field, index) => (
+          <div key={field._rhf_id} className="space-y-2 rounded-md border border-border/60 p-3">
             <div className="flex items-center gap-2">
               <Input
                 className="flex-1 h-9 text-sm"
                 placeholder="Denumire piesă"
-                value={part.part_name}
-                onChange={(e) => form.updatePart(index, 'part_name', e.target.value)}
+                {...form.form.register(`parts.${index}.part_name`)}
               />
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 shrink-0"
-                onClick={() => form.removePart(index)}
+                onClick={() => handleRemove(index)}
               >
                 <Trash2 className="h-3.5 w-3.5 text-destructive" />
               </Button>
@@ -47,18 +60,27 @@ export function ServicePartsTab({ form }: ServicePartsTabProps) {
                 type="number"
                 className="w-16 h-9 text-sm text-center"
                 placeholder="Cant."
-                value={part.quantity || ''}
-                onChange={(e) => form.updatePart(index, 'quantity', Number(e.target.value) || 0)}
+                value={parts[index]?.quantity ?? ''}
+                onChange={(e) =>
+                  form.form.setValue(`parts.${index}.quantity`, Number(e.target.value) || 0, {
+                    shouldDirty: true,
+                  })
+                }
               />
               <Input
                 type="number"
                 className="w-28 h-9 text-sm"
                 placeholder="Preț unit."
-                value={part.unit_price || ''}
-                onChange={(e) => form.updatePart(index, 'unit_price', Number(e.target.value) || 0)}
+                value={parts[index]?.unit_price ?? ''}
+                onChange={(e) =>
+                  form.form.setValue(`parts.${index}.unit_price`, Number(e.target.value) || 0, {
+                    shouldDirty: true,
+                  })
+                }
               />
               <span className="ml-auto text-sm font-medium shrink-0">
-                {formatCurrency(part.total_price || 0)} RON
+                {formatCurrency((parts[index]?.quantity || 0) * (parts[index]?.unit_price || 0))}{' '}
+                RON
               </span>
             </div>
           </div>
@@ -70,7 +92,15 @@ export function ServicePartsTab({ form }: ServicePartsTabProps) {
         variant="outline"
         size="sm"
         className="h-9 text-sm"
-        onClick={form.addPart}
+        onClick={() =>
+          form.partFields.append({
+            part_name: '',
+            part_number: null,
+            quantity: 1,
+            unit_price: 0,
+            supplier: null,
+          })
+        }
       >
         <Plus className="h-3.5 w-3.5 mr-1" />
         Adaugă Piesă
