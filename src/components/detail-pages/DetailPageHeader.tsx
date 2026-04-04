@@ -1,0 +1,213 @@
+// src/components/detail-pages/DetailPageHeader.tsx
+import type { ReactNode } from 'react';
+import { ArrowLeft, ChevronDown, Zap } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
+
+// ── Types ──────────────────────────────────────────────────────────
+
+export interface StatusOption {
+  value: string;
+  label: string;
+  /** Tailwind color class for the trigger, e.g. 'bg-green-100 text-green-700 ...' */
+  triggerClass: string;
+}
+
+export interface HeaderAction {
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  onClick: () => void;
+  destructive?: boolean;
+  disabled?: boolean;
+  /** Hide this action when status is NOT in this list. Undefined = always visible. */
+  visibleStatuses?: string[];
+}
+
+export interface DetailPageHeaderProps {
+  /** Route to navigate back to, e.g. '/customers' */
+  backTo: string;
+  backLabel?: string;
+  /** Content rendered between back arrow and actions. Typically title + badges. */
+  identity: ReactNode;
+  /** Current status value */
+  status: string;
+  statusOptions: StatusOption[];
+  onStatusChange: (value: string) => void;
+  isStatusDisabled?: boolean;
+  /** Primary action button (e.g. "Editează", "Finalizează") */
+  primaryAction?: {
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    onClick: () => void;
+    disabled?: boolean;
+  };
+  /** Actions shown in the "Acțiuni" dropdown */
+  secondaryActions?: HeaderAction[];
+  /** Optional extra elements between status and actions (e.g. phone/email buttons) */
+  extraControls?: ReactNode;
+  /** Optional contextual alerts rendered below the header row */
+  alerts?: ReactNode;
+}
+
+// ── Component ──────────────────────────────────────────────────────
+
+export function DetailPageHeader({
+  backTo,
+  backLabel = 'Înapoi',
+  identity,
+  status,
+  statusOptions,
+  onStatusChange,
+  isStatusDisabled,
+  primaryAction,
+  secondaryActions = [],
+  extraControls,
+  alerts,
+}: DetailPageHeaderProps) {
+  const navigate = useNavigate();
+
+  const currentOption = statusOptions.find((s) => s.value === status) ?? statusOptions[0];
+
+  // Split: non-destructive actions + destructive (always last)
+  const visibleActions = secondaryActions.filter(
+    (a) => !a.visibleStatuses || a.visibleStatuses.includes(status),
+  );
+  const normalActions = visibleActions.filter((a) => !a.destructive);
+  const destructiveActions = visibleActions.filter((a) => a.destructive);
+
+  return (
+    <div className="sticky top-0 z-10 bg-background px-3 md:px-6 pt-3 md:pt-6 pb-3 md:pb-5 border-b border-border/40 flex flex-col gap-3">
+      {/* ── Header row ── */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* Identity */}
+        <div className="flex items-center gap-2 min-w-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 shrink-0"
+            onClick={() => navigate(backTo)}
+            aria-label={backLabel}
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          {identity}
+        </div>
+
+        {/* Actions — grouped right */}
+        <div className="flex items-center gap-2 shrink-0">
+          {extraControls}
+
+          {extraControls && <Separator orientation="vertical" className="h-5 mx-1" />}
+
+          {/* Status select */}
+          <Select
+            value={status}
+            onValueChange={(value) => {
+              onStatusChange(value);
+              const opt = statusOptions.find((s) => s.value === value);
+              if (opt) toast.success('Status actualizat', { description: opt.label });
+            }}
+            disabled={isStatusDisabled}
+          >
+            <SelectTrigger
+              className={cn(
+                'w-[160px] h-8 text-sm px-3 gap-1.5 border rounded-md font-medium whitespace-nowrap',
+                currentOption?.triggerClass,
+              )}
+              aria-label="Status"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {statusOptions.map((s) => (
+                <SelectItem key={s.value} value={s.value}>
+                  {s.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Acțiuni dropdown */}
+          {visibleActions.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 text-sm gap-1.5">
+                  <Zap className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Acțiuni</span>
+                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {normalActions.map((action) => {
+                  const Icon = action.icon;
+                  return (
+                    <DropdownMenuItem
+                      key={action.label}
+                      className="gap-2 text-sm"
+                      disabled={action.disabled}
+                      onSelect={action.onClick}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {action.label}
+                    </DropdownMenuItem>
+                  );
+                })}
+                {destructiveActions.length > 0 && normalActions.length > 0 && (
+                  <DropdownMenuSeparator />
+                )}
+                {destructiveActions.map((action) => {
+                  const Icon = action.icon;
+                  return (
+                    <DropdownMenuItem
+                      key={action.label}
+                      className="gap-2 text-sm text-destructive focus:text-destructive"
+                      disabled={action.disabled}
+                      onSelect={action.onClick}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {action.label}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
+          {/* Primary action */}
+          {primaryAction && (
+            <Button
+              variant="default"
+              size="sm"
+              className="h-8 text-sm gap-1.5"
+              onClick={primaryAction.onClick}
+              disabled={primaryAction.disabled}
+            >
+              <primaryAction.icon className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{primaryAction.label}</span>
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* ── Contextual alerts ── */}
+      {alerts && <div className="flex flex-col gap-2 empty:hidden">{alerts}</div>}
+    </div>
+  );
+}

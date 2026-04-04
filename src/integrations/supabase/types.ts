@@ -1,3 +1,4 @@
+Connecting to db.rlimecnytanppzmgbtlp.supabase.co 5432
 export type Json =
   | string
   | number
@@ -7,10 +8,30 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.1"
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
   public: {
     Tables: {
@@ -1124,6 +1145,7 @@ export type Database = {
           registered_in_romania: boolean | null
           registration_number: string | null
           right_hand_drive: boolean | null
+          search_vector: unknown
           seats: number | null
           service_book: boolean | null
           sold_at: string | null
@@ -1234,6 +1256,7 @@ export type Database = {
           registered_in_romania?: boolean | null
           registration_number?: string | null
           right_hand_drive?: boolean | null
+          search_vector?: unknown
           seats?: number | null
           service_book?: boolean | null
           sold_at?: string | null
@@ -1344,6 +1367,7 @@ export type Database = {
           registered_in_romania?: boolean | null
           registration_number?: string | null
           right_hand_drive?: boolean | null
+          search_vector?: unknown
           seats?: number | null
           service_book?: boolean | null
           sold_at?: string | null
@@ -1674,6 +1698,7 @@ export type Database = {
       }
       contracts: {
         Row: {
+          aml_check_status: string | null
           assigned_agent_id: string | null
           car_id: string | null
           contract_data: Json | null
@@ -1685,7 +1710,10 @@ export type Database = {
           customer_feedback: string | null
           customer_id: string
           dealership_id: string
+          delivery_date: string | null
+          delivery_protocol_signed: boolean | null
           delivery_term_days: number | null
+          digital_signature_status: string | null
           discount: number | null
           document_number: string | null
           document_type: string
@@ -1712,6 +1740,7 @@ export type Database = {
           version: number
         }
         Insert: {
+          aml_check_status?: string | null
           assigned_agent_id?: string | null
           car_id?: string | null
           contract_data?: Json | null
@@ -1723,7 +1752,10 @@ export type Database = {
           customer_feedback?: string | null
           customer_id: string
           dealership_id: string
+          delivery_date?: string | null
+          delivery_protocol_signed?: boolean | null
           delivery_term_days?: number | null
+          digital_signature_status?: string | null
           discount?: number | null
           document_number?: string | null
           document_type?: string
@@ -1750,6 +1782,7 @@ export type Database = {
           version?: number
         }
         Update: {
+          aml_check_status?: string | null
           assigned_agent_id?: string | null
           car_id?: string | null
           contract_data?: Json | null
@@ -1761,7 +1794,10 @@ export type Database = {
           customer_feedback?: string | null
           customer_id?: string
           dealership_id?: string
+          delivery_date?: string | null
+          delivery_protocol_signed?: boolean | null
           delivery_term_days?: number | null
+          digital_signature_status?: string | null
           discount?: number | null
           document_number?: string | null
           document_type?: string
@@ -2116,6 +2152,7 @@ export type Database = {
           representative_id_series: string | null
           representative_last_name: string | null
           representative_position: string | null
+          search_vector: unknown
           secondary_phone: string | null
           staircase: string | null
           street: string | null
@@ -2188,6 +2225,7 @@ export type Database = {
           representative_id_series?: string | null
           representative_last_name?: string | null
           representative_position?: string | null
+          search_vector?: unknown
           secondary_phone?: string | null
           staircase?: string | null
           street?: string | null
@@ -2260,6 +2298,7 @@ export type Database = {
           representative_id_series?: string | null
           representative_last_name?: string | null
           representative_position?: string | null
+          search_vector?: unknown
           secondary_phone?: string | null
           staircase?: string | null
           street?: string | null
@@ -3088,6 +3127,7 @@ export type Database = {
           payment_terms: string | null
           sale_id: string | null
           series_id: string | null
+          service_order_id: string | null
           supplier_address: string | null
           supplier_bank: string | null
           supplier_city: string | null
@@ -3134,6 +3174,7 @@ export type Database = {
           payment_terms?: string | null
           sale_id?: string | null
           series_id?: string | null
+          service_order_id?: string | null
           supplier_address?: string | null
           supplier_bank?: string | null
           supplier_city?: string | null
@@ -3180,6 +3221,7 @@ export type Database = {
           payment_terms?: string | null
           sale_id?: string | null
           series_id?: string | null
+          service_order_id?: string | null
           supplier_address?: string | null
           supplier_bank?: string | null
           supplier_city?: string | null
@@ -3265,6 +3307,13 @@ export type Database = {
             columns: ["series_id"]
             isOneToOne: false
             referencedRelation: "invoice_series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_service_order_id_fkey"
+            columns: ["service_order_id"]
+            isOneToOne: false
+            referencedRelation: "service_orders"
             referencedColumns: ["id"]
           },
         ]
@@ -3441,48 +3490,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      onrc_companies: {
-        Row: {
-          bloc: string | null
-          cod_inmatriculare: string | null
-          cod_postal: string | null
-          completare: string | null
-          cui: number
-          denumire: string
-          judet: string | null
-          localitate: string | null
-          numar: string | null
-          sector: string | null
-          strada: string | null
-        }
-        Insert: {
-          bloc?: string | null
-          cod_inmatriculare?: string | null
-          cod_postal?: string | null
-          completare?: string | null
-          cui: number
-          denumire: string
-          judet?: string | null
-          localitate?: string | null
-          numar?: string | null
-          sector?: string | null
-          strada?: string | null
-        }
-        Update: {
-          bloc?: string | null
-          cod_inmatriculare?: string | null
-          cod_postal?: string | null
-          completare?: string | null
-          cui?: number
-          denumire?: string
-          judet?: string | null
-          localitate?: string | null
-          numar?: string | null
-          sector?: string | null
-          strada?: string | null
-        }
-        Relationships: []
       }
       profiles: {
         Row: {
@@ -3933,6 +3940,8 @@ export type Database = {
           etransport_uit: string | null
           etransport_upload_id: string | null
           financing_details: Json | null
+          financing_status: string | null
+          financing_type: string | null
           first_payment_at: string | null
           fully_paid_at: string | null
           handover_signed: boolean
@@ -3942,6 +3951,7 @@ export type Database = {
           lead_source: string | null
           lost_reason: string | null
           lost_reason_detail: string | null
+          monthly_rate: number | null
           notes: string | null
           payment_method: string | null
           pdi_done: boolean
@@ -3990,6 +4000,8 @@ export type Database = {
           etransport_uit?: string | null
           etransport_upload_id?: string | null
           financing_details?: Json | null
+          financing_status?: string | null
+          financing_type?: string | null
           first_payment_at?: string | null
           fully_paid_at?: string | null
           handover_signed?: boolean
@@ -3999,6 +4011,7 @@ export type Database = {
           lead_source?: string | null
           lost_reason?: string | null
           lost_reason_detail?: string | null
+          monthly_rate?: number | null
           notes?: string | null
           payment_method?: string | null
           pdi_done?: boolean
@@ -4047,6 +4060,8 @@ export type Database = {
           etransport_uit?: string | null
           etransport_upload_id?: string | null
           financing_details?: Json | null
+          financing_status?: string | null
+          financing_type?: string | null
           first_payment_at?: string | null
           fully_paid_at?: string | null
           handover_signed?: boolean
@@ -4056,6 +4071,7 @@ export type Database = {
           lead_source?: string | null
           lost_reason?: string | null
           lost_reason_detail?: string | null
+          monthly_rate?: number | null
           notes?: string | null
           payment_method?: string | null
           pdi_done?: boolean
@@ -4441,6 +4457,7 @@ export type Database = {
           priority: string
           reception_date: string
           status: string
+          title: string | null
           total_amount: number
           updated_at: string
           warranty_until: string | null
@@ -4468,6 +4485,7 @@ export type Database = {
           priority?: string
           reception_date?: string
           status?: string
+          title?: string | null
           total_amount?: number
           updated_at?: string
           warranty_until?: string | null
@@ -4495,6 +4513,7 @@ export type Database = {
           priority?: string
           reception_date?: string
           status?: string
+          title?: string | null
           total_amount?: number
           updated_at?: string
           warranty_until?: string | null
@@ -4691,6 +4710,24 @@ export type Database = {
           },
         ]
       }
+      stripe_webhook_events: {
+        Row: {
+          id: string
+          processed_at: string | null
+          type: string
+        }
+        Insert: {
+          id: string
+          processed_at?: string | null
+          type: string
+        }
+        Update: {
+          id?: string
+          processed_at?: string | null
+          type?: string
+        }
+        Relationships: []
+      }
       subscription_plans: {
         Row: {
           billing_interval: string | null
@@ -4744,6 +4781,7 @@ export type Database = {
       }
       subscriptions: {
         Row: {
+          activated_at: string | null
           cancel_reason: string | null
           cancelled_at: string | null
           created_at: string | null
@@ -4759,6 +4797,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          activated_at?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           created_at?: string | null
@@ -4774,6 +4813,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          activated_at?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           created_at?: string | null
@@ -5276,6 +5316,8 @@ export type Database = {
           due_date: string | null
           id: string
           is_recurring_instance: boolean | null
+          linked_entity_id: string | null
+          linked_entity_type: string | null
           parent_task_id: string | null
           priority: string | null
           recurrence_end_date: string | null
@@ -5300,6 +5342,8 @@ export type Database = {
           due_date?: string | null
           id?: string
           is_recurring_instance?: boolean | null
+          linked_entity_id?: string | null
+          linked_entity_type?: string | null
           parent_task_id?: string | null
           priority?: string | null
           recurrence_end_date?: string | null
@@ -5324,6 +5368,8 @@ export type Database = {
           due_date?: string | null
           id?: string
           is_recurring_instance?: boolean | null
+          linked_entity_id?: string | null
+          linked_entity_type?: string | null
           parent_task_id?: string | null
           priority?: string | null
           recurrence_end_date?: string | null
@@ -5496,6 +5542,8 @@ export type Database = {
           created_at: string
           dealership_id: string
           id: string
+          last_message_at: string | null
+          last_message_preview: string | null
           name: string | null
           type: string
         }
@@ -5503,6 +5551,8 @@ export type Database = {
           created_at?: string
           dealership_id: string
           id?: string
+          last_message_at?: string | null
+          last_message_preview?: string | null
           name?: string | null
           type: string
         }
@@ -5510,6 +5560,8 @@ export type Database = {
           created_at?: string
           dealership_id?: string
           id?: string
+          last_message_at?: string | null
+          last_message_preview?: string | null
           name?: string | null
           type?: string
         }
@@ -5596,6 +5648,7 @@ export type Database = {
           dealership_id: string
           deleted_at: string | null
           id: string
+          idempotency_key: string | null
           reply_to_id: string | null
           sender_id: string | null
           updated_at: string | null
@@ -5611,6 +5664,7 @@ export type Database = {
           dealership_id: string
           deleted_at?: string | null
           id?: string
+          idempotency_key?: string | null
           reply_to_id?: string | null
           sender_id?: string | null
           updated_at?: string | null
@@ -5626,6 +5680,7 @@ export type Database = {
           dealership_id?: string
           deleted_at?: string | null
           id?: string
+          idempotency_key?: string | null
           reply_to_id?: string | null
           sender_id?: string | null
           updated_at?: string | null
@@ -5883,6 +5938,8 @@ export type Database = {
           customer_feedback: string | null
           customer_id: string
           dealership_id: string
+          fuel_level_end: string | null
+          fuel_level_start: string | null
           id: string
           notes: string | null
           status: string
@@ -5905,6 +5962,8 @@ export type Database = {
           customer_feedback?: string | null
           customer_id: string
           dealership_id: string
+          fuel_level_end?: string | null
+          fuel_level_start?: string | null
           id?: string
           notes?: string | null
           status?: string
@@ -5927,6 +5986,8 @@ export type Database = {
           customer_feedback?: string | null
           customer_id?: string
           dealership_id?: string
+          fuel_level_end?: string | null
+          fuel_level_start?: string | null
           id?: string
           notes?: string | null
           status?: string
@@ -6432,6 +6493,19 @@ export type Database = {
           total_sales: number
         }[]
       }
+      get_my_channels: {
+        Args: { p_dealership_id: string }
+        Returns: {
+          created_at: string
+          id: string
+          last_message_at: string
+          last_message_preview: string
+          member_ids: string[]
+          name: string
+          type: string
+          unread_count: number
+        }[]
+      }
       get_my_dealership_id: { Args: never; Returns: string }
       get_my_login_history: {
         Args: never
@@ -6691,6 +6765,43 @@ export type Database = {
         Args: never
         Returns: undefined
       }
+      send_team_message: {
+        Args: {
+          p_attachment_name?: string
+          p_attachment_size_bytes?: number
+          p_attachment_type?: string
+          p_attachment_url?: string
+          p_channel_id: string
+          p_content: string
+          p_idempotency_key?: string
+          p_mention_user_ids?: string[]
+          p_reply_to_id?: string
+        }
+        Returns: {
+          attachment_name: string | null
+          attachment_size_bytes: number | null
+          attachment_type: string | null
+          attachment_url: string | null
+          channel_id: string
+          content: string
+          created_at: string
+          dealership_id: string
+          deleted_at: string | null
+          id: string
+          idempotency_key: string | null
+          reply_to_id: string | null
+          sender_id: string | null
+          updated_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "team_messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      show_limit: { Args: never; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
       unaccent: { Args: { "": string }; Returns: string }
       unreserve_car: {
         Args: { p_car_id: string; p_new_status?: string }
@@ -6929,6 +7040,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       app_role: ["saas_admin", "owner", "agent"],
@@ -7014,5 +7128,6 @@ export const Constants = {
     },
   },
 } as const
-A new version of Supabase CLI is available: v2.84.2 (currently installed v2.82.0)
+
+A new version of Supabase CLI is available: v2.84.2 (currently installed v2.78.1)
 We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli

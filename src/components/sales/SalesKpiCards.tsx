@@ -53,7 +53,7 @@ export function SalesKpiCards({ sales }: SalesKpiCardsProps) {
   ];
 
   return (
-    <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
+    <div className="flex flex-wrap gap-3 [&>*]:flex-1 [&>*]:min-w-[140px]">
       {cards.map((card) => (
         <Card key={card.label}>
           <CardContent className="pt-4 pb-4 px-4">

@@ -1,35 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-  Activity,
-  ArrowLeft,
-  History,
   Building2,
   Car,
-  Check,
-  ChevronDown,
   ClipboardList,
   FileText,
+  History,
+  Info,
   Key,
-  Loader2,
   Lock,
   Mail,
   MessageSquare,
-  MoreVertical,
   Pencil,
   Phone,
   Receipt,
-  Search,
   Shield,
   Target,
   Trash2,
   TrendingUp,
-  Info,
   User as UserIcon,
-  X,
-  Zap,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import { CustomerDetailKPIs } from '@/components/customers/CustomerDetailKPIs';
@@ -61,95 +52,48 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { ErrorCard } from '@/components/ui/error-card';
-import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
+import { ChevronDown } from 'lucide-react';
 import { useAllTestDrives } from '@/hooks/useAllTestDrives';
-import { useAuth } from '@/hooks/useAuth';
-import { useCarReservationMutations, useCarReservations } from '@/hooks/useCarReservations';
+import { useCarReservations } from '@/hooks/useCarReservations';
 import { useCars } from '@/hooks/useCars';
 import { useContracts } from '@/hooks/useContracts';
 import { useCustomerNotes } from '@/hooks/useCustomerNotes';
-import { CUSTOMER_STATUSES, type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
+import { CUSTOMER_STATUSES, useCustomers } from '@/hooks/useCustomers';
 import { useInvoicesByCustomer } from '@/hooks/useInvoices';
 import { InvoicesTab } from '@/components/customers/InvoicesTab';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import { cn, safeFormatDate } from '@/lib/utils';
+import {
+  DetailPageLayout,
+  DetailPageHeader,
+  useDetailPageTabs,
+  type SidebarSection,
+  type StatusOption,
+  type HeaderAction,
+} from '@/components/detail-pages';
+
+const VALID_TABS = [
+  'info',
+  'sales',
+  'contracts',
+  'testdrives',
+  'reserved',
+  'notes',
+  'communication',
+  'facturi',
+  'tasks',
+  'activity',
+];
 
 const CustomerDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const location = useLocation();
-  const [isEditing, setIsEditingRaw] = useState(false);
-  const setIsEditing = (editing: boolean) => {
-    setIsEditingRaw(editing);
-    if (editing && !location.pathname.endsWith('/edit')) {
-      navigate(`/customers/${id}/edit`, { replace: true });
-    } else if (!editing && location.pathname.endsWith('/edit')) {
-      navigate(`/customers/${id}`, { replace: true });
-    }
-  };
-  const validTabs = [
-    'info',
-    'sales',
-    'contracts',
-    'testdrives',
-    'reserved',
-    'notes',
-    'communication',
-    'facturi',
-    'tasks',
-    'activity',
-  ];
-  const hashTab = location.hash.replace('#', '');
-  const isDesktop = useMediaQuery('(min-width: 1024px)');
-  const resolvedHash = hashTab;
-  const activeTab = validTabs.includes(resolvedHash) ? resolvedHash : 'info';
-  const changeTab = (val: string) => navigate(`#${val}`, { replace: true });
 
-  // Set #info in URL if no hash present (so URL always reflects active tab)
-  useEffect(() => {
-    if (!location.hash) {
-      navigate(`#info`, { replace: true });
-    }
-  }, [location.hash, navigate]);
+  const { activeTab, changeTab } = useDetailPageTabs({ validTabs: VALID_TABS });
+
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // Card-level collapse toggle for Date Client (must be before conditional returns)
   const detailsStorageKey = `crm:details_expanded:${id}`;
@@ -171,52 +115,6 @@ const CustomerDetailsPage = () => {
     }
   };
 
-  // Detect edit mode from URL path or navigation state
-  useEffect(() => {
-    if (location.pathname.endsWith('/edit')) {
-      setIsEditingRaw(true);
-    } else if ((location.state as Record<string, unknown> | null)?.edit) {
-      setIsEditingRaw(true);
-      navigate(`/customers/${id}/edit`, { replace: true });
-    } else {
-      setIsEditingRaw(false);
-    }
-  }, [location.pathname, location.state, id, navigate]);
-
-  // Remove main's padding + scrollbarGutter so customer page fills edge-to-edge (L-frame pattern)
-  const mainStyleRef = useRef<{
-    top: string;
-    right: string;
-    bottom: string;
-    left: string;
-    scrollbarGutter: string;
-  } | null>(null);
-  useEffect(() => {
-    const mainEl = document.querySelector('main') as HTMLElement | null;
-    if (!mainEl) return;
-    mainStyleRef.current = {
-      top: mainEl.style.paddingTop,
-      right: mainEl.style.paddingRight,
-      bottom: mainEl.style.paddingBottom,
-      left: mainEl.style.paddingLeft,
-      scrollbarGutter: mainEl.style.scrollbarGutter,
-    };
-    mainEl.style.paddingTop = '0';
-    mainEl.style.paddingRight = '0';
-    mainEl.style.paddingBottom = '0';
-    mainEl.style.paddingLeft = '0';
-    mainEl.style.scrollbarGutter = 'auto';
-    return () => {
-      if (!mainStyleRef.current) return;
-      mainEl.style.paddingTop = mainStyleRef.current.top;
-      mainEl.style.paddingRight = mainStyleRef.current.right;
-      mainEl.style.paddingBottom = mainStyleRef.current.bottom;
-      mainEl.style.paddingLeft = mainStyleRef.current.left;
-      mainEl.style.scrollbarGutter = mainStyleRef.current.scrollbarGutter;
-    };
-  }, []);
-
-  const { profile } = useAuth();
   const [dealContextEditing, setDealContextEditing] = useState(false);
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskWithRelations | null>(null);
@@ -225,29 +123,8 @@ const CustomerDetailsPage = () => {
     onConfirm: () => void;
   } | null>(null);
 
-  // Nav accordion — persisted in localStorage
-  const NAV_STORAGE_KEY = 'customer-nav-collapsed';
-  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>(() => {
-    try {
-      const saved = localStorage.getItem(NAV_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
-  const toggleSection = (section: string) => {
-    setCollapsedSections((prev) => {
-      const next = { ...prev, [section]: !prev[section] };
-      localStorage.setItem(NAV_STORAGE_KEY, JSON.stringify(next));
-      return next;
-    });
-  };
   const [isReserveDialogOpen, setIsReserveDialogOpen] = useState(false);
   const [isAddTestDriveOpen, setIsAddTestDriveOpen] = useState(false);
-  const [identExpanded, setIdentExpanded] = useState(false);
-  const [copiedAddress, setCopiedAddress] = useState(false);
-  const [copiedPhone, setCopiedPhone] = useState(false);
-  const [copiedEmail, setCopiedEmail] = useState(false);
   const { customers, isLoading, updateCustomer, deleteCustomer, isUpdating, isDeleting } =
     useCustomers({ customerId: id });
   const customer = customers[0] || null;
@@ -260,9 +137,8 @@ const CustomerDetailsPage = () => {
     showCompleted: true,
     customerId: id,
   });
-  const { cars: allCars, isUpdating: isUpdatingCar } = useCars();
+  const { cars: allCars } = useCars();
   const { reservations: allReservations, activeReservations } = useCarReservations(id);
-  const { reserveCarRpc } = useCarReservationMutations();
 
   const { data: customerInvoices = [] } = useInvoicesByCustomer(id);
 
@@ -288,14 +164,6 @@ const CustomerDetailsPage = () => {
 
   // Already filtered server-side via hook params
   const customerTasks = tasks;
-
-  // Separate sales contracts from other documents
-  const salesContracts = contracts.filter((c) => ['cvcs', 'cvc_cadru'].includes(c.document_type));
-
-  // KPI: total sales value (contracts + sales table)
-  const totalContractsValue = salesContracts.reduce((sum, c) => sum + (c.sale_price || 0), 0);
-  const totalSalesTableValue = customerSales.reduce((sum, s) => sum + (s.sale_price || 0), 0);
-  const totalSalesValue = totalContractsValue + totalSalesTableValue;
 
   // KPI: open tasks count
   const openTasks = customerTasks.filter(
@@ -337,18 +205,6 @@ const CustomerDetailsPage = () => {
   const totalUnpaid = customerSales
     .filter((s) => s.status !== 'cancelled')
     .reduce((sum, s) => sum + (s.remaining_amount || 0), 0);
-
-  const handleEdit = async (data: Omit<CustomerInsert, 'dealership_id' | 'added_by'>) => {
-    if (!customer) return;
-    try {
-      await updateCustomer({ id: customer.id, ...data });
-      toast.success('Client actualizat cu succes!');
-      setIsEditing(false);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Eroare la actualizarea clientului');
-      throw error;
-    }
-  };
 
   const handleDelete = async () => {
     if (!customer) return;
@@ -404,36 +260,13 @@ const CustomerDetailsPage = () => {
     }
   };
 
-  const handleEditTask = (task: TaskWithRelations) => {
-    setEditingTask(task);
-    setIsTaskFormOpen(true);
-  };
-
-  const handleDeleteTask = async (taskId: string) => {
-    await deleteTask.mutateAsync(taskId);
-  };
-
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
-
-  if (!customer) {
-    return <ErrorCard message="Clientul nu a fost găsit." onRetry={() => navigate('/customers')} />;
-  }
-
   // Edit mode now uses dedicated /customers/:id/edit route (CustomerEditPage)
 
   const getDisplayName = () => {
-    if (customer.customer_type === 'business') {
+    if (customer?.customer_type === 'business') {
       return customer.company_name || '—';
     }
-    return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || '—';
+    return `${customer?.first_name || ''} ${customer?.last_name || ''}`.trim() || '—';
   };
 
   const statusTriggerColors: Record<string, string> = {
@@ -444,20 +277,8 @@ const CustomerDetailsPage = () => {
     amber: 'bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-200',
     red: 'bg-red-100 text-red-700 border-red-200 hover:bg-red-200',
   };
-  const currentStatus = CUSTOMER_STATUSES.find((s) => s.value === (customer?.lead_status ?? 'nou'));
-
   // Sidebar / mobile tab bar sections
-  const SIDEBAR_SECTIONS: {
-    key: string;
-    label: string;
-    items: {
-      id: string;
-      label: string;
-      Icon: React.ComponentType<{ className?: string }>;
-      count?: number;
-      alertCount?: number;
-    }[];
-  }[] = [
+  const SIDEBAR_SECTIONS: SidebarSection[] = [
     {
       key: 'general',
       label: 'General',
@@ -500,6 +321,7 @@ const CustomerDetailsPage = () => {
           label: 'Sarcini',
           Icon: ClipboardList,
           count: openTasks.length || undefined,
+          alertCount: overdueTasksCount || undefined,
         },
         {
           id: 'testdrives',
@@ -526,862 +348,632 @@ const CustomerDetailsPage = () => {
   const tdInterestRate =
     completedTds.length > 0 ? (interestedTds.length / completedTds.length) * 100 : undefined;
 
-  return (
-    <div className="flex-1 flex flex-col">
-      {/* ── CUSTOMER HEADER ── */}
-      <div className="sticky top-0 z-10 bg-background px-3 md:px-6 pt-3 md:pt-6 pb-3 md:pb-5 border-b border-border/40 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {/* Identity */}
-        <div className="flex items-center gap-2 min-w-0">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 shrink-0"
-            onClick={() => navigate('/customers')}
-            aria-label="Înapoi la clienți"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <CustomerTypeBadge type={customer.customer_type} className="h-6 text-xs shrink-0" />
-          <h1 className="text-xl font-bold truncate">{getDisplayName()}</h1>
-        </div>
+  // ── Status options for DetailPageHeader ──
+  const statusOptions: StatusOption[] = CUSTOMER_STATUSES.map((s) => ({
+    value: s.value,
+    label: s.label,
+    triggerClass: statusTriggerColors[s.color ?? 'gray'],
+  }));
 
-        {/* Actions — grouped right */}
-        <div className="flex items-center gap-2 shrink-0">
-          {customer.phone && (
-            <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-              <a
-                href={`tel:${customer.phone.replace(/[^0-9+\-]/g, '')}`}
-                aria-label="Sună clientul"
-              >
-                <Phone className="h-4 w-4" />
-              </a>
-            </Button>
-          )}
-          {customer.email && (
-            <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-              <a href={`mailto:${encodeURIComponent(customer.email)}`} aria-label="Trimite email">
-                <Mail className="h-4 w-4" />
-              </a>
-            </Button>
-          )}
-          <Separator orientation="vertical" className="h-5 mx-1" />
-          {/* Status select — styled same as action buttons */}
-          <Select
-            value={customer.lead_status ?? 'nou'}
-            onValueChange={async (value) => {
+  // ── Secondary actions for DetailPageHeader ──
+  const secondaryActions: HeaderAction[] = [
+    {
+      label: 'Rezervă mașină',
+      icon: Car,
+      onClick: () => setIsReserveDialogOpen(true),
+      disabled: reservedCars.length > 0,
+    },
+    {
+      label: 'Adaugă Task',
+      icon: ClipboardList,
+      onClick: () => {
+        setEditingTask(null);
+        setIsTaskFormOpen(true);
+      },
+    },
+    {
+      label: 'Programează Test Drive',
+      icon: Key,
+      onClick: () => setIsAddTestDriveOpen(true),
+    },
+    {
+      label: 'Generare Document',
+      icon: FileText,
+      onClick: () => navigate(`/documente/generator?customerId=${id}`),
+    },
+    {
+      label: 'Șterge client',
+      icon: Trash2,
+      onClick: () => setShowDeleteDialog(true),
+      destructive: true,
+    },
+  ];
+
+  // ── Extra controls (phone + email buttons) ──
+  const extraControls = customer ? (
+    <>
+      {customer.phone && (
+        <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+          <a
+            href={`tel:${customer.phone.replace(/[^0-9+\-]/g, '')}`}
+            aria-label="Sună clientul"
+          >
+            <Phone className="h-4 w-4" />
+          </a>
+        </Button>
+      )}
+      {customer.email && (
+        <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+          <a href={`mailto:${encodeURIComponent(customer.email)}`} aria-label="Trimite email">
+            <Mail className="h-4 w-4" />
+          </a>
+        </Button>
+      )}
+    </>
+  ) : null;
+
+  // ── Header identity slot ──
+  const headerIdentity = customer ? (
+    <>
+      <CustomerTypeBadge type={customer.customer_type} className="h-6 text-xs shrink-0" />
+      <h1 className="text-xl font-bold truncate">{getDisplayName()}</h1>
+    </>
+  ) : null;
+
+  // ── Tab content definitions ──
+  const tabContents = customer
+    ? [
+        {
+          id: 'info',
+          content: (
+            <>
+              <div className="mb-5">
+                <ContractReadinessBadge customer={customer} />
+              </div>
+              {/* === Sidebar layout: date client left + status/context right === */}
+              <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-3 items-start">
+                {/* LEFT — Date Client (contact + identificare + note) */}
+                <div className="space-y-5">
+                  {/* Card: Date Client */}
+                  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-sm font-semibold flex items-center gap-2">
+                        {customer.customer_type === 'business' ? (
+                          <Building2 className="h-4 w-4 text-primary" />
+                        ) : (
+                          <UserIcon className="h-4 w-4 text-primary" />
+                        )}
+                        Date Client
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={toggleDetails}
+                        className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {detailsExpanded ? 'Ascunde Detalii' : 'Arată Detalii'}
+                        <ChevronDown
+                          className={cn(
+                            'h-3 w-3 transition-transform duration-200',
+                            detailsExpanded && 'rotate-180'
+                          )}
+                        />
+                      </button>
+                    </div>
+
+                    <div
+                      className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
+                      style={{ gridTemplateRows: detailsExpanded ? '1fr' : '0fr' }}
+                    >
+                      <div className="min-h-0 overflow-hidden">
+                        <div className="bg-background rounded-md border border-border/60 p-3.5 divide-y divide-border">
+                          {customer.customer_type === 'individual' ? (
+                            <>
+                              {/* PF: Contact */}
+                              <FieldGrid
+                                title="Contact"
+                                collapsible
+                                bare
+                                defaultExpanded
+                                storageKey={`crm:section_pf_contact:${customer.id}`}
+                                fields={[
+                                  { label: 'Oraș', value: customer.city, copyable: true },
+                                  { label: 'Județ', value: customer.county, copyable: true },
+                                  {
+                                    label: 'Stradă',
+                                    value: customer.street
+                                      ? `${customer.street}${customer.street_number ? ` nr. ${customer.street_number}` : ''}`
+                                      : null,
+                                    copyable: true,
+                                  },
+                                  {
+                                    label: 'Bloc',
+                                    value:
+                                      customer.building != null
+                                        ? `${customer.building}${customer.staircase ? `, Sc. ${customer.staircase}` : ''}${customer.floor ? `, Et. ${customer.floor}` : ''}${customer.apartment ? `, Ap. ${customer.apartment}` : ''}`
+                                        : null,
+                                  },
+                                  { label: 'Cod Poștal', value: customer.postal_code },
+                                  { label: 'Țară', value: customer.country },
+                                  { label: 'Telefon', value: customer.phone, copyable: true },
+                                  {
+                                    label: 'Tel. Secundar',
+                                    value: customer.secondary_phone,
+                                    copyable: true,
+                                  },
+                                  { label: 'Email', value: customer.email, copyable: true },
+                                  { label: 'Sursa Lead', value: customer.lead_source },
+                                ]}
+                              />
+
+                              {/* PF: Identificare */}
+                              <FieldGrid
+                                title="Identificare"
+                                collapsible
+                                bare
+                                defaultExpanded
+                                storageKey={`crm:section_pf_ident:${customer.id}`}
+                                fields={[
+                                  { label: 'CNP', value: customer.cnp, copyable: true },
+                                  {
+                                    label: 'CI',
+                                    value:
+                                      customer.id_series && customer.id_number
+                                        ? `${customer.id_series} ${customer.id_number}`
+                                        : null,
+                                  },
+                                  { label: 'Emis de', value: customer.id_issued_by },
+                                  {
+                                    label: 'Data emiterii',
+                                    value: safeFormatDate(customer.id_issue_date, 'dd MMM yyyy'),
+                                  },
+                                  {
+                                    label: 'Data expirării',
+                                    value: safeFormatDate(customer.id_expiry_date, 'dd MMM yyyy'),
+                                  },
+                                  { label: 'Nr. Permis', value: customer.driving_license_number },
+                                  {
+                                    label: 'Data Naștere',
+                                    value: safeFormatDate(customer.birth_date, 'dd MMM yyyy'),
+                                  },
+                                ]}
+                              />
+
+                              {/* PF: Date Bancare */}
+                              <FieldGrid
+                                title="Date Bancare"
+                                collapsible
+                                bare
+                                defaultExpanded
+                                storageKey={`crm:section_pf_bank:${customer.id}`}
+                                fields={[
+                                  { label: 'Bancă', value: customer.bank },
+                                  { label: 'IBAN', value: customer.iban, copyable: true },
+                                ]}
+                              />
+                            </>
+                          ) : (
+                            <>
+                              {/* PJ: Contact */}
+                              <FieldGrid
+                                title="Contact"
+                                collapsible
+                                bare
+                                defaultExpanded
+                                storageKey={`crm:section_pj_contact:${customer.id}`}
+                                fields={[
+                                  { label: 'Oraș', value: customer.city, copyable: true },
+                                  { label: 'Județ', value: customer.county, copyable: true },
+                                  {
+                                    label: 'Stradă',
+                                    value: customer.street
+                                      ? `${customer.street}${customer.street_number ? ` nr. ${customer.street_number}` : ''}`
+                                      : null,
+                                    copyable: true,
+                                  },
+                                  {
+                                    label: 'Bloc',
+                                    value:
+                                      customer.building != null
+                                        ? `${customer.building}${customer.staircase ? `, Sc. ${customer.staircase}` : ''}${customer.floor ? `, Et. ${customer.floor}` : ''}${customer.apartment ? `, Ap. ${customer.apartment}` : ''}`
+                                        : null,
+                                  },
+                                  { label: 'Cod Poștal', value: customer.postal_code },
+                                  { label: 'Țară', value: customer.country },
+                                  { label: 'Telefon', value: customer.phone, copyable: true },
+                                  {
+                                    label: 'Tel. Secundar',
+                                    value: customer.secondary_phone,
+                                    copyable: true,
+                                  },
+                                  { label: 'Email', value: customer.email, copyable: true },
+                                  { label: 'Sursa Lead', value: customer.lead_source },
+                                ]}
+                              />
+
+                              {/* PJ: Date Firmă */}
+                              <FieldGrid
+                                title="Date Firmă"
+                                collapsible
+                                bare
+                                defaultExpanded
+                                storageKey={`crm:section_pj_firma:${customer.id}`}
+                                fields={[
+                                  { label: 'CUI', value: customer.cui, copyable: true },
+                                  { label: 'Formă Juridică', value: customer.legal_form },
+                                  {
+                                    label: 'Plătitor TVA',
+                                    value:
+                                      customer.vat_payer != null
+                                        ? customer.vat_payer
+                                          ? 'Da'
+                                          : 'Nu'
+                                        : null,
+                                  },
+                                  {
+                                    label: 'Reg. Comerț',
+                                    value: customer.reg_commerce,
+                                    copyable: true,
+                                  },
+                                ]}
+                              />
+
+                              {/* PJ: Reprezentant Legal (collapsible) */}
+                              <FieldGrid
+                                title="Reprezentant Legal"
+                                collapsible
+                                bare
+                                storageKey={`crm:rep_expanded:${customer.id}`}
+                                fields={[
+                                  {
+                                    label: 'Nume',
+                                    value: customer.representative_first_name
+                                      ? `${customer.representative_first_name} ${customer.representative_last_name || ''}`.trim()
+                                      : null,
+                                  },
+                                  { label: 'Funcție', value: customer.representative_position },
+                                  {
+                                    label: 'CNP',
+                                    value: customer.representative_cnp,
+                                    copyable: true,
+                                  },
+                                  {
+                                    label: 'Data Naștere',
+                                    value: safeFormatDate(
+                                      customer.representative_birth_date,
+                                      'dd MMM yyyy'
+                                    ),
+                                  },
+                                  {
+                                    label: 'CI',
+                                    value:
+                                      customer.representative_id_series &&
+                                      customer.representative_id_number
+                                        ? `${customer.representative_id_series} ${customer.representative_id_number}`
+                                        : null,
+                                  },
+                                  {
+                                    label: 'Emis de',
+                                    value: customer.representative_id_issued_by,
+                                  },
+                                  {
+                                    label: 'Data emiterii',
+                                    value: safeFormatDate(
+                                      customer.representative_id_issue_date,
+                                      'dd MMM yyyy'
+                                    ),
+                                  },
+                                  {
+                                    label: 'Data expirării',
+                                    value: safeFormatDate(
+                                      customer.representative_id_expiry_date,
+                                      'dd MMM yyyy'
+                                    ),
+                                  },
+                                  {
+                                    label: 'Nr. Permis',
+                                    value: customer.representative_driving_license,
+                                  },
+                                ]}
+                              />
+
+                              {/* PJ: Persoana de Contact */}
+                              <FieldGrid
+                                title="Persoană de Contact"
+                                collapsible
+                                bare
+                                defaultExpanded
+                                storageKey={`crm:section_pj_contact_person:${customer.id}`}
+                                fields={[
+                                  {
+                                    label: 'Nume',
+                                    value: customer.first_name
+                                      ? `${customer.first_name} ${customer.last_name || ''}`.trim()
+                                      : null,
+                                  },
+                                  {
+                                    label: 'Telefon',
+                                    value: customer.contact_phone,
+                                    copyable: true,
+                                  },
+                                  {
+                                    label: 'Email',
+                                    value: customer.contact_email,
+                                    copyable: true,
+                                  },
+                                ]}
+                              />
+
+                              {/* PJ: Date Bancare */}
+                              <FieldGrid
+                                title="Date Bancare"
+                                collapsible
+                                bare
+                                defaultExpanded
+                                storageKey={`crm:section_pj_bank:${customer.id}`}
+                                fields={[
+                                  { label: 'Bancă', value: customer.bank },
+                                  { label: 'IBAN', value: customer.iban, copyable: true },
+                                ]}
+                              />
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Notă Rapidă */}
+                  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                    <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
+                      <MessageSquare className="h-4 w-4 text-primary" />
+                      Notă Rapidă
+                    </h3>
+                    <CustomerQuickNote
+                      customerId={id || ''}
+                      recentNotes={(customerNotes || []).slice(0, 2)}
+                    />
+                  </div>
+                </div>
+
+                {/* RIGHT SIDEBAR — Status & GDPR + Context Vânzare */}
+                <div className="space-y-5">
+                  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                    <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
+                      <Shield className="h-4 w-4 text-primary" />
+                      Status & GDPR
+                    </h3>
+                    <div className="space-y-0.5">
+                      <div className="flex items-center justify-between py-1.5">
+                        <span className="text-sm text-muted-foreground">Lead</span>
+                        <LeadStatusBadge status={customer.lead_status} className="text-sm" />
+                      </div>
+                      <div className="flex items-center justify-between py-1.5">
+                        <span className="text-sm text-muted-foreground">GDPR</span>
+                        {customer.gdpr_consent ? (
+                          <Badge className="bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800 text-sm px-1.5 py-0 pointer-events-none">
+                            ✓ Da
+                          </Badge>
+                        ) : (
+                          <Badge
+                            variant="destructive"
+                            className="text-sm px-1.5 py-0 pointer-events-none"
+                          >
+                            ✗ Nu
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between py-1.5">
+                        <span className="text-sm text-muted-foreground">Marketing</span>
+                        {customer.marketing_consent ? (
+                          <Badge className="bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800 text-sm px-1.5 py-0 pointer-events-none">
+                            ✓ Da
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-muted text-muted-foreground border-border text-sm px-1.5 py-0 pointer-events-none">
+                            Nu
+                          </Badge>
+                        )}
+                      </div>
+                      {customer.lead_source && (
+                        <div className="flex items-center justify-between py-1.5">
+                          <span className="text-sm text-muted-foreground">Sursă</span>
+                          <span className="text-sm font-medium">{customer.lead_source}</span>
+                        </div>
+                      )}
+                      {customer.last_contact_date && (
+                        <div className="flex items-center justify-between py-1.5">
+                          <span className="text-sm text-muted-foreground">Ul. contact</span>
+                          <span className="text-sm font-medium">
+                            {safeFormatDate(customer.last_contact_date, 'dd MMM yyyy')}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between pt-2 mt-1 border-t border-border/30">
+                        <span className="text-sm text-muted-foreground/60">Adăugat</span>
+                        <span className="text-sm text-muted-foreground">
+                          {safeFormatDate(customer.created_at, 'dd MMM yyyy')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-sm font-semibold flex items-center gap-2">
+                        <Target className="h-4 w-4 text-primary" />
+                        Context Vânzare
+                      </h3>
+                      {!dealContextEditing && (
+                        <button
+                          type="button"
+                          onClick={() => setDealContextEditing(true)}
+                          className="text-muted-foreground hover:text-foreground transition-colors"
+                          aria-label="Editează context vânzare"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <DealContextBlock
+                      customer={customer}
+                      editing={dealContextEditing}
+                      onEditingChange={setDealContextEditing}
+                    />
+                  </div>
+                </div>
+              </div>
+            </>
+          ),
+        },
+        {
+          id: 'sales',
+          content: <SalesTab customerId={id!} enabled={activeTab === 'sales'} />,
+        },
+        {
+          id: 'contracts',
+          content: <DocumentsTab customerId={customer.id} enabled={activeTab === 'contracts'} />,
+        },
+        {
+          id: 'testdrives',
+          content: <TestDriveTab customerId={customer.id} enabled={activeTab === 'testdrives'} />,
+        },
+        {
+          id: 'notes',
+          content: <NotesTab customerId={id || ''} enabled={activeTab === 'notes'} />,
+        },
+        {
+          id: 'communication',
+          content: id ? <CustomerCommunicationTab customerId={id} /> : null,
+        },
+        {
+          id: 'facturi',
+          content: <InvoicesTab customerId={customer.id} enabled={activeTab === 'facturi'} />,
+        },
+        {
+          id: 'reserved',
+          content: (
+            <ReservationsTab
+              customerId={customer.id}
+              enabled={activeTab === 'reserved'}
+              onReserve={() => setIsReserveDialogOpen(true)}
+            />
+          ),
+        },
+        {
+          id: 'tasks',
+          className: '',
+          content: <TasksTab customerId={id!} enabled={activeTab === 'tasks'} />,
+        },
+        {
+          id: 'activity',
+          content: <ActivityTab customerId={id!} enabled={activeTab === 'activity'} />,
+        },
+      ]
+    : [];
+
+  return (
+    <>
+      <DetailPageLayout
+        isLoading={isLoading}
+        entityExists={!!customer}
+        notFoundRedirect="/customers"
+        notFoundMessage="Clientul nu a fost găsit."
+        header={
+          <DetailPageHeader
+            backTo="/customers"
+            backLabel="Înapoi la clienți"
+            identity={headerIdentity}
+            status={customer?.lead_status ?? 'nou'}
+            statusOptions={statusOptions}
+            onStatusChange={async (value) => {
               try {
-                await updateCustomer({ id: customer.id, lead_status: value });
-                toast.success('Status actualizat');
+                await updateCustomer({ id: customer!.id, lead_status: value });
               } catch {
                 toast.error('Eroare la actualizarea statusului');
               }
             }}
-            disabled={isUpdating}
-          >
-            <SelectTrigger
-              className={cn(
-                'h-8 text-sm px-3 gap-1.5 border rounded-md w-[160px] font-medium whitespace-nowrap',
-                statusTriggerColors[currentStatus?.color ?? 'gray']
-              )}
-              aria-label="Status client"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {CUSTOMER_STATUSES.map((s) => (
-                <SelectItem key={s.value} value={s.value}>
-                  {s.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {/* Acțiuni Rapide dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="h-8 text-sm gap-1.5">
-                <Zap className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Acțiuni</span>
-                <ChevronDown className="h-3 w-3 text-muted-foreground" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuItem
-                className="gap-2 text-sm"
-                disabled={reservedCars.length > 0}
-                onSelect={() => {
-                  setReserveSearch('');
-                  setSelectedReserveCarId(null);
-                  setIsReserveDialogOpen(true);
-                }}
-              >
-                <Car className="h-3.5 w-3.5" />
-                Rezervă mașină
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="gap-2 text-sm"
-                onSelect={() => {
-                  setEditingTask(null);
-                  setIsTaskFormOpen(true);
-                }}
-              >
-                <ClipboardList className="h-3.5 w-3.5" />
-                Adaugă Task
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="gap-2 text-sm"
-                onSelect={() => setIsAddTestDriveOpen(true)}
-              >
-                <Key className="h-3.5 w-3.5" />
-                Programează Test Drive
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="gap-2 text-sm"
-                onSelect={() => navigate(`/documente/generator?customerId=${id}`)}
-              >
-                <FileText className="h-3.5 w-3.5" />
-                Generare Document
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Button
-            variant="default"
-            size="sm"
-            className="h-8 text-sm gap-1.5"
-            onClick={() => navigate(`/customers/${id}/edit`)}
-          >
-            <Pencil className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Editează</span>
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8">
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                className="gap-2 text-sm text-destructive focus:text-destructive"
-                onSelect={() => setShowDeleteDialog(true)}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Șterge client
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-
-      {/* ── BODY: left nav + main content ── */}
-      <div className="flex flex-1 min-h-0 overflow-x-clip">
-        {/* Left nav column — desktop sidebar */}
-        <div className="hidden lg:flex flex-col w-44 shrink-0 border-r bg-background">
-          <nav className="sticky top-[77px] flex flex-col pb-3 pt-5 px-3 max-h-[calc(100vh-77px-56px)] overflow-y-auto">
-            {SIDEBAR_SECTIONS.map((section, sIdx) => (
-              <div key={section.key}>
-                {sIdx > 0 && <hr className="border-border" />}
-                <button
-                  type="button"
-                  onClick={() => toggleSection(section.key)}
-                  className={cn(
-                    'w-full flex items-center justify-between px-0 py-4 text-xs font-semibold uppercase tracking-wider transition-colors',
-                    collapsedSections[section.key]
-                      ? 'text-muted-foreground hover:text-foreground'
-                      : 'text-foreground'
-                  )}
-                >
-                  {section.label}
-                  <ChevronDown
-                    className={cn(
-                      'h-3 w-3 transition-transform duration-200',
-                      collapsedSections[section.key] && '-rotate-90'
-                    )}
-                  />
-                </button>
-                <div
-                  className={cn(
-                    'overflow-hidden transition-all duration-200 ease-in-out',
-                    collapsedSections[section.key] ? 'max-h-0 opacity-0' : 'max-h-60 opacity-100'
-                  )}
-                >
-                  <div className="space-y-1 px-2 pb-3">
-                    {section.items.map(({ id, label, Icon, count, alertCount }) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => changeTab(id)}
-                        className={cn(
-                          'w-full flex items-center justify-between gap-2 py-2 px-2 text-sm transition-colors rounded-md',
-                          activeTab === id
-                            ? 'bg-primary/[0.07] text-primary font-medium'
-                            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-                        )}
-                      >
-                        <span className="flex items-center gap-2">
-                          <Icon className="h-3.5 w-3.5 shrink-0" />
-                          {label}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          {count != null && count > 0 && (
-                            <span className="text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground">
-                              {count}
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </nav>
-        </div>
-
-        {/* Main content */}
-        <div className="flex-1 min-w-0 flex flex-col">
-          {/* Mobile: drawer trigger bar */}
-          <div className="lg:hidden shrink-0 border-b bg-background px-3 py-2">
-            <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-              <SheetTrigger asChild>
-                <button
-                  type="button"
-                  className="flex items-center gap-2 w-full h-9 px-3 rounded-md border border-border/60 bg-muted/30 hover:bg-muted/50 transition-colors"
-                >
-                  {(() => {
-                    const active = SIDEBAR_SECTIONS.flatMap((s) => s.items).find(
-                      (i) => i.id === activeTab
-                    );
-                    const ActiveIcon = active?.Icon || UserIcon;
-                    return (
-                      <>
-                        <ActiveIcon className="h-4 w-4 text-primary shrink-0" />
-                        <span className="text-sm font-medium">{active?.label || 'Info'}</span>
-                      </>
-                    );
-                  })()}
-                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground ml-auto" />
-                </button>
-              </SheetTrigger>
-              <SheetContent
-                side="left"
-                className="w-64 p-0 [&>button:last-child]:hidden"
-                aria-describedby={undefined}
-              >
-                <SheetHeader className="flex flex-row items-center justify-between px-4 pt-4 pb-2 border-b space-y-0">
-                  <SheetTitle className="text-sm font-semibold">Navigare</SheetTitle>
-                  <SheetClose asChild>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full">
-                      <X className="h-4 w-4" />
-                      <span className="sr-only">Închide</span>
-                    </Button>
-                  </SheetClose>
-                </SheetHeader>
-                <nav className="flex flex-col py-2 px-3 overflow-y-auto">
-                  {SIDEBAR_SECTIONS.map((section, sIdx) => (
-                    <div key={section.key}>
-                      {sIdx > 0 && <hr className="border-border my-1" />}
-                      <div className="px-1 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        {section.label}
-                      </div>
-                      <div className="space-y-0.5">
-                        {section.items.map(({ id, label, Icon, count, alertCount }) => (
-                          <button
-                            key={id}
-                            type="button"
-                            onClick={() => {
-                              changeTab(id);
-                              setMobileNavOpen(false);
-                            }}
-                            className={cn(
-                              'w-full flex items-center justify-between gap-2 py-2 px-2 text-sm transition-colors rounded-md',
-                              activeTab === id
-                                ? 'bg-primary/[0.07] text-primary font-medium'
-                                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-                            )}
-                          >
-                            <span className="flex items-center gap-2">
-                              <Icon className="h-3.5 w-3.5 shrink-0" />
-                              {label}
-                            </span>
-                            <span className="flex items-center gap-1">
-                              {count != null && count > 0 && (
-                                <span className="text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground">
-                                  {count}
-                                </span>
-                              )}
-                              {alertCount != null && alertCount > 0 && (
-                                <span className="text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground">
-                                  {alertCount}
-                                </span>
-                              )}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </nav>
-              </SheetContent>
-            </Sheet>
-          </div>
-
-          {/* Scrollable content area: KPI + Tabs */}
-          <div
-            className="flex-1 min-h-0 overflow-y-auto flex flex-col"
-            style={{ scrollbarGutter: 'stable' }}
-          >
-            {/* KPI Cards — contextual based on active tab */}
-            <CustomerDetailKPIs
-              activeTab={activeTab}
-              daysSinceContact={daysSinceContact}
-              openTasksCount={openTasks.length}
-              activeDealsCount={activeDeals.length}
-              totalUnpaid={totalUnpaid}
-              pipelineValue={activeDeals.reduce((sum, s) => sum + (s.sale_price || 0), 0)}
-              wonDealsCount={wonDeals.length}
-              conversionRate={kpiConversionRate}
-              totalInvoiced={customerInvoices.reduce(
-                (sum, inv) => sum + (inv.total_with_vat || 0),
-                0
-              )}
-              totalPaid={customerInvoices
-                .filter((i) => i.anaf_status === 'accepted')
-                .reduce((sum, inv) => sum + (inv.total_with_vat || 0), 0)}
-              totalOutstanding={totalUnpaid}
-              anafPending={
-                customerInvoices.filter((i) =>
-                  ['draft', 'xml_generated', 'sent'].includes(i.anaf_status || '')
-                ).length
-              }
-              changeTab={changeTab}
-              // Test Drive KPIs
-              scheduledTdCount={
-                allTestDrives.filter(
-                  (td) => td.status === 'scheduled' || td.status === 'in_progress'
-                ).length
-              }
-              completedTdCount={completedTds.length}
-              interestRate={tdInterestRate}
-              cancelledTdCount={
-                allTestDrives.filter((td) => td.status === 'cancelled' || td.status === 'no_show')
-                  .length
-              }
-              // Rezervări KPIs
-              activeResCount={allReservations.length}
-              expiringTodayCount={
-                allReservations.filter(
-                  (r) =>
-                    r.reservation_type === 'temporary' &&
-                    r.expires_at &&
-                    new Date(r.expires_at).getTime() - Date.now() < 86400000
-                ).length
-              }
-              depositResCount={
-                allReservations.filter((r) => r.reservation_type === 'deposit').length
-              }
-              totalDepositValue={allReservations.reduce(
-                (sum, r) => sum + (r.deposit_amount || 0),
-                0
-              )}
-            />
-            {/* Tabs (controlled — no TabsList, nav stânga controlează) */}
-            <Tabs
-              value={activeTab}
-              onValueChange={changeTab}
-              className="flex-1 min-h-0 flex flex-col"
-            >
-              {/* Info Tab */}
-              <TabsContent
-                value="info"
-                className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
-              >
-                <div className="mb-5">
-                  <ContractReadinessBadge customer={customer} />
-                </div>
-                {/* === Sidebar layout: date client left + status/context right === */}
-                <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-3 items-start">
-                  {/* LEFT — Date Client (contact + identificare + note) */}
-                  <div className="space-y-5">
-                    {/* Card: Date Client */}
-                    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                      <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-sm font-semibold flex items-center gap-2">
-                          {customer.customer_type === 'business' ? (
-                            <Building2 className="h-4 w-4 text-primary" />
-                          ) : (
-                            <UserIcon className="h-4 w-4 text-primary" />
-                          )}
-                          Date Client
-                        </h3>
-                        <button
-                          type="button"
-                          onClick={toggleDetails}
-                          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          {detailsExpanded ? 'Ascunde Detalii' : 'Arată Detalii'}
-                          <ChevronDown
-                            className={cn(
-                              'h-3 w-3 transition-transform duration-200',
-                              detailsExpanded && 'rotate-180'
-                            )}
-                          />
-                        </button>
-                      </div>
-
-                      <div
-                        className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
-                        style={{ gridTemplateRows: detailsExpanded ? '1fr' : '0fr' }}
-                      >
-                        <div className="min-h-0 overflow-hidden">
-                          <div className="bg-background rounded-md border border-border/60 p-3.5 divide-y divide-border">
-                            {customer.customer_type === 'individual' ? (
-                              <>
-                                {/* PF: Contact */}
-                                <FieldGrid
-                                  title="Contact"
-                                  collapsible
-                                  bare
-                                  defaultExpanded
-                                  storageKey={`crm:section_pf_contact:${customer.id}`}
-                                  fields={[
-                                    { label: 'Oraș', value: customer.city, copyable: true },
-                                    { label: 'Județ', value: customer.county, copyable: true },
-                                    {
-                                      label: 'Stradă',
-                                      value: customer.street
-                                        ? `${customer.street}${customer.street_number ? ` nr. ${customer.street_number}` : ''}`
-                                        : null,
-                                      copyable: true,
-                                    },
-                                    {
-                                      label: 'Bloc',
-                                      value:
-                                        customer.building != null
-                                          ? `${customer.building}${customer.staircase ? `, Sc. ${customer.staircase}` : ''}${customer.floor ? `, Et. ${customer.floor}` : ''}${customer.apartment ? `, Ap. ${customer.apartment}` : ''}`
-                                          : null,
-                                    },
-                                    { label: 'Cod Poștal', value: customer.postal_code },
-                                    { label: 'Țară', value: customer.country },
-                                    { label: 'Telefon', value: customer.phone, copyable: true },
-                                    {
-                                      label: 'Tel. Secundar',
-                                      value: customer.secondary_phone,
-                                      copyable: true,
-                                    },
-                                    { label: 'Email', value: customer.email, copyable: true },
-                                    { label: 'Sursa Lead', value: customer.lead_source },
-                                  ]}
-                                />
-
-                                {/* PF: Identificare */}
-                                <FieldGrid
-                                  title="Identificare"
-                                  collapsible
-                                  bare
-                                  defaultExpanded
-                                  storageKey={`crm:section_pf_ident:${customer.id}`}
-                                  fields={[
-                                    { label: 'CNP', value: customer.cnp, copyable: true },
-                                    {
-                                      label: 'CI',
-                                      value:
-                                        customer.id_series && customer.id_number
-                                          ? `${customer.id_series} ${customer.id_number}`
-                                          : null,
-                                    },
-                                    { label: 'Emis de', value: customer.id_issued_by },
-                                    {
-                                      label: 'Data emiterii',
-                                      value: safeFormatDate(customer.id_issue_date, 'dd MMM yyyy'),
-                                    },
-                                    {
-                                      label: 'Data expirării',
-                                      value: safeFormatDate(customer.id_expiry_date, 'dd MMM yyyy'),
-                                    },
-                                    { label: 'Nr. Permis', value: customer.driving_license_number },
-                                    {
-                                      label: 'Data Naștere',
-                                      value: safeFormatDate(customer.birth_date, 'dd MMM yyyy'),
-                                    },
-                                  ]}
-                                />
-
-                                {/* PF: Date Bancare */}
-                                <FieldGrid
-                                  title="Date Bancare"
-                                  collapsible
-                                  bare
-                                  defaultExpanded
-                                  storageKey={`crm:section_pf_bank:${customer.id}`}
-                                  fields={[
-                                    { label: 'Bancă', value: customer.bank },
-                                    { label: 'IBAN', value: customer.iban, copyable: true },
-                                  ]}
-                                />
-                              </>
-                            ) : (
-                              <>
-                                {/* PJ: Contact */}
-                                <FieldGrid
-                                  title="Contact"
-                                  collapsible
-                                  bare
-                                  defaultExpanded
-                                  storageKey={`crm:section_pj_contact:${customer.id}`}
-                                  fields={[
-                                    { label: 'Oraș', value: customer.city, copyable: true },
-                                    { label: 'Județ', value: customer.county, copyable: true },
-                                    {
-                                      label: 'Stradă',
-                                      value: customer.street
-                                        ? `${customer.street}${customer.street_number ? ` nr. ${customer.street_number}` : ''}`
-                                        : null,
-                                      copyable: true,
-                                    },
-                                    {
-                                      label: 'Bloc',
-                                      value:
-                                        customer.building != null
-                                          ? `${customer.building}${customer.staircase ? `, Sc. ${customer.staircase}` : ''}${customer.floor ? `, Et. ${customer.floor}` : ''}${customer.apartment ? `, Ap. ${customer.apartment}` : ''}`
-                                          : null,
-                                    },
-                                    { label: 'Cod Poștal', value: customer.postal_code },
-                                    { label: 'Țară', value: customer.country },
-                                    { label: 'Telefon', value: customer.phone, copyable: true },
-                                    {
-                                      label: 'Tel. Secundar',
-                                      value: customer.secondary_phone,
-                                      copyable: true,
-                                    },
-                                    { label: 'Email', value: customer.email, copyable: true },
-                                    { label: 'Sursa Lead', value: customer.lead_source },
-                                  ]}
-                                />
-
-                                {/* PJ: Date Firmă */}
-                                <FieldGrid
-                                  title="Date Firmă"
-                                  collapsible
-                                  bare
-                                  defaultExpanded
-                                  storageKey={`crm:section_pj_firma:${customer.id}`}
-                                  fields={[
-                                    { label: 'CUI', value: customer.cui, copyable: true },
-                                    { label: 'Formă Juridică', value: customer.legal_form },
-                                    {
-                                      label: 'Plătitor TVA',
-                                      value:
-                                        customer.vat_payer != null
-                                          ? customer.vat_payer
-                                            ? 'Da'
-                                            : 'Nu'
-                                          : null,
-                                    },
-                                    {
-                                      label: 'Reg. Comerț',
-                                      value: customer.reg_commerce,
-                                      copyable: true,
-                                    },
-                                  ]}
-                                />
-
-                                {/* PJ: Reprezentant Legal (collapsible) */}
-                                <FieldGrid
-                                  title="Reprezentant Legal"
-                                  collapsible
-                                  bare
-                                  storageKey={`crm:rep_expanded:${customer.id}`}
-                                  fields={[
-                                    {
-                                      label: 'Nume',
-                                      value: customer.representative_first_name
-                                        ? `${customer.representative_first_name} ${customer.representative_last_name || ''}`.trim()
-                                        : null,
-                                    },
-                                    { label: 'Funcție', value: customer.representative_position },
-                                    {
-                                      label: 'CNP',
-                                      value: customer.representative_cnp,
-                                      copyable: true,
-                                    },
-                                    {
-                                      label: 'Data Naștere',
-                                      value: safeFormatDate(
-                                        customer.representative_birth_date,
-                                        'dd MMM yyyy'
-                                      ),
-                                    },
-                                    {
-                                      label: 'CI',
-                                      value:
-                                        customer.representative_id_series &&
-                                        customer.representative_id_number
-                                          ? `${customer.representative_id_series} ${customer.representative_id_number}`
-                                          : null,
-                                    },
-                                    {
-                                      label: 'Emis de',
-                                      value: customer.representative_id_issued_by,
-                                    },
-                                    {
-                                      label: 'Data emiterii',
-                                      value: safeFormatDate(
-                                        customer.representative_id_issue_date,
-                                        'dd MMM yyyy'
-                                      ),
-                                    },
-                                    {
-                                      label: 'Data expirării',
-                                      value: safeFormatDate(
-                                        customer.representative_id_expiry_date,
-                                        'dd MMM yyyy'
-                                      ),
-                                    },
-                                    {
-                                      label: 'Nr. Permis',
-                                      value: customer.representative_driving_license,
-                                    },
-                                  ]}
-                                />
-
-                                {/* PJ: Persoana de Contact */}
-                                <FieldGrid
-                                  title="Persoană de Contact"
-                                  collapsible
-                                  bare
-                                  defaultExpanded
-                                  storageKey={`crm:section_pj_contact_person:${customer.id}`}
-                                  fields={[
-                                    {
-                                      label: 'Nume',
-                                      value: customer.first_name
-                                        ? `${customer.first_name} ${customer.last_name || ''}`.trim()
-                                        : null,
-                                    },
-                                    {
-                                      label: 'Telefon',
-                                      value: customer.contact_phone,
-                                      copyable: true,
-                                    },
-                                    {
-                                      label: 'Email',
-                                      value: customer.contact_email,
-                                      copyable: true,
-                                    },
-                                  ]}
-                                />
-
-                                {/* PJ: Date Bancare */}
-                                <FieldGrid
-                                  title="Date Bancare"
-                                  collapsible
-                                  bare
-                                  defaultExpanded
-                                  storageKey={`crm:section_pj_bank:${customer.id}`}
-                                  fields={[
-                                    { label: 'Bancă', value: customer.bank },
-                                    { label: 'IBAN', value: customer.iban, copyable: true },
-                                  ]}
-                                />
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Notă Rapidă */}
-                    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                      <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
-                        <MessageSquare className="h-4 w-4 text-primary" />
-                        Notă Rapidă
-                      </h3>
-                      <CustomerQuickNote
-                        customerId={id || ''}
-                        recentNotes={(customerNotes || []).slice(0, 2)}
-                      />
-                    </div>
-                  </div>
-
-                  {/* RIGHT SIDEBAR — Status & GDPR + Context Vânzare */}
-                  <div className="space-y-5">
-                    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                      <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
-                        <Shield className="h-4 w-4 text-primary" />
-                        Status & GDPR
-                      </h3>
-                      <div className="space-y-0.5">
-                        <div className="flex items-center justify-between py-1.5">
-                          <span className="text-sm text-muted-foreground">Lead</span>
-                          <LeadStatusBadge status={customer.lead_status} className="text-sm" />
-                        </div>
-                        <div className="flex items-center justify-between py-1.5">
-                          <span className="text-sm text-muted-foreground">GDPR</span>
-                          {customer.gdpr_consent ? (
-                            <Badge className="bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800 text-sm px-1.5 py-0 pointer-events-none">
-                              ✓ Da
-                            </Badge>
-                          ) : (
-                            <Badge
-                              variant="destructive"
-                              className="text-sm px-1.5 py-0 pointer-events-none"
-                            >
-                              ✗ Nu
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="flex items-center justify-between py-1.5">
-                          <span className="text-sm text-muted-foreground">Marketing</span>
-                          {customer.marketing_consent ? (
-                            <Badge className="bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800 text-sm px-1.5 py-0 pointer-events-none">
-                              ✓ Da
-                            </Badge>
-                          ) : (
-                            <Badge className="bg-muted text-muted-foreground border-border text-sm px-1.5 py-0 pointer-events-none">
-                              Nu
-                            </Badge>
-                          )}
-                        </div>
-                        {customer.lead_source && (
-                          <div className="flex items-center justify-between py-1.5">
-                            <span className="text-sm text-muted-foreground">Sursă</span>
-                            <span className="text-sm font-medium">{customer.lead_source}</span>
-                          </div>
-                        )}
-                        {customer.last_contact_date && (
-                          <div className="flex items-center justify-between py-1.5">
-                            <span className="text-sm text-muted-foreground">Ul. contact</span>
-                            <span className="text-sm font-medium">
-                              {safeFormatDate(customer.last_contact_date, 'dd MMM yyyy')}
-                            </span>
-                          </div>
-                        )}
-                        <div className="flex items-center justify-between pt-2 mt-1 border-t border-border/30">
-                          <span className="text-sm text-muted-foreground/60">Adăugat</span>
-                          <span className="text-sm text-muted-foreground">
-                            {safeFormatDate(customer.created_at, 'dd MMM yyyy')}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                      <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-sm font-semibold flex items-center gap-2">
-                          <Target className="h-4 w-4 text-primary" />
-                          Context Vânzare
-                        </h3>
-                        {!dealContextEditing && (
-                          <button
-                            type="button"
-                            onClick={() => setDealContextEditing(true)}
-                            className="text-muted-foreground hover:text-foreground transition-colors"
-                            aria-label="Editează context vânzare"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
-                      <DealContextBlock
-                        customer={customer}
-                        editing={dealContextEditing}
-                        onEditingChange={setDealContextEditing}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </TabsContent>
-
-              {/* Sales Tab */}
-              <TabsContent
-                value="sales"
-                className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
-              >
-                <SalesTab customerId={id!} enabled={activeTab === 'sales'} />
-              </TabsContent>
-
-              {/* Contracts Tab */}
-              <TabsContent
-                value="contracts"
-                className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
-              >
-                <DocumentsTab customerId={customer.id} enabled={activeTab === 'contracts'} />
-              </TabsContent>
-
-              {/* Test Drives Tab */}
-              <TabsContent
-                value="testdrives"
-                className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
-              >
-                <TestDriveTab customerId={customer.id} enabled={activeTab === 'testdrives'} />
-              </TabsContent>
-
-              {/* Notes Tab */}
-              <TabsContent
-                value="notes"
-                className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
-              >
-                <NotesTab customerId={id || ''} enabled={activeTab === 'notes'} />
-              </TabsContent>
-
-              {/* Communication Tab */}
-              <TabsContent
-                value="communication"
-                className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
-              >
-                {id && <CustomerCommunicationTab customerId={id} />}
-              </TabsContent>
-
-              {/* Facturi Tab */}
-              <TabsContent
-                value="facturi"
-                className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
-              >
-                <InvoicesTab customerId={customer.id} enabled={activeTab === 'facturi'} />
-              </TabsContent>
-
-              {/* Reserved Cars Tab */}
-              <TabsContent
-                value="reserved"
-                className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
-              >
-                <ReservationsTab
-                  customerId={customer.id}
-                  enabled={activeTab === 'reserved'}
-                  onReserve={() => setIsReserveDialogOpen(true)}
-                />
-              </TabsContent>
-
-              {/* Tasks Tab */}
-              <TabsContent
-                value="tasks"
-                className="flex-1 min-h-0 data-[state=inactive]:hidden mt-0"
-              >
-                <TasksTab customerId={id!} enabled={activeTab === 'tasks'} />
-              </TabsContent>
-
-              {/* Activity Tab */}
-              <TabsContent
-                value="activity"
-                className="flex-1 min-h-0 data-[state=inactive]:hidden px-4 pb-4 mt-0"
-              >
-                <ActivityTab customerId={id!} enabled={activeTab === 'activity'} />
-              </TabsContent>
-            </Tabs>
-          </div>
-          {/* /scrollable content area */}
-        </div>
-        {/* /main content -- stergem div-ul vechi care nu mai e necesar */}
-      </div>
-      {/* /body flex */}
+            isStatusDisabled={isUpdating}
+            primaryAction={{
+              label: 'Editează',
+              icon: Pencil,
+              onClick: () => navigate(`/customers/${id}/edit`),
+            }}
+            secondaryActions={secondaryActions}
+            extraControls={extraControls}
+          />
+        }
+        sidebarSections={SIDEBAR_SECTIONS}
+        sidebarStorageKey="customer-nav-collapsed"
+        activeTab={activeTab}
+        onTabChange={changeTab}
+        kpiConfigs={{}}
+        kpiSlot={
+          <CustomerDetailKPIs
+            activeTab={activeTab}
+            daysSinceContact={daysSinceContact}
+            openTasksCount={openTasks.length}
+            activeDealsCount={activeDeals.length}
+            totalUnpaid={totalUnpaid}
+            pipelineValue={activeDeals.reduce((sum, s) => sum + (s.sale_price || 0), 0)}
+            wonDealsCount={wonDeals.length}
+            conversionRate={kpiConversionRate}
+            totalInvoiced={customerInvoices.reduce(
+              (sum, inv) => sum + (inv.total_with_vat || 0),
+              0
+            )}
+            totalPaid={customerInvoices
+              .filter((i) => i.anaf_status === 'accepted')
+              .reduce((sum, inv) => sum + (inv.total_with_vat || 0), 0)}
+            totalOutstanding={totalUnpaid}
+            anafPending={
+              customerInvoices.filter((i) =>
+                ['draft', 'xml_generated', 'sent'].includes(i.anaf_status || '')
+              ).length
+            }
+            changeTab={changeTab}
+            // Test Drive KPIs
+            scheduledTdCount={
+              allTestDrives.filter(
+                (td) => td.status === 'scheduled' || td.status === 'in_progress'
+              ).length
+            }
+            completedTdCount={completedTds.length}
+            interestRate={tdInterestRate}
+            cancelledTdCount={
+              allTestDrives.filter((td) => td.status === 'cancelled' || td.status === 'no_show')
+                .length
+            }
+            // Rezervări KPIs
+            activeResCount={allReservations.length}
+            expiringTodayCount={
+              allReservations.filter(
+                (r) =>
+                  r.reservation_type === 'temporary' &&
+                  r.expires_at &&
+                  new Date(r.expires_at).getTime() - Date.now() < 86400000
+              ).length
+            }
+            depositResCount={
+              allReservations.filter((r) => r.reservation_type === 'deposit').length
+            }
+            totalDepositValue={allReservations.reduce(
+              (sum, r) => sum + (r.deposit_amount || 0),
+              0
+            )}
+          />
+        }
+        tabs={tabContents}
+      />
 
       {/* Reserve Car Dialog */}
-      <ReserveCarDialog
-        open={isReserveDialogOpen}
-        onOpenChange={setIsReserveDialogOpen}
-        customer={customer}
-        mode="reserve"
-      />
+      {customer && (
+        <ReserveCarDialog
+          open={isReserveDialogOpen}
+          onOpenChange={setIsReserveDialogOpen}
+          customer={customer}
+          mode="reserve"
+        />
+      )}
 
       {/* Generic Confirm Dialog */}
       <AlertDialog
@@ -1453,7 +1045,7 @@ const CustomerDetailsPage = () => {
         onOpenChange={setIsAddTestDriveOpen}
         customerId={id || ''}
       />
-    </div>
+    </>
   );
 };
 
