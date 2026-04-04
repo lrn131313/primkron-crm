@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type FieldErrors, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -25,17 +25,14 @@ export const dealFormSchema = z.object({
 
 export type DealFormValues = z.infer<typeof dealFormSchema>;
 
-export const TABS = ['basic', 'commercial', 'notes'] as const;
-export type TabValue = (typeof TABS)[number];
+export const DEAL_FORM_TABS = ['basic', 'commercial', 'notes'] as const;
+export type TabValue = (typeof DEAL_FORM_TABS)[number];
 
-export const STEPS: { value: TabValue; label: string; sublabel: string }[] = [
+export const DEAL_FORM_STEPS: { value: TabValue; label: string; sublabel: string }[] = [
   { value: 'basic', label: 'Bază', sublabel: '' },
   { value: 'commercial', label: 'Comercial', sublabel: '' },
   { value: 'notes', label: 'Notițe', sublabel: '' },
 ];
-
-export const DEAL_FORM_TABS = TABS;
-export const DEAL_FORM_STEPS = STEPS;
 
 const EMPTY_VALUES: DealFormValues = {
   customer_id: '',
@@ -51,7 +48,7 @@ const EMPTY_VALUES: DealFormValues = {
 };
 
 const normalizeTab = (tab?: string): TabValue | null =>
-  tab && (TABS as readonly string[]).includes(tab) ? (tab as TabValue) : null;
+  tab && (DEAL_FORM_TABS as readonly string[]).includes(tab) ? (tab as TabValue) : null;
 
 const normalizeStage = (stage?: string) =>
   PIPELINE_STAGES.some((item) => item.value === stage) ? stage || 'nou' : 'nou';
@@ -72,7 +69,7 @@ export const getTabWithFirstError = (
     notes: ['notes'],
   };
 
-  for (const tab of TABS) {
+  for (const tab of DEAL_FORM_TABS) {
     if (tabFields[tab].some((field) => errorFields.includes(field))) {
       return tab;
     }
@@ -149,8 +146,11 @@ export function useDealForm({
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
 
-  const availableCars = cars.filter(
-    (car) => car.status === 'available' || car.id === deal?.car_id || car.id === defaultCarId
+  const availableCars = useMemo(
+    () => cars.filter(
+      (car) => car.status === 'available' || car.id === deal?.car_id || car.id === defaultCarId
+    ),
+    [cars, deal?.car_id, defaultCarId]
   );
 
   const form = useForm<DealFormValues>({
@@ -220,6 +220,7 @@ export function useDealForm({
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       if (hasUnsavedChanges) {
         event.preventDefault();
+        event.returnValue = '';
       }
     };
 
@@ -236,19 +237,23 @@ export function useDealForm({
     [onTabChangeExternal]
   );
 
-  const goToNextTab = useCallback(() => {
-    const currentIndex = TABS.indexOf(activeTab);
-    if (currentIndex < TABS.length - 1) {
-      const next = TABS[currentIndex + 1];
+  const goToNextTab = useCallback(async () => {
+    const currentIndex = DEAL_FORM_TABS.indexOf(activeTab);
+    if (currentIndex < DEAL_FORM_TABS.length - 1) {
+      if (activeTab === 'basic') {
+        const valid = await form.trigger(['customer_id', 'assigned_to', 'stage']);
+        if (!valid) return;
+      }
+      const next = DEAL_FORM_TABS[currentIndex + 1];
       setActiveTab(next);
       onTabChangeExternal?.(next);
     }
-  }, [activeTab, onTabChangeExternal]);
+  }, [activeTab, onTabChangeExternal, form]);
 
   const goToPrevTab = useCallback(() => {
-    const currentIndex = TABS.indexOf(activeTab);
+    const currentIndex = DEAL_FORM_TABS.indexOf(activeTab);
     if (currentIndex > 0) {
-      const prev = TABS[currentIndex - 1];
+      const prev = DEAL_FORM_TABS[currentIndex - 1];
       setActiveTab(prev);
       onTabChangeExternal?.(prev);
     }

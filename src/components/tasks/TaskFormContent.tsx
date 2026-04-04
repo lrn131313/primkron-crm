@@ -33,10 +33,9 @@ export function TaskFormContent({
     <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
       <div className="flex items-start justify-between mb-2 overflow-x-auto pt-1 pb-2 -mt-1 scrollbar-primary">
         {TASK_FORM_STEPS.map((step, idx) => {
-          const stepIdx = TASK_FORM_STEPS.findIndex((item) => item.value === step.value);
           const currentIdx = TASK_FORM_STEPS.findIndex((item) => item.value === activeTab);
-          const isCompleted = stepIdx < currentIdx;
-          const isActive = stepIdx === currentIdx;
+          const isCompleted = idx < currentIdx;
+          const isActive = idx === currentIdx;
 
           return (
             <Fragment key={step.value}>
@@ -75,7 +74,7 @@ export function TaskFormContent({
                 <div
                   className={cn(
                     'flex-1 h-px mt-4 mx-3 min-w-[24px] transition-colors duration-300',
-                    stepIdx < currentIdx ? 'bg-primary' : 'bg-border'
+                    idx < currentIdx ? 'bg-primary' : 'bg-border'
                   )}
                 />
               )}

@@ -299,6 +299,17 @@ export function useServiceForm({
     parts.some((part) => part.part_name.trim() !== '') ||
     pendingPhotos.length > 0;
 
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
+
   const laborSubtotal = useMemo(
     () => items.reduce((sum, item) => sum + (item.total_price || 0), 0),
     [items]

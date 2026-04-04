@@ -323,7 +323,7 @@ export const TestDriveHistoryTable = ({
                     >
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="[&_*]:!text-xs">
                       {statusOptions.map((o) => (
                         <SelectItem key={o.value} value={o.value}>
                           {o.label}
@@ -521,7 +521,7 @@ export const TestDriveHistoryTable = ({
                     >
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="[&_*]:!text-xs">
                       {statusOptions.map((o) => (
                         <SelectItem key={o.value} value={o.value}>
                           {o.label}

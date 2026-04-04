@@ -102,6 +102,12 @@ export const DealFormShell = ({
                   <X className="h-4 w-4 sm:mr-2" />
                   <span className="hidden sm:inline">Anulează</span>
                 </Button>
+                {deal && !isLastTab && (
+                  <Button type="submit" size="sm" disabled={isSubmitting}>
+                    <Save className="h-4 w-4 mr-2" />
+                    {isSubmitting ? 'Se salvează...' : 'Salvează'}
+                  </Button>
+                )}
                 {isLastTab ? (
                   <Button type="submit" size="sm" disabled={isSubmitting}>
                     {isSubmitting ? (

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import type { SaleWithRelations } from '@/hooks/useSales';
@@ -171,9 +171,27 @@ export function useSaleForm({ sale, defaultTab, fixedCustomerId, fixedCarId }: U
     }
   }, [form, isAgent, isEditMode, profile?.id]);
 
-  const goToNextTab = () => {
+  const isDirtyRef = useRef(false);
+  isDirtyRef.current = form.formState.isDirty;
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirtyRef.current) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, []);
+
+  const goToNextTab = async () => {
     const currentIndex = SALE_FORM_TABS.indexOf(activeTab);
     if (currentIndex < SALE_FORM_TABS.length - 1) {
+      if (activeTab === 'basic') {
+        const valid = await form.trigger(['customer_id', 'agent_id', 'status']);
+        if (!valid) return;
+      }
       setActiveTab(SALE_FORM_TABS[currentIndex + 1]);
     }
   };

@@ -524,7 +524,7 @@ export function ServiceList({
                       {order.order_number}
                     </span>
                   </TableCell>
-                  <TableCell className="text-xs truncate">{carName}</TableCell>
+                  <TableCell className="text-xs truncate text-muted-foreground">{carName}</TableCell>
                   <TableCell className="text-muted-foreground text-xs truncate">
                     {formattedDate}
                   </TableCell>

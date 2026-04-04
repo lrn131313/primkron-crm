@@ -58,9 +58,8 @@ export const DealFormContent = ({
     <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
       <div className="mb-2 flex items-start justify-between overflow-x-auto pb-2 pt-1 scrollbar-primary">
         {DEAL_FORM_STEPS.map((step, idx) => {
-          const stepIdx = DEAL_FORM_STEPS.findIndex((item) => item.value === step.value);
-          const isCompleted = stepIdx < currentIdx;
-          const isActive = stepIdx === currentIdx;
+          const isCompleted = idx < currentIdx;
+          const isActive = idx === currentIdx;
 
           return (
             <Fragment key={step.value}>
@@ -93,7 +92,7 @@ export const DealFormContent = ({
                 <div
                   className={cn(
                     'mx-3 mt-4 h-px min-w-[24px] flex-1 transition-colors duration-300',
-                    stepIdx < currentIdx ? 'bg-primary' : 'bg-border'
+                    idx < currentIdx ? 'bg-primary' : 'bg-border'
                   )}
                 />
               )}

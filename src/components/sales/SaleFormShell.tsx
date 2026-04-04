@@ -96,6 +96,12 @@ export function SaleFormShell({
                   <X className="h-4 w-4 sm:mr-2" />
                   <span className="hidden sm:inline">Anulează</span>
                 </Button>
+                {sale && activeTab !== 'notes' && (
+                  <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
+                    <Save className="h-4 w-4 mr-2" />
+                    {isSubmitting ? 'Se salvează...' : 'Actualizează'}
+                  </Button>
+                )}
                 {activeTab === 'notes' ? (
                   <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
                     <Save className="h-4 w-4 mr-2" />

@@ -6,6 +6,7 @@ import {
   Eye,
   Plus,
   Target,
+  Trash2,
   X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -313,6 +314,7 @@ export const PipelineList = ({
                         className="h-7 text-xs text-destructive hover:text-destructive"
                         onClick={onBatchDelete}
                       >
+                        <Trash2 className="h-3 w-3 mr-1" />
                         Șterge
                       </Button>
                     )}

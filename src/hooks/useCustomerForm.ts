@@ -544,15 +544,19 @@ export function useCustomerForm({
   };
 
   // ── Browser back/refresh protection ──
+  const customerIsDirtyRef = useRef(false);
+  customerIsDirtyRef.current = form.formState.isDirty;
+
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (form.formState.isDirty) {
+      if (customerIsDirtyRef.current) {
         e.preventDefault();
+        e.returnValue = '';
       }
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [form.formState.isDirty]);
+  }, []);
 
   // ── Close handling ──
   const handleOpenChange = (newOpen: boolean) => {
