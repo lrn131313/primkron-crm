@@ -173,23 +173,23 @@ Culoarea trigger-ului se schimbă dinamic cu o funcție `statusTriggerClass(stat
 
 **Sticky Header:** `sticky top-0 z-10`, fixed height (identical across all modules)
 - Back: `← (ArrowLeft h-4 w-4)` — just arrow, no text
-- Title: `text-lg font-bold` + optional subtitle `text-sm text-muted-foreground`
+- Title: `text-xl font-bold truncate` + optional subtitle `text-sm text-muted-foreground`
 - Status: `Select` dropdown with colored badge, `w-[140px] h-8 text-sm`
 - Primary action: `variant="default" size="sm"` (e.g., Editează, Finalizează)
 - Actions dropdown: secondary actions + Șterge (always last, destructive)
 - Contact info (if applicable): `gap-1 text-sm text-muted-foreground`, icons `h-3.5 w-3.5 shrink-0`
 
-**Left Sidebar:** `hidden lg:flex w-44 sticky top-[77px] max-h-[calc(100vh-77px)] overflow-y-auto`
+**Left Sidebar:** `hidden lg:flex w-44 sticky top-[77px] max-h-[calc(100vh-77px-56px)] overflow-y-auto`
 - Collapsible sections with `localStorage` persistence (key per module)
-- Nav items: `text-sm`, active = `bg-[hsl(16,100%,50%)] text-white` (brand)
-- Badge count: `text-xs rounded-full bg-muted px-1.5`
-- Alert badge: `text-xs rounded-full bg-destructive text-destructive-foreground px-1.5`
+- Nav items: `text-sm`, active = `bg-primary/[0.07] text-primary font-medium` (albastru subtil)
+- Badge count: `text-[10px] font-medium min-w-[18px] h-[18px] rounded-full bg-primary text-primary-foreground` (pill)
+- Alert badge: `text-[10px] rounded-full bg-destructive text-destructive-foreground min-w-[18px] h-[18px]`
 - Mobile: becomes `Sheet` drawer with same structure
 
 **Tab Navigation:** hash-based URL (`/entity/:id#tab_name`)
 - Default: `#info` (first sidebar item, always)
 - Managed by `useDetailPageTabs` hook (reads/writes `location.hash`)
-- `aria-current="page"` on active sidebar item
+- Accessibility: `aria-current="page"` on active sidebar item (to add during implementation)
 
 **Main Content:** `flex-1 min-w-0`
 
@@ -448,9 +448,9 @@ Mobile only: `sm:hidden` · Tablet+: `hidden sm:flex` · Desktop: `hidden lg:blo
 - [ ] Title `text-lg font-bold`, subtitle `text-sm text-muted-foreground`
 - [ ] Status dropdown with color badge `w-[140px] h-8 text-sm`
 - [ ] Primary action `variant="default" size="sm"` + Actions dropdown (Șterge last)
-- [ ] Left sidebar `hidden lg:flex w-44 sticky top-[77px] max-h-[calc(100vh-77px)] overflow-y-auto`
+- [ ] Left sidebar `hidden lg:flex w-44 sticky top-[77px] max-h-[calc(100vh-77px-56px)] overflow-y-auto`
 - [ ] Sidebar sections collapsible with `localStorage` persistence
-- [ ] Sidebar active item: `bg-[hsl(16,100%,50%)] text-white`
+- [ ] Sidebar active item: `bg-primary/[0.07] text-primary font-medium`
 - [ ] Mobile sidebar → `Sheet` drawer
 - [ ] Tab navigation via URL hash `#tab_name`, default `#info`
 - [ ] KPI grid `grid-cols-2 sm:grid-cols-4 gap-3`, context-aware per tab
@@ -724,7 +724,7 @@ Default `text-muted-foreground` → Active `data-[state=active]:bg-background sh
 Default transparent → Focus `focus:bg-accent focus:text-accent-foreground` → Disabled `opacity-50 pointer-events-none` → Destructive `text-destructive focus:bg-destructive/10`
 
 ### Sidebar Item
-Default → Hover `hover:bg-sidebar-accent` → Active `bg-[hsl(16,100%,50%)] text-white` (brand) → Focus `ring-2 ring-sidebar-ring`
+Default → Hover `hover:bg-sidebar-accent` → Active (app sidebar) `bg-[hsl(16,100%,50%)] text-white` (brand), Active (detail sidebar) `bg-primary/[0.07] text-primary font-medium` → Focus `ring-2 ring-sidebar-ring`
 
 ### Label
 Default `text-sm font-medium leading-none` → Error `text-destructive` → Disabled peer `opacity-70 cursor-not-allowed`
