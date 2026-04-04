@@ -3,13 +3,12 @@ import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
   AlertCircle,
-  ArrowLeft,
+  Boxes,
   Calendar,
+  CalendarCheck,
   Camera,
   Car,
   Check,
-  CheckCircle2,
-  ClipboardList,
   Copy,
   CreditCard,
   ExternalLink,
@@ -17,12 +16,15 @@ import {
   Gauge,
   HandCoins,
   Hash,
+  History,
+  Info,
   Loader2,
-  Mail,
   MessageSquare,
   Pencil,
   Phone,
   Plus,
+  Receipt,
+  Shield,
   ShieldCheck,
   StickyNote,
   Target,
@@ -32,12 +34,21 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
+import {
+  DetailPageLayout,
+  DetailPageHeader,
+  useDetailPageTabs,
+  kpiColors,
+  type SidebarSection,
+  type StatusOption,
+  type HeaderAction,
+  type KPICardConfig,
+} from '@/components/detail-pages';
 import { ServicePhotosTab } from '@/components/service/ServicePhotosTab';
 import { ServiceStatusBadge } from '@/components/service/ServiceStatusBadge';
-import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -51,14 +62,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ErrorCard } from '@/components/ui/error-card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -69,7 +72,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -86,8 +88,9 @@ import {
   useServiceOrderById,
   useServiceOrders,
 } from '@/hooks/useServiceOrders';
-import { TASK_PRIORITIES, TASK_TYPES, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
+
+/* ─── Helpers ─── */
 
 const EMPTY = '—';
 
@@ -144,20 +147,37 @@ const fuelLabel = (f: string | null) => {
   return map[f.toLowerCase()] || f;
 };
 
-const VALID_TABS = ['overview', 'items', 'photos', 'notes', 'tasks', 'communication'];
-const TAB_LABELS: Record<string, string> = {
-  overview: 'Sumar',
-  items: 'Lucrări & Piese',
-  photos: 'Fotografii',
-  notes: 'Note',
-  tasks: 'Task-uri',
-  communication: 'Comunicare',
+/* ─── Tab config ─── */
+
+const VALID_TABS = [
+  'info',
+  'items',
+  'warranty',
+  'notes',
+  'activity',
+  'documents',
+  'billing',
+  'photos',
+  'communication',
+];
+
+/* ─── Status trigger colors ─── */
+
+const statusTriggerColors: Record<string, string> = {
+  blue: 'bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-200',
+  orange: 'bg-orange-100 text-orange-700 border-orange-200 hover:bg-orange-200',
+  green: 'bg-green-100 text-green-700 border-green-200 hover:bg-green-200',
+  red: 'bg-red-100 text-red-700 border-red-200 hover:bg-red-200',
 };
+
+/* ═══════════════════════════════════════════════════
+   ServiceDetailPage — L-frame layout (shared components)
+   ═══════════════════════════════════════════════════ */
 
 export default function ServiceDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const location = useLocation();
+  const { activeTab, changeTab } = useDetailPageTabs({ validTabs: VALID_TABS });
   const { data: order, isLoading, error } = useServiceOrderById(id);
   const { updateStatus, deleteOrder } = useServiceOrders({});
 
@@ -166,7 +186,6 @@ export default function ServiceDetailPage() {
   const [newNote, setNewNote] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
-  const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
 
   const { profile } = useAuth();
   const {
@@ -177,15 +196,25 @@ export default function ServiceDetailPage() {
     deleteNote,
   } = useServiceNotes(id || null);
 
-  const {
-    tasks: serviceTasks,
-    addTask,
-    updateTask,
-  } = useTasks({
-    carId: order?.car_id,
-  });
-
   const { logs: commLogs } = useCommunicationLogs(order?.customer_id ?? null);
+
+  // Activity log for this service order
+  const { data: activityLogs = [] } = useQuery({
+    queryKey: ['activity-log', 'service_order', id],
+    queryFn: async () => {
+      if (!id) return [];
+      const { data, error } = await supabase
+        .from('activity_log')
+        .select('*')
+        .eq('entity_type', 'service_order')
+        .eq('entity_id', id)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!id,
+  });
 
   // Check if the car has an active sale
   const { data: linkedSale } = useQuery({
@@ -206,11 +235,7 @@ export default function ServiceDetailPage() {
     enabled: !!order?.car_id,
   });
 
-  // Tab state from URL hash
-  const hashTab = location.hash.replace('#', '');
-  const activeTab = VALID_TABS.includes(hashTab) ? hashTab : 'overview';
-  const changeTab = (val: string) => navigate(`#${val}`, { replace: true });
-
+  // Event handlers
   const handleStatusChange = async (status: string) => {
     if (!order || updateStatus.isPending) return;
     try {
@@ -231,47 +256,11 @@ export default function ServiceDetailPage() {
     }
   };
 
-  // Loading
-  if (isLoading) {
-    return (
-      <div className="flex gap-6 lg:h-[calc(100vh-100px)]">
-        <div className="flex-1 min-w-0 flex flex-col gap-6">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-32 w-full" />
-          <Skeleton className="h-64 w-full" />
-        </div>
-      </div>
-    );
-  }
-
-  // Error / Not found
-  if (error || !order) {
-    return (
-      <div className="flex gap-6">
-        <div className="flex-1 min-w-0 flex flex-col gap-6">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate('/service')}
-            className="gap-2 shrink-0 self-start"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Înapoi la service
-          </Button>
-          <ErrorCard
-            message="Comanda de service nu a fost găsită."
-            onRetry={() => navigate('/service')}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  // Derived values
-  const carLabel = order.car
+  /* ─── Derived values (only when order exists) ─── */
+  const carLabel = order?.car
     ? `${order.car.make} ${order.car.model}${order.car.year ? ` (${order.car.year})` : ''}`
     : EMPTY;
-  const carSpecs = order.car
+  const carSpecs = order?.car
     ? [
         order.car.engine,
         order.car.horsepower ? `${order.car.horsepower} CP` : null,
@@ -281,28 +270,25 @@ export default function ServiceDetailPage() {
         .filter(Boolean)
         .join(' · ')
     : null;
-  const priorityInfo = SERVICE_PRIORITIES.find((p) => p.value === order.priority);
-  const itemCount = order.service_items?.length || 0;
-  const partCount = order.service_parts?.length || 0;
+  const itemCount = order?.service_items?.length || 0;
+  const partCount = order?.service_parts?.length || 0;
 
-  // Fix stale total_amount: if subtotals exist but total is 0, compute it
-  const computedTotal =
-    (order.total_amount ?? 0) > 0
+  const computedTotal = order
+    ? (order.total_amount ?? 0) > 0
       ? order.total_amount
-      : (order.labor_total || 0) + (order.parts_total || 0);
+      : (order.labor_total || 0) + (order.parts_total || 0)
+    : 0;
 
-  // Currency conversion helper — used across all tabs
-  const baseCur = (order.currency || 'RON') as 'EUR' | 'RON';
-  const exRate = order.exchange_rate || 5.0;
+  const baseCur = (order?.currency || 'RON') as 'EUR' | 'RON';
+  const exRate = order?.exchange_rate || 5.0;
   const convertPrice = (val: number): number => {
     if (baseCur === displayCurrency) return val;
     return baseCur === 'EUR' ? Math.round(val * exRate) : Math.round((val / exRate) * 100) / 100;
   };
   const cur = displayCurrency;
 
-  // Overdue check — if estimated_completion date has passed and not completed/cancelled
   const isOverdue = (() => {
-    if (!order.estimated_completion || ['completed', 'cancelled'].includes(order.status))
+    if (!order?.estimated_completion || ['completed', 'cancelled'].includes(order.status))
       return false;
     const est = new Date(order.estimated_completion);
     const today = new Date();
@@ -311,165 +297,259 @@ export default function ServiceDetailPage() {
     return est < today;
   })();
 
-  return (
-    <div className="flex gap-6 lg:h-[calc(100vh-100px)]">
-      {/* Left: Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col gap-6 overflow-auto lg:overflow-hidden">
-        {/* Back button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate('/service')}
-          className="gap-2 shrink-0 self-start"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Înapoi la service
-        </Button>
+  const customerName = order?.customer
+    ? order.customer.customer_type === 'business'
+      ? order.customer.company_name
+      : `${order.customer.first_name || ''} ${order.customer.last_name || ''}`.trim()
+    : null;
 
-        {/* Header Card */}
-        <Card className={`shrink-0 ${isOverdue ? 'border-red-300 dark:border-red-700' : ''}`}>
-          <CardContent className="p-4 sm:p-6 pt-4 sm:pt-6">
-            <div className="space-y-2">
-              {/* Top row: badge+title left, actions right */}
-              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <ServiceStatusBadge status={order.status} />
-                  {priorityBadge(order.priority)}
-                  <h1 className="text-lg font-bold font-mono">{order.order_number}</h1>
-                </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <div className="inline-flex items-center rounded-md border text-xs">
-                    <button
-                      type="button"
-                      onClick={() => setDisplayCurrency('EUR')}
-                      className={`px-2.5 py-1 rounded-l-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'EUR' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-                      aria-pressed={displayCurrency === 'EUR'}
-                    >
-                      {displayCurrency === 'EUR' && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-                      )}
-                      EUR
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDisplayCurrency('RON')}
-                      className={`px-2.5 py-1 rounded-r-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'RON' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-                      aria-pressed={displayCurrency === 'RON'}
-                    >
-                      {displayCurrency === 'RON' && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-                      )}
-                      RON
-                    </button>
-                  </div>
-                  <Select
-                    value={order.status || 'scheduled'}
-                    onValueChange={handleStatusChange}
-                    disabled={updateStatus.isPending}
-                  >
-                    <SelectTrigger
-                      className="w-auto min-w-[140px] h-8 text-sm"
-                      aria-label="Status comandă"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SERVICE_STATUSES.map((s) => {
-                        const dotColors: Record<string, string> = {
-                          blue: 'bg-blue-500',
-                          orange: 'bg-orange-500',
-                          green: 'bg-green-500',
-                          red: 'bg-red-500',
-                        };
-                        return (
-                          <SelectItem key={s.value} value={s.value}>
-                            <span className="flex items-center gap-2">
-                              <span
-                                className={`h-2 w-2 rounded-full ${dotColors[s.color] || 'bg-gray-500'}`}
-                              />
-                              {s.label}
-                            </span>
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8"
-                    onClick={() => navigate(`/service/${order.id}/edit`)}
-                  >
-                    <Pencil className="h-3.5 w-3.5 mr-1.5" />
-                    Editează
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="icon"
-                    className="h-8 w-8"
-                    aria-label="Șterge comanda"
-                    onClick={() => setDeleteOpen(true)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              </div>
+  /* ─── Sidebar sections ─── */
+  const SIDEBAR_SECTIONS: SidebarSection[] = [
+    {
+      key: 'general',
+      label: 'General',
+      items: [
+        { id: 'info', label: 'Info', Icon: Info },
+        {
+          id: 'items',
+          label: 'Lucrări & Piese',
+          Icon: Wrench,
+          count: itemCount + partCount || undefined,
+        },
+        { id: 'warranty', label: 'Garanție', Icon: Shield },
+        {
+          id: 'notes',
+          label: 'Note',
+          Icon: StickyNote,
+          count: serviceNotes.length || undefined,
+        },
+        { id: 'activity', label: 'Activitate', Icon: History },
+      ],
+    },
+    {
+      key: 'financiar',
+      label: 'Financiar',
+      items: [
+        { id: 'documents', label: 'Documente', Icon: FileText },
+        { id: 'billing', label: 'Facturare', Icon: Receipt },
+      ],
+    },
+    {
+      key: 'media',
+      label: 'Media',
+      items: [
+        { id: 'photos', label: 'Fotografii', Icon: Camera },
+        { id: 'communication', label: 'Comunicare', Icon: MessageSquare },
+      ],
+    },
+  ];
 
-              {/* Overdue warning */}
-              {isOverdue && (
-                <div className="flex items-center gap-2 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/30 rounded-md px-3 py-1.5 border border-red-200 dark:border-red-800">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>
-                    Termen depășit — estimare finalizare:{' '}
-                    {safeFormat(order.estimated_completion, 'dd MMM yyyy')}
-                  </span>
-                </div>
-              )}
+  /* ─── Status options for DetailPageHeader ─── */
+  const statusOptions: StatusOption[] = SERVICE_STATUSES.map((s) => ({
+    value: s.value,
+    label: s.label,
+    triggerClass: statusTriggerColors[s.color] || statusTriggerColors.blue,
+  }));
 
-              {/* Linked sale banner */}
-              {linkedSale && (
-                <div className="flex items-center justify-between gap-2 text-sm text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 rounded-md px-3 py-1.5 border border-emerald-200 dark:border-emerald-800">
-                  <span className="flex items-center gap-2">
-                    <HandCoins className="h-4 w-4 shrink-0" />
-                    Această mașină face parte dintr-o vânzare
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-100 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 px-2"
-                    onClick={() => navigate(`/sales/${linkedSale.id}`)}
-                  >
-                    Vezi vânzarea
-                    <ExternalLink className="h-3.5 w-3.5 ml-1" />
-                  </Button>
-                </div>
-              )}
+  /* ─── Secondary actions for DetailPageHeader ─── */
+  const secondaryActions: HeaderAction[] = [
+    {
+      label: 'Adaugă Lucrare',
+      icon: Wrench,
+      onClick: () => order && navigate(`/service/${order.id}/edit?tab=items`),
+    },
+    {
+      label: 'Adaugă Piesă',
+      icon: Plus,
+      onClick: () => order && navigate(`/service/${order.id}/edit?tab=parts`),
+    },
+    ...(order && !linkedSale && order.car_id && order.status !== 'cancelled'
+      ? [
+          {
+            label: 'Adaugă la pipeline',
+            icon: Target,
+            onClick: () =>
+              navigate(
+                `/pipeline/deals/new?car_id=${order.car_id}${order.customer_id ? `&customer_id=${order.customer_id}` : ''}`
+              ),
+          },
+        ]
+      : []),
+    {
+      label: 'Șterge comanda',
+      icon: Trash2,
+      onClick: () => setDeleteOpen(true),
+      destructive: true,
+    },
+  ];
 
-              {/* Equity mining — high-cost service */}
-              {!linkedSale && (computedTotal ?? 0) >= 2000 && order.status !== 'cancelled' && (
-                <div className="flex items-center justify-between gap-2 text-sm text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 rounded-md px-3 py-1.5 border border-amber-200 dark:border-amber-800">
-                  <span className="flex items-center gap-2">
-                    <Target className="h-4 w-4 shrink-0" />
-                    Cost ridicat ({new Intl.NumberFormat('ro-RO').format(computedTotal ?? 0)}{' '}
-                    {order.currency || 'RON'}) — oportunitate de vânzare?
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100 hover:bg-amber-100 dark:hover:bg-amber-900/40 px-2"
-                    onClick={() =>
-                      navigate(
-                        `/pipeline/deals/new?car_id=${order.car_id}${order.customer_id ? `&customer_id=${order.customer_id}` : ''}`
-                      )
-                    }
-                  >
-                    Crează lead
-                    <ExternalLink className="h-3.5 w-3.5 ml-1" />
-                  </Button>
-                </div>
-              )}
+  /* ─── Extra controls (currency toggle) ─── */
+  const extraControls = (
+    <div className="inline-flex items-center rounded-md border text-xs">
+      <button
+        type="button"
+        onClick={() => setDisplayCurrency('EUR')}
+        className={`px-2.5 py-1 rounded-l-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'EUR' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+        aria-pressed={displayCurrency === 'EUR'}
+      >
+        {displayCurrency === 'EUR' && (
+          <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+        )}
+        EUR
+      </button>
+      <button
+        type="button"
+        onClick={() => setDisplayCurrency('RON')}
+        className={`px-2.5 py-1 rounded-r-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'RON' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+        aria-pressed={displayCurrency === 'RON'}
+      >
+        {displayCurrency === 'RON' && (
+          <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+        )}
+        RON
+      </button>
+    </div>
+  );
 
-              {/* Subtitle: car + mechanic + date */}
+  /* ─── Header identity slot ─── */
+  const headerIdentity = order ? (
+    <>
+      <ServiceStatusBadge status={order.status} />
+      {priorityBadge(order.priority)}
+      <h1 className="text-xl font-bold truncate">{order.order_number}</h1>
+    </>
+  ) : null;
+
+  /* ─── Contextual alerts ─── */
+  const headerAlerts = order ? (
+    <>
+      {isOverdue && (
+        <div className="flex items-center gap-2 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/30 rounded-md px-3 py-1.5 border border-red-200 dark:border-red-800">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>
+            Termen depășit — estimare finalizare:{' '}
+            {safeFormat(order.estimated_completion, 'dd MMM yyyy')}
+          </span>
+        </div>
+      )}
+
+      {linkedSale && (
+        <div className="flex items-center justify-between gap-2 text-sm text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 rounded-md px-3 py-1.5 border border-emerald-200 dark:border-emerald-800">
+          <span className="flex items-center gap-2">
+            <HandCoins className="h-4 w-4 shrink-0" />
+            Această mașină face parte dintr-o vânzare
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-100 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 px-2"
+            onClick={() => navigate(`/sales/${linkedSale.id}`)}
+          >
+            Vezi vânzarea
+            <ExternalLink className="h-3.5 w-3.5 ml-1" />
+          </Button>
+        </div>
+      )}
+
+      {!linkedSale && (computedTotal ?? 0) >= 2000 && order.status !== 'cancelled' && (
+        <div className="flex items-center justify-between gap-2 text-sm text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 rounded-md px-3 py-1.5 border border-amber-200 dark:border-amber-800">
+          <span className="flex items-center gap-2">
+            <Target className="h-4 w-4 shrink-0" />
+            Cost ridicat ({new Intl.NumberFormat('ro-RO').format(computedTotal ?? 0)}{' '}
+            {order.currency || 'RON'}) — oportunitate de vânzare?
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100 hover:bg-amber-100 dark:hover:bg-amber-900/40 px-2"
+            onClick={() =>
+              navigate(
+                `/pipeline/deals/new?car_id=${order.car_id}${order.customer_id ? `&customer_id=${order.customer_id}` : ''}`
+              )
+            }
+          >
+            Crează lead
+            <ExternalLink className="h-3.5 w-3.5 ml-1" />
+          </Button>
+        </div>
+      )}
+    </>
+  ) : null;
+
+  /* ─── KPI configs (config-driven, per tab) ─── */
+  const kpiConfigs: Record<string, KPICardConfig[]> = order
+    ? {
+        default: [
+          {
+            label: 'Recepție',
+            value: safeFormat(order.reception_date, 'dd MMM'),
+            icon: CalendarCheck,
+            iconBg: kpiColors.blue.bg,
+            iconColor: kpiColors.blue.text,
+          },
+          {
+            label: 'Manoperă',
+            value: formatCurrency(convertPrice(order.labor_total || 0), cur),
+            icon: Wrench,
+            iconBg: kpiColors.amber.bg,
+            iconColor: kpiColors.amber.text,
+          },
+          {
+            label: 'Piese',
+            value: formatCurrency(convertPrice(order.parts_total || 0), cur),
+            icon: Boxes,
+            iconBg: kpiColors.purple.bg,
+            iconColor: kpiColors.purple.text,
+          },
+          {
+            label: isOverdue ? 'Total (depășit)' : 'Total',
+            value: formatCurrency(convertPrice(computedTotal || 0), cur),
+            icon: CreditCard,
+            iconBg: isOverdue ? kpiColors.red.bg : kpiColors.emerald.bg,
+            iconColor: isOverdue ? kpiColors.red.text : kpiColors.emerald.text,
+          },
+        ],
+        items: [
+          {
+            label: 'Lucrări',
+            value: String(itemCount),
+            icon: Wrench,
+            iconBg: kpiColors.blue.bg,
+            iconColor: kpiColors.blue.text,
+          },
+          {
+            label: 'Piese',
+            value: String(partCount),
+            icon: Boxes,
+            iconBg: kpiColors.purple.bg,
+            iconColor: kpiColors.purple.text,
+          },
+          {
+            label: 'Manoperă',
+            value: formatCurrency(convertPrice(order.labor_total || 0), cur),
+            icon: CreditCard,
+            iconBg: kpiColors.amber.bg,
+            iconColor: kpiColors.amber.text,
+          },
+          {
+            label: 'Total',
+            value: formatCurrency(convertPrice(computedTotal || 0), cur),
+            icon: CreditCard,
+            iconBg: kpiColors.emerald.bg,
+            iconColor: kpiColors.emerald.text,
+          },
+        ],
+      }
+    : {};
+
+  /* ─── Tab content definitions ─── */
+  const tabContents = order
+    ? [
+        {
+          id: 'info',
+          content: (
+            <div className="space-y-5 pt-3">
+              {/* Header subtitle info */}
               <div className="flex flex-col gap-1 text-sm text-muted-foreground">
                 {order.car && (
                   <button
@@ -481,6 +561,21 @@ export default function ServiceDetailPage() {
                     <span className="hover:underline">{carLabel}</span>
                     {order.car.registration_number && (
                       <span className="text-xs">({order.car.registration_number})</span>
+                    )}
+                  </button>
+                )}
+                {customerName && (
+                  <button
+                    type="button"
+                    className="flex items-center gap-1.5 hover:text-foreground transition-colors text-left"
+                    onClick={() =>
+                      order.customer_id && navigate(`/customers/${order.customer_id}`)
+                    }
+                  >
+                    <UserIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="hover:underline">{customerName}</span>
+                    {order.customer?.phone && (
+                      <span className="text-xs">({order.customer.phone})</span>
                     )}
                   </button>
                 )}
@@ -496,106 +591,8 @@ export default function ServiceDetailPage() {
                 </span>
               </div>
 
-              {/* Dates */}
-              <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
-                <span>Adăugat: {safeFormat(order.created_at, 'dd MMM yyyy')}</span>
-                {order.updated_at && order.updated_at !== order.created_at && (
-                  <span>Ultima modificare: {safeFormat(order.updated_at, 'dd MMM yyyy')}</span>
-                )}
-              </div>
-            </div>
-
-            {/* KPI Row */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
-              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">
-                  {formatCurrency(convertPrice(computedTotal || 0), cur)}
-                </p>
-                <p className="text-xs text-muted-foreground">Total</p>
-              </div>
-              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">{itemCount}</p>
-                <p className="text-xs text-muted-foreground">Lucrări</p>
-              </div>
-              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">{partCount}</p>
-                <p className="text-xs text-muted-foreground">Piese</p>
-              </div>
-              <div
-                className={`rounded-md border px-3 py-2 text-center ${isOverdue ? 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800' : 'bg-muted/30'}`}
-              >
-                <p
-                  className={`text-lg font-bold ${isOverdue ? 'text-red-700 dark:text-red-400' : ''}`}
-                >
-                  {order.estimated_completion
-                    ? safeFormat(order.estimated_completion, 'dd MMM')
-                    : EMPTY}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {isOverdue ? 'Depășit' : 'Estimare'}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Tabs */}
-        <Tabs
-          value={activeTab}
-          onValueChange={changeTab}
-          className="w-full flex-1 min-h-0 min-w-0 flex flex-col"
-        >
-          {/* Mobile: dropdown */}
-          <div className="sm:hidden shrink-0">
-            <Select value={activeTab} onValueChange={changeTab}>
-              <SelectTrigger className="w-full h-9">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {VALID_TABS.map((t) => (
-                  <SelectItem key={t} value={t}>
-                    {TAB_LABELS[t]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Desktop: tabs */}
-          <TabsList className="w-full justify-start overflow-x-auto flex-nowrap shrink-0 gap-1 hidden sm:flex">
-            <TabsTrigger value="overview" className="gap-1.5 px-3">
-              <FileText className="h-4 w-4" /> Sumar
-            </TabsTrigger>
-            <TabsTrigger value="items" className="gap-1.5 px-3">
-              <Wrench className="h-4 w-4" /> Lucrări & Piese
-            </TabsTrigger>
-            <TabsTrigger value="photos" className="gap-1.5 px-3">
-              <Camera className="h-4 w-4" /> Fotografii
-            </TabsTrigger>
-            <TabsTrigger value="notes" className="gap-1.5 px-3">
-              <StickyNote className="h-4 w-4" /> Note
-            </TabsTrigger>
-            <TabsTrigger value="tasks" className="gap-1.5 px-3">
-              <ClipboardList className="h-4 w-4" /> Task-uri (
-              {
-                serviceTasks.filter((t) => t.status !== 'completed' && t.status !== 'cancelled')
-                  .length
-              }
-              )
-            </TabsTrigger>
-            <TabsTrigger value="communication" className="gap-1.5 px-3">
-              <MessageSquare className="h-4 w-4" /> Comunicare ({commLogs.length})
-            </TabsTrigger>
-          </TabsList>
-
-          {/* ─── TAB: Sumar ─── */}
-          <TabsContent
-            value="overview"
-            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
-          >
-            <div className="space-y-4">
-              {/* Car + Order Details — 2 cols on desktop */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Car + Order Details */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Car Card */}
                 <Card className="relative">
                   <CardHeader className="pb-3">
@@ -617,7 +614,6 @@ export default function ServiceDetailPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="px-4 pb-4 space-y-2">
-                    {/* Car Image + Make/Model/Year + Specs */}
                     <div className="flex items-start gap-3">
                       {order.car?.primary_image_url ? (
                         <img
@@ -644,8 +640,6 @@ export default function ServiceDetailPage() {
                         )}
                       </div>
                     </div>
-
-                    {/* Details: Stock, VIN, Registration, Mileage, Price */}
                     <div className="space-y-1.5 pt-1">
                       {order.car?.stock_number && (
                         <p className="text-xs text-muted-foreground flex items-center gap-1.5">
@@ -674,7 +668,8 @@ export default function ServiceDetailPage() {
                       )}
                       {order.car?.registration_number && (
                         <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                          <FileText className="h-3 w-3 shrink-0" /> {order.car.registration_number}
+                          <FileText className="h-3 w-3 shrink-0" />{' '}
+                          {order.car.registration_number}
                         </p>
                       )}
                       {order.km_at_reception != null && (
@@ -696,8 +691,6 @@ export default function ServiceDetailPage() {
                         </p>
                       )}
                     </div>
-
-                    {/* Status badges */}
                     {order.car && (
                       <div className="flex items-center gap-2 pt-1">
                         <CarStatusBadge status={order.car.status} className="text-[10px]" />
@@ -732,7 +725,13 @@ export default function ServiceDetailPage() {
                       value={safeFormat(order.completed_at, 'dd MMMM yyyy, HH:mm')}
                     />
                     <Separator className="my-2" />
-                    <DetailRow label="Prioritate" value={priorityInfo?.label || order.priority} />
+                    <DetailRow
+                      label="Prioritate"
+                      value={
+                        SERVICE_PRIORITIES.find((p) => p.value === order.priority)?.label ||
+                        order.priority
+                      }
+                    />
                     <DetailRow label="Mecanic / Service" value={order.mechanic_text || EMPTY} />
                     <DetailRow label="Monedă" value={order.currency || 'RON'} />
                     {order.exchange_rate && order.exchange_rate > 0 && (
@@ -764,52 +763,32 @@ export default function ServiceDetailPage() {
                   <CardTitle className="text-base">Sumar Financiar</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  {(() => {
-                    return (
-                      <>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">
-                            Manoperă ({itemCount} lucrări)
-                          </span>
-                          <span className="font-medium">
-                            {formatCurrency(convertPrice(order.labor_total || 0), cur)}
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Piese ({partCount} piese)</span>
-                          <span className="font-medium">
-                            {formatCurrency(convertPrice(order.parts_total || 0), cur)}
-                          </span>
-                        </div>
-                        <Separator />
-                        <div className="flex justify-between text-lg font-bold">
-                          <span>Total</span>
-                          <span>{formatCurrency(convertPrice(computedTotal || 0), cur)}</span>
-                        </div>
-                        {baseCur !== displayCurrency && exRate > 0 && (
-                          <p className="text-xs text-muted-foreground text-right">
-                            Curs: 1 EUR = {exRate} RON
-                          </p>
-                        )}
-                      </>
-                    );
-                  })()}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">
+                      Manoperă ({itemCount} lucrări)
+                    </span>
+                    <span className="font-medium">
+                      {formatCurrency(convertPrice(order.labor_total || 0), cur)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Piese ({partCount} piese)</span>
+                    <span className="font-medium">
+                      {formatCurrency(convertPrice(order.parts_total || 0), cur)}
+                    </span>
+                  </div>
+                  <Separator />
+                  <div className="flex justify-between text-lg font-bold">
+                    <span>Total</span>
+                    <span>{formatCurrency(convertPrice(computedTotal || 0), cur)}</span>
+                  </div>
+                  {baseCur !== displayCurrency && exRate > 0 && (
+                    <p className="text-xs text-muted-foreground text-right">
+                      Curs: 1 EUR = {exRate} RON
+                    </p>
+                  )}
                 </CardContent>
               </Card>
-
-              {/* Mechanic info — mobile only (desktop in sidebar) */}
-              {order.mechanic_text && (
-                <Card className="lg:hidden">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <Wrench className="h-4 w-4" /> Mecanic / Service
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="font-semibold text-sm">{order.mechanic_text}</p>
-                  </CardContent>
-                </Card>
-              )}
 
               {/* Customer Card */}
               {order.customer && (
@@ -831,11 +810,7 @@ export default function ServiceDetailPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-1.5">
-                    <p className="font-semibold text-sm">
-                      {order.customer.customer_type === 'business'
-                        ? order.customer.company_name
-                        : `${order.customer.first_name || ''} ${order.customer.last_name || ''}`}
-                    </p>
+                    <p className="font-semibold text-sm">{customerName}</p>
                     {order.customer.phone && (
                       <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                         <Phone className="h-3 w-3 shrink-0" />
@@ -847,15 +822,21 @@ export default function ServiceDetailPage() {
                   </CardContent>
                 </Card>
               )}
-            </div>
-          </TabsContent>
 
-          {/* ─── TAB: Lucrări & Piese ─── */}
-          <TabsContent
-            value="items"
-            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
-          >
-            <div className="space-y-6">
+              {/* Dates */}
+              <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                <span>Adăugat: {safeFormat(order.created_at, 'dd MMM yyyy')}</span>
+                {order.updated_at && order.updated_at !== order.created_at && (
+                  <span>Ultima modificare: {safeFormat(order.updated_at, 'dd MMM yyyy')}</span>
+                )}
+              </div>
+            </div>
+          ),
+        },
+        {
+          id: 'items',
+          content: (
+            <div className="space-y-5 pt-3">
               {/* Lucrări */}
               <Card>
                 <CardHeader className="pb-3 flex flex-row items-center justify-between">
@@ -907,7 +888,8 @@ export default function ServiceDetailPage() {
                     </p>
                   )}
                   <div className="flex justify-end pt-3 text-sm font-semibold">
-                    Subtotal Manoperă: {formatCurrency(convertPrice(order.labor_total || 0), cur)}
+                    Subtotal Manoperă:{' '}
+                    {formatCurrency(convertPrice(order.labor_total || 0), cur)}
                   </div>
                 </CardContent>
               </Card>
@@ -963,418 +945,324 @@ export default function ServiceDetailPage() {
                 </CardContent>
               </Card>
 
-              {/* Grand Total */}
               <div className="flex justify-end text-lg font-bold border-t pt-3">
                 Total: {formatCurrency(convertPrice(computedTotal || 0), cur)}
               </div>
             </div>
-          </TabsContent>
-
-          {/* ─── TAB: Fotografii ─── */}
-          <TabsContent
-            value="photos"
-            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
-          >
-            <ServicePhotosTab serviceOrderId={order.id} />
-          </TabsContent>
-
-          {/* ─── TAB: Note ─── */}
-          <TabsContent
-            value="notes"
-            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
-          >
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">Note</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4 px-4 sm:px-6">
-                {/* Add note form */}
-                <div className="space-y-2">
-                  <Textarea
-                    value={newNote}
-                    onChange={(e) => setNewNote(e.target.value)}
-                    placeholder="Scrie o notă..."
-                    rows={3}
-                  />
-                  <div className="flex justify-end">
-                    <Button
-                      size="sm"
-                      disabled={!newNote.trim() || addNote.isPending}
-                      onClick={() => {
-                        if (!newNote.trim()) return;
-                        addNote.mutate(newNote.trim(), {
-                          onSuccess: () => setNewNote(''),
-                        });
-                      }}
-                    >
-                      {addNote.isPending ? 'Se adaugă...' : 'Adaugă notă'}
-                    </Button>
-                  </div>
-                </div>
-
-                <Separator />
-
-                {/* Notes list */}
-                {notesLoading ? (
-                  <div className="space-y-3">
-                    <Skeleton className="h-16 w-full" />
-                    <Skeleton className="h-16 w-full" />
-                  </div>
-                ) : serviceNotes.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-6">
-                    Nicio notă pentru această comandă.
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    {serviceNotes.map((note) => (
-                      <div
-                        key={note.id}
-                        className="rounded-md border p-3 space-y-2 overflow-hidden"
-                      >
-                        {editingNoteId === note.id ? (
-                          <div className="space-y-2">
-                            <Textarea
-                              value={editingNoteContent}
-                              onChange={(e) => setEditingNoteContent(e.target.value)}
-                              rows={3}
-                            />
-                            <div className="flex gap-2 justify-end">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-7"
-                                onClick={() => setEditingNoteId(null)}
-                              >
-                                <X className="h-3 w-3 mr-1" />
-                                Anulează
-                              </Button>
-                              <Button
-                                size="sm"
-                                className="h-7"
-                                disabled={!editingNoteContent.trim() || updateNote.isPending}
-                                onClick={() => {
-                                  updateNote.mutate(
-                                    { noteId: note.id, content: editingNoteContent.trim() },
-                                    { onSuccess: () => setEditingNoteId(null) }
-                                  );
-                                }}
-                              >
-                                <Check className="h-3 w-3 mr-1" />
-                                {updateNote.isPending ? 'Se salvează...' : 'Salvează'}
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <p className="text-sm whitespace-pre-line break-words">{note.content}</p>
-                        )}
-                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                          <span>
-                            {note.author?.full_name || 'Necunoscut'} &middot;{' '}
-                            {safeFormat(note.created_at, 'dd MMM yyyy, HH:mm')}
-                            {note.updated_at && note.updated_at !== note.created_at && ' (editat)'}
-                          </span>
-                          {note.created_by === profile?.id && editingNoteId !== note.id && (
-                            <div className="flex gap-1">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-2"
-                                onClick={() => {
-                                  setEditingNoteId(note.id);
-                                  setEditingNoteContent(note.content);
-                                }}
-                              >
-                                <Pencil className="h-3 w-3 mr-1" />
-                                Editează
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-2 text-destructive hover:text-destructive"
-                                onClick={() => deleteNote.mutate(note.id)}
-                                disabled={deleteNote.isPending}
-                              >
-                                <Trash2 className="h-3 w-3 mr-1" />
-                                Șterge
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* ─── TAB: Task-uri ─── */}
-          <TabsContent
-            value="tasks"
-            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
-          >
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <ClipboardList className="h-4 w-4" />
-                    Task-uri
-                  </CardTitle>
-                  <Button size="sm" variant="outline" onClick={() => setIsTaskFormOpen(true)}>
-                    <Plus className="h-4 w-4 mr-1" />
-                    Adaugă task
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {serviceTasks.filter((t) => t.status !== 'completed' && t.status !== 'cancelled')
-                  .length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-6">
-                    Niciun task activ pentru această mașină.
-                  </p>
-                ) : (
+          ),
+        },
+        {
+          id: 'warranty',
+          content: (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <Shield className="h-10 w-10 text-muted-foreground/40 mb-3" />
+              <p className="text-sm text-muted-foreground">
+                Secțiunea Garanție va fi disponibilă în curând.
+              </p>
+            </div>
+          ),
+        },
+        {
+          id: 'notes',
+          content: (
+            <div className="pt-3">
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Note</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4 px-4 sm:px-6">
                   <div className="space-y-2">
-                    {serviceTasks
-                      .filter((t) => t.status !== 'completed' && t.status !== 'cancelled')
-                      .map((task) => {
-                        const priorityInfo = TASK_PRIORITIES.find((p) => p.value === task.priority);
-                        const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
-                        return (
-                          <div
-                            key={task.id}
-                            className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors cursor-pointer"
-                            onClick={() => navigate(`/tasks/${task.id}`)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') navigate(`/tasks/${task.id}`);
-                            }}
-                            role="button"
-                            tabIndex={0}
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-sm font-medium">{task.title}</span>
-                                {typeLabel && (
-                                  <Badge variant="outline" className="text-xs">
-                                    {typeLabel}
-                                  </Badge>
-                                )}
+                    <Textarea
+                      value={newNote}
+                      onChange={(e) => setNewNote(e.target.value)}
+                      placeholder="Scrie o notă..."
+                      rows={3}
+                    />
+                    <div className="flex justify-end">
+                      <Button
+                        size="sm"
+                        disabled={!newNote.trim() || addNote.isPending}
+                        onClick={() => {
+                          if (!newNote.trim()) return;
+                          addNote.mutate(newNote.trim(), {
+                            onSuccess: () => setNewNote(''),
+                          });
+                        }}
+                      >
+                        {addNote.isPending ? 'Se adaugă...' : 'Adaugă notă'}
+                      </Button>
+                    </div>
+                  </div>
+                  <Separator />
+                  {notesLoading ? (
+                    <div className="space-y-3">
+                      <Skeleton className="h-16 w-full" />
+                      <Skeleton className="h-16 w-full" />
+                    </div>
+                  ) : serviceNotes.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-6">
+                      Nicio notă pentru această comandă.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {serviceNotes.map((note) => (
+                        <div
+                          key={note.id}
+                          className="rounded-md border p-3 space-y-2 overflow-hidden"
+                        >
+                          {editingNoteId === note.id ? (
+                            <div className="space-y-2">
+                              <Textarea
+                                value={editingNoteContent}
+                                onChange={(e) => setEditingNoteContent(e.target.value)}
+                                rows={3}
+                              />
+                              <div className="flex gap-2 justify-end">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7"
+                                  onClick={() => setEditingNoteId(null)}
+                                >
+                                  <X className="h-3 w-3 mr-1" />
+                                  Anulează
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  className="h-7"
+                                  disabled={!editingNoteContent.trim() || updateNote.isPending}
+                                  onClick={() => {
+                                    updateNote.mutate(
+                                      { noteId: note.id, content: editingNoteContent.trim() },
+                                      { onSuccess: () => setEditingNoteId(null) }
+                                    );
+                                  }}
+                                >
+                                  <Check className="h-3 w-3 mr-1" />
+                                  {updateNote.isPending ? 'Se salvează...' : 'Salvează'}
+                                </Button>
                               </div>
-                              {task.description && (
-                                <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
-                                  {task.description}
-                                </p>
-                              )}
                             </div>
-                            <div className="flex items-center gap-2">
-                              {priorityInfo && (
-                                <Badge variant="outline" className="text-xs">
-                                  {priorityInfo.label}
-                                </Badge>
-                              )}
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 w-7 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  updateTask.mutate({ id: task.id, status: 'completed' });
-                                }}
-                              >
-                                <CheckCircle2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* ─── TAB: Comunicare ─── */}
-          <TabsContent
-            value="communication"
-            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
-          >
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4" />
-                  Comunicare ({commLogs.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {!order.customer_id ? (
-                  <p className="text-sm text-muted-foreground text-center py-6">
-                    Niciun client asociat acestei comenzi.
-                  </p>
-                ) : commLogs.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-6">
-                    Nicio comunicare înregistrată cu acest client.
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    {commLogs.map((log) => (
-                      <div key={log.id} className="flex items-start gap-3 rounded-md border p-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <Badge variant="outline" className="text-xs">
-                              {CHANNEL_LABELS[log.channel] || log.channel}
-                            </Badge>
-                            <Badge variant="outline" className="text-xs">
-                              {DIRECTION_LABELS[log.direction] || log.direction}
-                            </Badge>
-                          </div>
-                          {log.subject && <p className="text-sm mt-1">{log.subject}</p>}
-                          {log.body_preview && (
-                            <p className="text-xs text-muted-foreground mt-1">{log.body_preview}</p>
+                          ) : (
+                            <p className="text-sm whitespace-pre-line break-words">
+                              {note.content}
+                            </p>
                           )}
+                          <div className="flex items-center justify-between text-xs text-muted-foreground">
+                            <span>
+                              {note.author?.full_name || 'Necunoscut'} &middot;{' '}
+                              {safeFormat(note.created_at, 'dd MMM yyyy, HH:mm')}
+                              {note.updated_at &&
+                                note.updated_at !== note.created_at &&
+                                ' (editat)'}
+                            </span>
+                            {note.created_by === profile?.id && editingNoteId !== note.id && (
+                              <div className="flex gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-6 px-2"
+                                  onClick={() => {
+                                    setEditingNoteId(note.id);
+                                    setEditingNoteContent(note.content);
+                                  }}
+                                >
+                                  <Pencil className="h-3 w-3 mr-1" />
+                                  Editează
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-6 px-2 text-destructive hover:text-destructive"
+                                  onClick={() => deleteNote.mutate(note.id)}
+                                  disabled={deleteNote.isPending}
+                                >
+                                  <Trash2 className="h-3 w-3 mr-1" />
+                                  Șterge
+                                </Button>
+                              </div>
+                            )}
+                          </div>
                         </div>
-                        <p className="text-xs text-muted-foreground shrink-0">
-                          {log.started_at
-                            ? format(new Date(log.started_at), 'dd MMM yyyy, HH:mm', { locale: ro })
-                            : '—'}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-      </div>
-
-      {/* Right Sidebar (desktop only) */}
-      <div className="hidden lg:flex lg:flex-col w-96 shrink-0 gap-4 overflow-auto">
-        {/* Quick Actions */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Acțiuni Rapide</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full justify-start"
-              onClick={() => navigate(`/service/${order.id}/edit`)}
-            >
-              <Pencil className="h-4 w-4 mr-2" /> Editează comanda
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full justify-start"
-              onClick={() => navigate(`/service/${order.id}/edit?tab=items`)}
-            >
-              <Plus className="h-4 w-4 mr-2" /> Adaugă lucrare
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full justify-start"
-              onClick={() => navigate(`/service/${order.id}/edit?tab=parts`)}
-            >
-              <Plus className="h-4 w-4 mr-2" /> Adaugă piesă
-            </Button>
-            {order.car && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-start"
-                onClick={() => window.open(`/cars/${order.car?.id}`, '_blank')}
-              >
-                <Car className="h-4 w-4 mr-2" /> Vezi mașina
-              </Button>
-            )}
-            <Separator />
-            <Button
-              variant="destructive"
-              size="sm"
-              className="w-full justify-start"
-              onClick={() => setDeleteOpen(true)}
-            >
-              <Trash2 className="h-4 w-4 mr-2" /> Șterge comanda
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Mecanic / Service */}
-        {order.mechanic_text && (
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Wrench className="h-4 w-4" /> Mecanic / Service
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="font-semibold text-sm">{order.mechanic_text}</p>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Priority + Status info */}
-        <Card>
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Prioritate</span>
-              {priorityBadge(order.priority)}
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Status</span>
-              <ServiceStatusBadge status={order.status} />
+          ),
+        },
+        {
+          id: 'activity',
+          content: (
+            <div className="pt-3">
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <History className="h-4 w-4" />
+                    Activitate
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {activityLogs.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-6">
+                      Nicio activitate înregistrată.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {activityLogs.map((log) => (
+                        <div key={log.id} className="flex items-start gap-3 rounded-md border p-3">
+                          <History className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm">{log.description || log.action_type}</p>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {log.user_name || 'Sistem'} &middot;{' '}
+                              {log.created_at
+                                ? format(new Date(log.created_at), 'dd MMM yyyy, HH:mm', {
+                                    locale: ro,
+                                  })
+                                : '—'}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </div>
-            {order.estimated_completion && (
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Estimare</span>
-                <span className="text-sm font-medium">
-                  {safeFormat(order.estimated_completion, 'dd MMM yyyy')}
-                </span>
-              </div>
-            )}
-            {order.completed_at && (
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Finalizat</span>
-                <span className="text-sm font-medium">
-                  {safeFormat(order.completed_at, 'dd MMM yyyy')}
-                </span>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          ),
+        },
+        {
+          id: 'documents',
+          content: (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <FileText className="h-10 w-10 text-muted-foreground/40 mb-3" />
+              <p className="text-sm text-muted-foreground">
+                Secțiunea Documente va fi disponibilă în curând.
+              </p>
+            </div>
+          ),
+        },
+        {
+          id: 'billing',
+          content: (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <Receipt className="h-10 w-10 text-muted-foreground/40 mb-3" />
+              <p className="text-sm text-muted-foreground">
+                Secțiunea Facturare va fi disponibilă în curând.
+              </p>
+            </div>
+          ),
+        },
+        {
+          id: 'photos',
+          content: (
+            <div className="pt-3">
+              <ServicePhotosTab serviceOrderId={order.id} />
+            </div>
+          ),
+        },
+        {
+          id: 'communication',
+          content: (
+            <div className="pt-3">
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4" />
+                    Comunicare ({commLogs.length})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {!order.customer_id ? (
+                    <p className="text-sm text-muted-foreground text-center py-6">
+                      Niciun client asociat acestei comenzi.
+                    </p>
+                  ) : commLogs.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-6">
+                      Nicio comunicare înregistrată cu acest client.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {commLogs.map((log) => (
+                        <div key={log.id} className="flex items-start gap-3 rounded-md border p-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Badge variant="outline" className="text-xs">
+                                {CHANNEL_LABELS[log.channel] || log.channel}
+                              </Badge>
+                              <Badge variant="outline" className="text-xs">
+                                {DIRECTION_LABELS[log.direction] || log.direction}
+                              </Badge>
+                            </div>
+                            {log.subject && <p className="text-sm mt-1">{log.subject}</p>}
+                            {log.body_preview && (
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {log.body_preview}
+                              </p>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground shrink-0">
+                            {log.started_at
+                              ? format(new Date(log.started_at), 'dd MMM yyyy, HH:mm', {
+                                  locale: ro,
+                                })
+                              : '—'}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          ),
+        },
+      ]
+    : [];
 
-        {/* Financial quick view */}
-        <Card>
-          <CardContent className="p-4 space-y-2">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Manoperă</span>
-              <span className="font-medium">
-                {formatCurrency(convertPrice(order.labor_total || 0), cur)}
-              </span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Piese</span>
-              <span className="font-medium">
-                {formatCurrency(convertPrice(order.parts_total || 0), cur)}
-              </span>
-            </div>
-            <Separator />
-            <div className="flex justify-between font-bold">
-              <span>Total</span>
-              <span>{formatCurrency(convertPrice(computedTotal || 0), cur)}</span>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+  return (
+    <>
+      <DetailPageLayout
+        isLoading={isLoading}
+        entityExists={!error && !!order}
+        notFoundRedirect="/service"
+        notFoundMessage="Comanda de service nu a fost găsită."
+        header={
+          <DetailPageHeader
+            backTo="/service"
+            backLabel="Înapoi la service"
+            identity={headerIdentity}
+            status={order?.status || 'scheduled'}
+            statusOptions={statusOptions}
+            onStatusChange={handleStatusChange}
+            isStatusDisabled={updateStatus.isPending}
+            primaryAction={{
+              label: 'Editează',
+              icon: Pencil,
+              onClick: () => order && navigate(`/service/${order.id}/edit`),
+            }}
+            secondaryActions={secondaryActions}
+            extraControls={extraControls}
+            alerts={headerAlerts}
+          />
+        }
+        sidebarSections={SIDEBAR_SECTIONS}
+        sidebarStorageKey="service-nav-collapsed"
+        activeTab={activeTab}
+        onTabChange={changeTab}
+        kpiConfigs={kpiConfigs}
+        tabs={tabContents}
+      />
 
-      {/* Delete Confirmation */}
+      {/* ── Delete Confirmation ── */}
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Șterge comanda de service</AlertDialogTitle>
             <AlertDialogDescription>
-              Ești sigur că vrei să ștergi comanda <strong>{order.order_number}</strong>? Acțiunea
+              Ești sigur că vrei să ștergi comanda <strong>{order?.order_number}</strong>? Acțiunea
               nu poate fi anulată. Toate lucrările și piesele asociate vor fi șterse.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -1394,31 +1282,11 @@ export default function ServiceDetailPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {isTaskFormOpen && (
-        <TaskFormDialog
-          open={isTaskFormOpen}
-          onOpenChange={setIsTaskFormOpen}
-          onSubmit={async (formData: any) => {
-            await addTask.mutateAsync({
-              ...formData,
-              related_car_id: order.car_id,
-              related_customer_id: order.customer_id || null,
-              assigned_to: formData.assigned_to,
-              due_date: formData.due_date?.toISOString() || null,
-            });
-            setIsTaskFormOpen(false);
-          }}
-          defaultValues={{
-            related_car_id: order.car_id,
-          }}
-        />
-      )}
-    </div>
+    </>
   );
 }
 
-// Helper component
+/* ─── Helper component ─── */
 function DetailRow({ label, value }: { label: string; value: string | null | undefined }) {
   return (
     <div className="flex items-center justify-between py-1.5">
