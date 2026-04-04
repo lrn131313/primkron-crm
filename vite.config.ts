@@ -45,6 +45,10 @@ export default defineConfig(({ mode }) => ({
       org: process.env.SENTRY_ORG || 'primkron',
       project: process.env.SENTRY_PROJECT || 'javascript-react',
       authToken: process.env.SENTRY_AUTH_TOKEN,
+      release: {
+        name: process.env.VITE_SENTRY_RELEASE || undefined,
+        setCommits: { auto: true },
+      },
       sourcemaps: {
         filesToDeleteAfterUpload: ['./dist/**/*.map'],
       },
