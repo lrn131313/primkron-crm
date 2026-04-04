@@ -160,11 +160,13 @@ export type ContractType =
 export const CONTRACT_STATUSES = [
   { value: 'draft', label: 'Draft', color: 'gray' },
   { value: 'generated', label: 'Generat', color: 'blue' },
+  { value: 'trimis', label: 'Trimis', color: 'cyan' },
   { value: 'signed', label: 'Semnat', color: 'green' },
   { value: 'cancelled', label: 'Anulat', color: 'red' },
+  { value: 'reziliat', label: 'Reziliat', color: 'orange' },
 ] as const;
 
-export type ContractStatus = 'draft' | 'generated' | 'signed' | 'cancelled';
+export type ContractStatus = 'draft' | 'generated' | 'trimis' | 'signed' | 'cancelled' | 'reziliat';
 
 export interface ContractFilters {
   search?: string;
@@ -253,6 +255,7 @@ export const useContracts = (filters?: ContractFilters) => {
           creator:profiles!contracts_created_by_fkey(full_name)
         `)
         .eq('dealership_id', profile.dealership_id)
+        .is('deleted_at', null)
         .order('updated_at', { ascending: false, nullsFirst: false });
 
       if (filters?.documentTypes && filters.documentTypes.length > 0) {
@@ -608,7 +611,10 @@ export const useDeleteContract = () => {
         .eq('id', id)
         .single();
 
-      const { error } = await supabase.from('contracts').delete().eq('id', id);
+      const { error } = await supabase
+        .from('contracts')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', id);
 
       if (error) throw error;
       return {
