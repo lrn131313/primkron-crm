@@ -41,7 +41,7 @@ export function TaskFormRecurrenceTab({ form }: TaskFormRecurrenceTabProps) {
           name="recurrence_type"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Frecvență</FormLabel>
+              <FormLabel className="text-sm">Frecvență</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
                   <SelectTrigger className="h-9 text-sm">
@@ -66,7 +66,7 @@ export function TaskFormRecurrenceTab({ form }: TaskFormRecurrenceTabProps) {
           name="recurrence_interval"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Interval</FormLabel>
+              <FormLabel className="text-sm">Interval</FormLabel>
               <FormControl>
                 <Input
                   type="number"
@@ -86,7 +86,7 @@ export function TaskFormRecurrenceTab({ form }: TaskFormRecurrenceTabProps) {
           name="recurrence_end_date"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Până la</FormLabel>
+              <FormLabel className="text-sm">Până la</FormLabel>
               <FormControl>
                 <DateTimePicker
                   value={field.value || undefined}

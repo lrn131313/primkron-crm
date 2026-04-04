@@ -16,7 +16,7 @@ interface DealNotesTabProps {
 export const DealNotesTab = ({ form, notesState }: DealNotesTabProps) => {
   if (!notesState) {
     return (
-      <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="space-y-4 rounded-md border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
         <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
           <NotebookPen className="h-4 w-4 text-primary" />
           Notițe
@@ -27,7 +27,7 @@ export const DealNotesTab = ({ form, notesState }: DealNotesTabProps) => {
           name="notes"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Notă inițială</FormLabel>
+              <FormLabel className="text-sm">Notă inițială</FormLabel>
               <FormControl>
                 <Textarea
                   {...field}
@@ -61,14 +61,14 @@ export const DealNotesTab = ({ form, notesState }: DealNotesTabProps) => {
   } = notesState;
 
   return (
-    <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="space-y-4 rounded-md border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
       <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <NotebookPen className="h-4 w-4 text-primary" />
         Notițe
       </p>
 
       <div className="space-y-2">
-        <FormLabel className="text-xs">Adaugă notă</FormLabel>
+        <label className="text-sm font-medium">Adaugă notă</label>
         <Textarea
           value={newNote}
           onChange={(event) => setNewNote(event.target.value)}
@@ -95,15 +95,15 @@ export const DealNotesTab = ({ form, notesState }: DealNotesTabProps) => {
 
       {isLoading && notes.length === 0 ? (
         <div className="space-y-2">
-          <Skeleton className="h-20 w-full rounded-xl" />
-          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-20 w-full rounded-md" />
+          <Skeleton className="h-20 w-full rounded-md" />
         </div>
       ) : notes.length > 0 ? (
         <div className="space-y-3">
           {notes.map((note) => (
             <div
               key={note.id}
-              className="space-y-2 rounded-xl border border-border/60 bg-background/80 p-4"
+              className="space-y-2 rounded-md border border-border/60 bg-background/80 p-4"
             >
               {editingNoteId === note.id ? (
                 <div className="space-y-2">
@@ -192,7 +192,7 @@ export const DealNotesTab = ({ form, notesState }: DealNotesTabProps) => {
           ))}
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-border/60 bg-background/70 px-4 py-6 text-center text-sm text-muted-foreground">
+        <div className="rounded-md border border-dashed border-border/60 bg-background/70 px-4 py-6 text-center text-sm text-muted-foreground">
           Nu există notițe pentru acest lead.
         </div>
       )}

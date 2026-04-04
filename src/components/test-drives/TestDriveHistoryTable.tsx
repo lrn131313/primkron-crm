@@ -371,7 +371,7 @@ export const TestDriveHistoryTable = ({
                   aria-label="Selectează toate test drive-urile"
                 />
               </TableHead>
-              {someSelected ? (
+              {(someSelected || allPageSelected) ? (
                 <TableHead colSpan={7}>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium whitespace-nowrap">

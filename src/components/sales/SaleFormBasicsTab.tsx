@@ -121,7 +121,7 @@ export function SaleFormBasicsTab({
 
               return (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="text-xs">Mașină</FormLabel>
+                  <FormLabel className="text-sm">Mașină</FormLabel>
                   <Popover open={isFixed ? false : carOpen} onOpenChange={setCarOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
@@ -214,7 +214,7 @@ export function SaleFormBasicsTab({
 
               return (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="text-xs">Agent *</FormLabel>
+                  <FormLabel className="text-sm">Agent *</FormLabel>
                   <Popover
                     open={disableAgentSelect ? false : agentOpen}
                     onOpenChange={setAgentOpen}
@@ -295,7 +295,7 @@ export function SaleFormBasicsTab({
             name="sale_price"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs">Preț vânzare *</FormLabel>
+                <FormLabel className="text-sm">Preț vânzare *</FormLabel>
                 <FormControl>
                   <Input
                     {...field}
@@ -316,7 +316,7 @@ export function SaleFormBasicsTab({
             name="discount_amount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs">Discount</FormLabel>
+                <FormLabel className="text-sm">Discount</FormLabel>
                 <FormControl>
                   <Input
                     {...field}
@@ -337,7 +337,7 @@ export function SaleFormBasicsTab({
             name="status"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs">Status *</FormLabel>
+                <FormLabel className="text-sm">Status *</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
                     <SelectTrigger className="h-9 text-sm">
@@ -362,7 +362,7 @@ export function SaleFormBasicsTab({
             name="sale_type"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs">Tip vânzare</FormLabel>
+                <FormLabel className="text-sm">Tip vânzare</FormLabel>
                 <Select value={field.value || ''} onValueChange={field.onChange}>
                   <FormControl>
                     <SelectTrigger className="h-9 text-sm">
@@ -387,7 +387,7 @@ export function SaleFormBasicsTab({
             name="payment_method"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs">Metodă plată</FormLabel>
+                <FormLabel className="text-sm">Metodă plată</FormLabel>
                 <Select value={field.value || ''} onValueChange={field.onChange}>
                   <FormControl>
                     <SelectTrigger className="h-9 text-sm">
@@ -415,7 +415,7 @@ export function SaleFormBasicsTab({
               name="lost_reason"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Motiv pierdere *</FormLabel>
+                  <FormLabel className="text-sm">Motiv pierdere *</FormLabel>
                   <Select value={field.value || ''} onValueChange={field.onChange}>
                     <FormControl>
                       <SelectTrigger className="h-9 text-sm">
@@ -444,7 +444,7 @@ export function SaleFormBasicsTab({
               name="lost_reason_detail"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Detalii motiv</FormLabel>
+                  <FormLabel className="text-sm">Detalii motiv</FormLabel>
                   <FormControl>
                     <Input {...field} placeholder="Detalii suplimentare" className="h-9 text-sm" />
                   </FormControl>

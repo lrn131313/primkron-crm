@@ -190,7 +190,7 @@ export function TestDriveFormFields({
         const isFixed = !!fixedCarId;
         return (
           <FormItem className="flex flex-col min-w-0">
-            <FormLabel className="text-xs">Mașină *</FormLabel>
+            <FormLabel className="text-sm">Mașină *</FormLabel>
             <Popover open={isFixed ? false : carOpen} onOpenChange={setCarOpen}>
               <PopoverTrigger asChild>
                 <FormControl>
@@ -321,7 +321,7 @@ export function TestDriveFormFields({
               : teamMembers;
             return (
               <FormItem className="flex flex-col">
-                <FormLabel className="text-xs">Agent</FormLabel>
+                <FormLabel className="text-sm">Agent</FormLabel>
                 <Popover open={isAgent ? false : agentOpen} onOpenChange={setAgentOpen}>
                   <PopoverTrigger asChild>
                     <FormControl>
@@ -388,7 +388,7 @@ export function TestDriveFormFields({
           name="test_drive_date"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel className="text-xs">Data și Ora</FormLabel>
+              <FormLabel className="text-sm">Data și Ora</FormLabel>
               <FormControl>
                 <DateTimePicker
                   value={field.value ? new Date(field.value) : undefined}
@@ -413,7 +413,7 @@ export function TestDriveFormFields({
           name="test_drive_route"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel className="text-xs">Traseu</FormLabel>
+              <FormLabel className="text-sm">Traseu</FormLabel>
               <FormControl>
                 <Input placeholder="ex: București - Otopeni" className="h-9 text-sm" {...field} />
               </FormControl>
@@ -454,7 +454,7 @@ export function TestDriveFormFields({
 
             return (
               <FormItem className="flex flex-col">
-                <FormLabel className="text-xs">Durată</FormLabel>
+                <FormLabel className="text-sm">Durată</FormLabel>
                 <Select
                   onValueChange={(val) => field.onChange(Number(val))}
                   value={field.value ? String(field.value) : ''}
@@ -508,7 +508,7 @@ export function TestDriveFormFields({
             const carMileage = selectedCar?.mileage;
             return (
               <FormItem className="flex flex-col">
-                <FormLabel className="text-xs">Km la plecare</FormLabel>
+                <FormLabel className="text-sm">Km la plecare</FormLabel>
                 <div className="flex gap-2">
                   <FormControl>
                     <Input
@@ -553,7 +553,7 @@ export function TestDriveFormFields({
             const kmStart = form.watch('test_drive_km_start');
             return (
               <FormItem className="flex flex-col">
-                <FormLabel className="text-xs">KM la sosire (final)</FormLabel>
+                <FormLabel className="text-sm">KM la sosire (final)</FormLabel>
                 <FormControl>
                   <Input
                     type="number"
@@ -592,7 +592,7 @@ export function TestDriveFormFields({
           name="status"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel className="text-xs">Status</FormLabel>
+              <FormLabel className="text-sm">Status</FormLabel>
               <Select value={field.value} onValueChange={field.onChange}>
                 <FormControl>
                   <SelectTrigger className="h-9 text-sm">
@@ -616,7 +616,7 @@ export function TestDriveFormFields({
           name="test_drive_interested"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel className="invisible hidden text-xs sm:block">Interes</FormLabel>
+              <FormLabel className="invisible hidden text-sm sm:block">Interes</FormLabel>
               <FormControl>
                 <label
                   className={cn(
@@ -643,7 +643,7 @@ export function TestDriveFormFields({
           name="notes"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel className="text-xs">Observații</FormLabel>
+              <FormLabel className="text-sm">Observații</FormLabel>
               <FormControl>
                 <Textarea
                   rows={3}

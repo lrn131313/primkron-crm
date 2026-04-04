@@ -52,7 +52,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
       </p>
 
       <div className="space-y-2">
-        <Label className="text-xs">Mașină *</Label>
+        <Label className="text-sm">Mașină *</Label>
         <Popover
           open={!form.isCarLocked && form.carSearchOpen}
           onOpenChange={form.setCarSearchOpen}
@@ -112,7 +112,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label className="text-xs">Status</Label>
+          <Label className="text-sm">Status</Label>
           <Select value={form.status} onValueChange={form.setStatus}>
             <SelectTrigger className="h-9 text-sm">
               <SelectValue />
@@ -127,7 +127,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
           </Select>
         </div>
         <div className="space-y-2">
-          <Label className="text-xs">Prioritate</Label>
+          <Label className="text-sm">Prioritate</Label>
           <Select value={form.priority} onValueChange={form.setPriority}>
             <SelectTrigger className="h-9 text-sm">
               <SelectValue />
@@ -144,7 +144,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
       </div>
 
       <div className="space-y-2">
-        <Label className="text-xs">Data Programare</Label>
+        <Label className="text-sm">Data Programare</Label>
         <DateTimePicker
           value={form.receptionDate ? new Date(form.receptionDate) : undefined}
           onChange={(date) => form.setReceptionDate(date ? date.toISOString() : '')}
@@ -157,7 +157,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
       </div>
 
       <div className="space-y-2">
-        <Label className="text-xs">Estimare Finalizare</Label>
+        <Label className="text-sm">Estimare Finalizare</Label>
         <DateTimePicker
           value={form.estimatedCompletion ? new Date(form.estimatedCompletion) : undefined}
           onChange={(date) => form.setEstimatedCompletion(date ? date.toISOString() : '')}
@@ -168,7 +168,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label className="text-xs">KM Intrare</Label>
+          <Label className="text-sm">KM Intrare</Label>
           <Input
             type="number"
             className="h-9 text-sm"
@@ -178,7 +178,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
           />
         </div>
         <div className="space-y-2">
-          <Label className="text-xs">Mecanic / Service</Label>
+          <Label className="text-sm">Mecanic / Service</Label>
           <Input
             className="h-9 text-sm"
             placeholder="ex: Service Auto Popescu"
@@ -190,7 +190,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
 
       {form.order ? (
         <div className="space-y-3">
-          <Label className="flex items-center gap-2 text-xs font-semibold text-foreground">
+          <Label className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Wrench className="h-4 w-4 text-primary" />
             Notițe
           </Label>
@@ -310,7 +310,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
         </div>
       ) : (
         <div className="space-y-2">
-          <Label className="flex items-center gap-2 text-xs font-semibold text-foreground">
+          <Label className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Wrench className="h-4 w-4 text-primary" />
             Note interne
           </Label>

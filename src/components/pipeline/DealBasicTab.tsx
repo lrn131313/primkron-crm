@@ -55,7 +55,7 @@ export const DealBasicTab = ({
   defaultCarId,
 }: DealBasicTabProps) => {
   return (
-    <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="space-y-4 rounded-md border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
       <p className="text-sm font-semibold text-foreground flex items-center gap-2">
         <User2 className="h-4 w-4 text-primary" />
         Informații
@@ -69,7 +69,7 @@ export const DealBasicTab = ({
             const selectedCustomer = customers.find((customer) => customer.id === field.value);
             return (
               <FormItem>
-                <FormLabel className="text-xs">Client *</FormLabel>
+                <FormLabel className="text-sm">Client *</FormLabel>
                 <Popover
                   open={!defaultCustomerId && customerPopoverOpen}
                   onOpenChange={setCustomerPopoverOpen}
@@ -143,7 +143,7 @@ export const DealBasicTab = ({
 
             return (
               <FormItem>
-                <FormLabel className="text-xs">Mașină (opțional)</FormLabel>
+                <FormLabel className="text-sm">Mașină (opțional)</FormLabel>
                 <Popover open={!defaultCarId && carPopoverOpen} onOpenChange={setCarPopoverOpen}>
                   <PopoverTrigger asChild>
                     <FormControl>
@@ -222,7 +222,7 @@ export const DealBasicTab = ({
           name="assigned_to"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Agent *</FormLabel>
+              <FormLabel className="text-sm">Agent *</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
                   <SelectTrigger className="h-9 text-sm">
@@ -249,7 +249,7 @@ export const DealBasicTab = ({
           name="stage"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Stage *</FormLabel>
+              <FormLabel className="text-sm">Stage *</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
                   <SelectTrigger className="h-9 text-sm">

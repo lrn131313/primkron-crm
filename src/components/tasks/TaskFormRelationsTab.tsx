@@ -73,7 +73,7 @@ export function TaskFormRelationsTab({
 
             return (
               <FormItem>
-                <FormLabel className="text-xs">Client</FormLabel>
+                <FormLabel className="text-sm">Client</FormLabel>
                 <Popover open={customerOpen} onOpenChange={setCustomerOpen}>
                   <PopoverTrigger asChild>
                     <FormControl>
@@ -174,7 +174,7 @@ export function TaskFormRelationsTab({
 
             return (
               <FormItem>
-                <FormLabel className="text-xs">Mașină</FormLabel>
+                <FormLabel className="text-sm">Mașină</FormLabel>
                 <Popover open={carOpen} onOpenChange={setCarOpen}>
                   <PopoverTrigger asChild>
                     <FormControl>

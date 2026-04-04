@@ -51,7 +51,7 @@ export function TaskFormDetailsTab({ form }: TaskFormDetailsTabProps) {
         name="title"
         render={({ field }) => (
           <FormItem>
-            <FormLabel className="text-xs">Titlu *</FormLabel>
+            <FormLabel className="text-sm">Titlu *</FormLabel>
             <FormControl>
               <Input
                 {...field}
@@ -69,7 +69,7 @@ export function TaskFormDetailsTab({ form }: TaskFormDetailsTabProps) {
         name="description"
         render={({ field }) => (
           <FormItem>
-            <FormLabel className="text-xs">Descriere</FormLabel>
+            <FormLabel className="text-sm">Descriere</FormLabel>
             <FormControl>
               <Textarea
                 {...field}
@@ -89,7 +89,7 @@ export function TaskFormDetailsTab({ form }: TaskFormDetailsTabProps) {
           name="status"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Status</FormLabel>
+              <FormLabel className="text-sm">Status</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
                   <SelectTrigger className="h-9 text-sm">
@@ -114,7 +114,7 @@ export function TaskFormDetailsTab({ form }: TaskFormDetailsTabProps) {
           name="priority"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Prioritate</FormLabel>
+              <FormLabel className="text-sm">Prioritate</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
                   <SelectTrigger className="h-9 text-sm">
@@ -139,7 +139,7 @@ export function TaskFormDetailsTab({ form }: TaskFormDetailsTabProps) {
           name="task_type"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Tip Task</FormLabel>
+              <FormLabel className="text-sm">Tip Task</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
                   <SelectTrigger className="h-9 text-sm">
@@ -166,7 +166,7 @@ export function TaskFormDetailsTab({ form }: TaskFormDetailsTabProps) {
           name="due_date"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Data și Ora</FormLabel>
+              <FormLabel className="text-sm">Data și Ora</FormLabel>
               <FormControl>
                 <DateTimePicker
                   value={field.value || undefined}
@@ -202,7 +202,7 @@ export function TaskFormDetailsTab({ form }: TaskFormDetailsTabProps) {
 
             return (
               <FormItem>
-                <FormLabel className="text-xs">Agent *</FormLabel>
+                <FormLabel className="text-sm">Agent *</FormLabel>
                 <Popover open={assigneesOpen} onOpenChange={setAssigneesOpen}>
                   <PopoverTrigger asChild>
                     <FormControl>

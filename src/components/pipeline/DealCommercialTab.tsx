@@ -21,7 +21,7 @@ interface DealCommercialTabProps {
 
 export const DealCommercialTab = ({ form }: DealCommercialTabProps) => {
   return (
-    <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="space-y-4 rounded-md border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
       <p className="text-sm font-semibold text-foreground flex items-center gap-2">
         <Banknote className="h-4 w-4 text-primary" />
         Comercial
@@ -33,7 +33,7 @@ export const DealCommercialTab = ({ form }: DealCommercialTabProps) => {
           name="source"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Sursă</FormLabel>
+              <FormLabel className="text-sm">Sursă</FormLabel>
               <Select
                 onValueChange={(value) => field.onChange(value === 'none' ? null : value)}
                 value={field.value || 'none'}
@@ -62,7 +62,7 @@ export const DealCommercialTab = ({ form }: DealCommercialTabProps) => {
           name="priority"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Prioritate</FormLabel>
+              <FormLabel className="text-sm">Prioritate</FormLabel>
               <Select onValueChange={field.onChange} value={field.value || 'medium'}>
                 <FormControl>
                   <SelectTrigger className="h-9 text-sm">
@@ -87,7 +87,7 @@ export const DealCommercialTab = ({ form }: DealCommercialTabProps) => {
           name="expected_price"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Valoare așteptată (€)</FormLabel>
+              <FormLabel className="text-sm">Valoare așteptată (€)</FormLabel>
               <FormControl>
                 <Input
                   type="number"
@@ -109,7 +109,7 @@ export const DealCommercialTab = ({ form }: DealCommercialTabProps) => {
         name="probability_percentage"
         render={({ field }) => (
           <FormItem>
-            <FormLabel className="text-xs">Probabilitate: {field.value ?? 0}%</FormLabel>
+            <FormLabel className="text-sm">Probabilitate: {field.value ?? 0}%</FormLabel>
             <FormControl>
               <Slider
                 min={0}
@@ -131,7 +131,7 @@ export const DealCommercialTab = ({ form }: DealCommercialTabProps) => {
           name="follow_up_date"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Data Follow-up</FormLabel>
+              <FormLabel className="text-sm">Data Follow-up</FormLabel>
               <FormControl>
                 <DatePicker
                   value={field.value || ''}

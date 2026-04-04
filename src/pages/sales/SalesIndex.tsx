@@ -18,7 +18,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import { useAuth } from '@/hooks/useAuth';
-import { useContracts } from '@/hooks/useContracts';
 import {
   SALE_STATUSES,
   type SaleWithRelations,
@@ -45,8 +44,6 @@ export default function SalesIndex() {
     updateSale,
     deleteSale,
   } = useSalesPaginated(filters);
-  const { data: contracts = [] } = useContracts();
-
   useEffect(() => {
     setSelectedSaleIds(new Set());
   }, [filters]);
@@ -236,7 +233,6 @@ export default function SalesIndex() {
       <SalesList
         sales={sales}
         isLoading={isLoading}
-        contracts={contracts}
         onView={(sale) => navigate(`/sales/${sale.id}`)}
         onEdit={(sale) => navigate(`/sales/${sale.id}/edit`)}
         onStatusChange={handleStatusChange}

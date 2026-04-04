@@ -452,7 +452,7 @@ export function TasksList({
                   aria-label="Selectează toate task-urile"
                 />
               </TableHead>
-              {someSelected ? (
+              {(someSelected || allPageSelected) ? (
                 <>
                   <TableHead colSpan={8}>
                     <div className="flex items-center gap-2">

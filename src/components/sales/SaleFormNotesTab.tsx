@@ -22,7 +22,7 @@ export function SaleFormNotesTab({ form }: SaleFormNotesTabProps) {
           name="notes"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Note interne</FormLabel>
+              <FormLabel className="text-sm">Note interne</FormLabel>
               <FormControl>
                 <Textarea
                   {...field}

@@ -39,9 +39,6 @@ const ServiceIndex = () => {
   const {
     data: orders,
     isLoading,
-    isFetchingNextPage,
-    hasMore,
-    loadMore,
     error,
     updateStatus,
     deleteOrder,
@@ -50,12 +47,6 @@ const ServiceIndex = () => {
   useEffect(() => {
     setSelectedServiceIds(new Set());
   }, [filters]);
-
-  useEffect(() => {
-    if (hasMore && !isFetchingNextPage) {
-      void loadMore();
-    }
-  }, [hasMore, isFetchingNextPage, loadMore]);
 
   // ---- Form handlers ----
   const handleOpenForm = (order?: ServiceOrderWithRelations) => {

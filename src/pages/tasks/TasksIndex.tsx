@@ -376,13 +376,13 @@ const TasksIndex = () => {
       <AlertDialog open={!!deleteTaskId} onOpenChange={() => setDeleteTaskId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Esti sigur?</AlertDialogTitle>
+            <AlertDialogTitle>Ești sigur?</AlertDialogTitle>
             <AlertDialogDescription>
-              Aceasta actiune nu poate fi anulata. Task-ul va fi sters permanent.
+              Această acțiune nu poate fi anulată. Task-ul va fi șters permanent.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Anuleaza</AlertDialogCancel>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
@@ -391,7 +391,7 @@ const TasksIndex = () => {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={deleteTask.isPending}
             >
-              {deleteTask.isPending ? 'Se sterge...' : 'Sterge'}
+              {deleteTask.isPending ? 'Se șterge...' : 'Șterge'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -401,14 +401,14 @@ const TasksIndex = () => {
       <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Sterge {selectedIds.size} task-uri?</AlertDialogTitle>
+            <AlertDialogTitle>Șterge {selectedIds.size} task-uri?</AlertDialogTitle>
             <AlertDialogDescription>
-              Aceasta actiune nu poate fi anulata. Toate task-urile selectate vor fi sterse
+              Această acțiune nu poate fi anulată. Toate task-urile selectate vor fi șterse
               permanent.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Anuleaza</AlertDialogCancel>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
@@ -417,7 +417,7 @@ const TasksIndex = () => {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={bulkDelete.isPending}
             >
-              {bulkDelete.isPending ? 'Se sterg...' : 'Sterge toate'}
+              {bulkDelete.isPending ? 'Se șterg...' : 'Șterge toate'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

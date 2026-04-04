@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { type FieldErrors, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -158,6 +158,8 @@ export function useDealForm({
     defaultValues: EMPTY_VALUES,
   });
 
+  const hasSetDefaultAgent = useRef(false);
+
   useEffect(() => {
     const resolvedStage = normalizeStage(deal?.stage || defaultStage);
     const resolvedProbability =
@@ -182,7 +184,7 @@ export function useDealForm({
     form.reset({
       customer_id: defaultCustomerId || '',
       car_id: defaultCarId || null,
-      assigned_to: teamMembers[0]?.id || '',
+      assigned_to: hasSetDefaultAgent.current ? form.getValues('assigned_to') : '',
       stage: resolvedStage,
       expected_price: null,
       probability_percentage: resolvedProbability,
@@ -191,7 +193,16 @@ export function useDealForm({
       priority: 'medium',
       follow_up_date: null,
     });
-  }, [deal, defaultStage, defaultCustomerId, defaultCarId, form, teamMembers]);
+  }, [deal, defaultStage, defaultCustomerId, defaultCarId, form]);
+
+  // Set the default agent once on initial load when teamMembers become available
+  useEffect(() => {
+    if (hasSetDefaultAgent.current) return;
+    if (!teamMembers.length) return;
+    if (deal) return;
+    hasSetDefaultAgent.current = true;
+    form.setValue('assigned_to', teamMembers[0].id, { shouldDirty: false });
+  }, [teamMembers, deal, form]);
 
   useEffect(() => {
     if (!defaultTab || !normalizeTab(defaultTab)) {

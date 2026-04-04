@@ -34,7 +34,7 @@ export function SaleFormDeliveryTab({ form }: SaleFormDeliveryTabProps) {
             name="delivery_type"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs">Tip livrare</FormLabel>
+                <FormLabel className="text-sm">Tip livrare</FormLabel>
                 <Select value={field.value || ''} onValueChange={field.onChange}>
                   <FormControl>
                     <SelectTrigger className="h-9 text-sm">
@@ -60,7 +60,7 @@ export function SaleFormDeliveryTab({ form }: SaleFormDeliveryTabProps) {
             render={({ field }) => (
               <FormItem className="flex flex-row items-center justify-between rounded-md border border-border/60 bg-white px-3 py-2.5 dark:bg-background">
                 <div className="space-y-0.5">
-                  <FormLabel className="text-xs">Finanțare securizată</FormLabel>
+                  <FormLabel className="text-sm">Finanțare securizată</FormLabel>
                   <p className="text-xs text-muted-foreground">
                     Marchează dacă finanțarea este confirmată.
                   </p>
@@ -77,7 +77,7 @@ export function SaleFormDeliveryTab({ form }: SaleFormDeliveryTabProps) {
             name="estimated_delivery_date"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs">Livrare estimată</FormLabel>
+                <FormLabel className="text-sm">Livrare estimată</FormLabel>
                 <FormControl>
                   <Input {...field} type="date" className="h-9 text-sm" />
                 </FormControl>
@@ -91,7 +91,7 @@ export function SaleFormDeliveryTab({ form }: SaleFormDeliveryTabProps) {
             name="actual_delivery_date"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs">Livrat la</FormLabel>
+                <FormLabel className="text-sm">Livrat la</FormLabel>
                 <FormControl>
                   <Input {...field} type="date" className="h-9 text-sm" />
                 </FormControl>
@@ -107,7 +107,7 @@ export function SaleFormDeliveryTab({ form }: SaleFormDeliveryTabProps) {
             name="delivery_address"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs">Adresă livrare</FormLabel>
+                <FormLabel className="text-sm">Adresă livrare</FormLabel>
                 <FormControl>
                   <Input
                     {...field}
@@ -126,7 +126,7 @@ export function SaleFormDeliveryTab({ form }: SaleFormDeliveryTabProps) {
           name="delivery_notes"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs">Note livrare</FormLabel>
+              <FormLabel className="text-sm">Note livrare</FormLabel>
               <FormControl>
                 <Textarea
                   {...field}

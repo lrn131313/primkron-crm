@@ -416,7 +416,7 @@ export function ServiceList({
                   aria-label="Selectează toate comenzile"
                 />
               </TableHead>
-              {someSelected ? (
+              {(someSelected || allPageSelected) ? (
                 <TableHead colSpan={8}>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium whitespace-nowrap">
