@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, isPast } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
-  ArrowLeft,
   Banknote,
   Building2,
   Calendar,
@@ -15,19 +14,20 @@ import {
   CreditCard,
   ExternalLink,
   Eye,
-  FileOutput,
   FileText,
   Flag,
   Gauge,
   Hash,
   History,
+  Info,
   ListTodo,
   Loader2,
   Mail,
   MapPin,
+  MessageSquare,
   Package,
-  Phone,
   Pencil,
+  Phone,
   Plus,
   Printer,
   Receipt,
@@ -40,12 +40,22 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
 import { LogCommunicationDialog } from '@/components/customers/CustomerCommunicationTab';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
+import {
+  DetailPageLayout,
+  DetailPageHeader,
+  useDetailPageTabs,
+  type SidebarSection,
+  type StatusOption,
+  type HeaderAction,
+  type KPICardConfig,
+  kpiColors,
+} from '@/components/detail-pages';
 import { AddPaymentDialog } from '@/components/sales/AddPaymentDialog';
 import { EtransportCard } from '@/components/sales/EtransportCard';
 import {
@@ -66,22 +76,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ErrorCard } from '@/components/ui/error-card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuth';
 import {
   CHANNEL_LABELS,
@@ -89,16 +88,17 @@ import {
   useCommunicationLogs,
 } from '@/hooks/useCommunicationLogs';
 import { CONTRACT_STATUSES, getContractTypeInfo } from '@/hooks/useContracts';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { PAYMENT_METHODS, useSalePayments } from '@/hooks/useSalePayments';
 import { useSalePdfGenerator } from '@/hooks/useSalePdfGenerator';
-import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
-import { TASK_PRIORITIES, TASK_TYPES, type TaskWithRelations, useTasks } from '@/hooks/useTasks';
+import { SALE_STATUSES, type SaleWithRelations, useDeleteSaleMutation } from '@/hooks/useSales';
+import { TASK_PRIORITIES, TASK_TYPES, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { logActivity } from '@/lib/activityLogger';
 import { translateDbError } from '@/lib/translateDbError';
 import { cn, safeFormatDate } from '@/lib/utils';
+
+/* ── constants ── */
 
 const CHECKLIST_ITEMS = [
   { key: 'pdi_done', label: 'PDI (Pre-Delivery Inspection)' },
@@ -122,12 +122,42 @@ const SALE_EXTRAS = [
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const VALID_TABS = [
+  'info',
+  'note',
+  'activitate',
+  'plati',
+  'documente',
+  'facturi',
+  'finantare',
+  'checklist',
+  'etransport',
+  'sarcini',
+];
+
+const statusTriggerColors: Record<string, string> = {
+  slate: 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200',
+  indigo: 'bg-indigo-100 text-indigo-700 border-indigo-200 hover:bg-indigo-200',
+  yellow: 'bg-yellow-100 text-yellow-700 border-yellow-200 hover:bg-yellow-200',
+  orange: 'bg-orange-100 text-orange-700 border-orange-200 hover:bg-orange-200',
+  emerald: 'bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-200',
+  teal: 'bg-teal-100 text-teal-700 border-teal-200 hover:bg-teal-200',
+  green: 'bg-green-100 text-green-700 border-green-200 hover:bg-green-200',
+  red: 'bg-red-100 text-red-700 border-red-200 hover:bg-red-200',
+  amber: 'bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-200',
+  blue: 'bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-200',
+  purple: 'bg-purple-100 text-purple-700 border-purple-200 hover:bg-purple-200',
+  cyan: 'bg-cyan-100 text-cyan-700 border-cyan-200 hover:bg-cyan-200',
+  gray: 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200',
+};
+
+/* ══════════════════════════════════════════════════════════════════ */
+
 export default function SaleDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const location = useLocation();
 
-  // Guard: /sales/new or other non-UUID ids
+  // Guard: non-UUID ids
   if (id && !UUID_REGEX.test(id)) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
@@ -142,9 +172,12 @@ export default function SaleDetailPage() {
       </div>
     );
   }
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-  const fmt = useCurrencyFormat();
+
+  /* ── tab navigation (shared hook) ── */
+  const { activeTab, changeTab } = useDetailPageTabs({ validTabs: VALID_TABS });
+
+  /* ── UI state ── */
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deliverConfirm, setDeliverConfirm] = useState(false);
   const [paymentDialog, setPaymentDialog] = useState<{
     payment: any;
@@ -153,12 +186,12 @@ export default function SaleDetailPage() {
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
   const [isCommDialogOpen, setIsCommDialogOpen] = useState(false);
 
-  const validTabs = ['sumar', 'plati', 'checklist', 'taskuri', 'livrare', 'timeline'];
-  const hashTab = location.hash.replace('#', '');
-  const isDesktop = useMediaQuery('(min-width: 1024px)');
-  const resolvedHash = hashTab === 'timeline' && isDesktop ? 'sumar' : hashTab;
-  const activeTab = validTabs.includes(resolvedHash) ? resolvedHash : 'sumar';
-  const changeTab = (val: string) => navigate(`#${val}`, { replace: true });
+  /* ── auth & formatting ── */
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+  const fmt = useCurrencyFormat();
+
+  /* ══════════ queries ══════════ */
 
   const {
     data: sale,
@@ -187,9 +220,10 @@ export default function SaleDetailPage() {
 
   const { payments, addPayment, deletePayment } = useSalePayments(id);
   const generateProcesVerbal = useSalePdfGenerator();
+  const deleteSaleMutation = useDeleteSaleMutation();
   const { logs: commLogs } = useCommunicationLogs(sale?.customer?.id ?? null);
   const latestComm = commLogs[0] ?? null;
-  const { addTask, updateTask } = useTasks();
+  const { addTask } = useTasks();
 
   const { data: saleTasks = [] } = useQuery({
     queryKey: ['sale-tasks', id],
@@ -203,7 +237,7 @@ export default function SaleDetailPage() {
       if (error) throw error;
       return data || [];
     },
-    enabled: !!id && activeTab === 'taskuri',
+    enabled: !!id,
   });
 
   const { data: saleServiceOrders = [] } = useQuery({
@@ -238,39 +272,58 @@ export default function SaleDetailPage() {
     enabled: !!sale?.customer?.id && !!sale?.car?.id,
   });
 
-  const handleTaskFormSubmit = async (formData: any) => {
-    try {
-      const assignees = Array.isArray(formData.assigned_to)
-        ? formData.assigned_to
-        : [formData.assigned_to];
-      for (const assignee of assignees) {
-        await addTask.mutateAsync({
-          title: formData.title,
-          description: formData.description || null,
-          task_type: formData.task_type,
-          priority: formData.priority,
-          status: formData.status || 'pending',
-          assigned_to: assignee,
-          due_date: formData.due_date?.toISOString() || null,
-          related_customer_id: sale?.customer?.id || null,
-          related_car_id: sale?.car?.id || null,
-          related_sale_id: id || null,
-          recurrence_type: formData.recurrence_type || 'none',
-          recurrence_interval: formData.recurrence_interval || 1,
-          recurrence_end_date: formData.recurrence_end_date?.toISOString() || null,
-        });
-      }
-      toast.success(
-        assignees.length > 1 ? `${assignees.length} task-uri create` : 'Task creat cu succes!'
-      );
-      setIsTaskFormOpen(false);
-      queryClient.invalidateQueries({ queryKey: ['sale-tasks', id] });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Eroare la salvarea task-ului');
-    }
-  };
+  const { data: relatedContracts = [] } = useQuery({
+    queryKey: ['sale-contracts', sale?.customer?.id, sale?.car?.id],
+    queryFn: async () => {
+      if (!sale?.customer?.id || !sale?.car?.id) return [];
+      const { data, error } = await supabase
+        .from('contracts')
+        .select('id, contract_number, document_type, status, signed_date, sale_price')
+        .eq('customer_id', sale.customer.id)
+        .eq('car_id', sale.car.id)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!sale?.customer?.id && !!sale?.car?.id,
+  });
 
-  // Update payment
+  const { data: saleInvoices = [] } = useQuery({
+    queryKey: ['sale-invoices', id],
+    queryFn: async () => {
+      if (!id || !profile?.dealership_id) return [];
+      const { data, error } = await supabase
+        .from('invoices')
+        .select('id, invoice_number, total_with_vat, anaf_status, issue_date, due_date')
+        .eq('sale_id', id)
+        .eq('dealership_id', profile.dealership_id)
+        .order('issue_date', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!id && !!profile?.dealership_id,
+  });
+
+  const { data: activityLog = [] } = useQuery({
+    queryKey: ['sale-activity-log', id],
+    queryFn: async () => {
+      if (!id) return [];
+      const { data, error } = await supabase
+        .from('activity_log')
+        .select(
+          'id, action_type, entity_type, entity_id, description, user_name, created_at, metadata'
+        )
+        .or(`entity_id.eq.${id},metadata->>sale_id.eq.${id}`)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!id,
+  });
+
+  /* ══════════ mutations ══════════ */
+
   const updatePayment = useMutation({
     mutationFn: async ({ paymentId, data }: { paymentId: string; data: any }) => {
       const { error } = await supabase.from('sale_payments').update(data).eq('id', paymentId);
@@ -299,7 +352,6 @@ export default function SaleDetailPage() {
     onError: (err) => toast.error(err.message || 'Nu s-a putut actualiza plata.'),
   });
 
-  // Toggle checklist item
   const toggleChecklist = useMutation({
     mutationFn: async ({ key, value }: { key: ChecklistKey; value: boolean }) => {
       if (!id) throw new Error('Missing ID');
@@ -316,7 +368,6 @@ export default function SaleDetailPage() {
     onError: (err) => toast.error(err.message),
   });
 
-  // Toggle financially secured
   const toggleFinanciallySecured = useMutation({
     mutationFn: async (value: boolean) => {
       if (!id) throw new Error('Missing ID');
@@ -333,7 +384,6 @@ export default function SaleDetailPage() {
     onError: (err) => toast.error(err.message),
   });
 
-  // Save financing details
   const saveFinancingDetails = useMutation({
     mutationFn: async (details: Record<string, unknown>) => {
       if (!id) throw new Error('Missing ID');
@@ -351,7 +401,6 @@ export default function SaleDetailPage() {
     onError: (err) => toast.error(err.message),
   });
 
-  // Change status
   const changeStatus = useMutation({
     mutationFn: async (newStatus: string) => {
       if (!id) throw new Error('Missing ID');
@@ -395,64 +444,62 @@ export default function SaleDetailPage() {
     },
   });
 
-  // Related contracts/documents for this sale
-  const { data: relatedContracts = [] } = useQuery({
-    queryKey: ['sale-contracts', sale?.customer?.id, sale?.car?.id],
-    queryFn: async () => {
-      if (!sale?.customer?.id || !sale?.car?.id) return [];
-      const { data, error } = await supabase
-        .from('contracts')
-        .select('id, contract_number, document_type, status, signed_date, sale_price')
-        .eq('customer_id', sale.customer.id)
-        .eq('car_id', sale.car.id)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!sale?.customer?.id && !!sale?.car?.id,
-  });
+  /* ── handlers ── */
 
-  // Activity log for this sale
-  const { data: activityLog = [] } = useQuery({
-    queryKey: ['sale-activity-log', id],
-    queryFn: async () => {
-      if (!id) return [];
-      const { data, error } = await supabase
-        .from('activity_log')
-        .select(
-          'id, action_type, entity_type, entity_id, description, user_name, created_at, metadata'
-        )
-        .or(`entity_id.eq.${id},metadata->>sale_id.eq.${id}`)
-        .order('created_at', { ascending: false })
-        .limit(50);
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!id,
-  });
+  const handleTaskFormSubmit = async (formData: any) => {
+    try {
+      const assignees = Array.isArray(formData.assigned_to)
+        ? formData.assigned_to
+        : [formData.assigned_to];
+      for (const assignee of assignees) {
+        await addTask.mutateAsync({
+          title: formData.title,
+          description: formData.description || null,
+          task_type: formData.task_type,
+          priority: formData.priority,
+          status: formData.status || 'pending',
+          assigned_to: assignee,
+          due_date: formData.due_date?.toISOString() || null,
+          related_customer_id: sale?.customer?.id || null,
+          related_car_id: sale?.car?.id || null,
+          related_sale_id: id || null,
+          recurrence_type: formData.recurrence_type || 'none',
+          recurrence_interval: formData.recurrence_interval || 1,
+          recurrence_end_date: formData.recurrence_end_date?.toISOString() || null,
+        });
+      }
+      toast.success(
+        assignees.length > 1 ? `${assignees.length} task-uri create` : 'Task creat cu succes!'
+      );
+      setIsTaskFormOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['sale-tasks', id] });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Eroare la salvarea task-ului');
+    }
+  };
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
+  const handleDelete = async () => {
+    if (!id) return;
+    try {
+      await deleteSaleMutation.mutateAsync(id);
+      navigate('/sales');
+    } catch {
+      // error handled by mutation
+    }
+  };
 
-  if (!sale) {
-    return <ErrorCard message="Vânzarea nu a fost găsită." onRetry={() => navigate('/sales')} />;
-  }
+  /* ── derived values ── */
 
-  const financial = (sale.substatus as Record<string, string>)?.financial || 'unpaid';
-  const customerName = sale.customer
+  const financial = sale
+    ? (sale.substatus as Record<string, string>)?.financial || 'unpaid'
+    : 'unpaid';
+  const customerName = sale?.customer
     ? sale.customer.customer_type === 'business'
       ? sale.customer.company_name
       : `${sale.customer.first_name || ''} ${sale.customer.last_name || ''}`.trim()
     : '—';
-  const carLabel = sale.car ? `${sale.car.make} ${sale.car.model} ${sale.car.year || ''}` : '—';
-  const carSpecs = sale.car
+  const carLabel = sale?.car ? `${sale.car.make} ${sale.car.model} ${sale.car.year || ''}` : '—';
+  const carSpecs = sale?.car
     ? [
         sale.car.horsepower ? `${sale.car.horsepower} CP` : null,
         sale.car.transmission,
@@ -461,340 +508,232 @@ export default function SaleDetailPage() {
         .filter(Boolean)
         .join(' · ')
     : '';
-  const checkedCount = CHECKLIST_ITEMS.filter(
-    (item) => sale[item.key as keyof typeof sale] === true
-  ).length;
+  const checkedCount = sale
+    ? CHECKLIST_ITEMS.filter((item) => sale[item.key as keyof typeof sale] === true).length
+    : 0;
   const progress = Math.round((checkedCount / CHECKLIST_ITEMS.length) * 100);
-  const isTerminal = sale.status === 'delivered' || sale.status === 'cancelled';
-  const canDeliver =
-    checkedCount === CHECKLIST_ITEMS.length &&
-    ((sale.remaining_amount || 0) <= 0 || sale.is_financially_secured) &&
-    !isTerminal;
-  const canGeneratePV = sale.status === 'delivered' || sale.status === 'ready';
+  const isTerminal = sale?.status === 'delivered' || sale?.status === 'cancelled';
+  const canDeliver = sale
+    ? checkedCount === CHECKLIST_ITEMS.length &&
+      ((sale.remaining_amount || 0) <= 0 || sale.is_financially_secured) &&
+      !isTerminal
+    : false;
+  const canGeneratePV = sale?.status === 'delivered' || sale?.status === 'ready';
   const existingPvr = relatedContracts.find(
     (c: { document_type: string }) => c.document_type === 'pvr'
   );
+  const titleDisplay = `${customerName} — ${carLabel}`.trim();
+  const incompleteChecklist = CHECKLIST_ITEMS.length - checkedCount;
 
-  return (
-    <div className="flex gap-6 lg:h-[calc(100vh-100px)]">
-      {/* Left: Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col gap-6 overflow-auto lg:overflow-hidden">
-        {/* Back button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate('/sales')}
-          className="gap-2 shrink-0 self-start"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Înapoi la vânzări
-        </Button>
+  /* ── Status options for DetailPageHeader ── */
+  const statusOptions: StatusOption[] = SALE_STATUSES.map((s) => {
+    const baseColor = s.color.match(/bg-(\w+)-100/)?.[1] || 'gray';
+    return {
+      value: s.value,
+      label: s.label,
+      triggerClass: statusTriggerColors[baseColor],
+    };
+  });
 
-        {/* Header */}
-        <Card className="shrink-0">
-          <CardContent className="p-4 sm:p-6 pt-4 sm:pt-6">
-            <div className="space-y-2">
-              {/* Top row: name+badges left, actions right */}
-              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <SaleStatusBadge status={sale.status} />
-                  <h1 className="text-lg font-bold">{customerName}</h1>
-                </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <FinancialBadge financial={financial} />
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5"
-                    onClick={() => navigate(`/sales/${sale.id}/edit`)}
-                  >
-                    <Pencil className="h-4 w-4" />
-                    Editează
-                  </Button>
-                  <Select
-                    value={sale.status}
-                    onValueChange={(v) => {
-                      if (v === 'delivered') {
-                        setDeliverConfirm(true);
-                      } else {
-                        changeStatus.mutate(v);
-                      }
-                    }}
-                  >
-                    <SelectTrigger
-                      className="w-auto min-w-[140px] h-8 text-sm"
-                      aria-label="Status vânzare"
-                    >
-                      <SelectValue placeholder="Schimbă status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SALE_STATUSES.map((s) => {
-                        const dotColors: Record<string, string> = {
-                          amber: 'bg-amber-500',
-                          blue: 'bg-blue-500',
-                          purple: 'bg-purple-500',
-                          cyan: 'bg-cyan-500',
-                          green: 'bg-green-500',
-                          red: 'bg-red-500',
-                        };
-                        const baseColor = s.color.match(/bg-(\w+)-100/)?.[1] || 'gray';
-                        return (
-                          <SelectItem key={s.value} value={s.value}>
-                            <span className="flex items-center gap-2">
-                              <span
-                                className={`h-2 w-2 rounded-full ${dotColors[baseColor] || 'bg-gray-500'}`}
-                              />
-                              {s.label}
-                            </span>
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                  {sale.status === 'ready' &&
-                    (existingPvr ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="gap-1.5"
-                        onClick={() => navigate(`/documente/${existingPvr.id}`)}
-                      >
-                        <Eye className="h-4 w-4" />
-                        Vezi PVR
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="default"
-                        size="sm"
-                        className="gap-1.5"
-                        disabled={generateProcesVerbal.isPending}
-                        onClick={() => {
-                          if (id) generateProcesVerbal.mutate({ saleId: id });
-                        }}
-                      >
-                        {generateProcesVerbal.isPending ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <FileOutput className="h-4 w-4" />
-                        )}
-                        Generează PVR
-                      </Button>
-                    ))}
-                </div>
-              </div>
+  /* ── Secondary actions for DetailPageHeader ── */
+  const secondaryActions: HeaderAction[] = [
+    {
+      label: 'Adaugă Plată',
+      icon: Banknote,
+      onClick: () => changeTab('plati'),
+      visibleStatuses: SALE_STATUSES.filter((s) => s.value !== 'cancelled').map((s) => s.value),
+    },
+    {
+      label: 'Generează Factură',
+      icon: Receipt,
+      onClick: () => navigate(`/facturi/new?saleId=${id}`),
+    },
+    {
+      label: 'Creează Contract',
+      icon: FileText,
+      onClick: () =>
+        navigate(`/documente/generator?customerId=${sale?.customer?.id}&carId=${sale?.car?.id}`),
+    },
+    {
+      label: 'Generează Proces Verbal',
+      icon: Printer,
+      onClick: () => {
+        if (id) generateProcesVerbal.mutate({ saleId: id });
+      },
+      disabled: generateProcesVerbal.isPending,
+      visibleStatuses: ['delivered', 'ready'],
+    },
+    {
+      label: 'Adaugă Task',
+      icon: ListTodo,
+      onClick: () => setIsTaskFormOpen(true),
+    },
+    {
+      label: 'Log comunicare',
+      icon: Phone,
+      onClick: () => setIsCommDialogOpen(true),
+    },
+    {
+      label: 'Șterge vânzare',
+      icon: Trash2,
+      onClick: () => setShowDeleteDialog(true),
+      destructive: true,
+    },
+  ];
 
-              {/* Car + contact info */}
-              <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <Car className="h-3.5 w-3.5 shrink-0" />
-                  {carLabel}
-                  {sale.car?.stock_number && ` · Nr. stoc: ${sale.car.stock_number}`}
-                </span>
-                {sale.car?.vin && (
-                  <span className="flex items-center gap-1.5">
-                    <FileText className="h-3.5 w-3.5 shrink-0" />
-                    VIN: {sale.car.vin}
-                  </span>
-                )}
-                {sale.customer?.phone && (
-                  <span className="flex items-center gap-1.5">
-                    <UserIcon className="h-3.5 w-3.5 shrink-0" />
-                    <a href={`tel:${sale.customer.phone}`} className="hover:underline">
-                      {sale.customer.phone}
-                    </a>
-                  </span>
-                )}
-                {sale.customer?.email && (
-                  <span className="flex items-center gap-1.5">
-                    <UserIcon className="h-3.5 w-3.5 shrink-0" />
-                    <a href={`mailto:${sale.customer?.email}`} className="hover:underline">
-                      {sale.customer?.email}
-                    </a>
-                  </span>
-                )}
-              </div>
-
-              {/* Dates */}
-              <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
-                <span>Creat: {safeFormatDate(sale.created_at, 'dd MMM yyyy')}</span>
-                {sale.updated_at && sale.updated_at !== sale.created_at && (
-                  <span>Actualizat: {safeFormatDate(sale.updated_at, 'dd MMM yyyy')}</span>
-                )}
-              </div>
-
-              {/* Notes */}
-              {sale.notes && (
-                <div className="flex items-start gap-2 p-3 rounded-md border bg-muted/30 mt-2">
-                  <FileText className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-muted-foreground mb-0.5">Note</p>
-                    <p className="text-sm whitespace-pre-line break-words">{sale.notes}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Mini KPIs */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-6">
-              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">{fmt(sale.sale_price)}</p>
-                <p className="text-xs text-muted-foreground">Preț vânzare</p>
-              </div>
-              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">{fmt(sale.discount_amount)}</p>
-                <p className="text-xs text-muted-foreground">Discount</p>
-              </div>
-              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">{fmt(sale.total_paid)}</p>
-                <p className="text-xs text-muted-foreground">Achitat</p>
-              </div>
-              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p
-                  className={cn(
-                    'text-lg font-bold',
-                    (sale.remaining_amount || 0) > 0 ? 'text-red-600' : 'text-green-600'
-                  )}
-                >
-                  {fmt(sale.remaining_amount || 0)}
-                </p>
-                <p className="text-xs text-muted-foreground">Rest de plată</p>
-              </div>
-              <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-                <p className="text-lg font-bold">{progress}%</p>
-                <p className="text-xs text-muted-foreground">Pregătire</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Tabs */}
-        <Tabs
-          value={activeTab}
-          onValueChange={changeTab}
-          className="w-full flex-1 min-h-0 min-w-0 flex flex-col"
-        >
-          {/* Mobile: dropdown */}
-          <div className="sm:hidden shrink-0">
-            <Select
-              value={activeTab}
-              onValueChange={(val) => {
-                setActiveTab(val);
-                navigate(`#${val}`, { replace: true });
-              }}
-            >
-              <SelectTrigger className="w-full h-9">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="sumar">
-                  <span className="flex items-center gap-2">
-                    <FileText className="h-4 w-4" />
-                    Sumar
-                  </span>
-                </SelectItem>
-                <SelectItem value="plati">
-                  <span className="flex items-center gap-2">
-                    <Banknote className="h-4 w-4" />
-                    Plăți
-                  </span>
-                </SelectItem>
-                <SelectItem value="checklist">
-                  <span className="flex items-center gap-2">
-                    <ClipboardList className="h-4 w-4" />
-                    Checklist
-                  </span>
-                </SelectItem>
-                <SelectItem value="taskuri">
-                  <span className="flex items-center gap-2">
-                    <ListTodo className="h-4 w-4" />
-                    Task-uri
-                  </span>
-                </SelectItem>
-                <SelectItem value="livrare">
-                  <span className="flex items-center gap-2">
-                    <Truck className="h-4 w-4" />
-                    Livrare
-                  </span>
-                </SelectItem>
-                <SelectItem value="timeline" className="lg:hidden">
-                  <span className="flex items-center gap-2">
-                    <History className="h-4 w-4" />
-                    Activitate
-                  </span>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Desktop: tabs */}
-          <TabsList className="w-full justify-start overflow-x-auto shrink-0 gap-1 hidden sm:flex">
-            <TabsTrigger value="sumar" className="gap-1.5 px-3">
-              <FileText className="h-4 w-4" />
-              Sumar
-            </TabsTrigger>
-            <TabsTrigger value="plati" className="gap-1.5 px-3">
-              <Banknote className="h-4 w-4" />
-              Plăți
-            </TabsTrigger>
-            <TabsTrigger value="checklist" className="gap-1.5 px-3">
-              <ClipboardList className="h-4 w-4" />
-              Checklist
-            </TabsTrigger>
-            <TabsTrigger value="taskuri" className="gap-1.5 px-3">
-              <ListTodo className="h-4 w-4" />
-              Task-uri
-            </TabsTrigger>
-            <TabsTrigger value="livrare" className="gap-1.5 px-3">
-              <Truck className="h-4 w-4" />
-              Livrare
-            </TabsTrigger>
-            <TabsTrigger value="timeline" className="gap-1.5 px-3 lg:hidden">
-              <History className="h-4 w-4" />
-              Activitate
-            </TabsTrigger>
-          </TabsList>
-
-          {/* Sumar Tab */}
-          <TabsContent
-            value="sumar"
-            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+  /* ── Extra controls (phone + email buttons) ── */
+  const extraControls = sale?.customer ? (
+    <>
+      {sale.customer.phone && (
+        <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+          <a
+            href={`tel:${sale.customer.phone.replace(/[^0-9+\-]/g, '')}`}
+            aria-label="Sună clientul"
           >
-            <div className="grid gap-6 md:grid-cols-2">
+            <Phone className="h-4 w-4" />
+          </a>
+        </Button>
+      )}
+      {sale.customer.email && (
+        <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+          <a href={`mailto:${encodeURIComponent(sale.customer.email)}`} aria-label="Trimite email">
+            <Mail className="h-4 w-4" />
+          </a>
+        </Button>
+      )}
+    </>
+  ) : null;
+
+  /* ── Header identity slot ── */
+  const headerIdentity = sale ? (
+    <>
+      <SaleStatusBadge status={sale.status} className="h-6 text-xs shrink-0" />
+      <h1 className="text-xl font-bold truncate">{titleDisplay}</h1>
+      <FinancialBadge financial={financial} className="h-6 text-xs shrink-0" />
+    </>
+  ) : null;
+
+  /* ── Sidebar sections ── */
+  const sidebarSections: SidebarSection[] = [
+    {
+      key: 'general',
+      label: 'General',
+      items: [
+        { id: 'info', label: 'Info', Icon: Info },
+        { id: 'note', label: 'Note', Icon: MessageSquare },
+        { id: 'activitate', label: 'Activitate', Icon: History },
+      ],
+    },
+    {
+      key: 'financiar',
+      label: 'Financiar',
+      items: [
+        { id: 'plati', label: 'Plăți', Icon: Banknote, count: payments.length || undefined },
+        {
+          id: 'documente',
+          label: 'Documente',
+          Icon: FileText,
+          count: relatedContracts.length || undefined,
+        },
+        {
+          id: 'facturi',
+          label: 'Facturi',
+          Icon: Receipt,
+          count: saleInvoices.length || undefined,
+        },
+        { id: 'finantare', label: 'Finanțare', Icon: CreditCard },
+      ],
+    },
+    {
+      key: 'livrare',
+      label: 'Livrare',
+      items: [
+        {
+          id: 'checklist',
+          label: 'Checklist',
+          Icon: ClipboardList,
+          alertCount: incompleteChecklist || undefined,
+        },
+        { id: 'etransport', label: 'e-Transport', Icon: Truck },
+      ],
+    },
+    {
+      key: 'interactiuni',
+      label: 'Interacțiuni',
+      items: [
+        { id: 'sarcini', label: 'Sarcini', Icon: ListTodo, count: saleTasks.length || undefined },
+      ],
+    },
+  ];
+
+  /* ── KPI configs ── */
+  const kpiConfigs: Record<string, KPICardConfig[]> = {
+    default: [
+      {
+        label: 'Preț total',
+        value: sale ? fmt(sale.sale_price) : '—',
+        icon: Banknote,
+        iconBg: kpiColors.blue.bg,
+        iconColor: kpiColors.blue.text,
+      },
+      {
+        label: 'Achitat',
+        value: sale ? fmt(sale.total_paid) : '—',
+        icon: Banknote,
+        iconBg: kpiColors.emerald.bg,
+        iconColor: kpiColors.emerald.text,
+      },
+      {
+        label: 'Rest de plată',
+        value: sale ? fmt(sale.remaining_amount || 0) : '—',
+        icon: Banknote,
+        iconBg: (sale?.remaining_amount || 0) > 0 ? kpiColors.red.bg : kpiColors.green.bg,
+        iconColor: (sale?.remaining_amount || 0) > 0 ? kpiColors.red.text : kpiColors.green.text,
+      },
+      {
+        label: 'Nr. facturi',
+        value: String(saleInvoices.length),
+        icon: Receipt,
+        iconBg: kpiColors.purple.bg,
+        iconColor: kpiColors.purple.text,
+        onClick: () => changeTab('facturi'),
+      },
+    ],
+  };
+
+  /* ── Tab content definitions ── */
+  const tabContents = sale
+    ? [
+        {
+          id: 'info',
+          content: (
+            <div className="grid gap-5 md:grid-cols-2">
               {/* Client Card */}
-              <Card className="relative">
-                <CardHeader className="pb-2 pt-4 px-4">
-                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
-                    <span className="flex items-center gap-1.5">
-                      {sale.customer?.customer_type === 'business' ? (
-                        <Building2 className="h-4 w-4" />
-                      ) : (
-                        <UserIcon className="h-4 w-4" />
-                      )}
-                      Client
-                    </span>
-                    {sale.customer && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6"
-                        onClick={() => window.open(`/customers/${sale.customer?.id}`, '_blank')}
-                        aria-label="Deschide profil client"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </Button>
+              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    {sale.customer?.customer_type === 'business' ? (
+                      <Building2 className="h-4 w-4 text-primary" />
+                    ) : (
+                      <UserIcon className="h-4 w-4 text-primary" />
                     )}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="px-4 pb-4 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <a
-                      href={`/customers/${sale.customer?.id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold text-sm hover:underline"
+                    Client
+                  </h3>
+                  {sale.customer && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6"
+                      onClick={() => navigate(`/customers/${sale.customer?.id}`)}
+                      aria-label="Deschide profil client"
                     >
-                      {customerName}
-                    </a>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-sm">{customerName}</span>
                     {sale.customer && <CustomerTypeBadge type={sale.customer.customer_type} />}
                   </div>
                   {sale.customer?.customer_type === 'business' &&
@@ -833,10 +772,10 @@ export default function SaleDetailPage() {
                     <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                       <Mail className="h-3 w-3 shrink-0" />
                       <a
-                        href={`mailto:${sale.customer?.email}`}
+                        href={`mailto:${sale.customer.email}`}
                         className="hover:underline truncate"
                       >
-                        {sale.customer?.email}
+                        {sale.customer.email}
                       </a>
                     </p>
                   )}
@@ -852,30 +791,29 @@ export default function SaleDetailPage() {
                       <LeadStatusBadge status={sale.customer.lead_status} className="text-[10px]" />
                     </div>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
 
               {/* Car Card */}
-              <Card className="relative">
-                <CardHeader className="pb-2 pt-4 px-4">
-                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
-                    <span className="flex items-center gap-1.5">
-                      <Car className="h-4 w-4" /> Mașină
-                    </span>
-                    {sale.car && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6"
-                        onClick={() => window.open(`/cars/${sale.car?.id}`, '_blank')}
-                        aria-label="Deschide detalii mașină"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="px-4 pb-4 space-y-2">
+              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <Car className="h-4 w-4 text-primary" />
+                    Mașină
+                  </h3>
+                  {sale.car && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6"
+                      onClick={() => navigate(`/cars/${sale.car?.id}`)}
+                      aria-label="Deschide detalii mașină"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+                <div className="space-y-2">
                   <div className="flex items-start gap-3">
                     {sale.car?.primary_image_url ? (
                       <img
@@ -889,14 +827,7 @@ export default function SaleDetailPage() {
                       </div>
                     )}
                     <div className="min-w-0">
-                      <a
-                        href={`/cars/${sale.car?.id}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-semibold text-sm hover:underline"
-                      >
-                        {carLabel}
-                      </a>
+                      <span className="font-semibold text-sm">{carLabel}</span>
                       {carSpecs && (
                         <p className="text-xs text-muted-foreground mt-0.5">{carSpecs}</p>
                       )}
@@ -948,28 +879,37 @@ export default function SaleDetailPage() {
                       </Badge>
                     </div>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
 
-              {/* Sale details */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Detalii Vânzare</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-0">
+              {/* Sale Details */}
+              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                  <Info className="h-4 w-4 text-primary" />
+                  Detalii Vânzare
+                </h3>
+                <div className="space-y-0">
                   <InfoRow label="Agent" value={sale.agent?.full_name} />
                   <InfoRow label="Metodă plată" value={sale.payment_method || '—'} />
                   <InfoRow label="Tip vânzare" value={sale.sale_type || 'retail'} />
                   <InfoRow label="Finanțare" value={sale.financing_provider || null} />
-                </CardContent>
-              </Card>
+                  <InfoRow label="Creat" value={safeFormatDate(sale.created_at, 'dd MMM yyyy')} />
+                  {sale.updated_at && sale.updated_at !== sale.created_at && (
+                    <InfoRow
+                      label="Actualizat"
+                      value={safeFormatDate(sale.updated_at, 'dd MMM yyyy')}
+                    />
+                  )}
+                </div>
+              </div>
 
-              {/* Financial summary */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Sumar Financiar</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-0">
+              {/* Financial Summary */}
+              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                  <Banknote className="h-4 w-4 text-primary" />
+                  Sumar Financiar
+                </h3>
+                <div className="space-y-0">
                   <InfoRow label="Preț vânzare" value={fmt(sale.sale_price)} />
                   <InfoRow
                     label="Discount"
@@ -988,8 +928,8 @@ export default function SaleDetailPage() {
                       {fmt(sale.remaining_amount || 0)}
                     </span>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
 
               {/* Sale Extras */}
               <SaleExtrasCard
@@ -1010,16 +950,27 @@ export default function SaleDetailPage() {
                 isPending={saveFinancingDetails.isPending}
               />
 
-              {/* Trade-in summary */}
+              {/* Trade-in */}
               {sale.trade_in_car_id && (
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <Car className="h-4 w-4" />
+                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold flex items-center gap-2">
+                      <Car className="h-4 w-4 text-primary" />
                       Trade-in
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-0">
+                    </h3>
+                    {sale.trade_in_car && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 gap-1.5 text-xs"
+                        onClick={() => navigate(`/cars/${sale.trade_in_car_id}`)}
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        Vezi mașina
+                      </Button>
+                    )}
+                  </div>
+                  <div className="space-y-0">
                     {sale.trade_in_car && (
                       <InfoRow
                         label="Mașină"
@@ -1030,322 +981,485 @@ export default function SaleDetailPage() {
                       label="Valoare"
                       value={sale.trade_in_value ? fmt(sale.trade_in_value) : null}
                     />
-                    {sale.trade_in_car && (
-                      <div className="pt-1">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-7 gap-1.5 text-xs w-full"
-                          onClick={() => navigate(`/cars/${sale.trade_in_car_id}`)}
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                          Vezi mașina trade-in
-                        </Button>
-                      </div>
+                    {sale.trade_in_car?.vin && (
+                      <InfoRow label="VIN" value={sale.trade_in_car.vin} mono />
                     )}
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Documente asociate */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <FileText className="h-4 w-4" />
-                      Documente asociate
-                    </CardTitle>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-7 gap-1.5 text-xs"
-                      onClick={() =>
-                        navigate(
-                          `/documente/generator?customerId=${sale.customer?.id}&carId=${sale.car?.id}`
-                        )
-                      }
-                    >
-                      <Plus className="h-3 w-3" />
-                      Generare document
-                    </Button>
                   </div>
-                </CardHeader>
-                <CardContent>
-                  {relatedContracts.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-4">
-                      Niciun document asociat.
-                    </p>
-                  ) : (
-                    <div className="space-y-2">
-                      {relatedContracts.map((contract) => {
-                        const typeInfo = getContractTypeInfo(contract.document_type);
-                        const statusInfo = CONTRACT_STATUSES.find(
-                          (s) => s.value === contract.status
-                        );
-                        return (
-                          <div
-                            key={contract.id}
-                            className="flex items-center justify-between p-2.5 rounded-md border hover:bg-muted/50 cursor-pointer transition-colors"
-                            onClick={() => navigate(`/documente/${contract.id}`)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ')
-                                navigate(`/documente/${contract.id}`);
-                            }}
-                            tabIndex={0}
-                            role="button"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
-                              <div className="min-w-0">
-                                <p className="text-sm font-medium truncate">
-                                  {contract.contract_number || '—'}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                  {typeInfo.label}
-                                  {contract.signed_date &&
-                                    ` · ${format(new Date(contract.signed_date), 'dd MMM yyyy', { locale: ro })}`}
-                                </p>
-                              </div>
-                            </div>
-                            <Badge variant="outline" className="shrink-0 text-xs">
-                              {statusInfo?.label || contract.status || 'Draft'}
-                            </Badge>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Service Orders for this car */}
-              {saleServiceOrders.length > 0 && (
-                <Card>
-                  <CardHeader className="pb-2 pt-4 px-4">
-                    <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
-                      <Wrench className="h-4 w-4" />
-                      Service ({saleServiceOrders.length})
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-4 pb-4">
-                    <div className="space-y-2">
-                      {saleServiceOrders.map((so: any) => {
-                        const statusMap: Record<string, string> = {
-                          scheduled: 'Programat',
-                          in_service: 'În Service',
-                          completed: 'Finalizat',
-                          cancelled: 'Anulat',
-                        };
-                        return (
-                          <div
-                            key={so.id}
-                            className="flex items-center justify-between gap-3 rounded-md border p-2.5 hover:bg-muted/50 transition-colors cursor-pointer"
-                            onClick={() => navigate(`/service/${so.id}`)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') navigate(`/service/${so.id}`);
-                            }}
-                            role="button"
-                            tabIndex={0}
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm font-medium font-mono">
-                                  {so.order_number}
-                                </span>
-                                <Badge variant="outline" className="text-xs">
-                                  {statusMap[so.status] || so.status}
-                                </Badge>
-                              </div>
-                            </div>
-                            <div className="text-right shrink-0">
-                              <p className="text-sm font-medium">{fmt(so.total_amount || 0)}</p>
-                              <p className="text-xs text-muted-foreground">
-                                {so.reception_date
-                                  ? format(new Date(so.reception_date), 'dd MMM yyyy', {
-                                      locale: ro,
-                                    })
-                                  : ''}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </CardContent>
-                </Card>
+                </div>
               )}
 
-              {/* Test Drives for this customer + car */}
-              {saleTestDrives.length > 0 && (
-                <Card>
-                  <CardHeader className="pb-2 pt-4 px-4">
-                    <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
-                      <CarFront className="h-4 w-4" />
-                      Test Drive ({saleTestDrives.length})
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-4 pb-4">
-                    <div className="space-y-2">
-                      {saleTestDrives.map((td: any) => {
-                        const statusMap: Record<string, string> = {
-                          scheduled: 'Programat',
-                          completed: 'Finalizat',
-                          cancelled: 'Anulat',
-                          no_show: 'Neprezentare',
-                        };
-                        return (
-                          <div
-                            key={td.id}
-                            className="flex items-center justify-between gap-3 rounded-md border p-2.5 hover:bg-muted/50 transition-colors cursor-pointer"
-                            onClick={() => navigate(`/test-drives/${td.id}`)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ')
-                                navigate(`/test-drives/${td.id}`);
-                            }}
-                            role="button"
-                            tabIndex={0}
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2">
-                                <Badge variant="outline" className="text-xs">
-                                  {statusMap[td.status] || td.status}
-                                </Badge>
-                                {td.test_drive_route && (
-                                  <span className="text-sm text-muted-foreground">
-                                    {td.test_drive_route}
-                                  </span>
-                                )}
-                              </div>
+              {/* Service Orders */}
+              {saleServiceOrders.length > 0 && (
+                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                  <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                    <Wrench className="h-4 w-4 text-primary" />
+                    Service ({saleServiceOrders.length})
+                  </h3>
+                  <div className="space-y-2">
+                    {saleServiceOrders.map((so: any) => {
+                      const statusMap: Record<string, string> = {
+                        scheduled: 'Programat',
+                        in_service: 'În Service',
+                        completed: 'Finalizat',
+                        cancelled: 'Anulat',
+                      };
+                      return (
+                        <div
+                          key={so.id}
+                          className="flex items-center justify-between gap-3 rounded-md border p-2.5 hover:bg-muted/50 transition-colors cursor-pointer"
+                          onClick={() => navigate(`/service/${so.id}`)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') navigate(`/service/${so.id}`);
+                          }}
+                          role="button"
+                          tabIndex={0}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-medium font-mono">
+                                {so.order_number}
+                              </span>
+                              <Badge variant="outline" className="text-xs">
+                                {statusMap[so.status] || so.status}
+                              </Badge>
                             </div>
-                            <p className="text-sm text-muted-foreground shrink-0">
-                              {td.test_drive_date
-                                ? format(new Date(td.test_drive_date), 'dd MMM yyyy', {
-                                    locale: ro,
-                                  })
-                                : '—'}
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="text-sm font-medium">{fmt(so.total_amount || 0)}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {so.reception_date
+                                ? format(new Date(so.reception_date), 'dd MMM yyyy', { locale: ro })
+                                : ''}
                             </p>
                           </div>
-                        );
-                      })}
-                    </div>
-                  </CardContent>
-                </Card>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Test Drives */}
+              {saleTestDrives.length > 0 && (
+                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                  <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                    <CarFront className="h-4 w-4 text-primary" />
+                    Test Drive ({saleTestDrives.length})
+                  </h3>
+                  <div className="space-y-2">
+                    {saleTestDrives.map((td: any) => {
+                      const statusMap: Record<string, string> = {
+                        scheduled: 'Programat',
+                        completed: 'Finalizat',
+                        cancelled: 'Anulat',
+                        no_show: 'Neprezentare',
+                      };
+                      return (
+                        <div
+                          key={td.id}
+                          className="flex items-center justify-between gap-3 rounded-md border p-2.5 hover:bg-muted/50 transition-colors cursor-pointer"
+                          onClick={() => navigate(`/test-drives/${td.id}`)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ')
+                              navigate(`/test-drives/${td.id}`);
+                          }}
+                          role="button"
+                          tabIndex={0}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <Badge variant="outline" className="text-xs">
+                                {statusMap[td.status] || td.status}
+                              </Badge>
+                              {td.test_drive_route && (
+                                <span className="text-sm text-muted-foreground">
+                                  {td.test_drive_route}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <p className="text-sm text-muted-foreground shrink-0">
+                            {td.test_drive_date
+                              ? format(new Date(td.test_drive_date), 'dd MMM yyyy', { locale: ro })
+                              : '—'}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Cancellation */}
+              {sale.status === 'cancelled' && (
+                <div className="rounded-xl border border-destructive/30 bg-gradient-to-b from-destructive/5 to-transparent p-5 md:col-span-2">
+                  <h3 className="text-sm font-semibold mb-3 text-destructive">Anulare</h3>
+                  <InfoRow
+                    label="Anulat la"
+                    value={safeFormatDate(sale.cancelled_at, 'dd MMMM yyyy, HH:mm')}
+                  />
+                  <InfoRow label="Motiv" value={sale.cancellation_reason} />
+                </div>
+              )}
+
+              {/* Notes */}
+              {sale.notes && (
+                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 md:col-span-2">
+                  <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4 text-primary" />
+                    Note
+                  </h3>
+                  <p className="text-sm whitespace-pre-line break-words">{sale.notes}</p>
+                </div>
+              )}
+
+              {/* Latest communication */}
+              {latestComm && (
+                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 md:col-span-2">
+                  <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                    <Phone className="h-4 w-4 text-primary" />
+                    Ultima comunicare
+                  </h3>
+                  <div className="text-sm space-y-1">
+                    <p className="font-medium">
+                      {CHANNEL_LABELS[latestComm.channel]} &middot;{' '}
+                      {DIRECTION_LABELS[latestComm.direction]}
+                    </p>
+                    {latestComm.subject && (
+                      <p className="text-muted-foreground line-clamp-1">{latestComm.subject}</p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      {latestComm.agent?.full_name || 'Necunoscut'} &middot;{' '}
+                      {safeFormatDate(latestComm.created_at, 'dd MMM yyyy, HH:mm')}
+                    </p>
+                  </div>
+                </div>
               )}
             </div>
-          </TabsContent>
-
-          {/* Plăți Tab */}
-          <TabsContent
-            value="plati"
-            className="flex-1 min-h-0 flex flex-col overflow-hidden data-[state=inactive]:hidden"
-          >
-            <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
-              <CardHeader className="shrink-0">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Banknote className="h-4 w-4" />
-                    Plăți ({payments.length})
-                  </CardTitle>
-                  {sale.status !== 'cancelled' && (
-                    <AddPaymentDialog
-                      addPayment={addPayment}
-                      remainingAmount={sale.remaining_amount || 0}
-                    />
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent className="flex-1 overflow-auto">
-                {payments.length === 0 ? (
-                  <EmptyTabState icon={Banknote} message="Nicio plată înregistrată." />
-                ) : (
-                  <div className="space-y-2">
-                    {payments.map((p) => (
-                      <div
-                        key={p.id}
-                        className="flex items-center justify-between rounded-md border p-3 hover:bg-muted/50 transition-colors"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span
-                              className={cn(
-                                'text-sm font-medium',
-                                p.type === 'refund' && 'text-red-600'
-                              )}
-                            >
-                              {p.type === 'refund' ? '- ' : '+ '}
-                              {fmt(p.amount)}
-                            </span>
-                            <span className="text-xs text-muted-foreground">
-                              {PAYMENT_METHODS.find((m) => m.value === p.payment_method)?.label ||
-                                p.payment_method}
-                            </span>
-                          </div>
-                          <div className="text-xs text-muted-foreground mt-0.5">
-                            {safeFormatDate(p.payment_date, 'dd MMM yyyy')}
-                            {p.receipt_number && ` · ${p.receipt_number}`}
-                            {p.notes && ` · ${p.notes}`}
-                          </div>
+          ),
+        },
+        {
+          id: 'note',
+          content: sale.notes ? (
+            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                <MessageSquare className="h-4 w-4 text-primary" />
+                Note vânzare
+              </h3>
+              <p className="text-sm whitespace-pre-line break-words">{sale.notes}</p>
+            </div>
+          ) : (
+            <EmptyTabState icon={MessageSquare} message="Nicio notă pentru această vânzare." />
+          ),
+        },
+        {
+          id: 'activitate',
+          content: (
+            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
+                <History className="h-4 w-4 text-primary" />
+                Istoric Activitate
+              </h3>
+              <UnifiedTimeline sale={sale} activityLog={activityLog} />
+            </div>
+          ),
+        },
+        {
+          id: 'plati',
+          content: (
+            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-semibold flex items-center gap-2">
+                  <Banknote className="h-4 w-4 text-primary" />
+                  Plăți ({payments.length})
+                </h3>
+                {sale.status !== 'cancelled' && (
+                  <AddPaymentDialog
+                    addPayment={addPayment}
+                    remainingAmount={sale.remaining_amount || 0}
+                  />
+                )}
+              </div>
+              {payments.length === 0 ? (
+                <EmptyTabState icon={Banknote} message="Nicio plată înregistrată." />
+              ) : (
+                <div className="space-y-2">
+                  {payments.map((p) => (
+                    <div
+                      key={p.id}
+                      className="flex items-center justify-between rounded-md border p-3 hover:bg-muted/50 transition-colors"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span
+                            className={cn(
+                              'text-sm font-medium',
+                              p.type === 'refund' && 'text-red-600'
+                            )}
+                          >
+                            {p.type === 'refund' ? '- ' : '+ '}
+                            {fmt(p.amount)}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {PAYMENT_METHODS.find((m) => m.value === p.payment_method)?.label ||
+                              p.payment_method}
+                          </span>
                         </div>
-                        <div className="flex items-center gap-0.5 shrink-0">
-                          <PaymentActionButtons
-                            onView={() => setPaymentDialog({ payment: p, mode: 'view' })}
-                            onEdit={
-                              sale.status !== 'cancelled'
-                                ? () => setPaymentDialog({ payment: p, mode: 'edit' })
-                                : undefined
-                            }
-                          />
-                          {sale.status !== 'cancelled' && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                              onClick={() => {
-                                deletePayment.mutate(p.id, {
-                                  onSuccess: async () => {
-                                    if (profile) {
-                                      await logActivity({
-                                        actionType: 'delete',
-                                        entityType: 'sale_payments',
-                                        entityId: id,
-                                        customerId: sale?.customer?.id,
-                                        carId: sale?.car?.id,
-                                        description: `Plată ștearsă: ${fmt(p.amount)}`,
-                                        metadata: { sale_id: id },
-                                      });
-                                      queryClient.invalidateQueries({
-                                        queryKey: ['sale-activity-log', id],
-                                      });
-                                    }
-                                  },
-                                });
-                              }}
-                              title="Șterge"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          )}
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          {safeFormatDate(p.payment_date, 'dd MMM yyyy')}
+                          {p.receipt_number && ` · ${p.receipt_number}`}
+                          {p.notes && ` · ${p.notes}`}
                         </div>
                       </div>
-                    ))}
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        <PaymentActionButtons
+                          onView={() => setPaymentDialog({ payment: p, mode: 'view' })}
+                          onEdit={
+                            sale.status !== 'cancelled'
+                              ? () => setPaymentDialog({ payment: p, mode: 'edit' })
+                              : undefined
+                          }
+                        />
+                        {sale.status !== 'cancelled' && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                            onClick={() => {
+                              deletePayment.mutate(p.id, {
+                                onSuccess: async () => {
+                                  if (profile) {
+                                    await logActivity({
+                                      actionType: 'delete',
+                                      entityType: 'sale_payments',
+                                      entityId: id,
+                                      customerId: sale?.customer?.id,
+                                      carId: sale?.car?.id,
+                                      description: `Plată ștearsă: ${fmt(p.amount)}`,
+                                      metadata: { sale_id: id },
+                                    });
+                                    queryClient.invalidateQueries({
+                                      queryKey: ['sale-activity-log', id],
+                                    });
+                                  }
+                                },
+                              });
+                            }}
+                            title="Șterge"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ),
+        },
+        {
+          id: 'documente',
+          content: (
+            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-semibold flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-primary" />
+                  Documente asociate ({relatedContracts.length})
+                </h3>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 gap-1.5 text-xs"
+                  onClick={() =>
+                    navigate(
+                      `/documente/generator?customerId=${sale.customer?.id}&carId=${sale.car?.id}`
+                    )
+                  }
+                >
+                  <Plus className="h-3 w-3" />
+                  Generare document
+                </Button>
+              </div>
+              {relatedContracts.length === 0 ? (
+                <EmptyTabState icon={FileText} message="Niciun document asociat." />
+              ) : (
+                <div className="space-y-2">
+                  {relatedContracts.map((contract) => {
+                    const typeInfo = getContractTypeInfo(contract.document_type);
+                    const statusInfo = CONTRACT_STATUSES.find((s) => s.value === contract.status);
+                    return (
+                      <div
+                        key={contract.id}
+                        className="flex items-center justify-between p-2.5 rounded-md border hover:bg-muted/50 cursor-pointer transition-colors"
+                        onClick={() => navigate(`/documente/${contract.id}`)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ')
+                            navigate(`/documente/${contract.id}`);
+                        }}
+                        tabIndex={0}
+                        role="button"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium truncate">
+                              {contract.contract_number || '—'}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {typeInfo.label}
+                              {contract.signed_date &&
+                                ` · ${format(new Date(contract.signed_date), 'dd MMM yyyy', { locale: ro })}`}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge variant="outline" className="shrink-0 text-xs">
+                          {statusInfo?.label || contract.status || 'Draft'}
+                        </Badge>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ),
+        },
+        {
+          id: 'facturi',
+          content: (
+            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-semibold flex items-center gap-2">
+                  <Receipt className="h-4 w-4 text-primary" />
+                  Facturi ({saleInvoices.length})
+                </h3>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 gap-1.5 text-xs"
+                  onClick={() => navigate(`/facturi/new?saleId=${id}`)}
+                >
+                  <Plus className="h-3 w-3" />
+                  Generează factură
+                </Button>
+              </div>
+              {saleInvoices.length === 0 ? (
+                <EmptyTabState icon={Receipt} message="Nicio factură pentru această vânzare." />
+              ) : (
+                <div className="space-y-2">
+                  {saleInvoices.map((inv: any) => {
+                    const anafLabels: Record<string, string> = {
+                      draft: 'Draft',
+                      xml_generated: 'XML generat',
+                      sent: 'Trimis',
+                      accepted: 'Acceptat',
+                      rejected: 'Respins',
+                      error: 'Eroare',
+                    };
+                    const isOverdue =
+                      inv.due_date &&
+                      !['accepted'].includes(inv.anaf_status || '') &&
+                      isPast(new Date(inv.due_date));
+                    return (
+                      <div
+                        key={inv.id}
+                        className="flex items-center justify-between p-2.5 rounded-md border hover:bg-muted/50 cursor-pointer transition-colors"
+                        onClick={() => navigate(`/facturi/${inv.id}`)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') navigate(`/facturi/${inv.id}`);
+                        }}
+                        tabIndex={0}
+                        role="button"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <Receipt className="h-4 w-4 text-muted-foreground shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium truncate">
+                              {inv.invoice_number || '—'}
+                            </p>
+                            <p
+                              className={cn(
+                                'text-xs text-muted-foreground',
+                                isOverdue && 'text-red-600'
+                              )}
+                            >
+                              {safeFormatDate(inv.issue_date, 'dd MMM yyyy')}
+                              {inv.due_date &&
+                                ` · Scadent: ${safeFormatDate(inv.due_date, 'dd MMM yyyy')}`}
+                              {isOverdue && ' · Depășit'}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-sm font-medium">
+                            {fmt(inv.total_with_vat || 0)}
+                          </span>
+                          <Badge variant="outline" className="text-xs">
+                            {anafLabels[inv.anaf_status] || inv.anaf_status || 'Draft'}
+                          </Badge>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ),
+        },
+        {
+          id: 'finantare',
+          content: (
+            <div className="grid gap-5 md:grid-cols-2">
+              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-primary" />
+                  Status Finanțare
+                </h3>
+                <div className="space-y-0">
+                  <InfoRow label="Finanțator" value={sale.financing_provider || null} />
+                  <InfoRow label="Metodă plată" value={sale.payment_method || null} />
+                  <Separator className="my-2" />
+                  <div className="flex items-center justify-between py-1.5">
+                    <div className="text-sm text-muted-foreground">Finanțare securizată</div>
+                    <div className="flex items-center gap-2">
+                      {sale.is_financially_secured ? (
+                        <Badge
+                          variant="outline"
+                          className="border-green-200 bg-green-50 text-green-700 text-xs"
+                        >
+                          Finanțare confirmată
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Neconfirmată</span>
+                      )}
+                      <Switch
+                        checked={sale.is_financially_secured ?? false}
+                        disabled={isTerminal || toggleFinanciallySecured.isPending}
+                        onCheckedChange={(checked) => toggleFinanciallySecured.mutate(checked)}
+                      />
+                    </div>
                   </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Checklist Tab */}
-          <TabsContent
-            value="checklist"
-            className="flex-1 min-h-0 flex flex-col overflow-hidden data-[state=inactive]:hidden"
-          >
-            <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
-              <CardHeader className="shrink-0">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Package className="h-4 w-4" />
+                </div>
+              </div>
+              <FinancingDetailsCard
+                financingDetails={(sale.financing_details as Record<string, string>) || {}}
+                onSave={(details) => saveFinancingDetails.mutate(details)}
+                isPending={saveFinancingDetails.isPending}
+                disabled={isTerminal}
+              />
+            </div>
+          ),
+        },
+        {
+          id: 'checklist',
+          content: (
+            <div className="grid gap-5 md:grid-cols-2">
+              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <Package className="h-4 w-4 text-primary" />
                     Checklist ({checkedCount}/{CHECKLIST_ITEMS.length})
-                  </CardTitle>
+                  </h3>
                   {canDeliver && (
                     <Button
                       size="sm"
@@ -1357,16 +1471,12 @@ export default function SaleDetailPage() {
                     </Button>
                   )}
                 </div>
-              </CardHeader>
-              <CardContent className="flex-1 overflow-auto">
-                {/* Progress bar */}
                 <div className="h-2 rounded-full bg-muted overflow-hidden mb-4">
                   <div
                     className="h-full bg-green-500 rounded-full transition-all"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
-
                 <div className="space-y-1">
                   {CHECKLIST_ITEMS.map((item) => {
                     const done = sale[item.key as keyof typeof sale] === true;
@@ -1394,138 +1504,13 @@ export default function SaleDetailPage() {
                     );
                   })}
                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Task-uri Tab */}
-          <TabsContent
-            value="taskuri"
-            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
-          >
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <ListTodo className="h-4 w-4" />
-                    Task-uri ({saleTasks.length})
-                  </CardTitle>
-                  <Button size="sm" variant="outline" onClick={() => setIsTaskFormOpen(true)}>
-                    <Plus className="h-4 w-4 sm:mr-1" />
-                    <span className="hidden sm:inline">Adaugă Task</span>
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {saleTasks.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-8">
-                    Niciun task pentru această vânzare.
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {saleTasks.map((task: any) => {
-                      const priorityInfo = TASK_PRIORITIES.find((p) => p.value === task.priority);
-                      const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
-                      const isOverdue =
-                        task.due_date &&
-                        task.status !== 'completed' &&
-                        task.status !== 'cancelled' &&
-                        isPast(new Date(task.due_date));
-                      const statusLabel =
-                        task.status === 'completed'
-                          ? 'Finalizat'
-                          : task.status === 'cancelled'
-                            ? 'Anulat'
-                            : 'În așteptare';
-                      const statusClass =
-                        task.status === 'completed'
-                          ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800'
-                          : task.status === 'cancelled'
-                            ? 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'
-                            : 'bg-muted text-muted-foreground border-muted';
-                      return (
-                        <div
-                          key={task.id}
-                          className="group flex items-center rounded-md border p-3 hover:bg-muted/50 cursor-pointer transition-colors"
-                          onClick={() => navigate(`/tasks/${task.id}`)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') navigate(`/tasks/${task.id}`);
-                          }}
-                          role="button"
-                          tabIndex={0}
-                        >
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-sm font-medium">{task.title}</span>
-                              <Badge
-                                variant="outline"
-                                className={`rounded-md text-[10px] px-1.5 py-0 ${statusClass}`}
-                              >
-                                {statusLabel}
-                              </Badge>
-                              {priorityInfo && (
-                                <Badge
-                                  variant="outline"
-                                  className="rounded-md text-[10px] px-1.5 py-0"
-                                >
-                                  <Flag className="h-2.5 w-2.5 mr-0.5" />
-                                  {priorityInfo.label}
-                                </Badge>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
-                              {task.assigned_user?.full_name && (
-                                <span className="flex items-center gap-1">
-                                  <UserIcon className="h-3 w-3" />
-                                  {task.assigned_user.full_name}
-                                </span>
-                              )}
-                              {task.due_date && (
-                                <span
-                                  className={cn(
-                                    'flex items-center gap-1',
-                                    isOverdue && 'text-red-600 font-semibold'
-                                  )}
-                                >
-                                  <Calendar className="h-3 w-3" />
-                                  {safeFormatDate(task.due_date, 'dd MMM yyyy')}
-                                  {isOverdue && (
-                                    <span className="text-[10px] bg-red-100 text-red-700 px-1 py-0.5 rounded-md dark:bg-red-950 dark:text-red-300">
-                                      Depășit
-                                    </span>
-                                  )}
-                                </span>
-                              )}
-                              {typeLabel && (
-                                <span className="flex items-center gap-1">
-                                  <Tag className="h-3 w-3" />
-                                  {typeLabel}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <Eye className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 shrink-0 ml-2" />
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Livrare Tab */}
-          <TabsContent
-            value="livrare"
-            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
-          >
-            <div className="grid gap-6 md:grid-cols-2">
-              {/* Delivery status */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Status Livrare</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-0">
+              </div>
+              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                  <Truck className="h-4 w-4 text-primary" />
+                  Status Livrare
+                </h3>
+                <div className="space-y-0">
                   <InfoRow
                     label="Status"
                     value={SALE_STATUSES.find((s) => s.value === sale.status)?.label || sale.status}
@@ -1545,77 +1530,6 @@ export default function SaleDetailPage() {
                     }
                   />
                   <Separator className="my-2" />
-                  <div className="flex items-center justify-between py-1.5">
-                    <div className="text-sm text-muted-foreground">Finanțare securizată</div>
-                    <div className="flex items-center gap-2">
-                      {sale.is_financially_secured ? (
-                        <Badge
-                          variant="outline"
-                          className="border-green-200 bg-green-50 text-green-700 text-xs"
-                        >
-                          Finanțare confirmată
-                        </Badge>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Neconfirmată</span>
-                      )}
-                      <Switch
-                        checked={sale.is_financially_secured ?? false}
-                        disabled={isTerminal || toggleFinanciallySecured.isPending}
-                        onCheckedChange={(checked) => toggleFinanciallySecured.mutate(checked)}
-                      />
-                    </div>
-                  </div>
-                  {canDeliver && (
-                    <>
-                      <Separator className="my-2" />
-                      <Button
-                        className="w-full gap-1.5 bg-green-600 hover:bg-green-700"
-                        onClick={() => setDeliverConfirm(true)}
-                      >
-                        <Truck className="h-4 w-4" />
-                        Marchează livrat
-                      </Button>
-                    </>
-                  )}
-                  {canGeneratePV && (
-                    <>
-                      <Separator className="my-2" />
-                      <Button
-                        variant="outline"
-                        className="w-full gap-1.5"
-                        disabled={generateProcesVerbal.isPending}
-                        onClick={() => {
-                          if (id) generateProcesVerbal.mutate({ saleId: id });
-                        }}
-                      >
-                        {generateProcesVerbal.isPending ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Printer className="h-4 w-4" />
-                        )}
-                        Generează Proces Verbal
-                      </Button>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Financing details */}
-              {sale.is_financially_secured && (
-                <FinancingDetailsCard
-                  financingDetails={(sale.financing_details as Record<string, string>) || {}}
-                  onSave={(details) => saveFinancingDetails.mutate(details)}
-                  isPending={saveFinancingDetails.isPending}
-                  disabled={isTerminal}
-                />
-              )}
-
-              {/* Delivery dates */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Date Livrare</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-0">
                   <InfoRow
                     label="Livrare estimată"
                     value={safeFormatDate(sale.estimated_delivery_date, 'dd MMMM yyyy')}
@@ -1628,234 +1542,229 @@ export default function SaleDetailPage() {
                     label="Contract semnat"
                     value={safeFormatDate(sale.contract_signed_at, 'dd MMMM yyyy')}
                   />
-                </CardContent>
-              </Card>
-
-              {/* e-Transport */}
-              {sale.delivery_type === 'transport' && (
-                <EtransportCard
-                  saleId={sale.id}
-                  salePrice={sale.sale_price || 0}
-                  carMake={sale.car?.make}
-                  carModel={sale.car?.model}
-                  carVin={sale.car?.vin}
-                  etransportStatus={sale.etransport_status || 'not_required'}
-                  etransportUit={sale.etransport_uit ?? null}
-                  etransportUploadId={sale.etransport_upload_id ?? null}
-                  etransportData={
-                    sale.etransport_data as import('@/hooks/useEtransport').EtransportData | null
-                  }
-                  etransportError={sale.etransport_error ?? null}
-                  deliveryAddress={sale.delivery_address || ''}
-                  disabled={sale.status === 'cancelled'}
-                />
-              )}
-
-              {/* Trade-in */}
-              {sale.trade_in_car_id && (
-                <Card>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <Car className="h-4 w-4" />
-                        Trade-in
-                      </CardTitle>
-                      {sale.trade_in_car && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 gap-1.5 text-xs"
-                          onClick={() => navigate(`/cars/${sale.trade_in_car_id}`)}
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                          Vezi mașina
-                        </Button>
+                </div>
+                {canDeliver && (
+                  <>
+                    <Separator className="my-3" />
+                    <Button
+                      className="w-full gap-1.5 bg-green-600 hover:bg-green-700"
+                      onClick={() => setDeliverConfirm(true)}
+                    >
+                      <Truck className="h-4 w-4" />
+                      Marchează livrat
+                    </Button>
+                  </>
+                )}
+                {canGeneratePV && (
+                  <>
+                    <Separator className="my-3" />
+                    <Button
+                      variant="outline"
+                      className="w-full gap-1.5"
+                      disabled={generateProcesVerbal.isPending}
+                      onClick={() => {
+                        if (id) generateProcesVerbal.mutate({ saleId: id });
+                      }}
+                    >
+                      {generateProcesVerbal.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Printer className="h-4 w-4" />
                       )}
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-0">
-                    {sale.trade_in_car && (
-                      <>
-                        <InfoRow
-                          label="Mașină"
-                          value={`${sale.trade_in_car.make} ${sale.trade_in_car.model} (${sale.trade_in_car.year})`}
-                        />
-                        <InfoRow label="VIN" value={sale.trade_in_car.vin} mono />
-                        <InfoRow label="Nr. stoc" value={sale.trade_in_car.stock_number} />
-                      </>
-                    )}
-                    <InfoRow
-                      label="Valoare trade-in"
-                      value={sale.trade_in_value ? fmt(sale.trade_in_value) : null}
-                    />
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Cancellation */}
-              {sale.status === 'cancelled' && (
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base text-destructive">Anulare</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-0">
-                    <InfoRow
-                      label="Anulat la"
-                      value={safeFormatDate(sale.cancelled_at, 'dd MMMM yyyy, HH:mm')}
-                    />
-                    <InfoRow label="Motiv" value={sale.cancellation_reason} />
-                  </CardContent>
-                </Card>
+                      Generează Proces Verbal
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+          ),
+        },
+        {
+          id: 'etransport',
+          content:
+            sale.delivery_type === 'transport' ? (
+              <EtransportCard
+                saleId={sale.id}
+                salePrice={sale.sale_price || 0}
+                carMake={sale.car?.make}
+                carModel={sale.car?.model}
+                carVin={sale.car?.vin}
+                etransportStatus={sale.etransport_status || 'not_required'}
+                etransportUit={sale.etransport_uit ?? null}
+                etransportUploadId={sale.etransport_upload_id ?? null}
+                etransportData={
+                  sale.etransport_data as import('@/hooks/useEtransport').EtransportData | null
+                }
+                etransportError={sale.etransport_error ?? null}
+                deliveryAddress={sale.delivery_address || ''}
+                disabled={sale.status === 'cancelled'}
+              />
+            ) : (
+              <EmptyTabState
+                icon={Truck}
+                message="e-Transport nu este necesar pentru acest tip de livrare."
+              />
+            ),
+        },
+        {
+          id: 'sarcini',
+          content: (
+            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-semibold flex items-center gap-2">
+                  <ListTodo className="h-4 w-4 text-primary" />
+                  Task-uri ({saleTasks.length})
+                </h3>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 gap-1.5 text-xs"
+                  onClick={() => setIsTaskFormOpen(true)}
+                >
+                  <Plus className="h-3 w-3" />
+                  Adaugă Task
+                </Button>
+              </div>
+              {saleTasks.length === 0 ? (
+                <EmptyTabState icon={ListTodo} message="Niciun task pentru această vânzare." />
+              ) : (
+                <div className="space-y-2">
+                  {saleTasks.map((task: any) => {
+                    const priorityInfo = TASK_PRIORITIES.find((p) => p.value === task.priority);
+                    const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
+                    const isOverdue =
+                      task.due_date &&
+                      task.status !== 'completed' &&
+                      task.status !== 'cancelled' &&
+                      isPast(new Date(task.due_date));
+                    const statusLabel =
+                      task.status === 'completed'
+                        ? 'Finalizat'
+                        : task.status === 'cancelled'
+                          ? 'Anulat'
+                          : 'În așteptare';
+                    const statusClass =
+                      task.status === 'completed'
+                        ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800'
+                        : task.status === 'cancelled'
+                          ? 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'
+                          : 'bg-muted text-muted-foreground border-muted';
+                    return (
+                      <div
+                        key={task.id}
+                        className="group flex items-center rounded-md border p-3 hover:bg-muted/50 cursor-pointer transition-colors"
+                        onClick={() => navigate(`/tasks/${task.id}`)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') navigate(`/tasks/${task.id}`);
+                        }}
+                        role="button"
+                        tabIndex={0}
+                      >
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-sm font-medium">{task.title}</span>
+                            <Badge
+                              variant="outline"
+                              className={`rounded-md text-[10px] px-1.5 py-0 ${statusClass}`}
+                            >
+                              {statusLabel}
+                            </Badge>
+                            {priorityInfo && (
+                              <Badge
+                                variant="outline"
+                                className="rounded-md text-[10px] px-1.5 py-0"
+                              >
+                                <Flag className="h-2.5 w-2.5 mr-0.5" />
+                                {priorityInfo.label}
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
+                            {task.assigned_user?.full_name && (
+                              <span className="flex items-center gap-1">
+                                <UserIcon className="h-3 w-3" />
+                                {task.assigned_user.full_name}
+                              </span>
+                            )}
+                            {task.due_date && (
+                              <span
+                                className={cn(
+                                  'flex items-center gap-1',
+                                  isOverdue && 'text-red-600 font-semibold'
+                                )}
+                              >
+                                <Calendar className="h-3 w-3" />
+                                {safeFormatDate(task.due_date, 'dd MMM yyyy')}
+                                {isOverdue && (
+                                  <span className="text-[10px] bg-red-100 text-red-700 px-1 py-0.5 rounded-md dark:bg-red-950 dark:text-red-300">
+                                    Depășit
+                                  </span>
+                                )}
+                              </span>
+                            )}
+                            {typeLabel && (
+                              <span className="flex items-center gap-1">
+                                <Tag className="h-3 w-3" />
+                                {typeLabel}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <Eye className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 shrink-0 ml-2" />
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
-          </TabsContent>
+          ),
+        },
+      ]
+    : [];
 
-          {/* Timeline Tab (mobile/tablet only — desktop shows in sidebar) */}
-          <TabsContent
-            value="timeline"
-            className="flex-1 min-h-0 flex flex-col overflow-hidden data-[state=inactive]:hidden lg:hidden"
-          >
-            <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
-              <CardHeader className="shrink-0">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <History className="h-4 w-4" />
-                  Istoric Activitate
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex-1 overflow-auto pb-4">
-                <UnifiedTimeline sale={sale} activityLog={activityLog} />
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-      </div>
+  /* ══════════════════════════ RENDER ══════════════════════════ */
 
-      {/* Right Sidebar (desktop only) */}
-      <div className="hidden lg:flex lg:flex-col w-96 shrink-0 gap-4">
-        {/* Quick Actions */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Acțiuni Rapide</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {sale.status !== 'cancelled' && (
-              <AddPaymentDialog
-                addPayment={addPayment}
-                remainingAmount={sale.remaining_amount || 0}
-                triggerVariant="sidebar"
-              />
-            )}
-            {canDeliver && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-start gap-2 text-green-600 hover:text-green-700 hover:bg-green-50"
-                onClick={() => setDeliverConfirm(true)}
-              >
-                <Truck className="h-4 w-4" />
-                Marchează livrat
-              </Button>
-            )}
-            {canGeneratePV && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-start gap-2"
-                disabled={generateProcesVerbal.isPending}
-                onClick={() => {
-                  if (id) generateProcesVerbal.mutate({ saleId: id });
-                }}
-              >
-                {generateProcesVerbal.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Printer className="h-4 w-4" />
-                )}
-                Generează Proces Verbal
-              </Button>
-            )}
-            {sale.customer?.id && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-start"
-                onClick={() => navigate(`/customers/${sale.customer?.id}`)}
-              >
-                <UserIcon className="h-4 w-4 mr-2" />
-                Vezi client
-              </Button>
-            )}
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full justify-start gap-2"
-              onClick={() => setIsTaskFormOpen(true)}
-            >
-              <ListTodo className="h-4 w-4" />
-              Adaugă Task
-            </Button>
-            {sale.customer?.id && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-start gap-2"
-                onClick={() => setIsCommDialogOpen(true)}
-              >
-                <Phone className="h-4 w-4" />
-                Log comunicare
-              </Button>
-            )}
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full justify-start gap-2"
-              onClick={() => navigate(`/facturi/new?saleId=${id}`)}
-            >
-              <Receipt className="h-4 w-4" />
-              Generează factură
-            </Button>
-          </CardContent>
-        </Card>
+  return (
+    <>
+      <DetailPageLayout
+        isLoading={isLoading}
+        entityExists={!!sale}
+        notFoundRedirect="/sales"
+        notFoundMessage="Vânzarea nu a fost găsită."
+        header={
+          <DetailPageHeader
+            backTo="/sales"
+            backLabel="Înapoi la vânzări"
+            identity={headerIdentity}
+            status={sale?.status ?? 'prospect'}
+            statusOptions={statusOptions}
+            onStatusChange={(v) => {
+              if (v === 'delivered') {
+                setDeliverConfirm(true);
+              } else {
+                changeStatus.mutate(v);
+              }
+            }}
+            isStatusDisabled={changeStatus.isPending}
+            primaryAction={{
+              label: 'Editează',
+              icon: Pencil,
+              onClick: () => navigate(`/sales/${id}/edit`),
+            }}
+            secondaryActions={secondaryActions}
+            extraControls={extraControls}
+          />
+        }
+        sidebarSections={sidebarSections}
+        sidebarStorageKey="sale-nav-collapsed"
+        activeTab={activeTab}
+        onTabChange={changeTab}
+        kpiConfigs={kpiConfigs}
+        tabs={tabContents}
+      />
 
-        {/* Ultima comunicare */}
-        {latestComm && (
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Ultima comunicare
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-sm space-y-1">
-              <p className="font-medium">
-                {CHANNEL_LABELS[latestComm.channel]} &middot;{' '}
-                {DIRECTION_LABELS[latestComm.direction]}
-              </p>
-              {latestComm.subject && (
-                <p className="text-muted-foreground line-clamp-1">{latestComm.subject}</p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                {latestComm.agent?.full_name || 'Necunoscut'} &middot;{' '}
-                {safeFormatDate(latestComm.created_at, 'dd MMM yyyy, HH:mm')}
-              </p>
-            </CardContent>
-          </Card>
-        )}
+      {/* ── DIALOGS ── */}
 
-        {/* Timeline */}
-        <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <CardHeader className="pb-3 shrink-0">
-            <CardTitle className="text-base flex items-center gap-2">
-              <History className="h-4 w-4" />
-              Istoric Activitate
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex-1 overflow-auto pb-4">
-            <UnifiedTimeline sale={sale} activityLog={activityLog} />
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Payment view/edit dialog */}
       {paymentDialog && (
         <PaymentViewEditDialog
           payment={paymentDialog.payment}
@@ -1866,14 +1775,13 @@ export default function SaleDetailPage() {
         />
       )}
 
-      {/* Delivery confirmation dialog */}
       <AlertDialog open={deliverConfirm} onOpenChange={setDeliverConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare livrare</AlertDialogTitle>
             <AlertDialogDescription>
               Marchezi această vânzare ca livrată? Verifică că toate condițiile sunt îndeplinite
-              (checklist complet, plata integrală). Această acțiune este validată de baza de date.
+              (checklist complet, plata integrală).
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1889,14 +1797,38 @@ export default function SaleDetailPage() {
                 });
               }}
             >
-              {changeStatus.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Confirmă livrarea
+              {changeStatus.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirmă
+              livrarea
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Task Form Dialog */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
+            <AlertDialogDescription>
+              Sigur doriți să ștergeți vânzarea <strong>{titleDisplay}</strong>? Această acțiune nu
+              poate fi anulată.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleDelete();
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleteSaleMutation.isPending}
+            >
+              {deleteSaleMutation.isPending ? 'Se șterge...' : 'Șterge'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <TaskFormDialog
         open={isTaskFormOpen}
         onOpenChange={setIsTaskFormOpen}
@@ -1906,7 +1838,7 @@ export default function SaleDetailPage() {
         fixedCarId={sale?.car?.id}
       />
 
-      {sale.customer?.id && (
+      {sale?.customer?.id && (
         <LogCommunicationDialog
           open={isCommDialogOpen}
           onOpenChange={setIsCommDialogOpen}
@@ -1914,11 +1846,11 @@ export default function SaleDetailPage() {
           saleId={id}
         />
       )}
-    </div>
+    </>
   );
 }
 
-/* Helper Components */
+/* ═══════════════════════ Helper Components ═══════════════════════ */
 
 const FinancingDetailsCard = ({
   financingDetails,
@@ -1937,16 +1869,13 @@ const FinancingDetailsCard = ({
     down_payment: financingDetails.down_payment || '',
     contract_duration: financingDetails.contract_duration || '',
   });
-
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          <CreditCard className="h-4 w-4" />
-          Detalii Finanțare
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
+    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+        <CreditCard className="h-4 w-4 text-primary" />
+        Detalii Finanțare
+      </h3>
+      <div className="space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor="financier" className="text-sm">
             Finanțator
@@ -2005,8 +1934,8 @@ const FinancingDetailsCard = ({
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           Salvează
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 };
 
@@ -2019,24 +1948,22 @@ const SaleExtrasCard = ({
   onToggle: (extra: string, checked: boolean) => void;
   isPending: boolean;
 }) => (
-  <Card>
-    <CardHeader className="pb-3">
-      <CardTitle className="text-base flex items-center gap-2">
-        <Package className="h-4 w-4" />
-        Produse adiționale
-      </CardTitle>
-    </CardHeader>
-    <CardContent className="space-y-2.5">
+  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+      <Package className="h-4 w-4 text-primary" />
+      Produse adiționale
+    </h3>
+    <div className="space-y-2.5">
       {SALE_EXTRAS.map((extra) => {
-        const id = `extra-${extra.replace(/\s+/g, '-').toLowerCase()}`;
+        const eid = `extra-${extra.replace(/\s+/g, '-').toLowerCase()}`;
         return (
           <label
             key={extra}
-            htmlFor={id}
+            htmlFor={eid}
             className="flex items-center gap-2.5 cursor-pointer group"
           >
             <Checkbox
-              id={id}
+              id={eid}
               checked={extras.includes(extra)}
               onCheckedChange={(checked) => onToggle(extra, !!checked)}
               disabled={isPending}
@@ -2052,15 +1979,15 @@ const SaleExtrasCard = ({
           {extras
             .filter((e) => !SALE_EXTRAS.includes(e as (typeof SALE_EXTRAS)[number]))
             .map((extra) => {
-              const id = `extra-custom-${extra.replace(/\s+/g, '-').toLowerCase()}`;
+              const eid = `extra-custom-${extra.replace(/\s+/g, '-').toLowerCase()}`;
               return (
                 <label
                   key={extra}
-                  htmlFor={id}
+                  htmlFor={eid}
                   className="flex items-center gap-2.5 cursor-pointer group"
                 >
                   <Checkbox
-                    id={id}
+                    id={eid}
                     checked
                     onCheckedChange={() => onToggle(extra, false)}
                     disabled={isPending}
@@ -2073,8 +2000,8 @@ const SaleExtrasCard = ({
             })}
         </>
       )}
-    </CardContent>
-  </Card>
+    </div>
+  </div>
 );
 
 const InfoRow = ({
@@ -2121,53 +2048,38 @@ const UnifiedTimeline = ({
   sale: SaleWithRelations;
   activityLog: any[];
 }) => {
-  // Build milestone entries from sale dates
-  const milestones: TimelineItem[] = [];
-
-  milestones.push({
-    id: 'created',
-    color: 'bg-primary',
-    text: 'Vânzare creată',
-    date: new Date(sale.created_at),
-  });
-
-  if (sale.contract_signed_at) {
+  const milestones: TimelineItem[] = [
+    { id: 'created', color: 'bg-primary', text: 'Vânzare creată', date: new Date(sale.created_at) },
+  ];
+  if (sale.contract_signed_at)
     milestones.push({
       id: 'contract',
       color: 'bg-blue-500',
       text: 'Contract semnat',
       date: new Date(sale.contract_signed_at),
     });
-  }
-
-  if (sale.first_payment_at) {
+  if (sale.first_payment_at)
     milestones.push({
       id: 'first_payment',
       color: 'bg-amber-500',
       text: 'Prima plată',
       date: new Date(sale.first_payment_at),
     });
-  }
-
-  if (sale.fully_paid_at) {
+  if (sale.fully_paid_at)
     milestones.push({
       id: 'fully_paid',
       color: 'bg-green-500',
       text: 'Plată integrală',
       date: new Date(sale.fully_paid_at),
     });
-  }
-
-  if (sale.actual_delivery_date) {
+  if (sale.actual_delivery_date)
     milestones.push({
       id: 'delivered',
       color: 'bg-green-600',
       text: 'Livrat',
       date: new Date(sale.actual_delivery_date),
     });
-  }
-
-  if (sale.cancelled_at) {
+  if (sale.cancelled_at)
     milestones.push({
       id: 'cancelled',
       color: 'bg-red-500',
@@ -2175,9 +2087,7 @@ const UnifiedTimeline = ({
       subtitle: sale.cancellation_reason,
       date: new Date(sale.cancelled_at),
     });
-  }
 
-  // Convert activity log entries
   const logEntries: TimelineItem[] = activityLog.map((entry) => ({
     id: entry.id,
     color:
@@ -2192,19 +2102,16 @@ const UnifiedTimeline = ({
     subtitle: entry.user_name || null,
     date: new Date(entry.created_at),
   }));
-
-  // Merge and sort descending (newest first)
   const allItems = [...milestones, ...logEntries].sort(
     (a, b) => b.date.getTime() - a.date.getTime()
   );
 
-  if (allItems.length === 0) {
+  if (allItems.length === 0)
     return (
       <p className="text-sm text-muted-foreground text-center py-8">
         Nicio activitate înregistrată.
       </p>
     );
-  }
 
   return (
     <div className="relative pl-6 space-y-4">
