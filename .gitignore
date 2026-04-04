@@ -56,3 +56,5 @@ mockups/
 .superpowers/
 dealership-companion.env.example
 .playwright-mcp/
+.env
+.env.local
