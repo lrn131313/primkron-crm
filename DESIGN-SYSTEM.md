@@ -165,30 +165,38 @@ Culoarea trigger-ului se schimbă dinamic cu o funcție `statusTriggerClass(stat
 
 **Empty state:** `py-16 text-center`, icon `h-12 w-12` în `rounded-full bg-muted p-4`, title `mt-4 text-lg font-semibold`, subtitle `mt-1 text-sm text-muted-foreground`, buton `mt-4`
 
-### 2.2 Detail Page
+### 2.2 Detail Page (L-Frame Layout)
 
-**Container:** `flex gap-6 lg:h-[calc(100vh-100px)]`
-**Left:** `flex-1 min-w-0 flex flex-col gap-6 overflow-auto lg:overflow-hidden`
-**Right sidebar:** `hidden lg:flex flex-col gap-4 w-96 shrink-0`
+**Gold standard:** `CustomerDetailsPage.tsx` — ALL modules clone this architecture.
 
-**Back button:** `variant="ghost" size="sm" className="gap-2 shrink-0 self-start"`, ArrowLeft `h-4 w-4`
+**L-Frame Container:** `flex-1 flex flex-col`
 
-**Header Card:** `shrink-0`, CardContent `p-4 sm:p-6 pt-4 sm:pt-6`
-- Top row: `flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2`
-- Title: `text-lg font-bold` (NU text-xl)
-- Edit: `variant="outline" size="sm" className="h-8"`, Pencil `h-3.5 w-3.5 mr-1.5`
-- Delete: `variant="destructive" size="icon" className="h-8 w-8"`, Trash2 `h-3.5 w-3.5`
-- Status select: `w-[140px] h-8 text-sm`
-- Contact info: `gap-1 text-sm text-muted-foreground`, icons `h-3.5 w-3.5 shrink-0`
+**Sticky Header:** `sticky top-0 z-10`, fixed height (identical across all modules)
+- Back: `← (ArrowLeft h-4 w-4)` — just arrow, no text
+- Title: `text-lg font-bold` + optional subtitle `text-sm text-muted-foreground`
+- Status: `Select` dropdown with colored badge, `w-[140px] h-8 text-sm`
+- Primary action: `variant="default" size="sm"` (e.g., Editează, Finalizează)
+- Actions dropdown: secondary actions + Șterge (always last, destructive)
+- Contact info (if applicable): `gap-1 text-sm text-muted-foreground`, icons `h-3.5 w-3.5 shrink-0`
 
-**KPI Grid:** `grid grid-cols-2 sm:grid-cols-5 gap-3 mt-6`
+**Left Sidebar:** `hidden lg:flex w-44 sticky top-[77px] max-h-[calc(100vh-77px)] overflow-y-auto`
+- Collapsible sections with `localStorage` persistence (key per module)
+- Nav items: `text-sm`, active = `bg-[hsl(16,100%,50%)] text-white` (brand)
+- Badge count: `text-xs rounded-full bg-muted px-1.5`
+- Alert badge: `text-xs rounded-full bg-destructive text-destructive-foreground px-1.5`
+- Mobile: becomes `Sheet` drawer with same structure
+
+**Tab Navigation:** hash-based URL (`/entity/:id#tab_name`)
+- Default: `#info` (first sidebar item, always)
+- Managed by `useDetailPageTabs` hook (reads/writes `location.hash`)
+- `aria-current="page"` on active sidebar item
+
+**Main Content:** `flex-1 min-w-0`
+
+**KPI Grid:** `grid grid-cols-2 sm:grid-cols-4 gap-3`
 - Box: `rounded-md border bg-muted/30 px-3 py-2 text-center`
 - Value: `text-lg font-bold`, label: `text-xs text-muted-foreground`
-
-**Tabs:**
-- Desktop: `TabsList className="w-full justify-start overflow-x-auto shrink-0 gap-1 hidden sm:flex"`, trigger `gap-1.5 px-3`, icon `h-4 w-4`
-- Mobile: `Select` dropdown în `div.sm:hidden`, trigger `w-full h-9`
-- Content: `flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden`
+- Context-aware: KPI cards change based on active tab (config-driven per module)
 
 **Info tab grid:** `grid gap-6 md:grid-cols-2`, CardHeader `pb-3`, CardTitle `text-base`, CardContent `space-y-0`
 **InfoRow:** `flex items-center justify-between py-1.5`, label `text-sm text-muted-foreground`, value `text-sm font-medium text-right max-w-[60%]`
@@ -200,13 +208,23 @@ Culoarea trigger-ului se schimbă dinamic cu o funcție `statusTriggerClass(stat
 **Empty tab (mic):** `text-sm text-muted-foreground text-center py-4`
 **EmptyTabState (cu icon):** `py-12 text-center`, icon `h-8 w-8` în `rounded-full bg-muted p-3`, text `mt-3 text-sm`
 
-**Sidebar:** `w-96 shrink-0` (NU w-80)
-- Quick actions: `variant="outline" size="sm" className="w-full justify-start"`, icon `h-4 w-4 mr-2`
-- Activity log: card scrollable `flex-1 flex flex-col min-h-0 overflow-hidden`
-
 **Activity Timeline:** `pl-6 space-y-4`, vertical line `absolute left-2 top-2 bottom-2 w-px bg-border`
 - Dot: `absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background`
 - Colors: contracts=`bg-primary`, tasks=`bg-amber-500`, notes=`bg-purple-500`, cars=`bg-blue-500`, service=`bg-green-500`, customer=`bg-emerald-500`, default=`bg-muted-foreground`
+
+**States:**
+- Loading: Skeleton matching L-frame (sidebar skeleton + header skeleton + content skeleton)
+- Error: `ErrorCard` with retry button
+- 404/Deleted: navigate back to list with toast
+
+**Shared Components (reusable across all modules):**
+- `DetailPageLayout.tsx` — L-frame: sticky header + sidebar + main content
+- `DetailPageHeader.tsx` — back arrow, title, status dropdown, action buttons
+- `DetailPageSidebar.tsx` — collapsible sections, nav items, badges, mobile Sheet
+- `DetailPageKPIs.tsx` — context-aware KPI grid (config-driven)
+- `useDetailPageTabs.ts` — hash-based tab navigation hook
+
+**Full spec:** `docs/superpowers/specs/2026-04-04-detail-page-cloning-design.md`
 
 ### 2.3 Form Page (Add/Edit)
 
@@ -423,15 +441,21 @@ Mobile only: `sm:hidden` · Tablet+: `hidden sm:flex` · Desktop: `hidden lg:blo
 - [ ] Scroll to top la schimbare pagină via `ref.current?.closest('main')?.scrollTo(...)`
 - [ ] Reset `currentPage` la 1 când se schimbă filtrele (`useEffect`)
 
-### Detail Page
-- [ ] Container `flex gap-6 lg:h-[calc(100vh-100px)]`
-- [ ] Back `variant="ghost" size="sm"` cu `gap-2 shrink-0 self-start`
-- [ ] Header card `shrink-0`, CardContent `p-4 sm:p-6 pt-4 sm:pt-6`
-- [ ] Title `text-lg font-bold`, Edit `h-8 outline sm`, Delete `h-8 w-8 destructive icon`
-- [ ] KPI grid `grid-cols-2 sm:grid-cols-5 gap-3 mt-6`, box `rounded-md border bg-muted/30 px-3 py-2`
-- [ ] Tabs: desktop `hidden sm:flex`, mobile `sm:hidden` Select
+### Detail Page (L-Frame)
+- [ ] L-frame: `flex-1 flex flex-col`
+- [ ] Sticky header `sticky top-0 z-10`, fixed height, no overflow
+- [ ] Back arrow only (no text), `ArrowLeft h-4 w-4`
+- [ ] Title `text-lg font-bold`, subtitle `text-sm text-muted-foreground`
+- [ ] Status dropdown with color badge `w-[140px] h-8 text-sm`
+- [ ] Primary action `variant="default" size="sm"` + Actions dropdown (Șterge last)
+- [ ] Left sidebar `hidden lg:flex w-44 sticky top-[77px] max-h-[calc(100vh-77px)] overflow-y-auto`
+- [ ] Sidebar sections collapsible with `localStorage` persistence
+- [ ] Sidebar active item: `bg-[hsl(16,100%,50%)] text-white`
+- [ ] Mobile sidebar → `Sheet` drawer
+- [ ] Tab navigation via URL hash `#tab_name`, default `#info`
+- [ ] KPI grid `grid-cols-2 sm:grid-cols-4 gap-3`, context-aware per tab
 - [ ] Info cards: CardHeader `pb-3`, CardTitle `text-base`, CardContent `space-y-0`
-- [ ] Sidebar `hidden lg:flex flex-col gap-4 w-96 shrink-0`
+- [ ] Loading: Skeleton matching L-frame, Error: ErrorCard, 404: redirect + toast
 
 ### Detail Page — Tabs
 - [ ] Tab content: `flex-1 min-h-0 overflow-hidden data-[state=inactive]:hidden`
@@ -558,8 +582,17 @@ Mobile only: `sm:hidden` · Tablet+: `hidden sm:flex` · Desktop: `hidden lg:blo
 ### Sidebar
 Dashboard=`LayoutDashboard`, Calendar=`Calendar`, Clienți=`Users`, Inventar=`Car`, Comparare=`GitCompareArrows`, Lead-uri=`Target`, Test Drive=`CarFront`, Documente=`FileText`, Service=`Wrench`, Tasks=`CheckSquare`, Rapoarte=`BarChart3`, Setări=`Settings`
 
-### Detail Tabs (Customer)
-info=`UserIcon`, sales=`CreditCard`, contracts=`FileText`, testdrives=`Car`, reserved=`Lock`, tasks=`ClipboardList`, notes=`MessageSquare`, activity=`History`
+### Detail Sidebar Nav (L-Frame — all modules)
+info=`UserIcon`, notes=`MessageSquare`, activity=`History`
+
+**Per module:**
+- Customer: sales=`CreditCard`, contracts=`FileText`, testdrives=`Car`, reserved=`Lock`, tasks=`ClipboardList`, communication=`Phone`, facturi=`Receipt`
+- Service: lucrari=`Wrench`, garantie=`Shield`, documente=`FileText`, facturare=`Receipt`, fotografii=`Camera`, comunicare=`Phone`
+- Test Drive: documente=`FileText`, incident=`AlertTriangle`
+- Sales: plati=`CreditCard`, documente=`FileText`, facturi=`Receipt`, finantare=`Landmark`, checklist=`ClipboardCheck`, etransport=`Truck`, sarcini=`ClipboardList`
+- Tasks: comentarii=`MessageCircle`, atasamente=`Paperclip`
+- Contracts: clauze=`Scale`, plati=`CreditCard`, facturi=`Receipt`, documente=`FileText`, finalizare=`CheckCircle`
+- Invoices: linii=`List`, plati=`CreditCard`, efactura=`Send`, documente=`FileText`
 
 ### Common Actions
 | Acțiune | Icon | Size |
@@ -587,7 +620,7 @@ info=`UserIcon`, sales=`CreditCard`, contracts=`FileText`, testdrives=`Car`, res
 /entity/:id#tab  → Detail cu tab activ
 ```
 
-Entități: customers, cars, tasks, test-drives, service, pipeline (/pipeline/deals/new), documente
+Entități: customers, cars, tasks, test-drives, service, sales, pipeline (/pipeline/deals/new), documente (contracts), facturi (invoices)
 
 ---
 
