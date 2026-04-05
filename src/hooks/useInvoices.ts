@@ -220,6 +220,7 @@ export function useInvoices() {
         .from('invoices')
         .select('*')
         .eq('dealership_id', profile.dealership_id)
+        .is('deleted_at', null)
         .order('issue_date', { ascending: false });
 
       if (error) throw error;
@@ -301,7 +302,7 @@ export function useInvoices() {
       if (!profile?.dealership_id) throw new Error('Dealership invalid');
       const { error } = await supabase
         .from('invoices')
-        .delete()
+        .update({ deleted_at: new Date().toISOString() })
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id);
       if (error) throw error;
@@ -331,6 +332,7 @@ export function useInvoice(id: string | undefined) {
         .from('invoices')
         .select('*, invoice_lines(*)')
         .eq('id', id)
+        .is('deleted_at', null)
         .single();
 
       if (error) throw error;
@@ -382,7 +384,7 @@ export function useInvoicesPaginated(filters: InvoicesFilters = {}): UseInvoices
     sortColumn: 'issue_date',
     sortDirection: 'desc',
     pageSize: 25,
-    softDelete: false,
+    softDelete: true,
     queryKeyPrefix: ['invoices'],
   });
 
@@ -391,7 +393,7 @@ export function useInvoicesPaginated(filters: InvoicesFilters = {}): UseInvoices
       if (!dealershipId) throw new Error('Dealership invalid');
       const { error } = await supabase
         .from('invoices')
-        .delete()
+        .update({ deleted_at: new Date().toISOString() })
         .eq('id', id)
         .eq('dealership_id', dealershipId);
       if (error) throw error;
@@ -525,6 +527,7 @@ export function useInvoicesByCustomer(customerId: string | undefined) {
         .select('*')
         .eq('dealership_id', profile.dealership_id)
         .eq('customer_id', customerId)
+        .is('deleted_at', null)
         .order('issue_date', { ascending: false });
 
       if (error) throw error;

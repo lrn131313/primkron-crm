@@ -75,6 +75,7 @@ export function CarInvoicesTab({ carId }: CarInvoicesTabProps) {
           'id, invoice_number, invoice_type, anaf_status, issue_date, total_with_vat, currency, customer_name, sale_id, sale:sales!sale_id(car_id)'
         )
         .not('sale_id', 'is', null)
+        .is('deleted_at', null)
         .order('issue_date', { ascending: false });
       if (error) throw error;
       // Filter to invoices where sale.car_id matches

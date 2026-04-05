@@ -65,7 +65,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import {
   Dialog,
@@ -187,6 +186,7 @@ export default function TestDriveDetailPage() {
         .select('id, status')
         .eq('customer_id', td.customer_id)
         .eq('car_id', td.car_id)
+        .is('deleted_at', null)
         .neq('status', 'cancelled')
         .order('created_at', { ascending: false })
         .limit(1)
@@ -526,31 +526,29 @@ export default function TestDriveDetailPage() {
               {/* Client + Car enriched cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Client Card */}
-                <Card>
-                  <CardHeader className="pb-2 pt-4 px-4">
-                    <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
-                      <span className="flex items-center gap-1.5">
-                        {td.customer?.customer_type === 'business' ? (
-                          <Building2 className="h-4 w-4" />
-                        ) : (
-                          <UserIcon className="h-4 w-4" />
-                        )}
-                        Client
-                      </span>
-                      {td.customer && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6"
-                          onClick={() => navigate(`/customers/${td.customer?.id}`)}
-                          aria-label="Deschide profil client"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </Button>
+                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold flex items-center gap-2">
+                      {td.customer?.customer_type === 'business' ? (
+                        <Building2 className="h-4 w-4 text-primary" />
+                      ) : (
+                        <UserIcon className="h-4 w-4 text-primary" />
                       )}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-4 pb-4 space-y-2">
+                      Client
+                    </h3>
+                    {td.customer && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => navigate(`/customers/${td.customer?.id}`)}
+                        aria-label="Deschide profil client"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                  <div className="space-y-2">
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
@@ -612,15 +610,14 @@ export default function TestDriveDetailPage() {
                         />
                       </div>
                     )}
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
 
                 {/* Car Card */}
-                <Card>
-                  <CardHeader className="pb-2 pt-4 px-4">
-                    <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
-                      <span className="flex items-center gap-1.5">
-                        <Car className="h-4 w-4" /> Mașină
+                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold flex items-center gap-2">
+                      <Car className="h-4 w-4 text-primary" /> Mașină
                       </span>
                       {td.car && (
                         <Button
@@ -633,9 +630,8 @@ export default function TestDriveDetailPage() {
                           <ExternalLink className="h-3.5 w-3.5" />
                         </Button>
                       )}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-4 pb-4 space-y-2">
+                  </div>
+                  <div className="space-y-2">
                     <div className="flex items-start gap-3">
                       {td.car?.primary_image_url ? (
                         <img
@@ -713,17 +709,17 @@ export default function TestDriveDetailPage() {
                         </Badge>
                       </div>
                     )}
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               </div>
 
               {/* Detalii Test Drive + Info (2 cols on desktop) */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base">Detalii Test Drive</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-0">
+                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                  <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                    <Info className="h-4 w-4 text-primary" /> Detalii Test Drive
+                  </h3>
+                  <div className="space-y-0">
                     <DetailRow icon={Calendar} label="Data și ora">
                       {safeFormat(td.test_drive_date, 'dd MMMM yyyy, HH:mm')}
                     </DetailRow>
@@ -761,15 +757,14 @@ export default function TestDriveDetailPage() {
                     <DetailRow icon={UserIcon} label="Agent">
                       {agentLabel}
                     </DetailRow>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
 
                 <div className="space-y-3">
                   {/* Interesat toggle */}
-                  <Card>
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">Clientul este interesat?</span>
+                  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">Clientul este interesat?</span>
                         <div className="flex items-center gap-1.5">
                           <Button
                             variant={td.test_drive_interested === true ? 'default' : 'outline'}
@@ -797,8 +792,7 @@ export default function TestDriveDetailPage() {
                           </Button>
                         </div>
                       </div>
-                    </CardContent>
-                  </Card>
+                  </div>
 
                   {/* Pre-drive Checklist */}
                   <TestDriveChecklistCard
@@ -807,13 +801,11 @@ export default function TestDriveDetailPage() {
                   />
 
                   {/* Metadata */}
-                  <Card>
-                    <CardHeader className="pb-2 pt-4 px-4">
-                      <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
-                        <Info className="h-4 w-4" /> Informații
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="px-4 pb-4 space-y-1.5">
+                  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                    <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                      <Info className="h-4 w-4 text-primary" /> Informații
+                    </h3>
+                    <div className="space-y-1.5">
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Creat</span>
                         <span>{safeFormat(td.created_at, 'dd.MM.yyyy, HH:mm')}</span>
@@ -822,8 +814,8 @@ export default function TestDriveDetailPage() {
                         <span className="text-muted-foreground">Actualizat</span>
                         <span>{safeFormat(td.updated_at, 'dd.MM.yyyy, HH:mm')}</span>
                       </div>
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -833,11 +825,11 @@ export default function TestDriveDetailPage() {
           id: 'notes',
           content: (
             <div className="max-w-2xl space-y-4">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Note</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4 px-4 sm:px-6">
+              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4 text-primary" /> Note
+                </h3>
+                <div className="space-y-4">
                   <div className="space-y-2">
                     <Textarea
                       value={newNote}
@@ -903,8 +895,8 @@ export default function TestDriveDetailPage() {
                       ))}
                     </div>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </div>
           ),
         },

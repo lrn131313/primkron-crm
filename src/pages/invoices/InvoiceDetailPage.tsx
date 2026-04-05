@@ -39,7 +39,6 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -546,14 +545,12 @@ export default function InvoiceDetailPage() {
                 <div className="space-y-5">
                   {/* Supplier & Customer */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <Card>
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-base flex items-center gap-2">
-                          <Building2 className="h-4 w-4" />
-                          Furnizor
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent className="space-y-1 text-sm">
+                    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                      <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                        <Building2 className="h-4 w-4 text-primary" />
+                        Furnizor
+                      </h3>
+                      <div className="space-y-1 text-sm">
                         <p className="font-medium">{invoice.supplier_name}</p>
                         <p className="text-muted-foreground">CUI: {invoice.supplier_cui}</p>
                         {invoice.supplier_reg_com && (
@@ -584,17 +581,15 @@ export default function InvoiceDetailPage() {
                         {invoice.supplier_email && (
                           <p className="text-muted-foreground">Email: {invoice.supplier_email}</p>
                         )}
-                      </CardContent>
-                    </Card>
+                      </div>
+                    </div>
 
-                    <Card>
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-base flex items-center gap-2">
-                          <UserIcon className="h-4 w-4" />
-                          Client
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent className="space-y-1 text-sm">
+                    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                      <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                        <UserIcon className="h-4 w-4 text-primary" />
+                        Client
+                      </h3>
+                      <div className="space-y-1 text-sm">
                         <p className="font-medium">{invoice.customer_name}</p>
                         {invoice.customer_cui && (
                           <p className="text-muted-foreground">CUI: {invoice.customer_cui}</p>
@@ -619,36 +614,32 @@ export default function InvoiceDetailPage() {
                         {invoice.customer_email && (
                           <p className="text-muted-foreground">Email: {invoice.customer_email}</p>
                         )}
-                      </CardContent>
-                    </Card>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Invoice notes (text field, not CRUD notes) */}
                   {invoice.notes && (
-                    <Card>
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-base">Observații factură</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <p className="text-sm text-muted-foreground whitespace-pre-wrap">
-                          {invoice.notes}
-                        </p>
-                      </CardContent>
-                    </Card>
+                    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                      <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                        <MessageSquare className="h-4 w-4 text-primary" /> Observații factură
+                      </h3>
+                      <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                        {invoice.notes}
+                      </p>
+                    </div>
                   )}
                 </div>
 
                 {/* RIGHT column */}
                 <div className="space-y-5">
                   {/* Invoice details */}
-                  <Card>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <Calendar className="h-4 w-4" />
-                        Detalii
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2 text-sm">
+                  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                    <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-primary" />
+                      Detalii
+                    </h3>
+                    <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Nr. factură</span>
                         <span className="font-mono font-medium">{invoice.invoice_number}</span>
@@ -700,18 +691,16 @@ export default function InvoiceDetailPage() {
                           </Button>
                         </div>
                       )}
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </div>
 
                   {/* Financial summary */}
-                  <Card>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <CreditCard className="h-4 w-4" />
-                        Sumar financiar
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2 text-sm">
+                  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                    <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                      <CreditCard className="h-4 w-4 text-primary" />
+                      Sumar financiar
+                    </h3>
+                    <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Total fără TVA</span>
                         <span>{fmt(invoice.total_without_vat, 2)}</span>
@@ -725,8 +714,8 @@ export default function InvoiceDetailPage() {
                         <span>Total</span>
                         <span>{fmt(invoice.total_with_vat, 2)}</span>
                       </div>
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -737,14 +726,11 @@ export default function InvoiceDetailPage() {
         {
           id: 'lines',
           content: (
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <List className="h-4 w-4" />
-                  Linii factură ({lines.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-0">
+            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                <List className="h-4 w-4 text-primary" />
+                Linii factură ({lines.length})
+              </h3>
                 {lines.length === 0 ? (
                   <div className="py-8 text-center text-muted-foreground text-sm">
                     Nu există linii pe această factură.
@@ -814,8 +800,7 @@ export default function InvoiceDetailPage() {
                     </TableFooter>
                   </Table>
                 )}
-              </CardContent>
-            </Card>
+            </div>
           ),
         },
 
@@ -824,14 +809,12 @@ export default function InvoiceDetailPage() {
           id: 'efactura',
           content: (
             <div className="space-y-5">
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <FileCode2 className="h-4 w-4" />
-                    Status e-Factura ANAF
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
+              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                  <FileCode2 className="h-4 w-4 text-primary" />
+                  Status e-Factura ANAF
+                </h3>
+                <div className="space-y-4">
                   {/* Status timeline */}
                   <div className="relative space-y-0">
                     {ANAF_FLOW.map((status, i) => {
@@ -1063,8 +1046,8 @@ export default function InvoiceDetailPage() {
                       </Button>
                     )}
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </div>
           ),
         },

@@ -238,6 +238,7 @@ async function fetchDeliveries(
       'id, status, estimated_delivery_date, customer:customers!customer_id(first_name, last_name, company_name, customer_type), car:cars!car_id(make, model, stock_number), agent:profiles!fk_sale_agent(id)'
     )
     .eq('dealership_id', dealershipId)
+    .is('deleted_at', null)
     .not('estimated_delivery_date', 'is', null)
     .neq('status', 'delivered')
     .neq('status', 'cancelled')
@@ -284,6 +285,7 @@ async function fetchServiceOrders(
       'id, order_number, status, reception_date, estimated_completion, customer:customers(first_name, last_name, company_name, customer_type), car:cars(make, model, stock_number)'
     )
     .eq('dealership_id', dealershipId)
+    .is('deleted_at', null)
     .not('reception_date', 'is', null)
     .gte('reception_date', startDate)
     .lte('reception_date', endDate);

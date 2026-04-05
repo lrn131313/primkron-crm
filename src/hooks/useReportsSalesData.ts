@@ -75,7 +75,8 @@ function useSalesRaw() {
           car:cars!car_id(make, model, year, stock_number),
           agent:profiles!fk_sale_agent(id, full_name)
         `)
-        .eq('dealership_id', profile.dealership_id);
+        .eq('dealership_id', profile.dealership_id)
+        .is('deleted_at', null);
 
       if (role === 'agent' && profile.id) {
         salesQuery = salesQuery.eq('agent_id', profile.id);

@@ -167,6 +167,7 @@ export const StatsCards = () => {
           .from('sales')
           .select('estimated_delivery_date')
           .eq('dealership_id', dealershipId)
+          .is('deleted_at', null)
           .not('status', 'in', '("delivered","cancelled")')
           .not('estimated_delivery_date', 'is', null)
           .order('estimated_delivery_date', { ascending: true }),
@@ -174,6 +175,7 @@ export const StatsCards = () => {
           .from('sales')
           .select('remaining_amount')
           .eq('dealership_id', dealershipId)
+          .is('deleted_at', null)
           .neq('status', 'cancelled'),
         supabase
           .from('received_invoices')

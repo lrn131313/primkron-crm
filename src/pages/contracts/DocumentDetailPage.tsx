@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import {
+  Banknote,
   Calendar,
   Car,
   Copy,
@@ -14,6 +15,7 @@ import {
   Link2,
   Loader2,
   MessageSquare,
+  PenLine,
   Pencil,
   RefreshCw,
   Trash2,
@@ -45,7 +47,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   CONTRACT_STATUSES,
@@ -275,6 +276,7 @@ const DocumentDetailPage = () => {
         .from('sales')
         .select('id, status, sale_price, created_at, car:cars!car_id(make, model, year)')
         .eq('customer_id', contract.customer_id)
+        .is('deleted_at', null)
         .order('created_at', { ascending: false })
         .limit(10);
       if (saleError) return [];
@@ -462,10 +464,10 @@ const DocumentDetailPage = () => {
       label: 'General',
       items: [
         { id: 'info', label: 'Info', Icon: Info },
-        { id: 'documente', label: 'Documente', Icon: FileText },
-        { id: 'note', label: 'Note', Icon: MessageSquare },
+        { id: 'documents', label: 'Documente', Icon: FileText },
+        { id: 'notes', label: 'Note', Icon: MessageSquare },
         {
-          id: 'activitate',
+          id: 'activity',
           label: 'Activitate',
           Icon: History,
           count: activityLog.length || undefined,
@@ -474,64 +476,42 @@ const DocumentDetailPage = () => {
     },
   ];
 
-  // ── KPI slot (custom, not config-driven) ──
-  const kpiSlot =
-    contract && typeInfo ? (
-      <div className="px-4 pt-4">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-            <p className="text-lg font-bold">{typeInfo.label}</p>
-            <p className="text-xs text-muted-foreground">Tip contract</p>
-          </div>
-          <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-            <p className="text-lg font-bold">
-              {safeFormatDate(contract.created_at, 'dd MMM yyyy') || '—'}
-            </p>
-            <p className="text-xs text-muted-foreground">Data generare</p>
-          </div>
-          <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-            <p className="text-lg font-bold">
-              {contract.signed_date ? safeFormatDate(contract.signed_date, 'dd MMM yyyy') : '—'}
-            </p>
-            <p className="text-xs text-muted-foreground">Data semnare</p>
-          </div>
-          <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-            <p className="text-lg font-bold">
-              {showFinancial ? formatCurrency(contract.sale_price) : '—'}
-            </p>
-            <p className="text-xs text-muted-foreground">Valoare contract</p>
-          </div>
-        </div>
-        {/* Next document suggestion */}
-        {nextDoc && contract.status === 'signed' && (
-          <div className="mt-4 p-3 rounded-md border border-primary/30 bg-primary/5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-sm">
-              <FileOutput className="h-4 w-4 text-primary shrink-0" />
-              <span>
-                Următorul pas: <strong>{nextDoc.label}</strong>
-              </span>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                navigate('/documente/lista', {
-                  state: {
-                    duplicateFrom: {
-                      document_type: nextDoc.type,
-                      customer_id: contract.customer_id,
-                      car_id: contract.car_id,
-                    },
-                  },
-                });
-              }}
-            >
-              Generează
-            </Button>
-          </div>
-        )}
-      </div>
-    ) : null;
+  // ── KPI configs (icon-based, consistent with other modules) ──
+  const contractKpiConfigs: KPICardConfig[] =
+    contract && typeInfo
+      ? [
+          {
+            label: 'Tip contract',
+            value: typeInfo.label,
+            icon: FileText,
+            iconBg: kpiColors.blue.bg,
+            iconColor: kpiColors.blue.text,
+          },
+          {
+            label: 'Data generare',
+            value: safeFormatDate(contract.created_at, 'dd MMM yyyy') || '—',
+            icon: Calendar,
+            iconBg: kpiColors.purple.bg,
+            iconColor: kpiColors.purple.text,
+          },
+          {
+            label: 'Data semnare',
+            value: contract.signed_date
+              ? safeFormatDate(contract.signed_date, 'dd MMM yyyy')
+              : '—',
+            icon: PenLine,
+            iconBg: kpiColors.emerald.bg,
+            iconColor: kpiColors.emerald.text,
+          },
+          {
+            label: 'Valoare contract',
+            value: showFinancial ? formatCurrency(contract.sale_price) : '—',
+            icon: Banknote,
+            iconBg: kpiColors.amber.bg,
+            iconColor: kpiColors.amber.text,
+          },
+        ]
+      : [];
 
   // ── Tab content panels ──
   const tabs = contract
@@ -539,24 +519,53 @@ const DocumentDetailPage = () => {
         {
           id: 'info',
           content: (
-            <InfoTabContent
-              contract={contract}
-              typeInfo={typeInfo!}
-              snapshot={snapshot}
-              filteredRelated={filteredRelated}
-              relatedSales={relatedSales}
-              daysSinceCreation={daysSinceCreation}
-              showFinancial={showFinancial}
-              getCustomerName={getCustomerName}
-              getCarLabel={getCarLabel}
-              formatCurrency={formatCurrency}
-              showSnapshotDialog={showSnapshotDialog}
-              setShowSnapshotDialog={setShowSnapshotDialog}
-            />
+            <div className="space-y-5">
+              {nextDoc && contract.status === 'signed' && (
+                <div className="p-3 rounded-md border border-primary/30 bg-primary/5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-sm">
+                    <FileOutput className="h-4 w-4 text-primary shrink-0" />
+                    <span>
+                      Următorul pas: <strong>{nextDoc.label}</strong>
+                    </span>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      navigate('/documente/lista', {
+                        state: {
+                          duplicateFrom: {
+                            document_type: nextDoc.type,
+                            customer_id: contract.customer_id,
+                            car_id: contract.car_id,
+                          },
+                        },
+                      });
+                    }}
+                  >
+                    Generează
+                  </Button>
+                </div>
+              )}
+              <InfoTabContent
+                contract={contract}
+                typeInfo={typeInfo!}
+                snapshot={snapshot}
+                filteredRelated={filteredRelated}
+                relatedSales={relatedSales}
+                daysSinceCreation={daysSinceCreation}
+                showFinancial={showFinancial}
+                getCustomerName={getCustomerName}
+                getCarLabel={getCarLabel}
+                formatCurrency={formatCurrency}
+                showSnapshotDialog={showSnapshotDialog}
+                setShowSnapshotDialog={setShowSnapshotDialog}
+              />
+            </div>
           ),
         },
         {
-          id: 'documente',
+          id: 'documents',
           className: 'px-4 pb-4 flex flex-col flex-1 min-h-0 overflow-hidden',
           content: (
             <DocumenteTabContent
@@ -568,19 +577,15 @@ const DocumentDetailPage = () => {
           ),
         },
         {
-          id: 'note',
+          id: 'notes',
           content: contract.notes ? (
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4" />
-                  Observații Document
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm whitespace-pre-line break-words">{contract.notes}</p>
-              </CardContent>
-            </Card>
+            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                <MessageSquare className="h-4 w-4 text-primary" />
+                Observații Document
+              </h3>
+              <p className="text-sm whitespace-pre-line break-words">{contract.notes}</p>
+            </div>
           ) : (
             <div className="py-12 text-center">
               <div className="inline-flex rounded-full bg-muted p-3">
@@ -593,19 +598,15 @@ const DocumentDetailPage = () => {
           ),
         },
         {
-          id: 'activitate',
+          id: 'activity',
           content: (
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <History className="h-4 w-4" />
-                  Istoric Activitate
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ActivityTimeline entries={activityLog} />
-              </CardContent>
-            </Card>
+            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                <History className="h-4 w-4 text-primary" />
+                Istoric Activitate
+              </h3>
+              <ActivityTimeline entries={activityLog} />
+            </div>
           ),
         },
       ]
@@ -635,8 +636,7 @@ const DocumentDetailPage = () => {
         sidebarStorageKey="contract-nav-collapsed"
         activeTab={activeTab}
         onTabChange={changeTab}
-        kpiConfigs={{}}
-        kpiSlot={kpiSlot}
+        kpiConfigs={{ default: contractKpiConfigs }}
         tabs={tabs}
       />
 
@@ -820,11 +820,11 @@ function InfoTabContent({
   return (
     <div className="grid gap-6 md:grid-cols-2">
       {/* General Info */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Informații Document</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-0">
+      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+          <FileText className="h-4 w-4 text-primary" /> Informații Document
+        </h3>
+        <div className="space-y-0">
           <InfoRow
             label="Nr. Document"
             value={contract.document_number || contract.contract_number}
@@ -846,18 +846,16 @@ function InfoTabContent({
             <InfoRow label="Agent" value={contract.creator.full_name} />
           )}
           <InfoRow label="Zile de la creare" value={daysSinceCreation} />
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Customer Info */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <User className="h-4 w-4" />
-            Client
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-0">
+      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+          <User className="h-4 w-4 text-primary" />
+          Client
+        </h3>
+        <div className="space-y-0">
           {contract.customer ? (
             <>
               <InfoRow
@@ -916,19 +914,17 @@ function InfoTabContent({
               </Button>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Car Info */}
       {contract.car && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Car className="h-4 w-4" />
-              Vehicul
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-0">
+        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+            <Car className="h-4 w-4 text-primary" />
+            Vehicul
+          </h3>
+          <div className="space-y-0">
             <InfoRow
               label="Model"
               value={
@@ -966,20 +962,18 @@ function InfoTabContent({
                 value={(contract.car as ContractDetailCar).color_exterior as string}
               />
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
       {/* Financial Info */}
       {showFinancial && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <CreditCard className="h-4 w-4" />
-              Informații Financiare
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-0">
+        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+            <CreditCard className="h-4 w-4 text-primary" />
+            Informații Financiare
+          </h3>
+          <div className="space-y-0">
             <InfoRow label="Preț Vânzare" value={formatCurrency(contract.sale_price)} />
             {(contract.down_payment ?? 0) > 0 && (
               <InfoRow label="Avans" value={formatCurrency(contract.down_payment)} />
@@ -999,20 +993,18 @@ function InfoTabContent({
             {contract.contract_data?.discount && (
               <InfoRow label="Discount" value={`${contract.contract_data.discount} €`} />
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
       {/* Test Drive Info */}
       {contract.document_type === 'test_drive' && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Car className="h-4 w-4" />
-              Detalii Test Drive
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-0">
+        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+            <Car className="h-4 w-4 text-primary" />
+            Detalii Test Drive
+          </h3>
+          <div className="space-y-0">
             {contract.test_drive_date && (
               <InfoRow
                 label="Data și Ora"
@@ -1040,32 +1032,27 @@ function InfoTabContent({
                 value={`${Number((contract as unknown as ContractDetail).test_drive_km_end).toLocaleString('ro-RO')} km`}
               />
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
       {/* Notes */}
       {contract.notes && (
-        <Card className="md:col-span-2">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Observații</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm whitespace-pre-line break-words">{contract.notes}</p>
-          </CardContent>
-        </Card>
+        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 md:col-span-2">
+          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+            <MessageSquare className="h-4 w-4 text-primary" /> Observații
+          </h3>
+          <p className="text-sm whitespace-pre-line break-words">{contract.notes}</p>
+        </div>
       )}
 
       {/* Related documents + sales */}
       {(filteredRelated.length > 0 || relatedSales.length > 0) && (
-        <Card className="md:col-span-2">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Link2 className="h-4 w-4" />
-              Relații ({filteredRelated.length + relatedSales.length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 md:col-span-2">
+          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+            <Link2 className="h-4 w-4 text-primary" />
+            Relații ({filteredRelated.length + relatedSales.length})
+          </h3>
             <div className="grid gap-6 md:grid-cols-2">
               {filteredRelated.length > 0 && (
                 <div>
@@ -1139,8 +1126,7 @@ function InfoTabContent({
                 </div>
               )}
             </div>
-          </CardContent>
-        </Card>
+        </div>
       )}
     </div>
   );
@@ -1160,12 +1146,12 @@ function DocumenteTabContent({
   pdfGenerator: ReturnType<typeof usePdfGenerator>;
 }) {
   return (
-    <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
-      <CardHeader className="shrink-0 flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base flex items-center gap-2">
-          <Eye className="h-4 w-4" />
+    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 flex-1 flex flex-col min-h-0 overflow-hidden">
+      <div className="shrink-0 flex items-center justify-between mb-3">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <Eye className="h-4 w-4 text-primary" />
           Document PDF
-        </CardTitle>
+        </h3>
         <div className="flex items-center gap-2">
           {hasPdf && (
             <>
@@ -1210,8 +1196,8 @@ function DocumenteTabContent({
             </Button>
           )}
         </div>
-      </CardHeader>
-      <CardContent className="flex-1 min-h-0">
+      </div>
+      <div className="flex-1 min-h-0">
         {hasPdf ? (
           <iframe
             src={contract.pdf_url!}
@@ -1246,8 +1232,8 @@ function DocumenteTabContent({
             message="Generarea PDF nu este disponibilă pentru acest tip de document."
           />
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 

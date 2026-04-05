@@ -31,6 +31,7 @@ export function CarSalesTab({ carId }: CarSalesTabProps) {
           'id, status, sale_price, remaining_amount, substatus, created_at, customer:customers!customer_id(first_name, last_name, company_name, customer_type)'
         )
         .eq('car_id', carId)
+        .is('deleted_at', null)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data || [];

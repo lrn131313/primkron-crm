@@ -324,23 +324,6 @@ export function CarDetailHeader({
           </div>
         )}
 
-        {/* Internal notes */}
-        {car.notes && (
-          <div className="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-sm dark:bg-amber-950/50 dark:border-amber-800">
-            <span className="font-medium text-amber-700 dark:text-amber-300">Note interne: </span>
-            <span className="text-amber-600 dark:text-amber-400">{car.notes}</span>
-          </div>
-        )}
-
-        {/* Inspection notes */}
-        {car.inspection_notes && (
-          <div className="rounded-md bg-orange-50 border border-orange-200 px-3 py-2 text-sm dark:bg-orange-950/50 dark:border-orange-800">
-            <span className="font-medium text-orange-700 dark:text-orange-300">
-              Note inspecție:{' '}
-            </span>
-            <span className="text-orange-600 dark:text-orange-400">{car.inspection_notes}</span>
-          </div>
-        )}
       </div>
     </div>
   );

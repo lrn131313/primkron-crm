@@ -302,6 +302,7 @@ export function useSaleById(id?: string) {
         .select(SALE_DETAIL_SELECT)
         .eq('id', id)
         .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
         .single();
       if (error) throw error;
       return data as SaleWithRelations;
@@ -439,7 +440,7 @@ export function useDeleteSaleMutation() {
       if (!dealershipId) throw new Error('Dealership invalid');
       const { error } = await supabase
         .from('sales')
-        .delete()
+        .update({ deleted_at: new Date().toISOString() })
         .eq('id', id)
         .eq('dealership_id', dealershipId);
       if (error) throw error;
@@ -485,7 +486,8 @@ export function useSales(filters: SalesFilters = {}) {
           car:cars!car_id(id, make, model, year, stock_number, vin),
           agent:profiles!fk_sale_agent(id, full_name, avatar_url)
         `)
-        .eq('dealership_id', profile.dealership_id);
+        .eq('dealership_id', profile.dealership_id)
+        .is('deleted_at', null);
 
       // Branch filtering (opt-in: only when a specific branch is selected)
       if (branchId) {
@@ -624,7 +626,7 @@ export function useSalesPaginated(filters: SalesFilters = {}): UseSalesPaginated
     sortColumn: 'updated_at',
     sortDirection: 'desc',
     pageSize: 25,
-    softDelete: false,
+    softDelete: true,
     queryKeyPrefix: queryKeys.sales,
     queryKeyExtra: [branchId, role, profile?.id],
   });

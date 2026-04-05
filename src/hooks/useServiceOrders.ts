@@ -218,6 +218,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
           service_parts(*)
         `)
         .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
         .order('updated_at', { ascending: false, nullsFirst: false });
 
       if (filters.carId) {
@@ -549,7 +550,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
 
       const { error } = await supabase
         .from('service_orders')
-        .delete()
+        .update({ deleted_at: new Date().toISOString() })
         .eq('id', id)
         .eq('dealership_id', dealershipId);
 
@@ -659,7 +660,7 @@ export function useServiceOrdersPaginated(
     sortColumn: 'updated_at',
     sortDirection: 'desc',
     pageSize: 25,
-    softDelete: false,
+    softDelete: true,
     queryKeyPrefix: queryKeys.serviceOrders,
   });
 
@@ -768,7 +769,7 @@ export function useServiceOrdersPaginated(
       if (!dealershipId) throw new Error('Dealership invalid');
       const { error } = await supabase
         .from('service_orders')
-        .delete()
+        .update({ deleted_at: new Date().toISOString() })
         .eq('id', id)
         .eq('dealership_id', dealershipId);
       if (error) throw error;
@@ -817,6 +818,7 @@ export function useServiceOrderById(id: string | undefined) {
         `)
         .eq('id', id)
         .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
         .single();
 
       if (error) throw error;

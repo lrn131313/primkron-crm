@@ -32,6 +32,7 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
           'id, status, sale_price, remaining_amount, substatus, created_at, car:cars!car_id(make, model, year, vin)'
         )
         .eq('customer_id', customerId)
+        .is('deleted_at', null)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data || [];

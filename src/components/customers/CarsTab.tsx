@@ -56,6 +56,7 @@ export function CarsTab({ customerId, enabled, onReserve }: CarsTabProps) {
             'car_id, status, car:cars!car_id(id, make, model, year, vin, stock_number, primary_image_url, list_price)'
           )
           .eq('customer_id', customerId)
+          .is('deleted_at', null)
           .neq('status', 'cancelled'),
         supabase
           .from('test_drives')

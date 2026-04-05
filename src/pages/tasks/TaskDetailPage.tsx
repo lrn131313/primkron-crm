@@ -560,14 +560,6 @@ export default function TaskDetailPage() {
           : undefined
       }
       secondaryActions={secondaryActions}
-      alerts={
-        isOverdue ? (
-          <div className="flex items-center gap-2 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/30 rounded-md px-3 py-1.5 border border-red-200 dark:border-red-800">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>Termen depășit — scadență: {safeFormat(task.due_date, 'dd MMM yyyy')}</span>
-          </div>
-        ) : undefined
-      }
     />
   ) : null;
 

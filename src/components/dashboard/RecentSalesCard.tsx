@@ -51,6 +51,7 @@ export function RecentSalesCard() {
            car:cars!car_id(make, model)`
         )
         .eq('dealership_id', dealershipId!)
+        .is('deleted_at', null)
         .eq('status', 'delivered')
         .order('actual_delivery_date', { ascending: false })
         .limit(5);

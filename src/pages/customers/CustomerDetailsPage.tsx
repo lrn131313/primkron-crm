@@ -152,6 +152,7 @@ const CustomerDetailsPage = () => {
           'id, status, sale_price, remaining_amount, substatus, created_at, car:cars!car_id(make, model, year)'
         )
         .eq('customer_id', id)
+        .is('deleted_at', null)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data || [];
@@ -305,7 +306,7 @@ const CustomerDetailsPage = () => {
           alertCount: draftContractsCount || undefined,
         },
         {
-          id: 'facturi',
+          id: 'invoices',
           label: 'Facturi',
           Icon: Receipt,
           alertCount: invoiceIssuesCount || undefined,
@@ -846,7 +847,7 @@ const CustomerDetailsPage = () => {
           content: id ? <CustomerCommunicationTab customerId={id} /> : null,
         },
         {
-          id: 'facturi',
+          id: 'invoices',
           content: <InvoicesTab customerId={customer.id} enabled={activeTab === 'facturi'} />,
         },
         {

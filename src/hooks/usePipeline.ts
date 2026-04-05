@@ -361,6 +361,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
           .from('sales')
           .select('id')
           .eq('pipeline_deal_id', id)
+          .is('deleted_at', null)
           .limit(1)
           .maybeSingle();
 

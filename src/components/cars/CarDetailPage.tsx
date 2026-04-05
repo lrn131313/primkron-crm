@@ -279,6 +279,7 @@ export function CarDetailPage({
           'id, status, customer:customers!customer_id(first_name, last_name, company_name, customer_type)'
         )
         .eq('car_id', car.id)
+        .is('deleted_at', null)
         .not('status', 'eq', 'cancelled')
         .order('created_at', { ascending: false })
         .limit(1)

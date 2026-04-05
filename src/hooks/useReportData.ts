@@ -1491,6 +1491,7 @@ const useServiceOrders = () => {
         .from('service_orders')
         .select('*')
         .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
         .limit(10000);
       if (error) {
         // Table might not exist yet — gracefully return empty

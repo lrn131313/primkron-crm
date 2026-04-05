@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
   AlertCircle,
+  Banknote,
   Boxes,
   Calendar,
   CalendarCheck,
@@ -20,6 +21,7 @@ import {
   Info,
   Loader2,
   MessageSquare,
+  Package,
   Pencil,
   Phone,
   Plus,
@@ -61,7 +63,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -225,6 +226,7 @@ export default function ServiceDetailPage() {
         .from('sales')
         .select('id, status')
         .eq('car_id', order.car_id)
+        .is('deleted_at', null)
         .neq('status', 'cancelled')
         .order('created_at', { ascending: false })
         .limit(1)
@@ -594,26 +596,24 @@ export default function ServiceDetailPage() {
               {/* Car + Order Details */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Car Card */}
-                <Card className="relative">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center justify-between">
-                      <span className="flex items-center gap-2">
-                        <Car className="h-4 w-4" /> Mașină
-                      </span>
-                      {order.car && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6"
-                          onClick={() => window.open(`/cars/${order.car?.id}`, '_blank')}
-                          aria-label="Deschide detalii mașină"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-4 pb-4 space-y-2">
+                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 relative">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold flex items-center gap-2">
+                      <Car className="h-4 w-4 text-primary" /> Mașină
+                    </h3>
+                    {order.car && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => window.open(`/cars/${order.car?.id}`, '_blank')}
+                        aria-label="Deschide detalii mașină"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                  <div className="space-y-2">
                     <div className="flex items-start gap-3">
                       {order.car?.primary_image_url ? (
                         <img
@@ -701,17 +701,15 @@ export default function ServiceDetailPage() {
                         )}
                       </div>
                     )}
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
 
                 {/* Order Details Card */}
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <FileText className="h-4 w-4" /> Detalii Comandă
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-0">
+                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                  <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-primary" /> Detalii Comandă
+                  </h3>
+                  <div className="space-y-0">
                     <DetailRow
                       label="Dată recepție"
                       value={safeFormat(order.reception_date, 'dd MMMM yyyy, HH:mm')}
@@ -753,16 +751,16 @@ export default function ServiceDetailPage() {
                         </div>
                       </>
                     )}
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               </div>
 
               {/* Financial Summary */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Sumar Financiar</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
+              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                  <Banknote className="h-4 w-4 text-primary" /> Sumar Financiar
+                </h3>
+                <div className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">
                       Manoperă ({itemCount} lucrări)
@@ -787,29 +785,27 @@ export default function ServiceDetailPage() {
                       Curs: 1 EUR = {exRate} RON
                     </p>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
 
               {/* Customer Card */}
               {order.customer && (
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center justify-between">
-                      <span className="flex items-center gap-2">
-                        <UserIcon className="h-4 w-4" /> Client
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6"
-                        onClick={() => navigate(`/customers/${order.customer?.id}`)}
-                        aria-label="Deschide detalii client"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </Button>
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-1.5">
+                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold flex items-center gap-2">
+                      <UserIcon className="h-4 w-4 text-primary" /> Client
+                    </h3>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6"
+                      onClick={() => navigate(`/customers/${order.customer?.id}`)}
+                      aria-label="Deschide detalii client"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                  <div className="space-y-1.5">
                     <p className="font-semibold text-sm">{customerName}</p>
                     {order.customer.phone && (
                       <p className="text-xs text-muted-foreground flex items-center gap-1.5">
@@ -819,8 +815,8 @@ export default function ServiceDetailPage() {
                         </a>
                       </p>
                     )}
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               )}
 
               {/* Dates */}
@@ -838,9 +834,11 @@ export default function ServiceDetailPage() {
           content: (
             <div className="space-y-5 pt-3">
               {/* Lucrări */}
-              <Card>
-                <CardHeader className="pb-3 flex flex-row items-center justify-between">
-                  <CardTitle className="text-base">Lucrări ({itemCount})</CardTitle>
+              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <Wrench className="h-4 w-4 text-primary" /> Lucrări ({itemCount})
+                  </h3>
                   <Button
                     variant="outline"
                     size="sm"
@@ -848,8 +846,7 @@ export default function ServiceDetailPage() {
                   >
                     <Plus className="h-4 w-4 mr-1" /> Adaugă
                   </Button>
-                </CardHeader>
-                <CardContent>
+                </div>
                   {itemCount > 0 ? (
                     <div className="rounded-md border overflow-auto">
                       <Table>
@@ -891,13 +888,14 @@ export default function ServiceDetailPage() {
                     Subtotal Manoperă:{' '}
                     {formatCurrency(convertPrice(order.labor_total || 0), cur)}
                   </div>
-                </CardContent>
-              </Card>
+              </div>
 
               {/* Piese */}
-              <Card>
-                <CardHeader className="pb-3 flex flex-row items-center justify-between">
-                  <CardTitle className="text-base">Piese ({partCount})</CardTitle>
+              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <Package className="h-4 w-4 text-primary" /> Piese ({partCount})
+                  </h3>
                   <Button
                     variant="outline"
                     size="sm"
@@ -905,8 +903,7 @@ export default function ServiceDetailPage() {
                   >
                     <Plus className="h-4 w-4 mr-1" /> Adaugă
                   </Button>
-                </CardHeader>
-                <CardContent>
+                </div>
                   {partCount > 0 ? (
                     <div className="rounded-md border overflow-auto">
                       <Table>
@@ -942,8 +939,7 @@ export default function ServiceDetailPage() {
                   <div className="flex justify-end pt-3 text-sm font-semibold">
                     Subtotal Piese: {formatCurrency(convertPrice(order.parts_total || 0), cur)}
                   </div>
-                </CardContent>
-              </Card>
+              </div>
 
               <div className="flex justify-end text-lg font-bold border-t pt-3">
                 Total: {formatCurrency(convertPrice(computedTotal || 0), cur)}
@@ -966,11 +962,11 @@ export default function ServiceDetailPage() {
           id: 'notes',
           content: (
             <div className="pt-3">
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Note</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4 px-4 sm:px-6">
+              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4 text-primary" /> Note
+                </h3>
+                <div className="space-y-4">
                   <div className="space-y-2">
                     <Textarea
                       value={newNote}
@@ -1087,8 +1083,8 @@ export default function ServiceDetailPage() {
                       ))}
                     </div>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </div>
           ),
         },
@@ -1096,14 +1092,11 @@ export default function ServiceDetailPage() {
           id: 'activity',
           content: (
             <div className="pt-3">
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <History className="h-4 w-4" />
-                    Activitate
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
+              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                  <History className="h-4 w-4 text-primary" />
+                  Activitate
+                </h3>
                   {activityLogs.length === 0 ? (
                     <p className="text-sm text-muted-foreground text-center py-6">
                       Nicio activitate înregistrată.
@@ -1128,8 +1121,7 @@ export default function ServiceDetailPage() {
                       ))}
                     </div>
                   )}
-                </CardContent>
-              </Card>
+              </div>
             </div>
           ),
         },
@@ -1167,14 +1159,11 @@ export default function ServiceDetailPage() {
           id: 'communication',
           content: (
             <div className="pt-3">
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <MessageSquare className="h-4 w-4" />
-                    Comunicare ({commLogs.length})
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
+              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4 text-primary" />
+                  Comunicare ({commLogs.length})
+                </h3>
                   {!order.customer_id ? (
                     <p className="text-sm text-muted-foreground text-center py-6">
                       Niciun client asociat acestei comenzi.
@@ -1214,8 +1203,7 @@ export default function ServiceDetailPage() {
                       ))}
                     </div>
                   )}
-                </CardContent>
-              </Card>
+              </div>
             </div>
           ),
         },

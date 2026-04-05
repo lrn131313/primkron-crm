@@ -211,6 +211,7 @@ export default function SaleDetailPage() {
           trade_in_car:cars!fk_sale_trade_in_car(id, make, model, year, vin, stock_number, status)`
         )
         .eq('id', id)
+        .is('deleted_at', null)
         .single();
       if (error) throw error;
       return data as SaleWithRelations;
@@ -249,6 +250,7 @@ export default function SaleDetailPage() {
         .select('id, order_number, status, total_amount, currency, reception_date')
         .eq('car_id', sale.car.id)
         .eq('dealership_id', profile?.dealership_id)
+        .is('deleted_at', null)
         .order('reception_date', { ascending: false });
       if (error) throw error;
       return data || [];
@@ -297,6 +299,7 @@ export default function SaleDetailPage() {
         .select('id, invoice_number, total_with_vat, anaf_status, issue_date, due_date')
         .eq('sale_id', id)
         .eq('dealership_id', profile.dealership_id)
+        .is('deleted_at', null)
         .order('issue_date', { ascending: false });
       if (error) throw error;
       return data || [];
@@ -620,28 +623,28 @@ export default function SaleDetailPage() {
       label: 'General',
       items: [
         { id: 'info', label: 'Info', Icon: Info },
-        { id: 'note', label: 'Note', Icon: MessageSquare },
-        { id: 'activitate', label: 'Activitate', Icon: History },
+        { id: 'notes', label: 'Note', Icon: MessageSquare },
+        { id: 'activity', label: 'Activitate', Icon: History },
       ],
     },
     {
       key: 'financiar',
       label: 'Financiar',
       items: [
-        { id: 'plati', label: 'Plăți', Icon: Banknote, count: payments.length || undefined },
+        { id: 'payments', label: 'Plăți', Icon: Banknote, count: payments.length || undefined },
         {
-          id: 'documente',
+          id: 'documents',
           label: 'Documente',
           Icon: FileText,
           count: relatedContracts.length || undefined,
         },
         {
-          id: 'facturi',
+          id: 'invoices',
           label: 'Facturi',
           Icon: Receipt,
           count: saleInvoices.length || undefined,
         },
-        { id: 'finantare', label: 'Finanțare', Icon: CreditCard },
+        { id: 'financing', label: 'Finanțare', Icon: CreditCard },
       ],
     },
     {
@@ -661,7 +664,7 @@ export default function SaleDetailPage() {
       key: 'interactiuni',
       label: 'Interacțiuni',
       items: [
-        { id: 'sarcini', label: 'Sarcini', Icon: ListTodo, count: saleTasks.length || undefined },
+        { id: 'tasks', label: 'Sarcini', Icon: ListTodo, count: saleTasks.length || undefined },
       ],
     },
   ];
@@ -1139,7 +1142,7 @@ export default function SaleDetailPage() {
           ),
         },
         {
-          id: 'note',
+          id: 'notes',
           content: sale.notes ? (
             <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
@@ -1153,7 +1156,7 @@ export default function SaleDetailPage() {
           ),
         },
         {
-          id: 'activitate',
+          id: 'activity',
           content: (
             <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
@@ -1165,7 +1168,7 @@ export default function SaleDetailPage() {
           ),
         },
         {
-          id: 'plati',
+          id: 'payments',
           content: (
             <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <div className="flex items-center justify-between mb-4">
@@ -1259,7 +1262,7 @@ export default function SaleDetailPage() {
           ),
         },
         {
-          id: 'documente',
+          id: 'documents',
           content: (
             <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <div className="flex items-center justify-between mb-4">
@@ -1325,7 +1328,7 @@ export default function SaleDetailPage() {
           ),
         },
         {
-          id: 'facturi',
+          id: 'invoices',
           content: (
             <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <div className="flex items-center justify-between mb-4">
@@ -1407,7 +1410,7 @@ export default function SaleDetailPage() {
           ),
         },
         {
-          id: 'finantare',
+          id: 'financing',
           content: (
             <div className="grid gap-5 md:grid-cols-2">
               <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
@@ -1607,7 +1610,7 @@ export default function SaleDetailPage() {
             ),
         },
         {
-          id: 'sarcini',
+          id: 'tasks',
           content: (
             <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <div className="flex items-center justify-between mb-4">

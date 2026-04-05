@@ -19,7 +19,7 @@ export const ServiceKPICards = () => {
       }
 
       const baseFilter = (query: ReturnType<typeof supabase.from>) =>
-        query.eq('dealership_id', dealershipId);
+        query.eq('dealership_id', dealershipId).is('deleted_at', null);
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
