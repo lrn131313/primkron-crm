@@ -36,6 +36,7 @@ export const queryKeys = {
   contract: (id: string) => ['contract', id] as const,
   contractSnapshot: (contractId?: string) => ['contract-snapshot', contractId] as const,
   contractAttachments: (contractId?: string) => ['contract-attachments', contractId] as const,
+  contractNotes: (contractId?: string | null) => ['contract-notes', contractId] as const,
   documentActivityLog: (docId?: string) => ['document-activity-log', docId] as const,
   documentSeries: ['document-series'] as const,
   documentRelatedSales: (customerId?: string) => ['document-related-sales', customerId] as const,
@@ -87,6 +88,7 @@ export const queryKeys = {
   invoice: (id?: string) => ['invoice', id] as const,
   invoicesByCustomer: (customerId?: string, dealershipId?: string) =>
     ['invoices-by-customer', customerId, dealershipId] as const,
+  invoiceNotes: (invoiceId?: string | null) => ['invoice-notes', invoiceId] as const,
   receivedInvoices: ['received-invoices'] as const,
 
   // Branches

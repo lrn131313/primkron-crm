@@ -60,6 +60,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { InvoiceNotesTab } from '@/components/invoices/InvoiceNotesTab';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useDealershipInfo } from '@/hooks/useDealershipSettings';
@@ -73,6 +74,7 @@ import {
   useInvoice,
   useInvoices,
 } from '@/hooks/useInvoices';
+import { useInvoiceNotes } from '@/hooks/useInvoiceNotes';
 import { generateInvoiceXml, type InvoiceXmlData } from '@/lib/efactura/generateInvoiceXml';
 import { type ValidationError, validateInvoiceForAnaf } from '@/lib/efactura/validateInvoice';
 
@@ -194,27 +196,29 @@ function buildXmlAndDownload(invoice: InvoiceWithLines) {
 
 const VALID_TABS = ['info', 'linii', 'efactura', 'plati', 'documente', 'note', 'activitate'];
 
-const SIDEBAR_SECTIONS: SidebarSection[] = [
-  {
-    key: 'general',
-    label: 'General',
-    items: [
-      { id: 'info', label: 'Info', Icon: Info },
-      { id: 'linii', label: 'Linii factură', Icon: List },
-      { id: 'note', label: 'Note', Icon: MessageSquare },
-      { id: 'activitate', label: 'Activitate', Icon: History },
-    ],
-  },
-  {
-    key: 'financiar',
-    label: 'Financiar',
-    items: [
-      { id: 'plati', label: 'Plăți', Icon: CreditCard },
-      { id: 'efactura', label: 'e-Factura', Icon: Send },
-      { id: 'documente', label: 'Documente', Icon: FileText },
-    ],
-  },
-];
+function buildSidebarSections(notesCount?: number): SidebarSection[] {
+  return [
+    {
+      key: 'general',
+      label: 'General',
+      items: [
+        { id: 'info', label: 'Info', Icon: Info },
+        { id: 'linii', label: 'Linii factură', Icon: List },
+        { id: 'note', label: 'Note', Icon: MessageSquare, count: notesCount || undefined },
+        { id: 'activitate', label: 'Activitate', Icon: History },
+      ],
+    },
+    {
+      key: 'financiar',
+      label: 'Financiar',
+      items: [
+        { id: 'plati', label: 'Plăți', Icon: CreditCard },
+        { id: 'efactura', label: 'e-Factura', Icon: Send },
+        { id: 'documente', label: 'Documente', Icon: FileText },
+      ],
+    },
+  ];
+}
 
 const STATUS_OPTIONS: StatusOption[] = [
   {
@@ -269,6 +273,7 @@ export default function InvoiceDetailPage() {
   const { data: dealershipInfo } = useDealershipInfo();
 
   const { activeTab, changeTab } = useDetailPageTabs({ validTabs: VALID_TABS });
+  const { totalCount: invoiceNotesCount } = useInvoiceNotes(isNewMode ? null : (id ?? null), { enabled: !!id && !isNewMode });
 
   // Dialog states
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
@@ -1089,15 +1094,9 @@ export default function InvoiceDetailPage() {
           ),
         },
 
-        // #note — placeholder
         {
           id: 'note',
-          content: (
-            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-              <MessageSquare className="h-8 w-8 mb-2 opacity-40" />
-              <p className="text-sm">Notele vor fi disponibile în curând.</p>
-            </div>
-          ),
+          content: <InvoiceNotesTab invoiceId={id!} enabled={activeTab === 'note'} />,
         },
 
         // #activitate — placeholder
@@ -1155,7 +1154,7 @@ export default function InvoiceDetailPage() {
             <div />
           )
         }
-        sidebarSections={SIDEBAR_SECTIONS}
+        sidebarSections={buildSidebarSections(invoiceNotesCount)}
         sidebarStorageKey="invoice-nav-collapsed"
         activeTab={activeTab}
         onTabChange={changeTab}

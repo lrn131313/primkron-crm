@@ -63,6 +63,8 @@ import {
 } from '@/hooks/useContracts';
 import { usePdfGenerator, usePdfPreview } from '@/hooks/usePdfGenerator';
 import { supabase } from '@/integrations/supabase/client';
+import { useContractNotes } from '@/hooks/useContractNotes';
+import { ContractNotesTab } from '@/components/documents/ContractNotesTab';
 import { cn, safeFormatDate } from '@/lib/utils';
 
 // --- Extended types for detail view ---
@@ -224,6 +226,7 @@ const DocumentDetailPage = () => {
   const navigate = useNavigate();
 
   const { activeTab, changeTab } = useDetailPageTabs({ validTabs: VALID_TABS });
+  const { totalCount: contractNotesCount } = useContractNotes(id ?? null, { enabled: !!id });
 
   // State
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -458,7 +461,7 @@ const DocumentDetailPage = () => {
       items: [
         { id: 'info', label: 'Info', Icon: Info },
         { id: 'documente', label: 'Documente', Icon: FileText },
-        { id: 'note', label: 'Note', Icon: MessageSquare },
+        { id: 'note', label: 'Note', Icon: MessageSquare, count: contractNotesCount || undefined },
         {
           id: 'activitate',
           label: 'Activitate',
@@ -569,24 +572,7 @@ const DocumentDetailPage = () => {
         },
         {
           id: 'note',
-          content: contract.notes ? (
-            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-              <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                <MessageSquare className="h-4 w-4 text-primary" />
-                Observații Document
-              </h3>
-              <p className="text-sm whitespace-pre-line break-words">{contract.notes}</p>
-            </div>
-          ) : (
-            <div className="py-12 text-center">
-              <div className="inline-flex rounded-full bg-muted p-3">
-                <MessageSquare className="h-8 w-8 text-muted-foreground" />
-              </div>
-              <p className="mt-3 text-sm text-muted-foreground">
-                Nicio notă adăugată la acest document.
-              </p>
-            </div>
-          ),
+          content: <ContractNotesTab contractId={id!} enabled={activeTab === 'note'} />,
         },
         {
           id: 'activitate',
