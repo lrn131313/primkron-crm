@@ -164,7 +164,7 @@ export function CarDetailHeader({
             variant="ghost"
             size="icon"
             className="h-8 w-8 shrink-0"
-            onClick={() => navigate('/cars')}
+            onClick={() => navigate('/masini')}
             aria-label="Înapoi la mașini"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -288,7 +288,7 @@ export function CarDetailHeader({
               Rezervat pentru{' '}
               {activeReservation.customer_id ? (
                 <Link
-                  to={`/customers/${activeReservation.customer_id}`}
+                  to={`/clienti/${activeReservation.customer_id}`}
                   className="underline hover:no-underline"
                 >
                   {getCustomerDisplayName(activeReservation.customer)}

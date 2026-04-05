@@ -350,7 +350,7 @@ export function GlobalSearch() {
                   label: l.deal_name as string,
                   description: `${STAGE_LABELS[(l.stage as string)] || l.stage}${customerName ? ` · ${customerName}` : ''}`,
                   secondaryInfo: price || undefined,
-                  href: `/pipeline/deals/${l.id}`,
+                  href: `/pipeline/oportunitati/${l.id}`,
                   icon: Target,
                 };
               })

@@ -43,7 +43,7 @@ export interface HeaderAction {
 }
 
 export interface DetailPageHeaderProps {
-  /** Route to navigate back to, e.g. '/customers' */
+  /** Route to navigate back to, e.g. '/clienti' */
   backTo: string;
   backLabel?: string;
   /** Content rendered between back arrow and actions. Typically title + badges. */
