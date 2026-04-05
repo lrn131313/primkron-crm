@@ -95,7 +95,7 @@ export function TestDriveFormShell({
 
             <div className="flex justify-between pt-4 border-t">
               <div>
-                {activeTab !== 'details' && (
+                {activeTab !== 'detalii' && (
                   <Button type="button" variant="outline" size="sm" onClick={onBack}>
                     Înapoi
                   </Button>
@@ -112,7 +112,7 @@ export function TestDriveFormShell({
                   <X className="h-4 w-4 sm:mr-2" />
                   <span className="hidden sm:inline">Anulează</span>
                 </Button>
-                {activeTab === 'notes' ? (
+                {activeTab === 'note' ? (
                   <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
                     <Save className="h-4 w-4 mr-2" />
                     {isSubmitting

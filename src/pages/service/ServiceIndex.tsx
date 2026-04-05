@@ -51,9 +51,9 @@ const ServiceIndex = () => {
   // ---- Form handlers ----
   const handleOpenForm = (order?: ServiceOrderWithRelations) => {
     if (order) {
-      navigate(`/service/${order.id}/edit`);
+      navigate(`/service/${order.id}/editare`);
     } else {
-      navigate('/service/new');
+      navigate('/service/nou');
     }
   };
 
@@ -64,7 +64,7 @@ const ServiceIndex = () => {
 
   const handleEditFromDetails = () => {
     if (detailsOrder) {
-      navigate(`/service/${detailsOrder.id}/edit`);
+      navigate(`/service/${detailsOrder.id}/editare`);
     }
   };
 

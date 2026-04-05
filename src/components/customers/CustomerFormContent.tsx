@@ -822,7 +822,7 @@ export const CustomerFormContent = ({
       </TabsContent>
 
       {/* ═══ Tab 2: Documente ═══ */}
-      <TabsContent value="documents" className="space-y-5 mt-4">
+      <TabsContent value="documente" className="space-y-5 mt-4">
         {customerType === 'individual' ? (
           <>
             {/* Card: Date de Identificare */}

@@ -25,13 +25,13 @@ export const dealFormSchema = z.object({
 
 export type DealFormValues = z.infer<typeof dealFormSchema>;
 
-export const DEAL_FORM_TABS = ['basic', 'commercial', 'notes'] as const;
+export const DEAL_FORM_TABS = ['general', 'comercial', 'note'] as const;
 export type TabValue = (typeof DEAL_FORM_TABS)[number];
 
 export const DEAL_FORM_STEPS: { value: TabValue; label: string; sublabel: string }[] = [
-  { value: 'basic', label: 'Bază', sublabel: '' },
-  { value: 'commercial', label: 'Comercial', sublabel: '' },
-  { value: 'notes', label: 'Notițe', sublabel: '' },
+  { value: 'general', label: 'Bază', sublabel: '' },
+  { value: 'comercial', label: 'Comercial', sublabel: '' },
+  { value: 'note', label: 'Notițe', sublabel: '' },
 ];
 
 const EMPTY_VALUES: DealFormValues = {
@@ -58,15 +58,15 @@ export const getTabWithFirstError = (
 ): TabValue | null => {
   const errorFields = Object.keys(errors);
   const tabFields: Record<TabValue, string[]> = {
-    basic: ['customer_id', 'car_id', 'assigned_to', 'stage'],
-    commercial: [
+    general: ['customer_id', 'car_id', 'assigned_to', 'stage'],
+    comercial: [
       'source',
       'priority',
       'expected_price',
       'probability_percentage',
       'follow_up_date',
     ],
-    notes: ['notes'],
+    note: ['notes'],
   };
 
   for (const tab of DEAL_FORM_TABS) {
@@ -138,7 +138,7 @@ export function useDealForm({
   } = useDealNotes(deal?.id || null);
 
   const isEditMode = !!deal;
-  const [activeTab, setActiveTab] = useState<TabValue>(normalizeTab(defaultTab) || 'basic');
+  const [activeTab, setActiveTab] = useState<TabValue>(normalizeTab(defaultTab) || 'general');
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [customerPopoverOpen, setCustomerPopoverOpen] = useState(false);
   const [carPopoverOpen, setCarPopoverOpen] = useState(false);
@@ -231,7 +231,7 @@ export function useDealForm({
 
   const handleTabChange = useCallback(
     (tab: string) => {
-      const target = normalizeTab(tab) || 'basic';
+      const target = normalizeTab(tab) || 'general';
       setActiveTab(target);
       onTabChangeExternal?.(target);
     },
@@ -241,7 +241,7 @@ export function useDealForm({
   const goToNextTab = useCallback(async () => {
     const currentIndex = DEAL_FORM_TABS.indexOf(activeTab);
     if (currentIndex < DEAL_FORM_TABS.length - 1) {
-      if (activeTab === 'basic') {
+      if (activeTab === 'general') {
         const valid = await form.trigger(['customer_id', 'assigned_to', 'stage']);
         if (!valid) return;
       }

@@ -280,7 +280,7 @@ export const CarsGridView = ({
                       <DropdownMenuItem
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate(`/service/new?carId=${car.id}`);
+                          navigate(`/service/nou?carId=${car.id}`);
                         }}
                       >
                         <Wrench className="h-4 w-4 mr-2" />

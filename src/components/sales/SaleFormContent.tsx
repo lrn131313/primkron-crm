@@ -25,9 +25,9 @@ interface SaleFormContentProps {
 }
 
 const STEPS: Array<{ value: SaleFormTab; label: string; sublabel?: string }> = [
-  { value: 'basic', label: 'Bază', sublabel: 'și comercial' },
-  { value: 'delivery', label: 'Livrare' },
-  { value: 'notes', label: 'Note' },
+  { value: 'general', label: 'Bază', sublabel: 'și comercial' },
+  { value: 'livrare', label: 'Livrare' },
+  { value: 'note', label: 'Note' },
 ];
 
 export function SaleFormContent({
@@ -96,7 +96,7 @@ export function SaleFormContent({
         })}
       </div>
 
-      <TabsContent value="basic" className="mt-4 space-y-5">
+      <TabsContent value="general" className="mt-4 space-y-5">
         <SaleFormBasicsTab
           form={form}
           customers={customers}
@@ -108,11 +108,11 @@ export function SaleFormContent({
         />
       </TabsContent>
 
-      <TabsContent value="delivery" className="mt-4 space-y-5">
+      <TabsContent value="livrare" className="mt-4 space-y-5">
         <SaleFormDeliveryTab form={form} />
       </TabsContent>
 
-      <TabsContent value="notes" className="mt-4 space-y-5">
+      <TabsContent value="note" className="mt-4 space-y-5">
         <SaleFormNotesTab form={form} />
       </TabsContent>
     </Tabs>

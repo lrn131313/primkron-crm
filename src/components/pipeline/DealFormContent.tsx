@@ -101,7 +101,7 @@ export const DealFormContent = ({
         })}
       </div>
 
-      <TabsContent value="basic" className="mt-4 space-y-5">
+      <TabsContent value="general" className="mt-4 space-y-5">
         <DealBasicTab
           form={form}
           deal={deal}
@@ -117,11 +117,11 @@ export const DealFormContent = ({
         />
       </TabsContent>
 
-      <TabsContent value="commercial" className="mt-4 space-y-5">
+      <TabsContent value="comercial" className="mt-4 space-y-5">
         <DealCommercialTab form={form} />
       </TabsContent>
 
-      <TabsContent value="notes" className="mt-4 space-y-5">
+      <TabsContent value="note" className="mt-4 space-y-5">
         <DealNotesTab form={form} notesState={notesState} />
       </TabsContent>
     </Tabs>

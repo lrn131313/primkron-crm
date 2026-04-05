@@ -98,7 +98,7 @@ export function TestDriveFormContent({
         })}
       </div>
 
-      <TabsContent value="details" className="space-y-5 mt-4">
+      <TabsContent value="detalii" className="space-y-5 mt-4">
         <TestDriveDetailsSection
           form={form}
           customers={customers}
@@ -111,7 +111,7 @@ export function TestDriveFormContent({
         />
       </TabsContent>
 
-      <TabsContent value="notes" className="space-y-5 mt-4">
+      <TabsContent value="note" className="space-y-5 mt-4">
         <TestDriveNotesSection form={form} testDriveId={testDriveId} isEditMode={isEditMode} />
       </TabsContent>
     </Tabs>

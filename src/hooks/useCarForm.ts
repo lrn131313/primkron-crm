@@ -229,22 +229,22 @@ export const COLOR_TYPES = [
   { value: 'solid', label: 'Uni/Solid' },
 ];
 
-export const TABS = ['basic', 'technical', 'details', 'pricing', 'equipment', 'images'] as const;
+export const TABS = ['general', 'tehnic', 'detalii', 'pret', 'echipament', 'imagini'] as const;
 export type TabValue = (typeof TABS)[number];
 
 export const STEPS: { value: TabValue; label: string; sublabel: string }[] = [
-  { value: 'basic', label: 'Bază', sublabel: '' },
-  { value: 'technical', label: 'Tehnic', sublabel: '' },
-  { value: 'details', label: 'Detalii', sublabel: '' },
-  { value: 'pricing', label: 'Prețuri', sublabel: '' },
-  { value: 'equipment', label: 'Dotări', sublabel: '' },
-  { value: 'images', label: 'Imagini', sublabel: '' },
+  { value: 'general', label: 'Bază', sublabel: '' },
+  { value: 'tehnic', label: 'Tehnic', sublabel: '' },
+  { value: 'detalii', label: 'Detalii', sublabel: '' },
+  { value: 'pret', label: 'Prețuri', sublabel: '' },
+  { value: 'echipament', label: 'Dotări', sublabel: '' },
+  { value: 'imagini', label: 'Imagini', sublabel: '' },
 ];
 
 // Map form fields to their respective tabs for error navigation
 export const TAB_FIELDS: Record<string, string[]> = {
-  basic: ['vin', 'stock_number', 'make', 'model', 'year', 'vehicle_condition', 'status', 'trim'],
-  technical: [
+  general: ['vin', 'stock_number', 'make', 'model', 'year', 'vehicle_condition', 'status', 'trim'],
+  tehnic: [
     'body_type',
     'engine',
     'horsepower',
@@ -263,7 +263,7 @@ export const TAB_FIELDS: Record<string, string[]> = {
     'right_hand_drive',
     'color_type',
   ],
-  pricing: [
+  pret: [
     'price_ron',
     'cost_transport',
     'cost_reconditioning',
@@ -296,7 +296,7 @@ export const TAB_FIELDS: Record<string, string[]> = {
     'featured',
     'featured_until',
   ],
-  details: [
+  detalii: [
     'color_exterior',
     'color_interior',
     'country_of_origin',
@@ -332,8 +332,8 @@ export const TAB_FIELDS: Record<string, string[]> = {
     'rca_insurer',
     'rca_policy_number',
   ],
-  equipment: ['features'],
-  images: [],
+  echipament: ['features'],
+  imagini: [],
 };
 
 // Helper to find which tab has the first error
@@ -473,9 +473,9 @@ export function useCarForm({
 
   // ── Tab state ──
   const getInitialTab = (): TabValue => {
-    if (!defaultTab || !(TABS as readonly string[]).includes(defaultTab)) return 'basic';
+    if (!defaultTab || !(TABS as readonly string[]).includes(defaultTab)) return 'general';
     if (isEditMode || car) return defaultTab as TabValue;
-    return 'basic';
+    return 'general';
   };
   const [activeTab, setActiveTab] = useState<TabValue>(getInitialTab());
 
@@ -483,8 +483,8 @@ export function useCarForm({
   useEffect(() => {
     if (!defaultTab) {
       onTabChangeExternal?.(activeTab);
-    } else if (!isEditMode && !car && defaultTab !== 'basic' && activeTab === 'basic') {
-      onTabChangeExternal?.('basic');
+    } else if (!isEditMode && !car && defaultTab !== 'general' && activeTab === 'general') {
+      onTabChangeExternal?.('general');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

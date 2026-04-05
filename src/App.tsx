@@ -249,7 +249,7 @@ const App = () => (
                             }
                           />
                           <Route path="/service" element={<ServiceIndex />} />
-                          <Route path="/service/new" element={<ServiceFormPage />} />
+                          <Route path="/service/nou" element={<ServiceFormPage />} />
                           <Route
                             path="/service/:id"
                             element={
@@ -258,7 +258,7 @@ const App = () => (
                               </ErrorBoundary>
                             }
                           />
-                          <Route path="/service/:id/edit" element={<ServiceFormPage />} />
+                          <Route path="/service/:id/editare" element={<ServiceFormPage />} />
                           <Route path="/alerte" element={<AlertsIndex />} />
                           <Route path="/calendar" element={<CalendarTestIndex />} />
                           <Route path="/mesaje" element={<MessagesPage />} />

@@ -185,12 +185,12 @@ const customerFormSchema = z
 
 type CustomerFormData = z.infer<typeof customerFormSchema>;
 
-const TABS = ['contact', 'documents', 'marketing'] as const;
+const TABS = ['contact', 'documente', 'marketing'] as const;
 type TabValue = (typeof TABS)[number];
 
 const STEPS: { value: TabValue; label: string; sublabel: string }[] = [
   { value: 'contact', label: 'Contact', sublabel: '& Locație' },
-  { value: 'documents', label: 'Documente', sublabel: 'și ID' },
+  { value: 'documente', label: 'Documente', sublabel: 'și ID' },
   { value: 'marketing', label: 'Marketing', sublabel: '& Note' },
 ];
 
@@ -534,22 +534,22 @@ export const CustomerFormDialog = ({
   const handleContinue = async () => {
     if (activeTab === 'contact') {
       if (await validateContactTab()) {
-        setActiveTab('documents');
-        onTabChangeExternal?.('documents');
+        setActiveTab('documente');
+        onTabChangeExternal?.('documente');
       }
-    } else if (activeTab === 'documents') {
+    } else if (activeTab === 'documente') {
       setActiveTab('marketing');
       onTabChangeExternal?.('marketing');
     }
   };
 
   const handleBack = () => {
-    if (activeTab === 'documents') {
+    if (activeTab === 'documente') {
       setActiveTab('contact');
       onTabChangeExternal?.('contact');
     } else if (activeTab === 'marketing') {
-      setActiveTab('documents');
-      onTabChangeExternal?.('documents');
+      setActiveTab('documente');
+      onTabChangeExternal?.('documente');
     }
   };
 

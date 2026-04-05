@@ -9,13 +9,13 @@ import { useAuth } from '@/hooks/useAuth';
 import { normalizeTaskStatus, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 
-export const TASK_FORM_TABS = ['details', 'relations', 'recurrence'] as const;
+export const TASK_FORM_TABS = ['detalii', 'legaturi', 'recurenta'] as const;
 export type TaskFormTabValue = (typeof TASK_FORM_TABS)[number];
 
 export const TASK_FORM_STEPS = [
-  { value: 'details', label: 'Detalii', sublabel: 'și asignare' },
-  { value: 'relations', label: 'Legături', sublabel: 'client și mașină' },
-  { value: 'recurrence', label: 'Recurență', sublabel: 'opțional' },
+  { value: 'detalii', label: 'Detalii', sublabel: 'și asignare' },
+  { value: 'legaturi', label: 'Legături', sublabel: 'client și mașină' },
+  { value: 'recurenta', label: 'Recurență', sublabel: 'opțional' },
 ] as const;
 
 type TaskFormTask = {
@@ -57,16 +57,16 @@ function getTaskFormTabWithFirstError(
   errors: FieldErrors<TaskFormValues>
 ): TaskFormTabValue | null {
   if (errors.title || errors.description || errors.status || errors.priority || errors.task_type) {
-    return 'details';
+    return 'detalii';
   }
   if (errors.due_date || errors.assigned_to) {
-    return 'details';
+    return 'detalii';
   }
   if (errors.related_customer_id || errors.related_car_id) {
-    return 'relations';
+    return 'legaturi';
   }
   if (errors.recurrence_type || errors.recurrence_interval || errors.recurrence_end_date) {
-    return 'recurrence';
+    return 'recurenta';
   }
   return null;
 }
@@ -125,7 +125,7 @@ export function useTaskForm() {
   const isEditMode = !!id;
   const defaultTab = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState<TaskFormTabValue>(
-    isTaskFormTab(defaultTab) ? defaultTab : 'details'
+    isTaskFormTab(defaultTab) ? defaultTab : 'detalii'
   );
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);

@@ -84,7 +84,7 @@ export const CarFormShell = ({
             {/* Action buttons */}
             <div className="flex justify-between pt-4 border-t">
               <div>
-                {activeTab !== 'basic' && (
+                {activeTab !== 'general' && (
                   <Button type="button" variant="outline" size="sm" onClick={onBack}>
                     Înapoi
                   </Button>
@@ -101,7 +101,7 @@ export const CarFormShell = ({
                   <X className="h-4 w-4 sm:mr-2" />
                   <span className="hidden sm:inline">Anulează</span>
                 </Button>
-                {car && activeTab !== 'images' && (
+                {car && activeTab !== 'imagini' && (
                   <Button
                     type="button"
                     variant="default"
@@ -113,7 +113,7 @@ export const CarFormShell = ({
                     {isSubmitting ? 'Se salvează...' : 'Actualizează'}
                   </Button>
                 )}
-                {activeTab === 'images' ? (
+                {activeTab === 'imagini' ? (
                   <Button
                     key="submit-btn"
                     type="button"

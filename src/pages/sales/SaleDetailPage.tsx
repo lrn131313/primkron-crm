@@ -516,7 +516,7 @@ export default function SaleDetailPage() {
     {
       label: 'Generează Factură',
       icon: Receipt,
-      onClick: () => navigate(`/facturi/new?saleId=${id}`),
+      onClick: () => navigate(`/facturi/nou?saleId=${id}`),
     },
     {
       label: 'Creează Contract',
@@ -1177,7 +1177,7 @@ export default function SaleDetailPage() {
                   variant="outline"
                   size="sm"
                   className="h-7 gap-1.5 text-xs"
-                  onClick={() => navigate(`/facturi/new?saleId=${id}`)}
+                  onClick={() => navigate(`/facturi/nou?saleId=${id}`)}
                 >
                   <Plus className="h-3 w-3" />
                   Generează factură

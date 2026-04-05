@@ -190,7 +190,7 @@ export const CarFormContent = ({
       </div>
 
       {/* ═══ Tab 1: Basic Info ═══ */}
-      <TabsContent value="basic" className="space-y-5 mt-4">
+      <TabsContent value="general" className="space-y-5 mt-4">
         <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Car className="h-4 w-4 text-primary" />
@@ -375,7 +375,7 @@ export const CarFormContent = ({
       </TabsContent>
 
       {/* ═══ Tab 2: Technical Specs ═══ */}
-      <TabsContent value="technical" className="space-y-5 mt-4">
+      <TabsContent value="tehnic" className="space-y-5 mt-4">
         <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Cog className="h-4 w-4 text-primary" />
@@ -766,7 +766,7 @@ export const CarFormContent = ({
       </TabsContent>
 
       {/* ═══ Tab 3: Details ═══ */}
-      <TabsContent value="details" className="space-y-5 mt-4">
+      <TabsContent value="detalii" className="space-y-5 mt-4">
         {/* Culori & Origine */}
         <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -1558,7 +1558,7 @@ export const CarFormContent = ({
       </TabsContent>
 
       {/* ═══ Tab 4: Pricing & Costs ═══ */}
-      <TabsContent value="pricing" className="space-y-5 mt-4">
+      <TabsContent value="pret" className="space-y-5 mt-4">
         {/* Preț Achiziție */}
         <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -2144,7 +2144,7 @@ export const CarFormContent = ({
       </TabsContent>
 
       {/* ═══ Tab 5: Equipment ═══ */}
-      <TabsContent value="equipment" className="space-y-5 mt-4">
+      <TabsContent value="echipament" className="space-y-5 mt-4">
         <CarEquipmentTab
           selectedFeatures={selectedEquipment}
           customFeatures={customFeaturesText}
@@ -2154,7 +2154,7 @@ export const CarFormContent = ({
       </TabsContent>
 
       {/* ═══ Tab 6: Images ═══ */}
-      <TabsContent value="images" className="space-y-5 mt-4">
+      <TabsContent value="imagini" className="space-y-5 mt-4">
         <ImageGalleryUploader
           existingImages={imageProps.existingImages}
           pendingImages={imageProps.pendingImages}

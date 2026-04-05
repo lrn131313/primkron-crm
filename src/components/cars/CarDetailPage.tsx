@@ -370,7 +370,7 @@ export function CarDetailPage({
             onShare={() => setShowShareDialog(true)}
             onEdit={() => onEdit(car)}
             onDelete={() => setShowDeleteDialog(true)}
-            onCompare={() => navigate(`/compare?carId=${car.id}`)}
+            onCompare={() => navigate(`/comparare?carId=${car.id}`)}
             isUpdating={isUpdating}
             carSale={carSale}
             activePipelineDeals={activePipelineDeals}

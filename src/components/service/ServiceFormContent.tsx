@@ -69,15 +69,15 @@ export function ServiceFormContent({ form }: ServiceFormContentProps) {
         <ServiceGeneralTab form={form} />
       </TabsContent>
 
-      <TabsContent value="items" className="space-y-5 mt-4">
+      <TabsContent value="lucrari" className="space-y-5 mt-4">
         <ServiceItemsTab form={form} />
       </TabsContent>
 
-      <TabsContent value="parts" className="space-y-5 mt-4">
+      <TabsContent value="piese" className="space-y-5 mt-4">
         <ServicePartsTab form={form} />
       </TabsContent>
 
-      <TabsContent value="photos" className="space-y-5 mt-4">
+      <TabsContent value="fotografii" className="space-y-5 mt-4">
         <ServiceFormPhotosTab
           order={form.order}
           pendingPhotos={form.pendingPhotos}

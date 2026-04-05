@@ -15,15 +15,15 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { type PendingPhoto } from '@/components/service/ServicePhotoUpload';
 
-export const SERVICE_FORM_TABS = ['general', 'items', 'parts', 'photos'] as const;
+export const SERVICE_FORM_TABS = ['general', 'lucrari', 'piese', 'fotografii'] as const;
 export type ServiceFormTabValue = (typeof SERVICE_FORM_TABS)[number];
 
 export const SERVICE_FORM_STEPS: { value: ServiceFormTabValue; label: string; sublabel: string }[] =
   [
     { value: 'general', label: 'General', sublabel: '' },
-    { value: 'items', label: 'Lucrări', sublabel: '' },
-    { value: 'parts', label: 'Piese', sublabel: '' },
-    { value: 'photos', label: 'Fotografii', sublabel: '' },
+    { value: 'lucrari', label: 'Lucrări', sublabel: '' },
+    { value: 'piese', label: 'Piese', sublabel: '' },
+    { value: 'fotografii', label: 'Fotografii', sublabel: '' },
   ];
 
 export interface ServiceCarOption {
@@ -112,8 +112,8 @@ function getTabWithFirstError(errors: Record<string, unknown>): ServiceFormTabVa
     errors.estimated_completion
   )
     return 'general';
-  if (errors.items) return 'items';
-  if (errors.parts) return 'parts';
+  if (errors.items) return 'lucrari';
+  if (errors.parts) return 'piese';
   return null;
 }
 

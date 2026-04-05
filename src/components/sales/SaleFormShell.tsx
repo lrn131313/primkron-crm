@@ -85,7 +85,7 @@ export function SaleFormShell({
 
             <div className="flex justify-between pt-4 border-t">
               <div>
-                {activeTab !== 'basic' && (
+                {activeTab !== 'general' && (
                   <Button type="button" variant="outline" size="sm" onClick={onBack}>
                     Înapoi
                   </Button>
@@ -96,13 +96,13 @@ export function SaleFormShell({
                   <X className="h-4 w-4 sm:mr-2" />
                   <span className="hidden sm:inline">Anulează</span>
                 </Button>
-                {sale && activeTab !== 'notes' && (
+                {sale && activeTab !== 'note' && (
                   <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
                     <Save className="h-4 w-4 mr-2" />
                     {isSubmitting ? 'Se salvează...' : 'Actualizează'}
                   </Button>
                 )}
-                {activeTab === 'notes' ? (
+                {activeTab === 'note' ? (
                   <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
                     <Save className="h-4 w-4 mr-2" />
                     {isSubmitting ? 'Se salvează...' : sale ? 'Actualizează' : 'Creează vânzarea'}

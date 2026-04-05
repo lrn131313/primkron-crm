@@ -41,17 +41,17 @@ const pageFormSchema = testDriveFormSchema
 
 export type TestDrivePageFormValues = z.infer<typeof pageFormSchema>;
 
-export const TEST_DRIVE_FORM_TABS = ['details', 'notes'] as const;
+export const TEST_DRIVE_FORM_TABS = ['detalii', 'note'] as const;
 export type TestDriveFormTab = (typeof TEST_DRIVE_FORM_TABS)[number];
 
 export const TEST_DRIVE_FORM_STEPS: { value: TestDriveFormTab; label: string; sublabel: string }[] =
   [
-    { value: 'details', label: 'Programare', sublabel: '' },
-    { value: 'notes', label: 'Observații', sublabel: '& Feedback' },
+    { value: 'detalii', label: 'Programare', sublabel: '' },
+    { value: 'note', label: 'Observații', sublabel: '& Feedback' },
   ];
 
 function getInitialTab(tabParam: string | null): TestDriveFormTab {
-  return tabParam === 'notes' ? 'notes' : 'details';
+  return tabParam === 'note' ? 'note' : 'detalii';
 }
 
 function getEditDefaults(testDrive: TestDriveDetail, profileId?: string): TestDrivePageFormValues {
@@ -139,7 +139,7 @@ export function useTestDriveForm() {
 
   const handleTabChange = useCallback(
     (tab: string) => {
-      const nextTab = tab === 'notes' ? 'notes' : 'details';
+      const nextTab = tab === 'note' ? 'note' : 'detalii';
       setActiveTab(nextTab);
       setSearchParams(
         (prev) => {
@@ -153,11 +153,11 @@ export function useTestDriveForm() {
   );
 
   const handleContinue = useCallback(() => {
-    handleTabChange('notes');
+    handleTabChange('note');
   }, [handleTabChange]);
 
   const handleBack = useCallback(() => {
-    handleTabChange('details');
+    handleTabChange('detalii');
   }, [handleTabChange]);
 
   const handleCloseAttempt = useCallback(() => {

@@ -158,7 +158,7 @@ const customerFormSchema = z
 
 type CustomerFormData = z.infer<typeof customerFormSchema>;
 
-const TABS = ['contact', 'documents', 'marketing'] as const;
+const TABS = ['contact', 'documente', 'marketing'] as const;
 type TabValue = (typeof TABS)[number];
 
 interface CustomerEditFormProps {
@@ -343,22 +343,22 @@ export const CustomerEditForm = ({
   const goNext = async () => {
     if (activeTab === 'contact') {
       if (await validateContactTab()) {
-        setActiveTab('documents');
-        onTabChangeExternal?.('documents');
+        setActiveTab('documente');
+        onTabChangeExternal?.('documente');
       }
-    } else if (activeTab === 'documents') {
+    } else if (activeTab === 'documente') {
       setActiveTab('marketing');
       onTabChangeExternal?.('marketing');
     }
   };
 
   const goBack = () => {
-    if (activeTab === 'documents') {
+    if (activeTab === 'documente') {
       setActiveTab('contact');
       onTabChangeExternal?.('contact');
     } else if (activeTab === 'marketing') {
-      setActiveTab('documents');
-      onTabChangeExternal?.('documents');
+      setActiveTab('documente');
+      onTabChangeExternal?.('documente');
     }
   };
 

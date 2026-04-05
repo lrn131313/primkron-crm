@@ -89,7 +89,7 @@ export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
         <Button
           variant="outline"
           size="xs"
-          onClick={() => navigate(`/facturi/new?customerId=${customerId}`)}
+          onClick={() => navigate(`/facturi/nou?customerId=${customerId}`)}
         >
           <Plus className="h-3.5 w-3.5 mr-1" />
           Emite factură

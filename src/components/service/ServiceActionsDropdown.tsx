@@ -41,7 +41,7 @@ export function ServiceActionsDropdown({
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            navigate(`/service/${serviceOrder.id}/edit?tab=items`);
+            navigate(`/service/${serviceOrder.id}/editare?tab=lucrari`);
           }}
         >
           <Plus className="h-4 w-4 mr-2" />

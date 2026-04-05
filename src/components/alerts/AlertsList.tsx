@@ -194,7 +194,7 @@ export const AlertsList = ({ cars, isLoading, hasActiveFilters }: AlertsListProp
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8"
-                    onClick={() => navigate(`/masini/${car.id}/editare?tab=details`)}
+                    onClick={() => navigate(`/masini/${car.id}/editare?tab=detalii`)}
                     title="Editează ITP/RCA"
                   >
                     <Pencil className="h-4 w-4 text-muted-foreground" />
@@ -294,7 +294,7 @@ export const AlertsList = ({ cars, isLoading, hasActiveFilters }: AlertsListProp
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7"
-                        onClick={() => navigate(`/masini/${car.id}/editare?tab=details`)}
+                        onClick={() => navigate(`/masini/${car.id}/editare?tab=detalii`)}
                         title="Editează ITP/RCA"
                         aria-label="Editează ITP/RCA"
                       >
@@ -312,7 +312,7 @@ export const AlertsList = ({ cars, isLoading, hasActiveFilters }: AlertsListProp
                             Vezi mașina
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            onClick={() => navigate(`/masini/${car.id}/editare?tab=details`)}
+                            onClick={() => navigate(`/masini/${car.id}/editare?tab=detalii`)}
                           >
                             <Pencil className="h-4 w-4 mr-2" />
                             Editează ITP/RCA

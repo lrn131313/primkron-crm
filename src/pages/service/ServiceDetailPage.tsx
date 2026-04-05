@@ -340,12 +340,12 @@ export default function ServiceDetailPage() {
     {
       label: 'Adaugă Lucrare',
       icon: Wrench,
-      onClick: () => order && navigate(`/service/${order.id}/edit?tab=items`),
+      onClick: () => order && navigate(`/service/${order.id}/editare?tab=lucrari`),
     },
     {
       label: 'Adaugă Piesă',
       icon: Plus,
-      onClick: () => order && navigate(`/service/${order.id}/edit?tab=parts`),
+      onClick: () => order && navigate(`/service/${order.id}/editare?tab=piese`),
     },
     ...(order && !linkedSale && order.car_id && order.status !== 'cancelled'
       ? [
@@ -737,7 +737,7 @@ export default function ServiceDetailPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => navigate(`/service/${order.id}/edit?tab=items`)}
+                    onClick={() => navigate(`/service/${order.id}/editare?tab=lucrari`)}
                   >
                     <Plus className="h-4 w-4 mr-1" /> Adaugă
                   </Button>
@@ -793,7 +793,7 @@ export default function ServiceDetailPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => navigate(`/service/${order.id}/edit?tab=parts`)}
+                    onClick={() => navigate(`/service/${order.id}/editare?tab=piese`)}
                   >
                     <Plus className="h-4 w-4 mr-1" /> Adaugă
                   </Button>
@@ -1130,7 +1130,7 @@ export default function ServiceDetailPage() {
             primaryAction={{
               label: 'Editează',
               icon: Pencil,
-              onClick: () => order && navigate(`/service/${order.id}/edit`),
+              onClick: () => order && navigate(`/service/${order.id}/editare`),
             }}
             secondaryActions={secondaryActions}
             extraControls={undefined}

@@ -167,7 +167,7 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
             className="flex-1 gap-1.5 text-xs"
             onClick={() => {
               onAction?.();
-              navigate('/service/new');
+              navigate('/service/nou');
             }}
           >
             <Plus className="h-3.5 w-3.5" />

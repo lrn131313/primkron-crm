@@ -83,7 +83,7 @@ export function ServiceFormShell({
               <X className="h-4 w-4 sm:mr-2" />
               <span className="hidden sm:inline">Anulează</span>
             </Button>
-            {activeTab === 'photos' ? (
+            {activeTab === 'fotografii' ? (
               <Button type="submit" size="sm" disabled={isSubmitting || !canSubmit}>
                 {isSubmitting ? 'Se salvează...' : isEditMode ? 'Salvează' : 'Adaugă Comandă'}
               </Button>

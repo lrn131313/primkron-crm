@@ -29,7 +29,7 @@ export const SALE_DELIVERY_TYPES = [
   { value: 'transport', label: 'Transport' },
 ] as const;
 
-export const SALE_FORM_TABS = ['basic', 'delivery', 'notes'] as const;
+export const SALE_FORM_TABS = ['general', 'livrare', 'note'] as const;
 export type SaleFormTab = (typeof SALE_FORM_TABS)[number];
 
 export const saleFormSchema = z
@@ -88,30 +88,30 @@ interface UseSaleFormArgs {
 }
 
 const FIELD_TAB_MAP: Partial<Record<keyof SaleFormValues, SaleFormTab>> = {
-  customer_id: 'basic',
-  car_id: 'basic',
-  agent_id: 'basic',
-  sale_price: 'basic',
-  discount_amount: 'basic',
-  status: 'basic',
-  payment_method: 'basic',
-  sale_type: 'basic',
-  lost_reason: 'basic',
-  lost_reason_detail: 'basic',
-  delivery_type: 'delivery',
-  estimated_delivery_date: 'delivery',
-  actual_delivery_date: 'delivery',
-  delivery_address: 'delivery',
-  delivery_notes: 'delivery',
-  is_financially_secured: 'delivery',
-  notes: 'notes',
+  customer_id: 'general',
+  car_id: 'general',
+  agent_id: 'general',
+  sale_price: 'general',
+  discount_amount: 'general',
+  status: 'general',
+  payment_method: 'general',
+  sale_type: 'general',
+  lost_reason: 'general',
+  lost_reason_detail: 'general',
+  delivery_type: 'livrare',
+  estimated_delivery_date: 'livrare',
+  actual_delivery_date: 'livrare',
+  delivery_address: 'livrare',
+  delivery_notes: 'livrare',
+  is_financially_secured: 'livrare',
+  notes: 'note',
 };
 
 function normalizeDefaultTab(defaultTab?: string): SaleFormTab {
   if (defaultTab && SALE_FORM_TABS.includes(defaultTab as SaleFormTab)) {
     return defaultTab as SaleFormTab;
   }
-  return 'basic';
+  return 'general';
 }
 
 export function getSaleTabWithFirstError(errors: Record<string, unknown>): SaleFormTab | null {
@@ -188,7 +188,7 @@ export function useSaleForm({ sale, defaultTab, fixedCustomerId, fixedCarId }: U
   const goToNextTab = async () => {
     const currentIndex = SALE_FORM_TABS.indexOf(activeTab);
     if (currentIndex < SALE_FORM_TABS.length - 1) {
-      if (activeTab === 'basic') {
+      if (activeTab === 'general') {
         const valid = await form.trigger(['customer_id', 'agent_id', 'status']);
         if (!valid) return;
       }

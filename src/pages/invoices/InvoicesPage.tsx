@@ -285,7 +285,7 @@ export default function InvoicesPage() {
             Gestionează facturile și integrarea e-Factura ANAF.
           </p>
         </div>
-        <Button onClick={() => navigate('/facturi/new')} className="gap-2">
+        <Button onClick={() => navigate('/facturi/nou')} className="gap-2">
           <Plus className="h-4 w-4" />
           Factură nouă
         </Button>
@@ -316,7 +316,7 @@ export default function InvoicesPage() {
                   <Button
                     variant="outline"
                     className="mt-4 gap-2"
-                    onClick={() => navigate('/facturi/new')}
+                    onClick={() => navigate('/facturi/nou')}
                   >
                     <Plus className="h-4 w-4" />
                     Creează prima factură

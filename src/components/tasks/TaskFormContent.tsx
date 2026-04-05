@@ -83,11 +83,11 @@ export function TaskFormContent({
         })}
       </div>
 
-      <TabsContent value="details" className="space-y-5 mt-4">
+      <TabsContent value="detalii" className="space-y-5 mt-4">
         <TaskFormDetailsTab form={form} />
       </TabsContent>
 
-      <TabsContent value="relations" className="space-y-5 mt-4">
+      <TabsContent value="legaturi" className="space-y-5 mt-4">
         <TaskFormRelationsTab
           form={form}
           fixedCustomerId={fixedCustomerId}
@@ -96,7 +96,7 @@ export function TaskFormContent({
         />
       </TabsContent>
 
-      <TabsContent value="recurrence" className="space-y-5 mt-4">
+      <TabsContent value="recurenta" className="space-y-5 mt-4">
         <TaskFormRecurrenceTab form={form} />
       </TabsContent>
     </Tabs>
