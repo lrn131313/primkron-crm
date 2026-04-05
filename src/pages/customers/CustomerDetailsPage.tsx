@@ -359,11 +359,11 @@ const CustomerDetailsPage = () => {
   ];
 
   // KPI: Test Drive
+  const completedTds = useMemo(() => allTestDrives.filter((td) => td.status === 'completed'), [allTestDrives]);
   const tdInterestRate = useMemo(() => {
-    const completedTds = allTestDrives.filter((td) => td.status === 'completed');
     const interestedTds = completedTds.filter((td) => td.test_drive_interested);
     return completedTds.length > 0 ? (interestedTds.length / completedTds.length) * 100 : undefined;
-  }, [allTestDrives]);
+  }, [completedTds]);
 
   // ── Status options for DetailPageHeader ──
   const statusOptions: StatusOption[] = CUSTOMER_STATUSES.map((s) => ({
