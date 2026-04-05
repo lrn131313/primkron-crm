@@ -95,6 +95,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { logActivity } from '@/lib/activityLogger';
 import { translateDbError } from '@/lib/translateDbError';
+import { useSaleNotes } from '@/hooks/useSaleNotes';
+import { SaleNotesTab } from '@/components/sales/SaleNotesTab';
 import { cn, safeFormatDate } from '@/lib/utils';
 
 /* ── constants ── */
@@ -272,6 +274,10 @@ export default function SaleDetailPage() {
       if (error) throw error;
       return data || [];
     },
+    enabled: !!id,
+  });
+
+  const { totalCount: saleNotesCount } = useSaleNotes(id ?? null, {
     enabled: !!id,
   });
 
@@ -589,7 +595,7 @@ export default function SaleDetailPage() {
       label: 'General',
       items: [
         { id: 'info', label: 'Info', Icon: Info },
-        { id: 'note', label: 'Note', Icon: MessageSquare },
+        { id: 'note', label: 'Note', Icon: MessageSquare, count: saleNotesCount || undefined },
         { id: 'activitate', label: 'Activitate', Icon: History },
       ],
     },
@@ -942,16 +948,7 @@ export default function SaleDetailPage() {
                 </div>
               )}
 
-              {/* Notes */}
-              {sale.notes && (
-                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 md:col-span-2">
-                  <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                    <MessageSquare className="h-4 w-4 text-primary" />
-                    Note
-                  </h3>
-                  <p className="text-sm whitespace-pre-line break-words">{sale.notes}</p>
-                </div>
-              )}
+              {/* Notes — managed via #note tab (sale_notes table) */}
 
               {/* Latest communication */}
               {latestComm && (
@@ -980,17 +977,7 @@ export default function SaleDetailPage() {
         },
         {
           id: 'note',
-          content: sale.notes ? (
-            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-              <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                <MessageSquare className="h-4 w-4 text-primary" />
-                Note vânzare
-              </h3>
-              <p className="text-sm whitespace-pre-line break-words">{sale.notes}</p>
-            </div>
-          ) : (
-            <EmptyTabState icon={MessageSquare} message="Nicio notă pentru această vânzare." />
-          ),
+          content: <SaleNotesTab saleId={id!} enabled={activeTab === 'note'} />,
         },
         {
           id: 'activitate',

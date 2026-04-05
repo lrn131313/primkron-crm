@@ -21,6 +21,7 @@ export const queryKeys = {
   customerActivityLog: (customerId?: string) => ['customer-activity-log', customerId] as const,
   customerNotes: (customerId?: string) => ['customer-notes', customerId] as const,
   customerSales: (customerId: string) => ['customer-sales', customerId] as const,
+  saleNotes: (saleId?: string | null) => ['sale-notes', saleId] as const,
   customerServiceTotal: (customerId: string) => ['customer-service-total', customerId] as const,
   customerCarsUnified: (customerId: string) => ['customer-cars-unified', customerId] as const,
 
