@@ -36,9 +36,9 @@ import {
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarStatusBadge } from '@/components/masini/CarStatusBadge';
-import { CustomerTypeBadge } from '@/components/clienti/CustomerTypeBadge';
-import { CustomerStatusBadge } from '@/components/clienti/LeadStatusBadge';
+import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
+import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
+import { CustomerStatusBadge } from '@/components/customers/LeadStatusBadge';
 import {
   DetailPageLayout,
   DetailPageHeader,
@@ -49,10 +49,10 @@ import {
   type HeaderAction,
   type KPICardConfig,
 } from '@/components/detail-pages';
-import { TestDriveActivityLog } from '@/components/test-drive/TestDriveActivityLog';
-import { TestDriveChecklistCard } from '@/components/test-drive/TestDriveChecklist';
-import { TestDriveDocumentsCard } from '@/components/test-drive/TestDriveDocuments';
-import { TestDriveIncidentTab } from '@/components/test-drive/TestDriveIncidentTab';
+import { TestDriveActivityLog } from '@/components/test-drives/TestDriveActivityLog';
+import { TestDriveChecklistCard } from '@/components/test-drives/TestDriveChecklist';
+import { TestDriveDocumentsCard } from '@/components/test-drives/TestDriveDocuments';
+import { TestDriveIncidentTab } from '@/components/test-drives/TestDriveIncidentTab';
 import {
   AlertDialog,
   AlertDialogAction,

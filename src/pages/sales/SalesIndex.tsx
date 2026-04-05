@@ -2,9 +2,9 @@ import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { SalesFilters } from '@/components/vanzari/SalesFilters';
-import { SalesKpiCards } from '@/components/vanzari/SalesKpiCards';
-import { SalesList } from '@/components/vanzari/SalesList';
+import { SalesFilters } from '@/components/sales/SalesFilters';
+import { SalesKpiCards } from '@/components/sales/SalesKpiCards';
+import { SalesList } from '@/components/sales/SalesList';
 import {
   AlertDialog,
   AlertDialogAction,

@@ -2,8 +2,8 @@ import { useCallback, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
-import { CustomerFormContent } from '@/components/clienti/CustomerFormContent';
-import { CustomerFormShell } from '@/components/clienti/CustomerFormShell';
+import { CustomerFormContent } from '@/components/customers/CustomerFormContent';
+import { CustomerFormShell } from '@/components/customers/CustomerFormShell';
 import { Form } from '@/components/ui/form';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomerForm, saveCustomerType } from '@/hooks/useCustomerForm';

@@ -6,7 +6,7 @@ import { ro } from 'date-fns/locale';
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FinancialBadge, SaleStatusBadge } from '@/components/vanzari/SaleStatusBadge';
+import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { supabase } from '@/integrations/supabase/client';
 

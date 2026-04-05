@@ -3,8 +3,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-import { CarFormContent } from '@/components/masini/CarFormContent';
-import { CarFormShell } from '@/components/masini/CarFormShell';
+import { CarFormContent } from '@/components/cars/CarFormContent';
+import { CarFormShell } from '@/components/cars/CarFormShell';
 import { Form } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';

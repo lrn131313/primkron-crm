@@ -9,7 +9,7 @@ import {
   checkOverlap,
   hasActiveTestDrive,
   testDriveFormSchema,
-} from '@/components/test-drive/TestDriveFormFields';
+} from '@/components/test-drives/TestDriveFormFields';
 import {
   type TestDriveDetail,
   useAllTestDrives,

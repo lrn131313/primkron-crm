@@ -3,11 +3,11 @@ import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useReducer, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { TestDriveAgenda } from '@/components/test-drive/TestDriveAgenda';
-import { TestDriveDocChecklist } from '@/components/test-drive/TestDriveDocChecklist';
-import { TestDriveHistoryTable } from '@/components/test-drive/TestDriveHistoryTable';
-import { TestDriveKPICards } from '@/components/test-drive/TestDriveKPIs';
-import { TestDrivesFilters } from '@/components/test-drive/TestDrivesFilters';
+import { TestDriveAgenda } from '@/components/test-drives/TestDriveAgenda';
+import { TestDriveDocChecklist } from '@/components/test-drives/TestDriveDocChecklist';
+import { TestDriveHistoryTable } from '@/components/test-drives/TestDriveHistoryTable';
+import { TestDriveKPICards } from '@/components/test-drives/TestDriveKPIs';
+import { TestDrivesFilters } from '@/components/test-drives/TestDrivesFilters';
 import {
   AlertDialog,
   AlertDialogAction,

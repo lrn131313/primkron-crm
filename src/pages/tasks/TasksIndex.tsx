@@ -2,14 +2,14 @@ import { Kanban, LayoutGrid, List, Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { TasksFilters as TasksFiltersComponent } from '@/components/sarcini/TasksFilters';
-import { TasksKanban } from '@/components/sarcini/TasksKanban';
-import { TasksKpiCards } from '@/components/sarcini/TasksKpiCards';
-import { TasksList } from '@/components/sarcini/TasksList';
-import { TasksTypeBoard } from '@/components/sarcini/TasksTypeBoard';
+import { TasksFilters as TasksFiltersComponent } from '@/components/tasks/TasksFilters';
+import { TasksKanban } from '@/components/tasks/TasksKanban';
+import { TasksKpiCards } from '@/components/tasks/TasksKpiCards';
+import { TasksList } from '@/components/tasks/TasksList';
+import { TasksTypeBoard } from '@/components/tasks/TasksTypeBoard';
 // TaskFormDialog removed — using full-page TaskFormPage instead
 // TaskDetailsSheet removed — using full-page TaskDetailPage instead
-import { TaskTemplatesDialog } from '@/components/sarcini/TaskTemplatesDialog';
+import { TaskTemplatesDialog } from '@/components/tasks/TaskTemplatesDialog';
 import {
   AlertDialog,
   AlertDialogAction,

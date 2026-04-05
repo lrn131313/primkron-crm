@@ -17,7 +17,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarStatusBadge } from '@/components/masini/CarStatusBadge';
+import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
 import { CompareTable } from '@/components/compare/CompareTable';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';

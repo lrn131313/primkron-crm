@@ -2,12 +2,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarDetailPage } from '@/components/masini/CarDetailPage';
-import { CarReserveDialog } from '@/components/masini/CarReserveDialog';
-import { IncidentServiceOrderDialog } from '@/components/masini/IncidentServiceOrderDialog';
-import { SoldCascadeDialog } from '@/components/masini/SoldCascadeDialog';
+import { CarDetailPage } from '@/components/cars/CarDetailPage';
+import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
+import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
+import { SoldCascadeDialog } from '@/components/cars/SoldCascadeDialog';
 import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
-import { TestDriveAddDialog } from '@/components/test-drive/TestDriveAddDialog';
+import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
 import {
   AlertDialog,
   AlertDialogAction,

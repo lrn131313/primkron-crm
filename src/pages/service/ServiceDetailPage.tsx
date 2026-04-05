@@ -38,7 +38,7 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarStatusBadge } from '@/components/masini/CarStatusBadge';
+import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
 import {
   DetailPageLayout,
   DetailPageHeader,

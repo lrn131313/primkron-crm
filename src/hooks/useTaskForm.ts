@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useForm, type FieldErrors } from 'react-hook-form';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
-import { taskFormSchema, type TaskFormValues } from '@/components/sarcini/TaskFormFields';
+import { taskFormSchema, type TaskFormValues } from '@/components/tasks/TaskFormFields';
 import { useAuth } from '@/hooks/useAuth';
 import { normalizeTaskStatus, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';

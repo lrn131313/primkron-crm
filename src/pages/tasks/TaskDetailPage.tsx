@@ -32,8 +32,8 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarStatusBadge } from '@/components/masini/CarStatusBadge';
-import { CustomerTypeBadge } from '@/components/clienti/CustomerTypeBadge';
+import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
+import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import {
   DetailPageHeader,
   DetailPageLayout,
@@ -44,11 +44,11 @@ import {
   type StatusOption,
   useDetailPageTabs,
 } from '@/components/detail-pages';
-import { TaskAttachments } from '@/components/sarcini/TaskAttachments';
-import { TaskComments } from '@/components/sarcini/TaskComments';
-import { TaskNotesTab } from '@/components/sarcini/TaskNotesTab';
-import { TaskPriorityBadge } from '@/components/sarcini/TaskPriorityBadge';
-import { TaskStatusBadge } from '@/components/sarcini/TaskStatusBadge';
+import { TaskAttachments } from '@/components/tasks/TaskAttachments';
+import { TaskComments } from '@/components/tasks/TaskComments';
+import { TaskNotesTab } from '@/components/tasks/TaskNotesTab';
+import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge';
+import { TaskStatusBadge } from '@/components/tasks/TaskStatusBadge';
 import {
   AlertDialog,
   AlertDialogAction,

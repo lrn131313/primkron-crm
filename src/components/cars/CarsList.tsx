@@ -62,7 +62,7 @@ import {
 } from '@/components/ui/table';
 import type { Car } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
-import { CustomerTypeBadge } from '../clienti/CustomerTypeBadge';
+import { CustomerTypeBadge } from '../customers/CustomerTypeBadge';
 import { CarStatusBadge } from './CarStatusBadge';
 import { ItpRcaAlerts } from './ItpRcaBadge';
 import { ShareCarDialog } from './ShareCarDialog';

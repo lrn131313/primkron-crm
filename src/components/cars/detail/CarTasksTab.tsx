@@ -28,7 +28,7 @@ import {
 import { useTasks, TASK_TYPES, formatAssigneeNames } from '@/hooks/useTasks';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { useAuth } from '@/hooks/useAuth';
-import { TaskFormDialog } from '@/components/sarcini/TaskFormDialog';
+import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import { formatTaskDueDate } from '@/lib/utils';
 
 interface CarTasksTabProps {

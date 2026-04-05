@@ -24,9 +24,9 @@ import {
 import { Fragment, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CustomerCommunicationTab } from '@/components/clienti/CustomerCommunicationTab';
+import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import { PipelineStageBadge } from '@/components/pipeline/PipelineStageBadge';
-import { TaskFormDialog } from '@/components/sarcini/TaskFormDialog';
+import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import {
   AlertDialog,
   AlertDialogAction,

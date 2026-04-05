@@ -1,6 +1,6 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CustomerFormDialog } from '@/components/clienti/CustomerFormDialog';
+import { CustomerFormDialog } from '@/components/customers/CustomerFormDialog';
 import { useAuth } from '@/hooks/useAuth';
 import { type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
 import { logActivity } from '@/lib/activityLogger';

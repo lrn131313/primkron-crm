@@ -4,11 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
-import { CustomersFilters } from '@/components/clienti/CustomersFilters';
-import { CustomersKpiCards } from '@/components/clienti/CustomersKpiCards';
-import { CustomersList } from '@/components/clienti/CustomersList';
+import { CustomersFilters } from '@/components/customers/CustomersFilters';
+import { CustomersKpiCards } from '@/components/customers/CustomersKpiCards';
+import { CustomersList } from '@/components/customers/CustomersList';
 // CustomerFormDialog now used as full page at /clienti/nou
-import { ReserveCarDialog } from '@/components/clienti/ReserveCarDialog';
+import { ReserveCarDialog } from '@/components/customers/ReserveCarDialog';
 import {
   AlertDialog,
   AlertDialogAction,

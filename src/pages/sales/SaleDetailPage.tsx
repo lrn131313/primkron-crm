@@ -41,10 +41,10 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarStatusBadge } from '@/components/masini/CarStatusBadge';
-import { LogCommunicationDialog } from '@/components/clienti/CustomerCommunicationTab';
-import { CustomerTypeBadge } from '@/components/clienti/CustomerTypeBadge';
-import { LeadStatusBadge } from '@/components/clienti/LeadStatusBadge';
+import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
+import { LogCommunicationDialog } from '@/components/customers/CustomerCommunicationTab';
+import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
+import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
 import {
   DetailPageLayout,
   DetailPageHeader,
@@ -55,14 +55,14 @@ import {
   type KPICardConfig,
   kpiColors,
 } from '@/components/detail-pages';
-import { AddPaymentDialog } from '@/components/vanzari/AddPaymentDialog';
-import { EtransportCard } from '@/components/vanzari/EtransportCard';
+import { AddPaymentDialog } from '@/components/sales/AddPaymentDialog';
+import { EtransportCard } from '@/components/sales/EtransportCard';
 import {
   PaymentActionButtons,
   PaymentViewEditDialog,
-} from '@/components/vanzari/PaymentViewEditDialog';
-import { FinancialBadge, SaleStatusBadge } from '@/components/vanzari/SaleStatusBadge';
-import { TaskFormDialog } from '@/components/sarcini/TaskFormDialog';
+} from '@/components/sales/PaymentViewEditDialog';
+import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
+import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import {
   AlertDialog,
   AlertDialogAction,

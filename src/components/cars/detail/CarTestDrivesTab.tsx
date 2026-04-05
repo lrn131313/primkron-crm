@@ -17,8 +17,8 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TestDriveAddDialog } from '@/components/test-drive/TestDriveAddDialog';
-import { TestDriveEditDialog } from '@/components/test-drive/TestDriveEditDialog';
+import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
+import { TestDriveEditDialog } from '@/components/test-drives/TestDriveEditDialog';
 import {
   AlertDialog,
   AlertDialogAction,

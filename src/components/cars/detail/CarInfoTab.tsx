@@ -4,7 +4,7 @@ import { ChevronDown, DollarSign, Info, Shield, StickyNote, X } from 'lucide-rea
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import carImagePlaceholder from '@/assets/placeholders/car-image-placeholder.svg';
-import { FieldGrid } from '@/components/clienti/FieldGrid';
+import { FieldGrid } from '@/components/customers/FieldGrid';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
