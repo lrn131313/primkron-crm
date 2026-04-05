@@ -119,7 +119,7 @@ export const RecentTasks = () => {
   });
 
   /* ── item click ── */
-  const go = (id: string) => navigate(`/tasks/${id}`);
+  const go = (id: string) => navigate(`/sarcini/${id}`);
   const onKey = (e: React.KeyboardEvent, id: string) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -147,7 +147,7 @@ export const RecentTasks = () => {
           size="icon"
           variant="outline"
           className="h-7 w-7"
-          onClick={() => navigate('/tasks/new')}
+          onClick={() => navigate('/sarcini/nou')}
         >
           <Plus className="h-3.5 w-3.5" />
         </Button>
@@ -173,7 +173,7 @@ export const RecentTasks = () => {
               variant="link"
               size="sm"
               className="mt-2"
-              onClick={() => navigate('/tasks/new')}
+              onClick={() => navigate('/sarcini/nou')}
             >
               Creează primul task
             </Button>
@@ -214,7 +214,7 @@ export const RecentTasks = () => {
             <div className="flex items-center justify-between border-t pt-3 px-1">
               <button
                 type="button"
-                onClick={() => navigate('/tasks')}
+                onClick={() => navigate('/sarcini')}
                 className="text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
                 Toate task-urile →

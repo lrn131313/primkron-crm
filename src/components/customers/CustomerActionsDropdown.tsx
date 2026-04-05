@@ -117,7 +117,7 @@ export function CustomerActionsDropdown({
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            navigate(`/test-drives/new?customerId=${customer.id}`);
+            navigate(`/test-drive/nou?customerId=${customer.id}`);
           }}
         >
           <CarFront className="mr-2 h-4 w-4" />
@@ -141,7 +141,7 @@ export function CustomerActionsDropdown({
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            navigate('/pipeline/deals/new?customerId=' + customer.id);
+            navigate('/pipeline/oportunitati/nou?customerId=' + customer.id);
           }}
         >
           <Handshake className="h-4 w-4 mr-2" />

@@ -52,7 +52,7 @@ export function ServiceActionsDropdown({
           <DropdownMenuItem
             onClick={(e) => {
               e.stopPropagation();
-              navigate(`/cars?carId=${serviceOrder.car_id}`);
+              navigate(`/masini?carId=${serviceOrder.car_id}`);
             }}
           >
             <Car className="h-4 w-4 mr-2" />
@@ -64,7 +64,7 @@ export function ServiceActionsDropdown({
           <DropdownMenuItem
             onClick={(e) => {
               e.stopPropagation();
-              navigate(`/customers/${serviceOrder.customer_id}`);
+              navigate(`/clienti/${serviceOrder.customer_id}`);
             }}
           >
             <User className="h-4 w-4 mr-2" />

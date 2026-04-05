@@ -9,7 +9,7 @@ import {
   checkOverlap,
   hasActiveTestDrive,
   testDriveFormSchema,
-} from '@/components/test-drives/TestDriveFormFields';
+} from '@/components/test-drive/TestDriveFormFields';
 import {
   type TestDriveDetail,
   useAllTestDrives,
@@ -166,12 +166,12 @@ export function useTestDriveForm() {
       return;
     }
 
-    navigate(isEditMode && id ? `/test-drives/${id}` : '/test-drives');
+    navigate(isEditMode && id ? `/test-drive/${id}` : '/test-drive');
   }, [form.formState.isDirty, id, isEditMode, navigate]);
 
   const confirmClose = useCallback(() => {
     setShowCloseConfirm(false);
-    navigate(isEditMode && id ? `/test-drives/${id}` : '/test-drives');
+    navigate(isEditMode && id ? `/test-drive/${id}` : '/test-drive');
   }, [id, isEditMode, navigate]);
 
   const onSubmit = useCallback(
@@ -218,7 +218,7 @@ export function useTestDriveForm() {
           status: values.status || undefined,
           test_drive_interested: values.test_drive_interested || undefined,
         });
-        navigate(`/test-drives/${id}`);
+        navigate(`/test-drive/${id}`);
         return;
       }
 
@@ -236,7 +236,7 @@ export function useTestDriveForm() {
         status: values.status || undefined,
         test_drive_interested: values.test_drive_interested || undefined,
       });
-      navigate('/test-drives');
+      navigate('/test-drive');
     },
     [allTestDrives, createTestDrive, id, isEditMode, navigate, updateTestDrive]
   );

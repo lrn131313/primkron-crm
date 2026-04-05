@@ -23,7 +23,7 @@ const DealFormPage = () => {
   const deal = id ? deals.find((item) => item.id === id) || null : null;
   const isSubmitting = addDeal.isPending || updateDeal.isPending;
 
-  const closePath = deal?.id ? `/pipeline/deals/${deal.id}` : '/pipeline';
+  const closePath = deal?.id ? `/pipeline/oportunitati/${deal.id}` : '/pipeline';
 
   const syncTabToUrl = useCallback(
     (tab: string) => {
@@ -44,7 +44,7 @@ const DealFormPage = () => {
       if (deal) {
         await updateDeal.mutateAsync({ ...data, id: deal.id });
         toast.success('Lead actualizat cu succes!');
-        navigate(`/pipeline/deals/${deal.id}`);
+        navigate(`/pipeline/oportunitati/${deal.id}`);
         return;
       }
 

@@ -4,7 +4,6 @@ import { Camera, Check, ImagePlus, Loader2, Pencil, Plus, Trash2 } from 'lucide-
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useServicePhotos } from '@/hooks/useServicePhotos';
@@ -191,7 +190,7 @@ export function ServicePhotosTab({ serviceOrderId }: ServicePhotosTabProps) {
   }) => (
     <div
       key={photo.id}
-      className="rounded-md border overflow-hidden hover:bg-muted/50 transition-colors"
+      className="rounded-md border border-border/60 overflow-hidden hover:border-border hover:shadow-sm transition-all bg-background"
     >
       {photo.url && isValidUrl(photo.url) ? (
         <a href={photo.url} target="_blank" rel="noopener noreferrer">
@@ -292,24 +291,30 @@ export function ServicePhotosTab({ serviceOrderId }: ServicePhotosTabProps) {
     isDragging: boolean,
     dragHandlers: ReturnType<typeof makeDragHandlers>
   ) => (
-    <Card ref={dropRef} tabIndex={-1} {...dragHandlers}>
-      <CardHeader className="pb-3 shrink-0 flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base flex items-center gap-2">
-          <Camera className="h-4 w-4" />
+    <div
+      ref={dropRef}
+      tabIndex={-1}
+      className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5"
+      {...dragHandlers}
+    >
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <Camera className="h-4 w-4 text-primary" />
           {title}
-        </CardTitle>
+        </h3>
         <Button
           size="sm"
           variant="outline"
+          className="h-7 text-xs"
           onClick={() => inputRef.current?.click()}
           disabled={uploadPhoto.isPending}
         >
           {uploadPhoto.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin sm:mr-1" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
           ) : (
-            <Plus className="h-4 w-4 sm:mr-1" />
+            <Plus className="h-3.5 w-3.5 mr-1" />
           )}
-          <span className="hidden sm:inline">Adaugă foto</span>
+          Adaugă foto
         </Button>
         <input
           ref={inputRef}
@@ -319,32 +324,30 @@ export function ServicePhotosTab({ serviceOrderId }: ServicePhotosTabProps) {
           className="hidden"
           onChange={(e) => handleFileSelect(e, photoType)}
         />
-      </CardHeader>
-      <CardContent>
-        {isLoading ? (
-          renderLoadingState()
-        ) : sectionPhotos.length === 0 && !isDragging ? (
-          renderEmptyState(emptyLabel)
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {sectionPhotos.map(renderPhotoCard)}
-          </div>
-        )}
-        {/* Drop zone visual feedback */}
-        {isDragging && (
-          <div className="flex items-center justify-center gap-2 rounded-md border-2 border-dashed border-primary bg-primary/5 p-6 mt-3">
-            <ImagePlus className="h-5 w-5 text-primary" />
-            <span className="text-sm text-primary font-medium">Lasă fișierele aici</span>
-          </div>
-        )}
-        {/* Hint text */}
-        {!isLoading && (
-          <p className="text-xs text-muted-foreground mt-3 text-center">
-            Click, drag & drop sau Ctrl+V pentru a adăuga fotografii
-          </p>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+      {isLoading ? (
+        renderLoadingState()
+      ) : sectionPhotos.length === 0 && !isDragging ? (
+        renderEmptyState(emptyLabel)
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {sectionPhotos.map(renderPhotoCard)}
+        </div>
+      )}
+      {/* Drop zone visual feedback */}
+      {isDragging && (
+        <div className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary bg-primary/5 p-6 mt-3">
+          <ImagePlus className="h-5 w-5 text-primary" />
+          <span className="text-sm text-primary font-medium">Lasă fișierele aici</span>
+        </div>
+      )}
+      {/* Hint text */}
+      {!isLoading && (
+        <p className="text-xs text-muted-foreground mt-3 text-center">
+          Click, drag & drop sau Ctrl+V pentru a adăuga fotografii
+        </p>
+      )}
+    </div>
   );
 
   return (

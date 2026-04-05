@@ -41,24 +41,24 @@ interface SearchResult {
 
 const PAGES = [
   { label: 'Dashboard', href: '/', icon: LayoutDashboard },
-  { label: 'Inventar', href: '/cars', icon: Car },
-  { label: 'Clienți', href: '/customers', icon: Users },
+  { label: 'Inventar', href: '/masini', icon: Car },
+  { label: 'Clienți', href: '/clienti', icon: Users },
   { label: 'Documente', href: '/documente', icon: FileText },
-  { label: 'Test Drive-uri', href: '/test-drives', icon: Route },
+  { label: 'Test Drive-uri', href: '/test-drive', icon: Route },
   { label: 'Pipeline', href: '/pipeline', icon: BarChart3 },
-  { label: 'Task-uri', href: '/tasks', icon: ClipboardList },
+  { label: 'Task-uri', href: '/sarcini', icon: ClipboardList },
   { label: 'Calendar', href: '/calendar', icon: Calendar },
-  { label: 'Vânzări', href: '/sales', icon: CreditCard },
-  { label: 'Rapoarte', href: '/reports', icon: BarChart3 },
-  { label: 'Setări', href: '/settings', icon: Settings },
+  { label: 'Vânzări', href: '/vanzari', icon: CreditCard },
+  { label: 'Rapoarte', href: '/rapoarte', icon: BarChart3 },
+  { label: 'Setări', href: '/setari', icon: Settings },
 ];
 
 const _QUICK_ACTIONS = [
-  { label: 'Client nou', href: '/customers/new', icon: Users },
-  { label: 'Mașină nouă', href: '/cars/new', icon: Car },
+  { label: 'Client nou', href: '/clienti/nou', icon: Users },
+  { label: 'Mașină nouă', href: '/masini/nou', icon: Car },
   { label: 'Deal nou', href: '/pipeline?action=new', icon: Target },
   { label: 'Document nou', href: '/documente/lista?action=new', icon: FileText },
-  { label: 'Task nou', href: '/tasks?action=new', icon: ClipboardList },
+  { label: 'Task nou', href: '/sarcini?action=new', icon: ClipboardList },
 ];
 
 const STAGE_LABELS: Record<string, string> = {
@@ -246,7 +246,7 @@ export function GlobalSearch() {
                   label: `${c.make} ${c.model} (${c.year})`,
                   description: `#${c.stock_number || '—'} · ${CAR_STATUS_LABELS[c.status] || c.status}${colorInfo ? ` · ${colorInfo}` : ''}`,
                   secondaryInfo: [price, km].filter(Boolean).join(' · ') || undefined,
-                  href: `/cars/${c.id}`,
+                  href: `/masini/${c.id}`,
                   icon: Car,
                 };
               })
@@ -304,7 +304,7 @@ export function GlobalSearch() {
                   label: name,
                   description: `${typeBadge}${c.city ? ` · ${c.city}` : ''}`,
                   secondaryInfo: contactInfo || undefined,
-                  href: `/customers/${c.id}`,
+                  href: `/clienti/${c.id}`,
                   icon: Users,
                 };
               })

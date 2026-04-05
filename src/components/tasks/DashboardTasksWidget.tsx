@@ -143,7 +143,7 @@ export function DashboardTasksWidget() {
             )}
           </CardTitle>
           <button
-            onClick={() => navigate('/tasks')}
+            onClick={() => navigate('/sarcini')}
             className="text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             Vezi toate &rarr;
@@ -172,8 +172,8 @@ export function DashboardTasksWidget() {
               emptyMessage="Niciun task restant"
               isOverdue
               hasMore={hasMoreOverdue}
-              onNavigate={() => navigate('/tasks')}
-              onClickTask={(taskId) => navigate(`/tasks?taskId=${taskId}`)}
+              onNavigate={() => navigate('/sarcini')}
+              onClickTask={(taskId) => navigate(`/sarcini?taskId=${taskId}`)}
             />
 
             {/* Today section */}
@@ -184,8 +184,8 @@ export function DashboardTasksWidget() {
               emptyMessage="Niciun task pentru azi"
               isOverdue={false}
               hasMore={hasMoreToday}
-              onNavigate={() => navigate('/tasks')}
-              onClickTask={(taskId) => navigate(`/tasks?taskId=${taskId}`)}
+              onNavigate={() => navigate('/sarcini')}
+              onClickTask={(taskId) => navigate(`/sarcini?taskId=${taskId}`)}
             />
           </>
         )}

@@ -66,7 +66,7 @@ export function PipelineActionsDropdown({
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            navigate(`/tasks/new?dealId=${deal.id}`);
+            navigate(`/sarcini/nou?dealId=${deal.id}`);
           }}
         >
           <CheckSquare className="h-4 w-4 mr-2" />
@@ -78,7 +78,7 @@ export function PipelineActionsDropdown({
             onClick={(e) => {
               e.stopPropagation();
               navigate(
-                `/test-drives/new?customerId=${deal.customer_id}${deal.car_id ? `&carId=${deal.car_id}` : ''}`
+                `/test-drive/nou?customerId=${deal.customer_id}${deal.car_id ? `&carId=${deal.car_id}` : ''}`
               );
             }}
           >
@@ -91,7 +91,7 @@ export function PipelineActionsDropdown({
           <DropdownMenuItem
             onClick={(e) => {
               e.stopPropagation();
-              navigate(`/customers/${deal.customer_id}`);
+              navigate(`/clienti/${deal.customer_id}`);
             }}
           >
             <User className="h-4 w-4 mr-2" />

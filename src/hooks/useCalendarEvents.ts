@@ -133,7 +133,7 @@ async function fetchTestDrives(
     date: parseISO(td.test_drive_date),
     customerName: getCustomerName(td.customer),
     carInfo: getCarInfo(td.car),
-    actionUrl: `/test-drives/${td.id}`,
+    actionUrl: `/test-drive/${td.id}`,
   }));
 }
 
@@ -182,7 +182,7 @@ async function fetchTasks(
     priority: t.priority,
     assignedTo:
       t.task_assignees?.[0]?.profile?.full_name || t.assigned_profile?.full_name || undefined,
-    actionUrl: `/tasks/${t.id}`,
+    actionUrl: `/sarcini/${t.id}`,
   }));
 }
 
@@ -268,7 +268,7 @@ async function fetchDeliveries(
       customerName,
       carInfo,
       status: d.status,
-      actionUrl: `/sales/${d.id}`,
+      actionUrl: `/vanzari/${d.id}`,
     };
   });
 }

@@ -105,12 +105,12 @@ const App = () => (
                   <Suspense fallback={<SuspenseFallback />}>
                     <Routes>
                       <Route path="/" element={<Index />} />
-                      <Route path="/login" element={<Navigate to="/" replace />} />
-                      <Route path="/reset-password" element={<ResetPasswordPage />} />
-                      <Route path="/invite-accept" element={<InviteAcceptPage />} />
-                      <Route path="/set-password" element={<SetPasswordPage />} />
+                      <Route path="/autentificare" element={<Navigate to="/" replace />} />
+                      <Route path="/resetare-parola" element={<ResetPasswordPage />} />
+                      <Route path="/acceptare-invitatie" element={<InviteAcceptPage />} />
+                      <Route path="/setare-parola" element={<SetPasswordPage />} />
                       <Route
-                        path="/share/car/:token"
+                        path="/partajare/masina/:token"
                         element={
                           <Suspense fallback={<SuspenseFallback />}>
                             <SharedCarPage />
@@ -134,13 +134,13 @@ const App = () => (
                         }
                       >
                         <Route element={<AdminLayout />}>
-                          <Route path="/admin" element={<AdminDashboard />} />
-                          <Route path="/admin/dealers" element={<AdminDealers />} />
-                          <Route path="/admin/dealers/:id" element={<AdminDealerDetail />} />
-                          <Route path="/admin/features" element={<AdminFeatures />} />
-                          <Route path="/admin/audit-log" element={<AdminAuditLog />} />
-                          <Route path="/admin/reports" element={<AdminReports />} />
-                          <Route path="/admin/settings" element={<AdminSettings />} />
+                          <Route path="/administrare" element={<AdminDashboard />} />
+                          <Route path="/administrare/dealeri" element={<AdminDealers />} />
+                          <Route path="/administrare/dealeri/:id" element={<AdminDealerDetail />} />
+                          <Route path="/administrare/functionalitati" element={<AdminFeatures />} />
+                          <Route path="/administrare/jurnal-audit" element={<AdminAuditLog />} />
+                          <Route path="/administrare/rapoarte" element={<AdminReports />} />
+                          <Route path="/administrare/setari" element={<AdminSettings />} />
                         </Route>
                       </Route>
 
@@ -150,33 +150,33 @@ const App = () => (
                       >
                         <Route element={<ProtectedLayout />}>
                           <Route path="/dashboard" element={<Dashboard />} />
-                          <Route path="/cars" element={<CarsIndex />} />
-                          <Route path="/cars/new" element={<CarFormPage />} />
+                          <Route path="/masini" element={<CarsIndex />} />
+                          <Route path="/masini/nou" element={<CarFormPage />} />
                           <Route
-                            path="/cars/:id"
+                            path="/masini/:id"
                             element={
                               <ErrorBoundary>
                                 <CarDetailPageRoute />
                               </ErrorBoundary>
                             }
                           />
-                          <Route path="/cars/:id/edit" element={<CarEditPage />} />
-                          <Route path="/customers" element={<CustomersIndex />} />
-                          <Route path="/customers/new" element={<CustomerFormPage />} />
+                          <Route path="/masini/:id/editare" element={<CarEditPage />} />
+                          <Route path="/clienti" element={<CustomersIndex />} />
+                          <Route path="/clienti/nou" element={<CustomerFormPage />} />
                           <Route
-                            path="/customers/:id"
+                            path="/clienti/:id"
                             element={
                               <ErrorBoundary>
                                 <CustomerDetailsPage />
                               </ErrorBoundary>
                             }
                           />
-                          <Route path="/customers/:id/edit" element={<CustomerEditPage />} />
-                          <Route path="/tasks" element={<TasksIndex />} />
-                          <Route path="/tasks/new" element={<TaskFormPage />} />
-                          <Route path="/tasks/:id/edit" element={<TaskFormPage />} />
+                          <Route path="/clienti/:id/editare" element={<CustomerEditPage />} />
+                          <Route path="/sarcini" element={<TasksIndex />} />
+                          <Route path="/sarcini/nou" element={<TaskFormPage />} />
+                          <Route path="/sarcini/:id/editare" element={<TaskFormPage />} />
                           <Route
-                            path="/tasks/:id"
+                            path="/sarcini/:id"
                             element={
                               <ErrorBoundary>
                                 <TaskDetailPage />
@@ -184,27 +184,30 @@ const App = () => (
                             }
                           />
                           <Route path="/pipeline" element={<PipelineIndex />} />
-                          <Route path="/pipeline/deals/new" element={<DealFormPage />} />
-                          <Route path="/pipeline/deals/:id/edit" element={<DealFormPage />} />
+                          <Route path="/pipeline/oportunitati/nou" element={<DealFormPage />} />
                           <Route
-                            path="/pipeline/deals/:id"
+                            path="/pipeline/oportunitati/:id/editare"
+                            element={<DealFormPage />}
+                          />
+                          <Route
+                            path="/pipeline/oportunitati/:id"
                             element={
                               <ErrorBoundary>
                                 <DealDetailPageRoute />
                               </ErrorBoundary>
                             }
                           />
-                          <Route path="/test-drives/new" element={<TestDriveFormPage />} />
-                          <Route path="/test-drives/:id/edit" element={<TestDriveFormPage />} />
+                          <Route path="/test-drive/nou" element={<TestDriveFormPage />} />
+                          <Route path="/test-drive/:id/editare" element={<TestDriveFormPage />} />
                           <Route
-                            path="/test-drives/:id"
+                            path="/test-drive/:id"
                             element={
                               <ErrorBoundary>
                                 <TestDriveDetailPage />
                               </ErrorBoundary>
                             }
                           />
-                          <Route path="/test-drives" element={<TestDrivesIndex />} />
+                          <Route path="/test-drive" element={<TestDrivesIndex />} />
                           <Route path="/documente" element={<DocumentsLayout />}>
                             <Route index element={<Navigate to="/documente/lista" replace />} />
                             <Route path="lista" element={<DocumentsListPage />} />
@@ -218,14 +221,14 @@ const App = () => (
                               </ErrorBoundary>
                             }
                           />
-                          <Route path="/compare" element={<CompareIndex />} />
-                          <Route path="/reports" element={<ReportsIndex />} />
-                          <Route path="/sales-reports" element={<SalesReportsPage />} />
-                          <Route path="/sales" element={<SalesIndex />} />
-                          <Route path="/sales/new" element={<SaleFormPage />} />
-                          <Route path="/sales/:id/edit" element={<SaleFormPage />} />
+                          <Route path="/comparare" element={<CompareIndex />} />
+                          <Route path="/rapoarte" element={<ReportsIndex />} />
+                          <Route path="/rapoarte-vanzari" element={<SalesReportsPage />} />
+                          <Route path="/vanzari" element={<SalesIndex />} />
+                          <Route path="/vanzari/nou" element={<SaleFormPage />} />
+                          <Route path="/vanzari/:id/editare" element={<SaleFormPage />} />
                           <Route
-                            path="/sales/:id"
+                            path="/vanzari/:id"
                             element={
                               <ErrorBoundary>
                                 <SaleDetailPage />
@@ -233,6 +236,10 @@ const App = () => (
                             }
                           />
                           <Route path="/facturi" element={<InvoicesPage />} />
+                          <Route
+                            path="/facturi/nou"
+                            element={<Navigate to="/documente/generator" replace />}
+                          />
                           <Route
                             path="/facturi/:id"
                             element={
@@ -254,12 +261,12 @@ const App = () => (
                           <Route path="/service/:id/edit" element={<ServiceFormPage />} />
                           <Route path="/alerte" element={<AlertsIndex />} />
                           <Route path="/calendar" element={<CalendarTestIndex />} />
-                          <Route path="/messages" element={<MessagesPage />} />
+                          <Route path="/mesaje" element={<MessagesPage />} />
                           <Route path="/performanta" element={<PerformancePage />} />
 
                           {/* Settings — unified with sidebar navigation */}
-                          <Route path="/settings" element={<SettingsLayout />}>
-                            <Route index element={<Navigate to="/settings/profil" replace />} />
+                          <Route path="/setari" element={<SettingsLayout />}>
+                            <Route index element={<Navigate to="/setari/profil" replace />} />
                             <Route path="profil" element={<ProfileSection />} />
                             <Route path="preferinte" element={<PreferencesSection />} />
                             <Route path="notificari" element={<NotificationsSection />} />
@@ -283,9 +290,9 @@ const App = () => (
                           {/* Backward-compatible redirects */}
                           <Route
                             path="/profil"
-                            element={<Navigate to="/settings/profil" replace />}
+                            element={<Navigate to="/setari/profil" replace />}
                           />
-                          <Route path="/cont" element={<Navigate to="/settings/plan" replace />} />
+                          <Route path="/cont" element={<Navigate to="/setari/plan" replace />} />
                         </Route>
                       </Route>
 

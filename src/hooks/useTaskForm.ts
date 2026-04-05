@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useForm, type FieldErrors } from 'react-hook-form';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
-import { taskFormSchema, type TaskFormValues } from '@/components/tasks/TaskFormFields';
+import { taskFormSchema, type TaskFormValues } from '@/components/sarcini/TaskFormFields';
 import { useAuth } from '@/hooks/useAuth';
 import { normalizeTaskStatus, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
@@ -228,13 +228,13 @@ export function useTaskForm() {
       setShowCloseConfirm(true);
       return;
     }
-    navigate(isEditMode && id ? `/tasks/${id}` : '/tasks');
+    navigate(isEditMode && id ? `/sarcini/${id}` : '/sarcini');
   }, [form.formState.isDirty, id, isEditMode, navigate]);
 
   const confirmClose = useCallback(() => {
     setShowCloseConfirm(false);
     form.reset();
-    navigate(isEditMode && id ? `/tasks/${id}` : '/tasks');
+    navigate(isEditMode && id ? `/sarcini/${id}` : '/sarcini');
   }, [form, id, isEditMode, navigate]);
 
   const handleTabChange = useCallback(
@@ -290,13 +290,13 @@ export function useTaskForm() {
             ...baseTaskData,
             assignee_ids: data.assigned_to,
           });
-          navigate(`/tasks/${id}`);
+          navigate(`/sarcini/${id}`);
         } else {
           await addTask.mutateAsync({
             ...baseTaskData,
             assignee_ids: data.assigned_to,
           });
-          navigate('/tasks');
+          navigate('/sarcini');
         }
       } finally {
         setIsSubmitting(false);

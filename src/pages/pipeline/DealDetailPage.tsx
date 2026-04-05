@@ -24,9 +24,9 @@ import {
 import { Fragment, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
+import { CustomerCommunicationTab } from '@/components/clienti/CustomerCommunicationTab';
 import { PipelineStageBadge } from '@/components/pipeline/PipelineStageBadge';
-import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
+import { TaskFormDialog } from '@/components/sarcini/TaskFormDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -84,7 +84,7 @@ function isFollowUpOverdue(stage: string | null, followUpDate: string | null): b
   return isOpen && fDate < now;
 }
 
-const VALID_TABS = ['info', 'notes', 'tasks', 'comunicare', 'activity'];
+const VALID_TABS = ['info', 'note', 'sarcini', 'comunicare', 'activitate'];
 
 const DealDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -255,7 +255,7 @@ const DealDetailPage = () => {
                     variant="outline"
                     size="sm"
                     className="h-8"
-                    onClick={() => navigate(`/pipeline/deals/${deal.id}/edit`)}
+                    onClick={() => navigate(`/pipeline/oportunitati/${deal.id}/editare`)}
                   >
                     <Pencil className="h-3.5 w-3.5 mr-1.5" />
                     Editează
@@ -277,10 +277,7 @@ const DealDetailPage = () => {
                 <span className="flex items-center gap-1.5">
                   <UserIcon className="h-3.5 w-3.5 shrink-0" />
                   {deal.customer ? (
-                    <Link
-                      to={`/customers/${deal.customer.id}`}
-                      className="hover:underline text-left"
-                    >
+                    <Link to={`/clienti/${deal.customer.id}`} className="hover:underline text-left">
                       {getCustomerName(deal)}
                     </Link>
                   ) : (
@@ -290,7 +287,7 @@ const DealDetailPage = () => {
                 {deal.car && (
                   <span className="flex items-center gap-1.5">
                     <Car className="h-3.5 w-3.5 shrink-0" />
-                    <Link to={`/cars/${deal.car.id}`} className="hover:underline text-left">
+                    <Link to={`/masini/${deal.car.id}`} className="hover:underline text-left">
                       {getCarInfo(deal)}
                     </Link>
                   </span>
@@ -386,13 +383,13 @@ const DealDetailPage = () => {
                     Informații
                   </span>
                 </SelectItem>
-                <SelectItem value="notes">
+                <SelectItem value="note">
                   <span className="flex items-center gap-2">
                     <MessageSquare className="h-4 w-4" />
                     Note
                   </span>
                 </SelectItem>
-                <SelectItem value="tasks">
+                <SelectItem value="sarcini">
                   <span className="flex items-center gap-2">
                     <ListTodo className="h-4 w-4" />
                     Taskuri ({activeTasks.length})
@@ -406,7 +403,7 @@ const DealDetailPage = () => {
                     </span>
                   </SelectItem>
                 )}
-                <SelectItem value="activity" className="lg:hidden">
+                <SelectItem value="activitate" className="lg:hidden">
                   <span className="flex items-center gap-2">
                     <History className="h-4 w-4" />
                     Activitate
@@ -421,11 +418,11 @@ const DealDetailPage = () => {
               <StickyNote className="h-4 w-4" />
               Informații
             </TabsTrigger>
-            <TabsTrigger value="notes" className="gap-1.5 px-3">
+            <TabsTrigger value="note" className="gap-1.5 px-3">
               <MessageSquare className="h-4 w-4" />
               Note
             </TabsTrigger>
-            <TabsTrigger value="tasks" className="gap-1.5 px-3">
+            <TabsTrigger value="sarcini" className="gap-1.5 px-3">
               <ListTodo className="h-4 w-4" />
               Taskuri ({activeTasks.length})
             </TabsTrigger>
@@ -435,7 +432,7 @@ const DealDetailPage = () => {
                 Comunicare
               </TabsTrigger>
             )}
-            <TabsTrigger value="activity" className="gap-1.5 px-3 lg:hidden">
+            <TabsTrigger value="activitate" className="gap-1.5 px-3 lg:hidden">
               <History className="h-4 w-4" />
               Activitate
             </TabsTrigger>
@@ -504,7 +501,7 @@ const DealDetailPage = () => {
                         <div className="flex items-center justify-between">
                           <p className="text-sm font-medium">{getCustomerName(deal)}</p>
                           <Button variant="ghost" size="sm" className="h-7" asChild>
-                            <Link to={`/customers/${deal.customer.id}`}>
+                            <Link to={`/clienti/${deal.customer.id}`}>
                               <ExternalLink className="h-3 w-3 mr-1" />
                               Vezi
                             </Link>
@@ -530,7 +527,7 @@ const DealDetailPage = () => {
                         <div className="flex items-center justify-between">
                           <p className="text-sm font-medium">{getCarInfo(deal)}</p>
                           <Button variant="ghost" size="sm" className="h-7" asChild>
-                            <Link to={`/cars/${deal.car.id}`}>
+                            <Link to={`/masini/${deal.car.id}`}>
                               <ExternalLink className="h-3 w-3 mr-1" />
                               Vezi
                             </Link>
@@ -691,7 +688,7 @@ const DealDetailPage = () => {
 
           {/* Notes Tab */}
           <TabsContent
-            value="notes"
+            value="note"
             className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
           >
             <Card>
@@ -814,7 +811,7 @@ const DealDetailPage = () => {
 
           {/* Tasks Tab */}
           <TabsContent
-            value="tasks"
+            value="sarcini"
             className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
           >
             <Card>
@@ -844,11 +841,11 @@ const DealDetailPage = () => {
                           role="button"
                           tabIndex={0}
                           className="flex w-full items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors cursor-pointer text-left"
-                          onClick={() => navigate(`/tasks/${task.id}`)}
+                          onClick={() => navigate(`/sarcini/${task.id}`)}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
-                              navigate(`/tasks/${task.id}`);
+                              navigate(`/sarcini/${task.id}`);
                             }
                           }}
                         >
@@ -920,7 +917,7 @@ const DealDetailPage = () => {
 
           {/* Activity Tab (mobile/tablet only) */}
           <TabsContent
-            value="activity"
+            value="activitate"
             className="flex-1 min-h-0 flex flex-col data-[state=inactive]:hidden lg:hidden"
           >
             <Card className="flex flex-col min-h-[350px] max-h-[60vh]">
@@ -956,14 +953,14 @@ const DealDetailPage = () => {
               variant="outline"
               size="sm"
               className="w-full justify-start"
-              onClick={() => navigate(`/pipeline/deals/${deal.id}/edit`)}
+              onClick={() => navigate(`/pipeline/oportunitati/${deal.id}/editare`)}
             >
               <Pencil className="h-4 w-4 mr-2" />
               Editează lead
             </Button>
             {deal.customer && (
               <Button variant="outline" size="sm" className="w-full justify-start" asChild>
-                <Link to={`/customers/${deal.customer.id}`}>
+                <Link to={`/clienti/${deal.customer.id}`}>
                   <UserIcon className="h-4 w-4 mr-2" />
                   Vezi client
                 </Link>
@@ -971,7 +968,7 @@ const DealDetailPage = () => {
             )}
             {deal.car && (
               <Button variant="outline" size="sm" className="w-full justify-start" asChild>
-                <Link to={`/cars/${deal.car.id}`}>
+                <Link to={`/masini/${deal.car.id}`}>
                   <Car className="h-4 w-4 mr-2" />
                   Vezi mașină
                 </Link>

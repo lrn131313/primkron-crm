@@ -2,12 +2,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarDetailPage } from '@/components/cars/CarDetailPage';
-import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
-import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
-import { SoldCascadeDialog } from '@/components/cars/SoldCascadeDialog';
+import { CarDetailPage } from '@/components/masini/CarDetailPage';
+import { CarReserveDialog } from '@/components/masini/CarReserveDialog';
+import { IncidentServiceOrderDialog } from '@/components/masini/IncidentServiceOrderDialog';
+import { SoldCascadeDialog } from '@/components/masini/SoldCascadeDialog';
 import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
-import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
+import { TestDriveAddDialog } from '@/components/test-drive/TestDriveAddDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -121,6 +121,14 @@ const CarDetailPageRoute = () => {
 
     try {
       await applyStatusChange(carId, status);
+      const LABELS: Record<string, string> = {
+        available: 'Disponibil',
+        reserved: 'Rezervat',
+        in_transit: 'Pe drum',
+        in_compliance: 'Conformizare',
+        sold: 'Vândut',
+      };
+      toast.success('Status actualizat', { description: LABELS[status] || status });
     } catch (_err) {
       toast.error('Eroare la actualizarea statusului');
     }
@@ -215,7 +223,7 @@ const CarDetailPageRoute = () => {
     try {
       await deleteCar(carToDelete.id);
       toast.success('Mașină ștearsă cu succes!');
-      navigate('/cars');
+      navigate('/masini');
     } catch (_err) {
       toast.error('Eroare la ștergerea mașinii');
     }
@@ -232,15 +240,15 @@ const CarDetailPageRoute = () => {
   }
 
   if (!car) {
-    return <ErrorCard message="Mașina nu a fost găsită." onRetry={() => navigate('/cars')} />;
+    return <ErrorCard message="Mașina nu a fost găsită." onRetry={() => navigate('/masini')} />;
   }
 
   return (
     <>
       <CarDetailPage
         car={car}
-        onBack={() => navigate('/cars')}
-        onEdit={() => navigate(`/cars/${car.id}/edit`)}
+        onBack={() => navigate('/masini')}
+        onEdit={() => navigate(`/masini/${car.id}/editare`)}
         onDelete={(c) => setCarToDelete(c)}
         onStatusChange={handleStatusChange}
         onUpdateCar={async (data) => {

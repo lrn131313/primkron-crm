@@ -24,7 +24,7 @@ export function UpcomingTestDrives() {
   const total = testDrives?.length ?? 0;
 
   /* ── item click ── */
-  const go = (id: string) => navigate(`/test-drives/${id}`);
+  const go = (id: string) => navigate(`/test-drive/${id}`);
   const onKey = (e: React.KeyboardEvent, id: string) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -50,7 +50,7 @@ export function UpcomingTestDrives() {
           size="icon"
           variant="outline"
           className="h-7 w-7"
-          onClick={() => navigate('/test-drives/new')}
+          onClick={() => navigate('/test-drive/nou')}
         >
           <Plus className="h-3.5 w-3.5" />
         </Button>
@@ -74,7 +74,7 @@ export function UpcomingTestDrives() {
               variant="link"
               size="sm"
               className="mt-2"
-              onClick={() => navigate('/test-drives/new')}
+              onClick={() => navigate('/test-drive/nou')}
             >
               Programează primul test drive
             </Button>
@@ -132,7 +132,7 @@ export function UpcomingTestDrives() {
             <div className="flex items-center justify-between border-t pt-3 px-1">
               <button
                 type="button"
-                onClick={() => navigate('/test-drives')}
+                onClick={() => navigate('/test-drive')}
                 className="text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
                 Toate test drive-urile →

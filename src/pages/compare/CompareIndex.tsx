@@ -17,7 +17,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
+import { CarStatusBadge } from '@/components/masini/CarStatusBadge';
 import { CompareTable } from '@/components/compare/CompareTable';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -273,13 +273,13 @@ const CompareIndex = () => {
               </span>
               <span className="text-muted-foreground">—</span>
               <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-xs">
-                <Link to={`/test-drives?carId=${car.id}`}>
+                <Link to={`/test-drive?carId=${car.id}`}>
                   <CarFront className="h-3 w-3 mr-1" />
                   Test Drive
                 </Link>
               </Button>
               <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-xs">
-                <Link to={`/cars/${car.id}`}>
+                <Link to={`/masini/${car.id}`}>
                   <FileText className="h-3 w-3 mr-1" />
                   Detalii
                 </Link>

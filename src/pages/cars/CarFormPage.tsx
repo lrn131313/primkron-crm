@@ -3,8 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-import { CarFormContent } from '@/components/cars/CarFormContent';
-import { CarFormShell } from '@/components/cars/CarFormShell';
+import { CarFormContent } from '@/components/masini/CarFormContent';
+import { CarFormShell } from '@/components/masini/CarFormShell';
 import { Form } from '@/components/ui/form';
 import { useAuth } from '@/hooks/useAuth';
 import { useCarForm, getTabWithFirstError } from '@/hooks/useCarForm';
@@ -63,7 +63,7 @@ const CarFormPage = () => {
           });
         }
 
-        navigate(`/cars/${carId}`);
+        navigate(`/masini/${carId}`);
         return carId;
       } catch (error: any) {
         let errorMessage = 'Nu s-a putut adăuga mașina.';
@@ -87,7 +87,7 @@ const CarFormPage = () => {
   );
 
   // ── Close + tab sync ──
-  const handleClose = useCallback(() => navigate('/cars'), [navigate]);
+  const handleClose = useCallback(() => navigate('/masini'), [navigate]);
 
   const syncTabToUrl = useCallback(
     (tab: string) => {

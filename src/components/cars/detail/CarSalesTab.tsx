@@ -6,7 +6,7 @@ import { ro } from 'date-fns/locale';
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
+import { FinancialBadge, SaleStatusBadge } from '@/components/vanzari/SaleStatusBadge';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -82,7 +82,7 @@ export function CarSalesTab({ carId }: CarSalesTabProps) {
           <TrendingUp className="h-4 w-4 text-primary" />
           Vânzări
         </h3>
-        <Button variant="outline" size="xs" onClick={() => navigate(`/sales/new?carId=${carId}`)}>
+        <Button variant="outline" size="xs" onClick={() => navigate(`/vanzari/nou?carId=${carId}`)}>
           <Plus className="h-3.5 w-3.5 mr-1" />
           Deal nou
         </Button>
@@ -120,10 +120,10 @@ export function CarSalesTab({ carId }: CarSalesTabProps) {
             return (
               <div
                 key={sale.id}
-                className={`border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer ${lost ? 'opacity-60' : ''}`}
-                onClick={() => navigate(`/sales/${sale.id}`)}
+                className={`bg-background border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer ${lost ? 'opacity-60' : ''}`}
+                onClick={() => navigate(`/vanzari/${sale.id}`)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') navigate(`/sales/${sale.id}`);
+                  if (e.key === 'Enter' || e.key === ' ') navigate(`/vanzari/${sale.id}`);
                 }}
                 role="button"
                 tabIndex={0}

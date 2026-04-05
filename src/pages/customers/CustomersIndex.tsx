@@ -4,11 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
-import { CustomersFilters } from '@/components/customers/CustomersFilters';
-import { CustomersKpiCards } from '@/components/customers/CustomersKpiCards';
-import { CustomersList } from '@/components/customers/CustomersList';
-// CustomerFormDialog now used as full page at /customers/new
-import { ReserveCarDialog } from '@/components/customers/ReserveCarDialog';
+import { CustomersFilters } from '@/components/clienti/CustomersFilters';
+import { CustomersKpiCards } from '@/components/clienti/CustomersKpiCards';
+import { CustomersList } from '@/components/clienti/CustomersList';
+// CustomerFormDialog now used as full page at /clienti/nou
+import { ReserveCarDialog } from '@/components/clienti/ReserveCarDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +22,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import { useAuth } from '@/hooks/useAuth';
-// useTasks removed — task creation navigates to /tasks/new
+// useTasks removed — task creation navigates to /sarcini/nou
 import type { ContractType } from '@/hooks/useContracts';
 // TaskFormDialog removed — using full-page TaskFormPage instead
 import {
@@ -68,7 +68,7 @@ const CustomersIndex = () => {
     setFilters(newFilters);
   }, []);
   const [selectedCustomerIds, setSelectedCustomerIds] = useState<Set<string>>(new Set());
-  // Customer form is now a full page at /customers/new
+  // Customer form is now a full page at /clienti/nou
   const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
 
   // Contract dialog state
@@ -76,7 +76,7 @@ const CustomersIndex = () => {
   const [contractDocumentType, setContractDocumentType] = useState<ContractType | undefined>();
   const [contractCustomerId, setContractCustomerId] = useState<string | undefined>();
 
-  // Task creation now navigates to /tasks/new
+  // Task creation now navigates to /sarcini/nou
 
   // Car reservation state
   const [reserveDialogOpen, setReserveDialogOpen] = useState(false);
@@ -168,11 +168,11 @@ const CustomersIndex = () => {
   };
 
   const handleViewCustomer = (customer: Customer) => {
-    navigate(`/customers/${customer.id}`);
+    navigate(`/clienti/${customer.id}`);
   };
 
   const handleEditClick = (customer: Customer) => {
-    navigate(`/customers/${customer.id}/edit`);
+    navigate(`/clienti/${customer.id}/editare`);
   };
 
   const handleDeleteClick = (customer: Customer) => {
@@ -199,7 +199,7 @@ const CustomersIndex = () => {
   };
 
   const handleCreateTask = (customer: Customer) => {
-    navigate(`/tasks/new?customer=${customer.id}`);
+    navigate(`/sarcini/nou?customer=${customer.id}`);
   };
 
   // === Export CSV ===
@@ -392,7 +392,7 @@ const CustomersIndex = () => {
             Gestionează clienții și lead-urile dealership-ului.
           </p>
         </div>
-        <Button size="sm" onClick={() => navigate('/customers/new')}>
+        <Button size="sm" onClick={() => navigate('/clienti/nou')}>
           <Plus className="h-4 w-4 mr-2" />
           Adaugă Client
         </Button>
@@ -426,7 +426,7 @@ const CustomersIndex = () => {
         reservedCarsByCustomer={reservedCarsByCustomer}
         onCreateTask={handleCreateTask}
         onStatusChange={(customer, status) => handleStatusChange(customer.id, status)}
-        onAdd={() => navigate('/customers/new')}
+        onAdd={() => navigate('/clienti/nou')}
         selectedIds={selectedCustomerIds}
         onSelectionChange={setSelectedCustomerIds}
         onBatchStatusChange={handleBatchStatusChange}

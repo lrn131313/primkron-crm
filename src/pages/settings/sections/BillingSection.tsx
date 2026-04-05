@@ -44,7 +44,7 @@ const BillingSection = () => {
           <CardContent>
             <p className="text-sm text-muted-foreground">
               Datele de facturare vor fi preluate din{' '}
-              <Link to="/settings/firma" className="text-primary underline underline-offset-4">
+              <Link to="/setari/firma" className="text-primary underline underline-offset-4">
                 setările companiei
               </Link>
               .

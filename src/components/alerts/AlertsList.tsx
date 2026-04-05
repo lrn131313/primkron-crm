@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ItpRcaAlerts } from '@/components/cars/ItpRcaBadge';
+import { ItpRcaAlerts } from '@/components/masini/ItpRcaBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -177,7 +177,7 @@ export const AlertsList = ({ cars, isLoading, hasActiveFilters }: AlertsListProp
                     <button
                       type="button"
                       className="text-xs text-primary hover:underline"
-                      onClick={() => car.customer && navigate(`/customers/${car.customer.id}`)}
+                      onClick={() => car.customer && navigate(`/clienti/${car.customer.id}`)}
                     >
                       {customerName}
                     </button>
@@ -194,7 +194,7 @@ export const AlertsList = ({ cars, isLoading, hasActiveFilters }: AlertsListProp
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8"
-                    onClick={() => navigate(`/cars/${car.id}/edit?tab=details`)}
+                    onClick={() => navigate(`/masini/${car.id}/editare?tab=details`)}
                     title="Editează ITP/RCA"
                   >
                     <Pencil className="h-4 w-4 text-muted-foreground" />
@@ -270,7 +270,7 @@ export const AlertsList = ({ cars, isLoading, hasActiveFilters }: AlertsListProp
                       <button
                         type="button"
                         className="text-xs text-primary hover:underline truncate block max-w-full text-left"
-                        onClick={() => navigate(`/customers/${car.customer!.id}`)}
+                        onClick={() => navigate(`/clienti/${car.customer!.id}`)}
                       >
                         {customerName}
                       </button>
@@ -294,7 +294,7 @@ export const AlertsList = ({ cars, isLoading, hasActiveFilters }: AlertsListProp
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7"
-                        onClick={() => navigate(`/cars/${car.id}/edit?tab=details`)}
+                        onClick={() => navigate(`/masini/${car.id}/editare?tab=details`)}
                         title="Editează ITP/RCA"
                         aria-label="Editează ITP/RCA"
                       >
@@ -307,19 +307,19 @@ export const AlertsList = ({ cars, isLoading, hasActiveFilters }: AlertsListProp
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => navigate(`/cars?carId=${car.id}`)}>
+                          <DropdownMenuItem onClick={() => navigate(`/masini?carId=${car.id}`)}>
                             <Car className="h-4 w-4 mr-2" />
                             Vezi mașina
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            onClick={() => navigate(`/cars/${car.id}/edit?tab=details`)}
+                            onClick={() => navigate(`/masini/${car.id}/editare?tab=details`)}
                           >
                             <Pencil className="h-4 w-4 mr-2" />
                             Editează ITP/RCA
                           </DropdownMenuItem>
                           {car.customer && (
                             <DropdownMenuItem
-                              onClick={() => navigate(`/customers/${car.customer!.id}`)}
+                              onClick={() => navigate(`/clienti/${car.customer!.id}`)}
                             >
                               <User className="h-4 w-4 mr-2" />
                               Vezi client

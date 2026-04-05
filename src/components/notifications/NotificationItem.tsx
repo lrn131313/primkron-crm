@@ -29,13 +29,13 @@ export function NotificationItem({
     }
     if (notification.action_url) {
       let url = notification.action_url;
-      // Fix old-format URLs: /pipeline?selected=ID → /pipeline/deals/ID
+      // Fix old-format URLs: /pipeline?selected=ID → /pipeline/oportunitati/ID
       if (url.includes('?selected=')) {
         const match = url.match(/\/([^?]+)\?selected=(.+)/);
         if (match) {
           const section = match[1];
           const id = match[2];
-          if (section === 'pipeline') url = `/pipeline/deals/${id}`;
+          if (section === 'pipeline') url = `/pipeline/oportunitati/${id}`;
           else url = `/${section}/${id}`;
         }
       }

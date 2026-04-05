@@ -47,7 +47,7 @@ const SecurityOrgSection = () => {
           </p>
           {role === 'saas_admin' && (
             <Button variant="outline" className="rounded-md gap-1.5" asChild>
-              <a href="/admin/audit-log">
+              <a href="/administrare/jurnal-audit">
                 <ExternalLink className="h-4 w-4" />
                 Deschide Jurnal Audit
               </a>

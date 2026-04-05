@@ -30,7 +30,9 @@ import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import {
   DetailPageHeader,
   DetailPageLayout,
+  kpiColors,
   type HeaderAction,
+  type KPICardConfig,
   type SidebarSection,
   type StatusOption,
   useDetailPageTabs,
@@ -369,46 +371,32 @@ const DocumentDetailPage = () => {
     triggerClass: statusTriggerColors[s.color] || statusTriggerColors.gray,
   }));
 
-  // ── Primary action: PDF download/generate ──
+  // ── Primary action: Editează (like Customer) ──
   const primaryAction = contract
-    ? hasPdf
-      ? {
-          label: 'Descarcă PDF',
-          icon: Download,
-          onClick: () => window.open(contract.pdf_url!, '_blank'),
-        }
-      : canGeneratePdf
-        ? {
-            label: 'Generează PDF',
-            icon: FileOutput,
-            onClick: () =>
-              pdfGenerator.mutate({
-                contractId: contract.id,
-                documentType: contract.document_type,
-              }),
-            disabled: pdfGenerator.isPending,
-          }
-        : undefined
+    ? {
+        label: 'Editează',
+        icon: Pencil,
+        onClick: () => setIsEditOpen(true),
+      }
     : undefined;
 
   // ── Secondary actions for DetailPageHeader ──
   const secondaryActions: HeaderAction[] = contract
     ? [
-        {
-          label: 'Editează',
-          icon: Pencil,
-          onClick: () => setIsEditOpen(true),
-        },
-        {
-          label: 'Duplică',
-          icon: Copy,
-          onClick: handleDuplicate,
-        },
-        ...(hasPdf && canGeneratePdf
+        ...(hasPdf
           ? [
               {
-                label: 'Regenerează PDF',
-                icon: RefreshCw,
+                label: 'Descarcă PDF',
+                icon: Download,
+                onClick: () => window.open(contract.pdf_url!, '_blank', 'noopener,noreferrer'),
+              },
+            ]
+          : []),
+        ...(canGeneratePdf
+          ? [
+              {
+                label: hasPdf ? 'Regenerează PDF' : 'Generează PDF',
+                icon: hasPdf ? RefreshCw : FileOutput,
                 onClick: () =>
                   pdfGenerator.mutate({
                     contractId: contract.id,
@@ -433,6 +421,11 @@ const DocumentDetailPage = () => {
             ]
           : []),
         {
+          label: 'Duplică',
+          icon: Copy,
+          onClick: handleDuplicate,
+        },
+        {
           label: 'Șterge',
           icon: Trash2,
           onClick: () => setShowDeleteDialog(true),
@@ -445,15 +438,15 @@ const DocumentDetailPage = () => {
   const headerIdentity =
     contract && typeInfo ? (
       <>
-        <ContractTypeBadge
-          type={contract.document_type}
-          showIcon
-          className="h-6 text-xs shrink-0"
-        />
         <h1 className="text-xl font-bold truncate">
           {typeInfo.label}
           {contract.customer ? ` — ${getCustomerName()}` : ''}
         </h1>
+        <ContractTypeBadge
+          type={contract.document_type}
+          showIcon
+          className="h-6 text-sm shrink-0"
+        />
       </>
     ) : null;
 
@@ -464,10 +457,10 @@ const DocumentDetailPage = () => {
       label: 'General',
       items: [
         { id: 'info', label: 'Info', Icon: Info },
-        { id: 'documents', label: 'Documente', Icon: FileText },
-        { id: 'notes', label: 'Note', Icon: MessageSquare },
+        { id: 'documente', label: 'Documente', Icon: FileText },
+        { id: 'note', label: 'Note', Icon: MessageSquare },
         {
-          id: 'activity',
+          id: 'activitate',
           label: 'Activitate',
           Icon: History,
           count: activityLog.length || undefined,
@@ -496,9 +489,7 @@ const DocumentDetailPage = () => {
           },
           {
             label: 'Data semnare',
-            value: contract.signed_date
-              ? safeFormatDate(contract.signed_date, 'dd MMM yyyy')
-              : '—',
+            value: contract.signed_date ? safeFormatDate(contract.signed_date, 'dd MMM yyyy') : '—',
             icon: PenLine,
             iconBg: kpiColors.emerald.bg,
             iconColor: kpiColors.emerald.text,
@@ -565,7 +556,7 @@ const DocumentDetailPage = () => {
           ),
         },
         {
-          id: 'documents',
+          id: 'documente',
           className: 'px-4 pb-4 flex flex-col flex-1 min-h-0 overflow-hidden',
           content: (
             <DocumenteTabContent
@@ -577,7 +568,7 @@ const DocumentDetailPage = () => {
           ),
         },
         {
-          id: 'notes',
+          id: 'note',
           content: contract.notes ? (
             <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
@@ -598,7 +589,7 @@ const DocumentDetailPage = () => {
           ),
         },
         {
-          id: 'activity',
+          id: 'activitate',
           content: (
             <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
@@ -862,7 +853,7 @@ function InfoTabContent({
                 label="Nume"
                 value={
                   <Link
-                    to={`/customers/${contract.customer_id}`}
+                    to={`/clienti/${contract.customer_id}`}
                     className="text-primary hover:underline"
                   >
                     {getCustomerName()}
@@ -928,7 +919,7 @@ function InfoTabContent({
             <InfoRow
               label="Model"
               value={
-                <Link to={`/cars/${contract.car_id}`} className="text-primary hover:underline">
+                <Link to={`/masini/${contract.car_id}`} className="text-primary hover:underline">
                   {getCarLabel()}
                 </Link>
               }
@@ -1053,79 +1044,77 @@ function InfoTabContent({
             <Link2 className="h-4 w-4 text-primary" />
             Relații ({filteredRelated.length + relatedSales.length})
           </h3>
-            <div className="grid gap-6 md:grid-cols-2">
-              {filteredRelated.length > 0 && (
-                <div>
-                  <h4 className="text-sm font-medium mb-2">
-                    Documente Relaționate ({filteredRelated.length})
-                  </h4>
-                  <div className="space-y-2">
-                    {filteredRelated.map((doc) => (
-                      <Link
-                        key={doc.id}
-                        to={`/documente/${doc.id}`}
-                        className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-medium font-mono">
-                              {doc.contract_number}
-                            </span>
-                            <ContractTypeBadge type={doc.document_type} />
-                            <ContractStatusBadge status={doc.status} />
-                          </div>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {safeFormatDate(doc.created_at, 'dd MMM yyyy')}
-                          </p>
-                        </div>
-                        {doc.sale_price > 0 && (
-                          <span className="text-sm font-medium shrink-0">
-                            {formatCurrency(doc.sale_price)}
+          <div className="grid gap-6 md:grid-cols-2">
+            {filteredRelated.length > 0 && (
+              <div>
+                <h4 className="text-sm font-medium mb-2">
+                  Documente Relaționate ({filteredRelated.length})
+                </h4>
+                <div className="space-y-2">
+                  {filteredRelated.map((doc) => (
+                    <Link
+                      key={doc.id}
+                      to={`/documente/${doc.id}`}
+                      className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-medium font-mono">
+                            {doc.contract_number}
                           </span>
-                        )}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {relatedSales.length > 0 && (
-                <div>
-                  <h4 className="text-sm font-medium mb-2">
-                    Vânzări Client ({relatedSales.length})
-                  </h4>
-                  <div className="space-y-2">
-                    {relatedSales.map((sale) => (
-                      <Link
-                        key={sale.id}
-                        to={`/sales/${sale.id}`}
-                        className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            {sale.car && (
-                              <span className="text-sm font-medium">
-                                {(sale.car as RelatedSaleCar).make}{' '}
-                                {(sale.car as RelatedSaleCar).model} (
-                                {(sale.car as RelatedSaleCar).year})
-                              </span>
-                            )}
-                            <Badge variant="outline" className="text-xs rounded-md">
-                              {sale.status}
-                            </Badge>
-                          </div>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {safeFormatDate(sale.created_at, 'dd MMM yyyy')}
-                          </p>
+                          <ContractTypeBadge type={doc.document_type} />
+                          <ContractStatusBadge status={doc.status} />
                         </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {safeFormatDate(doc.created_at, 'dd MMM yyyy')}
+                        </p>
+                      </div>
+                      {doc.sale_price > 0 && (
                         <span className="text-sm font-medium shrink-0">
-                          {formatCurrency(sale.sale_price || 0)}
+                          {formatCurrency(doc.sale_price)}
                         </span>
-                      </Link>
-                    ))}
-                  </div>
+                      )}
+                    </Link>
+                  ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
+            {relatedSales.length > 0 && (
+              <div>
+                <h4 className="text-sm font-medium mb-2">Vânzări Client ({relatedSales.length})</h4>
+                <div className="space-y-2">
+                  {relatedSales.map((sale) => (
+                    <Link
+                      key={sale.id}
+                      to={`/vanzari/${sale.id}`}
+                      className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {sale.car && (
+                            <span className="text-sm font-medium">
+                              {(sale.car as RelatedSaleCar).make}{' '}
+                              {(sale.car as RelatedSaleCar).model} (
+                              {(sale.car as RelatedSaleCar).year})
+                            </span>
+                          )}
+                          <Badge variant="outline" className="text-xs rounded-md">
+                            {sale.status}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {safeFormatDate(sale.created_at, 'dd MMM yyyy')}
+                        </p>
+                      </div>
+                      <span className="text-sm font-medium shrink-0">
+                        {formatCurrency(sale.sale_price || 0)}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

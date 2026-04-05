@@ -262,7 +262,7 @@ export const CarsGridView = ({
                       <DropdownMenuItem
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate(`/pipeline/deals/new?carId=${car.id}`);
+                          navigate(`/pipeline/oportunitati/nou?carId=${car.id}`);
                         }}
                       >
                         <Handshake className="h-4 w-4 mr-2" />
@@ -271,7 +271,7 @@ export const CarsGridView = ({
                       <DropdownMenuItem
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate(`/test-drives/new?carId=${car.id}`);
+                          navigate(`/test-drive/nou?carId=${car.id}`);
                         }}
                       >
                         <CarFront className="h-4 w-4 mr-2" />

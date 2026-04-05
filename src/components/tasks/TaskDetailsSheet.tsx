@@ -194,7 +194,7 @@ export function TaskDetailsSheet({
                         className="h-6 w-6"
                         onClick={() => {
                           onOpenChange(false);
-                          navigate(`/customers?selected=${task.related_customer_id}`);
+                          navigate(`/clienti?selected=${task.related_customer_id}`);
                         }}
                       >
                         <ExternalLink className="h-3 w-3" />
@@ -214,7 +214,7 @@ export function TaskDetailsSheet({
                         className="h-6 w-6"
                         onClick={() => {
                           onOpenChange(false);
-                          navigate(`/cars?selected=${task.related_car_id}`);
+                          navigate(`/masini?selected=${task.related_car_id}`);
                         }}
                       >
                         <ExternalLink className="h-3 w-3" />

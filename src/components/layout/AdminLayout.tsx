@@ -14,11 +14,11 @@ import { cn } from '@/lib/utils';
 
 const navItems = [
   { title: 'Dashboard', url: '/admin', icon: LayoutDashboard },
-  { title: 'Dealeri', url: '/admin/dealers', icon: Building2 },
-  { title: 'Funcționalități', url: '/admin/features', icon: Settings },
-  { title: 'Audit Log', url: '/admin/audit-log', icon: ScrollText },
-  { title: 'Rapoarte', url: '/admin/reports', icon: BarChart3 },
-  { title: 'Setări', url: '/admin/settings', icon: Cog },
+  { title: 'Dealeri', url: '/administrare/dealers', icon: Building2 },
+  { title: 'Funcționalități', url: '/administrare/features', icon: Settings },
+  { title: 'Audit Log', url: '/administrare/audit-log', icon: ScrollText },
+  { title: 'Rapoarte', url: '/administrare/reports', icon: BarChart3 },
+  { title: 'Setări', url: '/administrare/settings', icon: Cog },
 ];
 
 export const AdminLayout = () => {

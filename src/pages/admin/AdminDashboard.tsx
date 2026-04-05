@@ -80,7 +80,7 @@ export default function AdminDashboard() {
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="hover:bg-muted/50 transition-colors">
-          <Link to="/admin/dealers">
+          <Link to="/administrare/dealers">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -109,7 +109,7 @@ export default function AdminDashboard() {
         </Card>
 
         <Card className="hover:bg-muted/50 transition-colors">
-          <Link to="/admin/features">
+          <Link to="/administrare/features">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">

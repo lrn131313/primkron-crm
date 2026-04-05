@@ -29,7 +29,7 @@ const SettingsLayout = () => {
       (path) => location.pathname === path || location.pathname.startsWith(`${path}/`)
     )
   ) {
-    return <Navigate to="/settings/profil" replace />;
+    return <Navigate to="/setari/profil" replace />;
   }
 
   return (

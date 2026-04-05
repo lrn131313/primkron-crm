@@ -26,7 +26,7 @@ interface DetailPageLayoutProps {
   isLoading: boolean;
   /** Whether the entity was found. If false after loading, shows 404. */
   entityExists: boolean;
-  /** Route to redirect to on 404, e.g. '/customers' */
+  /** Route to redirect to on 404, e.g. '/clienti' */
   notFoundRedirect: string;
   /** Message shown on 404 */
   notFoundMessage: string;
@@ -118,9 +118,7 @@ export function DetailPageLayout({
 
   // ── 404 ──
   if (!entityExists) {
-    return (
-      <ErrorCard message={notFoundMessage} onRetry={() => navigate(notFoundRedirect)} />
-    );
+    return <ErrorCard message={notFoundMessage} onRetry={() => navigate(notFoundRedirect)} />;
   }
 
   return (

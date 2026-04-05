@@ -3,14 +3,14 @@ import { LayoutGrid, LayoutList, Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarDetailPage } from '@/components/cars/CarDetailPage';
-import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
-import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
-import { SoldCascadeDialog } from '@/components/cars/SoldCascadeDialog';
-import { type AlertFilterType, CarsFilters } from '@/components/cars/CarsFilters';
-import { CarsGridView } from '@/components/cars/CarsGridView';
-import { CarsKpiCards } from '@/components/cars/CarsKpiCards';
-import { CarsList } from '@/components/cars/CarsList';
+import { CarDetailPage } from '@/components/masini/CarDetailPage';
+import { IncidentServiceOrderDialog } from '@/components/masini/IncidentServiceOrderDialog';
+import { CarReserveDialog } from '@/components/masini/CarReserveDialog';
+import { SoldCascadeDialog } from '@/components/masini/SoldCascadeDialog';
+import { type AlertFilterType, CarsFilters } from '@/components/masini/CarsFilters';
+import { CarsGridView } from '@/components/masini/CarsGridView';
+import { CarsKpiCards } from '@/components/masini/CarsKpiCards';
+import { CarsList } from '@/components/masini/CarsList';
 import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
 import {
   AlertDialog,
@@ -175,7 +175,7 @@ const CarsIndex = () => {
   }, [searchParams, cars, pageView, setSearchParams]);
 
   const handleViewDetails = (car: Car) => {
-    navigate(`/cars/${car.id}`);
+    navigate(`/masini/${car.id}`);
   };
 
   const applyStatusChange = async (carId: string, status: string) => {
@@ -295,7 +295,7 @@ const CarsIndex = () => {
   };
 
   const handleEdit = (car: Car) => {
-    navigate(`/cars/${car.id}/edit`);
+    navigate(`/masini/${car.id}/editare`);
   };
 
   const handleCreateDocument = (car: Car, type?: string) => {
@@ -342,7 +342,7 @@ const CarsIndex = () => {
   };
 
   const handleAddCar = () => {
-    navigate('/cars/new');
+    navigate('/masini/nou');
   };
 
   const handleBackToList = () => {

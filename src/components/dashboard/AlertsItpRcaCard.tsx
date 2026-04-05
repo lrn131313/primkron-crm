@@ -93,7 +93,7 @@ export function AlertsItpRcaCard() {
   const total = alerts.length;
 
   /* ── item click ── */
-  const go = (carId: string) => navigate(`/cars?carId=${carId}`);
+  const go = (carId: string) => navigate(`/masini?carId=${carId}`);
   const onKey = (e: React.KeyboardEvent, carId: string) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();

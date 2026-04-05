@@ -69,7 +69,7 @@ const PipelineIndex = () => {
 
   const handleAddDeal = useCallback(
     (_stage?: string) => {
-      navigate('/pipeline/deals/new');
+      navigate('/pipeline/oportunitati/nou');
     },
     [navigate]
   );
@@ -77,7 +77,7 @@ const PipelineIndex = () => {
   const handleEditDeal = useCallback(
     (deal: PipelineDeal) => {
       setIsDetailsOpen(false);
-      navigate(`/pipeline/deals/${deal.id}/edit`);
+      navigate(`/pipeline/oportunitati/${deal.id}/editare`);
     },
     [navigate]
   );

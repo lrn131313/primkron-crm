@@ -261,7 +261,7 @@ function CarCard({
     <button
       type="button"
       className="w-full text-left border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer group"
-      onClick={() => navigate(`/cars/${car.id}`)}
+      onClick={() => navigate(`/masini/${car.id}`)}
     >
       <div className="flex items-center gap-3">
         {/* Thumbnail */}

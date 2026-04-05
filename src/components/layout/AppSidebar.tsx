@@ -58,20 +58,20 @@ import { useTeamUnread } from '@/hooks/useTeamUnread';
 const principalItems = [
   { title: 'Dashboard', url: '/dashboard', icon: LayoutDashboard },
   { title: 'Calendar', url: '/calendar', icon: Calendar },
-  { title: 'Clienți', url: '/customers', icon: Users },
-  { title: 'Inventar', url: '/cars', icon: Car },
-  { title: 'Comparare', url: '/compare', icon: GitCompareArrows },
+  { title: 'Clienți', url: '/clienti', icon: Users },
+  { title: 'Inventar', url: '/masini', icon: Car },
+  { title: 'Comparare', url: '/comparare', icon: GitCompareArrows },
   { title: 'Alerte ITP/RCA', url: '/alerte', icon: ShieldAlert },
 ];
 
 // VÂNZĂRI
 const salesItems = [
   { title: 'Lead-uri', url: '/pipeline', icon: Target },
-  { title: 'Vânzări', url: '/sales', icon: HandCoins },
-  { title: 'Test Drive', url: '/test-drives', icon: CarFront },
+  { title: 'Vânzări', url: '/vanzari', icon: HandCoins },
+  { title: 'Test Drive', url: '/test-drive', icon: CarFront },
   { title: 'Facturi', url: '/facturi', icon: Receipt },
   { title: 'Documente', url: '/documente', icon: FileText },
-  { title: 'Rapoarte Vânzări', url: '/sales-reports', icon: BarChart3 },
+  { title: 'Rapoarte Vânzări', url: '/rapoarte-vanzari', icon: BarChart3 },
 ];
 
 // SERVICE
@@ -79,8 +79,8 @@ const serviceItems = [{ title: 'Service', url: '/service', icon: Wrench }];
 
 // ADMIN
 const adminItems = [
-  { title: 'Task-uri', url: '/tasks', icon: CheckSquare },
-  { title: 'Rapoarte', url: '/reports', icon: BarChart3 },
+  { title: 'Task-uri', url: '/sarcini', icon: CheckSquare },
+  { title: 'Rapoarte', url: '/rapoarte', icon: BarChart3 },
   { title: 'Performanta', url: '/performanta', icon: TrendingUp },
 ];
 
@@ -204,9 +204,9 @@ export const AppSidebar = () => {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive('/messages')} tooltip="Mesaje">
+                <SidebarMenuButton asChild isActive={isActive('/mesaje')} tooltip="Mesaje">
                   <NavLink
-                    to="/messages"
+                    to="/mesaje"
                     className="flex items-center gap-3"
                     activeClassName="bg-accent text-accent-foreground"
                     onClick={handleNavClick}
@@ -267,16 +267,16 @@ export const AppSidebar = () => {
                 align="start"
                 sideOffset={4}
               >
-                <DropdownMenuItem onClick={() => navigate('/settings/profil')}>
+                <DropdownMenuItem onClick={() => navigate('/setari/profil')}>
                   <User className="mr-2 h-4 w-4" />
                   Profil
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate('/settings')}>
+                <DropdownMenuItem onClick={() => navigate('/setari')}>
                   <Settings className="mr-2 h-4 w-4" />
                   Setări
                 </DropdownMenuItem>
                 {(role === 'owner' || role === 'saas_admin') && (
-                  <DropdownMenuItem onClick={() => navigate('/settings/plan')}>
+                  <DropdownMenuItem onClick={() => navigate('/setari/plan')}>
                     <CreditCard className="mr-2 h-4 w-4" />
                     Plan & Utilizare
                   </DropdownMenuItem>

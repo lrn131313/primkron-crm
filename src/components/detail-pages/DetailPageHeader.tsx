@@ -28,6 +28,8 @@ export interface StatusOption {
   label: string;
   /** Tailwind color class for the trigger, e.g. 'bg-green-100 text-green-700 ...' */
   triggerClass: string;
+  /** If true, the option is shown but not selectable */
+  disabled?: boolean;
 }
 
 export interface HeaderAction {
@@ -87,7 +89,7 @@ export function DetailPageHeader({
 
   // Split: non-destructive actions + destructive (always last)
   const visibleActions = secondaryActions.filter(
-    (a) => !a.visibleStatuses || a.visibleStatuses.includes(status),
+    (a) => !a.visibleStatuses || a.visibleStatuses.includes(status)
   );
   const normalActions = visibleActions.filter((a) => !a.destructive);
   const destructiveActions = visibleActions.filter((a) => a.destructive);
@@ -129,7 +131,7 @@ export function DetailPageHeader({
             <SelectTrigger
               className={cn(
                 'w-[160px] h-8 text-sm px-3 gap-1.5 border rounded-md font-medium whitespace-nowrap',
-                currentOption?.triggerClass,
+                currentOption?.triggerClass
               )}
               aria-label="Status"
             >
@@ -137,7 +139,7 @@ export function DetailPageHeader({
             </SelectTrigger>
             <SelectContent>
               {statusOptions.map((s) => (
-                <SelectItem key={s.value} value={s.value}>
+                <SelectItem key={s.value} value={s.value} disabled={s.disabled}>
                   {s.label}
                 </SelectItem>
               ))}

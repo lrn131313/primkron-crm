@@ -201,11 +201,11 @@ export function TasksList({
 
   const openRelatedRecord = (task: TaskWithRelations) => {
     if (task.related_customer_id) {
-      navigate(`/customers/${task.related_customer_id}`);
+      navigate(`/clienti/${task.related_customer_id}`);
       return;
     }
     if (task.related_car_id) {
-      navigate(`/cars?carId=${task.related_car_id}`);
+      navigate(`/masini?carId=${task.related_car_id}`);
     }
   };
 
@@ -452,7 +452,7 @@ export function TasksList({
                   aria-label="Selectează toate task-urile"
                 />
               </TableHead>
-              {(someSelected || allPageSelected) ? (
+              {someSelected || allPageSelected ? (
                 <>
                   <TableHead colSpan={8}>
                     <div className="flex items-center gap-2">

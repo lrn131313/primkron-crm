@@ -19,27 +19,27 @@ import {
   TrendingUp,
   User as UserIcon,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
-import { CustomerDetailKPIs } from '@/components/customers/CustomerDetailKPIs';
-import { ReserveCarDialog } from '@/components/customers/ReserveCarDialog';
-import { ReservationsTab } from '@/components/customers/ReservationsTab';
-import { TestDriveTab } from '@/components/customers/TestDriveTab';
-import { DocumentsTab } from '@/components/customers/DocumentsTab';
-import { ContractReadinessBadge } from '@/components/customers/ContractReadinessBadge';
-import { DealContextBlock } from '@/components/customers/DealContextBlock';
-import { FieldGrid } from '@/components/customers/FieldGrid';
-import { CustomerQuickNote } from '@/components/customers/CustomerQuickNote';
-import { NotesTab } from '@/components/customers/NotesTab';
-import { SalesTab } from '@/components/customers/SalesTab';
-import { TasksTab } from '@/components/customers/TasksTab';
-import { ActivityTab } from '@/components/customers/ActivityTab';
-import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
-import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
-import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
-import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
+import { CustomerCommunicationTab } from '@/components/clienti/CustomerCommunicationTab';
+import { CustomerDetailKPIs } from '@/components/clienti/CustomerDetailKPIs';
+import { ReserveCarDialog } from '@/components/clienti/ReserveCarDialog';
+import { ReservationsTab } from '@/components/clienti/ReservationsTab';
+import { TestDriveTab } from '@/components/clienti/TestDriveTab';
+import { DocumentsTab } from '@/components/clienti/DocumentsTab';
+import { ContractReadinessBadge } from '@/components/clienti/ContractReadinessBadge';
+import { DealContextBlock } from '@/components/clienti/DealContextBlock';
+import { FieldGrid } from '@/components/clienti/FieldGrid';
+import { CustomerQuickNote } from '@/components/clienti/CustomerQuickNote';
+import { NotesTab } from '@/components/clienti/NotesTab';
+import { SalesTab } from '@/components/clienti/SalesTab';
+import { TasksTab } from '@/components/clienti/TasksTab';
+import { ActivityTab } from '@/components/clienti/ActivityTab';
+import { CustomerTypeBadge } from '@/components/clienti/CustomerTypeBadge';
+import { LeadStatusBadge } from '@/components/clienti/LeadStatusBadge';
+import { TaskFormDialog } from '@/components/sarcini/TaskFormDialog';
+import { TestDriveAddDialog } from '@/components/test-drive/TestDriveAddDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -60,7 +60,7 @@ import { useContracts } from '@/hooks/useContracts';
 import { useCustomerNotes } from '@/hooks/useCustomerNotes';
 import { CUSTOMER_STATUSES, useCustomers } from '@/hooks/useCustomers';
 import { useInvoicesByCustomer } from '@/hooks/useInvoices';
-import { InvoicesTab } from '@/components/customers/InvoicesTab';
+import { InvoicesTab } from '@/components/clienti/InvoicesTab';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
@@ -76,15 +76,15 @@ import {
 
 const VALID_TABS = [
   'info',
-  'sales',
-  'contracts',
-  'testdrives',
-  'reserved',
-  'notes',
-  'communication',
+  'vanzari',
+  'documente',
+  'test-drive',
+  'rezervari',
+  'note',
+  'comunicare',
   'facturi',
-  'tasks',
-  'activity',
+  'sarcini',
+  'activitate',
 ];
 
 const CustomerDetailsPage = () => {
@@ -166,53 +166,68 @@ const CustomerDetailsPage = () => {
   // Already filtered server-side via hook params
   const customerTasks = tasks;
 
-  // KPI: open tasks count
-  const openTasks = customerTasks.filter(
-    (t) => t.status !== 'completed' && t.status !== 'cancelled'
-  );
+  // Derived stats from tasks, contracts, invoices, sales
+  const stats = useMemo(() => {
+    const openTasks = customerTasks.filter(
+      (t) => t.status !== 'completed' && t.status !== 'cancelled'
+    );
+    const overdueTasksCount = customerTasks.filter(
+      (t) => t.status === 'pending' && t.due_date && new Date(t.due_date) < new Date()
+    ).length;
+    const draftContractsCount = contracts.filter(
+      (c) => c.status === 'draft' && c.document_type !== 'test_drive'
+    ).length;
+    const invoiceIssuesCount = customerInvoices.filter((i) =>
+      ['rejected', 'error'].includes(i.anaf_status || '')
+    ).length;
 
-  // Alert counts for sidebar badges
-  const overdueTasksCount = customerTasks.filter(
-    (t) => t.status === 'pending' && t.due_date && new Date(t.due_date) < new Date()
-  ).length;
+    const TERMINAL_STATUSES = ['delivered', 'cancelled', 'livrat', 'pierdut'];
+    const WON_STATUSES = ['delivered', 'livrat'];
+    const activeDeals = customerSales.filter((s) => !TERMINAL_STATUSES.includes(s.status));
+    const wonDeals = customerSales.filter((s) => WON_STATUSES.includes(s.status));
+    const kpiConversionRate =
+      customerSales.length > 0 ? (wonDeals.length / customerSales.length) * 100 : undefined;
+    const totalUnpaid = customerSales
+      .filter((s) => s.status !== 'cancelled')
+      .reduce((sum, s) => sum + (s.remaining_amount || 0), 0);
 
-  const draftContractsCount = contracts.filter(
-    (c) => c.status === 'draft' && c.document_type !== 'test_drive'
-  ).length;
+    return {
+      openTasks,
+      overdueTasksCount,
+      draftContractsCount,
+      invoiceIssuesCount,
+      activeDeals,
+      wonDeals,
+      kpiConversionRate,
+      totalUnpaid,
+    };
+  }, [customerTasks, contracts, customerInvoices, customerSales]);
 
-  const invoiceIssuesCount = customerInvoices.filter((i) =>
-    ['rejected', 'error'].includes(i.anaf_status || '')
-  ).length;
+  const {
+    openTasks,
+    overdueTasksCount,
+    draftContractsCount,
+    invoiceIssuesCount,
+    activeDeals,
+    wonDeals,
+    kpiConversionRate,
+    totalUnpaid,
+  } = stats;
 
   // KPI: days since last contact
-  const daysSinceContact = (() => {
+  const daysSinceContact = useMemo(() => {
     const d = customer?.last_contact_date;
     if (!d) return null;
     const diff = Math.floor((Date.now() - new Date(d).getTime()) / (1000 * 60 * 60 * 24));
     return Math.max(0, diff);
-  })();
-
-  // KPI: canonical deal status sets
-  const TERMINAL_STATUSES = ['delivered', 'cancelled', 'livrat', 'pierdut'];
-  const WON_STATUSES = ['delivered', 'livrat'];
-
-  const activeDeals = customerSales.filter((s) => !TERMINAL_STATUSES.includes(s.status));
-  const wonDeals = customerSales.filter((s) => WON_STATUSES.includes(s.status));
-  const kpiConversionRate =
-    customerSales.length > 0 ? (wonDeals.length / customerSales.length) * 100 : undefined;
-
-  // KPI: total unpaid amount across all non-cancelled sales
-  // TODO: totalOutstanding should be computed from invoice payments table when it exists
-  const totalUnpaid = customerSales
-    .filter((s) => s.status !== 'cancelled')
-    .reduce((sum, s) => sum + (s.remaining_amount || 0), 0);
+  }, [customer?.last_contact_date]);
 
   const handleDelete = async () => {
     if (!customer) return;
     try {
       await deleteCustomer(customer.id);
       toast.success('Client șters cu succes!');
-      navigate('/customers');
+      navigate('/clienti');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Eroare la ștergerea clientului');
     }
@@ -261,7 +276,7 @@ const CustomerDetailsPage = () => {
     }
   };
 
-  // Edit mode now uses dedicated /customers/:id/edit route (CustomerEditPage)
+  // Edit mode now uses dedicated /clienti/:id/editare route (CustomerEditPage)
 
   const getDisplayName = () => {
     if (customer?.customer_type === 'business') {
@@ -286,27 +301,27 @@ const CustomerDetailsPage = () => {
       items: [
         { id: 'info', label: 'Info', Icon: Info },
         {
-          id: 'notes',
+          id: 'note',
           label: 'Note',
           Icon: MessageSquare,
           count: customerNotes?.length || undefined,
         },
-        { id: 'activity', label: 'Activitate', Icon: History },
+        { id: 'activitate', label: 'Activitate', Icon: History },
       ],
     },
     {
       key: 'financiar',
       label: 'Financiar',
       items: [
-        { id: 'sales', label: 'Vânzări', Icon: TrendingUp },
+        { id: 'vanzari', label: 'Vânzări', Icon: TrendingUp },
         {
-          id: 'contracts',
+          id: 'documente',
           label: 'Documente',
           Icon: FileText,
           alertCount: draftContractsCount || undefined,
         },
         {
-          id: 'invoices',
+          id: 'facturi',
           label: 'Facturi',
           Icon: Receipt,
           alertCount: invoiceIssuesCount || undefined,
@@ -318,14 +333,14 @@ const CustomerDetailsPage = () => {
       label: 'Interacțiuni',
       items: [
         {
-          id: 'tasks',
+          id: 'sarcini',
           label: 'Sarcini',
           Icon: ClipboardList,
           count: openTasks.length || undefined,
           alertCount: overdueTasksCount || undefined,
         },
         {
-          id: 'testdrives',
+          id: 'test-drive',
           label: 'Test Drive',
           Icon: Car,
           count:
@@ -333,21 +348,22 @@ const CustomerDetailsPage = () => {
               .length || undefined,
         },
         {
-          id: 'reserved',
+          id: 'rezervari',
           label: 'Rezervări',
           Icon: Lock,
           count: activeReservations.length || undefined,
         },
-        { id: 'communication', label: 'Comunicare', Icon: Phone },
+        { id: 'comunicare', label: 'Comunicare', Icon: Phone },
       ],
     },
   ];
 
   // KPI: Test Drive
-  const completedTds = allTestDrives.filter((td) => td.status === 'completed');
-  const interestedTds = completedTds.filter((td) => td.test_drive_interested);
-  const tdInterestRate =
-    completedTds.length > 0 ? (interestedTds.length / completedTds.length) * 100 : undefined;
+  const tdInterestRate = useMemo(() => {
+    const completedTds = allTestDrives.filter((td) => td.status === 'completed');
+    const interestedTds = completedTds.filter((td) => td.test_drive_interested);
+    return completedTds.length > 0 ? (interestedTds.length / completedTds.length) * 100 : undefined;
+  }, [allTestDrives]);
 
   // ── Status options for DetailPageHeader ──
   const statusOptions: StatusOption[] = CUSTOMER_STATUSES.map((s) => ({
@@ -395,10 +411,7 @@ const CustomerDetailsPage = () => {
     <>
       {customer.phone && (
         <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-          <a
-            href={`tel:${customer.phone.replace(/[^0-9+\-]/g, '')}`}
-            aria-label="Sună clientul"
-          >
+          <a href={`tel:${customer.phone.replace(/[^0-9+\-]/g, '')}`} aria-label="Sună clientul">
             <Phone className="h-4 w-4" />
           </a>
         </Button>
@@ -416,8 +429,8 @@ const CustomerDetailsPage = () => {
   // ── Header identity slot ──
   const headerIdentity = customer ? (
     <>
-      <CustomerTypeBadge type={customer.customer_type} className="h-6 text-xs shrink-0" />
       <h1 className="text-xl font-bold truncate">{getDisplayName()}</h1>
+      <CustomerTypeBadge type={customer.customer_type} className="h-6 text-sm shrink-0" />
     </>
   ) : null;
 
@@ -827,47 +840,47 @@ const CustomerDetailsPage = () => {
           ),
         },
         {
-          id: 'sales',
-          content: <SalesTab customerId={id!} enabled={activeTab === 'sales'} />,
+          id: 'vanzari',
+          content: <SalesTab customerId={id!} enabled={activeTab === 'vanzari'} />,
         },
         {
-          id: 'contracts',
-          content: <DocumentsTab customerId={customer.id} enabled={activeTab === 'contracts'} />,
+          id: 'documente',
+          content: <DocumentsTab customerId={customer.id} enabled={activeTab === 'documente'} />,
         },
         {
-          id: 'testdrives',
-          content: <TestDriveTab customerId={customer.id} enabled={activeTab === 'testdrives'} />,
+          id: 'test-drive',
+          content: <TestDriveTab customerId={customer.id} enabled={activeTab === 'test-drive'} />,
         },
         {
-          id: 'notes',
-          content: <NotesTab customerId={id || ''} enabled={activeTab === 'notes'} />,
+          id: 'note',
+          content: <NotesTab customerId={id || ''} enabled={activeTab === 'note'} />,
         },
         {
-          id: 'communication',
+          id: 'comunicare',
           content: id ? <CustomerCommunicationTab customerId={id} /> : null,
         },
         {
-          id: 'invoices',
+          id: 'facturi',
           content: <InvoicesTab customerId={customer.id} enabled={activeTab === 'facturi'} />,
         },
         {
-          id: 'reserved',
+          id: 'rezervari',
           content: (
             <ReservationsTab
               customerId={customer.id}
-              enabled={activeTab === 'reserved'}
+              enabled={activeTab === 'rezervari'}
               onReserve={() => setIsReserveDialogOpen(true)}
             />
           ),
         },
         {
-          id: 'tasks',
+          id: 'sarcini',
           className: '',
-          content: <TasksTab customerId={id!} enabled={activeTab === 'tasks'} />,
+          content: <TasksTab customerId={id!} enabled={activeTab === 'sarcini'} />,
         },
         {
-          id: 'activity',
-          content: <ActivityTab customerId={id!} enabled={activeTab === 'activity'} />,
+          id: 'activitate',
+          content: <ActivityTab customerId={id!} enabled={activeTab === 'activitate'} />,
         },
       ]
     : [];
@@ -877,11 +890,11 @@ const CustomerDetailsPage = () => {
       <DetailPageLayout
         isLoading={isLoading}
         entityExists={!!customer}
-        notFoundRedirect="/customers"
+        notFoundRedirect="/clienti"
         notFoundMessage="Clientul nu a fost găsit."
         header={
           <DetailPageHeader
-            backTo="/customers"
+            backTo="/clienti"
             backLabel="Înapoi la clienți"
             identity={headerIdentity}
             status={customer?.lead_status ?? 'nou'}
@@ -897,7 +910,7 @@ const CustomerDetailsPage = () => {
             primaryAction={{
               label: 'Editează',
               icon: Pencil,
-              onClick: () => navigate(`/customers/${id}/edit`),
+              onClick: () => navigate(`/clienti/${id}/editare`),
             }}
             secondaryActions={secondaryActions}
             extraControls={extraControls}
@@ -934,9 +947,8 @@ const CustomerDetailsPage = () => {
             changeTab={changeTab}
             // Test Drive KPIs
             scheduledTdCount={
-              allTestDrives.filter(
-                (td) => td.status === 'scheduled' || td.status === 'in_progress'
-              ).length
+              allTestDrives.filter((td) => td.status === 'scheduled' || td.status === 'in_progress')
+                .length
             }
             completedTdCount={completedTds.length}
             interestRate={tdInterestRate}
@@ -947,20 +959,14 @@ const CustomerDetailsPage = () => {
             // Rezervări KPIs
             activeResCount={allReservations.length}
             expiringTodayCount={
-              allReservations.filter(
-                (r) =>
-                  r.reservation_type === 'temporary' &&
-                  r.expires_at &&
-                  new Date(r.expires_at).getTime() - Date.now() < 86400000
-              ).length
+              allReservations.filter((r) => {
+                if (r.reservation_type !== 'temporary' || !r.expires_at) return false;
+                const diff = new Date(r.expires_at).getTime() - Date.now();
+                return diff > 0 && diff < 86400000;
+              }).length
             }
-            depositResCount={
-              allReservations.filter((r) => r.reservation_type === 'deposit').length
-            }
-            totalDepositValue={allReservations.reduce(
-              (sum, r) => sum + (r.deposit_amount || 0),
-              0
-            )}
+            depositResCount={allReservations.filter((r) => r.reservation_type === 'deposit').length}
+            totalDepositValue={allReservations.reduce((sum, r) => sum + (r.deposit_amount || 0), 0)}
           />
         }
         tabs={tabContents}

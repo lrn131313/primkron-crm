@@ -5,8 +5,11 @@ import {
   AlertCircle,
   Building2,
   Car,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
+  CreditCard,
   ExternalLink,
   FileText,
   Gauge,
@@ -20,16 +23,17 @@ import {
   Paperclip,
   Pencil,
   Phone,
+  ShieldCheck,
   StickyNote,
   Trash2,
   User,
   UserPlus,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
-import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
+import { CarStatusBadge } from '@/components/masini/CarStatusBadge';
+import { CustomerTypeBadge } from '@/components/clienti/CustomerTypeBadge';
 import {
   DetailPageHeader,
   DetailPageLayout,
@@ -40,11 +44,11 @@ import {
   type StatusOption,
   useDetailPageTabs,
 } from '@/components/detail-pages';
-import { TaskAttachments } from '@/components/tasks/TaskAttachments';
-import { TaskComments } from '@/components/tasks/TaskComments';
-import { TaskNotesTab } from '@/components/tasks/TaskNotesTab';
-import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge';
-import { TaskStatusBadge } from '@/components/tasks/TaskStatusBadge';
+import { TaskAttachments } from '@/components/sarcini/TaskAttachments';
+import { TaskComments } from '@/components/sarcini/TaskComments';
+import { TaskNotesTab } from '@/components/sarcini/TaskNotesTab';
+import { TaskPriorityBadge } from '@/components/sarcini/TaskPriorityBadge';
+import { TaskStatusBadge } from '@/components/sarcini/TaskStatusBadge';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -132,13 +136,13 @@ const TASK_STATUS_OPTIONS: StatusOption[] = TASK_STATUSES.map((s) => ({
 // Valid tabs
 // ---------------------------------------------------------------------------
 
-const VALID_TABS = ['info', 'comments', 'attachments', 'notes', 'activity'];
+const VALID_TABS = ['info', 'note', 'activitate', 'atasamente'];
 
 // ---------------------------------------------------------------------------
 // Activity Timeline
 // ---------------------------------------------------------------------------
 
-const DOT_COLORS: Record<string, string> = {
+const ACTION_COLORS: Record<string, string> = {
   completed: 'bg-green-500',
   status_changed: 'bg-blue-500',
   assigned: 'bg-purple-500',
@@ -149,6 +153,19 @@ const DOT_COLORS: Record<string, string> = {
   note_updated: 'bg-amber-500',
   note_deleted: 'bg-red-500',
   deleted: 'bg-red-500',
+};
+
+const ACTION_ICONS: Record<string, typeof History> = {
+  completed: CheckCircle2,
+  status_changed: History,
+  assigned: User,
+  created: FileText,
+  comment_added: MessageSquare,
+  attachment_added: Paperclip,
+  note_created: StickyNote,
+  note_updated: Pencil,
+  note_deleted: Trash2,
+  deleted: Trash2,
 };
 
 function ActivityTimeline({
@@ -164,28 +181,40 @@ function ActivityTimeline({
 }) {
   if (entries.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground text-center py-8">
-        Nicio activitate înregistrată.
-      </p>
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <History className="h-12 w-12 text-muted-foreground/40 mb-3" />
+        <p className="text-sm text-muted-foreground">Nicio activitate înregistrată.</p>
+      </div>
     );
   }
   return (
-    <div className="relative pl-6 space-y-4">
-      <div className="absolute left-2 top-2 bottom-2 w-px bg-border" />
-      {entries.map((entry) => (
-        <div key={entry.id} className="relative flex items-start gap-3">
+    <div className="space-y-3">
+      {entries.map((entry) => {
+        const Icon = ACTION_ICONS[entry.action] || History;
+        const bg = ACTION_COLORS[entry.action] || 'bg-muted-foreground';
+        return (
           <div
-            className={`absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background ${DOT_COLORS[entry.action] ?? 'bg-muted-foreground'}`}
-          />
-          <div className="flex-1 min-w-0">
-            <p className="text-sm">{entry.description ?? entry.action}</p>
-            <p className="text-xs text-muted-foreground">
-              {entry.changer?.full_name ? <span>{entry.changer.full_name} &middot; </span> : null}
-              {safeFormat(entry.created_at, 'dd MMM yyyy, HH:mm')}
-            </p>
+            key={entry.id}
+            className="flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-background transition-all"
+          >
+            <div className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 ${bg}`}>
+              <Icon className="h-3.5 w-3.5 text-white" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium">{entry.description ?? entry.action}</p>
+              <div className="flex items-center gap-1.5 mt-0.5 flex-wrap text-xs text-muted-foreground">
+                <span>{safeFormat(entry.created_at, 'dd MMM yyyy, HH:mm')}</span>
+                {entry.changer?.full_name && (
+                  <>
+                    <span className="text-muted-foreground/40">•</span>
+                    <span className="font-medium text-primary">{entry.changer.full_name}</span>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -248,7 +277,11 @@ export default function TaskDetailPage() {
     queryKey: ['owner-ids', profile?.dealership_id],
     queryFn: async () => {
       if (!profile?.dealership_id) return new Set<string>();
-      const { data } = await supabase.from('user_roles').select('user_id').in('role', ['owner']);
+      const { data } = await supabase
+        .from('user_roles')
+        .select('user_id')
+        .eq('dealership_id', profile!.dealership_id)
+        .in('role', ['owner']);
       return new Set((data ?? []).map((r) => r.user_id));
     },
     enabled: !!profile?.dealership_id,
@@ -371,7 +404,7 @@ export default function TaskDetailPage() {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       setDeleteOpen(false);
       toast.success('Task-ul a fost șters.');
-      navigate('/tasks');
+      navigate('/sarcini');
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Nu s-a putut șterge task-ul.');
     } finally {
@@ -419,20 +452,14 @@ export default function TaskDetailPage() {
       label: 'General',
       items: [
         { id: 'info', label: 'Info', Icon: Info },
+        { id: 'note', label: 'Note', Icon: StickyNote, count: taskNotes.length || undefined },
+        { id: 'activitate', label: 'Activitate', Icon: History },
         {
-          id: 'comments',
-          label: 'Comentarii',
-          Icon: MessageSquare,
-          count: comments.length || undefined,
-        },
-        {
-          id: 'attachments',
+          id: 'atasamente',
           label: 'Atașamente',
           Icon: Paperclip,
           count: attachmentsCount || undefined,
         },
-        { id: 'notes', label: 'Note', Icon: StickyNote, count: taskNotes.length || undefined },
-        { id: 'activity', label: 'Activitate', Icon: History },
       ],
     },
   ];
@@ -493,27 +520,34 @@ export default function TaskDetailPage() {
               : kpiColors.amber.text,
       },
       {
-        label: 'Comentarii',
-        value: String(comments.length),
-        icon: MessageSquare,
+        label: 'Note',
+        value: String(taskNotes.length),
+        icon: StickyNote,
         iconBg: kpiColors.purple.bg,
         iconColor: kpiColors.purple.text,
-        onClick: () => changeTab('comments'),
+        onClick: () => changeTab('note'),
       },
     ],
   };
 
+  const showPrimary =
+    task && !['completed', 'cancelled'].includes(task.status || '') && perms.canComplete;
+
   const secondaryActions: HeaderAction[] = [
-    {
-      label: 'Editează',
-      icon: Pencil,
-      onClick: () => navigate(`/tasks/${id}/edit`),
-      disabled: !perms.canEdit,
-    },
+    ...(showPrimary
+      ? [
+          {
+            label: 'Finalizează',
+            icon: CheckCircle2,
+            onClick: () => handleStatusChange('completed'),
+            disabled: isStatusChanging,
+          },
+        ]
+      : []),
     {
       label: 'Reatribuie',
       icon: UserPlus,
-      onClick: () => navigate(`/tasks/${id}/edit`),
+      onClick: () => navigate(`/sarcini/${id}/editare`),
       disabled: !perms.canEdit,
     },
     {
@@ -525,18 +559,14 @@ export default function TaskDetailPage() {
     },
   ];
 
-  const showPrimary =
-    task && !['completed', 'cancelled'].includes(task.status || '') && perms.canComplete;
-
   // ─── RENDER ─────────────────────────────────────────────────────────
 
   const header = task ? (
     <DetailPageHeader
-      backTo="/tasks"
+      backTo="/sarcini"
       backLabel="Înapoi la sarcini"
       identity={
         <>
-          <TaskPriorityBadge priority={task.priority} className="h-6 text-xs shrink-0" />
           <h1 className="text-xl font-bold truncate">{task.title}</h1>
           {isOverdue && (
             <Badge variant="destructive" className="rounded-md text-[10px] shrink-0">
@@ -549,16 +579,11 @@ export default function TaskDetailPage() {
       statusOptions={statusOptions}
       onStatusChange={handleStatusChange}
       isStatusDisabled={isStatusChanging || !perms.canComplete}
-      primaryAction={
-        showPrimary
-          ? {
-              label: 'Finalizează',
-              icon: CheckCircle2,
-              onClick: () => handleStatusChange('completed'),
-              disabled: isStatusChanging,
-            }
-          : undefined
-      }
+      primaryAction={{
+        label: 'Editează',
+        icon: Pencil,
+        onClick: () => navigate(`/sarcini/${id}/editare`),
+      }}
       secondaryActions={secondaryActions}
     />
   ) : null;
@@ -568,7 +593,7 @@ export default function TaskDetailPage() {
       <DetailPageLayout
         isLoading={isLoading}
         entityExists={!error && !!task}
-        notFoundRedirect="/tasks"
+        notFoundRedirect="/sarcini"
         notFoundMessage="Task-ul nu a fost găsit."
         header={header}
         sidebarSections={sidebarSections}
@@ -599,21 +624,10 @@ export default function TaskDetailPage() {
               />
             ) : null,
           },
+          { id: 'atasamente', content: task ? <TaskAttachments taskId={task.id} /> : null },
+          { id: 'note', content: task ? <TaskNotesTab taskId={task.id} /> : null },
           {
-            id: 'comments',
-            content: task ? (
-              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
-                  <MessageSquare className="h-4 w-4 text-primary" /> Comentarii
-                </h3>
-                <TaskComments taskId={task.id} />
-              </div>
-            ) : null,
-          },
-          { id: 'attachments', content: task ? <TaskAttachments taskId={task.id} /> : null },
-          { id: 'notes', content: task ? <TaskNotesTab taskId={task.id} /> : null },
-          {
-            id: 'activity',
+            id: 'activitate',
             content: (
               <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
                 <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
@@ -664,6 +678,68 @@ export default function TaskDetailPage() {
 }
 
 // ---------------------------------------------------------------------------
+// Shared types for sub-components (based on the query in TaskDetailPage)
+// ---------------------------------------------------------------------------
+
+interface TaskDetailCustomer {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  company_name: string | null;
+  customer_type: string;
+  phone: string | null;
+  email: string | null;
+  city: string | null;
+  county: string | null;
+  cnp: string | null;
+  cui: string | null;
+  lead_status: string | null;
+}
+
+interface TaskDetailCar {
+  id: string;
+  make: string;
+  model: string;
+  year: number | null;
+  stock_number: string | null;
+  vin: string | null;
+  mileage: number | null;
+  list_price: number | null;
+  fuel_type: string | null;
+  transmission: string | null;
+  horsepower: number | null;
+  status: string | null;
+  vehicle_condition: string | null;
+  primary_image_url: string | null;
+}
+
+interface TaskDetailData {
+  id: string;
+  title: string;
+  description: string | null;
+  task_type: string | null;
+  priority: string;
+  status: string;
+  due_date: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string | null;
+  created_by: string | null;
+  recurrence_type: string | null;
+  recurrence_interval: number | null;
+  recurrence_end_date: string | null;
+  related_sale_id: string | null;
+  task_assignees: {
+    user_id: string;
+    profile: { id: string; full_name: string; avatar_url: string | null } | null;
+  }[];
+  assigned_profile: { id: string; full_name: string; avatar_url: string | null } | null;
+  creator: { id: string; full_name: string } | null;
+  customer: TaskDetailCustomer | null;
+  car: TaskDetailCar | null;
+}
+
+// ---------------------------------------------------------------------------
 // Info Tab
 // ---------------------------------------------------------------------------
 
@@ -681,7 +757,7 @@ function InfoTab({
   onSaveDesc,
   onDescChange,
 }: {
-  task: Record<string, any>;
+  task: TaskDetailData;
   isOverdue: boolean;
   isEditingDesc: boolean;
   descDraft: string;
@@ -702,60 +778,15 @@ function InfoTab({
           <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
             <FileText className="h-4 w-4 text-primary" /> Detalii Task
           </h3>
-          <div className="bg-background rounded-md border border-border/60 p-3.5 space-y-0">
-            {isEditingDesc ? (
-              <div className="space-y-3 pb-2 mb-2 border-b">
-                <Textarea
-                  value={descDraft}
-                  onChange={(e) => onDescChange(e.target.value)}
-                  placeholder="Adaugă o descriere..."
-                  className="min-h-[80px] resize-y"
-                  autoFocus
-                />
-                <div className="flex items-center gap-2 justify-end">
-                  <Button variant="ghost" size="sm" onClick={onCancelDesc} disabled={isSavingDesc}>
-                    Anulează
-                  </Button>
-                  <Button size="sm" onClick={onSaveDesc} disabled={isSavingDesc}>
-                    {isSavingDesc && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}{' '}
-                    Salvează
-                  </Button>
-                </div>
-              </div>
-            ) : task.description ? (
+          <div className="space-y-0">
+            {task.description && (
               <div className="pb-2 mb-2 border-b group/desc relative">
                 <p className="text-sm whitespace-pre-line break-words">{task.description}</p>
-                {perms.canEdit && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 absolute top-0 right-0 opacity-0 group-hover/desc:opacity-100 transition-opacity"
-                    onClick={onEditDesc}
-                  >
-                    <Pencil className="h-3 w-3" />
-                  </Button>
-                )}
               </div>
-            ) : perms.canEdit ? (
-              <button
-                type="button"
-                onClick={onEditDesc}
-                className="w-full text-left pb-2 mb-2 border-b text-sm text-muted-foreground hover:text-foreground transition-colors"
-              >
-                + Adaugă descriere...
-              </button>
-            ) : null}
-            <DetailRow label="Tip task">
-              {taskTypeInfo ? (
-                <Badge variant="outline" className="rounded-md text-xs">
-                  {taskTypeInfo.label}
-                </Badge>
-              ) : (
-                task.task_type || EMPTY
-              )}
-            </DetailRow>
+            )}
+            <DetailRow label="Tip task">{taskTypeInfo?.label || task.task_type || EMPTY}</DetailRow>
             <DetailRow label="Prioritate">
-              <TaskPriorityBadge priority={task.priority} />
+              <TaskPriorityBadge priority={task.priority} className="text-sm" />
             </DetailRow>
             <DetailRow label="Scadență">
               <span className={isOverdue ? 'text-red-700 dark:text-red-400' : ''}>
@@ -764,7 +795,9 @@ function InfoTab({
             </DetailRow>
             {recurrence && <DetailRow label="Recurență">{recurrence}</DetailRow>}
             <DetailRow label="Creat de">{task.creator?.full_name || EMPTY}</DetailRow>
-            <DetailRow label="Data creării">{safeFormat(task.created_at, 'dd MMM yyyy')}</DetailRow>
+            <DetailRow label="Data creării">
+              {safeFormat(task.created_at, 'dd MMM yyyy, HH:mm')}
+            </DetailRow>
             {task.completed_at && (
               <DetailRow label="Finalizat la">
                 {safeFormat(task.completed_at, 'dd MMMM yyyy, HH:mm')}
@@ -778,7 +811,7 @@ function InfoTab({
           <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
             <User className="h-4 w-4 text-primary" /> Asignare
           </h3>
-          <div className="bg-background rounded-md border border-border/60 p-3.5 space-y-0">
+          <div className="space-y-0">
             <DetailRow label="Responsabili">
               {task.task_assignees?.length > 0
                 ? formatAssigneeNames(task.task_assignees, 5)
@@ -786,7 +819,10 @@ function InfoTab({
             </DetailRow>
             <DetailRow label="Creat de">{task.creator?.full_name || EMPTY}</DetailRow>
             <DetailRow label="Status">
-              <TaskStatusBadge status={task.status} />
+              <TaskStatusBadge status={task.status} className="text-sm" />
+            </DetailRow>
+            <DetailRow label="Creat la">
+              {safeFormat(task.created_at, 'dd MMM yyyy, HH:mm')}
             </DetailRow>
           </div>
         </div>
@@ -810,14 +846,14 @@ function InfoTab({
 
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between py-1.5">
+    <div className="flex items-center justify-between py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
       <span className="text-sm text-muted-foreground">{label}</span>
       <span className="text-sm font-medium text-right max-w-[60%]">{children}</span>
     </div>
   );
 }
 
-function CustomerCard({ customer }: { customer: Record<string, any> }) {
+function CustomerCard({ customer }: { customer: TaskDetailCustomer }) {
   return (
     <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
       <div className="flex items-center justify-between mb-3">
@@ -829,79 +865,94 @@ function CustomerCard({ customer }: { customer: Record<string, any> }) {
           )}
           Client
         </h3>
-        <Link to={`/customers/${customer.id}`} target="_blank" rel="noopener noreferrer">
+        <Link to={`/clienti/${customer.id}`} target="_blank" rel="noopener noreferrer">
           <Button variant="ghost" size="icon" className="h-6 w-6" tabIndex={-1}>
             <ExternalLink className="h-3.5 w-3.5" />
           </Button>
         </Link>
       </div>
-      <div className="bg-background rounded-md border border-border/60 p-3.5 space-y-2">
+      <div className="space-y-2">
         <div className="flex items-center gap-2">
           <Link
-            to={`/customers/${customer.id}`}
+            to={`/clienti/${customer.id}`}
             target="_blank"
             rel="noopener noreferrer"
             className="font-semibold text-sm hover:underline"
           >
             {customerDisplayName(customer)}
           </Link>
-          <CustomerTypeBadge type={customer.customer_type} />
         </div>
-        {(customer.cnp || customer.cui) && (
-          <p className="text-xs text-muted-foreground font-mono">
-            {customer.customer_type === 'business' ? 'CUI' : 'CNP'}:{' '}
-            {customer.customer_type === 'business' ? customer.cui : customer.cnp}
-          </p>
-        )}
         {customer.phone && (
-          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-            <Phone className="h-3 w-3 shrink-0" />
+          <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+            <Phone className="h-3.5 w-3.5 shrink-0" />
             <a href={`tel:${customer.phone}`} className="hover:underline">
               {customer.phone}
             </a>
           </p>
         )}
         {customer.email && (
-          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-            <Mail className="h-3 w-3 shrink-0" />
+          <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+            <Mail className="h-3.5 w-3.5 shrink-0" />
             <a href={`mailto:${customer.email}`} className="hover:underline truncate">
               {customer.email}
             </a>
           </p>
         )}
         {customer.city && (
-          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-            <MapPin className="h-3 w-3 shrink-0" />
+          <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
             {customer.city}
             {customer.county ? `, ${customer.county}` : ''}
           </p>
-        )}
-        {customer.lead_status && (
-          <div className="pt-1">
-            <Badge variant="outline" className="rounded-md text-[10px]">
-              {customer.lead_status}
-            </Badge>
-          </div>
         )}
       </div>
     </div>
   );
 }
 
-function CarCard({ car }: { car: Record<string, any> }) {
+function TaskVinCopy({ vin }: { vin: string }) {
+  const [copied, setCopied] = useState(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  return (
+    <button
+      type="button"
+      className="text-sm text-muted-foreground inline-flex items-center gap-1.5 font-mono cursor-pointer rounded-md hover:bg-muted/50 transition-colors"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(vin);
+          setCopied(true);
+          toast.success('VIN copiat');
+          clearTimeout(timeoutRef.current);
+          timeoutRef.current = setTimeout(() => setCopied(false), 2000);
+        } catch {
+          toast.error('Nu s-a putut copia VIN-ul');
+        }
+      }}
+    >
+      <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> {vin}
+      {copied ? (
+        <Check className="h-3.5 w-3.5 text-green-600 ml-1" />
+      ) : (
+        <Copy className="h-3.5 w-3.5 ml-1 hover:text-foreground" />
+      )}
+    </button>
+  );
+}
+
+function CarCard({ car }: { car: TaskDetailCar }) {
   return (
     <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Car className="h-4 w-4 text-primary" /> Mașină
         </h3>
-        <Link to={`/cars/${car.id}`} target="_blank" rel="noopener noreferrer">
+        <Link to={`/masini/${car.id}`} target="_blank" rel="noopener noreferrer">
           <Button variant="ghost" size="icon" className="h-6 w-6" tabIndex={-1}>
             <ExternalLink className="h-3.5 w-3.5" />
           </Button>
         </Link>
       </div>
-      <div className="bg-background rounded-md border border-border/60 p-3.5 space-y-2">
+      <div className="space-y-2">
         <div className="flex items-start gap-3">
           {car.primary_image_url ? (
             <img
@@ -916,7 +967,7 @@ function CarCard({ car }: { car: Record<string, any> }) {
           )}
           <div className="min-w-0">
             <Link
-              to={`/cars/${car.id}`}
+              to={`/masini/${car.id}`}
               target="_blank"
               rel="noopener noreferrer"
               className="font-semibold text-sm hover:underline"
@@ -924,7 +975,7 @@ function CarCard({ car }: { car: Record<string, any> }) {
               {car.make} {car.model} {car.year ? `(${car.year})` : ''}
             </Link>
             {(car.horsepower || car.transmission || car.fuel_type) && (
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="text-sm text-muted-foreground mt-0.5">
                 {[car.horsepower ? `${car.horsepower} CP` : null, car.transmission, car.fuel_type]
                   .filter(Boolean)
                   .join(' · ')}
@@ -934,18 +985,19 @@ function CarCard({ car }: { car: Record<string, any> }) {
         </div>
         <div className="space-y-1.5 pt-1">
           {car.stock_number && (
-            <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-              <Hash className="h-3 w-3 shrink-0" /> Stoc: {car.stock_number}
+            <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+              <Hash className="h-3.5 w-3.5 shrink-0" /> Stoc: {car.stock_number}
             </p>
           )}
+          {car.vin && <TaskVinCopy vin={car.vin} />}
           {car.mileage != null && (
-            <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-              <Gauge className="h-3 w-3 shrink-0" /> {car.mileage.toLocaleString('ro-RO')} km
+            <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+              <Gauge className="h-3.5 w-3.5 shrink-0" /> {car.mileage.toLocaleString('ro-RO')} km
             </p>
           )}
           {car.list_price != null && (
-            <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-              <StickyNote className="h-3 w-3 shrink-0" />{' '}
+            <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+              <CreditCard className="h-3.5 w-3.5 shrink-0" />{' '}
               {new Intl.NumberFormat('ro-RO', {
                 style: 'currency',
                 currency: 'EUR',
@@ -954,16 +1006,6 @@ function CarCard({ car }: { car: Record<string, any> }) {
             </p>
           )}
         </div>
-        {(car.status || car.vehicle_condition) && (
-          <div className="flex items-center gap-1.5 pt-1">
-            {car.status && <CarStatusBadge status={car.status} />}
-            {car.vehicle_condition && (
-              <Badge variant="outline" className="rounded-md text-[10px]">
-                {car.vehicle_condition === 'new' ? 'Nou' : 'Second-hand'}
-              </Badge>
-            )}
-          </div>
-        )}
       </div>
     </div>
   );

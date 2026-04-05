@@ -1,6 +1,6 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CustomerFormDialog } from '@/components/customers/CustomerFormDialog';
+import { CustomerFormDialog } from '@/components/clienti/CustomerFormDialog';
 import { useAuth } from '@/hooks/useAuth';
 import { type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
 import { logActivity } from '@/lib/activityLogger';
@@ -73,7 +73,7 @@ const CustomerFormPage = () => {
         });
       }
 
-      navigate(newCustomer?.id ? `/customers/${newCustomer.id}` : '/customers');
+      navigate(newCustomer?.id ? `/clienti/${newCustomer.id}` : '/clienti');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Eroare la adăugarea clientului');
       throw error;
@@ -84,8 +84,8 @@ const CustomerFormPage = () => {
     <CustomerFormDialog
       open={true}
       onOpenChange={(open) => {
-        // Only navigate on close if we're still on /customers/new (not already redirected after submit)
-        if (!open && window.location.pathname === '/customers/new') navigate('/customers');
+        // Only navigate on close if we're still on /clienti/nou (not already redirected after submit)
+        if (!open && window.location.pathname === '/clienti/nou') navigate('/clienti');
       }}
       customer={null}
       onSubmit={handleSubmit}

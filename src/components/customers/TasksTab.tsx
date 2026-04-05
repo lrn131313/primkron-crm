@@ -28,7 +28,7 @@ import {
 import { useTasks, TASK_TYPES, formatAssigneeNames } from '@/hooks/useTasks';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { useAuth } from '@/hooks/useAuth';
-import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
+import { TaskFormDialog } from '@/components/sarcini/TaskFormDialog';
 import { formatTaskDueDate } from '@/lib/utils';
 
 interface TasksTabProps {
@@ -274,7 +274,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                         setIsFormOpen(true);
                       }}
                       onDelete={() => setDeletingTaskId(task.id)}
-                      onClick={() => navigate(`/tasks/${task.id}`)}
+                      onClick={() => navigate(`/sarcini/${task.id}`)}
                       isCompleting={completeTask.isPending}
                       canEdit={task.permissions.canEdit}
                       canComplete={task.permissions.canComplete}
@@ -328,7 +328,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                               {/* biome-ignore lint/a11y/noStaticElementInteractions: card click */}
                               <div
                                 className="flex-1 min-w-0"
-                                onClick={() => navigate(`/tasks/${task.id}`)}
+                                onClick={() => navigate(`/sarcini/${task.id}`)}
                               >
                                 <div className="flex items-center gap-2">
                                   {task.status === 'cancelled' ? (

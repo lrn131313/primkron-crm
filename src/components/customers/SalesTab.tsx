@@ -6,7 +6,7 @@ import { ro } from 'date-fns/locale';
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
+import { FinancialBadge, SaleStatusBadge } from '@/components/vanzari/SaleStatusBadge';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -75,7 +75,7 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
         <Button
           variant="outline"
           size="xs"
-          onClick={() => navigate(`/sales/new?customerId=${customerId}`)}
+          onClick={() => navigate(`/vanzari/nou?customerId=${customerId}`)}
         >
           <Plus className="h-3.5 w-3.5 mr-1" />
           Deal nou
@@ -115,9 +115,9 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
               <div
                 key={sale.id}
                 className={`border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer ${lost ? 'opacity-60' : ''}`}
-                onClick={() => navigate(`/sales/${sale.id}`)}
+                onClick={() => navigate(`/vanzari/${sale.id}`)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') navigate(`/sales/${sale.id}`);
+                  if (e.key === 'Enter' || e.key === ' ') navigate(`/vanzari/${sale.id}`);
                 }}
                 role="button"
                 tabIndex={0}

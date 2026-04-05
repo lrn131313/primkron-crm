@@ -2,8 +2,8 @@ import { useCallback } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
-import { CustomerFormContent } from '@/components/customers/CustomerFormContent';
-import { CustomerFormShell } from '@/components/customers/CustomerFormShell';
+import { CustomerFormContent } from '@/components/clienti/CustomerFormContent';
+import { CustomerFormShell } from '@/components/clienti/CustomerFormShell';
 import { Form } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
@@ -43,7 +43,7 @@ const CustomerEditPage = () => {
           });
         }
 
-        navigate(`/customers/${id}`);
+        navigate(`/clienti/${id}`);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : 'Eroare la actualizarea clientului');
         throw error;
@@ -53,7 +53,7 @@ const CustomerEditPage = () => {
   );
 
   const handleClose = useCallback(() => {
-    navigate(id ? `/customers/${id}` : '/customers');
+    navigate(id ? `/clienti/${id}` : '/clienti');
   }, [navigate, id]);
 
   const syncTabToUrl = useCallback(
@@ -105,7 +105,7 @@ const CustomerEditPage = () => {
           <p className="text-muted-foreground">Clientul nu a fost găsit.</p>
           <button
             type="button"
-            onClick={() => navigate('/customers')}
+            onClick={() => navigate('/clienti')}
             className="text-primary hover:text-primary/80 text-sm font-medium"
           >
             Înapoi la Clienți

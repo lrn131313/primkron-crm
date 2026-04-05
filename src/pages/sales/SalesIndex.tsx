@@ -2,9 +2,9 @@ import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { SalesFilters } from '@/components/sales/SalesFilters';
-import { SalesKpiCards } from '@/components/sales/SalesKpiCards';
-import { SalesList } from '@/components/sales/SalesList';
+import { SalesFilters } from '@/components/vanzari/SalesFilters';
+import { SalesKpiCards } from '@/components/vanzari/SalesKpiCards';
+import { SalesList } from '@/components/vanzari/SalesList';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -210,7 +210,7 @@ export default function SalesIndex() {
           </p>
         </div>
         {canCreate && (
-          <Button size="sm" onClick={() => navigate('/sales/new')}>
+          <Button size="sm" onClick={() => navigate('/vanzari/nou')}>
             <Plus className="mr-2 h-4 w-4" />
             Adaugă vânzare
           </Button>
@@ -233,10 +233,10 @@ export default function SalesIndex() {
       <SalesList
         sales={sales}
         isLoading={isLoading}
-        onView={(sale) => navigate(`/sales/${sale.id}`)}
-        onEdit={(sale) => navigate(`/sales/${sale.id}/edit`)}
+        onView={(sale) => navigate(`/vanzari/${sale.id}`)}
+        onEdit={(sale) => navigate(`/vanzari/${sale.id}/editare`)}
         onStatusChange={handleStatusChange}
-        onAdd={canCreate ? () => navigate('/sales/new') : undefined}
+        onAdd={canCreate ? () => navigate('/vanzari/nou') : undefined}
         selectedIds={selectedSaleIds}
         onSelectionChange={setSelectedSaleIds}
         onBatchStatusChange={handleBatchStatusChange}

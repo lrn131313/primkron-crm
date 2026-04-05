@@ -147,9 +147,10 @@ export function useDealForm({
   const [editingNoteContent, setEditingNoteContent] = useState('');
 
   const availableCars = useMemo(
-    () => cars.filter(
-      (car) => car.status === 'available' || car.id === deal?.car_id || car.id === defaultCarId
-    ),
+    () =>
+      cars.filter(
+        (car) => car.status === 'available' || car.id === deal?.car_id || car.id === defaultCarId
+      ),
     [cars, deal?.car_id, defaultCarId]
   );
 

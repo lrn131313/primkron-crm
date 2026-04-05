@@ -1,6 +1,11 @@
 // src/components/detail-pages/index.ts
 export { DetailPageLayout, type DetailPageTab } from './DetailPageLayout';
-export { DetailPageHeader, type DetailPageHeaderProps, type StatusOption, type HeaderAction } from './DetailPageHeader';
+export {
+  DetailPageHeader,
+  type DetailPageHeaderProps,
+  type StatusOption,
+  type HeaderAction,
+} from './DetailPageHeader';
 export {
   DetailPageSidebar,
   DetailPageDesktopSidebar,

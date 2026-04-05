@@ -83,7 +83,7 @@ export const PipelineDealCard = ({ deal, onDragStart, isDragging }: PipelineDeal
       )}
       draggable
       onDragStart={(e) => onDragStart(e, deal.id)}
-      onClick={() => navigate(`/pipeline/deals/${deal.id}`)}
+      onClick={() => navigate(`/pipeline/oportunitati/${deal.id}`)}
     >
       <CardContent className="p-4 space-y-2.5">
         {/* Row 1: Customer name */}
@@ -132,7 +132,7 @@ export const PipelineDealCard = ({ deal, onDragStart, isDragging }: PipelineDeal
             className="text-[10px] border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-950 dark:text-green-400 w-fit cursor-pointer"
             onClick={(e) => {
               e.stopPropagation();
-              navigate(deal.sale?.id ? `/sales/${deal.sale.id}` : '/sales');
+              navigate(deal.sale?.id ? `/vanzari/${deal.sale.id}` : '/vanzari');
             }}
           >
             <HandCoins className="h-3 w-3 mr-1" />

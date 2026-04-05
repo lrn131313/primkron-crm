@@ -157,7 +157,7 @@ export function ReservationViewDialog({
                   className="inline items-baseline text-primary hover:underline cursor-pointer"
                   onClick={() => {
                     onOpenChange(false);
-                    navigate(`/customers/${res.customer_id}`);
+                    navigate(`/clienti/${res.customer_id}`);
                   }}
                 >
                   {getCustomerLabel(res)}{' '}
@@ -172,7 +172,7 @@ export function ReservationViewDialog({
                 className="inline items-baseline text-primary hover:underline cursor-pointer"
                 onClick={() => {
                   onOpenChange(false);
-                  navigate(`/cars/${res.car_id}`);
+                  navigate(`/masini/${res.car_id}`);
                 }}
               >
                 {getCarLabel(res)}{' '}

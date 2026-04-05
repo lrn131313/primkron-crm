@@ -3,8 +3,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-import { CarFormContent } from '@/components/cars/CarFormContent';
-import { CarFormShell } from '@/components/cars/CarFormShell';
+import { CarFormContent } from '@/components/masini/CarFormContent';
+import { CarFormShell } from '@/components/masini/CarFormShell';
 import { Form } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
@@ -68,7 +68,7 @@ const CarEditPage = () => {
           });
         }
 
-        navigate(`/cars/${id}`);
+        navigate(`/masini/${id}`);
         return id;
       } catch (error: any) {
         let errorMessage = 'Nu s-a putut actualiza mașina.';
@@ -93,7 +93,7 @@ const CarEditPage = () => {
 
   // ── Close + tab sync ──
   const handleClose = useCallback(() => {
-    navigate(id ? `/cars/${id}` : '/cars');
+    navigate(id ? `/masini/${id}` : '/masini');
   }, [navigate, id]);
 
   const syncTabToUrl = useCallback(
@@ -156,7 +156,7 @@ const CarEditPage = () => {
           <p className="text-muted-foreground">Mașina nu a fost găsită.</p>
           <button
             type="button"
-            onClick={() => navigate('/cars')}
+            onClick={() => navigate('/masini')}
             className="text-primary hover:text-primary/80 text-sm font-medium"
           >
             Înapoi la Mașini

@@ -8,7 +8,7 @@ export interface KPICardConfig {
   label: string;
   value: string;
   icon: LucideIcon;
-  iconBg: string;   // e.g. 'bg-blue-100 dark:bg-blue-950'
+  iconBg: string; // e.g. 'bg-blue-100 dark:bg-blue-950'
   iconColor: string; // e.g. 'text-blue-600'
   onClick?: () => void;
 }
@@ -44,7 +44,9 @@ export function DetailPageKPIs({ activeTab, configs }: DetailPageKPIsProps) {
         return (
           <Card
             key={kpi.label}
-            className={isClickable ? 'cursor-pointer hover:shadow-md transition-shadow' : 'transition-shadow'}
+            className={
+              isClickable ? 'cursor-pointer hover:shadow-md transition-shadow' : 'transition-shadow'
+            }
             onClick={kpi.onClick}
           >
             <CardContent className="pt-4 pb-4 px-4">

@@ -96,7 +96,7 @@ function TabButton({
         'w-full flex items-center justify-between gap-2 py-2 px-2 text-sm transition-colors rounded-md',
         isActive
           ? 'bg-primary/[0.07] text-primary font-medium'
-          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
       )}
     >
       <span className="flex items-center gap-2">
@@ -112,7 +112,7 @@ function TabButton({
 
 function DesktopSidebar({ sections, activeTab, onTabChange, storageKey }: DetailPageSidebarProps) {
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>(() =>
-    loadCollapsed(storageKey),
+    loadCollapsed(storageKey)
   );
 
   function toggleSection(key: string) {
@@ -136,21 +136,21 @@ function DesktopSidebar({ sections, activeTab, onTabChange, storageKey }: Detail
                 'w-full flex items-center justify-between px-0 py-4 text-xs font-semibold uppercase tracking-wider transition-colors',
                 collapsedSections[section.key]
                   ? 'text-muted-foreground hover:text-foreground'
-                  : 'text-foreground',
+                  : 'text-foreground'
               )}
             >
               {section.label}
               <ChevronDown
                 className={cn(
                   'h-3 w-3 transition-transform duration-200',
-                  collapsedSections[section.key] && '-rotate-90',
+                  collapsedSections[section.key] && '-rotate-90'
                 )}
               />
             </button>
             <div
               className={cn(
                 'overflow-hidden transition-all duration-200 ease-in-out',
-                collapsedSections[section.key] ? 'max-h-0 opacity-0' : 'max-h-60 opacity-100',
+                collapsedSections[section.key] ? 'max-h-0 opacity-0' : 'max-h-60 opacity-100'
               )}
             >
               <div className="space-y-1 px-2 pb-3">
@@ -173,7 +173,11 @@ function DesktopSidebar({ sections, activeTab, onTabChange, storageKey }: Detail
 
 // ── Mobile Nav (drawer trigger + Sheet) ────────────────────────────
 
-function MobileNav({ sections, activeTab, onTabChange }: Omit<DetailPageSidebarProps, 'storageKey'>) {
+function MobileNav({
+  sections,
+  activeTab,
+  onTabChange,
+}: Omit<DetailPageSidebarProps, 'storageKey'>) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const activeItem = sections.flatMap((s) => s.items).find((i) => i.id === activeTab);

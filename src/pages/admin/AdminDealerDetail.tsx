@@ -142,7 +142,7 @@ export default function AdminDealerDetail() {
         variant="ghost"
         size="sm"
         className="gap-2 shrink-0 self-start"
-        onClick={() => navigate('/admin/dealers')}
+        onClick={() => navigate('/administrare/dealers')}
       >
         <ArrowLeft className="h-4 w-4" />
         Înapoi la dealeri

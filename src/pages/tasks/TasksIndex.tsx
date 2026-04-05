@@ -2,14 +2,14 @@ import { Kanban, LayoutGrid, List, Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { TasksFilters as TasksFiltersComponent } from '@/components/tasks/TasksFilters';
-import { TasksKanban } from '@/components/tasks/TasksKanban';
-import { TasksKpiCards } from '@/components/tasks/TasksKpiCards';
-import { TasksList } from '@/components/tasks/TasksList';
-import { TasksTypeBoard } from '@/components/tasks/TasksTypeBoard';
+import { TasksFilters as TasksFiltersComponent } from '@/components/sarcini/TasksFilters';
+import { TasksKanban } from '@/components/sarcini/TasksKanban';
+import { TasksKpiCards } from '@/components/sarcini/TasksKpiCards';
+import { TasksList } from '@/components/sarcini/TasksList';
+import { TasksTypeBoard } from '@/components/sarcini/TasksTypeBoard';
 // TaskFormDialog removed — using full-page TaskFormPage instead
 // TaskDetailsSheet removed — using full-page TaskDetailPage instead
-import { TaskTemplatesDialog } from '@/components/tasks/TaskTemplatesDialog';
+import { TaskTemplatesDialog } from '@/components/sarcini/TaskTemplatesDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -104,7 +104,7 @@ const TasksIndex = () => {
         },
         { replace: true }
       );
-      navigate(`/tasks/${taskIdParam}`, { replace: true });
+      navigate(`/sarcini/${taskIdParam}`, { replace: true });
     }
   }, [navigate, searchParams, setSearchParams]);
 
@@ -127,14 +127,14 @@ const TasksIndex = () => {
   const handleOpenForm = (task?: TaskWithRelations) => {
     if (task) {
       if (!task.permissions.canEdit) return;
-      navigate(`/tasks/${task.id}/edit`);
+      navigate(`/sarcini/${task.id}/editare`);
     } else {
-      navigate('/tasks/new');
+      navigate('/sarcini/nou');
     }
   };
 
   const handleViewDetails = (task: TaskWithRelations) => {
-    navigate(`/tasks/${task.id}`);
+    navigate(`/sarcini/${task.id}`);
   };
 
   const handleCompleteTask = async (taskId: string) => {
@@ -206,7 +206,7 @@ const TasksIndex = () => {
     if (template.recurrence_type) params.set('tpl_rec', template.recurrence_type);
     if (template.recurrence_interval)
       params.set('tpl_interval', String(template.recurrence_interval));
-    navigate(`/tasks/new?${params.toString()}`);
+    navigate(`/sarcini/nou?${params.toString()}`);
   };
 
   // === Export CSV ===

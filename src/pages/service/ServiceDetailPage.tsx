@@ -35,10 +35,10 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
+import { CarStatusBadge } from '@/components/masini/CarStatusBadge';
 import {
   DetailPageLayout,
   DetailPageHeader,
@@ -75,11 +75,6 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
-import {
-  CHANNEL_LABELS,
-  DIRECTION_LABELS,
-  useCommunicationLogs,
-} from '@/hooks/useCommunicationLogs';
 import { useServiceNotes } from '@/hooks/useServiceNotes';
 import {
   SERVICE_ITEM_TYPES,
@@ -152,14 +147,13 @@ const fuelLabel = (f: string | null) => {
 
 const VALID_TABS = [
   'info',
-  'items',
-  'warranty',
-  'notes',
-  'activity',
-  'documents',
-  'billing',
-  'photos',
-  'communication',
+  'lucrari',
+  'garantie',
+  'note',
+  'activitate',
+  'documente',
+  'facturare',
+  'fotografii',
 ];
 
 /* ─── Status trigger colors ─── */
@@ -182,11 +176,12 @@ export default function ServiceDetailPage() {
   const { data: order, isLoading, error } = useServiceOrderById(id);
   const { updateStatus, deleteOrder } = useServiceOrders({});
 
-  const [displayCurrency, setDisplayCurrency] = useState<'EUR' | 'RON'>('RON');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [newNote, setNewNote] = useState('');
+  const [noteInputFocused, setNoteInputFocused] = useState(false);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
+  const [deleteNoteId, setDeleteNoteId] = useState<string | null>(null);
 
   const { profile } = useAuth();
   const {
@@ -196,8 +191,6 @@ export default function ServiceDetailPage() {
     updateNote,
     deleteNote,
   } = useServiceNotes(id || null);
-
-  const { logs: commLogs } = useCommunicationLogs(order?.customer_id ?? null);
 
   // Activity log for this service order
   const { data: activityLogs = [] } = useQuery({
@@ -281,15 +274,7 @@ export default function ServiceDetailPage() {
       : (order.labor_total || 0) + (order.parts_total || 0)
     : 0;
 
-  const baseCur = (order?.currency || 'RON') as 'EUR' | 'RON';
-  const exRate = order?.exchange_rate || 5.0;
-  const convertPrice = (val: number): number => {
-    if (baseCur === displayCurrency) return val;
-    return baseCur === 'EUR' ? Math.round(val * exRate) : Math.round((val / exRate) * 100) / 100;
-  };
-  const cur = displayCurrency;
-
-  const isOverdue = (() => {
+  const isOverdue = useMemo(() => {
     if (!order?.estimated_completion || ['completed', 'cancelled'].includes(order.status))
       return false;
     const est = new Date(order.estimated_completion);
@@ -297,7 +282,7 @@ export default function ServiceDetailPage() {
     today.setHours(0, 0, 0, 0);
     est.setHours(0, 0, 0, 0);
     return est < today;
-  })();
+  }, [order?.estimated_completion, order?.status]);
 
   const customerName = order?.customer
     ? order.customer.customer_type === 'business'
@@ -313,36 +298,33 @@ export default function ServiceDetailPage() {
       items: [
         { id: 'info', label: 'Info', Icon: Info },
         {
-          id: 'items',
-          label: 'Lucrări & Piese',
-          Icon: Wrench,
-          count: itemCount + partCount || undefined,
-        },
-        { id: 'warranty', label: 'Garanție', Icon: Shield },
-        {
-          id: 'notes',
+          id: 'note',
           label: 'Note',
           Icon: StickyNote,
           count: serviceNotes.length || undefined,
         },
-        { id: 'activity', label: 'Activitate', Icon: History },
+        { id: 'activitate', label: 'Activitate', Icon: History },
+        {
+          id: 'lucrari',
+          label: 'Lucrări',
+          Icon: Wrench,
+          count: itemCount + partCount || undefined,
+        },
+        { id: 'garantie', label: 'Garanție', Icon: Shield },
       ],
     },
     {
       key: 'financiar',
       label: 'Financiar',
       items: [
-        { id: 'documents', label: 'Documente', Icon: FileText },
-        { id: 'billing', label: 'Facturare', Icon: Receipt },
+        { id: 'documente', label: 'Documente', Icon: FileText },
+        { id: 'facturare', label: 'Facturare', Icon: Receipt },
       ],
     },
     {
       key: 'media',
       label: 'Media',
-      items: [
-        { id: 'photos', label: 'Fotografii', Icon: Camera },
-        { id: 'communication', label: 'Comunicare', Icon: MessageSquare },
-      ],
+      items: [{ id: 'fotografii', label: 'Fotografii', Icon: Camera }],
     },
   ];
 
@@ -372,7 +354,7 @@ export default function ServiceDetailPage() {
             icon: Target,
             onClick: () =>
               navigate(
-                `/pipeline/deals/new?car_id=${order.car_id}${order.customer_id ? `&customer_id=${order.customer_id}` : ''}`
+                `/pipeline/oportunitati/nou?car_id=${order.car_id}${order.customer_id ? `&customer_id=${order.customer_id}` : ''}`
               ),
           },
         ]
@@ -385,39 +367,11 @@ export default function ServiceDetailPage() {
     },
   ];
 
-  /* ─── Extra controls (currency toggle) ─── */
-  const extraControls = (
-    <div className="inline-flex items-center rounded-md border text-xs">
-      <button
-        type="button"
-        onClick={() => setDisplayCurrency('EUR')}
-        className={`px-2.5 py-1 rounded-l-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'EUR' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-        aria-pressed={displayCurrency === 'EUR'}
-      >
-        {displayCurrency === 'EUR' && (
-          <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-        )}
-        EUR
-      </button>
-      <button
-        type="button"
-        onClick={() => setDisplayCurrency('RON')}
-        className={`px-2.5 py-1 rounded-r-md transition-colors inline-flex items-center gap-1.5 ${displayCurrency === 'RON' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-        aria-pressed={displayCurrency === 'RON'}
-      >
-        {displayCurrency === 'RON' && (
-          <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-        )}
-        RON
-      </button>
-    </div>
-  );
+  /* ─── Extra controls removed — global currency toggle in header ─── */
 
   /* ─── Header identity slot ─── */
   const headerIdentity = order ? (
     <>
-      <ServiceStatusBadge status={order.status} />
-      {priorityBadge(order.priority)}
       <h1 className="text-xl font-bold truncate">{order.order_number}</h1>
     </>
   ) : null;
@@ -445,7 +399,7 @@ export default function ServiceDetailPage() {
             variant="ghost"
             size="sm"
             className="h-7 text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-100 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 px-2"
-            onClick={() => navigate(`/sales/${linkedSale.id}`)}
+            onClick={() => navigate(`/vanzari/${linkedSale.id}`)}
           >
             Vezi vânzarea
             <ExternalLink className="h-3.5 w-3.5 ml-1" />
@@ -466,7 +420,7 @@ export default function ServiceDetailPage() {
             className="h-7 text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100 hover:bg-amber-100 dark:hover:bg-amber-900/40 px-2"
             onClick={() =>
               navigate(
-                `/pipeline/deals/new?car_id=${order.car_id}${order.customer_id ? `&customer_id=${order.customer_id}` : ''}`
+                `/pipeline/oportunitati/nou?car_id=${order.car_id}${order.customer_id ? `&customer_id=${order.customer_id}` : ''}`
               )
             }
           >
@@ -491,21 +445,21 @@ export default function ServiceDetailPage() {
           },
           {
             label: 'Manoperă',
-            value: formatCurrency(convertPrice(order.labor_total || 0), cur),
+            value: formatCurrency(order.labor_total || 0),
             icon: Wrench,
             iconBg: kpiColors.amber.bg,
             iconColor: kpiColors.amber.text,
           },
           {
             label: 'Piese',
-            value: formatCurrency(convertPrice(order.parts_total || 0), cur),
+            value: formatCurrency(order.parts_total || 0),
             icon: Boxes,
             iconBg: kpiColors.purple.bg,
             iconColor: kpiColors.purple.text,
           },
           {
             label: isOverdue ? 'Total (depășit)' : 'Total',
-            value: formatCurrency(convertPrice(computedTotal || 0), cur),
+            value: formatCurrency(computedTotal || 0),
             icon: CreditCard,
             iconBg: isOverdue ? kpiColors.red.bg : kpiColors.emerald.bg,
             iconColor: isOverdue ? kpiColors.red.text : kpiColors.emerald.text,
@@ -528,14 +482,14 @@ export default function ServiceDetailPage() {
           },
           {
             label: 'Manoperă',
-            value: formatCurrency(convertPrice(order.labor_total || 0), cur),
+            value: formatCurrency(order.labor_total || 0),
             icon: CreditCard,
             iconBg: kpiColors.amber.bg,
             iconColor: kpiColors.amber.text,
           },
           {
             label: 'Total',
-            value: formatCurrency(convertPrice(computedTotal || 0), cur),
+            value: formatCurrency(computedTotal || 0),
             icon: CreditCard,
             iconBg: kpiColors.emerald.bg,
             iconColor: kpiColors.emerald.text,
@@ -550,29 +504,14 @@ export default function ServiceDetailPage() {
         {
           id: 'info',
           content: (
-            <div className="space-y-5 pt-3">
+            <div className="space-y-5">
               {/* Header subtitle info */}
               <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-                {order.car && (
-                  <button
-                    type="button"
-                    className="flex items-center gap-1.5 hover:text-foreground transition-colors text-left"
-                    onClick={() => navigate(`/cars/${order.car?.id}`)}
-                  >
-                    <Car className="h-3.5 w-3.5 shrink-0" />
-                    <span className="hover:underline">{carLabel}</span>
-                    {order.car.registration_number && (
-                      <span className="text-xs">({order.car.registration_number})</span>
-                    )}
-                  </button>
-                )}
                 {customerName && (
                   <button
                     type="button"
                     className="flex items-center gap-1.5 hover:text-foreground transition-colors text-left"
-                    onClick={() =>
-                      order.customer_id && navigate(`/customers/${order.customer_id}`)
-                    }
+                    onClick={() => order.customer_id && navigate(`/clienti/${order.customer_id}`)}
                   >
                     <UserIcon className="h-3.5 w-3.5 shrink-0" />
                     <span className="hover:underline">{customerName}</span>
@@ -587,14 +526,10 @@ export default function ServiceDetailPage() {
                     {order.mechanic_text}
                   </span>
                 )}
-                <span className="flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 shrink-0" />
-                  {safeFormat(order.reception_date, 'dd MMMM yyyy, HH:mm')}
-                </span>
               </div>
 
               {/* Car + Order Details */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 {/* Car Card */}
                 <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 relative">
                   <div className="flex items-center justify-between mb-3">
@@ -606,7 +541,7 @@ export default function ServiceDetailPage() {
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6"
-                        onClick={() => window.open(`/cars/${order.car?.id}`, '_blank')}
+                        onClick={() => window.open(`/masini/${order.car?.id}`, '_blank')}
                         aria-label="Deschide detalii mașină"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
@@ -628,7 +563,7 @@ export default function ServiceDetailPage() {
                       )}
                       <div className="min-w-0">
                         <a
-                          href={`/cars/${order.car?.id}`}
+                          href={`/masini/${order.car?.id}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="font-semibold text-sm hover:underline"
@@ -642,65 +577,36 @@ export default function ServiceDetailPage() {
                     </div>
                     <div className="space-y-1.5 pt-1">
                       {order.car?.stock_number && (
-                        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                          <Hash className="h-3 w-3 shrink-0" /> Stoc: {order.car.stock_number}
+                        <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                          <Hash className="h-3.5 w-3.5 shrink-0" /> Stoc: {order.car.stock_number}
                         </p>
                       )}
-                      {order.car?.vin && (
-                        <p className="text-xs text-muted-foreground flex items-center gap-1.5 font-mono">
-                          <ShieldCheck className="h-3 w-3 shrink-0" /> {order.car.vin}
-                          <button
-                            type="button"
-                            className="ml-1 hover:text-foreground transition-colors"
-                            onClick={async () => {
-                              try {
-                                await navigator.clipboard.writeText(order.car?.vin);
-                                toast.success('VIN copiat');
-                              } catch {
-                                toast.error('Nu s-a putut copia VIN-ul');
-                              }
-                            }}
-                            aria-label="Copiază VIN"
-                          >
-                            <Copy className="h-3 w-3" />
-                          </button>
-                        </p>
-                      )}
+                      {order.car?.vin && <VinCopyField vin={order.car.vin} />}
                       {order.car?.registration_number && (
-                        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                          <FileText className="h-3 w-3 shrink-0" />{' '}
+                        <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                          <FileText className="h-3.5 w-3.5 shrink-0" />{' '}
                           {order.car.registration_number}
                         </p>
                       )}
                       {order.km_at_reception != null && (
-                        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                          <Gauge className="h-3 w-3 shrink-0" />{' '}
+                        <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                          <Gauge className="h-3.5 w-3.5 shrink-0" />{' '}
                           {order.km_at_reception.toLocaleString('ro-RO')} km la recepție
                         </p>
                       )}
                       {order.car?.mileage != null && !order.km_at_reception && (
-                        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                          <Gauge className="h-3 w-3 shrink-0" />{' '}
+                        <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                          <Gauge className="h-3.5 w-3.5 shrink-0" />{' '}
                           {order.car.mileage.toLocaleString('ro-RO')} km
                         </p>
                       )}
                       {order.car?.list_price != null && (
-                        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                          <CreditCard className="h-3 w-3 shrink-0" />{' '}
+                        <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                          <CreditCard className="h-3.5 w-3.5 shrink-0" />{' '}
                           {order.car.list_price.toLocaleString('ro-RO')} €
                         </p>
                       )}
                     </div>
-                    {order.car && (
-                      <div className="flex items-center gap-2 pt-1">
-                        <CarStatusBadge status={order.car.status} className="text-[10px]" />
-                        {order.car.vehicle_condition && (
-                          <Badge variant="outline" className="text-[10px]">
-                            {order.car.vehicle_condition === 'new' ? 'Nou' : 'Second-hand'}
-                          </Badge>
-                        )}
-                      </div>
-                    )}
                   </div>
                 </div>
 
@@ -760,31 +666,20 @@ export default function ServiceDetailPage() {
                 <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
                   <Banknote className="h-4 w-4 text-primary" /> Sumar Financiar
                 </h3>
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">
-                      Manoperă ({itemCount} lucrări)
-                    </span>
-                    <span className="font-medium">
-                      {formatCurrency(convertPrice(order.labor_total || 0), cur)}
-                    </span>
+                <div className="space-y-0">
+                  <div className="flex justify-between text-sm py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
+                    <span className="text-muted-foreground">Manoperă ({itemCount} lucrări)</span>
+                    <span className="font-medium">{formatCurrency(order.labor_total || 0)}</span>
                   </div>
-                  <div className="flex justify-between text-sm">
+                  <div className="flex justify-between text-sm py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
                     <span className="text-muted-foreground">Piese ({partCount} piese)</span>
-                    <span className="font-medium">
-                      {formatCurrency(convertPrice(order.parts_total || 0), cur)}
-                    </span>
+                    <span className="font-medium">{formatCurrency(order.parts_total || 0)}</span>
                   </div>
-                  <Separator />
-                  <div className="flex justify-between text-lg font-bold">
+                  <Separator className="my-1" />
+                  <div className="flex justify-between text-base font-bold py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
                     <span>Total</span>
-                    <span>{formatCurrency(convertPrice(computedTotal || 0), cur)}</span>
+                    <span>{formatCurrency(computedTotal || 0)}</span>
                   </div>
-                  {baseCur !== displayCurrency && exRate > 0 && (
-                    <p className="text-xs text-muted-foreground text-right">
-                      Curs: 1 EUR = {exRate} RON
-                    </p>
-                  )}
                 </div>
               </div>
 
@@ -799,7 +694,7 @@ export default function ServiceDetailPage() {
                       variant="ghost"
                       size="icon"
                       className="h-6 w-6"
-                      onClick={() => navigate(`/customers/${order.customer?.id}`)}
+                      onClick={() => navigate(`/clienti/${order.customer?.id}`)}
                       aria-label="Deschide detalii client"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -830,9 +725,9 @@ export default function ServiceDetailPage() {
           ),
         },
         {
-          id: 'items',
+          id: 'lucrari',
           content: (
-            <div className="space-y-5 pt-3">
+            <div className="space-y-5">
               {/* Lucrări */}
               <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
                 <div className="flex items-center justify-between mb-3">
@@ -847,47 +742,46 @@ export default function ServiceDetailPage() {
                     <Plus className="h-4 w-4 mr-1" /> Adaugă
                   </Button>
                 </div>
-                  {itemCount > 0 ? (
-                    <div className="rounded-md border overflow-auto">
-                      <Table>
-                        <TableHeader>
-                          <TableRow className="bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
-                            <TableHead>Descriere</TableHead>
-                            <TableHead className="w-[100px]">Tip</TableHead>
-                            <TableHead className="w-[70px] text-right">Cant.</TableHead>
-                            <TableHead className="w-[100px] text-right">Preț unit.</TableHead>
-                            <TableHead className="w-[110px] text-right">Total</TableHead>
+                {itemCount > 0 ? (
+                  <div className="rounded-md border overflow-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
+                          <TableHead>Descriere</TableHead>
+                          <TableHead className="w-[100px]">Tip</TableHead>
+                          <TableHead className="w-[70px] text-right">Cant.</TableHead>
+                          <TableHead className="w-[100px] text-right">Preț unit.</TableHead>
+                          <TableHead className="w-[110px] text-right">Total</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {order.service_items?.map((item) => (
+                          <TableRow key={item.id}>
+                            <TableCell className="font-medium">{item.description}</TableCell>
+                            <TableCell className="text-muted-foreground text-sm">
+                              {SERVICE_ITEM_TYPES.find((t) => t.value === item.item_type)?.label ||
+                                item.item_type}
+                            </TableCell>
+                            <TableCell className="text-right">{item.quantity}</TableCell>
+                            <TableCell className="text-right">
+                              {formatCurrency(item.unit_price)}
+                            </TableCell>
+                            <TableCell className="text-right font-medium">
+                              {formatCurrency(item.total_price)}
+                            </TableCell>
                           </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {order.service_items?.map((item) => (
-                            <TableRow key={item.id}>
-                              <TableCell className="font-medium">{item.description}</TableCell>
-                              <TableCell className="text-muted-foreground text-sm">
-                                {SERVICE_ITEM_TYPES.find((t) => t.value === item.item_type)
-                                  ?.label || item.item_type}
-                              </TableCell>
-                              <TableCell className="text-right">{item.quantity}</TableCell>
-                              <TableCell className="text-right">
-                                {formatCurrency(convertPrice(item.unit_price), cur)}
-                              </TableCell>
-                              <TableCell className="text-right font-medium">
-                                {formatCurrency(convertPrice(item.total_price), cur)}
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-muted-foreground text-center py-6">
-                      Nicio lucrare adăugată.
-                    </p>
-                  )}
-                  <div className="flex justify-end pt-3 text-sm font-semibold">
-                    Subtotal Manoperă:{' '}
-                    {formatCurrency(convertPrice(order.labor_total || 0), cur)}
+                        ))}
+                      </TableBody>
+                    </Table>
                   </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center py-6">
+                    Nicio lucrare adăugată.
+                  </p>
+                )}
+                <div className="flex justify-end pt-3 text-sm font-semibold">
+                  Subtotal Manoperă: {formatCurrency(order.labor_total || 0)}
+                </div>
               </div>
 
               {/* Piese */}
@@ -904,51 +798,51 @@ export default function ServiceDetailPage() {
                     <Plus className="h-4 w-4 mr-1" /> Adaugă
                   </Button>
                 </div>
-                  {partCount > 0 ? (
-                    <div className="rounded-md border overflow-auto">
-                      <Table>
-                        <TableHeader>
-                          <TableRow className="bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
-                            <TableHead>Denumire</TableHead>
-                            <TableHead className="w-[70px] text-right">Cant.</TableHead>
-                            <TableHead className="w-[100px] text-right">Preț unit.</TableHead>
-                            <TableHead className="w-[110px] text-right">Total</TableHead>
+                {partCount > 0 ? (
+                  <div className="rounded-md border overflow-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
+                          <TableHead>Denumire</TableHead>
+                          <TableHead className="w-[70px] text-right">Cant.</TableHead>
+                          <TableHead className="w-[100px] text-right">Preț unit.</TableHead>
+                          <TableHead className="w-[110px] text-right">Total</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {order.service_parts?.map((part) => (
+                          <TableRow key={part.id}>
+                            <TableCell className="font-medium">{part.part_name}</TableCell>
+                            <TableCell className="text-right">{part.quantity}</TableCell>
+                            <TableCell className="text-right">
+                              {formatCurrency(part.unit_price)}
+                            </TableCell>
+                            <TableCell className="text-right font-medium">
+                              {formatCurrency(part.total_price)}
+                            </TableCell>
                           </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {order.service_parts?.map((part) => (
-                            <TableRow key={part.id}>
-                              <TableCell className="font-medium">{part.part_name}</TableCell>
-                              <TableCell className="text-right">{part.quantity}</TableCell>
-                              <TableCell className="text-right">
-                                {formatCurrency(convertPrice(part.unit_price), cur)}
-                              </TableCell>
-                              <TableCell className="text-right font-medium">
-                                {formatCurrency(convertPrice(part.total_price), cur)}
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-muted-foreground text-center py-6">
-                      Nicio piesă adăugată.
-                    </p>
-                  )}
-                  <div className="flex justify-end pt-3 text-sm font-semibold">
-                    Subtotal Piese: {formatCurrency(convertPrice(order.parts_total || 0), cur)}
+                        ))}
+                      </TableBody>
+                    </Table>
                   </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center py-6">
+                    Nicio piesă adăugată.
+                  </p>
+                )}
+                <div className="flex justify-end pt-3 text-sm font-semibold">
+                  Subtotal Piese: {formatCurrency(order.parts_total || 0)}
+                </div>
               </div>
 
               <div className="flex justify-end text-lg font-bold border-t pt-3">
-                Total: {formatCurrency(convertPrice(computedTotal || 0), cur)}
+                Total: {formatCurrency(computedTotal || 0)}
               </div>
             </div>
           ),
         },
         {
-          id: 'warranty',
+          id: 'garantie',
           content: (
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <Shield className="h-10 w-10 text-muted-foreground/40 mb-3" />
@@ -959,36 +853,94 @@ export default function ServiceDetailPage() {
           ),
         },
         {
-          id: 'notes',
+          id: 'note',
           content: (
-            <div className="pt-3">
+            <div>
               <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-primary" /> Note
-                </h3>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4 text-primary" /> Note
+                  </h3>
+                  {!noteInputFocused && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-xs"
+                      onClick={() => setNoteInputFocused(true)}
+                    >
+                      + Adaugă notă
+                    </Button>
+                  )}
+                </div>
                 <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Textarea
-                      value={newNote}
-                      onChange={(e) => setNewNote(e.target.value)}
-                      placeholder="Scrie o notă..."
-                      rows={3}
-                    />
-                    <div className="flex justify-end">
-                      <Button
-                        size="sm"
-                        disabled={!newNote.trim() || addNote.isPending}
-                        onClick={() => {
-                          if (!newNote.trim()) return;
-                          addNote.mutate(newNote.trim(), {
-                            onSuccess: () => setNewNote(''),
-                          });
+                  {noteInputFocused ? (
+                    <div className="space-y-3">
+                      <Textarea
+                        value={newNote}
+                        onChange={(e) => setNewNote(e.target.value)}
+                        placeholder="Scrie o notă..."
+                        rows={3}
+                        maxLength={2000}
+                        autoFocus
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                            e.preventDefault();
+                            if (!newNote.trim() || addNote.isPending) return;
+                            addNote.mutate(newNote.trim(), {
+                              onSuccess: () => {
+                                setNewNote('');
+                                setNoteInputFocused(false);
+                              },
+                            });
+                          }
+                          if (e.key === 'Escape') {
+                            setNewNote('');
+                            setNoteInputFocused(false);
+                          }
                         }}
-                      >
-                        {addNote.isPending ? 'Se adaugă...' : 'Adaugă notă'}
-                      </Button>
+                      />
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-muted-foreground">{newNote.length}/2000</span>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 text-xs"
+                            onClick={() => {
+                              setNewNote('');
+                              setNoteInputFocused(false);
+                            }}
+                          >
+                            Anulează
+                          </Button>
+                          <Button
+                            size="sm"
+                            className="h-7 text-xs"
+                            disabled={!newNote.trim() || addNote.isPending}
+                            onClick={() => {
+                              if (!newNote.trim()) return;
+                              addNote.mutate(newNote.trim(), {
+                                onSuccess: () => {
+                                  setNewNote('');
+                                  setNoteInputFocused(false);
+                                },
+                              });
+                            }}
+                          >
+                            {addNote.isPending ? 'Se adaugă...' : 'Adaugă'}
+                          </Button>
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setNoteInputFocused(true)}
+                      className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-background px-3 h-10 text-sm text-muted-foreground hover:border-border hover:bg-muted/30 transition-colors text-left"
+                    >
+                      Scrie o notă...
+                    </button>
+                  )}
                   <Separator />
                   {notesLoading ? (
                     <div className="space-y-3">
@@ -996,15 +948,18 @@ export default function ServiceDetailPage() {
                       <Skeleton className="h-16 w-full" />
                     </div>
                   ) : serviceNotes.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-6">
-                      Nicio notă pentru această comandă.
-                    </p>
+                    <div className="flex flex-col items-center justify-center py-12 text-center">
+                      <MessageSquare className="h-12 w-12 text-muted-foreground/40 mb-3" />
+                      <p className="text-sm text-muted-foreground">
+                        Nicio notă pentru această comandă.
+                      </p>
+                    </div>
                   ) : (
                     <div className="space-y-3">
                       {serviceNotes.map((note) => (
                         <div
                           key={note.id}
-                          className="rounded-md border p-3 space-y-2 overflow-hidden"
+                          className="py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 overflow-hidden"
                         >
                           {editingNoteId === note.id ? (
                             <div className="space-y-2">
@@ -1020,7 +975,6 @@ export default function ServiceDetailPage() {
                                   className="h-7"
                                   onClick={() => setEditingNoteId(null)}
                                 >
-                                  <X className="h-3 w-3 mr-1" />
                                   Anulează
                                 </Button>
                                 <Button
@@ -1034,51 +988,50 @@ export default function ServiceDetailPage() {
                                     );
                                   }}
                                 >
-                                  <Check className="h-3 w-3 mr-1" />
                                   {updateNote.isPending ? 'Se salvează...' : 'Salvează'}
                                 </Button>
                               </div>
                             </div>
                           ) : (
-                            <p className="text-sm whitespace-pre-line break-words">
-                              {note.content}
-                            </p>
-                          )}
-                          <div className="flex items-center justify-between text-xs text-muted-foreground">
-                            <span>
-                              {note.author?.full_name || 'Necunoscut'} &middot;{' '}
-                              {safeFormat(note.created_at, 'dd MMM yyyy, HH:mm')}
-                              {note.updated_at &&
-                                note.updated_at !== note.created_at &&
-                                ' (editat)'}
-                            </span>
-                            {note.created_by === profile?.id && editingNoteId !== note.id && (
-                              <div className="flex gap-1">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-6 px-2"
-                                  onClick={() => {
-                                    setEditingNoteId(note.id);
-                                    setEditingNoteContent(note.content);
-                                  }}
-                                >
-                                  <Pencil className="h-3 w-3 mr-1" />
-                                  Editează
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-6 px-2 text-destructive hover:text-destructive"
-                                  onClick={() => deleteNote.mutate(note.id)}
-                                  disabled={deleteNote.isPending}
-                                >
-                                  <Trash2 className="h-3 w-3 mr-1" />
-                                  Șterge
-                                </Button>
+                            <>
+                              <p className="text-sm whitespace-pre-line break-words">
+                                {note.content}
+                              </p>
+                              <div className="flex items-center justify-between mt-2 group/note">
+                                <span className="text-xs text-muted-foreground">
+                                  {note.author?.full_name || 'Necunoscut'} &middot;{' '}
+                                  {safeFormat(note.created_at, 'dd MMM yyyy, HH:mm')}
+                                  {note.updated_at &&
+                                    note.updated_at !== note.created_at &&
+                                    ' (editat)'}
+                                </span>
+                                {note.created_by === profile?.id && (
+                                  <div className="flex gap-1 opacity-0 group-hover/note:opacity-100 transition-opacity">
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-7 w-7"
+                                      onClick={() => {
+                                        setEditingNoteId(note.id);
+                                        setEditingNoteContent(note.content);
+                                      }}
+                                    >
+                                      <Pencil className="h-3 w-3" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-7 w-7 text-destructive hover:text-destructive"
+                                      onClick={() => setDeleteNoteId(note.id)}
+                                      disabled={deleteNote.isPending}
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </Button>
+                                  </div>
+                                )}
                               </div>
-                            )}
-                          </div>
+                            </>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -1089,44 +1042,44 @@ export default function ServiceDetailPage() {
           ),
         },
         {
-          id: 'activity',
+          id: 'activitate',
           content: (
-            <div className="pt-3">
+            <div>
               <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
                 <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
                   <History className="h-4 w-4 text-primary" />
                   Activitate
                 </h3>
-                  {activityLogs.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-6">
-                      Nicio activitate înregistrată.
-                    </p>
-                  ) : (
-                    <div className="space-y-3">
-                      {activityLogs.map((log) => (
-                        <div key={log.id} className="flex items-start gap-3 rounded-md border p-3">
-                          <History className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm">{log.description || log.action_type}</p>
-                            <p className="text-xs text-muted-foreground mt-1">
-                              {log.user_name || 'Sistem'} &middot;{' '}
-                              {log.created_at
-                                ? format(new Date(log.created_at), 'dd MMM yyyy, HH:mm', {
-                                    locale: ro,
-                                  })
-                                : '—'}
-                            </p>
-                          </div>
+                {activityLogs.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-6">
+                    Nicio activitate înregistrată.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {activityLogs.map((log) => (
+                      <div key={log.id} className="flex items-start gap-3 rounded-md border p-3">
+                        <History className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm">{log.description || log.action_type}</p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {log.user_name || 'Sistem'} &middot;{' '}
+                            {log.created_at
+                              ? format(new Date(log.created_at), 'dd MMM yyyy, HH:mm', {
+                                  locale: ro,
+                                })
+                              : '—'}
+                          </p>
                         </div>
-                      ))}
-                    </div>
-                  )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           ),
         },
         {
-          id: 'documents',
+          id: 'documente',
           content: (
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <FileText className="h-10 w-10 text-muted-foreground/40 mb-3" />
@@ -1137,7 +1090,7 @@ export default function ServiceDetailPage() {
           ),
         },
         {
-          id: 'billing',
+          id: 'facturare',
           content: (
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <Receipt className="h-10 w-10 text-muted-foreground/40 mb-3" />
@@ -1148,62 +1101,10 @@ export default function ServiceDetailPage() {
           ),
         },
         {
-          id: 'photos',
+          id: 'fotografii',
           content: (
-            <div className="pt-3">
+            <div>
               <ServicePhotosTab serviceOrderId={order.id} />
-            </div>
-          ),
-        },
-        {
-          id: 'communication',
-          content: (
-            <div className="pt-3">
-              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-primary" />
-                  Comunicare ({commLogs.length})
-                </h3>
-                  {!order.customer_id ? (
-                    <p className="text-sm text-muted-foreground text-center py-6">
-                      Niciun client asociat acestei comenzi.
-                    </p>
-                  ) : commLogs.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-6">
-                      Nicio comunicare înregistrată cu acest client.
-                    </p>
-                  ) : (
-                    <div className="space-y-3">
-                      {commLogs.map((log) => (
-                        <div key={log.id} className="flex items-start gap-3 rounded-md border p-3">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <Badge variant="outline" className="text-xs">
-                                {CHANNEL_LABELS[log.channel] || log.channel}
-                              </Badge>
-                              <Badge variant="outline" className="text-xs">
-                                {DIRECTION_LABELS[log.direction] || log.direction}
-                              </Badge>
-                            </div>
-                            {log.subject && <p className="text-sm mt-1">{log.subject}</p>}
-                            {log.body_preview && (
-                              <p className="text-xs text-muted-foreground mt-1">
-                                {log.body_preview}
-                              </p>
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground shrink-0">
-                            {log.started_at
-                              ? format(new Date(log.started_at), 'dd MMM yyyy, HH:mm', {
-                                  locale: ro,
-                                })
-                              : '—'}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-              </div>
             </div>
           ),
         },
@@ -1232,7 +1133,7 @@ export default function ServiceDetailPage() {
               onClick: () => order && navigate(`/service/${order.id}/edit`),
             }}
             secondaryActions={secondaryActions}
-            extraControls={extraControls}
+            extraControls={undefined}
             alerts={headerAlerts}
           />
         }
@@ -1270,16 +1171,84 @@ export default function ServiceDetailPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* ── Delete Note Confirmation ── */}
+      <AlertDialog
+        open={!!deleteNoteId}
+        onOpenChange={(open) => {
+          if (!open) setDeleteNoteId(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Șterge nota</AlertDialogTitle>
+            <AlertDialogDescription>
+              Ești sigur? Acțiunea nu poate fi anulată.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (deleteNoteId) deleteNote.mutate(deleteNoteId);
+                setDeleteNoteId(null);
+              }}
+            >
+              Șterge
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
 
 /* ─── Helper component ─── */
-function DetailRow({ label, value }: { label: string; value: string | null | undefined }) {
+function DetailRow({
+  label,
+  value,
+  bold,
+}: {
+  label: string;
+  value: string | null | undefined;
+  bold?: boolean;
+}) {
   return (
-    <div className="flex items-center justify-between py-1.5">
+    <div className="flex items-center justify-between py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
       <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="text-sm font-medium text-right max-w-[60%]">{value || EMPTY}</span>
+      <span className={`text-sm font-medium text-right max-w-[60%] ${bold ? 'text-base' : ''}`}>
+        {value || EMPTY}
+      </span>
     </div>
+  );
+}
+
+function VinCopyField({ vin }: { vin: string }) {
+  const [copied, setCopied] = useState(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  return (
+    <button
+      type="button"
+      className="text-sm text-muted-foreground inline-flex items-center gap-1.5 font-mono cursor-pointer rounded-md hover:bg-muted/50 transition-colors"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(vin);
+          setCopied(true);
+          toast.success('VIN copiat');
+          clearTimeout(timeoutRef.current);
+          timeoutRef.current = setTimeout(() => setCopied(false), 2000);
+        } catch {
+          toast.error('Nu s-a putut copia VIN-ul');
+        }
+      }}
+    >
+      <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> {vin}
+      {copied ? (
+        <Check className="h-3.5 w-3.5 text-green-600 ml-1" />
+      ) : (
+        <Copy className="h-3.5 w-3.5 ml-1 hover:text-foreground" />
+      )}
+    </button>
   );
 }

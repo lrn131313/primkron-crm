@@ -2,8 +2,8 @@ import { useCallback, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
-import { CustomerFormContent } from '@/components/customers/CustomerFormContent';
-import { CustomerFormShell } from '@/components/customers/CustomerFormShell';
+import { CustomerFormContent } from '@/components/clienti/CustomerFormContent';
+import { CustomerFormShell } from '@/components/clienti/CustomerFormShell';
 import { Form } from '@/components/ui/form';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomerForm, saveCustomerType } from '@/hooks/useCustomerForm';
@@ -44,7 +44,7 @@ const CustomerFormPage = () => {
           });
         }
 
-        navigate(newCustomer?.id ? `/customers/${newCustomer.id}` : '/customers');
+        navigate(newCustomer?.id ? `/clienti/${newCustomer.id}` : '/clienti');
       } catch (error) {
         toast.error(error instanceof Error ? error.message : 'Eroare la adăugarea clientului');
         throw error;
@@ -54,7 +54,7 @@ const CustomerFormPage = () => {
   );
 
   const handleClose = useCallback(() => {
-    if (window.location.pathname === '/customers/new') navigate('/customers');
+    if (window.location.pathname === '/clienti/nou') navigate('/clienti');
   }, [navigate]);
 
   // URL tab sync callback — called by hook on any tab change (Continue, Back, step click)

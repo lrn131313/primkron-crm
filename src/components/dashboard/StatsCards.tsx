@@ -252,7 +252,7 @@ export const StatsCards = () => {
       icon: Target,
       color: 'text-orange-600',
       bgColor: 'bg-orange-100 dark:bg-orange-950',
-      href: '/customers?leadStatus=nou,activ,de_recontactat',
+      href: '/clienti?leadStatus=nou,activ,de_recontactat',
     },
     {
       value: stats?.overdueTasks ?? 0,
@@ -261,7 +261,7 @@ export const StatsCards = () => {
       icon: CheckSquare,
       color: 'text-rose-600',
       bgColor: 'bg-rose-100 dark:bg-rose-950',
-      href: '/tasks?scope=overdue',
+      href: '/sarcini?scope=overdue',
     },
     {
       value: formatRevenue(stats?.revenueThisMonth ?? 0),
@@ -281,7 +281,7 @@ export const StatsCards = () => {
       icon: Truck,
       color: 'text-blue-600',
       bgColor: 'bg-blue-100 dark:bg-blue-950',
-      href: '/sales',
+      href: '/vanzari',
     },
     {
       value: formatRevenue(stats?.uncollectedAmount ?? 0),
@@ -290,7 +290,7 @@ export const StatsCards = () => {
       icon: Banknote,
       color: 'text-amber-600',
       bgColor: 'bg-amber-100 dark:bg-amber-950',
-      href: '/sales',
+      href: '/vanzari',
     },
   ];
 

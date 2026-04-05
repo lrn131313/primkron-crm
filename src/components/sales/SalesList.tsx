@@ -163,7 +163,7 @@ export function SalesList({
                 <div className="flex items-center gap-2 flex-wrap">
                   {sale.customer ? (
                     <Link
-                      to={`/customers/${sale.customer.id}`}
+                      to={`/clienti/${sale.customer.id}`}
                       className="font-medium truncate hover:underline text-left w-full text-primary"
                     >
                       {getCustomerName(sale)}
@@ -175,7 +175,7 @@ export function SalesList({
                 </div>
                 <div className="flex flex-col gap-1 text-sm text-muted-foreground">
                   {sale.car ? (
-                    <Link to={`/cars/${sale.car.id}`} className="truncate hover:underline">
+                    <Link to={`/masini/${sale.car.id}`} className="truncate hover:underline">
                       {getCarLabel(sale)}
                     </Link>
                   ) : (
@@ -338,7 +338,7 @@ export function SalesList({
                 <TableCell className="text-xs font-medium truncate">
                   {sale.customer ? (
                     <Link
-                      to={`/customers/${sale.customer.id}`}
+                      to={`/clienti/${sale.customer.id}`}
                       className="cursor-pointer hover:underline text-primary"
                     >
                       {getCustomerName(sale)}
@@ -349,7 +349,7 @@ export function SalesList({
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs truncate">
                   {sale.car ? (
-                    <Link to={`/cars/${sale.car.id}`} className="hover:underline text-primary">
+                    <Link to={`/masini/${sale.car.id}`} className="hover:underline text-primary">
                       {getCarLabel(sale)}
                     </Link>
                   ) : (

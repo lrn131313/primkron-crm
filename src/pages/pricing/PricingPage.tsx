@@ -115,7 +115,7 @@ const PricingPage = () => {
       <Button
         variant="ghost"
         className="mb-6 rounded-md -ml-2"
-        onClick={() => navigate('/settings/plan')}
+        onClick={() => navigate('/setari/plan')}
       >
         <ArrowLeft className="h-4 w-4 mr-1.5" />
         Înapoi la setări

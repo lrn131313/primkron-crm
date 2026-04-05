@@ -26,7 +26,7 @@ export function useDetailPageTabs({
     (tab: string) => {
       navigate(`#${tab}`, { replace: true });
     },
-    [navigate],
+    [navigate]
   );
 
   // Initialize URL with default hash if no hash present

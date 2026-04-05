@@ -17,8 +17,8 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
-import { TestDriveEditDialog } from '@/components/test-drives/TestDriveEditDialog';
+import { TestDriveAddDialog } from '@/components/test-drive/TestDriveAddDialog';
+import { TestDriveEditDialog } from '@/components/test-drive/TestDriveEditDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -428,7 +428,7 @@ export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
             <TestDriveSection
               title="Programate"
               items={scheduled}
-              onView={(td) => navigate(`/test-drives/${td.id}`)}
+              onView={(td) => navigate(`/test-drive/${td.id}`)}
               onEdit={setEditTd}
               onDelete={(td) => setDeleteTdId(td.id)}
               onComplete={handleComplete}
@@ -436,7 +436,7 @@ export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
             <TestDriveSection
               title="Istoric"
               items={finished}
-              onView={(td) => navigate(`/test-drives/${td.id}`)}
+              onView={(td) => navigate(`/test-drive/${td.id}`)}
               onEdit={setEditTd}
               onDelete={(td) => setDeleteTdId(td.id)}
               collapsible

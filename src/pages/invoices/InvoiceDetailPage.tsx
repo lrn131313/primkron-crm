@@ -192,7 +192,7 @@ function buildXmlAndDownload(invoice: InvoiceWithLines) {
 // SIDEBAR & KPI CONFIG
 // ============================================================================
 
-const VALID_TABS = ['info', 'lines', 'efactura', 'payments', 'documents', 'notes', 'activity'];
+const VALID_TABS = ['info', 'linii', 'efactura', 'plati', 'documente', 'note', 'activitate'];
 
 const SIDEBAR_SECTIONS: SidebarSection[] = [
   {
@@ -200,18 +200,18 @@ const SIDEBAR_SECTIONS: SidebarSection[] = [
     label: 'General',
     items: [
       { id: 'info', label: 'Info', Icon: Info },
-      { id: 'lines', label: 'Linii factură', Icon: List },
-      { id: 'notes', label: 'Note', Icon: MessageSquare },
-      { id: 'activity', label: 'Activitate', Icon: History },
+      { id: 'linii', label: 'Linii factură', Icon: List },
+      { id: 'note', label: 'Note', Icon: MessageSquare },
+      { id: 'activitate', label: 'Activitate', Icon: History },
     ],
   },
   {
     key: 'financiar',
     label: 'Financiar',
     items: [
-      { id: 'payments', label: 'Plăți', Icon: CreditCard },
+      { id: 'plati', label: 'Plăți', Icon: CreditCard },
       { id: 'efactura', label: 'e-Factura', Icon: Send },
-      { id: 'documents', label: 'Documente', Icon: FileText },
+      { id: 'documente', label: 'Documente', Icon: FileText },
     ],
   },
 ];
@@ -236,16 +236,19 @@ const STATUS_OPTIONS: StatusOption[] = [
     value: 'accepted',
     label: 'Acceptat',
     triggerClass: 'bg-green-100 text-green-700 border-green-200 hover:bg-green-200',
+    disabled: true,
   },
   {
     value: 'rejected',
     label: 'Respins',
     triggerClass: 'bg-red-100 text-red-700 border-red-200 hover:bg-red-200',
+    disabled: true,
   },
   {
     value: 'error',
     label: 'Eroare',
     triggerClass: 'bg-orange-100 text-orange-700 border-orange-200 hover:bg-orange-200',
+    disabled: true,
   },
 ];
 
@@ -328,24 +331,36 @@ export default function InvoiceDetailPage() {
   // --- Mark as sent ---
   const handleMarkSent = () => {
     if (!invoice || !indexIncarcare.trim()) return;
-    if (dealershipInfo) {
-      storeAuditXml.mutate({ invoice, dealership: dealershipInfo });
-    }
-    updateInvoice.mutate(
-      {
-        id: invoice.id,
-        anaf_status: 'sent',
-        anaf_index_incarcare: indexIncarcare.trim(),
-        anaf_upload_time: new Date().toISOString(),
-      },
-      {
-        onSuccess: () => {
-          setMarkSentDialogOpen(false);
-          setIndexIncarcare('');
-          toast.success('Factura a fost marcată ca trimisă la ANAF');
+    const doUpdate = () => {
+      updateInvoice.mutate(
+        {
+          id: invoice.id,
+          anaf_status: 'sent',
+          anaf_index_incarcare: indexIncarcare.trim(),
+          anaf_upload_time: new Date().toISOString(),
         },
-      }
-    );
+        {
+          onSuccess: () => {
+            setMarkSentDialogOpen(false);
+            setIndexIncarcare('');
+            toast.success('Factura a fost marcată ca trimisă la ANAF');
+          },
+        }
+      );
+    };
+    if (dealershipInfo) {
+      storeAuditXml.mutate(
+        { invoice, dealership: dealershipInfo },
+        {
+          onSuccess: doUpdate,
+          onError: () => {
+            toast.error('Eroare la salvarea XML-ului de audit');
+          },
+        }
+      );
+    } else {
+      doUpdate();
+    }
   };
 
   // --- Mark as accepted ---
@@ -403,7 +418,7 @@ export default function InvoiceDetailPage() {
         </div>
         <div className="flex flex-col sm:flex-row gap-2 justify-center">
           {isOwner && (
-            <Button variant="default" onClick={() => navigate('/settings/efactura')}>
+            <Button variant="default" onClick={() => navigate('/setari/efactura')}>
               Mergi la Setări e-Factura
             </Button>
           )}
@@ -428,9 +443,9 @@ export default function InvoiceDetailPage() {
   const isXmlReady = statusIndex >= ANAF_FLOW.indexOf('xml_generated') || isRejected;
   const lines = invoice?.invoice_lines || [];
   const isOverdue =
-    invoice?.due_date && invoice.anaf_status !== 'accepted'
-      ? new Date(invoice.due_date) < new Date()
-      : false;
+    invoice?.due_date &&
+    new Date(invoice.due_date) < new Date() &&
+    (invoice.remaining_amount ?? invoice.total_amount ?? 0) > 0;
 
   // KPI configs
   const kpiConfigs: Record<string, KPICardConfig[]> = invoice
@@ -685,7 +700,7 @@ export default function InvoiceDetailPage() {
                             variant="link"
                             size="sm"
                             className="h-auto p-0"
-                            onClick={() => navigate(`/sales/${invoice.sale_id}`)}
+                            onClick={() => navigate(`/vanzari/${invoice.sale_id}`)}
                           >
                             Vezi vânzarea
                           </Button>
@@ -722,84 +737,84 @@ export default function InvoiceDetailPage() {
           ),
         },
 
-        // #lines — Invoice lines table
+        // #linii — Invoice lines table
         {
-          id: 'lines',
+          id: 'linii',
           content: (
             <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
                 <List className="h-4 w-4 text-primary" />
                 Linii factură ({lines.length})
               </h3>
-                {lines.length === 0 ? (
-                  <div className="py-8 text-center text-muted-foreground text-sm">
-                    Nu există linii pe această factură.
-                  </div>
-                ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-[50px]">#</TableHead>
-                        <TableHead>Descriere</TableHead>
-                        <TableHead className="text-right">Cant.</TableHead>
-                        <TableHead>UM</TableHead>
-                        <TableHead className="text-right">Preț unitar</TableHead>
-                        <TableHead className="text-right">TVA %</TableHead>
-                        <TableHead className="text-right">TVA</TableHead>
-                        <TableHead className="text-right">Total</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {lines.map((line) => (
-                        <TableRow key={line.id}>
-                          <TableCell>{line.line_no}</TableCell>
-                          <TableCell>
-                            {line.description}
-                            {line.vin && (
-                              <span className="block text-xs text-muted-foreground mt-0.5">
-                                VIN: {line.vin}
-                              </span>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-right">{line.quantity}</TableCell>
-                          <TableCell>{line.unit_code}</TableCell>
-                          <TableCell className="text-right">{fmt(line.unit_price, 2)}</TableCell>
-                          <TableCell className="text-right">{line.vat_rate}%</TableCell>
-                          <TableCell className="text-right">{fmt(line.vat_amount, 2)}</TableCell>
-                          <TableCell className="text-right font-medium">
-                            {fmt(line.line_total, 2)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                    <TableFooter>
-                      <TableRow>
-                        <TableCell colSpan={7} className="text-right font-medium">
-                          Total fără TVA
+              {lines.length === 0 ? (
+                <div className="py-8 text-center text-muted-foreground text-sm">
+                  Nu există linii pe această factură.
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[50px]">#</TableHead>
+                      <TableHead>Descriere</TableHead>
+                      <TableHead className="text-right">Cant.</TableHead>
+                      <TableHead>UM</TableHead>
+                      <TableHead className="text-right">Preț unitar</TableHead>
+                      <TableHead className="text-right">TVA %</TableHead>
+                      <TableHead className="text-right">TVA</TableHead>
+                      <TableHead className="text-right">Total</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {lines.map((line) => (
+                      <TableRow key={line.id}>
+                        <TableCell>{line.line_no}</TableCell>
+                        <TableCell>
+                          {line.description}
+                          {line.vin && (
+                            <span className="block text-xs text-muted-foreground mt-0.5">
+                              VIN: {line.vin}
+                            </span>
+                          )}
                         </TableCell>
+                        <TableCell className="text-right">{line.quantity}</TableCell>
+                        <TableCell>{line.unit_code}</TableCell>
+                        <TableCell className="text-right">{fmt(line.unit_price, 2)}</TableCell>
+                        <TableCell className="text-right">{line.vat_rate}%</TableCell>
+                        <TableCell className="text-right">{fmt(line.vat_amount, 2)}</TableCell>
                         <TableCell className="text-right font-medium">
-                          {fmt(invoice.total_without_vat, 2)}
+                          {fmt(line.line_total, 2)}
                         </TableCell>
                       </TableRow>
-                      <TableRow>
-                        <TableCell colSpan={7} className="text-right font-medium">
-                          TVA
-                        </TableCell>
-                        <TableCell className="text-right font-medium">
-                          {fmt(invoice.vat_total, 2)}
-                        </TableCell>
-                      </TableRow>
-                      <TableRow>
-                        <TableCell colSpan={7} className="text-right font-bold">
-                          Total cu TVA
-                        </TableCell>
-                        <TableCell className="text-right font-bold">
-                          {fmt(invoice.total_with_vat, 2)}
-                        </TableCell>
-                      </TableRow>
-                    </TableFooter>
-                  </Table>
-                )}
+                    ))}
+                  </TableBody>
+                  <TableFooter>
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-right font-medium">
+                        Total fără TVA
+                      </TableCell>
+                      <TableCell className="text-right font-medium">
+                        {fmt(invoice.total_without_vat, 2)}
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-right font-medium">
+                        TVA
+                      </TableCell>
+                      <TableCell className="text-right font-medium">
+                        {fmt(invoice.vat_total, 2)}
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-right font-bold">
+                        Total cu TVA
+                      </TableCell>
+                      <TableCell className="text-right font-bold">
+                        {fmt(invoice.total_with_vat, 2)}
+                      </TableCell>
+                    </TableRow>
+                  </TableFooter>
+                </Table>
+              )}
             </div>
           ),
         },
@@ -1052,9 +1067,9 @@ export default function InvoiceDetailPage() {
           ),
         },
 
-        // #payments — placeholder
+        // #plati — placeholder
         {
-          id: 'payments',
+          id: 'plati',
           content: (
             <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
               <CreditCard className="h-8 w-8 mb-2 opacity-40" />
@@ -1063,9 +1078,9 @@ export default function InvoiceDetailPage() {
           ),
         },
 
-        // #documents — placeholder
+        // #documente — placeholder
         {
-          id: 'documents',
+          id: 'documente',
           content: (
             <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
               <FileText className="h-8 w-8 mb-2 opacity-40" />
@@ -1074,9 +1089,9 @@ export default function InvoiceDetailPage() {
           ),
         },
 
-        // #notes — placeholder
+        // #note — placeholder
         {
-          id: 'notes',
+          id: 'note',
           content: (
             <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
               <MessageSquare className="h-8 w-8 mb-2 opacity-40" />
@@ -1085,9 +1100,9 @@ export default function InvoiceDetailPage() {
           ),
         },
 
-        // #activity — placeholder
+        // #activitate — placeholder
         {
-          id: 'activity',
+          id: 'activitate',
           content: (
             <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
               <History className="h-8 w-8 mb-2 opacity-40" />

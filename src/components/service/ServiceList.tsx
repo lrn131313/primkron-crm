@@ -416,7 +416,7 @@ export function ServiceList({
                   aria-label="Selectează toate comenzile"
                 />
               </TableHead>
-              {(someSelected || allPageSelected) ? (
+              {someSelected || allPageSelected ? (
                 <TableHead colSpan={8}>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium whitespace-nowrap">
@@ -524,7 +524,9 @@ export function ServiceList({
                       {order.order_number}
                     </span>
                   </TableCell>
-                  <TableCell className="text-xs truncate text-muted-foreground">{carName}</TableCell>
+                  <TableCell className="text-xs truncate text-muted-foreground">
+                    {carName}
+                  </TableCell>
                   <TableCell className="text-muted-foreground text-xs truncate">
                     {formattedDate}
                   </TableCell>

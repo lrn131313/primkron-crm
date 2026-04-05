@@ -4,7 +4,7 @@ import { ChevronDown, DollarSign, Info, Shield, StickyNote, X } from 'lucide-rea
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import carImagePlaceholder from '@/assets/placeholders/car-image-placeholder.svg';
-import { FieldGrid } from '@/components/customers/FieldGrid';
+import { FieldGrid } from '@/components/clienti/FieldGrid';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
@@ -345,7 +345,7 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
                 <div className="flex items-center justify-between py-1.5">
                   <span className="text-sm text-muted-foreground">Vânzare activă</span>
                   <Link
-                    to={`/sales/${carSale.id}`}
+                    to={`/vanzari/${carSale.id}`}
                     className="text-sm font-medium text-primary hover:underline"
                   >
                     {carSale.customer

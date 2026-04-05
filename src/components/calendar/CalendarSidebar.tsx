@@ -155,7 +155,7 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
             className="flex-1 gap-1.5 text-xs"
             onClick={() => {
               onAction?.();
-              navigate('/test-drives/new');
+              navigate('/test-drive/nou');
             }}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -180,7 +180,7 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
           className="w-full gap-1.5 text-xs"
           onClick={() => {
             onAction?.();
-            navigate('/tasks/new');
+            navigate('/sarcini/nou');
           }}
         >
           <Plus className="h-3.5 w-3.5" />

@@ -163,7 +163,7 @@ function ReceivedInvoicesTab() {
                   <TableCell className="text-sm">
                     {inv.matched_customer ? (
                       <Link
-                        to={`/customers/${inv.matched_customer.id}`}
+                        to={`/clienti/${inv.matched_customer.id}`}
                         className="font-medium text-primary hover:underline"
                         onClick={(e) => e.stopPropagation()}
                       >
@@ -268,7 +268,7 @@ export default function InvoicesPage() {
           Pentru a folosi secțiunea de facturi, conectează-te mai întâi la ANAF SPV din setările
           e-Factura. Poți folosi un token manual sau conectarea automată OAuth2.
         </p>
-        <Button onClick={() => navigate('/settings/efactura')} className="gap-2">
+        <Button onClick={() => navigate('/setari/efactura')} className="gap-2">
           <Settings className="h-4 w-4" />
           Mergi la Setări e-Factura
         </Button>

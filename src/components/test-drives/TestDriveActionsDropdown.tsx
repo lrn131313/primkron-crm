@@ -102,7 +102,7 @@ export const TestDriveActionsDropdown = ({
             onClick={(e) => {
               e.stopPropagation();
               navigate(
-                `/pipeline/deals/new?customerId=${testDrive.customer_id}${testDrive.car_id ? `&carId=${testDrive.car_id}` : ''}`
+                `/pipeline/oportunitati/nou?customerId=${testDrive.customer_id}${testDrive.car_id ? `&carId=${testDrive.car_id}` : ''}`
               );
             }}
           >
@@ -115,7 +115,7 @@ export const TestDriveActionsDropdown = ({
           <DropdownMenuItem
             onClick={(e) => {
               e.stopPropagation();
-              navigate(`/customers/${testDrive.customer_id}`);
+              navigate(`/clienti/${testDrive.customer_id}`);
             }}
           >
             <User className="h-4 w-4 mr-2" />
@@ -127,7 +127,7 @@ export const TestDriveActionsDropdown = ({
           <DropdownMenuItem
             onClick={(e) => {
               e.stopPropagation();
-              navigate(`/cars?carId=${testDrive.car_id}`);
+              navigate(`/masini?carId=${testDrive.car_id}`);
             }}
           >
             <Car className="h-4 w-4 mr-2" />

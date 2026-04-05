@@ -87,7 +87,7 @@ export const Header = () => {
       return (
         <button
           type="button"
-          onClick={() => navigate('/settings/plan')}
+          onClick={() => navigate('/setari/plan')}
           className="hidden sm:flex items-center gap-1 rounded-md bg-red-500/90 hover:bg-red-500 text-white text-xs font-medium px-2 py-0.5 whitespace-nowrap transition-colors cursor-pointer"
         >
           <AlertTriangle className="h-3 w-3 shrink-0" />
@@ -100,7 +100,7 @@ export const Header = () => {
       return (
         <button
           type="button"
-          onClick={() => navigate('/settings/plan')}
+          onClick={() => navigate('/setari/plan')}
           className="hidden sm:flex items-center gap-1 rounded-md bg-orange-500/90 hover:bg-orange-500 text-white text-xs font-medium px-2 py-0.5 whitespace-nowrap transition-colors cursor-pointer"
         >
           <CreditCard className="h-3 w-3 shrink-0" />
@@ -117,7 +117,7 @@ export const Header = () => {
       return (
         <button
           type="button"
-          onClick={() => navigate('/settings/plan')}
+          onClick={() => navigate('/setari/plan')}
           className="hidden sm:flex items-center gap-1 rounded-md bg-yellow-400/90 hover:bg-yellow-400 text-yellow-950 text-xs font-medium px-2 py-0.5 whitespace-nowrap transition-colors cursor-pointer"
         >
           <AlertTriangle className="h-3 w-3 shrink-0" />
@@ -190,11 +190,11 @@ export const Header = () => {
             <DropdownMenuContent align="end" sideOffset={12} className="w-56">
               <DropdownMenuLabel>Acțiuni rapide</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => navigate('/cars/new')}>
+              <DropdownMenuItem onClick={() => navigate('/masini/nou')}>
                 <Car className="mr-2 h-4 w-4" />
                 Adaugă mașină
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate('/customers/new')}>
+              <DropdownMenuItem onClick={() => navigate('/clienti/nou')}>
                 <UserPlus className="mr-2 h-4 w-4" />
                 Adaugă client
               </DropdownMenuItem>
@@ -202,11 +202,11 @@ export const Header = () => {
                 <FileText className="mr-2 h-4 w-4" />
                 Document nou
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate('/test-drives/new')}>
+              <DropdownMenuItem onClick={() => navigate('/test-drive/nou')}>
                 <CalendarPlus className="mr-2 h-4 w-4" />
                 Programează test drive
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate('/tasks/new')}>
+              <DropdownMenuItem onClick={() => navigate('/sarcini/nou')}>
                 <ClipboardList className="mr-2 h-4 w-4" />
                 Task nou
               </DropdownMenuItem>
@@ -259,7 +259,7 @@ export const Header = () => {
               {getRoleBadge()}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => navigate('/settings/profil')}>
+            <DropdownMenuItem onClick={() => navigate('/setari/profil')}>
               <User className="mr-2 h-4 w-4" />
               Profil
             </DropdownMenuItem>
@@ -270,11 +270,11 @@ export const Header = () => {
                   <Shield className="h-4 w-4" />
                   Admin Panel
                 </DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => navigate('/admin/dealers')}>
+                <DropdownMenuItem onClick={() => navigate('/administrare/dealeri')}>
                   <Users className="mr-2 h-4 w-4" />
                   Gestionare Dealerships
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate('/admin/features')}>
+                <DropdownMenuItem onClick={() => navigate('/administrare/functionalitati')}>
                   <Puzzle className="mr-2 h-4 w-4" />
                   Feature Flags
                 </DropdownMenuItem>

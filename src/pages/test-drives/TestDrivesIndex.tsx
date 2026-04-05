@@ -3,11 +3,11 @@ import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useReducer, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { TestDriveAgenda } from '@/components/test-drives/TestDriveAgenda';
-import { TestDriveDocChecklist } from '@/components/test-drives/TestDriveDocChecklist';
-import { TestDriveHistoryTable } from '@/components/test-drives/TestDriveHistoryTable';
-import { TestDriveKPICards } from '@/components/test-drives/TestDriveKPIs';
-import { TestDrivesFilters } from '@/components/test-drives/TestDrivesFilters';
+import { TestDriveAgenda } from '@/components/test-drive/TestDriveAgenda';
+import { TestDriveDocChecklist } from '@/components/test-drive/TestDriveDocChecklist';
+import { TestDriveHistoryTable } from '@/components/test-drive/TestDriveHistoryTable';
+import { TestDriveKPICards } from '@/components/test-drive/TestDriveKPIs';
+import { TestDrivesFilters } from '@/components/test-drive/TestDrivesFilters';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -126,7 +126,7 @@ const TestDrivesIndex = () => {
   }, [hasMore, isFetchingNextPage, loadMore]);
 
   // Handlers
-  const handleView = (td: TestDriveWithRelations) => navigate(`/test-drives/${td.id}`);
+  const handleView = (td: TestDriveWithRelations) => navigate(`/test-drive/${td.id}`);
   const handleCompleteKm = (td: TestDriveWithRelations) =>
     dispatch({ type: 'open', dialog: 'km', data: td });
   const handleStatusChange = (id: string, status: string) => {
@@ -306,7 +306,7 @@ const TestDrivesIndex = () => {
             Gestionează programările, urmărește statusul și generează documente.
           </p>
         </div>
-        <Button size="sm" onClick={() => navigate('/test-drives/new')}>
+        <Button size="sm" onClick={() => navigate('/test-drive/nou')}>
           <Plus className="mr-2 h-4 w-4" />
           Adaugă test drive
         </Button>
@@ -321,7 +321,7 @@ const TestDrivesIndex = () => {
           testDrives={allTestDrives}
           isLoading={isLoadingAll}
           onView={handleView}
-          onEdit={(td) => navigate(`/test-drives/${td.id}/edit`)}
+          onEdit={(td) => navigate(`/test-drive/${td.id}/editare`)}
         />
       </div>
 
@@ -345,9 +345,9 @@ const TestDrivesIndex = () => {
         testDrives={testDrives}
         isLoading={isLoading}
         onView={handleView}
-        onEdit={(td) => navigate(`/test-drives/${td.id}/edit`)}
+        onEdit={(td) => navigate(`/test-drive/${td.id}/editare`)}
         onStatusChange={handleStatusChange}
-        onAdd={() => navigate('/test-drives/new')}
+        onAdd={() => navigate('/test-drive/nou')}
         onCompleteKm={handleCompleteKm}
         onDelete={(td) => dispatch({ type: 'open', dialog: 'delete', data: td })}
         selectedIds={selectedTestDriveIds}

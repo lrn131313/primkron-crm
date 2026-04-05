@@ -3,8 +3,8 @@ import { useCallback } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Form } from '@/components/ui/form';
 import { ErrorCard } from '@/components/ui/error-card';
-import { SaleFormContent } from '@/components/sales/SaleFormContent';
-import { SaleFormShell } from '@/components/sales/SaleFormShell';
+import { SaleFormContent } from '@/components/vanzari/SaleFormContent';
+import { SaleFormShell } from '@/components/vanzari/SaleFormShell';
 import { useCars } from '@/hooks/useCars';
 import { useCustomers } from '@/hooks/useCustomers';
 import { useAuth } from '@/hooks/useAuth';
@@ -87,10 +87,10 @@ export default function SaleFormPage() {
 
   const handleClose = useCallback(() => {
     if (isEditMode && id) {
-      navigate(`/sales/${id}`);
+      navigate(`/vanzari/${id}`);
       return;
     }
-    navigate('/sales');
+    navigate('/vanzari');
   }, [id, isEditMode, navigate]);
 
   const handleSubmit = useCallback(async () => {
@@ -100,12 +100,12 @@ export default function SaleFormPage() {
 
         if (isEditMode && id) {
           const updated = await updateSale.mutateAsync({ id, ...payload });
-          navigate(updated?.id ? `/sales/${updated.id}` : `/sales/${id}`);
+          navigate(updated?.id ? `/vanzari/${updated.id}` : `/vanzari/${id}`);
           return;
         }
 
         const created = await createSale.mutateAsync(payload);
-        navigate(created?.id ? `/sales/${created.id}` : '/sales');
+        navigate(created?.id ? `/vanzari/${created.id}` : '/vanzari');
       },
       (errors) => {
         const tabWithError = getSaleTabWithFirstError(errors as Record<string, unknown>);
@@ -120,7 +120,7 @@ export default function SaleFormPage() {
     return (
       <ErrorCard
         message="Doar owner/admin poate crea manual o vânzare."
-        onRetry={() => navigate('/sales')}
+        onRetry={() => navigate('/vanzari')}
       />
     );
   }
@@ -135,7 +135,7 @@ export default function SaleFormPage() {
 
   if (isEditMode && (error || !sale)) {
     return (
-      <ErrorCard message="Vânzarea nu a putut fi încărcată." onRetry={() => navigate('/sales')} />
+      <ErrorCard message="Vânzarea nu a putut fi încărcată." onRetry={() => navigate('/vanzari')} />
     );
   }
 

@@ -114,7 +114,7 @@ export function RecentSalesCard() {
             <div
               key={sale.id}
               className="flex items-center justify-between rounded-md p-2.5 cursor-pointer transition-all hover:ring-1 hover:ring-border bg-muted/50"
-              onClick={() => navigate(`/sales/${sale.id}`)}
+              onClick={() => navigate(`/vanzari/${sale.id}`)}
             >
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-medium truncate">{getCustomerName(sale.customer)}</p>

@@ -6,7 +6,7 @@ import {
   Building2,
   Calendar,
   Car,
-  CarFront,
+  Check,
   CheckCircle2,
   Circle,
   ClipboardList,
@@ -37,15 +37,14 @@ import {
   Trash2,
   Truck,
   User as UserIcon,
-  Wrench,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
-import { LogCommunicationDialog } from '@/components/customers/CustomerCommunicationTab';
-import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
-import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
+import { CarStatusBadge } from '@/components/masini/CarStatusBadge';
+import { LogCommunicationDialog } from '@/components/clienti/CustomerCommunicationTab';
+import { CustomerTypeBadge } from '@/components/clienti/CustomerTypeBadge';
+import { LeadStatusBadge } from '@/components/clienti/LeadStatusBadge';
 import {
   DetailPageLayout,
   DetailPageHeader,
@@ -56,14 +55,14 @@ import {
   type KPICardConfig,
   kpiColors,
 } from '@/components/detail-pages';
-import { AddPaymentDialog } from '@/components/sales/AddPaymentDialog';
-import { EtransportCard } from '@/components/sales/EtransportCard';
+import { AddPaymentDialog } from '@/components/vanzari/AddPaymentDialog';
+import { EtransportCard } from '@/components/vanzari/EtransportCard';
 import {
   PaymentActionButtons,
   PaymentViewEditDialog,
-} from '@/components/sales/PaymentViewEditDialog';
-import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
-import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
+} from '@/components/vanzari/PaymentViewEditDialog';
+import { FinancialBadge, SaleStatusBadge } from '@/components/vanzari/SaleStatusBadge';
+import { TaskFormDialog } from '@/components/sarcini/TaskFormDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -157,22 +156,6 @@ export default function SaleDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  // Guard: non-UUID ids
-  if (id && !UUID_REGEX.test(id)) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <p className="text-muted-foreground">ID de vânzare invalid.</p>
-        <button
-          type="button"
-          className="text-sm text-primary hover:underline"
-          onClick={() => navigate(-1)}
-        >
-          ← Înapoi
-        </button>
-      </div>
-    );
-  }
-
   /* ── tab navigation (shared hook) ── */
   const { activeTab, changeTab } = useDetailPageTabs({ validTabs: VALID_TABS });
 
@@ -239,39 +222,6 @@ export default function SaleDetailPage() {
       return data || [];
     },
     enabled: !!id,
-  });
-
-  const { data: saleServiceOrders = [] } = useQuery({
-    queryKey: ['sale-service-orders', sale?.car?.id],
-    queryFn: async () => {
-      if (!sale?.car?.id) return [];
-      const { data, error } = await supabase
-        .from('service_orders')
-        .select('id, order_number, status, total_amount, currency, reception_date')
-        .eq('car_id', sale.car.id)
-        .eq('dealership_id', profile?.dealership_id)
-        .is('deleted_at', null)
-        .order('reception_date', { ascending: false });
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!sale?.car?.id,
-  });
-
-  const { data: saleTestDrives = [] } = useQuery({
-    queryKey: ['sale-test-drives', sale?.customer?.id, sale?.car?.id],
-    queryFn: async () => {
-      if (!sale?.customer?.id || !sale?.car?.id) return [];
-      const { data, error } = await supabase
-        .from('test_drives')
-        .select('id, test_drive_date, status, test_drive_route')
-        .eq('customer_id', sale.customer.id)
-        .eq('car_id', sale.car.id)
-        .order('test_drive_date', { ascending: false });
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!sale?.customer?.id && !!sale?.car?.id,
   });
 
   const { data: relatedContracts = [] } = useQuery({
@@ -447,6 +397,22 @@ export default function SaleDetailPage() {
     },
   });
 
+  // Guard: non-UUID ids (placed after all hooks to respect Rules of Hooks)
+  if (id && !UUID_REGEX.test(id)) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+        <p className="text-muted-foreground">ID de vânzare invalid.</p>
+        <button
+          type="button"
+          className="text-sm text-primary hover:underline"
+          onClick={() => navigate(-1)}
+        >
+          ← Înapoi
+        </button>
+      </div>
+    );
+  }
+
   /* ── handlers ── */
 
   const handleTaskFormSubmit = async (formData: any) => {
@@ -485,7 +451,7 @@ export default function SaleDetailPage() {
     if (!id) return;
     try {
       await deleteSaleMutation.mutateAsync(id);
-      navigate('/sales');
+      navigate('/vanzari');
     } catch {
       // error handled by mutation
     }
@@ -535,6 +501,7 @@ export default function SaleDetailPage() {
       value: s.value,
       label: s.label,
       triggerClass: statusTriggerColors[baseColor],
+      disabled: s.value === 'delivered' && !canDeliver,
     };
   });
 
@@ -610,7 +577,6 @@ export default function SaleDetailPage() {
   /* ── Header identity slot ── */
   const headerIdentity = sale ? (
     <>
-      <SaleStatusBadge status={sale.status} className="h-6 text-xs shrink-0" />
       <h1 className="text-xl font-bold truncate">{titleDisplay}</h1>
       <FinancialBadge financial={financial} className="h-6 text-xs shrink-0" />
     </>
@@ -623,28 +589,28 @@ export default function SaleDetailPage() {
       label: 'General',
       items: [
         { id: 'info', label: 'Info', Icon: Info },
-        { id: 'notes', label: 'Note', Icon: MessageSquare },
-        { id: 'activity', label: 'Activitate', Icon: History },
+        { id: 'note', label: 'Note', Icon: MessageSquare },
+        { id: 'activitate', label: 'Activitate', Icon: History },
       ],
     },
     {
       key: 'financiar',
       label: 'Financiar',
       items: [
-        { id: 'payments', label: 'Plăți', Icon: Banknote, count: payments.length || undefined },
+        { id: 'plati', label: 'Plăți', Icon: Banknote, count: payments.length || undefined },
         {
-          id: 'documents',
+          id: 'documente',
           label: 'Documente',
           Icon: FileText,
           count: relatedContracts.length || undefined,
         },
         {
-          id: 'invoices',
+          id: 'facturi',
           label: 'Facturi',
           Icon: Receipt,
           count: saleInvoices.length || undefined,
         },
-        { id: 'financing', label: 'Finanțare', Icon: CreditCard },
+        { id: 'finantare', label: 'Finanțare', Icon: CreditCard },
       ],
     },
     {
@@ -664,7 +630,7 @@ export default function SaleDetailPage() {
       key: 'interactiuni',
       label: 'Interacțiuni',
       items: [
-        { id: 'tasks', label: 'Sarcini', Icon: ListTodo, count: saleTasks.length || undefined },
+        { id: 'sarcini', label: 'Sarcini', Icon: ListTodo, count: saleTasks.length || undefined },
       ],
     },
   ];
@@ -727,7 +693,7 @@ export default function SaleDetailPage() {
                       variant="ghost"
                       size="icon"
                       className="h-6 w-6"
-                      onClick={() => navigate(`/customers/${sale.customer?.id}`)}
+                      onClick={() => navigate(`/clienti/${sale.customer?.id}`)}
                       aria-label="Deschide profil client"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -737,12 +703,11 @@ export default function SaleDetailPage() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-sm">{customerName}</span>
-                    {sale.customer && <CustomerTypeBadge type={sale.customer.customer_type} />}
                   </div>
                   {sale.customer?.customer_type === 'business' &&
                     (sale.customer.representative_first_name ||
                       sale.customer.representative_last_name) && (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         Repr:{' '}
                         {`${sale.customer.representative_first_name || ''} ${sale.customer.representative_last_name || ''}`.trim()}
                       </p>
@@ -750,30 +715,32 @@ export default function SaleDetailPage() {
                   {sale.customer?.customer_type === 'business' &&
                     (sale.customer.representative_id_series ||
                       sale.customer.representative_id_number) && (
-                      <p className="text-xs text-muted-foreground font-mono">
+                      <p className="text-sm text-muted-foreground font-mono">
                         CI Repr: seria {sale.customer.representative_id_series || '—'} nr.{' '}
                         {sale.customer.representative_id_number || '—'}
                       </p>
                     )}
                   {(sale.customer?.cnp || sale.customer?.cui) && (
-                    <p className="text-xs text-muted-foreground font-mono">
-                      {sale.customer.customer_type === 'business' ? 'CUI' : 'CNP'}:{' '}
-                      {sale.customer.customer_type === 'business'
-                        ? sale.customer.cui
-                        : sale.customer.cnp}
-                    </p>
+                    <CopyField
+                      label={sale.customer.customer_type === 'business' ? 'CUI' : 'CNP'}
+                      value={
+                        sale.customer.customer_type === 'business'
+                          ? sale.customer.cui || ''
+                          : sale.customer.cnp || ''
+                      }
+                    />
                   )}
                   {sale.customer?.phone && (
-                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                      <Phone className="h-3 w-3 shrink-0" />
+                    <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                      <Phone className="h-3.5 w-3.5 shrink-0" />
                       <a href={`tel:${sale.customer.phone}`} className="hover:underline">
                         {sale.customer.phone}
                       </a>
                     </p>
                   )}
                   {sale.customer?.email && (
-                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                      <Mail className="h-3 w-3 shrink-0" />
+                    <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                      <Mail className="h-3.5 w-3.5 shrink-0" />
                       <a
                         href={`mailto:${sale.customer.email}`}
                         className="hover:underline truncate"
@@ -783,16 +750,11 @@ export default function SaleDetailPage() {
                     </p>
                   )}
                   {sale.customer?.city && (
-                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                      <MapPin className="h-3 w-3 shrink-0" />
+                    <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" />
                       {sale.customer.city}
                       {sale.customer?.county ? `, ${sale.customer.county}` : ''}
                     </p>
-                  )}
-                  {sale.customer?.lead_status && (
-                    <div className="pt-1">
-                      <LeadStatusBadge status={sale.customer.lead_status} className="text-[10px]" />
-                    </div>
                   )}
                 </div>
               </div>
@@ -809,7 +771,7 @@ export default function SaleDetailPage() {
                       variant="ghost"
                       size="icon"
                       className="h-6 w-6"
-                      onClick={() => navigate(`/cars/${sale.car?.id}`)}
+                      onClick={() => navigate(`/masini/${sale.car?.id}`)}
                       aria-label="Deschide detalii mașină"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -838,50 +800,23 @@ export default function SaleDetailPage() {
                   </div>
                   <div className="space-y-1.5 pt-1">
                     {sale.car?.stock_number && (
-                      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                        <Hash className="h-3 w-3 shrink-0" /> Stoc: {sale.car.stock_number}
+                      <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                        <Hash className="h-3.5 w-3.5 shrink-0" /> Stoc: {sale.car.stock_number}
                       </p>
                     )}
-                    {sale.car?.vin && (
-                      <p className="text-xs text-muted-foreground flex items-center gap-1.5 font-mono">
-                        <ShieldCheck className="h-3 w-3 shrink-0" /> {sale.car.vin}
-                        <button
-                          type="button"
-                          className="ml-1 hover:text-foreground transition-colors"
-                          onClick={async () => {
-                            try {
-                              await navigator.clipboard.writeText(sale.car?.vin ?? '');
-                              toast.success('VIN copiat');
-                            } catch {
-                              toast.error('Nu s-a putut copia VIN-ul');
-                            }
-                          }}
-                          aria-label="Copiază VIN"
-                        >
-                          <Copy className="h-3 w-3" />
-                        </button>
-                      </p>
-                    )}
+                    {sale.car?.vin && <VinCopyField vin={sale.car.vin} />}
                     {sale.car?.mileage != null && (
-                      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                        <Gauge className="h-3 w-3 shrink-0" />{' '}
+                      <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                        <Gauge className="h-3.5 w-3.5 shrink-0" />{' '}
                         {sale.car.mileage.toLocaleString('ro-RO')} km
                       </p>
                     )}
                     {sale.car?.list_price != null && (
-                      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                        <CreditCard className="h-3 w-3 shrink-0" /> {fmt(sale.car.list_price)}
+                      <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                        <CreditCard className="h-3.5 w-3.5 shrink-0" /> {fmt(sale.car.list_price)}
                       </p>
                     )}
                   </div>
-                  {sale.car && (
-                    <div className="flex items-center gap-2 pt-1">
-                      <CarStatusBadge status={sale.car.status} className="text-[10px]" />
-                      <Badge variant="outline" className="text-[10px]">
-                        {sale.car.vehicle_condition === 'new' ? 'Nou' : 'Second-hand'}
-                      </Badge>
-                    </div>
-                  )}
                 </div>
               </div>
 
@@ -966,7 +901,7 @@ export default function SaleDetailPage() {
                         variant="ghost"
                         size="sm"
                         className="h-7 gap-1.5 text-xs"
-                        onClick={() => navigate(`/cars/${sale.trade_in_car_id}`)}
+                        onClick={() => navigate(`/masini/${sale.trade_in_car_id}`)}
                       >
                         <ExternalLink className="h-3 w-3" />
                         Vezi mașina
@@ -991,107 +926,9 @@ export default function SaleDetailPage() {
                 </div>
               )}
 
-              {/* Service Orders */}
-              {saleServiceOrders.length > 0 && (
-                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                  <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                    <Wrench className="h-4 w-4 text-primary" />
-                    Service ({saleServiceOrders.length})
-                  </h3>
-                  <div className="space-y-2">
-                    {saleServiceOrders.map((so: any) => {
-                      const statusMap: Record<string, string> = {
-                        scheduled: 'Programat',
-                        in_service: 'În Service',
-                        completed: 'Finalizat',
-                        cancelled: 'Anulat',
-                      };
-                      return (
-                        <div
-                          key={so.id}
-                          className="flex items-center justify-between gap-3 rounded-md border p-2.5 hover:bg-muted/50 transition-colors cursor-pointer"
-                          onClick={() => navigate(`/service/${so.id}`)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') navigate(`/service/${so.id}`);
-                          }}
-                          role="button"
-                          tabIndex={0}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-medium font-mono">
-                                {so.order_number}
-                              </span>
-                              <Badge variant="outline" className="text-xs">
-                                {statusMap[so.status] || so.status}
-                              </Badge>
-                            </div>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <p className="text-sm font-medium">{fmt(so.total_amount || 0)}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {so.reception_date
-                                ? format(new Date(so.reception_date), 'dd MMM yyyy', { locale: ro })
-                                : ''}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+              {/* Service Orders — removed per user request */}
 
-              {/* Test Drives */}
-              {saleTestDrives.length > 0 && (
-                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                  <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                    <CarFront className="h-4 w-4 text-primary" />
-                    Test Drive ({saleTestDrives.length})
-                  </h3>
-                  <div className="space-y-2">
-                    {saleTestDrives.map((td: any) => {
-                      const statusMap: Record<string, string> = {
-                        scheduled: 'Programat',
-                        completed: 'Finalizat',
-                        cancelled: 'Anulat',
-                        no_show: 'Neprezentare',
-                      };
-                      return (
-                        <div
-                          key={td.id}
-                          className="flex items-center justify-between gap-3 rounded-md border p-2.5 hover:bg-muted/50 transition-colors cursor-pointer"
-                          onClick={() => navigate(`/test-drives/${td.id}`)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ')
-                              navigate(`/test-drives/${td.id}`);
-                          }}
-                          role="button"
-                          tabIndex={0}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <Badge variant="outline" className="text-xs">
-                                {statusMap[td.status] || td.status}
-                              </Badge>
-                              {td.test_drive_route && (
-                                <span className="text-sm text-muted-foreground">
-                                  {td.test_drive_route}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <p className="text-sm text-muted-foreground shrink-0">
-                            {td.test_drive_date
-                              ? format(new Date(td.test_drive_date), 'dd MMM yyyy', { locale: ro })
-                              : '—'}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+              {/* Test Drives — removed per user request */}
 
               {/* Cancellation */}
               {sale.status === 'cancelled' && (
@@ -1142,7 +979,7 @@ export default function SaleDetailPage() {
           ),
         },
         {
-          id: 'notes',
+          id: 'note',
           content: sale.notes ? (
             <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
@@ -1156,7 +993,7 @@ export default function SaleDetailPage() {
           ),
         },
         {
-          id: 'activity',
+          id: 'activitate',
           content: (
             <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
@@ -1168,7 +1005,7 @@ export default function SaleDetailPage() {
           ),
         },
         {
-          id: 'payments',
+          id: 'plati',
           content: (
             <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <div className="flex items-center justify-between mb-4">
@@ -1262,7 +1099,7 @@ export default function SaleDetailPage() {
           ),
         },
         {
-          id: 'documents',
+          id: 'documente',
           content: (
             <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <div className="flex items-center justify-between mb-4">
@@ -1328,7 +1165,7 @@ export default function SaleDetailPage() {
           ),
         },
         {
-          id: 'invoices',
+          id: 'facturi',
           content: (
             <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <div className="flex items-center justify-between mb-4">
@@ -1410,7 +1247,7 @@ export default function SaleDetailPage() {
           ),
         },
         {
-          id: 'financing',
+          id: 'finantare',
           content: (
             <div className="grid gap-5 md:grid-cols-2">
               <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
@@ -1610,7 +1447,7 @@ export default function SaleDetailPage() {
             ),
         },
         {
-          id: 'tasks',
+          id: 'sarcini',
           content: (
             <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
               <div className="flex items-center justify-between mb-4">
@@ -1656,9 +1493,9 @@ export default function SaleDetailPage() {
                       <div
                         key={task.id}
                         className="group flex items-center rounded-md border p-3 hover:bg-muted/50 cursor-pointer transition-colors"
-                        onClick={() => navigate(`/tasks/${task.id}`)}
+                        onClick={() => navigate(`/sarcini/${task.id}`)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') navigate(`/tasks/${task.id}`);
+                          if (e.key === 'Enter' || e.key === ' ') navigate(`/sarcini/${task.id}`);
                         }}
                         role="button"
                         tabIndex={0}
@@ -1732,11 +1569,11 @@ export default function SaleDetailPage() {
       <DetailPageLayout
         isLoading={isLoading}
         entityExists={!!sale}
-        notFoundRedirect="/sales"
+        notFoundRedirect="/vanzari"
         notFoundMessage="Vânzarea nu a fost găsită."
         header={
           <DetailPageHeader
-            backTo="/sales"
+            backTo="/vanzari"
             backLabel="Înapoi la vânzări"
             identity={headerIdentity}
             status={sale?.status ?? 'prospect'}
@@ -1752,7 +1589,7 @@ export default function SaleDetailPage() {
             primaryAction={{
               label: 'Editează',
               icon: Pencil,
-              onClick: () => navigate(`/sales/${id}/edit`),
+              onClick: () => navigate(`/vanzari/${id}/editare`),
             }}
             secondaryActions={secondaryActions}
             extraControls={extraControls}
@@ -2018,12 +1855,42 @@ const InfoRow = ({
 }) => {
   if (value == null || value === '' || value === '—') return null;
   return (
-    <div className="flex items-start justify-between py-1.5">
+    <div className="flex items-start justify-between py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
       <span className="text-sm text-muted-foreground shrink-0">{label}</span>
       <span className={cn('text-sm font-medium text-right max-w-[60%]', mono && 'font-mono')}>
         {value}
       </span>
     </div>
+  );
+};
+
+const CopyField = ({ label, value }: { label: string; value: string }) => {
+  const [copied, setCopied] = useState(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  if (!value) return null;
+  return (
+    <button
+      type="button"
+      className="text-sm text-muted-foreground font-mono inline-flex items-center gap-1.5 cursor-pointer rounded-md px-2 py-1 -mx-2 hover:bg-muted/50 transition-colors"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          setCopied(true);
+          toast.success(`${label} copiat`);
+          clearTimeout(timeoutRef.current);
+          timeoutRef.current = setTimeout(() => setCopied(false), 2000);
+        } catch {
+          toast.error(`Nu s-a putut copia ${label}`);
+        }
+      }}
+    >
+      {label}: {value}
+      {copied ? (
+        <Check className="h-3.5 w-3.5 text-green-600 ml-1" />
+      ) : (
+        <Copy className="h-3.5 w-3.5 ml-1 hover:text-foreground" />
+      )}
+    </button>
   );
 };
 
@@ -2035,6 +1902,35 @@ const EmptyTabState = ({ icon: Icon, message }: { icon: typeof FileText; message
     <p className="mt-3 text-sm text-muted-foreground">{message}</p>
   </div>
 );
+
+const VinCopyField = ({ vin }: { vin: string }) => {
+  const [copied, setCopied] = useState(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  return (
+    <button
+      type="button"
+      className="text-sm text-muted-foreground inline-flex items-center gap-1.5 font-mono cursor-pointer rounded-md hover:bg-muted/50 transition-colors"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(vin);
+          setCopied(true);
+          toast.success('VIN copiat');
+          clearTimeout(timeoutRef.current);
+          timeoutRef.current = setTimeout(() => setCopied(false), 2000);
+        } catch {
+          toast.error('Nu s-a putut copia VIN-ul');
+        }
+      }}
+    >
+      <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> {vin}
+      {copied ? (
+        <Check className="h-3.5 w-3.5 text-green-600 ml-1" />
+      ) : (
+        <Copy className="h-3.5 w-3.5 ml-1 hover:text-foreground" />
+      )}
+    </button>
+  );
+};
 
 interface TimelineItem {
   id: string;

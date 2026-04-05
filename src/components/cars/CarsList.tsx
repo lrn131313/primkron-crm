@@ -62,7 +62,7 @@ import {
 } from '@/components/ui/table';
 import type { Car } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
-import { CustomerTypeBadge } from '../customers/CustomerTypeBadge';
+import { CustomerTypeBadge } from '../clienti/CustomerTypeBadge';
 import { CarStatusBadge } from './CarStatusBadge';
 import { ItpRcaAlerts } from './ItpRcaBadge';
 import { ShareCarDialog } from './ShareCarDialog';
@@ -211,7 +211,7 @@ const CarActionsDropdown = ({
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            navigate(`/pipeline/deals/new?carId=${car.id}`);
+            navigate(`/pipeline/oportunitati/nou?carId=${car.id}`);
           }}
         >
           <Handshake className="h-4 w-4 mr-2" />
@@ -220,7 +220,7 @@ const CarActionsDropdown = ({
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            navigate(`/test-drives/new?carId=${car.id}`);
+            navigate(`/test-drive/nou?carId=${car.id}`);
           }}
         >
           <CarFront className="h-4 w-4 mr-2" />
@@ -891,7 +891,7 @@ export const CarsList = ({
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-medium">Client:</span>
                     <Link
-                      to={`/customers/${reservationCar.reserved_customer.id}`}
+                      to={`/clienti/${reservationCar.reserved_customer.id}`}
                       className="inline-flex items-center gap-1.5 text-primary hover:underline font-medium"
                       onClick={() => setReservationCar(null)}
                     >

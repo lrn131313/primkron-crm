@@ -154,7 +154,7 @@ export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
                       className="text-xs text-primary hover:underline"
                       onClick={(e) => {
                         e.stopPropagation();
-                        navigate(`/sales/${inv.sale_id}`);
+                        navigate(`/vanzari/${inv.sale_id}`);
                       }}
                     >
                       Vânzare
