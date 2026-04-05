@@ -1,5 +1,12 @@
 # CRM Primkron — Claude Code Project Instructions
 
+## HARD CONSTRAINTS (cannot proceed without these)
+
+1. **NO editing any function/component without running `gitnexus_impact` first.** If you skip this, you WILL break dependencies silently. This is not optional — it is a gate. Stop, run impact, report blast radius, then proceed.
+2. **NO committing without running `gitnexus_detect_changes` first.** If you skip this, unintended scope changes ship. This is a gate.
+3. **NO batching multiple changes.** Vertical development: one change → `tsc` → browser verify → STOP. Never scatter untested pieces. Never combine "while I'm here" changes. If you catch yourself editing a second file before verifying the first — stop.
+4. **NO renaming with find-and-replace.** Use `gitnexus_rename` which understands the call graph. Find-and-replace caused the import path disaster on 2026-04-05 (32 files broken).
+
 ## Tech Stack
 React 18 · Vite · Supabase · TailwindCSS · shadcn/ui · TypeScript · Biome
 
