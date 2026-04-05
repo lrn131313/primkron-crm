@@ -6,6 +6,16 @@
 2. **NO committing without running `gitnexus_detect_changes` first.** If you skip this, unintended scope changes ship. This is a gate.
 3. **NO batching multiple changes.** Vertical development: one change → `tsc` → browser verify → STOP. Never scatter untested pieces. Never combine "while I'm here" changes. If you catch yourself editing a second file before verifying the first — stop.
 4. **NO renaming with find-and-replace.** Use `gitnexus_rename` which understands the call graph. Find-and-replace caused the import path disaster on 2026-04-05 (32 files broken).
+5. **GitNexus is the PRIMARY code intelligence tool — use it BEFORE grep/manual search.** Match the task to the right GitNexus tool:
+   - **"What calls X? What depends on X?"** → `gitnexus_impact` (blast radius)
+   - **"How does feature Y work? Show me the flow"** → `gitnexus_query` (execution flows by concept)
+   - **"Show me everything about function Z"** → `gitnexus_context` (360° view: callers, callees, processes)
+   - **"What did my changes affect?"** → `gitnexus_detect_changes` (pre-commit scope check)
+   - **"Rename symbol safely across codebase"** → `gitnexus_rename` (graph-aware rename)
+   - **"Find all files related to concept X"** → `gitnexus_query` (NOT grep — returns grouped execution flows)
+   - **"Custom graph query"** → `gitnexus_cypher` (raw Neo4j-style queries)
+   
+   Only fall back to grep/Read for: CSS classes, string literals, exact text matches, or when GitNexus index is stale.
 
 ## Tech Stack
 React 18 · Vite · Supabase · TailwindCSS · shadcn/ui · TypeScript · Biome
