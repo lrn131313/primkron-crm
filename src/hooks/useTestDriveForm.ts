@@ -41,13 +41,12 @@ const pageFormSchema = testDriveFormSchema
 
 export type TestDrivePageFormValues = z.infer<typeof pageFormSchema>;
 
-export const TEST_DRIVE_FORM_TABS = ['detalii', 'note'] as const;
+export const TEST_DRIVE_FORM_TABS = ['detalii'] as const;
 export type TestDriveFormTab = (typeof TEST_DRIVE_FORM_TABS)[number];
 
 export const TEST_DRIVE_FORM_STEPS: { value: TestDriveFormTab; label: string; sublabel: string }[] =
   [
     { value: 'detalii', label: 'Programare', sublabel: '' },
-    { value: 'note', label: 'Observații', sublabel: '& Feedback' },
   ];
 
 function getInitialTab(tabParam: string | null): TestDriveFormTab {
@@ -68,7 +67,7 @@ function getEditDefaults(testDrive: TestDriveDetail, profileId?: string): TestDr
     assigned_agent_id: testDrive.assigned_agent_id || profileId || '',
     status: testDrive.status || 'scheduled',
     test_drive_interested: testDrive.test_drive_interested === true,
-    notes: testDrive.notes || '',
+    notes: '',
     customer_feedback: testDrive.customer_feedback || '',
   };
 }
@@ -225,7 +224,6 @@ export function useTestDriveForm() {
       await createTestDrive.mutateAsync({
         customer_id: values.customer_id || undefined,
         car_id: values.car_id || undefined,
-        notes: values.notes || undefined,
         customer_feedback: values.customer_feedback || undefined,
         test_drive_date: values.test_drive_date || undefined,
         test_drive_route: values.test_drive_route || undefined,

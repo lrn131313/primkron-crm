@@ -544,16 +544,7 @@ const DealDetailPage = () => {
                   </>
                 )}
 
-                {/* Notes/Loss Reason */}
-                {deal.notes && (
-                  <>
-                    <Separator />
-                    <div className="space-y-1">
-                      <p className="text-xs text-muted-foreground font-medium">Observații</p>
-                      <p className="text-sm whitespace-pre-line">{deal.notes}</p>
-                    </div>
-                  </>
-                )}
+                {/* Notes — managed via #note tab (deal_notes table) */}
                 {deal.loss_reason && (
                   <>
                     <Separator />

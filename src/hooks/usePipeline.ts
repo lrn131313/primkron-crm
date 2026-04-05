@@ -216,21 +216,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
           carId: data.car_id || undefined,
           description: `Deal creat: ${data.deal_name}`,
         });
-        // Also insert note into deal_notes table so it appears in the Notițe tab
-        if (data.notes?.trim()) {
-          const { error: noteError } = await supabase.from('deal_notes').insert({
-            deal_id: data.id,
-            dealership_id: dealershipId,
-            created_by: profile.id,
-            content: data.notes.trim(),
-          });
-          if (noteError) {
-            console.error('Failed to insert deal note:', noteError);
-            toast.error('Eroare la salvarea notelor');
-          } else {
-            queryClient.invalidateQueries({ queryKey: ['deal-notes', data.id] });
-          }
-        }
+        // Notes are managed via detail page NotesTab (deal_notes table)
       }
       // Lead status forward-only: new/contacted → interested
       if (data.customer_id) {

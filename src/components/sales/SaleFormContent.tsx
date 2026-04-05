@@ -10,7 +10,6 @@ import { SALE_FORM_TABS, type SaleFormTab, type SaleFormValues } from '@/hooks/u
 import { cn } from '@/lib/utils';
 import { SaleFormBasicsTab } from './SaleFormBasicsTab';
 import { SaleFormDeliveryTab } from './SaleFormDeliveryTab';
-import { SaleFormNotesTab } from './SaleFormNotesTab';
 
 interface SaleFormContentProps {
   form: UseFormReturn<SaleFormValues>;
@@ -27,7 +26,6 @@ interface SaleFormContentProps {
 const STEPS: Array<{ value: SaleFormTab; label: string; sublabel?: string }> = [
   { value: 'general', label: 'Bază', sublabel: 'și comercial' },
   { value: 'livrare', label: 'Livrare' },
-  { value: 'note', label: 'Note' },
 ];
 
 export function SaleFormContent({
@@ -112,9 +110,6 @@ export function SaleFormContent({
         <SaleFormDeliveryTab form={form} />
       </TabsContent>
 
-      <TabsContent value="note" className="mt-4 space-y-5">
-        <SaleFormNotesTab form={form} />
-      </TabsContent>
     </Tabs>
   );
 }

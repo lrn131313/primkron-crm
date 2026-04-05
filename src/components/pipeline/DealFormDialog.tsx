@@ -145,7 +145,7 @@ export const DealFormDialog = ({
         stage: deal.stage || 'nou',
         expected_price: deal.expected_price,
         probability_percentage: deal.probability_percentage,
-        notes: deal.notes || '',
+        notes: '',
         source: deal.source || null,
         priority: deal.priority || 'medium',
         follow_up_date: deal.follow_up_date || null,
@@ -183,7 +183,6 @@ export const DealFormDialog = ({
       stage: values.stage,
       expected_price: values.expected_price || null,
       probability_percentage: values.probability_percentage || null,
-      notes: values.notes || null,
       source: values.source || null,
       priority: values.priority || null,
       follow_up_date: values.follow_up_date || null,
@@ -525,151 +524,7 @@ export const DealFormDialog = ({
           <div />
         </div>
 
-        <Separator />
-
-        {/* Notițe */}
-        <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
-          NOTIȚE
-        </h4>
-
-        {deal?.id ? (
-          <>
-            {/* Add note form */}
-            <div className="space-y-2">
-              <Textarea
-                value={newNoteText}
-                onChange={(e) => setNewNoteText(e.target.value)}
-                placeholder="Scrie o notă nouă pentru acest lead..."
-                rows={3}
-              />
-              <div className="flex justify-end">
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={!newNoteText.trim() || addNote.isPending}
-                  onClick={() => {
-                    if (!newNoteText.trim()) return;
-                    addNote.mutate(newNoteText.trim(), {
-                      onSuccess: () => setNewNoteText(''),
-                    });
-                  }}
-                >
-                  {addNote.isPending ? 'Se adaugă...' : 'Adaugă notă'}
-                </Button>
-              </div>
-            </div>
-
-            {/* Existing notes as cards */}
-            {notesLoading && dealNotes.length === 0 ? (
-              <div className="space-y-2">
-                <Skeleton className="h-12 w-full rounded-md" />
-                <Skeleton className="h-12 w-full rounded-md" />
-              </div>
-            ) : dealNotes.length > 0 ? (
-              <div className="space-y-3">
-                {dealNotes.map((note) => (
-                  <div
-                    key={note.id}
-                    className="rounded-md border p-3 space-y-2 bg-white dark:bg-background overflow-hidden"
-                  >
-                    {editingNoteId === note.id ? (
-                      <div className="space-y-2">
-                        <Textarea
-                          value={editingNoteContent}
-                          onChange={(e) => setEditingNoteContent(e.target.value)}
-                          rows={3}
-                        />
-                        <div className="flex gap-2 justify-end">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-7"
-                            onClick={() => setEditingNoteId(null)}
-                          >
-                            <X className="h-3 w-3 mr-1" />
-                            Anulează
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            className="h-7"
-                            disabled={!editingNoteContent.trim() || updateNote.isPending}
-                            onClick={() => {
-                              updateNote.mutate(
-                                { noteId: note.id, content: editingNoteContent.trim() },
-                                { onSuccess: () => setEditingNoteId(null) }
-                              );
-                            }}
-                          >
-                            <Check className="h-3 w-3 mr-1" />
-                            {updateNote.isPending ? 'Se salvează...' : 'Salvează'}
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-sm whitespace-pre-line break-words">{note.content}</p>
-                    )}
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>
-                        {note.author?.full_name || 'Necunoscut'} &middot;{' '}
-                        {safeFormatDate(note.created_at, 'dd MMM yyyy, HH:mm') || ''}
-                        {note.updated_at && note.updated_at !== note.created_at && ' (editat)'}
-                      </span>
-                      {note.created_by === profile?.id && editingNoteId !== note.id && (
-                        <div className="flex gap-1">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 px-2"
-                            onClick={() => {
-                              setEditingNoteId(note.id);
-                              setEditingNoteContent(note.content);
-                            }}
-                          >
-                            <Pencil className="h-3 w-3 mr-1" />
-                            Editează
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 px-2 text-destructive hover:text-destructive"
-                            onClick={() => deleteNote.mutate(note.id)}
-                            disabled={deleteNote.isPending}
-                          >
-                            <Trash2 className="h-3 w-3 mr-1" />
-                            Șterge
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-          </>
-        ) : (
-          <FormField
-            control={form.control}
-            name="notes"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Notă inițială</FormLabel>
-                <FormControl>
-                  <Textarea
-                    placeholder="Scrie o notă pentru acest lead..."
-                    {...field}
-                    value={field.value ?? ''}
-                    rows={3}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        )}
+        {/* Notes — managed via detail page NotesTab (deal_notes table) */}
 
         <div className={cn('flex justify-between pt-4 border-t', mode === 'page' ? '' : '')}>
           <div />

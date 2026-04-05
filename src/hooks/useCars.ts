@@ -176,21 +176,7 @@ export const useCarMutations = () => {
           carId: data.id,
           description: `Mașină adăugată: ${data.make} ${data.model}`,
         });
-        // Also insert note into car_notes table so it appears in the Notițe tab
-        if (data.notes?.trim()) {
-          try {
-            await supabase.from('car_notes').insert({
-              car_id: data.id,
-              dealership_id: dealershipId,
-              created_by: profile.id,
-              content: data.notes.trim(),
-            });
-            queryClient.invalidateQueries({ queryKey: queryKeys.carNotes(data.id) });
-          } catch (e) {
-            console.error('Failed to insert car note:', e);
-            toast.error('Eroare la salvarea notelor');
-          }
-        }
+        // Notes are managed via detail page NotesTab (car_notes table)
       }
     },
     onError: (error) => {

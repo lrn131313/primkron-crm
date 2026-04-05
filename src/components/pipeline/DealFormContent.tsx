@@ -17,7 +17,6 @@ import type { PipelineDeal } from '@/hooks/usePipeline';
 
 import { DealBasicTab } from './DealBasicTab';
 import { DealCommercialTab } from './DealCommercialTab';
-import { DealNotesTab } from './DealNotesTab';
 
 interface DealFormContentProps {
   form: UseFormReturn<DealFormValues>;
@@ -121,9 +120,6 @@ export const DealFormContent = ({
         <DealCommercialTab form={form} />
       </TabsContent>
 
-      <TabsContent value="note" className="mt-4 space-y-5">
-        <DealNotesTab form={form} notesState={notesState} />
-      </TabsContent>
     </Tabs>
   );
 };

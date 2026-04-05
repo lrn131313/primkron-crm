@@ -209,15 +209,7 @@ export function ServiceDetailsSheet({
             </div>
           </div>
 
-          {/* Notes */}
-          {order.internal_notes && (
-            <div>
-              <h4 className="text-sm font-medium text-muted-foreground mb-2">Note</h4>
-              <p className="text-sm text-muted-foreground whitespace-pre-wrap">
-                {order.internal_notes}
-              </p>
-            </div>
-          )}
+          {/* Notes — managed via detail page (service_notes table) */}
         </div>
 
         <Separator className="my-4" />

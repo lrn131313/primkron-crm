@@ -54,7 +54,7 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
         test_drive_km_end: testDrive.test_drive_km_end || undefined,
         status: testDrive.status || 'scheduled',
         test_drive_interested: testDrive.test_drive_interested === true,
-        notes: testDrive.notes || '',
+        notes: '',
       });
     }
   }, [testDrive, open, form, profile?.id]);
@@ -90,7 +90,6 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
       test_drive_km_end: values.test_drive_km_end || null,
       status: values.status || undefined,
       test_drive_interested: values.test_drive_interested ?? false,
-      notes: values.notes || null,
     });
 
     onOpenChange(false);

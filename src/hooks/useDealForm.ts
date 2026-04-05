@@ -25,13 +25,12 @@ export const dealFormSchema = z.object({
 
 export type DealFormValues = z.infer<typeof dealFormSchema>;
 
-export const DEAL_FORM_TABS = ['general', 'comercial', 'note'] as const;
+export const DEAL_FORM_TABS = ['general', 'comercial'] as const;
 export type TabValue = (typeof DEAL_FORM_TABS)[number];
 
 export const DEAL_FORM_STEPS: { value: TabValue; label: string; sublabel: string }[] = [
   { value: 'general', label: 'Bază', sublabel: '' },
   { value: 'comercial', label: 'Comercial', sublabel: '' },
-  { value: 'note', label: 'Notițe', sublabel: '' },
 ];
 
 const EMPTY_VALUES: DealFormValues = {
@@ -174,7 +173,7 @@ export function useDealForm({
         stage: resolvedStage,
         expected_price: deal.expected_price,
         probability_percentage: deal.probability_percentage,
-        notes: deal.notes || '',
+        notes: '',
         source: deal.source || null,
         priority: deal.priority || 'medium',
         follow_up_date: deal.follow_up_date || null,
@@ -293,7 +292,6 @@ export function useDealForm({
         stage: values.stage,
         expected_price: values.expected_price || null,
         probability_percentage: values.probability_percentage || null,
-        notes: values.notes || null,
         source: values.source || null,
         priority: values.priority || null,
         follow_up_date: values.follow_up_date || null,

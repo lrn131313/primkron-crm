@@ -620,7 +620,7 @@ export function useCarForm({
         rca_expiry_date: car.rca_expiry_date || null,
         rca_insurer: car.rca_insurer || '',
         rca_policy_number: car.rca_policy_number || '',
-        notes: car.notes || '',
+        notes: '',
         first_owner: car.first_owner || false,
         no_accident: car.no_accident || false,
         service_book: car.service_book || false,

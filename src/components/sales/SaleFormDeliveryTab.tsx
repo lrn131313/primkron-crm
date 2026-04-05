@@ -9,8 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import { SALE_DELIVERY_TYPES, type SaleFormValues } from '@/hooks/useSaleForm';
 
 interface SaleFormDeliveryTabProps {
@@ -58,16 +57,17 @@ export function SaleFormDeliveryTab({ form }: SaleFormDeliveryTabProps) {
             control={form.control}
             name="is_financially_secured"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between rounded-md border border-border/60 bg-white px-3 py-2.5 dark:bg-background">
-                <div className="space-y-0.5">
-                  <FormLabel className="text-sm">Finanțare securizată</FormLabel>
-                  <p className="text-xs text-muted-foreground">
-                    Marchează dacă finanțarea este confirmată.
-                  </p>
-                </div>
+              <FormItem className="flex flex-col">
+                <FormLabel className="hidden text-sm sm:block sm:invisible">Finanțare</FormLabel>
                 <FormControl>
-                  <Switch checked={field.value} onCheckedChange={field.onChange} />
+                  <label className="flex h-9 cursor-pointer items-center gap-3 rounded-md border border-border/60 bg-white px-3 transition-colors hover:border-primary dark:bg-background">
+                    <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                    <span className="text-sm">Finanțare securizată</span>
+                  </label>
                 </FormControl>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Bifează dacă clientul are finanțare aprobată (leasing, credit auto).
+                </p>
               </FormItem>
             )}
           />
@@ -120,25 +120,6 @@ export function SaleFormDeliveryTab({ form }: SaleFormDeliveryTabProps) {
             )}
           />
         )}
-
-        <FormField
-          control={form.control}
-          name="delivery_notes"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-sm">Note livrare</FormLabel>
-              <FormControl>
-                <Textarea
-                  {...field}
-                  rows={4}
-                  placeholder="Instrucțiuni sau observații pentru livrare"
-                  className="min-h-[104px] resize-none text-sm"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
       </div>
     </div>
   );

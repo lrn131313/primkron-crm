@@ -262,7 +262,7 @@ const TestDrivesIndex = () => {
           : '',
         td.test_drive_interested ? 'Da' : 'Nu',
         statusLabel(td.status),
-        td.notes || '',
+        '',
       ]
         .map(escCsv)
         .join(',')

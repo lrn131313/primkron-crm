@@ -124,7 +124,7 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
   const overflowCount = images.length > 5 ? images.length - 5 : 0;
 
   const daysInStock = getDaysInStock(car.invoice_date);
-  const hasNotes = !!(car.notes || car.inspection_notes);
+  const hasNotes = !!car.inspection_notes;
 
   // Price calculations
   const listPrice = car.list_price;
@@ -439,12 +439,8 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
               Note
             </h3>
             <div className="space-y-3">
-              {car.notes && (
-                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{car.notes}</p>
-              )}
               {car.inspection_notes && (
                 <div>
-                  {car.notes && <div className="border-t border-border/30 mb-3" />}
                   <span className="text-xs font-medium text-muted-foreground/60 uppercase tracking-wide">
                     Notă Inspecție
                   </span>

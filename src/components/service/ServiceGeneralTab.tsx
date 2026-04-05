@@ -132,7 +132,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
             }
           >
             <SelectTrigger className="h-9 text-sm">
-              <SelectValue />
+              <SelectValue placeholder="Selectează status" />
             </SelectTrigger>
             <SelectContent>
               {statusOptions.map((item) => (
@@ -231,143 +231,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
         </div>
       </div>
 
-      {form.order ? (
-        <div className="space-y-3">
-          <Label className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Wrench className="h-4 w-4 text-primary" />
-            Notițe
-          </Label>
-          <Textarea
-            className="text-sm"
-            placeholder="Scrie o notă nouă..."
-            value={form.newNote}
-            onChange={(e) => form.setNewNote(e.target.value)}
-            rows={3}
-          />
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              size="sm"
-              disabled={!form.newNote.trim() || form.addNote.isPending}
-              onClick={() => {
-                if (!form.newNote.trim()) return;
-                form.addNote.mutate(form.newNote.trim(), {
-                  onSuccess: () => form.setNewNote(''),
-                });
-              }}
-            >
-              {form.addNote.isPending ? 'Se adaugă...' : 'Adaugă notă'}
-            </Button>
-          </div>
-
-          {form.serviceNotes.length > 0 && (
-            <div className="space-y-2">
-              {form.serviceNotes.map((note) => (
-                <div
-                  key={note.id}
-                  className="space-y-2 overflow-hidden rounded-xl border border-border/60 bg-background/80 p-4"
-                >
-                  {form.editingNoteId === note.id ? (
-                    <div className="space-y-2">
-                      <Textarea
-                        value={form.editingNoteContent}
-                        onChange={(e) => form.setEditingNoteContent(e.target.value)}
-                        rows={3}
-                      />
-                      <div className="flex gap-2 justify-end">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7"
-                          onClick={() => form.setEditingNoteId(null)}
-                        >
-                          Anulează
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          className="h-7"
-                          disabled={!form.editingNoteContent.trim() || form.updateNote.isPending}
-                          onClick={() => {
-                            form.updateNote.mutate(
-                              {
-                                noteId: note.id,
-                                content: form.editingNoteContent.trim(),
-                              },
-                              { onSuccess: () => form.setEditingNoteId(null) }
-                            );
-                          }}
-                        >
-                          {form.updateNote.isPending ? 'Se salvează...' : 'Salvează'}
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-sm whitespace-pre-line break-words">{note.content}</p>
-                  )}
-
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>
-                      {note.author?.full_name || 'Necunoscut'} &middot;{' '}
-                      {note.created_at
-                        ? format(new Date(note.created_at), 'dd MMM yyyy, HH:mm', {
-                            locale: ro,
-                          })
-                        : ''}
-                      {note.updated_at && note.updated_at !== note.created_at && ' (editat)'}
-                    </span>
-                    {note.created_by === form.currentUserId && form.editingNoteId !== note.id && (
-                      <div className="flex gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 px-2"
-                          onClick={() => {
-                            form.setEditingNoteId(note.id);
-                            form.setEditingNoteContent(note.content);
-                          }}
-                        >
-                          <Pencil className="h-3 w-3 mr-1" />
-                          Editează
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 px-2 text-destructive hover:text-destructive"
-                          onClick={() => form.deleteNote.mutate(note.id)}
-                          disabled={form.deleteNote.isPending}
-                        >
-                          <Trash2 className="h-3 w-3 mr-1" />
-                          Șterge
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-2">
-          <Label className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Wrench className="h-4 w-4 text-primary" />
-            Note interne
-          </Label>
-          <Textarea
-            className="text-sm"
-            placeholder="Observații pentru echipă (opțional)"
-            value={internalNotes}
-            onChange={(e) =>
-              form.form.setValue('internal_notes', e.target.value || null, { shouldDirty: true })
-            }
-            rows={3}
-          />
-        </div>
-      )}
+      {/* Notes — managed via detail page (service_notes table) */}
     </div>
   );
 }

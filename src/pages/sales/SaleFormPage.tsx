@@ -37,9 +37,7 @@ function toMutationPayload(values: SaleFormValues) {
     estimated_delivery_date: emptyToNull(values.estimated_delivery_date),
     actual_delivery_date: emptyToNull(values.actual_delivery_date),
     delivery_address: emptyToNull(values.delivery_address),
-    delivery_notes: emptyToNull(values.delivery_notes),
     is_financially_secured: values.is_financially_secured,
-    notes: emptyToNull(values.notes),
     lost_reason: emptyToNull(values.lost_reason),
     lost_reason_detail: emptyToNull(values.lost_reason_detail),
   };

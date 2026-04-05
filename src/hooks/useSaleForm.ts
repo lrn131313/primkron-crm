@@ -29,7 +29,7 @@ export const SALE_DELIVERY_TYPES = [
   { value: 'transport', label: 'Transport' },
 ] as const;
 
-export const SALE_FORM_TABS = ['general', 'livrare', 'note'] as const;
+export const SALE_FORM_TABS = ['general', 'livrare'] as const;
 export type SaleFormTab = (typeof SALE_FORM_TABS)[number];
 
 export const saleFormSchema = z
@@ -104,7 +104,6 @@ const FIELD_TAB_MAP: Partial<Record<keyof SaleFormValues, SaleFormTab>> = {
   delivery_address: 'livrare',
   delivery_notes: 'livrare',
   is_financially_secured: 'livrare',
-  notes: 'note',
 };
 
 function normalizeDefaultTab(defaultTab?: string): SaleFormTab {
@@ -143,9 +142,9 @@ export function useSaleForm({ sale, defaultTab, fixedCustomerId, fixedCarId }: U
       estimated_delivery_date: sale?.estimated_delivery_date || '',
       actual_delivery_date: sale?.actual_delivery_date || '',
       delivery_address: sale?.delivery_address || '',
-      delivery_notes: sale?.delivery_notes || '',
+      delivery_notes: '',
       is_financially_secured: sale?.is_financially_secured ?? false,
-      notes: sale?.notes || '',
+      notes: '',
       lost_reason: sale?.lost_reason || '',
       lost_reason_detail: sale?.lost_reason_detail || '',
     }),

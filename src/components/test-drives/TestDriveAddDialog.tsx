@@ -167,7 +167,6 @@ export function TestDriveAddDialog({
         test_drive_route: values.test_drive_route || undefined,
         test_drive_duration: values.test_drive_duration ?? undefined,
         test_drive_km_start: values.test_drive_km_start ?? undefined,
-        notes: values.notes || undefined,
         force_replace: forceReplace,
       });
       onOpenChange(false);

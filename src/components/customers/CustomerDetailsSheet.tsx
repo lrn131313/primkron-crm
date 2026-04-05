@@ -251,18 +251,7 @@ export const CustomerDetailsSheet = ({
             </div>
           </div>
 
-          {/* Notes Section */}
-          {customer.notes && (
-            <>
-              <Separator />
-              <div>
-                <h4 className="text-sm font-medium text-muted-foreground mb-2">Note</h4>
-                <p className="text-sm whitespace-pre-line bg-muted/50 rounded-md p-3">
-                  {customer.notes}
-                </p>
-              </div>
-            </>
-          )}
+          {/* Notes — managed via detail page NotesTab (customer_notes table) */}
 
           <Separator />
 

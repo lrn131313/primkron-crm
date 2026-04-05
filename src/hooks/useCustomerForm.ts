@@ -605,7 +605,6 @@ export function useCustomerForm({
           : null,
       lead_status: data.lead_status || 'nou',
       lead_source: data.lead_source || null,
-      notes: !customer && data.notes?.trim() ? data.notes.trim() : null,
       secondary_phone: data.secondary_phone?.trim() || null,
       // Vehicle interest fields
       model_interes: data.model_interes?.trim() || null,

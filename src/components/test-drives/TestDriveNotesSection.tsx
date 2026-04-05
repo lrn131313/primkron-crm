@@ -190,26 +190,6 @@ export function TestDriveNotesSection({
         </div>
       ) : (
         <div className="space-y-4">
-          <FormField
-            control={form.control}
-            name="notes"
-            render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  Observații
-                </h3>
-                <FormControl>
-                  <Textarea
-                    placeholder="Observații adiționale..."
-                    className="resize-none text-sm"
-                    rows={3}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
 
           <FormField
             control={form.control}

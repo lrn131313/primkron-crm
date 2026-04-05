@@ -511,8 +511,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
       queryClient.invalidateQueries({ queryKey: ['service_order', variables.id] });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
-      toast.success('Statusul a fost actualizat.');
-      // Find the order in cache to get customer_id
+      // Toast is shown by DetailPageHeader — no duplicate here
       const order = orders.find((o) => o.id === variables.id);
       if (profile) {
         await logActivity({

@@ -491,16 +491,7 @@ export function CarDetailsSheet({
               </>
             )}
 
-            {/* Notes */}
-            {car.notes && (
-              <>
-                <Separator className="my-6" />
-                <div className="space-y-1">
-                  <p className="text-sm font-medium mb-3">Observații</p>
-                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{car.notes}</p>
-                </div>
-              </>
-            )}
+            {/* Notes — managed via #note tab (car_notes table) */}
 
             {/* Vehicle State */}
             {(car.first_owner ||

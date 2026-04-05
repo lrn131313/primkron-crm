@@ -245,16 +245,7 @@ export const DealDetailsSheet = ({
             </div>
           </div>
 
-          {/* Note */}
-          {deal.notes && (
-            <>
-              <Separator />
-              <div className="space-y-3">
-                <h4 className="text-sm font-medium text-muted-foreground">Note</h4>
-                <p className="text-sm whitespace-pre-wrap">{deal.notes}</p>
-              </div>
-            </>
-          )}
+          {/* Notes — managed via detail page NotesTab (deal_notes table) */}
 
           {/* Motiv pierdere */}
           {deal.loss_reason && deal.stage === 'pierdut' && (

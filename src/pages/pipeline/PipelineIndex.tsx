@@ -150,7 +150,6 @@ const PipelineIndex = () => {
         { header: 'Sursă', accessor: (deal) => getSourceLabel(deal.source) },
         { header: 'Data închidere', accessor: (deal) => deal.closed_date || '' },
         { header: 'Motiv pierdere', accessor: (deal) => deal.loss_reason || '' },
-        { header: 'Note', accessor: (deal) => deal.notes || '' },
         { header: 'Creat la', accessor: (deal) => deal.created_at || '' },
         { header: 'Actualizat la', accessor: (deal) => deal.updated_at || '' },
       ],

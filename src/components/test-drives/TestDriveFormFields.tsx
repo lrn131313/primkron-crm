@@ -636,27 +636,7 @@ export function TestDriveFormFields({
         />
       </div>
 
-      {/* Observații */}
-      {!hideNotes && (
-        <FormField
-          control={form.control}
-          name="notes"
-          render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel className="text-sm">Observații</FormLabel>
-              <FormControl>
-                <Textarea
-                  rows={3}
-                  placeholder="Observații adiționale..."
-                  className="resize-none text-sm"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      )}
+      {/* Notes — managed via detail page (test_drive_notes table) */}
     </>
   );
 }

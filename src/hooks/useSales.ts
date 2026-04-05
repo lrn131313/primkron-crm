@@ -545,7 +545,7 @@ export function useSales(filters: SalesFilters = {}) {
         const carName = [s.car?.make, s.car?.model, s.car?.stock_number, s.car?.vin]
           .filter(Boolean)
           .join(' ');
-        const fields = [customerName, carName, s.notes].filter(Boolean) as string[];
+        const fields = [customerName, carName].filter(Boolean) as string[];
         return fields.some((f) => normalize(f).includes(term));
       });
     },

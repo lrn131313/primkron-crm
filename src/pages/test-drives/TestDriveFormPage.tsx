@@ -34,8 +34,6 @@ const TestDriveFormPage = () => {
         >
           <TestDriveFormContent
             form={hook.form}
-            activeTab={hook.activeTab}
-            onTabChange={hook.handleTabChange}
             isEditMode={hook.isEditMode}
             customers={hook.customers}
             allTestDrives={hook.allTestDrives}
@@ -45,7 +43,6 @@ const TestDriveFormPage = () => {
               hook.isEditMode && hook.testDrive?.car_id ? [hook.testDrive.car_id] : undefined
             }
             editingTestDriveId={hook.testDriveId}
-            testDriveId={hook.testDriveId}
           />
         </TestDriveFormShell>
       </Form>

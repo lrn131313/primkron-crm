@@ -1509,38 +1509,7 @@ export const CustomerFormContent = ({
           )}
         </div>
 
-        {/* Card: Notițe — only for ADD (edit uses detail page Notes tab) */}
-        {!customer && (
-          <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-            <p className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <NotebookPen className="h-4 w-4 text-primary" />
-              Notițe
-            </p>
-            <FormField
-              control={form.control}
-              name="notes"
-              render={({ field }) => (
-                <FormItem>
-                  <div className="flex justify-between">
-                    <FormLabel>Notă inițială</FormLabel>
-                    <span className="text-xs text-muted-foreground">
-                      {form.watch('notes')?.length || 0}/2000
-                    </span>
-                  </div>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      placeholder="Scrie o notă pentru acest client..."
-                      rows={3}
-                      maxLength={2000}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-        )}
+        {/* Notes — managed via detail page NotesTab (customer_notes table) */}
       </TabsContent>
     </Tabs>
   );
