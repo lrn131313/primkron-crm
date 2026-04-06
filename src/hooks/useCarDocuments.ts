@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
+import { validateFileMagicBytes } from '@/lib/fileValidation';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface CarDocument {
@@ -43,6 +44,9 @@ export function useCarDocuments(carId: string, options?: { enabled?: boolean }) 
   const uploadDocument = useMutation({
     mutationFn: async (file: File) => {
       if (!profile?.dealership_id) throw new Error('No dealership');
+
+      const isValid = await validateFileMagicBytes(file);
+      if (!isValid) throw new Error('Fișier invalid — conținutul nu corespunde tipului declarat.');
 
       const filePath = `${profile.dealership_id}/cars/${carId}/${Date.now()}-${file.name}`;
       const { error: uploadError } = await supabase.storage

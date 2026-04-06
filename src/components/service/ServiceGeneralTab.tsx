@@ -128,7 +128,11 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
           <Select
             value={status}
             onValueChange={(v: string) =>
-              form.form.setValue('status', v as any, { shouldDirty: true })
+              form.form.setValue(
+                'status',
+                v as 'scheduled' | 'in_service' | 'completed' | 'cancelled',
+                { shouldDirty: true }
+              )
             }
           >
             <SelectTrigger className="h-9 text-sm">
@@ -148,7 +152,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
           <Select
             value={priority}
             onValueChange={(v: string) =>
-              form.form.setValue('priority', v as any, { shouldDirty: true })
+              form.form.setValue('priority', v as 'low' | 'normal' | 'high', { shouldDirty: true })
             }
           >
             <SelectTrigger className="h-9 text-sm">

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { ThemeProvider } from 'next-themes';
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
@@ -84,7 +85,17 @@ const MessagesPage = lazy(() => import('./pages/messages/MessagesPage'));
 const PerformancePage = lazy(() => import('./pages/PerformancePage'));
 const SharedCarPage = lazy(() => import('./pages/share/SharedCarPage'));
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      onError: (error: unknown) => {
+        const message = error instanceof Error ? error.message : 'Eroare la încărcarea datelor.';
+        toast.error(message);
+      },
+    },
+  },
+});
 
 const SuspenseFallback = () => (
   <div className="flex min-h-screen items-center justify-center">

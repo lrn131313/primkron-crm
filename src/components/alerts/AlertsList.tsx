@@ -1,6 +1,4 @@
 import React from 'react';
-import { format, isValid, parseISO } from 'date-fns';
-import { ro } from 'date-fns/locale';
 import {
   Car,
   CheckCircle2,
@@ -33,7 +31,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { AlertCar } from '@/hooks/useAlertsPaginated';
-import { cn } from '@/lib/utils';
+import { cn, safeFormatDate } from '@/lib/utils';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -64,13 +62,6 @@ const CAR_STATUS_LABELS: Record<string, { label: string; className: string }> = 
       'bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800',
   },
 };
-
-function safeFormatDate(date: string | null): string {
-  if (!date) return '—';
-  const parsed = parseISO(date);
-  if (!isValid(parsed)) return '—';
-  return format(parsed, 'd MMM yyyy', { locale: ro });
-}
 
 function getCustomerName(customer: AlertCar['customer']): string {
   if (!customer) return '—';
@@ -169,9 +160,9 @@ export const AlertsList = ({ cars, isLoading, hasActiveFilters }: AlertsListProp
                     />
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span>ITP: {safeFormatDate(car.itp_expiry_date)}</span>
+                    <span>ITP: {safeFormatDate(car.itp_expiry_date, 'd MMM yyyy') ?? '—'}</span>
                     <span>·</span>
-                    <span>RCA: {safeFormatDate(car.rca_expiry_date)}</span>
+                    <span>RCA: {safeFormatDate(car.rca_expiry_date, 'd MMM yyyy') ?? '—'}</span>
                   </div>
                   {customerName !== '—' && (
                     <button
@@ -260,10 +251,10 @@ export const AlertsList = ({ cars, isLoading, hasActiveFilters }: AlertsListProp
                     />
                   </TableCell>
                   <TableCell className="text-muted-foreground text-xs truncate">
-                    {safeFormatDate(car.itp_expiry_date)}
+                    {safeFormatDate(car.itp_expiry_date, 'd MMM yyyy') ?? '—'}
                   </TableCell>
                   <TableCell className="text-muted-foreground text-xs truncate">
-                    {safeFormatDate(car.rca_expiry_date)}
+                    {safeFormatDate(car.rca_expiry_date, 'd MMM yyyy') ?? '—'}
                   </TableCell>
                   <TableCell>
                     {car.customer ? (

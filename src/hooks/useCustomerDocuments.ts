@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { validateFileMagicBytes } from '@/lib/fileValidation';
 import { toast } from 'sonner';
 
 interface CustomerDocument {
@@ -46,6 +47,9 @@ export function useCustomerDocuments(customerId: string, options?: { enabled?: b
   const uploadDocument = useMutation({
     mutationFn: async (file: File) => {
       if (!profile?.dealership_id) throw new Error('No dealership');
+
+      const isValid = await validateFileMagicBytes(file);
+      if (!isValid) throw new Error('Fișier invalid — conținutul nu corespunde tipului declarat.');
 
       // NOTE: The Supabase Storage bucket "customer-files" must be created manually
       // in the Supabase dashboard before uploads will work.

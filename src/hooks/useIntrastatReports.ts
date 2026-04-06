@@ -34,7 +34,7 @@ export function useIntrastatReports() {
     queryKey: queryKeys.intrastatReports(dealershipId),
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('intrastat_reports' as any)
+        .from('intrastat_reports')
         .select(
           'id, flow, report_month, filter_country, row_count, total_value, created_at, created_by, snapshot_data'
         )
@@ -50,7 +50,7 @@ export function useIntrastatReports() {
   const saveMutation = useMutation({
     mutationFn: async (input: SaveReportInput) => {
       if (!dealershipId || !profile?.id) throw new Error('Neautentificat');
-      const { error } = await supabase.from('intrastat_reports' as any).insert({
+      const { error } = await supabase.from('intrastat_reports').insert({
         dealership_id: dealershipId,
         created_by: profile.id,
         flow: input.flow,
@@ -59,7 +59,7 @@ export function useIntrastatReports() {
         row_count: input.row_count,
         total_value: input.total_value,
         snapshot_data: input.snapshot_data,
-      } as any);
+      });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -71,10 +71,7 @@ export function useIntrastatReports() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from('intrastat_reports' as any)
-        .delete()
-        .eq('id', id);
+      const { error } = await supabase.from('intrastat_reports').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {

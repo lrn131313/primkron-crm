@@ -307,7 +307,7 @@ export default function SaleDetailPage() {
         });
       }
       toast.success('Plată actualizată.');
-      queryClient.invalidateQueries({ queryKey: ['sale-payments', id] });
+      queryClient.invalidateQueries({ queryKey: ['sale-payments', profile?.dealership_id, id] });
       queryClient.invalidateQueries({ queryKey: ['sale', id] });
       queryClient.invalidateQueries({ queryKey: ['sales'] });
       queryClient.invalidateQueries({ queryKey: ['sale-activity-log', id] });

@@ -1,5 +1,4 @@
-import { format } from 'date-fns';
-import { ro } from 'date-fns/locale';
+import { safeFormatDate } from '@/lib/utils';
 import { Calendar, Camera, Clock, FileSignature, Pencil, Trash2, User } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -23,15 +22,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { useDeleteAvatar, useUploadAvatar } from '@/hooks/useProfile';
 
 // -------------------------------------------------------------------
-// Helpers
-// -------------------------------------------------------------------
-
-function safeFormatDate(dateStr: string | null | undefined, fmt: string): string {
-  if (!dateStr) return '\u2014';
-  const d = new Date(dateStr);
-  return Number.isNaN(d.getTime()) ? '\u2014' : format(d, fmt, { locale: ro });
-}
-
 function InfoRow({
   label,
   value,
@@ -215,12 +205,12 @@ function ProfileSection() {
             </div>
             <InfoRow
               label="Membru din"
-              value={safeFormatDate(profile.created_at, 'dd MMM yyyy')}
+              value={safeFormatDate(profile.created_at, 'dd MMM yyyy') ?? '—'}
               icon={<Calendar className="h-3.5 w-3.5" />}
             />
             <InfoRow
               label="Ultima logare"
-              value={safeFormatDate(profile.last_login, 'dd MMM yyyy, HH:mm')}
+              value={safeFormatDate(profile.last_login, 'dd MMM yyyy, HH:mm') ?? '—'}
               icon={<Clock className="h-3.5 w-3.5" />}
             />
           </CardContent>

@@ -51,11 +51,12 @@ async function getSpvToken(
 
   if (!settings?.spv_token) return null;
 
-  // Check if token expired and try auto-refresh
+  // Check if token expired or about to expire (5 min buffer) and try auto-refresh
   const expiresAt = settings.spv_token_expires_at ? new Date(settings.spv_token_expires_at) : null;
+  const bufferMs = 5 * 60 * 1000; // 5 minutes before expiry
   if (
     expiresAt &&
-    expiresAt < new Date() &&
+    expiresAt.getTime() - bufferMs < Date.now() &&
     settings.anaf_refresh_token &&
     settings.anaf_client_id &&
     settings.anaf_client_secret

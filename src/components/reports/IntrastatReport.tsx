@@ -173,24 +173,23 @@ export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps
         return true;
       })
       .map((car) => {
-        const c = car as any;
         return {
           transport_date: safeFormatDate(car.sold_at || car.invoice_date, 'dd.MM.yyyy'),
           vin: car.vin || '',
           make: car.make || '',
           model: car.model || '',
           dealer: dealershipName,
-          nc8_code: c.nc8_code || '',
+          nc8_code: car.nc8_code || '',
           engine_cc: car.engine || '',
           horsepower: car.horsepower ? String(car.horsepower) : '',
-          net_weight_kg: c.net_weight_kg ? String(c.net_weight_kg) : '',
+          net_weight_kg: car.net_weight_kg ? String(car.net_weight_kg) : '',
           fuel_type: FUEL_LABELS[car.fuel_type || ''] || car.fuel_type || '',
           country_origin: car.country_of_origin || '',
           country_dispatch: car.country_of_origin || '',
           invoice_value: car.acquisition_cost ? String(Math.round(car.acquisition_cost)) : '',
-          transport_mode: c.transport_mode || '',
-          delivery_conditions: c.delivery_conditions || '',
-          transaction_nature: c.transaction_nature || '',
+          transport_mode: car.transport_mode || '',
+          delivery_conditions: car.delivery_conditions || '',
+          transaction_nature: car.transaction_nature || '',
           seller: profile?.full_name || '',
         };
       });
