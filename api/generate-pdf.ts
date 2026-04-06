@@ -106,20 +106,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const signedUrl = urlData.signedUrl;
-    const { data: publicUrlData } = serviceClient.storage
-      .from('dealership_assets')
-      .getPublicUrl(storagePath);
 
-    // 9. Update record with pdf_url
+    // 9. Update record with storage path (bucket is private, so store path for on-demand signed URLs)
     if (entityType === 'contract') {
       await serviceClient
         .from('contracts')
-        .update({ pdf_url: publicUrlData.publicUrl, status: 'generated' })
+        .update({ pdf_url: storagePath, status: 'generated' })
         .eq('id', entityId);
     }
 
     return res.status(200).json({
-      pdfUrl: publicUrlData.publicUrl,
+      pdfUrl: storagePath,
       signedUrl,
       fileName: `${safeName}-${timestamp}.pdf`,
     });

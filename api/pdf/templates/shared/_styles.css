@@ -1,6 +1,6 @@
 @page {
   size: A4;
-  margin: 20mm 15mm;
+  /* Margins set in Puppeteer page.pdf() — not here to avoid doubling with preferCSSPageSize */
 }
 
 * {

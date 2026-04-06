@@ -10,8 +10,8 @@ registerHelpers();
 const templateCache = new Map<string, HandlebarsTemplateDelegate>();
 
 function getTemplateDir(): string {
-  // Vercel bundles files relative to the api/ directory
-  return path.join(__dirname, 'templates');
+  // __dirname is api/pdf/utils/, templates are at api/pdf/templates/
+  return path.join(__dirname, '..', 'templates');
 }
 
 function loadAndCompile(templatePath: string): HandlebarsTemplateDelegate {

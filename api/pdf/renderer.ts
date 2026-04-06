@@ -32,7 +32,6 @@ export async function renderHtmlToPdf(html: string): Promise<Buffer> {
         format: 'A4',
         margin: { top: '20mm', bottom: '20mm', left: '15mm', right: '15mm' },
         printBackground: true,
-        preferCSSPageSize: true,
       });
 
       return Buffer.from(pdfBuffer);
