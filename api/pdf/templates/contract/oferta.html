@@ -1,0 +1,151 @@
+{{!-- Ofertă Auto Rulat — Handlebars template --}}
+{{!-- Injected into full HTML page with _styles.css already loaded --}}
+
+{{!-- HEADER --}}
+<div class="header no-break">
+  {{#if dealership.logo_base64}}
+  <img class="logo" src="{{dealership.logo_base64}}" alt="Logo" />
+  {{/if}}
+
+  <h1>
+    {{car.make}} {{car.model}}
+    {{#if car.generation}}({{car.generation}}){{/if}}
+    {{#if car.engine}} {{car.engine}}{{/if}}
+    {{#if car.horsepower}} - {{car.horsepower}}CP{{/if}}
+    {{#if car.trim}}<br>Echipare: {{car.trim}}{{/if}}
+  </h1>
+
+  <div class="subtitle">OFERTĂ Auto Rulat (nr.{{contract.contract_number}})</div>
+</div>
+
+{{!-- SPECS TABLE --}}
+<div class="no-break mb-8">
+  <p class="text-bold mb-4">Detalii Autoturism:</p>
+  <table>
+    <tbody>
+      <tr>
+        <th>MARCA</th>
+        <td>{{or car.make "-"}}</td>
+        <th>An Fabricație</th>
+        <td>
+          {{car.year}}
+          {{#if car.fabrication_date}} ({{formatDateShort car.fabrication_date}}){{/if}}
+        </td>
+      </tr>
+      <tr>
+        <th>MODEL</th>
+        <td>{{or car.model "-"}}</td>
+        <th>RULAJ (Certif.)</th>
+        <td>{{#if car.mileage}}{{formatCurrency car.mileage}} km{{else}}-{{/if}}</td>
+      </tr>
+      <tr>
+        <th>CAP. CIL.</th>
+        <td>{{#if car.engine_capacity_cc}}{{formatCurrency car.engine_capacity_cc}} cmc{{else}}-{{/if}}</td>
+        <th>TRANSMISIE</th>
+        <td>{{translateTransmission car.transmission}}</td>
+      </tr>
+      <tr>
+        <th>COMBUSTIBIL</th>
+        <td>{{translateFuel car.fuel_type}}</td>
+        <th>CAROSERIE</th>
+        <td>
+          {{#if car.body_type}}
+            {{car.body_type}}{{#if car.doors}} ({{car.doors}}-uși){{/if}}
+          {{else}}-{{/if}}
+        </td>
+      </tr>
+      <tr>
+        <th>PUTERE</th>
+        <td>{{#if car.horsepower}}{{car.horsepower}}CP{{else}}-{{/if}}</td>
+        <th>TRACȚIUNE</th>
+        <td>{{translateDrivetrain car.drivetrain}}</td>
+      </tr>
+      <tr>
+        <th>Norma Poluare</th>
+        <td>{{or car.emission_standard "-"}}</td>
+        <th>Emisii CO2</th>
+        <td>{{#if car.co2_emissions}}{{car.co2_emissions}}g/km{{else}}-{{/if}}</td>
+      </tr>
+      <tr>
+        <th>Serie Șasiu</th>
+        <td>{{or car.vin "-"}}</td>
+        <th>Serie Motor</th>
+        <td>{{or car.engine_serial "-"}}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+{{!-- BENEFITS (optional) --}}
+{{#if contract.offer_benefits.length}}
+<div class="no-break mb-8">
+  <h2>Pachet Beneficii incluse în preț:</h2>
+  <ul style="margin-left: 20pt; margin-top: 4pt;">
+    {{#each contract.offer_benefits}}
+    <li style="font-size: 10pt; margin: 2pt 0;">{{this}}</li>
+    {{/each}}
+  </ul>
+</div>
+{{/if}}
+
+{{!-- PRICE SECTION --}}
+<div class="no-break mb-8">
+  <h2>PREȚ FINAL TRANZACȚIE &amp; CONDIȚII PLATĂ:</h2>
+
+  {{#if contract.discount}}
+  <p class="price-label text-bold mt-8">
+    PREȚ LISTĂ: {{formatCurrency (add contract.sale_price contract.discount)}} EUR
+    {{#if car.vat_deductible}}(TVA inclus și deductibil){{else}}(TVA inclus){{/if}};
+  </p>
+  <p class="price-label mt-8">
+    Reducere Comercială: {{formatCurrency contract.discount}} EUR
+  </p>
+  {{/if}}
+
+  <p class="price-highlight mt-8">
+    <strong>PREȚ FINAL{{#if contract.discount}} BENEFICII INCLUSE{{/if}}:
+    {{formatCurrency contract.sale_price}} EUR
+    {{#if car.vat_deductible}}(TVA inclus și deductibil){{else}}(TVA inclus){{/if}};</strong>
+  </p>
+
+  {{#if contract.down_payment}}
+  <p class="price-label mt-8">
+    Avans: {{formatCurrency contract.down_payment}} EUR
+  </p>
+  {{/if}}
+</div>
+
+{{!-- FEATURES (optional) --}}
+{{#if car.features.length}}
+<div class="no-break mb-8">
+  <h2>Selecție Dotări:</h2>
+  <p style="font-size: 9pt; line-height: 1.4; margin-top: 4pt;">
+    {{#each car.features}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
+  </p>
+</div>
+{{/if}}
+
+{{!-- NOTES (optional) --}}
+{{#if contract.notes}}
+<div class="no-break mb-8">
+  <h2>OBSERVAȚII</h2>
+  <p style="font-size: 9pt; line-height: 1.4; margin-top: 4pt;">{{contract.notes}}</p>
+</div>
+{{/if}}
+
+{{!-- FOOTER --}}
+<div class="mt-16" style="border-top: 0.5pt solid #d1d5db; padding-top: 8pt;">
+  <table class="no-border" style="margin: 0;">
+    <tbody>
+      <tr>
+        <td style="width: 50%; padding: 0;">
+          <span class="text-bold" style="font-size: 9pt;">FURNIZOR:</span><br>
+          <span style="font-size: 9pt;">{{dealership.company_name}}</span>
+        </td>
+        <td style="width: 50%; padding: 0; text-align: right;">
+          <span style="font-size: 9pt;">Data: {{formatDateShort contract.signed_date}}</span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>

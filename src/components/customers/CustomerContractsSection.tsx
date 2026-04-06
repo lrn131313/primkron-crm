@@ -4,7 +4,7 @@ import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type Contract, useContracts } from '@/hooks/useContracts';
-import { usePdfGenerator, usePdfPreview } from '@/hooks/usePdfGenerator';
+import { useServerPdfGenerate, useServerPdfPreview } from '@/hooks/useServerPdf';
 
 const PDF_SUPPORTED_TYPES = ['cvcs', 'cvc_cadru', 'oferta', 'pvr'];
 
@@ -20,8 +20,8 @@ export const CustomerContractsSection = ({
   const navigate = useNavigate();
   const { data: allContracts = [], isLoading } = useContracts({ customerId });
   const contracts = allContracts.filter((c) => c.document_type !== 'test_drive');
-  const pdfGenerator = usePdfGenerator();
-  const _pdfPreview = usePdfPreview();
+  const pdfGenerator = useServerPdfGenerate();
+  const _pdfPreview = useServerPdfPreview();
 
   if (isLoading) {
     return (
@@ -117,7 +117,8 @@ export const CustomerContractsSection = ({
                   onClick={(e) => {
                     e.stopPropagation();
                     pdfGenerator.mutate({
-                      contractId: contract.id,
+                      entityType: 'contract',
+                      entityId: contract.id,
                       documentType: contract.document_type,
                     });
                   }}

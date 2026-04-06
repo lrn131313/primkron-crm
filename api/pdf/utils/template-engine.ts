@@ -1,0 +1,97 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import Handlebars from 'handlebars';
+import { registerHelpers } from './handlebars-helpers';
+
+// Register helpers once at module load (persists across warm invocations)
+registerHelpers();
+
+// Cache compiled templates in module scope
+const templateCache = new Map<string, HandlebarsTemplateDelegate>();
+
+function getTemplateDir(): string {
+  // __dirname is api/pdf/utils/, templates are at api/pdf/templates/
+  return path.join(__dirname, '..', 'templates');
+}
+
+function loadAndCompile(templatePath: string): HandlebarsTemplateDelegate {
+  if (templateCache.has(templatePath)) {
+    return templateCache.get(templatePath)!;
+  }
+
+  const fullPath = path.join(getTemplateDir(), templatePath);
+  const source = fs.readFileSync(fullPath, 'utf-8');
+  const compiled = Handlebars.compile(source);
+  templateCache.set(templatePath, compiled);
+  return compiled;
+}
+
+function loadFile(filePath: string): string {
+  return fs.readFileSync(path.join(getTemplateDir(), filePath), 'utf-8');
+}
+
+function loadFontAsBase64(fontPath: string): string {
+  const buffer = fs.readFileSync(path.join(getTemplateDir(), fontPath));
+  return buffer.toString('base64');
+}
+
+/**
+ * Renders a complete HTML page ready for Chromium PDF rendering.
+ * Injects base layout, styles, fonts, and template-specific content.
+ */
+export function renderTemplate(
+  entityType: string,
+  documentType: string,
+  data: Record<string, unknown>
+): string {
+  // Load shared resources
+  const styles = loadFile('shared/_styles.css');
+  const regularFontB64 = loadFontAsBase64('shared/fonts/NotoSans-Regular.woff2');
+  const boldFontB64 = loadFontAsBase64('shared/fonts/NotoSans-Bold.woff2');
+
+  // Resolve template path
+  const templateMap: Record<string, string> = {
+    'contract:cvcs': 'contract/cvcs.html',
+    'contract:cvc_cadru': 'contract/cvcs.html',
+    'contract:oferta': 'contract/oferta.html',
+    'contract:pvr': 'contract/pvr.html',
+    'sale:proces_verbal': 'sale/proces-verbal.html',
+    'car_share:car_share': 'car/car-share.html',
+  };
+
+  const templatePath = templateMap[`${entityType}:${documentType}`];
+  if (!templatePath) {
+    throw new Error(`Template not found: ${entityType}:${documentType}`);
+  }
+
+  // Compile and render the specific template
+  const template = loadAndCompile(templatePath);
+  const bodyHtml = template({ ...data, documentType });
+
+  // Assemble full HTML page
+  return `<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:;">
+  <style>
+    @font-face {
+      font-family: 'Noto Sans';
+      font-weight: 400;
+      font-style: normal;
+      src: url(data:font/woff2;base64,${regularFontB64}) format('woff2');
+    }
+    @font-face {
+      font-family: 'Noto Sans';
+      font-weight: 700;
+      font-style: normal;
+      src: url(data:font/woff2;base64,${boldFontB64}) format('woff2');
+    }
+    ${styles}
+  </style>
+</head>
+<body>
+${bodyHtml}
+</body>
+</html>`;
+}

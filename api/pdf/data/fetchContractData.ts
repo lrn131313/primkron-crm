@@ -1,0 +1,114 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { urlToBase64 } from '../utils/image-loader';
+
+export interface ContractPdfData {
+  dealership: {
+    company_name: string; cui: string; reg_commerce: string | null;
+    address: string | null; city: string | null; county: string | null;
+    postal_code: string | null; phone: string | null; email: string;
+    iban: string | null; bank_name: string | null; bank_branch: string | null;
+    logo_base64: string | null; signature_base64: string | null;
+  };
+  customer: {
+    customer_type: string; first_name: string | null; last_name: string | null;
+    company_name: string | null; cnp: string | null; cui: string | null;
+    id_series: string | null; id_number: string | null; reg_commerce: string | null;
+    representative_first_name: string | null; representative_last_name: string | null;
+    representative_cnp: string | null;
+    representative_id_series: string | null; representative_id_number: string | null;
+    street: string | null; street_number: string | null; building: string | null;
+    staircase: string | null; floor: string | null; apartment: string | null;
+    city: string; county: string | null; postal_code: string | null;
+    phone: string; email: string; iban: string | null; bank: string | null;
+  } | null;
+  car: {
+    make: string; model: string; year: number; vin: string;
+    engine_serial: string | null; engine: string | null; engine_capacity_cc: number | null;
+    mileage: number | null; color_exterior: string | null; color_type: string | null;
+    transmission: string | null; fuel_type: string | null; body_type: string | null;
+    horsepower: number | null; drivetrain: string | null; emission_standard: string | null;
+    co2_emissions: number | null; civ_series: string | null; features: string[] | null;
+    num_keys: number | null; trim: string | null; doors: number | null;
+    generation: string | null; fabrication_date: string | null;
+    vat_deductible: boolean | null; registered_in_romania: boolean | null;
+    certificat_autenticitate_seria: string | null; certificat_autenticitate_numar: string | null;
+  };
+  contract: {
+    contract_number: string; sale_price: number; down_payment: number | null;
+    discount: number | null; payment_method: string | null; signed_date: string | null;
+    delivery_term_days: number | null; notes: string | null;
+    contract_data: Record<string, unknown> | null; offer_benefits: string[] | null;
+  };
+  agentName: string;
+  documentType: string;
+}
+
+export async function fetchContractData(
+  supabase: SupabaseClient,
+  contractId: string,
+  dealershipId: string,
+  agentName: string
+): Promise<ContractPdfData> {
+  const { data: contract, error } = await supabase
+    .from('contracts')
+    .select(`
+      *,
+      customer:customers!contracts_customer_id_fkey(
+        id, first_name, last_name, company_name, customer_type, cnp, cui,
+        representative_cnp, representative_id_series, representative_id_number,
+        id_series, id_number, reg_commerce, representative_first_name, representative_last_name,
+        street, street_number, building, staircase, floor, apartment,
+        city, county, postal_code, phone, email, iban, bank
+      ),
+      car:cars!contracts_car_id_fkey(
+        id, make, model, year, vin, engine_serial, engine, engine_capacity_cc,
+        mileage, color_exterior, color_type, transmission, fuel_type, body_type,
+        horsepower, drivetrain, emission_standard, co2_emissions,
+        civ_series, features, num_keys, trim, doors, generation,
+        fabrication_date, vat_deductible, registered_in_romania,
+        certificat_autenticitate_seria, certificat_autenticitate_numar
+      )
+    `)
+    .eq('id', contractId)
+    .eq('dealership_id', dealershipId)
+    .single();
+
+  if (error) throw new Error(`Eroare la încărcarea contractului: ${error.message}`);
+  if (!contract) throw new Error('Contractul nu a fost găsit.');
+
+  if (!contract.car) throw new Error('Datele mașinii lipsesc din contract.');
+
+  const { data: ds, error: dsError } = await supabase
+    .from('dealership_settings')
+    .select('company_name, cui, reg_commerce, address, city, county, postal_code, phone, email, iban, bank_name, bank_branch, logo_url, signature_url')
+    .eq('dealership_id', dealershipId)
+    .single();
+
+  if (dsError) throw new Error('Eroare la încărcarea setărilor dealership-ului.');
+  if (!ds) throw new Error('Setările dealership-ului nu au fost găsite.');
+
+  const [logoBase64, signatureBase64] = await Promise.all([
+    ds.logo_url ? urlToBase64(ds.logo_url) : null,
+    ds.signature_url ? urlToBase64(ds.signature_url) : null,
+  ]);
+
+  return {
+    dealership: { ...ds, logo_base64: logoBase64, signature_base64: signatureBase64 },
+    customer: contract.customer,
+    car: contract.car,
+    contract: {
+      contract_number: contract.contract_number,
+      sale_price: contract.sale_price,
+      down_payment: contract.down_payment,
+      discount: contract.discount,
+      payment_method: contract.payment_method,
+      signed_date: contract.signed_date,
+      delivery_term_days: contract.delivery_term_days,
+      notes: contract.notes,
+      contract_data: contract.contract_data,
+      offer_benefits: contract.offer_benefits,
+    },
+    agentName,
+    documentType: '',
+  };
+}

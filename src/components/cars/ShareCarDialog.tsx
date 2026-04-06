@@ -24,11 +24,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import type { Car } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';
-import {
-  generateCarSharePdf,
-  type ShareCarData,
-  type ShareDealershipData,
-} from '@/lib/pdf/carSharePdf';
+import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 
 interface ShareCarDialogProps {
   car: Car;
@@ -70,7 +66,7 @@ export function ShareCarDialog({ car, open, onOpenChange }: ShareCarDialogProps)
   const { dealershipId, user } = useAuth();
   const queryClient = useQueryClient();
   const [expiration, setExpiration] = useState<string>('none');
-  const [generatingPdf, setGeneratingPdf] = useState(false);
+  const pdfGenerator = useServerPdfGenerate();
 
   const shareQueryKey = ['car-shares', car.id];
 
@@ -140,64 +136,9 @@ export function ShareCarDialog({ car, open, onOpenChange }: ShareCarDialogProps)
     },
   });
 
-  // Generate PDF
-  const handleDownloadPdf = async () => {
-    setGeneratingPdf(true);
-    try {
-      // Fetch dealership data
-      const { data: dealershipData } = await supabase
-        .from('dealerships')
-        .select('company_name, phone, email, address, city, county, logo_url')
-        .eq('id', dealershipId!)
-        .single();
-
-      if (!dealershipData) throw new Error('Nu s-au gasit datele dealerului');
-
-      const carData: ShareCarData = {
-        make: car.make,
-        model: car.model,
-        year: car.year,
-        price_eur: car.price_eur ?? null,
-        price_ron: car.price_ron ?? null,
-        mileage: car.mileage ?? null,
-        fuel_type: car.fuel_type ?? null,
-        transmission: car.transmission ?? null,
-        engine: car.engine ?? null,
-        engine_capacity_cc: car.engine_capacity_cc ?? null,
-        horsepower: car.horsepower ?? null,
-        color_exterior: car.color_exterior ?? null,
-        body_type: car.body_type ?? null,
-        doors: car.doors ?? null,
-        seats: car.seats ?? null,
-        drivetrain: car.drivetrain ?? null,
-        vin: car.vin ?? null,
-        features: car.features ?? null,
-        primary_image_url: car.primary_image_url ?? null,
-      };
-
-      const dealership: ShareDealershipData = {
-        company_name: dealershipData.company_name,
-        phone: dealershipData.phone,
-        email: dealershipData.email,
-        address: dealershipData.address,
-        city: dealershipData.city,
-        county: dealershipData.county,
-        logo_url: dealershipData.logo_url,
-      };
-
-      const blob = await generateCarSharePdf(carData, dealership);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${car.make}-${car.model}-${car.year}.pdf`;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast.success('PDF descărcat!');
-    } catch {
-      toast.error('Eroare la generarea PDF-ului');
-    } finally {
-      setGeneratingPdf(false);
-    }
+  // Generate PDF via server
+  const handleDownloadPdf = () => {
+    pdfGenerator.mutate({ entityType: 'car_share', entityId: car.id, documentType: 'car_share' });
   };
 
   // Share via email
@@ -309,9 +250,9 @@ export function ShareCarDialog({ car, open, onOpenChange }: ShareCarDialogProps)
               variant="outline"
               size="sm"
               onClick={handleDownloadPdf}
-              disabled={generatingPdf}
+              disabled={pdfGenerator.isPending}
             >
-              {generatingPdf ? (
+              {pdfGenerator.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
               ) : (
                 <Download className="h-4 w-4 mr-1.5" />

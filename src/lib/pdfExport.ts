@@ -1,7 +1,7 @@
 import type { TDocumentDefinitions } from 'pdfmake/interfaces';
 import type { Currency } from '@/pages/reports/ReportsIndex';
 
-// ---------- PDF EXPORT ----------
+// ---------- PDF EXPORT (reports only — uses pdfmake for tabular data) ----------
 
 interface PdfTableSection {
   title: string;

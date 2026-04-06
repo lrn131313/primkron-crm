@@ -1,0 +1,60 @@
+@page {
+  size: A4;
+  /* Margins set in Puppeteer page.pdf() — not here to avoid doubling with preferCSSPageSize */
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Noto Sans', sans-serif;
+  font-size: 10pt;
+  line-height: 1.4;
+  color: #1a1a1a;
+}
+
+h1 { font-size: 14pt; font-weight: 700; text-align: center; margin-bottom: 4pt; }
+h2 { font-size: 12pt; font-weight: 700; margin: 10pt 0 4pt; }
+h3 { font-size: 11pt; font-weight: 700; margin: 8pt 0 3pt; }
+
+.subtitle { font-size: 11pt; text-align: center; color: #555; margin-bottom: 12pt; }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.text-small { font-size: 8pt; color: #666; }
+.text-bold { font-weight: 700; }
+
+.mb-2 { margin-bottom: 2pt; }
+.mb-4 { margin-bottom: 4pt; }
+.mb-8 { margin-bottom: 8pt; }
+.mb-12 { margin-bottom: 12pt; }
+.mt-8 { margin-top: 8pt; }
+.mt-16 { margin-top: 16pt; }
+
+table { width: 100%; border-collapse: collapse; margin: 6pt 0; }
+th, td { padding: 4pt 6pt; text-align: left; font-size: 10pt; border: 0.5pt solid #d1d5db; }
+th { background: #f3f4f6; font-weight: 700; }
+
+.no-border th, .no-border td { border: none; padding: 2pt 4pt; }
+.specs-table td:first-child { font-weight: 700; width: 40%; color: #555; }
+
+.signature-block { display: flex; justify-content: space-between; margin-top: 30pt; }
+.signature-box { width: 45%; text-align: center; }
+.signature-line { border-top: 1pt solid #333; margin-top: 40pt; padding-top: 4pt; font-size: 9pt; }
+
+.logo { max-width: 120px; max-height: 60px; margin: 0 auto 8pt; display: block; }
+
+.page-break { page-break-before: always; }
+.no-break { page-break-inside: avoid; }
+
+.header { text-align: center; margin-bottom: 12pt; }
+.footer { font-size: 8pt; color: #999; text-align: center; margin-top: 20pt; }
+
+.price-highlight { font-size: 13pt; font-weight: 700; }
+.price-label { font-size: 11pt; margin: 2pt 0; }
+
+.checklist-item { margin: 2pt 0; }
+.checklist-item::before { content: "☐ "; }
+.checklist-item.checked::before { content: "☑ "; }

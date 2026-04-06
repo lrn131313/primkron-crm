@@ -89,7 +89,7 @@ import {
 } from '@/hooks/useCommunicationLogs';
 import { CONTRACT_STATUSES, getContractTypeInfo } from '@/hooks/useContracts';
 import { PAYMENT_METHODS, useSalePayments } from '@/hooks/useSalePayments';
-import { useSalePdfGenerator } from '@/hooks/useSalePdfGenerator';
+import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { SALE_STATUSES, type SaleWithRelations, useDeleteSaleMutation } from '@/hooks/useSales';
 import { TASK_PRIORITIES, TASK_TYPES, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
@@ -206,7 +206,7 @@ export default function SaleDetailPage() {
   });
 
   const { payments, addPayment, deletePayment } = useSalePayments(id);
-  const generateProcesVerbal = useSalePdfGenerator();
+  const generateProcesVerbal = useServerPdfGenerate();
   const deleteSaleMutation = useDeleteSaleMutation();
   const { logs: commLogs } = useCommunicationLogs(sale?.customer?.id ?? null);
   const latestComm = commLogs[0] ?? null;
@@ -392,7 +392,7 @@ export default function SaleDetailPage() {
           action: {
             label: 'Generează',
             onClick: () => {
-              if (id) generateProcesVerbal.mutate({ saleId: id });
+              if (id) generateProcesVerbal.mutate({ entityType: 'sale', entityId: id, documentType: 'proces_verbal' });
             },
           },
         });
@@ -539,7 +539,7 @@ export default function SaleDetailPage() {
       label: 'Generează Proces Verbal',
       icon: Printer,
       onClick: () => {
-        if (id) generateProcesVerbal.mutate({ saleId: id });
+        if (id) generateProcesVerbal.mutate({ entityType: 'sale', entityId: id, documentType: 'proces_verbal' });
       },
       disabled: generateProcesVerbal.isPending,
       visibleStatuses: ['delivered', 'ready'],
@@ -1389,7 +1389,7 @@ export default function SaleDetailPage() {
                       className="w-full gap-1.5"
                       disabled={generateProcesVerbal.isPending}
                       onClick={() => {
-                        if (id) generateProcesVerbal.mutate({ saleId: id });
+                        if (id) generateProcesVerbal.mutate({ entityType: 'sale', entityId: id, documentType: 'proces_verbal' });
                       }}
                     >
                       {generateProcesVerbal.isPending ? (

@@ -43,7 +43,7 @@ import {
   useUpdateContract,
 } from '@/hooks/useContracts';
 import { useCustomers } from '@/hooks/useCustomers';
-import { usePdfPreview } from '@/hooks/usePdfGenerator';
+import { useServerPdfPreview } from '@/hooks/useServerPdf';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 import { DocumentTypeSelector } from './DocumentTypeSelector';
@@ -96,7 +96,7 @@ export const ContractFormDialog = ({
   const { members: teamMembers } = useTeamMembers();
   const createContract = useCreateContract();
   const updateContract = useUpdateContract();
-  const pdfPreview = usePdfPreview();
+  const pdfPreview = useServerPdfPreview();
   const previewAfterCreate = useRef(false);
   const [customerSearch, setCustomerSearch] = useState('');
   const [customerOpen, setCustomerOpen] = useState(false);
@@ -281,7 +281,7 @@ export const ContractFormDialog = ({
           },
         });
         if (shouldPreview && PDF_SUPPORTED_TYPES.includes(values.document_type)) {
-          pdfPreview.mutate({ contractId: contract.id, documentType: values.document_type });
+          pdfPreview.mutate({ entityType: 'contract', entityId: contract.id, documentType: values.document_type });
         }
         onOpenChange(false);
       } catch {
@@ -309,7 +309,7 @@ export const ContractFormDialog = ({
       try {
         const created = await createContract.mutateAsync(input);
         if (shouldPreview && PDF_SUPPORTED_TYPES.includes(values.document_type) && created?.id) {
-          pdfPreview.mutate({ contractId: created.id, documentType: values.document_type });
+          pdfPreview.mutate({ entityType: 'contract', entityId: created.id, documentType: values.document_type });
         }
         onOpenChange(false);
       } catch {
