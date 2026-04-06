@@ -68,5 +68,11 @@ Clone from `CustomerDetailsPage.tsx`: L-frame layout, sticky header, tab navigat
 <!-- gitnexus:start -->
 ## GitNexus — Code Intelligence
 
-Indexed as **dealership-companion**. Impact risk: d=1 WILL BREAK, d=2 likely affected, d=3 may need testing. If index is stale: `npx gitnexus analyze` (add `--embeddings` if `.gitnexus/meta.json` shows embeddings > 0). PostToolUse hook auto-reindexes after commits. For detailed workflows (debugging, refactoring, exploring): read `.claude/skills/gitnexus/` skill files.
+Indexed as **dealership-companion**. Impact risk: d=1 WILL BREAK (must update), d=2 likely affected (should test), d=3 may need testing.
+
+**Pre-edit gate**: `gitnexus_impact` → if HIGH/CRITICAL → STOP and warn user before proceeding.
+**Pre-commit gate**: `gitnexus_detect_changes({scope: "all"})` → verify only expected symbols changed.
+**Self-check before finishing**: 1) impact was run for all modified symbols, 2) no HIGH/CRITICAL ignored, 3) detect_changes confirms scope, 4) all d=1 dependents updated.
+
+If index is stale: `npx gitnexus analyze` (add `--embeddings` if `.gitnexus/meta.json` shows embeddings > 0). PostToolUse hook auto-reindexes after commits. For detailed workflows: read `.claude/skills/gitnexus/` skill files.
 <!-- gitnexus:end -->
