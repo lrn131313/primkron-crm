@@ -25,6 +25,7 @@ import { Fragment, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
+import { ActivityFeed } from '@/components/detail-pages';
 import { PipelineStageBadge } from '@/components/pipeline/PipelineStageBadge';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import {
@@ -99,6 +100,7 @@ const DealDetailPage = () => {
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [newNote, setNewNote] = useState('');
+  const [noteInputFocused, setNoteInputFocused] = useState(false);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
@@ -113,7 +115,7 @@ const DealDetailPage = () => {
     updateNote,
     deleteNote,
   } = useDealNotes(id || null);
-  const { data: activityLog = [] } = useDealActivityLog(id);
+  const { data: activityLog = [], isLoading: activityLoading } = useDealActivityLog(id);
 
   const {
     tasks: dealTasks,
@@ -682,38 +684,90 @@ const DealDetailPage = () => {
             value="note"
             className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
           >
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Note</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4 px-4 sm:px-6">
-                {/* Add note form */}
-                <div className="space-y-2">
-                  <Textarea
-                    value={newNote}
-                    onChange={(e) => setNewNote(e.target.value)}
-                    placeholder="Scrie o notă..."
-                    rows={3}
-                  />
-                  <div className="flex justify-end">
-                    <Button
-                      size="sm"
-                      disabled={!newNote.trim() || addNote.isPending}
-                      onClick={() => {
-                        if (!newNote.trim()) return;
-                        addNote.mutate(newNote.trim(), {
-                          onSuccess: () => setNewNote(''),
-                        });
+            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <div className="flex items-center justify-between mb-4 h-8">
+                <h3 className="text-sm font-semibold flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4 text-primary" /> Note
+                </h3>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-sm"
+                  onClick={() => setNoteInputFocused(true)}
+                >
+                  <Plus className="h-3.5 w-3.5 mr-1" />
+                  Adaugă notă
+                </Button>
+              </div>
+              <div className="space-y-4">
+                {noteInputFocused ? (
+                  <div className="space-y-5">
+                    <Textarea
+                      value={newNote}
+                      onChange={(e) => setNewNote(e.target.value)}
+                      placeholder="Scrie o notă..."
+                      rows={3}
+                      autoFocus
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                          e.preventDefault();
+                          if (!newNote.trim() || addNote.isPending) return;
+                          addNote.mutate(newNote.trim(), {
+                            onSuccess: () => {
+                              setNewNote('');
+                              setNoteInputFocused(false);
+                            },
+                          });
+                        }
+                        if (e.key === 'Escape') {
+                          setNewNote('');
+                          setNoteInputFocused(false);
+                        }
                       }}
-                    >
-                      {addNote.isPending ? 'Se adaugă...' : 'Adaugă notă'}
-                    </Button>
+                    />
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">{newNote.length}/2000</span>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8"
+                          onClick={() => {
+                            setNewNote('');
+                            setNoteInputFocused(false);
+                          }}
+                        >
+                          Anulează
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="h-8"
+                          disabled={!newNote.trim() || addNote.isPending}
+                          onClick={() => {
+                            if (!newNote.trim()) return;
+                            addNote.mutate(newNote.trim(), {
+                              onSuccess: () => {
+                                setNewNote('');
+                                setNoteInputFocused(false);
+                              },
+                            });
+                          }}
+                        >
+                          {addNote.isPending ? 'Se adaugă...' : 'Adaugă'}
+                        </Button>
+                      </div>
+                    </div>
                   </div>
-                </div>
-
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setNoteInputFocused(true)}
+                    className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-background px-3 h-10 text-sm text-muted-foreground hover:border-border hover:bg-muted/30 transition-colors text-left"
+                  >
+                    Scrie o notă...
+                  </button>
+                )}
                 <Separator />
-
-                {/* Notes list */}
                 {dealNotes.length === 0 ? (
                   <EmptyState icon={MessageSquare} message="Nicio notă pentru acest lead." />
                 ) : (
@@ -721,28 +775,38 @@ const DealDetailPage = () => {
                     {dealNotes.map((note) => (
                       <div
                         key={note.id}
-                        className="rounded-md border p-3 space-y-2 overflow-hidden"
+                        className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-background overflow-hidden"
                       >
                         {editingNoteId === note.id ? (
-                          <div className="space-y-2">
+                          <div className="space-y-5">
+                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
+                              <span className="font-medium text-foreground">
+                                {note.author?.full_name || 'Necunoscut'}
+                              </span>
+                              <span>&middot;</span>
+                              <span>{safeFormatDate(note.created_at, 'dd MMM yyyy, HH:mm')}</span>
+                            </div>
                             <Textarea
                               value={editingNoteContent}
                               onChange={(e) => setEditingNoteContent(e.target.value)}
                               rows={3}
+                              autoFocus
+                              onKeyDown={(e) => {
+                                if (e.key === 'Escape') setEditingNoteId(null);
+                              }}
                             />
                             <div className="flex gap-2 justify-end">
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-7"
+                                className="h-8"
                                 onClick={() => setEditingNoteId(null)}
                               >
-                                <X className="h-3 w-3 mr-1" />
                                 Anulează
                               </Button>
                               <Button
                                 size="sm"
-                                className="h-7"
+                                className="h-8"
                                 disabled={!editingNoteContent.trim() || updateNote.isPending}
                                 onClick={() => {
                                   updateNote.mutate(
@@ -751,53 +815,59 @@ const DealDetailPage = () => {
                                   );
                                 }}
                               >
-                                <Check className="h-3 w-3 mr-1" />
                                 {updateNote.isPending ? 'Se salvează...' : 'Salvează'}
                               </Button>
                             </div>
                           </div>
                         ) : (
-                          <p className="text-sm whitespace-pre-line break-words">{note.content}</p>
-                        )}
-                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                          <span>
-                            {note.author?.full_name || 'Necunoscut'} &middot;{' '}
-                            {safeFormatDate(note.created_at, 'dd MMM yyyy, HH:mm')}
-                            {note.updated_at && note.updated_at !== note.created_at && ' (editat)'}
-                          </span>
-                          {note.created_by === profile?.id && editingNoteId !== note.id && (
-                            <div className="flex gap-1">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-2"
-                                onClick={() => {
-                                  setEditingNoteId(note.id);
-                                  setEditingNoteContent(note.content);
-                                }}
-                              >
-                                <Pencil className="h-3 w-3 mr-1" />
-                                Editează
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-2 text-destructive hover:text-destructive"
-                                onClick={() => deleteNote.mutate(note.id)}
-                                disabled={deleteNote.isPending}
-                              >
-                                <Trash2 className="h-3 w-3 mr-1" />
-                                Șterge
-                              </Button>
+                          <>
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                <span className="font-medium text-foreground">
+                                  {note.author?.full_name || 'Necunoscut'}
+                                </span>
+                                <span>&middot;</span>
+                                <span>{safeFormatDate(note.created_at, 'dd MMM yyyy, HH:mm')}</span>
+                                {note.updated_at && note.updated_at !== note.created_at && (
+                                  <span className="italic">(editat)</span>
+                                )}
+                              </div>
+                              {note.created_by === profile?.id && (
+                                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7"
+                                    onClick={() => {
+                                      setEditingNoteId(note.id);
+                                      setEditingNoteContent(note.content);
+                                    }}
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 text-destructive hover:text-destructive"
+                                    onClick={() => deleteNote.mutate(note.id)}
+                                    disabled={deleteNote.isPending}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
+                            <p className="text-sm mt-1.5 whitespace-pre-line break-words">
+                              {note.content}
+                            </p>
+                          </>
+                        )}
                       </div>
                     ))}
                   </div>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           </TabsContent>
 
           {/* Tasks Tab */}
@@ -911,23 +981,7 @@ const DealDetailPage = () => {
             value="activitate"
             className="flex-1 min-h-0 flex flex-col data-[state=inactive]:hidden lg:hidden"
           >
-            <Card className="flex flex-col min-h-[350px] max-h-[60vh]">
-              <CardHeader className="pb-3 shrink-0">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <History className="h-4 w-4" />
-                  Istoric Activitate
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex-1 overflow-auto">
-                {activityLog.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-8">
-                    Nicio activitate înregistrată.
-                  </p>
-                ) : (
-                  <ActivityTimeline entries={activityLog} />
-                )}
-              </CardContent>
-            </Card>
+            <ActivityFeed entries={activityLog} isLoading={activityLoading} hideFilters />
           </TabsContent>
         </Tabs>
       </div>
@@ -969,23 +1023,7 @@ const DealDetailPage = () => {
         </Card>
 
         {/* Activity Log */}
-        <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <CardHeader className="pb-3 shrink-0">
-            <CardTitle className="text-base flex items-center gap-2">
-              <History className="h-4 w-4" />
-              Istoric Activitate
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex-1 overflow-auto pb-4">
-            {activityLog.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-8">
-                Nicio activitate înregistrată.
-              </p>
-            ) : (
-              <ActivityTimeline entries={activityLog} />
-            )}
-          </CardContent>
-        </Card>
+        <ActivityFeed entries={activityLog} isLoading={activityLoading} hideFilters />
       </div>
 
       {/* Delete Confirmation */}
@@ -1031,50 +1069,5 @@ const DealDetailPage = () => {
     </div>
   );
 };
-
-/* Activity Timeline — shared between mobile tab and desktop sidebar */
-function ActivityTimeline({
-  entries,
-}: {
-  entries: Array<{
-    id: string;
-    action_type: string;
-    entity_type: string | null;
-    description: string | null;
-    user_name: string | null;
-    created_at: string | null;
-  }>;
-}) {
-  return (
-    <div className="relative pl-6 space-y-4">
-      <div className="absolute left-2 top-2 bottom-2 w-px bg-border" />
-      {entries.map((entry) => {
-        const dotColor = entry.action_type.includes('stage')
-          ? 'bg-blue-500'
-          : entry.action_type.includes('note')
-            ? 'bg-purple-500'
-            : entry.action_type.includes('created')
-              ? 'bg-green-500'
-              : entry.action_type.includes('deleted')
-                ? 'bg-red-500'
-                : 'bg-muted-foreground';
-        return (
-          <div key={entry.id} className="relative flex items-start gap-3">
-            <div
-              className={`absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background ${dotColor}`}
-            />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm">{entry.description}</p>
-              <p className="text-xs text-muted-foreground">
-                {entry.user_name && <span>{entry.user_name} &middot; </span>}
-                {safeFormatDate(entry.created_at, 'dd MMM yyyy, HH:mm')}
-              </p>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 export default DealDetailPage;

@@ -231,7 +231,8 @@ export function CarTasksTab({ carId }: CarTasksTabProps) {
           </h3>
           <Button
             variant="outline"
-            size="xs"
+            size="sm"
+            className="h-8 text-sm"
             onClick={() => {
               setEditingTask(null);
               setIsFormOpen(true);

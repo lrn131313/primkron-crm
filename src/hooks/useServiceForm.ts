@@ -246,9 +246,12 @@ export function useServiceForm({
   const { profile } = useAuth();
 
   // ── RHF form ───────────────────────────────────────────────────────
+  const initialValues = order
+    ? mapOrderToFormValues(order)
+    : { ...EMPTY_VALUES, car_id: fixedCarId || '' };
   const form = useForm<ServiceFormValues>({
     resolver: zodResolver(serviceFormSchema),
-    defaultValues: EMPTY_VALUES,
+    defaultValues: initialValues,
     mode: 'onBlur',
     reValidateMode: 'onChange',
   });

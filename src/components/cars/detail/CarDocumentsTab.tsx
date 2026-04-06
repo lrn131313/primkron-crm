@@ -543,7 +543,8 @@ export function CarDocumentsTab({ car }: { car: Car }) {
           </h3>
           <Button
             variant="outline"
-            size="xs"
+            size="sm"
+            className="h-8 text-sm"
             onClick={() => navigate(`/documente/generator?carId=${car.id}`)}
           >
             <Plus className="h-3.5 w-3.5 mr-1" />

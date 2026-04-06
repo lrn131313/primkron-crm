@@ -23,6 +23,7 @@ import {
   MessageSquare,
   Pencil,
   Phone,
+  Plus,
   Mail,
   RefreshCw,
   ShieldCheck,
@@ -40,6 +41,7 @@ import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { CustomerStatusBadge } from '@/components/customers/LeadStatusBadge';
 import {
+  ActivityFeed,
   DetailPageLayout,
   DetailPageHeader,
   useDetailPageTabs,
@@ -49,7 +51,7 @@ import {
   type HeaderAction,
   type KPICardConfig,
 } from '@/components/detail-pages';
-import { TestDriveActivityLog } from '@/components/test-drives/TestDriveActivityLog';
+import { useTestDriveActivity } from '@/hooks/useTestDriveExtras';
 import { TestDriveChecklistCard } from '@/components/test-drives/TestDriveChecklist';
 import { TestDriveDocumentsCard } from '@/components/test-drives/TestDriveDocuments';
 import { TestDriveIncidentTab } from '@/components/test-drives/TestDriveIncidentTab';
@@ -207,6 +209,14 @@ export default function TestDriveDetailPage() {
   // Incident (for sidebar badge)
   const { incident } = useTestDriveIncident(id || '');
 
+  // Activity log
+  const { data: tdActivity = [], isLoading: tdActivityLoading } = useTestDriveActivity(id);
+  const tdActivityEntries = tdActivity.map((entry) => ({
+    ...entry,
+    entity_type: 'test_drive' as const,
+    entity_id: id || null,
+  }));
+
   // ── UI state ─────────────────────────────────────────────────────────────────
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
@@ -214,6 +224,7 @@ export default function TestDriveDetailPage() {
   const [rescheduleRoute, setRescheduleRoute] = useState('');
   const [rescheduleDuration, setRescheduleDuration] = useState('');
   const [newNote, setNewNote] = useState('');
+  const [noteInputFocused, setNoteInputFocused] = useState(false);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
 
@@ -770,32 +781,88 @@ export default function TestDriveDetailPage() {
           content: (
             <div className="space-y-4">
               <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-primary" /> Note
-                </h3>
+                <div className="flex items-center justify-between mb-4 h-8">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4 text-primary" /> Note
+                  </h3>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-sm"
+                    onClick={() => setNoteInputFocused(true)}
+                  >
+                    <Plus className="h-3.5 w-3.5 mr-1" />
+                    Adaugă notă
+                  </Button>
+                </div>
                 <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Textarea
-                      value={newNote}
-                      onChange={(e) => setNewNote(e.target.value)}
-                      placeholder="Scrie o notă..."
-                      rows={3}
-                    />
-                    <div className="flex justify-end">
-                      <Button
-                        size="sm"
-                        disabled={!newNote.trim() || addNote.isPending}
-                        onClick={() => {
-                          if (!newNote.trim()) return;
-                          addNote.mutate(newNote.trim(), {
-                            onSuccess: () => setNewNote(''),
-                          });
+                  {noteInputFocused ? (
+                    <div className="space-y-5">
+                      <Textarea
+                        value={newNote}
+                        onChange={(e) => setNewNote(e.target.value)}
+                        placeholder="Scrie o notă..."
+                        rows={3}
+                        autoFocus
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                            e.preventDefault();
+                            if (!newNote.trim() || addNote.isPending) return;
+                            addNote.mutate(newNote.trim(), {
+                              onSuccess: () => {
+                                setNewNote('');
+                                setNoteInputFocused(false);
+                              },
+                            });
+                          }
+                          if (e.key === 'Escape') {
+                            setNewNote('');
+                            setNoteInputFocused(false);
+                          }
                         }}
-                      >
-                        {addNote.isPending ? 'Se adaugă...' : 'Adaugă notă'}
-                      </Button>
+                      />
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-muted-foreground">{newNote.length}/2000</span>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8"
+                            onClick={() => {
+                              setNewNote('');
+                              setNoteInputFocused(false);
+                            }}
+                          >
+                            Anulează
+                          </Button>
+                          <Button
+                            size="sm"
+                            className="h-8"
+                            disabled={!newNote.trim() || addNote.isPending}
+                            onClick={() => {
+                              if (!newNote.trim()) return;
+                              addNote.mutate(newNote.trim(), {
+                                onSuccess: () => {
+                                  setNewNote('');
+                                  setNoteInputFocused(false);
+                                },
+                              });
+                            }}
+                          >
+                            {addNote.isPending ? 'Se adaugă...' : 'Adaugă'}
+                          </Button>
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setNoteInputFocused(true)}
+                      className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-background px-3 h-10 text-sm text-muted-foreground hover:border-border hover:bg-muted/30 transition-colors text-left"
+                    >
+                      Scrie o notă...
+                    </button>
+                  )}
                   <Separator />
                   {notesLoading ? (
                     <div className="space-y-3">
@@ -845,9 +912,7 @@ export default function TestDriveDetailPage() {
         {
           id: 'activitate',
           content: (
-            <div>
-              <TestDriveActivityLog testDriveId={td.id} />
-            </div>
+            <ActivityFeed entries={tdActivityEntries} isLoading={tdActivityLoading} hideFilters />
           ),
         },
         {
@@ -1108,54 +1173,70 @@ function NoteCard({
   const wasEdited = updatedTs > createdTs;
 
   return (
-    <div className="rounded-md border p-3 space-y-2 overflow-hidden">
+    <div className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-background overflow-hidden">
       {isEditing ? (
-        <div className="space-y-2">
+        <div className="space-y-5">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
+            <span className="font-medium text-foreground">
+              {note.author?.full_name || 'Necunoscut'}
+            </span>
+            <span>&middot;</span>
+            <span>{safeFormat(note.created_at, 'dd MMM yyyy, HH:mm')}</span>
+          </div>
           <Textarea
             value={editContent}
             onChange={(e) => onEditContentChange(e.target.value)}
             rows={3}
+            autoFocus
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') onCancelEdit();
+            }}
           />
           <div className="flex gap-2 justify-end">
-            <Button variant="ghost" size="sm" className="h-7" onClick={onCancelEdit}>
-              <X className="h-3 w-3 mr-1" /> Anulează
+            <Button variant="ghost" size="sm" className="h-8" onClick={onCancelEdit}>
+              Anulează
             </Button>
             <Button
               size="sm"
-              className="h-7"
+              className="h-8"
               disabled={!editContent.trim() || isSaving}
               onClick={onSave}
             >
-              <Check className="h-3 w-3 mr-1" /> {isSaving ? 'Se salvează...' : 'Salvează'}
+              {isSaving ? 'Se salvează...' : 'Salvează'}
             </Button>
           </div>
         </div>
       ) : (
-        <p className="text-sm whitespace-pre-line break-words">{note.content}</p>
-      )}
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>
-          {note.author?.full_name || 'Necunoscut'} &middot;{' '}
-          {safeFormat(note.created_at, 'dd MMM yyyy, HH:mm')}
-          {wasEdited && ' (editat)'}
-        </span>
-        {note.created_by === currentUserId && !isEditing && (
-          <div className="flex gap-1">
-            <Button variant="ghost" size="sm" className="h-6 px-2" onClick={onStartEdit}>
-              <Pencil className="h-3 w-3 mr-1" /> Editează
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-6 px-2 text-destructive hover:text-destructive"
-              onClick={onDelete}
-              disabled={isDeleting}
-            >
-              <Trash2 className="h-3 w-3 mr-1" /> Șterge
-            </Button>
+        <>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">
+                {note.author?.full_name || 'Necunoscut'}
+              </span>
+              <span>&middot;</span>
+              <span>{safeFormat(note.created_at, 'dd MMM yyyy, HH:mm')}</span>
+              {wasEdited && <span className="italic">(editat)</span>}
+            </div>
+            {note.created_by === currentUserId && (
+              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onStartEdit}>
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-destructive hover:text-destructive"
+                  onClick={onDelete}
+                  disabled={isDeleting}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+          <p className="text-sm mt-1.5 whitespace-pre-line break-words">{note.content}</p>
+        </>
+      )}
     </div>
   );
 }

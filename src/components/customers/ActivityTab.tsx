@@ -1,4 +1,4 @@
-import { differenceInDays, startOfDay, subDays } from 'date-fns';
+import { startOfDay, subDays } from 'date-fns';
 import {
   Activity,
   AlertCircle,
@@ -148,29 +148,30 @@ function getEntityConfig(entityType: string | null): EntityConfig {
 function groupByDay(entries: ActivityLogEntry[]) {
   const now = new Date();
   const today = startOfDay(now);
-  const yesterday = subDays(today, 1);
   const weekAgo = subDays(today, 7);
+  const twoWeeksAgo = subDays(today, 14);
+  const monthAgo = subDays(today, 30);
 
   const groups: {
-    today: ActivityLogEntry[];
-    yesterday: ActivityLogEntry[];
-    thisWeek: ActivityLogEntry[];
+    week: ActivityLogEntry[];
+    twoWeeks: ActivityLogEntry[];
+    month: ActivityLogEntry[];
     older: ActivityLogEntry[];
-  } = { today: [], yesterday: [], thisWeek: [], older: [] };
+  } = { week: [], twoWeeks: [], month: [], older: [] };
 
   for (const entry of entries) {
     const d = new Date(entry.created_at || '');
     if (Number.isNaN(d.getTime())) continue;
-    if (d >= today) groups.today.push(entry);
-    else if (d >= yesterday) groups.yesterday.push(entry);
-    else if (d >= weekAgo) groups.thisWeek.push(entry);
+    if (d >= weekAgo) groups.week.push(entry);
+    else if (d >= twoWeeksAgo) groups.twoWeeks.push(entry);
+    else if (d >= monthAgo) groups.month.push(entry);
     else groups.older.push(entry);
   }
 
   return [
-    { label: 'Astăzi', entries: groups.today },
-    { label: 'Ieri', entries: groups.yesterday },
-    { label: 'Ultimele 7 zile', entries: groups.thisWeek },
+    { label: 'Ultimele 7 zile', entries: groups.week },
+    { label: 'Ultimele 14 zile', entries: groups.twoWeeks },
+    { label: 'Ultimele 30 zile', entries: groups.month },
     { label: 'Mai vechi', entries: groups.older },
   ].filter((g) => g.entries.length > 0);
 }
@@ -260,15 +261,6 @@ export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
     return counts;
   }, [activityLog]);
 
-  // Inactivity warning
-  const daysSinceLastActivity = useMemo(() => {
-    if (activityLog.length === 0) return null;
-    const latest = new Date(activityLog[0].created_at || '');
-    if (Number.isNaN(latest.getTime())) return null;
-    const diff = differenceInDays(new Date(), latest);
-    return diff >= 7 ? diff : null;
-  }, [activityLog]);
-
   if (!enabled) return null;
 
   return (
@@ -307,13 +299,6 @@ export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
           );
         })}
       </div>
-
-      {/* Inactivity warning */}
-      {daysSinceLastActivity && !isLoading && (
-        <div className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 px-3 py-2 mb-4 text-xs text-amber-800 dark:text-amber-300">
-          Fără activitate de {daysSinceLastActivity} zile
-        </div>
-      )}
 
       {/* Log entries feed — identical structure to CustomerCommunicationTab */}
       {isLoading ? (

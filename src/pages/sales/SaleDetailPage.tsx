@@ -46,6 +46,7 @@ import { LogCommunicationDialog } from '@/components/customers/CustomerCommunica
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
 import {
+  ActivityFeed,
   DetailPageLayout,
   DetailPageHeader,
   useDetailPageTabs,
@@ -259,7 +260,11 @@ export default function SaleDetailPage() {
     enabled: !!id && !!profile?.dealership_id,
   });
 
-  const { data: activityLog = [] } = useQuery({
+  const {
+    data: activityLog = [],
+    isLoading: activityLoading,
+    error: activityError,
+  } = useQuery({
     queryKey: ['sale-activity-log', id],
     queryFn: async () => {
       if (!id) return [];
@@ -906,7 +911,7 @@ export default function SaleDetailPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 gap-1.5 text-xs"
+                        className="h-8 gap-1.5 text-sm"
                         onClick={() => navigate(`/masini/${sale.trade_in_car_id}`)}
                       >
                         <ExternalLink className="h-3 w-3" />
@@ -982,13 +987,7 @@ export default function SaleDetailPage() {
         {
           id: 'activitate',
           content: (
-            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-              <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
-                <History className="h-4 w-4 text-primary" />
-                Istoric Activitate
-              </h3>
-              <UnifiedTimeline sale={sale} activityLog={activityLog} />
-            </div>
+            <ActivityFeed entries={activityLog} isLoading={activityLoading} error={activityError} />
           ),
         },
         {
@@ -1097,7 +1096,7 @@ export default function SaleDetailPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 gap-1.5 text-xs"
+                  className="h-8 gap-1.5 text-sm"
                   onClick={() =>
                     navigate(
                       `/documente/generator?customerId=${sale.customer?.id}&carId=${sale.car?.id}`
@@ -1163,7 +1162,7 @@ export default function SaleDetailPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 gap-1.5 text-xs"
+                  className="h-8 gap-1.5 text-sm"
                   onClick={() => navigate(`/facturi/nou?saleId=${id}`)}
                 >
                   <Plus className="h-3 w-3" />
@@ -1445,7 +1444,7 @@ export default function SaleDetailPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-7 gap-1.5 text-xs"
+                  className="h-8 gap-1.5 text-sm"
                   onClick={() => setIsTaskFormOpen(true)}
                 >
                   <Plus className="h-3 w-3" />
@@ -1916,106 +1915,5 @@ const VinCopyField = ({ vin }: { vin: string }) => {
         <Copy className="h-3.5 w-3.5 ml-1 hover:text-foreground" />
       )}
     </button>
-  );
-};
-
-interface TimelineItem {
-  id: string;
-  color: string;
-  text: string;
-  subtitle?: string | null;
-  date: Date;
-}
-
-const UnifiedTimeline = ({
-  sale,
-  activityLog,
-}: {
-  sale: SaleWithRelations;
-  activityLog: any[];
-}) => {
-  const milestones: TimelineItem[] = [
-    { id: 'created', color: 'bg-primary', text: 'Vânzare creată', date: new Date(sale.created_at) },
-  ];
-  if (sale.contract_signed_at)
-    milestones.push({
-      id: 'contract',
-      color: 'bg-blue-500',
-      text: 'Contract semnat',
-      date: new Date(sale.contract_signed_at),
-    });
-  if (sale.first_payment_at)
-    milestones.push({
-      id: 'first_payment',
-      color: 'bg-amber-500',
-      text: 'Prima plată',
-      date: new Date(sale.first_payment_at),
-    });
-  if (sale.fully_paid_at)
-    milestones.push({
-      id: 'fully_paid',
-      color: 'bg-green-500',
-      text: 'Plată integrală',
-      date: new Date(sale.fully_paid_at),
-    });
-  if (sale.actual_delivery_date)
-    milestones.push({
-      id: 'delivered',
-      color: 'bg-green-600',
-      text: 'Livrat',
-      date: new Date(sale.actual_delivery_date),
-    });
-  if (sale.cancelled_at)
-    milestones.push({
-      id: 'cancelled',
-      color: 'bg-red-500',
-      text: 'Anulat',
-      subtitle: sale.cancellation_reason,
-      date: new Date(sale.cancelled_at),
-    });
-
-  const logEntries: TimelineItem[] = activityLog.map((entry) => ({
-    id: entry.id,
-    color:
-      entry.entity_type === 'sale'
-        ? 'bg-primary'
-        : entry.entity_type === 'sale_payments'
-          ? 'bg-amber-500'
-          : entry.entity_type === 'tasks'
-            ? 'bg-blue-500'
-            : 'bg-muted-foreground',
-    text: entry.description || '',
-    subtitle: entry.user_name || null,
-    date: new Date(entry.created_at),
-  }));
-  const allItems = [...milestones, ...logEntries].sort(
-    (a, b) => b.date.getTime() - a.date.getTime()
-  );
-
-  if (allItems.length === 0)
-    return (
-      <p className="text-sm text-muted-foreground text-center py-8">
-        Nicio activitate înregistrată.
-      </p>
-    );
-
-  return (
-    <div className="relative pl-6 space-y-4">
-      <div className="absolute left-2 top-2 bottom-2 w-px bg-border" />
-      {allItems.map((item) => (
-        <div key={item.id} className="relative flex items-start gap-3">
-          <div
-            className={`absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background ${item.color}`}
-          />
-          <div className="flex-1 min-w-0">
-            <p className="text-sm">{item.text}</p>
-            <p className="text-xs text-muted-foreground">
-              {item.subtitle && <span>{item.subtitle} &middot; </span>}
-              {safeFormatDate(item.date.toISOString(), 'dd MMM yyyy, HH:mm')}
-            </p>
-          </div>
-        </div>
-      ))}
-    </div>
   );
 };

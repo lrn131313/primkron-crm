@@ -16,3 +16,4 @@ export {
 } from './DetailPageSidebar';
 export { DetailPageKPIs, kpiColors, type KPICardConfig } from './DetailPageKPIs';
 export { useDetailPageTabs } from './useDetailPageTabs';
+export { ActivityFeed, type ActivityFeedEntry } from './ActivityFeed';

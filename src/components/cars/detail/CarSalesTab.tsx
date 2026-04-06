@@ -82,7 +82,12 @@ export function CarSalesTab({ carId }: CarSalesTabProps) {
           <TrendingUp className="h-4 w-4 text-primary" />
           Vânzări
         </h3>
-        <Button variant="outline" size="xs" onClick={() => navigate(`/vanzari/nou?carId=${carId}`)}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 text-sm"
+          onClick={() => navigate(`/vanzari/nou?carId=${carId}`)}
+        >
           <Plus className="h-3.5 w-3.5 mr-1" />
           Deal nou
         </Button>

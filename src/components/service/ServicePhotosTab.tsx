@@ -305,7 +305,7 @@ export function ServicePhotosTab({ serviceOrderId }: ServicePhotosTabProps) {
         <Button
           size="sm"
           variant="outline"
-          className="h-7 text-xs"
+          className="h-8 text-sm"
           onClick={() => inputRef.current?.click()}
           disabled={uploadPhoto.isPending}
         >

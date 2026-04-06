@@ -40,6 +40,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
 import {
+  ActivityFeed,
   DetailPageLayout,
   DetailPageHeader,
   useDetailPageTabs,
@@ -193,7 +194,11 @@ export default function ServiceDetailPage() {
   } = useServiceNotes(id || null);
 
   // Activity log for this service order
-  const { data: activityLogs = [] } = useQuery({
+  const {
+    data: activityLogs = [],
+    isLoading: activityLoading,
+    error: activityError,
+  } = useQuery({
     queryKey: ['activity-log', 'service_order', id],
     queryFn: async () => {
       if (!id) return [];
@@ -300,7 +305,7 @@ export default function ServiceDetailPage() {
         {
           id: 'note',
           label: 'Note',
-          Icon: StickyNote,
+          Icon: MessageSquare,
           count: serviceNotes.length || undefined,
         },
         { id: 'activitate', label: 'Activitate', Icon: History },
@@ -737,6 +742,7 @@ export default function ServiceDetailPage() {
                   <Button
                     variant="outline"
                     size="sm"
+                    className="h-8 text-sm"
                     onClick={() => navigate(`/service/${order.id}/editare?tab=lucrari`)}
                   >
                     <Plus className="h-4 w-4 mr-1" /> Adaugă
@@ -793,6 +799,7 @@ export default function ServiceDetailPage() {
                   <Button
                     variant="outline"
                     size="sm"
+                    className="h-8 text-sm"
                     onClick={() => navigate(`/service/${order.id}/editare?tab=piese`)}
                   >
                     <Plus className="h-4 w-4 mr-1" /> Adaugă
@@ -861,20 +868,19 @@ export default function ServiceDetailPage() {
                   <h3 className="text-sm font-semibold flex items-center gap-2">
                     <MessageSquare className="h-4 w-4 text-primary" /> Note
                   </h3>
-                  {!noteInputFocused && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-7 text-xs"
-                      onClick={() => setNoteInputFocused(true)}
-                    >
-                      + Adaugă notă
-                    </Button>
-                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-sm"
+                    onClick={() => setNoteInputFocused(true)}
+                  >
+                    <Plus className="h-3.5 w-3.5 mr-1" />
+                    Adaugă notă
+                  </Button>
                 </div>
                 <div className="space-y-4">
                   {noteInputFocused ? (
-                    <div className="space-y-3">
+                    <div className="space-y-5">
                       <Textarea
                         value={newNote}
                         onChange={(e) => setNewNote(e.target.value)}
@@ -905,7 +911,7 @@ export default function ServiceDetailPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-7 text-xs"
+                            className="h-8 text-sm"
                             onClick={() => {
                               setNewNote('');
                               setNoteInputFocused(false);
@@ -915,7 +921,7 @@ export default function ServiceDetailPage() {
                           </Button>
                           <Button
                             size="sm"
-                            className="h-7 text-xs"
+                            className="h-8 text-sm"
                             disabled={!newNote.trim() || addNote.isPending}
                             onClick={() => {
                               if (!newNote.trim()) return;
@@ -959,27 +965,38 @@ export default function ServiceDetailPage() {
                       {serviceNotes.map((note) => (
                         <div
                           key={note.id}
-                          className="py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 overflow-hidden"
+                          className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-background overflow-hidden"
                         >
                           {editingNoteId === note.id ? (
-                            <div className="space-y-2">
+                            <div className="space-y-5">
+                              <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
+                                <span className="font-medium text-foreground">
+                                  {note.author?.full_name || 'Necunoscut'}
+                                </span>
+                                <span>&middot;</span>
+                                <span>{safeFormat(note.created_at, 'dd MMM yyyy, HH:mm')}</span>
+                              </div>
                               <Textarea
                                 value={editingNoteContent}
                                 onChange={(e) => setEditingNoteContent(e.target.value)}
                                 rows={3}
+                                autoFocus
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Escape') setEditingNoteId(null);
+                                }}
                               />
                               <div className="flex gap-2 justify-end">
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-7"
+                                  className="h-8"
                                   onClick={() => setEditingNoteId(null)}
                                 >
                                   Anulează
                                 </Button>
                                 <Button
                                   size="sm"
-                                  className="h-7"
+                                  className="h-8"
                                   disabled={!editingNoteContent.trim() || updateNote.isPending}
                                   onClick={() => {
                                     updateNote.mutate(
@@ -994,19 +1011,19 @@ export default function ServiceDetailPage() {
                             </div>
                           ) : (
                             <>
-                              <p className="text-sm whitespace-pre-line break-words">
-                                {note.content}
-                              </p>
-                              <div className="flex items-center justify-between mt-2 group/note">
-                                <span className="text-xs text-muted-foreground">
-                                  {note.author?.full_name || 'Necunoscut'} &middot;{' '}
-                                  {safeFormat(note.created_at, 'dd MMM yyyy, HH:mm')}
-                                  {note.updated_at &&
-                                    note.updated_at !== note.created_at &&
-                                    ' (editat)'}
-                                </span>
+                              <div className="flex items-center justify-between group/note">
+                                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                  <span className="font-medium text-foreground">
+                                    {note.author?.full_name || 'Necunoscut'}
+                                  </span>
+                                  <span>&middot;</span>
+                                  <span>{safeFormat(note.created_at, 'dd MMM yyyy, HH:mm')}</span>
+                                  {note.updated_at && note.updated_at !== note.created_at && (
+                                    <span className="italic">(editat)</span>
+                                  )}
+                                </div>
                                 {note.created_by === profile?.id && (
-                                  <div className="flex gap-1 opacity-0 group-hover/note:opacity-100 transition-opacity">
+                                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                     <Button
                                       variant="ghost"
                                       size="icon"
@@ -1030,6 +1047,9 @@ export default function ServiceDetailPage() {
                                   </div>
                                 )}
                               </div>
+                              <p className="text-sm mt-1.5 whitespace-pre-line break-words">
+                                {note.content}
+                              </p>
                             </>
                           )}
                         </div>
@@ -1044,38 +1064,12 @@ export default function ServiceDetailPage() {
         {
           id: 'activitate',
           content: (
-            <div>
-              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                  <History className="h-4 w-4 text-primary" />
-                  Activitate
-                </h3>
-                {activityLogs.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-6">
-                    Nicio activitate înregistrată.
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    {activityLogs.map((log) => (
-                      <div key={log.id} className="flex items-start gap-3 rounded-md border p-3">
-                        <History className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm">{log.description || log.action_type}</p>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {log.user_name || 'Sistem'} &middot;{' '}
-                            {log.created_at
-                              ? format(new Date(log.created_at), 'dd MMM yyyy, HH:mm', {
-                                  locale: ro,
-                                })
-                              : '—'}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+            <ActivityFeed
+              entries={activityLogs}
+              isLoading={activityLoading}
+              error={activityError}
+              hideFilters
+            />
           ),
         },
         {

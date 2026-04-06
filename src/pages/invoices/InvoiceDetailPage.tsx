@@ -27,6 +27,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
+  ActivityFeed,
   DetailPageHeader,
   DetailPageLayout,
   type HeaderAction,
@@ -273,7 +274,9 @@ export default function InvoiceDetailPage() {
   const { data: dealershipInfo } = useDealershipInfo();
 
   const { activeTab, changeTab } = useDetailPageTabs({ validTabs: VALID_TABS });
-  const { totalCount: invoiceNotesCount } = useInvoiceNotes(isNewMode ? null : (id ?? null), { enabled: !!id && !isNewMode });
+  const { totalCount: invoiceNotesCount } = useInvoiceNotes(isNewMode ? null : (id ?? null), {
+    enabled: !!id && !isNewMode,
+  });
 
   // Dialog states
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
@@ -1099,15 +1102,9 @@ export default function InvoiceDetailPage() {
           content: <InvoiceNotesTab invoiceId={id!} enabled={activeTab === 'note'} />,
         },
 
-        // #activitate — placeholder
         {
           id: 'activitate',
-          content: (
-            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-              <History className="h-8 w-8 mb-2 opacity-40" />
-              <p className="text-sm">Activitatea va fi disponibilă în curând.</p>
-            </div>
-          ),
+          content: <ActivityFeed entries={[]} isLoading={false} hideFilters />,
         },
       ]
     : [];

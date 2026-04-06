@@ -162,24 +162,22 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 flex flex-col gap-3">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Paperclip className="h-4 w-4 text-muted-foreground" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Atașamente
-          </span>
+      <div className="flex items-center justify-between h-8">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <Paperclip className="h-4 w-4 text-primary" />
+          Atașamente
           {attachments.length > 0 && (
             <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-medium rounded-md">
               {attachments.length}
             </Badge>
           )}
-        </div>
+        </h3>
         <Button
           variant="outline"
           size="sm"
-          className="h-7 text-xs gap-1.5 rounded-md"
+          className="h-8 text-sm gap-1.5 rounded-md"
           onClick={() => fileInputRef.current?.click()}
           disabled={uploadAttachment.isPending}
         >
@@ -207,27 +205,43 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
       <div onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave}>
         {/* Drag overlay */}
         {isDragging && (
-          <div className="flex flex-col items-center justify-center py-8 text-primary rounded-md border border-dashed border-primary bg-primary/5 dark:bg-primary/10">
-            <Upload className="h-6 w-6 mb-1.5" />
-            <p className="text-sm font-medium">Eliberează pentru a încărca</p>
+          <div className="flex flex-col items-center justify-center py-8 rounded-xl border-2 border-dashed border-primary bg-primary/5 dark:bg-primary/10">
+            <div className="h-10 w-10 rounded-full bg-primary/15 flex items-center justify-center mb-3">
+              <Upload className="h-5 w-5 text-primary" />
+            </div>
+            <p className="text-sm font-medium text-primary">Eliberează pentru a încărca</p>
           </div>
         )}
 
-        {/* Empty state */}
+        {/* Empty state / Upload zone */}
         {!isDragging && attachments.length === 0 && (
-          <button
-            type="button"
-            className="flex flex-col items-center justify-center py-8 text-muted-foreground w-full hover:text-foreground/70 transition-colors cursor-pointer rounded-md border border-dashed border-muted"
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label="Zona de upload fișiere"
+            className="relative border-2 border-dashed rounded-xl bg-background py-8 px-6 text-center transition-all duration-200 cursor-pointer border-muted-foreground/20 hover:border-primary/40 hover:bg-muted/30"
             onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
           >
-            <Upload className="h-8 w-8 mb-2 opacity-50" />
-            <p className="text-sm font-medium">Trage fișiere, lipește sau click pentru a încărca</p>
-            <p className="text-xs mt-1.5 opacity-60 flex items-center gap-1.5">
-              <ClipboardPaste className="h-3 w-3" />
-              Ctrl+V pentru a lipi din clipboard
-            </p>
-            <p className="text-xs mt-1 opacity-50">Max 10MB · JPG, PNG, PDF, Word, Excel, CSV</p>
-          </button>
+            <div className="flex flex-col items-center gap-3">
+              <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
+                <Upload className="h-5 w-5 text-muted-foreground" />
+              </div>
+              <div>
+                <p className="text-sm text-foreground">
+                  <span className="font-medium text-primary">Alege fișiere</span> sau trage aici
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Max 10MB · JPG, PNG, PDF, Word, Excel, CSV
+                </p>
+              </div>
+            </div>
+          </div>
         )}
 
         {/* Attachment list */}

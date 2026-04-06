@@ -281,7 +281,8 @@ export function CarServiceTab({ carId }: { carId: string }) {
           </h3>
           <Button
             variant="outline"
-            size="xs"
+            size="sm"
+            className="h-8 text-sm"
             onClick={() => {
               setEditingService(null);
               setIsServiceFormOpen(true);

@@ -28,6 +28,7 @@ import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
 import { ContractStatusBadge } from '@/components/contracts/ContractStatusBadge';
 import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import {
+  ActivityFeed,
   DetailPageHeader,
   DetailPageLayout,
   kpiColors,
@@ -248,7 +249,11 @@ const DocumentDetailPage = () => {
   const { data: relatedDocs = [] } = useContracts(relatedDocsFilters);
 
   // Activity log for this document
-  const { data: activityLog = [] } = useQuery({
+  const {
+    data: activityLog = [],
+    isLoading: activityLoading,
+    error: activityError,
+  } = useQuery({
     queryKey: ['document-activity-log', id],
     queryFn: async () => {
       if (!id) return [];
@@ -577,13 +582,12 @@ const DocumentDetailPage = () => {
         {
           id: 'activitate',
           content: (
-            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-              <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                <History className="h-4 w-4 text-primary" />
-                Istoric Activitate
-              </h3>
-              <ActivityTimeline entries={activityLog} />
-            </div>
+            <ActivityFeed
+              entries={activityLog}
+              isLoading={activityLoading}
+              error={activityError}
+              hideFilters
+            />
           ),
         },
       ]
@@ -1211,80 +1215,5 @@ function DocumenteTabContent({
     </div>
   );
 }
-
-// --- Activity Timeline component ---
-
-const ActivityTimeline = ({
-  entries,
-}: {
-  entries: Array<{
-    id: string;
-    action_type: string;
-    description: string | null;
-    user_name: string | null;
-    created_at: string | null;
-  }>;
-}) => {
-  const ACTION_LABELS: Record<string, { label: string; color: string }> = {
-    contract_created: { label: 'Document creat', color: 'bg-blue-500' },
-    contracts_created: { label: 'Document creat', color: 'bg-blue-500' },
-    contract_updated: { label: 'Document actualizat', color: 'bg-amber-500' },
-    contracts_updated: { label: 'Document actualizat', color: 'bg-amber-500' },
-    contract_signed: { label: 'Document semnat', color: 'bg-green-500' },
-    contracts_signed: { label: 'Document semnat', color: 'bg-green-500' },
-    contract_deleted: { label: 'Document șters', color: 'bg-red-500' },
-    contracts_deleted: { label: 'Document șters', color: 'bg-red-500' },
-    contract_status_changed: { label: 'Status schimbat', color: 'bg-amber-500' },
-    status_changed: { label: 'Status schimbat', color: 'bg-amber-500' },
-    test_drive_created: { label: 'Test drive creat', color: 'bg-purple-500' },
-    test_drive_deleted: { label: 'Test drive șters', color: 'bg-red-500' },
-    pdf_generated: { label: 'PDF generat', color: 'bg-indigo-500' },
-    pdf_downloaded: { label: 'PDF descărcat', color: 'bg-cyan-500' },
-  };
-
-  if (entries.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-        <History className="h-8 w-8 mb-2 opacity-40" />
-        <p className="text-sm">Nicio activitate înregistrată</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      {entries.map((entry) => {
-        const actionInfo = ACTION_LABELS[entry.action_type] || {
-          label: entry.action_type,
-          color: 'bg-gray-500',
-        };
-        return (
-          <div key={entry.id} className="flex gap-3">
-            <div className="flex flex-col items-center">
-              <div className={cn('w-2 h-2 rounded-full mt-2 shrink-0', actionInfo.color)} />
-              <div className="w-px flex-1 bg-border" />
-            </div>
-            <div className="pb-4 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-medium">{actionInfo.label}</span>
-                {entry.user_name && (
-                  <span className="text-xs text-muted-foreground">de {entry.user_name}</span>
-                )}
-              </div>
-              {entry.description && (
-                <p className="text-xs text-muted-foreground mt-0.5 break-words">
-                  {entry.description}
-                </p>
-              )}
-              <p className="text-xs text-muted-foreground mt-1">
-                {safeFormatDate(entry.created_at, 'dd MMM yyyy, HH:mm')}
-              </p>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-};
 
 export default DocumentDetailPage;

@@ -66,7 +66,12 @@ export const SaleNotesTab = ({ saleId, enabled }: SaleNotesTabProps) => {
           <MessageSquare className="h-4 w-4 text-primary" />
           Note
         </h3>
-        <Button variant="outline" size="xs" onClick={() => setNoteInputFocused(true)}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 text-sm"
+          onClick={() => setNoteInputFocused(true)}
+        >
           <Plus className="h-3.5 w-3.5 mr-1" />
           Adaugă notă
         </Button>

@@ -35,6 +35,7 @@ import { toast } from 'sonner';
 import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import {
+  ActivityFeed,
   DetailPageHeader,
   DetailPageLayout,
   type HeaderAction,
@@ -139,85 +140,21 @@ const TASK_STATUS_OPTIONS: StatusOption[] = TASK_STATUSES.map((s) => ({
 const VALID_TABS = ['info', 'note', 'activitate', 'atasamente'];
 
 // ---------------------------------------------------------------------------
-// Activity Timeline
+// Task action config for ActivityFeed
 // ---------------------------------------------------------------------------
 
-const ACTION_COLORS: Record<string, string> = {
-  completed: 'bg-green-500',
-  status_changed: 'bg-blue-500',
-  assigned: 'bg-purple-500',
-  created: 'bg-emerald-500',
-  comment_added: 'bg-amber-500',
-  attachment_added: 'bg-cyan-500',
-  note_created: 'bg-amber-500',
-  note_updated: 'bg-amber-500',
-  note_deleted: 'bg-red-500',
-  deleted: 'bg-red-500',
+const TASK_ACTION_CONFIG: Record<string, { icon: typeof History; bg: string }> = {
+  completed: { icon: CheckCircle2, bg: 'bg-green-500' },
+  status_changed: { icon: History, bg: 'bg-blue-500' },
+  assigned: { icon: User, bg: 'bg-purple-500' },
+  created: { icon: FileText, bg: 'bg-emerald-500' },
+  comment_added: { icon: MessageSquare, bg: 'bg-amber-500' },
+  attachment_added: { icon: Paperclip, bg: 'bg-cyan-500' },
+  note_created: { icon: StickyNote, bg: 'bg-amber-500' },
+  note_updated: { icon: Pencil, bg: 'bg-amber-500' },
+  note_deleted: { icon: Trash2, bg: 'bg-red-500' },
+  deleted: { icon: Trash2, bg: 'bg-red-500' },
 };
-
-const ACTION_ICONS: Record<string, typeof History> = {
-  completed: CheckCircle2,
-  status_changed: History,
-  assigned: User,
-  created: FileText,
-  comment_added: MessageSquare,
-  attachment_added: Paperclip,
-  note_created: StickyNote,
-  note_updated: Pencil,
-  note_deleted: Trash2,
-  deleted: Trash2,
-};
-
-function ActivityTimeline({
-  entries,
-}: {
-  entries: {
-    id: string;
-    action: string;
-    description: string | null;
-    created_at: string;
-    changer?: { full_name: string } | null;
-  }[];
-}) {
-  if (entries.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12 text-center">
-        <History className="h-12 w-12 text-muted-foreground/40 mb-3" />
-        <p className="text-sm text-muted-foreground">Nicio activitate înregistrată.</p>
-      </div>
-    );
-  }
-  return (
-    <div className="space-y-3">
-      {entries.map((entry) => {
-        const Icon = ACTION_ICONS[entry.action] || History;
-        const bg = ACTION_COLORS[entry.action] || 'bg-muted-foreground';
-        return (
-          <div
-            key={entry.id}
-            className="flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-background transition-all"
-          >
-            <div className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 ${bg}`}>
-              <Icon className="h-3.5 w-3.5 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium">{entry.description ?? entry.action}</p>
-              <div className="flex items-center gap-1.5 mt-0.5 flex-wrap text-xs text-muted-foreground">
-                <span>{safeFormat(entry.created_at, 'dd MMM yyyy, HH:mm')}</span>
-                {entry.changer?.full_name && (
-                  <>
-                    <span className="text-muted-foreground/40">•</span>
-                    <span className="font-medium text-primary">{entry.changer.full_name}</span>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Main Component
@@ -269,7 +206,21 @@ export default function TaskDetailPage() {
     refetchOnMount: 'always',
   });
 
-  const { history: activityLog } = useTaskHistory(id ?? null);
+  const { history: taskHistory, isLoading: taskHistoryLoading } = useTaskHistory(id ?? null);
+  const taskActivityEntries = useMemo(
+    () =>
+      taskHistory.map((entry) => ({
+        id: entry.id,
+        action_type: entry.action,
+        entity_type: 'tasks' as const,
+        entity_id: entry.task_id,
+        description: entry.description,
+        user_name: entry.changer?.full_name || null,
+        created_at: entry.created_at,
+        metadata: null,
+      })),
+    [taskHistory]
+  );
   const { comments } = useTaskComments(id ?? null);
   const { notes: taskNotes } = useTaskNotes(id ?? null);
 
@@ -277,11 +228,7 @@ export default function TaskDetailPage() {
     queryKey: ['owner-ids', profile?.dealership_id],
     queryFn: async () => {
       if (!profile?.dealership_id) return new Set<string>();
-      const { data } = await supabase
-        .from('user_roles')
-        .select('user_id')
-        .eq('dealership_id', profile!.dealership_id)
-        .in('role', ['owner']);
+      const { data } = await supabase.from('user_roles').select('user_id').in('role', ['owner']);
       return new Set((data ?? []).map((r) => r.user_id));
     },
     enabled: !!profile?.dealership_id,
@@ -452,7 +399,7 @@ export default function TaskDetailPage() {
       label: 'General',
       items: [
         { id: 'info', label: 'Info', Icon: Info },
-        { id: 'note', label: 'Note', Icon: StickyNote, count: taskNotes.length || undefined },
+        { id: 'note', label: 'Note', Icon: MessageSquare, count: taskNotes.length || undefined },
         { id: 'activitate', label: 'Activitate', Icon: History },
         {
           id: 'atasamente',
@@ -629,12 +576,12 @@ export default function TaskDetailPage() {
           {
             id: 'activitate',
             content: (
-              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
-                  <History className="h-4 w-4 text-primary" /> Istoric Activitate
-                </h3>
-                <ActivityTimeline entries={activityLog} />
-              </div>
+              <ActivityFeed
+                entries={taskActivityEntries}
+                isLoading={taskHistoryLoading}
+                hideFilters
+                actionConfig={TASK_ACTION_CONFIG}
+              />
             ),
           },
         ]}
