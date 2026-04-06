@@ -62,7 +62,7 @@ import {
   useDeleteContract,
   useUpdateContract,
 } from '@/hooks/useContracts';
-import { usePdfGenerator, usePdfPreview } from '@/hooks/usePdfGenerator';
+import { useServerPdfGenerate, useServerPdfPreview } from '@/hooks/useServerPdf';
 import { supabase } from '@/integrations/supabase/client';
 import { useContractNotes } from '@/hooks/useContractNotes';
 import { ContractNotesTab } from '@/components/documents/ContractNotesTab';
@@ -239,8 +239,8 @@ const DocumentDetailPage = () => {
   const { data: snapshot } = useContractSnapshot(id || '');
   const updateContract = useUpdateContract();
   const deleteContract = useDeleteContract();
-  const pdfGenerator = usePdfGenerator();
-  const pdfPreview = usePdfPreview();
+  const pdfGenerator = useServerPdfGenerate();
+  const pdfPreview = useServerPdfPreview();
 
   // Related documents (same customer + car)
   const relatedDocsFilters = contract?.customer_id
@@ -407,7 +407,8 @@ const DocumentDetailPage = () => {
                 icon: hasPdf ? RefreshCw : FileOutput,
                 onClick: () =>
                   pdfGenerator.mutate({
-                    contractId: contract.id,
+                    entityType: 'contract',
+                    entityId: contract.id,
                     documentType: contract.document_type,
                   }),
                 disabled: pdfGenerator.isPending,
@@ -421,7 +422,8 @@ const DocumentDetailPage = () => {
                 icon: Eye,
                 onClick: () =>
                   pdfPreview.mutate({
-                    contractId: contract.id,
+                    entityType: 'contract',
+                    entityId: contract.id,
                     documentType: contract.document_type,
                   }),
                 disabled: pdfPreview.isPending,
@@ -1122,7 +1124,7 @@ function DocumenteTabContent({
   contract: NonNullable<ReturnType<typeof useContract>['data']>;
   canGeneratePdf: boolean;
   hasPdf: boolean;
-  pdfGenerator: ReturnType<typeof usePdfGenerator>;
+  pdfGenerator: ReturnType<typeof useServerPdfGenerate>;
 }) {
   return (
     <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 flex-1 flex flex-col min-h-0 overflow-hidden">
@@ -1155,7 +1157,8 @@ function DocumenteTabContent({
               disabled={pdfGenerator.isPending}
               onClick={() =>
                 pdfGenerator.mutate({
-                  contractId: contract.id,
+                  entityType: 'contract',
+                  entityId: contract.id,
                   documentType: contract.document_type,
                 })
               }
@@ -1192,7 +1195,8 @@ function DocumenteTabContent({
               disabled={pdfGenerator.isPending}
               onClick={() =>
                 pdfGenerator.mutate({
-                  contractId: contract.id,
+                  entityType: 'contract',
+                  entityId: contract.id,
                   documentType: contract.document_type,
                 })
               }

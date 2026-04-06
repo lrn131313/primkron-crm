@@ -23,7 +23,7 @@ import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { type Contract, getContractTypeInfo } from '@/hooks/useContracts';
-import { usePdfGenerator, usePdfPreview } from '@/hooks/usePdfGenerator';
+import { useServerPdfGenerate, useServerPdfPreview } from '@/hooks/useServerPdf';
 import { safeFormatDate } from '@/lib/utils';
 import { ContractStatusBadge } from './ContractStatusBadge';
 import { ContractTypeBadge } from './ContractTypeBadge';
@@ -61,8 +61,8 @@ export const ContractDetailsSheet = ({
   onEdit,
   onDelete,
 }: ContractDetailsSheetProps) => {
-  const pdfGenerator = usePdfGenerator();
-  const pdfPreview = usePdfPreview();
+  const pdfGenerator = useServerPdfGenerate();
+  const pdfPreview = useServerPdfPreview();
 
   if (!contract) return null;
 
@@ -316,7 +316,8 @@ export const ContractDetailsSheet = ({
                     disabled={pdfGenerator.isPending}
                     onClick={() =>
                       pdfGenerator.mutate({
-                        contractId: contract.id,
+                        entityType: 'contract',
+                        entityId: contract.id,
                         documentType: contract.document_type,
                       })
                     }
@@ -338,7 +339,8 @@ export const ContractDetailsSheet = ({
                     disabled={pdfGenerator.isPending}
                     onClick={() =>
                       pdfGenerator.mutate({
-                        contractId: contract.id,
+                        entityType: 'contract',
+                        entityId: contract.id,
                         documentType: contract.document_type,
                       })
                     }
@@ -356,7 +358,8 @@ export const ContractDetailsSheet = ({
                     disabled={pdfPreview.isPending}
                     onClick={() =>
                       pdfPreview.mutate({
-                        contractId: contract.id,
+                        entityType: 'contract',
+                        entityId: contract.id,
                         documentType: contract.document_type,
                       })
                     }

@@ -1,0 +1,105 @@
+{{!-- Fisa Tehnica Vehicul (Car Share) — Handlebars template --}}
+{{!-- Injected into full HTML page with _styles.css already loaded --}}
+
+{{!-- HEADER --}}
+<div class="header no-break">
+  {{#if dealership.logo_base64}}
+  <img class="logo" src="{{dealership.logo_base64}}" alt="Logo" />
+  {{/if}}
+
+  <h1 style="font-size: 16pt;">{{car.make}} {{car.model}} ({{car.year}})</h1>
+  <div class="subtitle">FISA TEHNICA VEHICUL</div>
+
+  {{!-- PRICE --}}
+  {{#if car.price_eur}}
+  <p class="text-center text-bold" style="font-size: 13pt; margin-bottom: 12pt;">
+    Pret: {{formatCurrency car.price_eur}} EUR{{#if car.price_ron}} / {{formatCurrency car.price_ron}} RON{{/if}}
+  </p>
+  {{else}}
+    {{#if car.price_ron}}
+    <p class="text-center text-bold" style="font-size: 13pt; margin-bottom: 12pt;">
+      Pret: {{formatCurrency car.price_ron}} RON
+    </p>
+    {{/if}}
+  {{/if}}
+</div>
+
+{{!-- PRIMARY IMAGE --}}
+{{#if car.primary_image_base64}}
+<div class="text-center no-break mb-12">
+  <img src="{{car.primary_image_base64}}" alt="{{car.make}} {{car.model}}" style="max-width: 400px; max-height: 300px; margin: 0 auto; display: block;" />
+</div>
+{{/if}}
+
+{{!-- SPECS TABLE --}}
+<div class="no-break mb-8">
+  <table>
+    <tbody>
+      <tr>
+        <th style="width: 25%;">Marca</th>
+        <td style="width: 25%;">{{or car.make "-"}}</td>
+        <th style="width: 25%;">An fabricatie</th>
+        <td style="width: 25%;">{{or car.year "-"}}</td>
+      </tr>
+      <tr>
+        <th>Model</th>
+        <td>{{or car.model "-"}}</td>
+        <th>Rulaj</th>
+        <td>{{#if car.mileage}}{{formatCurrency car.mileage}} km{{else}}-{{/if}}</td>
+      </tr>
+      <tr>
+        <th>Motor</th>
+        <td>{{or car.engine "-"}}</td>
+        <th>Cilindree</th>
+        <td>{{#if car.engine_capacity_cc}}{{formatCurrency car.engine_capacity_cc}} cmc{{else}}-{{/if}}</td>
+      </tr>
+      <tr>
+        <th>Combustibil</th>
+        <td>{{translateFuel car.fuel_type}}</td>
+        <th>Transmisie</th>
+        <td>{{translateTransmission car.transmission}}</td>
+      </tr>
+      <tr>
+        <th>Putere</th>
+        <td>{{#if car.horsepower}}{{car.horsepower}} CP{{else}}-{{/if}}</td>
+        <th>Tractiune</th>
+        <td>{{translateDrivetrain car.drivetrain}}</td>
+      </tr>
+      <tr>
+        <th>Culoare</th>
+        <td>{{or car.color_exterior "-"}}</td>
+        <th>Caroserie</th>
+        <td>{{or car.body_type "-"}}</td>
+      </tr>
+      <tr>
+        <th>Usi</th>
+        <td>{{#if car.doors}}{{car.doors}}{{else}}-{{/if}}</td>
+        <th>Locuri</th>
+        <td>{{#if car.seats}}{{car.seats}}{{else}}-{{/if}}</td>
+      </tr>
+      <tr>
+        <th>VIN</th>
+        <td>{{or car.vin "-"}}</td>
+        <th></th>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+{{!-- FEATURES --}}
+{{#if car.features.length}}
+<div class="no-break mb-8">
+  <h2>Dotari</h2>
+  <p style="font-size: 9pt; line-height: 1.4; margin-top: 4pt;">
+    {{#each car.features}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
+  </p>
+</div>
+{{/if}}
+
+{{!-- FOOTER --}}
+<div class="mt-16" style="border-top: 1pt solid #FF4500; padding-top: 8pt;">
+  <p style="font-size: 9pt; color: #666; text-align: center;">
+    {{dealership.company_name}}{{#if dealership.phone}} | Tel: {{dealership.phone}}{{/if}}{{#if dealership.email}} | Email: {{dealership.email}}{{/if}}{{#if dealership.address}} | {{dealership.address}}{{#if dealership.city}}, {{dealership.city}}{{/if}}{{#if dealership.county}}, {{dealership.county}}{{/if}}{{/if}}
+  </p>
+</div>

@@ -1,0 +1,73 @@
+{{!-- Nota Explicativa (PVR) — Handlebars template --}}
+{{!-- Injected into full HTML page with _styles.css already loaded --}}
+
+{{!-- HEADER --}}
+<div class="header no-break">
+  {{#if dealership.logo_base64}}
+  <img class="logo" src="{{dealership.logo_base64}}" alt="Logo" />
+  {{/if}}
+
+  <h1>Nota Explicativa</h1>
+</div>
+
+{{!-- ATTENTION LINE --}}
+<div class="no-break mb-12">
+  <p style="font-size: 11pt; font-weight: 700;">
+    In atentia: Directia Impozite si Taxe Locale {{or dealership.city "_______________"}}
+  </p>
+</div>
+
+{{!-- MAIN PARAGRAPH --}}
+<div class="no-break mb-12">
+  <p style="font-size: 11pt; line-height: 1.5;">
+    Subscrisa, <strong>{{or dealership.company_name "_______________"}}</strong> cu sediul in {{or dealership.city ""}}{{#if dealership.address}}, {{dealership.address}}{{/if}}{{#if dealership.county}}, Jud. {{dealership.county}}{{/if}}, inregistrata la Reg. Com. {{or dealership.city ""}} cu numarul <strong>{{or dealership.reg_commerce "_______________"}}</strong>, Cod Unic Inregistrare: <strong>{{or dealership.cui "_______________"}}</strong> si care are ca obiect principal de activitate Comertul cu Autoturisme si Autoutilitare cu masa maxima autorizata mai mica de 3.5 tone, reprezentata de dl. <strong>{{or agentName "_______________"}}</strong> in calitate de Director General al societatii va aduce in atentie faptul ca, autoturismul marca <strong>{{or car.make "_______________"}}</strong>, model <strong>{{or car.model "_______________"}}</strong>, identificat cu serie de sasiu: <strong>{{or car.vin "_______________"}}</strong>, a fost achizitionat de la {{customerPrefix customer}}<strong>{{customerDisplayName customer}}</strong> identificat{{customerSuffix customer}} {{#ifEq customer.customer_type "business"}}cu CUI: {{else}}cu CNP: {{/ifEq}}<strong>{{#ifEq customer.customer_type "business"}}{{or customer.cui "_______________"}}{{else}}{{or customer.cnp "_______________"}}{{/ifEq}}</strong> la data de {{formatDateShort contract.signed_date}}.
+  </p>
+</div>
+
+{{!-- DOCUMENTS LIST --}}
+<div class="no-break mb-12">
+  <p style="font-size: 11pt; line-height: 1.5; margin-bottom: 8pt;">
+    Aduc in atentia institutiei urmatoarele documente justificative astfel incat situatia sa fie mai clara dupa cum urmeaza:
+  </p>
+  <ul style="margin-left: 20pt; font-size: 11pt; line-height: 1.5;">
+    <li>Contract de vanzare-cumparare autoturism</li>
+    <li>Factura fiscala</li>
+    <li>Carte de identitate vehicul (CIV)</li>
+    <li>Certificat de inmatriculare</li>
+    <li>Nota de intrare si receptie autoturism</li>
+  </ul>
+</div>
+
+{{!-- CLOSING --}}
+<div class="mb-12">
+  <p style="font-size: 11pt; line-height: 1.5;">Va multumim anticipat pentru suport.</p>
+</div>
+
+{{!-- SIGNATURE BLOCK --}}
+<div class="no-break" style="margin-top: 30pt;">
+  <table class="no-border" style="margin: 0;">
+    <tbody>
+      <tr>
+        <td style="width: 50%; padding: 0; vertical-align: top;">
+          <span class="text-bold" style="font-size: 11pt;">Data:</span><br>
+          <span style="font-size: 11pt;">{{formatDateShort contract.signed_date}}</span>
+        </td>
+        <td style="width: 50%; padding: 0; text-align: right; vertical-align: top;">
+          <span class="text-bold" style="font-size: 11pt;">Semnatura:</span><br>
+          {{#if dealership.signature_base64}}
+          <img src="{{dealership.signature_base64}}" alt="Semnatura" style="max-width: 100px; margin-top: 8pt;" />
+          {{else}}
+          <br><br><br>
+          {{/if}}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+{{!-- FOOTER --}}
+<div class="mt-16" style="border-top: 0.5pt solid #d1d5db; padding-top: 8pt;">
+  <p style="font-size: 8pt; color: #666; text-align: center;">
+    {{dealership.company_name}}{{#if dealership.cui}} | CUI: {{dealership.cui}}{{/if}}{{#if dealership.phone}} | Tel: {{dealership.phone}}{{/if}}{{#if dealership.email}} | {{dealership.email}}{{/if}}
+  </p>
+</div>

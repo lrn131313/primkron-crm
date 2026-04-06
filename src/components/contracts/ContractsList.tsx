@@ -46,7 +46,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { CONTRACT_STATUSES, type Contract, type ContractStatus } from '@/hooks/useContracts';
-import { usePdfGenerator } from '@/hooks/usePdfGenerator';
+import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { ContractStatusBadge } from './ContractStatusBadge';
 import { ContractTypeBadge } from './ContractTypeBadge';
@@ -141,7 +141,7 @@ export const ContractsList = ({
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  const pdfGenerator = usePdfGenerator();
+  const pdfGenerator = useServerPdfGenerate();
 
   const totalPages = Math.max(1, Math.ceil(contracts.length / ITEMS_PER_PAGE));
   const page = Math.min(currentPage, totalPages);
@@ -186,7 +186,7 @@ export const ContractsList = ({
     e.stopPropagation();
     setGeneratingId(contract.id);
     pdfGenerator.mutate(
-      { contractId: contract.id, documentType: contract.document_type },
+      { entityType: 'contract', entityId: contract.id, documentType: contract.document_type },
       { onSettled: () => setGeneratingId(null) }
     );
   };
