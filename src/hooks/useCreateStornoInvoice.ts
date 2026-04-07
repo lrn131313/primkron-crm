@@ -1,0 +1,38 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
+
+interface StornoInput {
+  originalInvoiceId: string;
+  issueDate: string;
+  stornoReason: string;
+  notes?: string;
+}
+
+export function useCreateStornoInvoice() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  return useMutation({
+    mutationFn: async (input: StornoInput) => {
+      const { data, error } = await supabase.rpc('create_storno_invoice', {
+        p_original_invoice_id: input.originalInvoiceId,
+        p_issue_date: input.issueDate,
+        p_storno_reason: input.stornoReason,
+        p_notes: input.notes || null,
+      });
+      if (error) throw error;
+      return data as string;
+    },
+    onSuccess: (newInvoiceId) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      toast.success('Factură storno emisă cu succes');
+      navigate(`/facturi/${newInvoiceId}`);
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Eroare la crearea facturii storno');
+    },
+  });
+}

@@ -9,10 +9,13 @@ import {
   Loader2,
   Plus,
   RefreshCw,
+  RotateCcw,
   Settings,
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
+import { StornoInvoiceDialog } from '@/components/invoices/StornoInvoiceDialog';
+import { canStorno } from '@/lib/stornoValidation';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertDialog,
@@ -233,6 +236,9 @@ export default function InvoicesPage() {
   } = useInvoicesPaginated();
   const { data: spvSettings, isLoading: spvLoading } = useSpvSettings();
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [stornoInvoice, setStornoInvoice] = useState<(Invoice & { has_storno: boolean }) | null>(
+    null
+  );
 
   const isConnected =
     !!spvSettings?.spv_token &&
@@ -374,6 +380,31 @@ export default function InvoicesPage() {
                             >
                               <Eye className="h-4 w-4" />
                             </Button>
+                            {(() => {
+                              const check = canStorno({
+                                invoice_type: invoice.invoice_type,
+                                anaf_status: invoice.anaf_status,
+                                has_storno: (invoice as any).has_storno ?? false,
+                              });
+                              if (!check.allowed) return null;
+                              return (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  title="Emite storno"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setStornoInvoice({
+                                      ...(invoice as any),
+                                      has_storno: (invoice as any).has_storno ?? false,
+                                    });
+                                  }}
+                                >
+                                  <RotateCcw className="h-4 w-4" />
+                                </Button>
+                              );
+                            })()}
                             <Button
                               variant="ghost"
                               size="icon"
@@ -451,6 +482,16 @@ export default function InvoicesPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {stornoInvoice && (
+        <StornoInvoiceDialog
+          invoice={stornoInvoice}
+          open={!!stornoInvoice}
+          onOpenChange={(open) => {
+            if (!open) setStornoInvoice(null);
+          }}
+        />
+      )}
     </div>
   );
 }

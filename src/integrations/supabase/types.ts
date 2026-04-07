@@ -1,3 +1,4 @@
+Connecting to db.rlimecnytanppzmgbtlp.supabase.co 5432
 export type Json =
   | string
   | number
@@ -3255,6 +3256,7 @@ export type Database = {
           sale_id: string | null
           series_id: string | null
           service_order_id: string | null
+          storno_reason: string | null
           supplier_address: string | null
           supplier_bank: string | null
           supplier_city: string | null
@@ -3303,6 +3305,7 @@ export type Database = {
           sale_id?: string | null
           series_id?: string | null
           service_order_id?: string | null
+          storno_reason?: string | null
           supplier_address?: string | null
           supplier_bank?: string | null
           supplier_city?: string | null
@@ -3351,6 +3354,7 @@ export type Database = {
           sale_id?: string | null
           series_id?: string | null
           service_order_id?: string | null
+          storno_reason?: string | null
           supplier_address?: string | null
           supplier_bank?: string | null
           supplier_city?: string | null
@@ -6691,6 +6695,15 @@ export type Database = {
         Args: { p_email: string; p_user_id: string }
         Returns: string
       }
+      create_storno_invoice: {
+        Args: {
+          p_issue_date: string
+          p_notes?: string
+          p_original_invoice_id: string
+          p_storno_reason: string
+        }
+        Returns: string
+      }
       create_task_with_assignees: {
         Args: { assignee_ids: string[]; task_payload: Json }
         Returns: string
@@ -7407,3 +7420,5 @@ export const Constants = {
   },
 } as const
 
+A new version of Supabase CLI is available: v2.84.2 (currently installed v2.82.0)
+We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli

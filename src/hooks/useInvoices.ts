@@ -57,6 +57,9 @@ export interface Invoice {
   anaf_error_message: string | null;
   xml_storage_path: string | null;
   notes: string | null;
+  storno_reason: string | null;
+  original_invoice_id: string | null;
+  series_id: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -224,7 +227,23 @@ export function useInvoices() {
         .order('issue_date', { ascending: false });
 
       if (error) throw error;
-      return (data || []) as Invoice[];
+
+      // Enrich with has_storno flag
+      const invoiceIds = (data || []).map((i: any) => i.id);
+      let stornoedIds = new Set<string>();
+      if (invoiceIds.length > 0) {
+        const { data: stornoRefs } = await supabase
+          .from('invoices')
+          .select('original_invoice_id')
+          .in('original_invoice_id', invoiceIds)
+          .eq('invoice_type', 'storno');
+        stornoedIds = new Set((stornoRefs || []).map((r: any) => r.original_invoice_id));
+      }
+
+      return (data || []).map((invoice: any) => ({
+        ...invoice,
+        has_storno: stornoedIds.has(invoice.id),
+      })) as (Invoice & { has_storno: boolean })[];
     },
     enabled: !!profile?.dealership_id,
   });

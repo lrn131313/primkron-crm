@@ -62,6 +62,8 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { InvoiceNotesTab } from '@/components/invoices/InvoiceNotesTab';
+import { StornoInvoiceDialog } from '@/components/invoices/StornoInvoiceDialog';
+import { canStorno } from '@/lib/stornoValidation';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useDealershipInfo } from '@/hooks/useDealershipSettings';
@@ -88,7 +90,7 @@ const ANAF_FLOW: AnafStatus[] = ['draft', 'xml_generated', 'sent', 'accepted'];
 const INVOICE_TYPE_CODE_MAP: Record<string, string> = {
   standard: '380',
   advance: '386',
-  storno: '381',
+  storno: '380', // ANAF Ghid v2.9 — cod 380 for storno (negative values)
   proforma: '325',
 };
 
@@ -282,6 +284,7 @@ export default function InvoiceDetailPage() {
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
   const [markSentDialogOpen, setMarkSentDialogOpen] = useState(false);
   const [markRejectedDialogOpen, setMarkRejectedDialogOpen] = useState(false);
+  const [stornoDialogOpen, setStornoDialogOpen] = useState(false);
   const [indexIncarcare, setIndexIncarcare] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
@@ -526,11 +529,22 @@ export default function InvoiceDetailPage() {
           onClick: () => setMarkRejectedDialogOpen(true),
           visibleStatuses: ['sent'],
         },
-        {
-          label: 'Stornează',
-          icon: RotateCcw,
-          onClick: () => toast.info('Funcționalitate în dezvoltare'),
-        },
+        ...(() => {
+          if (!invoice) return [];
+          const stornoCheck = canStorno({
+            invoice_type: invoice.invoice_type,
+            anaf_status: invoice.anaf_status,
+            has_storno: (invoice as any).has_storno ?? false,
+          });
+          if (!stornoCheck.allowed) return [];
+          return [
+            {
+              label: 'Emite storno',
+              icon: RotateCcw,
+              onClick: () => setStornoDialogOpen(true),
+            },
+          ];
+        })(),
         {
           label: 'Șterge',
           icon: Trash2,
@@ -1283,6 +1297,14 @@ export default function InvoiceDetailPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {invoice && (
+        <StornoInvoiceDialog
+          invoice={{ ...invoice, has_storno: (invoice as any).has_storno ?? false }}
+          open={stornoDialogOpen}
+          onOpenChange={setStornoDialogOpen}
+        />
+      )}
     </>
   );
 }
