@@ -25,6 +25,23 @@
     <meta property="og:type" content="website" />
 
     <meta name="twitter:card" content="summary" />
+
+    <!-- Sentry: config override (MUST be before loader script) -->
+    <script>
+      window.sentryOnLoad = function () {
+        Sentry.init({
+          environment: window.location.hostname === 'localhost' ? 'development' : 'production',
+          sendDefaultPii: true,
+          tracePropagationTargets: ['localhost', /^https:\/\/rlimecnytanppzmgbtlp\.supabase\.co/],
+        });
+      };
+    </script>
+
+    <!-- Sentry: EU CDN loader (js-de for EU orgs) -->
+    <script
+      src="https://js-de.sentry-cdn.com/6040585844767337881a3669b9856bb3.min.js"
+      crossorigin="anonymous"
+    ></script>
   </head>
 
   <body>
