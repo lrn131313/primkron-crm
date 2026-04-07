@@ -41,6 +41,7 @@ export const queryKeys = {
   contractNotes: (contractId?: string | null) => ['contract-notes', contractId] as const,
   documentActivityLog: (docId?: string) => ['document-activity-log', docId] as const,
   documentSeries: ['document-series'] as const,
+  invoiceSeries: (dealershipId?: string) => ['invoice-series', dealershipId] as const,
   documentRelatedSales: (customerId?: string) => ['document-related-sales', customerId] as const,
 
   // Tasks

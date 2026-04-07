@@ -1,4 +1,5 @@
 import { Eye, FileText, Save } from 'lucide-react';
+import { InvoiceSeriesCard } from './InvoiceSeriesCard';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -126,7 +127,7 @@ export function DocumentSeriesTab() {
   }
 
   return (
-    <>
+    <div className="space-y-5">
       <Card>
         <CardHeader className="shrink-0 pb-3">
           <CardTitle className="text-base flex items-center gap-2">
@@ -272,6 +273,7 @@ export function DocumentSeriesTab() {
           </Button>
         </div>
       )}
-    </>
+      <InvoiceSeriesCard />
+    </div>
   );
 }
