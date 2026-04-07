@@ -25,6 +25,20 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Build & check bundle size
+        run: |
+          npx vite build 2>&1 | tee /tmp/build-output.txt
+          INDEX_SIZE=$(stat -c%s dist/assets/index-*.js 2>/dev/null || echo 0)
+          INDEX_KB=$((INDEX_SIZE / 1024))
+          echo "index.js: ${INDEX_KB}KB"
+          if [ "$INDEX_KB" -gt 600 ]; then
+            echo "::error::Bundle size regression: index.js is ${INDEX_KB}KB (limit: 600KB)"
+            exit 1
+          fi
+          echo "Bundle size OK (${INDEX_KB}KB <= 600KB)"
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
   e2e-smoke:
     if: github.event_name == 'push'
