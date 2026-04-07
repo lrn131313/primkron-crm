@@ -1,4 +1,3 @@
-Connecting to db.rlimecnytanppzmgbtlp.supabase.co 5432
 export type Json =
   | string
   | number
@@ -8,31 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
   public: {
     Tables: {
       activity_log: {
@@ -2771,6 +2745,7 @@ export type Database = {
           leaderboard_visible: boolean
           pending_settings_change: Json | null
           phone: string | null
+          pipeline_stagnation_thresholds: Json | null
           postal_code: string | null
           reg_commerce: string | null
           settings_approval_status:
@@ -2804,6 +2779,7 @@ export type Database = {
           leaderboard_visible?: boolean
           pending_settings_change?: Json | null
           phone?: string | null
+          pipeline_stagnation_thresholds?: Json | null
           postal_code?: string | null
           reg_commerce?: string | null
           settings_approval_status?:
@@ -2837,6 +2813,7 @@ export type Database = {
           leaderboard_visible?: boolean
           pending_settings_change?: Json | null
           phone?: string | null
+          pipeline_stagnation_thresholds?: Json | null
           postal_code?: string | null
           reg_commerce?: string | null
           settings_approval_status?:
@@ -7344,9 +7321,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       app_role: ["saas_admin", "owner", "agent"],
@@ -7433,5 +7407,3 @@ export const Constants = {
   },
 } as const
 
-A new version of Supabase CLI is available: v2.84.2 (currently installed v2.82.0)
-We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli

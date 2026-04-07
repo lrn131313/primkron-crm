@@ -35,6 +35,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
+import { useStagnationThresholds } from '@/hooks/useStagnationThresholds';
+import { getDaysInStage, isStagnant } from '@/lib/stagnation';
 import { cn } from '@/lib/utils';
 import { PipelineActionsDropdown } from './PipelineActionsDropdown';
 import { PipelineStageBadge } from './PipelineStageBadge';
@@ -93,6 +95,7 @@ export const PipelineList = ({
 }: PipelineListProps) => {
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
+  const { thresholds: stagnationThresholds } = useStagnationThresholds();
 
   const goToPage = (page: number) => {
     setCurrentPage(page);
@@ -346,6 +349,7 @@ export const PipelineList = ({
                   <TableHead className="text-xs uppercase tracking-wider">Prob.</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Agent</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Etapă</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider w-[60px]">Zile</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
                     Acțiuni
                   </TableHead>
@@ -415,6 +419,28 @@ export const PipelineList = ({
                   ) : (
                     <PipelineStageBadge stage={deal.stage} />
                   )}
+                </TableCell>
+                <TableCell>
+                  {(() => {
+                    const days = getDaysInStage(deal.stage_changed_at || deal.created_at);
+                    const stagnant = isStagnant(
+                      deal.stage,
+                      deal.stage_changed_at || deal.created_at,
+                      stagnationThresholds
+                    );
+                    return (
+                      <span
+                        className={cn(
+                          'text-xs',
+                          stagnant
+                            ? 'inline-flex items-center gap-0.5 bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 px-1.5 py-0.5 rounded-full font-semibold'
+                            : 'text-muted-foreground'
+                        )}
+                      >
+                        {days}z
+                      </span>
+                    );
+                  })()}
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-0.5">

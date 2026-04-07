@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useIsTabletOrSmaller } from '@/hooks/use-mobile';
 import { PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
+import { useStagnationThresholds } from '@/hooks/useStagnationThresholds';
 import { MobilePipelineView } from './MobilePipelineView';
 import { PipelineColumn } from './PipelineColumn';
 
@@ -18,6 +19,7 @@ export const PipelineKanban = ({
   onAddDeal,
 }: PipelineKanbanProps) => {
   const isTabletOrSmaller = useIsTabletOrSmaller();
+  const { thresholds: stagnationThresholds } = useStagnationThresholds();
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOverStage, setDragOverStage] = useState<string | null>(null);
   const [selectedStage, setSelectedStage] = useState<string>(PIPELINE_STAGES[0].value);
@@ -118,6 +120,7 @@ export const PipelineKanban = ({
               onAddDeal={onAddDeal}
               isDragOver={dragOverStage === stage.value}
               draggingId={draggingId}
+              stagnationThresholds={stagnationThresholds}
             />
           </div>
         ))}

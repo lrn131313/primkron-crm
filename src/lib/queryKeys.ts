@@ -30,6 +30,8 @@ export const queryKeys = {
   deal: (id: string) => ['deal', id] as const,
   dealNotes: (dealId?: string) => ['deal-notes', dealId] as const,
   dealActivityLog: (dealId?: string) => ['deal-activity-log', dealId] as const,
+  dealStageHistory: (dealId: string) => ['deal-stage-history', dealId] as const,
+  stagnationThresholds: (dealershipId?: string) => ['stagnation-thresholds', dealershipId] as const,
 
   // Contracts / Documents
   contracts: ['contracts'] as const,

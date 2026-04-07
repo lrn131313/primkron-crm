@@ -26,6 +26,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import { ActivityFeed } from '@/components/detail-pages';
+import { DealStageTimeline } from '@/components/pipeline/DealStageTimeline';
 import { PipelineStageBadge } from '@/components/pipeline/PipelineStageBadge';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import {
@@ -56,6 +57,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
 import { useDealActivityLog } from '@/hooks/useDealActivityLog';
 import { useDealNotes } from '@/hooks/useDealNotes';
+import { useDealStageHistory } from '@/hooks/useDealStageHistory';
 import {
   DEAL_PRIORITIES,
   LEAD_SOURCES,
@@ -85,7 +87,7 @@ function isFollowUpOverdue(stage: string | null, followUpDate: string | null): b
   return isOpen && fDate < now;
 }
 
-const VALID_TABS = ['info', 'note', 'sarcini', 'comunicare', 'activitate'];
+const VALID_TABS = ['info', 'note', 'sarcini', 'comunicare', 'parcurs', 'activitate'];
 
 const DealDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -116,6 +118,9 @@ const DealDetailPage = () => {
     deleteNote,
   } = useDealNotes(id || null);
   const { data: activityLog = [], isLoading: activityLoading } = useDealActivityLog(id);
+  const { data: stageHistory = [], isLoading: stageHistoryLoading } = useDealStageHistory(
+    id || null
+  );
 
   const {
     tasks: dealTasks,
@@ -405,6 +410,12 @@ const DealDetailPage = () => {
                     </span>
                   </SelectItem>
                 )}
+                <SelectItem value="parcurs">
+                  <span className="flex items-center gap-2">
+                    <TrendingUp className="h-4 w-4" />
+                    Parcurs
+                  </span>
+                </SelectItem>
                 <SelectItem value="activitate" className="lg:hidden">
                   <span className="flex items-center gap-2">
                     <History className="h-4 w-4" />
@@ -434,6 +445,10 @@ const DealDetailPage = () => {
                 Comunicare
               </TabsTrigger>
             )}
+            <TabsTrigger value="parcurs" className="gap-1.5 px-3">
+              <TrendingUp className="h-4 w-4" />
+              Parcurs
+            </TabsTrigger>
             <TabsTrigger value="activitate" className="gap-1.5 px-3 lg:hidden">
               <History className="h-4 w-4" />
               Activitate
@@ -975,6 +990,21 @@ const DealDetailPage = () => {
               <CustomerCommunicationTab customerId={deal.customer_id} />
             </TabsContent>
           )}
+
+          {/* Parcurs Tab */}
+          <TabsContent
+            value="parcurs"
+            className="flex-1 min-h-0 overflow-auto data-[state=inactive]:hidden"
+          >
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Parcursul deal-ului</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <DealStageTimeline entries={stageHistory} isLoading={stageHistoryLoading} />
+              </CardContent>
+            </Card>
+          </TabsContent>
 
           {/* Activity Tab (mobile/tablet only) */}
           <TabsContent

@@ -14,6 +14,7 @@ interface PipelineColumnProps {
   onAddDeal: (stage: string) => void;
   isDragOver?: boolean;
   draggingId?: string | null;
+  stagnationThresholds: Record<string, number>;
 }
 
 const columnBgColors: Record<string, string> = {
@@ -36,6 +37,7 @@ export const PipelineColumn = ({
   onAddDeal,
   isDragOver,
   draggingId,
+  stagnationThresholds,
 }: PipelineColumnProps) => {
   const bgColor = columnBgColors[stage.value] ?? 'bg-muted/40';
 
@@ -77,6 +79,7 @@ export const PipelineColumn = ({
             onClick={() => onDealClick(deal)}
             onDragStart={onDragStart}
             isDragging={draggingId === deal.id}
+            stagnationThresholds={stagnationThresholds}
           />
         ))}
         {deals.length === 0 && (

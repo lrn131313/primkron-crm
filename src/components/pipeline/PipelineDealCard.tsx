@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import type { PipelineDeal } from '@/hooks/usePipeline';
+import { isStagnant } from '@/lib/stagnation';
 import { cn } from '@/lib/utils';
 
 interface PipelineDealCardProps {
@@ -13,9 +14,15 @@ interface PipelineDealCardProps {
   onClick?: () => void;
   onDragStart: (e: React.DragEvent, dealId: string) => void;
   isDragging?: boolean;
+  stagnationThresholds: Record<string, number>;
 }
 
-export const PipelineDealCard = ({ deal, onDragStart, isDragging }: PipelineDealCardProps) => {
+export const PipelineDealCard = ({
+  deal,
+  onDragStart,
+  isDragging,
+  stagnationThresholds,
+}: PipelineDealCardProps) => {
   const navigate = useNavigate();
   const customerName = useMemo(() => {
     if (!deal.customer) return 'Client necunoscut';
@@ -74,6 +81,10 @@ export const PipelineDealCard = ({ deal, onDragStart, isDragging }: PipelineDeal
       return null;
     }
   }, [deal.stage_changed_at]);
+
+  const stagnant = useMemo(() => {
+    return isStagnant(deal.stage, deal.stage_changed_at || deal.created_at, stagnationThresholds);
+  }, [deal.stage, deal.stage_changed_at, deal.created_at, stagnationThresholds]);
 
   return (
     <Card
@@ -152,7 +163,14 @@ export const PipelineDealCard = ({ deal, onDragStart, isDragging }: PipelineDeal
           )}
           <div className="flex items-center gap-2 ml-2">
             {daysInStage !== null && (
-              <span className="flex items-center gap-0.5 text-xs text-muted-foreground">
+              <span
+                className={cn(
+                  'flex items-center gap-0.5 text-xs',
+                  stagnant
+                    ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 px-1.5 py-0.5 rounded-full font-semibold'
+                    : 'text-muted-foreground'
+                )}
+              >
                 <Clock className="h-3 w-3" />
                 {daysInStage}z
               </span>

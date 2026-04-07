@@ -5,6 +5,7 @@ import {
   CreditCard,
   FileText,
   Gift,
+  GitBranchPlus,
   Globe,
   Key,
   MapPin,
@@ -66,6 +67,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'e-Factura', path: '/setari/efactura', icon: Receipt, ownerOnly: true },
       { label: 'Securitate Org.', path: '/setari/securitate-org', icon: Shield, ownerOnly: true },
       { label: 'Obiective', path: '/setari/obiective', icon: Target, ownerOnly: true },
+      { label: 'Pipeline', path: '/setari/pipeline', icon: GitBranchPlus, ownerOnly: true },
     ],
   },
   {

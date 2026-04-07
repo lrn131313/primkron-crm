@@ -92,6 +92,7 @@ export const ROUTES = {
   setariRecomanda: '/setari/recomanda',
   setariSecuritateOrg: '/setari/securitate-org',
   setariObiective: '/setari/obiective',
+  setariPipeline: '/setari/pipeline',
 
   // Admin
   administrare: '/administrare',
