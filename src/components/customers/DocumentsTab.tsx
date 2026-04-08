@@ -155,6 +155,7 @@ function DocumentEntry({ contract }: { contract: Contract }) {
       }}
       role="button"
       tabIndex={0}
+      aria-label={`Document: ${contract.document_type || 'contract'}`}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1 flex items-center gap-3">

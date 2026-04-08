@@ -28,16 +28,15 @@ import { Form, FormField } from '@/components/ui/form';
 import {
   type ActiveTestDriveInfo,
   useActiveTestDriveForCar,
-  useAllTestDrives,
   useCreateOrReplaceTestDrive,
 } from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomers } from '@/hooks/useCustomers';
+import { supabase } from '@/integrations/supabase/client';
 import {
   type TestDriveFormValues,
   TestDriveFormFields,
   testDriveFormSchema,
-  checkOverlap,
 } from './TestDriveFormFields';
 
 // Extended schema that includes customer_id for when no customerId prop is given
@@ -69,7 +68,6 @@ export function TestDriveAddDialog({
 }: TestDriveAddDialogProps) {
   const createOrReplace = useCreateOrReplaceTestDrive();
   const { profile } = useAuth();
-  const { data: allTestDrives = [] } = useAllTestDrives();
 
   const isCustomerFixed = !!customerId;
   const { customers } = useCustomers();
@@ -183,20 +181,15 @@ export function TestDriveAddDialog({
   const onSubmit = async (values: DialogFormValues) => {
     const resolvedCarId = carId || values.car_id;
 
-    // Hard block: time overlap (same car, same time slot)
-    // Exclude the active TD that would be replaced from the overlap check
+    // Hard block: time overlap (server-side check)
     if (resolvedCarId && values.test_drive_date && values.test_drive_duration) {
-      const tdListForOverlap = activeTD
-        ? allTestDrives.filter((td) => td.id !== activeTD.id)
-        : allTestDrives;
-      if (
-        checkOverlap(
-          tdListForOverlap,
-          resolvedCarId,
-          values.test_drive_date,
-          values.test_drive_duration
-        )
-      ) {
+      const { data: hasOverlap } = await supabase.rpc('check_td_overlap', {
+        p_car_id: resolvedCarId,
+        p_date: values.test_drive_date,
+        p_duration_minutes: values.test_drive_duration,
+        p_exclude_td_id: activeTD?.id ?? null,
+      });
+      if (hasOverlap) {
         toast.error('Suprapunere de program', {
           description:
             'Această mașină are deja un test drive programat în intervalul selectat. Alege altă dată sau oră.',
@@ -235,7 +228,6 @@ export function TestDriveAddDialog({
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <TestDriveFormFields
                 form={form}
-                allTestDrives={allTestDrives}
                 fixedCarId={carId}
                 customerSlot={
                   isCustomerFixed ? undefined : (

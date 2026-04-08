@@ -1,6 +1,6 @@
 import { addMinutes, format } from 'date-fns';
 import { Check, ChevronsUpDown, Clock, RefreshCw, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -129,13 +129,6 @@ export interface TestDriveFormFieldsProps {
   fixedCarId?: string;
   /** Render a customer combobox alongside the car field in a 2-column grid */
   customerSlot?: React.ReactNode;
-  allTestDrives: Array<{
-    id?: string;
-    car_id: string | null;
-    status?: string | null;
-    test_drive_date?: string | null;
-    test_drive_duration?: number | null;
-  }>;
   isEditMode?: boolean;
   editingTestDriveId?: string;
   /** Extra car IDs to include even if not available/reserved (e.g. current test-drive car) */
@@ -152,7 +145,6 @@ export function TestDriveFormFields({
   form,
   fixedCarId,
   customerSlot,
-  allTestDrives,
   isEditMode,
   editingTestDriveId,
   extraCarIds,
@@ -247,13 +239,7 @@ export function TestDriveFormFields({
                   <CommandList className="max-h-[240px]">
                     <CommandEmpty>Nu s-a găsit nicio mașină.</CommandEmpty>
                     <CommandGroup className="[&_[cmdk-item]+[cmdk-item]]:border-t [&_[cmdk-item]+[cmdk-item]]:border-border/40">
-                      {filteredCars.map((car) => {
-                        const isActive = hasActiveTestDrive(
-                          allTestDrives,
-                          car.id,
-                          editingTestDriveId
-                        );
-                        return (
+                      {filteredCars.map((car) => (
                           <CommandItem
                             key={car.id}
                             value={car.id}
@@ -277,14 +263,8 @@ export function TestDriveFormFields({
                                 {car.vin || car.stock_number}
                               </span>
                             </div>
-                            {isActive && (
-                              <span className="ml-auto text-xs text-orange-600 shrink-0">
-                                În test drive
-                              </span>
-                            )}
                           </CommandItem>
-                        );
-                      })}
+                        ))}
                     </CommandGroup>
                   </CommandList>
                 </Command>
@@ -323,6 +303,24 @@ export function TestDriveFormFields({
       )}
     />
   );
+
+  // Clamp duration when max changes (e.g. user picks a later start time)
+  const watchedDate = form.watch('test_drive_date');
+  const watchedDuration = form.watch('test_drive_duration');
+  useEffect(() => {
+    if (!watchedDate || !watchedDuration) return;
+    const CLOSING_MINUTES = 22 * 60;
+    try {
+      const start = new Date(watchedDate);
+      if (Number.isNaN(start.getTime())) return;
+      const startMinutes = start.getHours() * 60 + start.getMinutes();
+      const remaining = CLOSING_MINUTES - startMinutes;
+      const maxDur = Math.min(120, Math.max(remaining, 0));
+      if (watchedDuration > maxDur) {
+        form.setValue('test_drive_duration', maxDur > 0 ? maxDur : 0);
+      }
+    } catch { /* ignore */ }
+  }, [watchedDate, watchedDuration, form]);
 
   return (
     <>
@@ -401,10 +399,6 @@ export function TestDriveFormFields({
               { length: Math.floor(maxDuration / 5) },
               (_, i) => (i + 1) * 5
             );
-
-            if (field.value && field.value > maxDuration) {
-              setTimeout(() => field.onChange(maxDuration > 0 ? maxDuration : 0), 0);
-            }
 
             return (
               <FormItem className="flex flex-col">

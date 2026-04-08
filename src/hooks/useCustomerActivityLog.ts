@@ -78,6 +78,7 @@ export function useCustomerActivityLog(
       return (data || []) as ActivityLogEntry[];
     },
     enabled: !!customerId && enabled,
+    staleTime: 30_000,
     placeholderData: (prev) => prev,
   });
 }

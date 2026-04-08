@@ -5,6 +5,7 @@ import { ro } from 'date-fns/locale';
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useInvoicesByCustomer } from '@/hooks/useInvoices';
 
 interface InvoicesTabProps {
@@ -52,15 +53,9 @@ const ANAF_STATUS_STYLES: Record<string, { label: string; color: string }> = {
   },
 };
 
-const formatCurrency = (amount: number, currency = 'RON') =>
-  new Intl.NumberFormat('ro-RO', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 0,
-  }).format(amount);
-
 export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
   const navigate = useNavigate();
+  const fmt = useCurrencyFormat();
   const {
     data: invoices = [],
     isLoading,
@@ -126,15 +121,11 @@ export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
             const typeLabel = INVOICE_TYPE_LABELS[inv.invoice_type] || inv.invoice_type;
 
             return (
-              <div
+              <button
+                type="button"
                 key={inv.id}
-                className="border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer"
+                className="w-full text-left border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer bg-muted/30"
                 onClick={() => navigate(`/facturi/${inv.id}`)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') navigate(`/facturi/${inv.id}`);
-                }}
-                role="button"
-                tabIndex={0}
               >
                 {/* Line 1: Invoice number + type + customer name */}
                 <div className="flex items-center gap-2 mb-1.5 flex-wrap">
@@ -148,16 +139,23 @@ export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
                 {/* Line 2: Sale link + date + ANAF badge + amount + arrow */}
                 <div className="flex items-center gap-2 flex-wrap">
                   {inv.sale_id && (
-                    <button
-                      type="button"
-                      className="text-xs text-primary hover:underline"
+                    <span
+                      className="text-xs text-primary hover:underline cursor-pointer"
                       onClick={(e) => {
                         e.stopPropagation();
                         navigate(`/vanzari/${inv.sale_id}`);
                       }}
+                      role="link"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.stopPropagation();
+                          navigate(`/vanzari/${inv.sale_id}`);
+                        }
+                      }}
                     >
                       Vânzare
-                    </button>
+                    </span>
                   )}
                   <span className="text-xs text-muted-foreground">
                     {inv.issue_date
@@ -171,12 +169,12 @@ export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
                   </span>
                   <div className="ml-auto flex items-center gap-2">
                     <span className="text-sm font-semibold">
-                      {formatCurrency(inv.total_with_vat || 0, inv.currency || 'RON')}
+                      {fmt(inv.total_with_vat || 0)}
                     </span>
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   </div>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

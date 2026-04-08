@@ -547,11 +547,13 @@ export function useInvoicesByCustomer(customerId: string | undefined) {
         .eq('dealership_id', profile.dealership_id)
         .eq('customer_id', customerId)
         .is('deleted_at', null)
-        .order('issue_date', { ascending: false });
+        .order('issue_date', { ascending: false })
+        .limit(50);
 
       if (error) throw error;
       return (data || []) as Invoice[];
     },
     enabled: !!customerId && !!profile?.dealership_id,
+    staleTime: 30_000,
   });
 }

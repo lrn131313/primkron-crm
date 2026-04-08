@@ -15,15 +15,14 @@ import {
 import { Form } from '@/components/ui/form';
 import {
   type TestDriveWithRelations,
-  useAllTestDrives,
   useUpdateTestDrive,
 } from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import {
   type TestDriveFormValues,
   TestDriveFormFields,
   testDriveFormSchema,
-  checkOverlap,
 } from './TestDriveFormFields';
 
 interface TestDriveEditDialogProps {
@@ -35,7 +34,6 @@ interface TestDriveEditDialogProps {
 export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDriveEditDialogProps) {
   const updateTestDrive = useUpdateTestDrive();
   const { profile } = useAuth();
-  const { data: allTestDrives = [] } = useAllTestDrives();
 
   const form = useForm<TestDriveFormValues>({
     resolver: zodResolver(testDriveFormSchema),
@@ -49,9 +47,9 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
         assigned_agent_id: testDrive.assigned_agent_id || profile?.id || '',
         test_drive_date: testDrive.test_drive_date || '',
         test_drive_route: testDrive.test_drive_route || '',
-        test_drive_duration: testDrive.test_drive_duration || undefined,
-        test_drive_km_start: testDrive.test_drive_km_start || undefined,
-        test_drive_km_end: testDrive.test_drive_km_end || undefined,
+        test_drive_duration: testDrive.test_drive_duration ?? undefined,
+        test_drive_km_start: testDrive.test_drive_km_start ?? undefined,
+        test_drive_km_end: testDrive.test_drive_km_end ?? undefined,
         status: testDrive.status || 'scheduled',
         test_drive_interested: testDrive.test_drive_interested === true,
         notes: '',
@@ -63,15 +61,13 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
     if (!testDrive) return;
 
     if (values.car_id && values.test_drive_date && values.test_drive_duration) {
-      if (
-        checkOverlap(
-          allTestDrives,
-          values.car_id,
-          values.test_drive_date,
-          values.test_drive_duration,
-          testDrive.id
-        )
-      ) {
+      const { data: hasOverlap } = await supabase.rpc('check_td_overlap', {
+        p_car_id: values.car_id,
+        p_date: values.test_drive_date,
+        p_duration_minutes: values.test_drive_duration,
+        p_exclude_td_id: testDrive.id,
+      });
+      if (hasOverlap) {
         toast.error('Suprapunere de program', {
           description: 'Această mașină are deja un test drive programat în intervalul selectat.',
         });
@@ -109,7 +105,6 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <TestDriveFormFields
               form={form}
-              allTestDrives={allTestDrives}
               isEditMode
               editingTestDriveId={testDrive.id}
               extraCarIds={testDrive.car_id ? [testDrive.car_id] : undefined}

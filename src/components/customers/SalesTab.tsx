@@ -33,11 +33,13 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
         )
         .eq('customer_id', customerId)
         .is('deleted_at', null)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(50);
       if (error) throw error;
       return data || [];
     },
     enabled: !!customerId && enabled,
+    staleTime: 30_000,
   });
 
   if (!enabled) return null;
@@ -111,15 +113,11 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
             const lost = isLost(sale.status);
 
             return (
-              <div
+              <button
+                type="button"
                 key={sale.id}
-                className={`border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer ${lost ? 'opacity-60' : ''}`}
+                className={`w-full text-left border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer bg-muted/30 ${lost ? 'opacity-60' : ''}`}
                 onClick={() => navigate(`/vanzari/${sale.id}`)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') navigate(`/vanzari/${sale.id}`);
-                }}
-                role="button"
-                tabIndex={0}
               >
                 {/* Line 1: Car + VIN + Date */}
                 <div className="flex items-center gap-2 mb-1.5">
@@ -153,7 +151,7 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   </div>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
