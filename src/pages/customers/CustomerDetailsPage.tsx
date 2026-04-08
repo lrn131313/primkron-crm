@@ -479,7 +479,6 @@ const CustomerDetailsPage = () => {
                       style={{ gridTemplateRows: detailsExpanded ? '1fr' : '0fr' }}
                     >
                       <div className="min-h-0 overflow-hidden">
-                        <div className="bg-background rounded-md border border-border/60 p-3.5 divide-y divide-border">
                           {customer.customer_type === 'individual' ? (
                             <>
                               {/* PF: Contact */}
@@ -508,13 +507,14 @@ const CustomerDetailsPage = () => {
                                   },
                                   { label: 'Cod Poștal', value: customer.postal_code },
                                   { label: 'Țară', value: customer.country },
-                                  { label: 'Telefon', value: customer.phone, copyable: true },
+                                  { label: 'Telefon', value: customer.phone, copyable: true, linkType: 'phone' },
                                   {
                                     label: 'Tel. Secundar',
                                     value: customer.secondary_phone,
                                     copyable: true,
+                                    linkType: 'phone',
                                   },
-                                  { label: 'Email', value: customer.email, copyable: true },
+                                  { label: 'Email', value: customer.email, copyable: true, linkType: 'email' },
                                   { label: 'Sursa Lead', value: customer.lead_source },
                                 ]}
                               />
@@ -593,13 +593,14 @@ const CustomerDetailsPage = () => {
                                   },
                                   { label: 'Cod Poștal', value: customer.postal_code },
                                   { label: 'Țară', value: customer.country },
-                                  { label: 'Telefon', value: customer.phone, copyable: true },
+                                  { label: 'Telefon', value: customer.phone, copyable: true, linkType: 'phone' },
                                   {
                                     label: 'Tel. Secundar',
                                     value: customer.secondary_phone,
                                     copyable: true,
+                                    linkType: 'phone',
                                   },
-                                  { label: 'Email', value: customer.email, copyable: true },
+                                  { label: 'Email', value: customer.email, copyable: true, linkType: 'email' },
                                   { label: 'Sursa Lead', value: customer.lead_source },
                                 ]}
                               />
@@ -708,11 +709,13 @@ const CustomerDetailsPage = () => {
                                     label: 'Telefon',
                                     value: customer.contact_phone,
                                     copyable: true,
+                                    linkType: 'phone',
                                   },
                                   {
                                     label: 'Email',
                                     value: customer.contact_email,
                                     copyable: true,
+                                    linkType: 'email',
                                   },
                                 ]}
                               />
@@ -731,22 +734,10 @@ const CustomerDetailsPage = () => {
                               />
                             </>
                           )}
-                        </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Notă Rapidă */}
-                  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                    <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
-                      <MessageSquare className="h-4 w-4 text-primary" />
-                      Notă Rapidă
-                    </h3>
-                    <CustomerQuickNote
-                      customerId={id || ''}
-                      recentNotes={(customerNotes || []).slice(0, 2)}
-                    />
-                  </div>
                 </div>
 
                 {/* RIGHT SIDEBAR — Status & GDPR + Context Vânzare */}
@@ -756,57 +747,57 @@ const CustomerDetailsPage = () => {
                       <Shield className="h-4 w-4 text-primary" />
                       Status & GDPR
                     </h3>
-                    <div className="space-y-0.5">
-                      <div className="flex items-center justify-between py-1.5">
-                        <span className="text-sm text-muted-foreground">Lead</span>
-                        <LeadStatusBadge status={customer.lead_status} className="text-sm" />
+                    <div className="grid grid-cols-2 gap-x-4">
+                      <div className="py-2.5 px-2">
+                        <span className="text-xs text-muted-foreground uppercase tracking-wide">Lead</span>
+                        <div className="mt-0.5"><LeadStatusBadge status={customer.lead_status} className="text-sm" /></div>
                       </div>
-                      <div className="flex items-center justify-between py-1.5">
-                        <span className="text-sm text-muted-foreground">GDPR</span>
-                        {customer.gdpr_consent ? (
-                          <Badge className="bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800 text-sm px-1.5 py-0 pointer-events-none">
-                            ✓ Da
-                          </Badge>
-                        ) : (
-                          <Badge
-                            variant="destructive"
-                            className="text-sm px-1.5 py-0 pointer-events-none"
-                          >
-                            ✗ Nu
-                          </Badge>
-                        )}
+                      <div className="py-2.5 px-2">
+                        <span className="text-xs text-muted-foreground uppercase tracking-wide">GDPR</span>
+                        <div className="mt-0.5">
+                          {customer.gdpr_consent ? (
+                            <Badge className="bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800 text-sm px-1.5 py-0 pointer-events-none">
+                              ✓ Da
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant="destructive"
+                              className="text-sm px-1.5 py-0 pointer-events-none"
+                            >
+                              ✗ Nu
+                            </Badge>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex items-center justify-between py-1.5">
-                        <span className="text-sm text-muted-foreground">Marketing</span>
-                        {customer.marketing_consent ? (
-                          <Badge className="bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800 text-sm px-1.5 py-0 pointer-events-none">
-                            ✓ Da
-                          </Badge>
-                        ) : (
-                          <Badge className="bg-muted text-muted-foreground border-border text-sm px-1.5 py-0 pointer-events-none">
-                            Nu
-                          </Badge>
-                        )}
+                      <div className="py-2.5 px-2">
+                        <span className="text-xs text-muted-foreground uppercase tracking-wide">Marketing</span>
+                        <div className="mt-0.5">
+                          {customer.marketing_consent ? (
+                            <Badge className="bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800 text-sm px-1.5 py-0 pointer-events-none">
+                              ✓ Da
+                            </Badge>
+                          ) : (
+                            <Badge className="bg-muted text-muted-foreground border-border text-sm px-1.5 py-0 pointer-events-none">
+                              Nu
+                            </Badge>
+                          )}
+                        </div>
                       </div>
                       {customer.lead_source && (
-                        <div className="flex items-center justify-between py-1.5">
-                          <span className="text-sm text-muted-foreground">Sursă</span>
-                          <span className="text-sm font-medium">{customer.lead_source}</span>
+                        <div className="py-2.5 px-2">
+                          <span className="text-xs text-muted-foreground uppercase tracking-wide">Sursă</span>
+                          <div className="mt-0.5"><span className="text-sm font-medium">{customer.lead_source}</span></div>
                         </div>
                       )}
                       {customer.last_contact_date && (
-                        <div className="flex items-center justify-between py-1.5">
-                          <span className="text-sm text-muted-foreground">Ul. contact</span>
-                          <span className="text-sm font-medium">
-                            {safeFormatDate(customer.last_contact_date, 'dd MMM yyyy')}
-                          </span>
+                        <div className="py-2.5 px-2">
+                          <span className="text-xs text-muted-foreground uppercase tracking-wide">Ul. contact</span>
+                          <div className="mt-0.5"><span className="text-sm font-medium">{safeFormatDate(customer.last_contact_date, 'dd MMM yyyy')}</span></div>
                         </div>
                       )}
-                      <div className="flex items-center justify-between pt-2 mt-1 border-t border-border/30">
-                        <span className="text-sm text-muted-foreground/60">Adăugat</span>
-                        <span className="text-sm text-muted-foreground">
-                          {safeFormatDate(customer.created_at, 'dd MMM yyyy')}
-                        </span>
+                      <div className="py-2.5 px-2 col-span-2 border-t border-border/30 mt-1">
+                        <span className="text-xs text-muted-foreground/60 uppercase tracking-wide">Adăugat</span>
+                        <div className="mt-0.5"><span className="text-sm text-muted-foreground">{safeFormatDate(customer.created_at, 'dd MMM yyyy')}</span></div>
                       </div>
                     </div>
                   </div>

@@ -7,6 +7,8 @@ export interface FieldDef {
   label: string;
   value: string | null | undefined;
   copyable?: boolean;
+  /** Render value as a clickable link: 'email' for mailto, 'phone' for tel */
+  linkType?: 'email' | 'phone';
 }
 
 interface FieldGridProps {
@@ -72,9 +74,9 @@ export const FieldGrid = ({
   return (
     <div
       className={cn(
-        'mt-3 first:mt-0',
+        bare ? '' : 'mt-3 first:mt-0',
         bare
-          ? 'py-5 first:pt-0 last:pb-0'
+          ? 'py-5 px-3.5 last:pb-0 border-b border-border last:border-b-0'
           : 'bg-background rounded-md border border-border/60 p-3.5'
       )}
     >
@@ -83,7 +85,7 @@ export const FieldGrid = ({
         type="button"
         onClick={collapsible ? toggleExpanded : undefined}
         className={cn(
-          'flex items-center gap-1.5 border-l-[3px] border-primary/60 pl-2.5 py-1',
+          'flex items-center gap-1.5 py-1',
           collapsible ? 'cursor-pointer' : 'cursor-default'
         )}
       >
@@ -134,12 +136,12 @@ const FieldCell = ({
   field: FieldDef;
   onCopy: (label: string, value: string) => void;
 }) => {
-  const { label, value, copyable = false } = field;
+  const { label, value, copyable = false, linkType } = field;
   const isEmpty = value == null || value === '';
-  const isClickable = !isEmpty && copyable;
   const [copied, setCopied] = useState(false);
 
-  const handleClick = () => {
+  const handleCopy = (e: React.MouseEvent) => {
+    e.stopPropagation();
     if (isEmpty || !copyable) return;
     onCopy(label, value!);
     setCopied(true);
@@ -151,10 +153,17 @@ const FieldCell = ({
       return <span className="text-muted-foreground/50">—</span>;
     }
 
-    const valueClasses = 'text-sm font-medium truncate';
+    if (linkType) {
+      const href = linkType === 'email' ? `mailto:${value}` : `tel:${value}`;
+      return (
+        <a href={href} className="text-sm font-medium truncate text-blue-500 hover:text-blue-600 hover:underline dark:text-blue-400 dark:hover:text-blue-300" title={value!}>
+          {value}
+        </a>
+      );
+    }
 
     return (
-      <span className={valueClasses} title={value!}>
+      <span className="text-sm font-medium truncate" title={value!}>
         {value}
       </span>
     );
@@ -163,34 +172,28 @@ const FieldCell = ({
   return (
     <div
       className={cn(
-        'group flex items-center py-2.5 px-2 rounded-md transition-colors',
-        !isEmpty && 'hover:bg-muted/50',
-        isClickable && 'cursor-pointer'
+        'group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors',
+        !isEmpty && 'hover:bg-muted/50'
       )}
-      onClick={handleClick}
-      role={isClickable ? 'button' : undefined}
-      tabIndex={isClickable ? 0 : undefined}
-      onKeyDown={
-        isClickable
-          ? (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                handleClick();
-              }
-            }
-          : undefined
-      }
     >
-      <span className="text-sm text-muted-foreground w-[80px] xl:w-[120px] shrink-0 text-right pr-3">
+      <span className="text-xs text-muted-foreground uppercase tracking-wide">
         {label}
       </span>
-      {renderValue()}
-      {isClickable &&
-        (copied ? (
-          <Check className="h-3.5 w-3.5 ml-2 shrink-0 text-green-600 dark:text-green-400 transition-colors" />
-        ) : (
-          <Copy className="h-3.5 w-3.5 ml-2 shrink-0 text-muted-foreground/0 group-hover:text-muted-foreground transition-colors" />
-        ))}
+      <div className="flex items-center gap-1.5">
+        {renderValue()}
+        {!isEmpty && copyable &&
+          (copied ? (
+            <Check className="h-3.5 w-3.5 shrink-0 text-green-600 dark:text-green-400 transition-colors" />
+          ) : (
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="shrink-0 text-muted-foreground/0 group-hover:text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <Copy className="h-3.5 w-3.5" />
+            </button>
+          ))}
+      </div>
     </div>
   );
 };

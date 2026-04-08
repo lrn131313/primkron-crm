@@ -28,10 +28,10 @@
 | Dimensiune | Valoare | Când |
 |------------|---------|------|
 | `rounded-md` | 6px | **STANDARD — badges, butoane, alerte, inputs, KPI boxes** |
-| `rounded-lg` | 8px | Doar Card wrapper |
+| `rounded-xl` | 12px | Card wrapper (cards, form cards, KPI boxes) |
 | `rounded-full` | 50% | Doar avataruri și icon circles |
 
-**NICIODATĂ `rounded-xl` sau `rounded-2xl`.**
+**NICIODATĂ `rounded-2xl` sau `rounded-3xl`.**
 
 ### Spacing Scale
 
@@ -405,8 +405,8 @@ Mobile only: `sm:hidden` · Tablet+: `hidden sm:flex` · Desktop: `hidden lg:blo
 - ✅ Loading skeleton înainte de date
 
 ### DON'T
-- ❌ `rounded-lg` pe badges/buttons (doar Card wrapper)
-- ❌ `rounded-xl`, `rounded-2xl` NICĂIERI
+- ❌ `rounded-lg` pe badges/buttons (doar `rounded-xl` pe Card wrapper)
+- ❌ `rounded-2xl`, `rounded-3xl` NICĂIERI
 - ❌ Schimba `py-16` pe empty states / icon sizes
 - ❌ Shadows custom pe carduri (doar `shadow-sm` pe Card)
 - ❌ Culori hardcodate hex/rgb

@@ -165,7 +165,7 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: Phone,
         iconBg: colors.blue.bg,
         iconColor: colors.blue.text,
-        onClick: () => changeTab('communication'),
+        onClick: () => changeTab('comunicare'),
       },
       {
         label: 'Sarcini Deschise',
@@ -173,7 +173,7 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: ClipboardList,
         iconBg: colors.rose.bg,
         iconColor: colors.rose.text,
-        onClick: () => changeTab('tasks'),
+        onClick: () => changeTab('sarcini'),
       },
       {
         label: 'Deal-uri Active',
@@ -181,7 +181,7 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: TrendingUp,
         iconBg: colors.emerald.bg,
         iconColor: colors.emerald.text,
-        onClick: () => changeTab('sales'),
+        onClick: () => changeTab('vanzari'),
       },
       {
         label: 'Restant',
@@ -192,7 +192,7 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         onClick: () => changeTab('facturi'),
       },
     ],
-    sales: [
+    vanzari: [
       {
         label: 'Pipeline activ €',
         value: fmt(pipelineValue),
@@ -225,7 +225,7 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         iconColor: colors.purple.text,
       },
     ],
-    tasks: [
+    sarcini: [
       {
         label: 'Deschise',
         value: String(openTasksCount),
@@ -292,7 +292,7 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         onClick: filterInvoices ? () => filterInvoices('anaf_pending') : undefined,
       },
     ],
-    testdrives: [
+    'test-drive': [
       {
         label: 'Programate',
         value: String(scheduledTdCount ?? 0),
@@ -322,7 +322,7 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         iconColor: colors.red.text,
       },
     ],
-    reserved: [
+    rezervari: [
       {
         label: 'Active',
         value: String(activeResCount ?? 0),

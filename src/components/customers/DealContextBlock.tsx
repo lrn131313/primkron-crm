@@ -236,97 +236,74 @@ export const DealContextBlock = ({
           </div>
         </div>
       ) : (
-        <div className="space-y-0.5">
+        <div>
           {!hasData ? (
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="w-full text-left text-[13px] text-muted-foreground hover:text-foreground transition-colors py-2 px-3 -mx-3 rounded-md hover:bg-muted/50 flex items-center gap-2"
+              className="w-full text-left text-[13px] text-muted-foreground hover:text-foreground transition-colors py-2 px-2 rounded-md hover:bg-muted/50 flex items-center gap-2"
             >
               <Pencil className="h-3.5 w-3.5" />
               Adaugă context vânzare...
             </button>
           ) : (
-            <>
+            <div className="grid grid-cols-2 gap-x-4">
               {customer.model_interes && (
-                <div className="flex items-center justify-between py-2 px-3 -mx-3 rounded-md hover:bg-muted/50 transition-colors gap-3">
-                  <span className="flex items-center gap-1.5 text-sm text-muted-foreground shrink-0">
-                    <Car className="h-3.5 w-3.5" />
-                    Model interes
-                  </span>
-                  <span className="text-sm font-medium truncate" title={customer.model_interes}>
-                    {customer.model_interes}
-                  </span>
+                <div className="col-span-2 py-2.5 px-2 rounded-md hover:bg-muted/50 transition-colors">
+                  <span className="text-xs text-muted-foreground uppercase tracking-wide">Model interes</span>
+                  <div className="mt-0.5"><span className="text-sm font-medium truncate block" title={customer.model_interes}>{customer.model_interes}</span></div>
                 </div>
               )}
               {customer.buget && (
-                <div className="flex items-center justify-between py-2 px-3 -mx-3 rounded-md hover:bg-muted/50 transition-colors">
-                  <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                    <Banknote className="h-3.5 w-3.5" />
-                    Buget
-                  </span>
-                  <span className="text-sm font-medium">
+                <div className="py-2.5 px-2 rounded-md hover:bg-muted/50 transition-colors">
+                  <span className="text-xs text-muted-foreground uppercase tracking-wide">Buget</span>
+                  <div className="mt-0.5"><span className="text-sm font-medium">
                     {new Intl.NumberFormat('ro-RO', {
                       style: 'currency',
                       currency: 'RON',
                       minimumFractionDigits: 0,
                     }).format(customer.buget)}
-                  </span>
+                  </span></div>
                 </div>
               )}
               {customer.tip_finantare && (
-                <div className="flex items-center justify-between py-2 px-3 -mx-3 rounded-md hover:bg-muted/50 transition-colors">
-                  <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                    <CreditCard className="h-3.5 w-3.5" />
-                    Finanțare
-                  </span>
-                  <span
-                    className={cn(
-                      'text-sm font-semibold px-2 py-0.5 rounded-md',
-                      FINANTARE_COLORS[customer.tip_finantare] ?? 'bg-muted text-muted-foreground'
-                    )}
-                  >
-                    {FINANTARE_LABELS[customer.tip_finantare] ?? customer.tip_finantare}
-                  </span>
+                <div className="py-2.5 px-2 rounded-md hover:bg-muted/50 transition-colors">
+                  <span className="text-xs text-muted-foreground uppercase tracking-wide">Finanțare</span>
+                  <div className="mt-0.5">
+                    <span
+                      className={cn(
+                        'text-sm font-semibold px-2 py-0.5 rounded-md',
+                        FINANTARE_COLORS[customer.tip_finantare] ?? 'bg-muted text-muted-foreground'
+                      )}
+                    >
+                      {FINANTARE_LABELS[customer.tip_finantare] ?? customer.tip_finantare}
+                    </span>
+                  </div>
                 </div>
               )}
               {customer.trade_in && (
-                <div className="flex items-center justify-between py-2 px-3 -mx-3 rounded-md hover:bg-muted/50 transition-colors gap-3">
-                  <span className="flex items-center gap-1.5 text-sm text-muted-foreground shrink-0">
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    Trade-in
-                  </span>
-                  <span
-                    className="text-sm font-medium truncate"
-                    title={customer.trade_in_descriere ?? 'Da'}
-                  >
-                    {customer.trade_in_descriere ?? 'Da'}
-                  </span>
+                <div className="col-span-2 py-2.5 px-2 rounded-md hover:bg-muted/50 transition-colors">
+                  <span className="text-xs text-muted-foreground uppercase tracking-wide">Trade-in</span>
+                  <div className="mt-0.5"><span className="text-sm font-medium truncate block" title={customer.trade_in_descriere ?? 'Da'}>{customer.trade_in_descriere ?? 'Da'}</span></div>
                 </div>
               )}
               {customer.competitor && (
-                <div className="flex items-center justify-between py-2 px-3 -mx-3 rounded-md hover:bg-muted/50 transition-colors">
-                  <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                    <Building2 className="h-3.5 w-3.5" />
-                    Competitor
-                  </span>
-                  <span className="text-sm font-medium">{customer.competitor}</span>
+                <div className="py-2.5 px-2 rounded-md hover:bg-muted/50 transition-colors">
+                  <span className="text-xs text-muted-foreground uppercase tracking-wide">Competitor</span>
+                  <div className="mt-0.5"><span className="text-sm font-medium">{customer.competitor}</span></div>
                 </div>
               )}
               {customer.data_estimata_cumparare && (
-                <div className="flex items-center justify-between py-2 px-3 -mx-3 rounded-md hover:bg-muted/50 transition-colors">
-                  <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                    <CalendarClock className="h-3.5 w-3.5" />
-                    Termen estimat
-                  </span>
-                  <span className="text-sm font-medium">
+                <div className="py-2.5 px-2 rounded-md hover:bg-muted/50 transition-colors">
+                  <span className="text-xs text-muted-foreground uppercase tracking-wide">Termen estimat</span>
+                  <div className="mt-0.5"><span className="text-sm font-medium">
                     {format(new Date(customer.data_estimata_cumparare), 'd MMM yyyy', {
                       locale: ro,
                     })}
-                  </span>
+                  </span></div>
                 </div>
               )}
-            </>
+            </div>
           )}
         </div>
       )}
