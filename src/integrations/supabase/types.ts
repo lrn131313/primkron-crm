@@ -1774,7 +1774,6 @@ export type Database = {
           offer_benefits: string[] | null
           payment_method: string | null
           pdf_url: string | null
-          previous_version_id: string | null
           sale_price: number
           signed_date: string | null
           status: string | null
@@ -1786,7 +1785,6 @@ export type Database = {
           test_drive_km_start: number | null
           test_drive_route: string | null
           updated_at: string | null
-          version: number
         }
         Insert: {
           aml_check_status?: string | null
@@ -1817,7 +1815,6 @@ export type Database = {
           offer_benefits?: string[] | null
           payment_method?: string | null
           pdf_url?: string | null
-          previous_version_id?: string | null
           sale_price: number
           signed_date?: string | null
           status?: string | null
@@ -1829,7 +1826,6 @@ export type Database = {
           test_drive_km_start?: number | null
           test_drive_route?: string | null
           updated_at?: string | null
-          version?: number
         }
         Update: {
           aml_check_status?: string | null
@@ -1860,7 +1856,6 @@ export type Database = {
           offer_benefits?: string[] | null
           payment_method?: string | null
           pdf_url?: string | null
-          previous_version_id?: string | null
           sale_price?: number
           signed_date?: string | null
           status?: string | null
@@ -1872,7 +1867,6 @@ export type Database = {
           test_drive_km_start?: number | null
           test_drive_route?: string | null
           updated_at?: string | null
-          version?: number
         }
         Relationships: [
           {
@@ -1943,13 +1937,6 @@ export type Database = {
             columns: ["dealership_id"]
             isOneToOne: false
             referencedRelation: "saas_pending_approvals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "contracts_previous_version_id_fkey"
-            columns: ["previous_version_id"]
-            isOneToOne: false
-            referencedRelation: "contracts"
             referencedColumns: ["id"]
           },
         ]
@@ -2190,6 +2177,7 @@ export type Database = {
           model_interes: string | null
           notes: string | null
           phone: string
+          phone_normalized: string | null
           postal_code: string | null
           reg_commerce: string | null
           representative_birth_date: string | null
@@ -2263,6 +2251,7 @@ export type Database = {
           model_interes?: string | null
           notes?: string | null
           phone: string
+          phone_normalized?: string | null
           postal_code?: string | null
           reg_commerce?: string | null
           representative_birth_date?: string | null
@@ -2336,6 +2325,7 @@ export type Database = {
           model_interes?: string | null
           notes?: string | null
           phone?: string
+          phone_normalized?: string | null
           postal_code?: string | null
           reg_commerce?: string | null
           representative_birth_date?: string | null
@@ -6713,6 +6703,34 @@ export type Database = {
         Returns: undefined
       }
       expire_car_reservations: { Args: never; Returns: number }
+      find_duplicate_customers: {
+        Args: {
+          p_cnp?: string
+          p_company_name?: string
+          p_cui?: string
+          p_customer_type: string
+          p_dealership_id: string
+          p_email?: string
+          p_exclude_id?: string
+          p_first_name?: string
+          p_last_name?: string
+          p_phone?: string
+          p_representative_cnp?: string
+        }
+        Returns: {
+          cnp: string
+          company_name: string
+          cui: string
+          customer_type: string
+          email: string
+          first_name: string
+          id: string
+          last_name: string
+          match_reasons: string[]
+          match_score: number
+          phone: string
+        }[]
+      }
       get_active_test_drive_for_car: {
         Args: { p_car_id: string; p_dealership_id: string }
         Returns: {
@@ -6933,6 +6951,7 @@ export type Database = {
       }
       next_stock_number: { Args: { p_dealership_id: string }; Returns: string }
       no_show_test_drive: { Args: { p_test_drive_id: string }; Returns: Json }
+      normalize_phone: { Args: { p: string }; Returns: string }
       notify_overdue_tasks: { Args: never; Returns: undefined }
       promote_waitlist: {
         Args: { p_waitlist_entry_id: string }

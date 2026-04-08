@@ -36,8 +36,11 @@ describe('normalizeTaskStatus', () => {
     expect(normalizeTaskStatus('')).toBe('pending');
   });
 
+  it('returns "in_progress" for in_progress', () => {
+    expect(normalizeTaskStatus('in_progress')).toBe('in_progress');
+  });
+
   it('returns "pending" for random/unknown strings', () => {
-    expect(normalizeTaskStatus('in_progress')).toBe('pending');
     expect(normalizeTaskStatus('draft')).toBe('pending');
     expect(normalizeTaskStatus('active')).toBe('pending');
     expect(normalizeTaskStatus('xyz123')).toBe('pending');
@@ -172,7 +175,7 @@ describe('TASK_PRIORITIES', () => {
 // ---------------------------------------------------------------------------
 describe('TASK_STATUSES', () => {
   it('contains pending, completed, cancelled', () => {
-    expect(TASK_STATUSES.map((s) => s.value)).toEqual(['pending', 'completed', 'cancelled']);
+    expect(TASK_STATUSES.map((s) => s.value)).toEqual(['pending', 'in_progress', 'completed', 'cancelled']);
   });
 
   it('every entry has value, label, and color', () => {

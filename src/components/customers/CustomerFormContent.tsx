@@ -58,6 +58,7 @@ import {
   ROMANIAN_COUNTIES,
 } from '@/hooks/useCustomers';
 import { type CustomerFormData, STEPS, TABS, type TabValue } from '@/hooks/useCustomerForm';
+import { DuplicateFieldWarning } from '@/components/customers/DuplicateFieldWarning';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { validateCnp } from '@/lib/validateCnp';
 
@@ -84,6 +85,14 @@ interface CustomerFormContentProps {
   repCnpError: string;
   setRepCnpError: (e: string) => void;
   syncContactFromRepresentative: () => void;
+  // Duplicate field check (blur-time)
+  onDuplicateFieldBlur?: (field: 'phone' | 'email' | 'cnp' | 'cui', value: string) => void;
+  duplicateFieldWarnings?: Record<
+    string,
+    import('@/hooks/useDuplicateFieldCheck').FieldDuplicateWarning | null
+  >;
+  duplicateFieldChecking?: Record<string, boolean>;
+  onNavigateToDuplicate?: (customerId: string) => void;
 }
 
 export const CustomerFormContent = ({
@@ -106,6 +115,10 @@ export const CustomerFormContent = ({
   repCnpError,
   setRepCnpError,
   syncContactFromRepresentative,
+  onDuplicateFieldBlur,
+  duplicateFieldWarnings,
+  duplicateFieldChecking,
+  onNavigateToDuplicate,
 }: CustomerFormContentProps) => {
   return (
     <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
@@ -206,9 +219,18 @@ export const CustomerFormContent = ({
                         className="h-9 text-sm"
                         type="email"
                         placeholder="ion@email.com"
+                        onBlur={(e) => {
+                          field.onBlur();
+                          onDuplicateFieldBlur?.('email', e.target.value);
+                        }}
                       />
                     </FormControl>
                     <FormMessage />
+                    <DuplicateFieldWarning
+                      warning={duplicateFieldWarnings?.email}
+                      isChecking={duplicateFieldChecking?.email}
+                      onNavigate={onNavigateToDuplicate}
+                    />
                   </FormItem>
                 )}
               />
@@ -219,9 +241,22 @@ export const CustomerFormContent = ({
                   <FormItem>
                     <FormLabel>Telefon *</FormLabel>
                     <FormControl>
-                      <Input {...field} className="h-9 text-sm" placeholder="0740123456" />
+                      <Input
+                        {...field}
+                        className="h-9 text-sm"
+                        placeholder="0740123456"
+                        onBlur={(e) => {
+                          field.onBlur();
+                          onDuplicateFieldBlur?.('phone', e.target.value);
+                        }}
+                      />
                     </FormControl>
                     <FormMessage />
+                    <DuplicateFieldWarning
+                      warning={duplicateFieldWarnings?.phone}
+                      isChecking={duplicateFieldChecking?.phone}
+                      onNavigate={onNavigateToDuplicate}
+                    />
                   </FormItem>
                 )}
               />
@@ -299,9 +334,18 @@ export const CustomerFormContent = ({
                         className="h-9 text-sm"
                         placeholder="RO12345678"
                         autoComplete="off"
+                        onBlur={(e) => {
+                          field.onBlur();
+                          onDuplicateFieldBlur?.('cui', e.target.value);
+                        }}
                       />
                     </FormControl>
                     <FormMessage />
+                    <DuplicateFieldWarning
+                      warning={duplicateFieldWarnings?.cui}
+                      isChecking={duplicateFieldChecking?.cui}
+                      onNavigate={onNavigateToDuplicate}
+                    />
                   </FormItem>
                 )}
               />
@@ -323,9 +367,18 @@ export const CustomerFormContent = ({
                           field.onChange(e);
                           syncContactFromRepresentative();
                         }}
+                        onBlur={(e) => {
+                          field.onBlur();
+                          onDuplicateFieldBlur?.('email', e.target.value);
+                        }}
                       />
                     </FormControl>
                     <FormMessage />
+                    <DuplicateFieldWarning
+                      warning={duplicateFieldWarnings?.email}
+                      isChecking={duplicateFieldChecking?.email}
+                      onNavigate={onNavigateToDuplicate}
+                    />
                   </FormItem>
                 )}
               />
@@ -344,9 +397,18 @@ export const CustomerFormContent = ({
                           field.onChange(e);
                           syncContactFromRepresentative();
                         }}
+                        onBlur={(e) => {
+                          field.onBlur();
+                          onDuplicateFieldBlur?.('phone', e.target.value);
+                        }}
                       />
                     </FormControl>
                     <FormMessage />
+                    <DuplicateFieldWarning
+                      warning={duplicateFieldWarnings?.phone}
+                      isChecking={duplicateFieldChecking?.phone}
+                      onNavigate={onNavigateToDuplicate}
+                    />
                   </FormItem>
                 )}
               />
@@ -879,9 +941,17 @@ export const CustomerFormContent = ({
                                 shouldDirty: true,
                               });
                             }
+                            // Also check for duplicates when CNP is valid
+                            onDuplicateFieldBlur?.('cnp', val);
                           } else {
                             setCnpStatus('invalid');
                             setCnpError(result.error || 'CNP invalid');
+                          }
+                        }}
+                        onBlur={(e) => {
+                          field.onBlur();
+                          if (e.target.value?.length === 13) {
+                            onDuplicateFieldBlur?.('cnp', e.target.value);
                           }
                         }}
                       />
@@ -889,6 +959,11 @@ export const CustomerFormContent = ({
                     {cnpStatus === 'invalid' && cnpError && (
                       <p className="text-xs text-red-500">{cnpError}</p>
                     )}
+                    <DuplicateFieldWarning
+                      warning={duplicateFieldWarnings?.cnp}
+                      isChecking={duplicateFieldChecking?.cnp}
+                      onNavigate={onNavigateToDuplicate}
+                    />
                     <FormMessage />
                   </FormItem>
                 )}

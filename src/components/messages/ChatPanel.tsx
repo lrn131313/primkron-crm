@@ -38,6 +38,7 @@ export const ChatPanel = ({
     sendMessage,
     isSending,
     deleteMessage,
+    editMessage,
   } = useMessages(channelId);
   const { typingUsers, sendTyping } = useTyping(channelId);
   const [replyTo, setReplyTo] = useState<{
@@ -135,6 +136,15 @@ export const ChatPanel = ({
       await deleteMessage({ messageId, channelId });
     },
     [channelId, deleteMessage]
+  );
+
+  // Handle edit
+  const handleEdit = useCallback(
+    async (messageId: string, content: string) => {
+      if (!channelId) return;
+      await editMessage({ messageId, channelId, content });
+    },
+    [channelId, editMessage]
   );
 
   // Handle reply
@@ -244,8 +254,10 @@ export const ChatPanel = ({
                 isOwn={message.sender_id === profile?.id}
                 onReply={handleReply}
                 onDelete={handleDelete}
+                onEdit={handleEdit}
                 canDelete={message.sender_id === profile?.id || isOwner}
                 senderName={message.sender?.full_name}
+                channelType={channelType}
                 replyToSenderName={
                   message.reply_to?.sender_id
                     ? message.reply_to.sender_id === profile?.id

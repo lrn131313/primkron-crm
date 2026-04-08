@@ -51,7 +51,7 @@ export const ContactTab = ({
     <TabsContent value="contact" className="space-y-5 mt-4">
       {/* PF Section */}
       {customerType === 'individual' ? (
-        <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border/40 bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <User2 className="h-4 w-4 text-primary" />
             Persoană Fizică
@@ -120,7 +120,7 @@ export const ContactTab = ({
         </div>
       ) : (
         /* PJ Section */
-        <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border/40 bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Building2 className="h-4 w-4 text-primary" />
             Persoană Juridică
@@ -243,7 +243,7 @@ export const ContactTab = ({
       )}
 
       {/* Address Section */}
-      <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="space-y-4 rounded-xl border border-border/40 bg-card p-5">
         <p className="text-sm font-semibold text-foreground flex items-center gap-2">
           <MapPin className="h-4 w-4 text-primary" />
           Adresă
@@ -422,7 +422,7 @@ export const ContactTab = ({
       </div>
 
       {/* Lead Section */}
-      <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="space-y-4 rounded-xl border border-border/40 bg-card p-5">
         <p className="text-sm font-semibold text-foreground flex items-center gap-2">
           <Target className="h-4 w-4 text-primary" />
           Lead

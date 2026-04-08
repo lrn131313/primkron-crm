@@ -19,7 +19,8 @@ const PAGE_SIZE = 50;
 export function useCustomerActivityLog(
   customerId: string | null | undefined,
   enabled = true,
-  limit = PAGE_SIZE
+  limit = PAGE_SIZE,
+  entityTypes?: string[]
 ) {
   const queryClient = useQueryClient();
 
@@ -54,11 +55,11 @@ export function useCustomerActivityLog(
   }, [customerId, enabled, queryClient]);
 
   return useQuery({
-    queryKey: [...queryKeys.customerActivityLog(customerId), limit],
+    queryKey: [...queryKeys.customerActivityLog(customerId), limit, entityTypes],
     queryFn: async () => {
       if (!customerId) return [];
 
-      const { data, error } = await supabase
+      let query = supabase
         .from('activity_log')
         .select(
           'id, action_type, entity_type, entity_id, description, user_name, created_at, metadata'
@@ -66,6 +67,12 @@ export function useCustomerActivityLog(
         .eq('customer_id', customerId)
         .order('created_at', { ascending: false })
         .limit(limit);
+
+      if (entityTypes && entityTypes.length > 0) {
+        query = query.in('entity_type', entityTypes);
+      }
+
+      const { data, error } = await query;
 
       if (error) throw error;
       return (data || []) as ActivityLogEntry[];

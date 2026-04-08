@@ -14,7 +14,7 @@ describe('useTasks — pure exports', () => {
   describe('TASK_STATUSES', () => {
     it('contains pending, completed, cancelled', () => {
       const values = TASK_STATUSES.map((s) => s.value);
-      expect(values).toEqual(['pending', 'completed', 'cancelled']);
+      expect(values).toEqual(['pending', 'in_progress', 'completed', 'cancelled']);
     });
 
     it('every entry has value, label and color', () => {
@@ -77,8 +77,11 @@ describe('useTasks — pure exports', () => {
       expect(normalizeTaskStatus('overdue')).toBe('pending');
     });
 
+    it('returns "in_progress" for in_progress', () => {
+      expect(normalizeTaskStatus('in_progress')).toBe('in_progress');
+    });
+
     it('returns "pending" for unknown strings', () => {
-      expect(normalizeTaskStatus('in_progress')).toBe('pending');
       expect(normalizeTaskStatus('')).toBe('pending');
     });
 

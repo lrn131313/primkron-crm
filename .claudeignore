@@ -1,0 +1,11 @@
+.env
+.env.local
+.env.example
+*.woff2
+dist/
+node_modules/
+supabase/.temp/
+package-lock.json
+src/integrations/supabase/types.ts
+*.backup*.tsx
+*.template.tsx

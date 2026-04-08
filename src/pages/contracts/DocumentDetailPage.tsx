@@ -18,6 +18,7 @@ import {
   PenLine,
   Pencil,
   RefreshCw,
+  Scale,
   Trash2,
   User,
 } from 'lucide-react';
@@ -66,6 +67,8 @@ import { useServerPdfGenerate, useServerPdfPreview } from '@/hooks/useServerPdf'
 import { supabase } from '@/integrations/supabase/client';
 import { useContractNotes } from '@/hooks/useContractNotes';
 import { ContractNotesTab } from '@/components/documents/ContractNotesTab';
+import { ContractClausesTab } from '@/components/documents/ContractClausesTab';
+import { useContractClauses } from '@/hooks/useContractClauses';
 import { cn, safeFormatDate } from '@/lib/utils';
 
 // --- Extended types for detail view ---
@@ -208,7 +211,7 @@ const PAYMENT_LABELS: Record<string, string> = {
 };
 
 // --- Valid tabs ---
-const VALID_TABS = ['info', 'documente', 'note', 'activitate'];
+const VALID_TABS = ['info', 'documente', 'clauze', 'note', 'activitate'];
 
 // --- Status trigger colors ---
 const statusTriggerColors: Record<string, string> = {
@@ -228,6 +231,7 @@ const DocumentDetailPage = () => {
 
   const { activeTab, changeTab } = useDetailPageTabs({ validTabs: VALID_TABS });
   const { totalCount: contractNotesCount } = useContractNotes(id ?? null, { enabled: !!id });
+  const { totalCount: contractClausesCount } = useContractClauses(id ?? null, { enabled: !!id });
 
   // State
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -468,6 +472,7 @@ const DocumentDetailPage = () => {
       items: [
         { id: 'info', label: 'Info', Icon: Info },
         { id: 'documente', label: 'Documente', Icon: FileText },
+        { id: 'clauze', label: 'Clauze', Icon: Scale, count: contractClausesCount || undefined },
         { id: 'note', label: 'Note', Icon: MessageSquare, count: contractNotesCount || undefined },
         {
           id: 'activitate',
@@ -576,6 +581,10 @@ const DocumentDetailPage = () => {
               pdfGenerator={pdfGenerator}
             />
           ),
+        },
+        {
+          id: 'clauze',
+          content: <ContractClausesTab contractId={id!} enabled={activeTab === 'clauze'} />,
         },
         {
           id: 'note',

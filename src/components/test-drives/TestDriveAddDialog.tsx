@@ -238,17 +238,18 @@ export function TestDriveAddDialog({
                 allTestDrives={allTestDrives}
                 fixedCarId={carId}
                 customerSlot={
-                  <FormField
-                    control={form.control}
-                    name="customer_id"
-                    render={({ field }) => (
-                      <CustomerCombobox
-                        field={field}
-                        customers={customers}
-                        disabled={isCustomerFixed}
-                      />
-                    )}
-                  />
+                  isCustomerFixed ? undefined : (
+                    <FormField
+                      control={form.control}
+                      name="customer_id"
+                      render={({ field }) => (
+                        <CustomerCombobox
+                          field={field}
+                          customers={customers}
+                        />
+                      )}
+                    />
+                  )
                 }
               />
 
@@ -275,7 +276,7 @@ export function TestDriveAddDialog({
                 </div>
               )}
 
-              <DialogFooter className="pt-3 border-t">
+              <DialogFooter className="pt-5 !mt-0">
                 <Button
                   type="button"
                   variant="outline"

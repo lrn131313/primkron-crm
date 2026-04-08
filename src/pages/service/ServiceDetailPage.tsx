@@ -412,28 +412,6 @@ export default function ServiceDetailPage() {
         </div>
       )}
 
-      {!linkedSale && (computedTotal ?? 0) >= 2000 && order.status !== 'cancelled' && (
-        <div className="flex items-center justify-between gap-2 text-sm text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 rounded-md px-3 py-1.5 border border-amber-200 dark:border-amber-800">
-          <span className="flex items-center gap-2">
-            <Target className="h-4 w-4 shrink-0" />
-            Cost ridicat ({new Intl.NumberFormat('ro-RO').format(computedTotal ?? 0)}{' '}
-            {order.currency || 'RON'}) — oportunitate de vânzare?
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100 hover:bg-amber-100 dark:hover:bg-amber-900/40 px-2"
-            onClick={() =>
-              navigate(
-                `/pipeline/oportunitati/nou?car_id=${order.car_id}${order.customer_id ? `&customer_id=${order.customer_id}` : ''}`
-              )
-            }
-          >
-            Crează lead
-            <ExternalLink className="h-3.5 w-3.5 ml-1" />
-          </Button>
-        </div>
-      )}
     </>
   ) : null;
 
@@ -850,14 +828,155 @@ export default function ServiceDetailPage() {
         },
         {
           id: 'garantie',
-          content: (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <Shield className="h-10 w-10 text-muted-foreground/40 mb-3" />
-              <p className="text-sm text-muted-foreground">
-                Secțiunea Garanție va fi disponibilă în curând.
-              </p>
-            </div>
-          ),
+          content: (() => {
+            const carWarrantyDate = order.car?.warranty_date
+              ? new Date(order.car.warranty_date)
+              : null;
+            const carWarrantyKm = order.car?.warranty_km;
+            const serviceWarrantyDate = order.warranty_until
+              ? new Date(order.warranty_until)
+              : null;
+            const now = new Date();
+
+            const isCarWarrantyActive =
+              carWarrantyDate &&
+              carWarrantyDate > now &&
+              (!carWarrantyKm || !order.km_at_reception || order.km_at_reception <= carWarrantyKm);
+            const isCarWarrantyExpiredByDate = carWarrantyDate && carWarrantyDate <= now;
+            const isCarWarrantyExpiredByKm =
+              carWarrantyKm && order.km_at_reception && order.km_at_reception > carWarrantyKm;
+
+            const isServiceWarrantyActive = serviceWarrantyDate && serviceWarrantyDate > now;
+
+            const hasAnyWarranty = carWarrantyDate || carWarrantyKm || serviceWarrantyDate;
+
+            if (!hasAnyWarranty) {
+              return (
+                <div className="flex flex-col items-center justify-center py-16 text-center">
+                  <Shield className="h-10 w-10 text-muted-foreground/40 mb-3" />
+                  <p className="text-sm text-muted-foreground">
+                    Nu există informații de garanție pentru acest vehicul sau această comandă.
+                  </p>
+                </div>
+              );
+            }
+
+            return (
+              <div className="space-y-5">
+                {/* Garanție vehicul */}
+                {(carWarrantyDate || carWarrantyKm) && (
+                  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                    <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
+                      <Car className="h-4 w-4 text-primary" /> Garanție vehicul
+                    </h3>
+                    <div className="flex items-center gap-2 mb-4">
+                      {isCarWarrantyActive ? (
+                        <Badge
+                          variant="outline"
+                          className="rounded-md text-xs bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
+                        >
+                          <Check className="h-3 w-3 mr-1" /> Activă
+                        </Badge>
+                      ) : (
+                        <Badge
+                          variant="outline"
+                          className="rounded-md text-xs bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
+                        >
+                          <AlertCircle className="h-3 w-3 mr-1" /> Expirată
+                        </Badge>
+                      )}
+                      {isCarWarrantyExpiredByKm && !isCarWarrantyExpiredByDate && (
+                        <span className="text-xs text-muted-foreground">— km depășiți</span>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                      {carWarrantyDate && (
+                        <div>
+                          <span className="text-muted-foreground">Expiră la:</span>
+                          <p className="font-medium">
+                            {safeFormat(order.car!.warranty_date, 'dd MMMM yyyy')}
+                          </p>
+                        </div>
+                      )}
+                      {carWarrantyKm != null && (
+                        <div>
+                          <span className="text-muted-foreground">Limită km:</span>
+                          <p className="font-medium">{carWarrantyKm.toLocaleString('ro-RO')} km</p>
+                        </div>
+                      )}
+                      {order.km_at_reception != null && (
+                        <div>
+                          <span className="text-muted-foreground">Km la recepție:</span>
+                          <p className="font-medium">
+                            {order.km_at_reception.toLocaleString('ro-RO')} km
+                          </p>
+                        </div>
+                      )}
+                      {carWarrantyKm != null && order.km_at_reception != null && (
+                        <div>
+                          <span className="text-muted-foreground">Km rămași:</span>
+                          <p
+                            className={`font-medium ${carWarrantyKm - order.km_at_reception <= 0 ? 'text-red-600' : carWarrantyKm - order.km_at_reception < 5000 ? 'text-amber-600' : ''}`}
+                          >
+                            {Math.max(0, carWarrantyKm - order.km_at_reception).toLocaleString(
+                              'ro-RO'
+                            )}{' '}
+                            km
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Garanție lucrare */}
+                {serviceWarrantyDate && (
+                  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                    <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
+                      <ShieldCheck className="h-4 w-4 text-primary" /> Garanție lucrare
+                    </h3>
+                    <div className="flex items-center gap-2 mb-4">
+                      {isServiceWarrantyActive ? (
+                        <Badge
+                          variant="outline"
+                          className="rounded-md text-xs bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
+                        >
+                          <Check className="h-3 w-3 mr-1" /> Activă
+                        </Badge>
+                      ) : (
+                        <Badge
+                          variant="outline"
+                          className="rounded-md text-xs bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
+                        >
+                          <AlertCircle className="h-3 w-3 mr-1" /> Expirată
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                      <div>
+                        <span className="text-muted-foreground">Garanție până la:</span>
+                        <p className="font-medium">
+                          {safeFormat(order.warranty_until, 'dd MMMM yyyy')}
+                        </p>
+                      </div>
+                      {serviceWarrantyDate > now && (
+                        <div>
+                          <span className="text-muted-foreground">Zile rămase:</span>
+                          <p className="font-medium">
+                            {Math.ceil(
+                              (serviceWarrantyDate.getTime() - now.getTime()) /
+                                (1000 * 60 * 60 * 24)
+                            )}{' '}
+                            zile
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })(),
         },
         {
           id: 'note',

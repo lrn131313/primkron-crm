@@ -4,6 +4,33 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 
+// ─── Audit helper ────────────────────────────────────────────────────────────
+
+async function logAdminAudit(entry: {
+  action: string;
+  entity_type: string;
+  entity_id?: string;
+  entity_name?: string;
+  reason?: string;
+  details?: Record<string, unknown>;
+}) {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return;
+  const { error } = await supabase.from('admin_audit_log').insert({
+    admin_id: user.id,
+    action: entry.action,
+    entity_type: entry.entity_type,
+    entity_id: entry.entity_id || null,
+    entity_name: entry.entity_name || null,
+    details: { ...entry.details, reason: entry.reason || null },
+  });
+  if (error) {
+    console.error('Failed to log admin audit:', error);
+  }
+}
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface AdminStats {
@@ -265,10 +292,14 @@ export const useAdminActivate = () => {
       userId,
       planCode,
       durationDays,
+      reason,
+      dealerName,
     }: {
       userId: string;
       planCode: string;
       durationDays: number;
+      reason?: string;
+      dealerName?: string;
     }) => {
       const { data, error } = await supabase.rpc('admin_activate_subscription' as string, {
         p_user_id: userId,
@@ -276,11 +307,19 @@ export const useAdminActivate = () => {
         p_duration_days: durationDays,
       });
       if (error) throw error;
+      await logAdminAudit({
+        action: 'activate_subscription',
+        entity_type: 'dealership',
+        entity_name: dealerName,
+        reason,
+        details: { planCode, durationDays },
+      });
       return data;
     },
     onSuccess: () => {
       toast.success('Abonament activat cu succes');
       queryClient.invalidateQueries({ queryKey: queryKeys.admin });
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Eroare la activarea abonamentului');
@@ -292,17 +331,36 @@ export const useAdminExtend = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ dealershipId, days }: { dealershipId: string; days: number }) => {
+    mutationFn: async ({
+      dealershipId,
+      days,
+      reason,
+      dealerName,
+    }: {
+      dealershipId: string;
+      days: number;
+      reason?: string;
+      dealerName?: string;
+    }) => {
       const { data, error } = await supabase.rpc('admin_extend_subscription' as string, {
         p_dealership_id: dealershipId,
         p_days: days,
       });
       if (error) throw error;
+      await logAdminAudit({
+        action: 'extend_subscription',
+        entity_type: 'dealership',
+        entity_id: dealershipId,
+        entity_name: dealerName,
+        reason,
+        details: { days },
+      });
       return data;
     },
     onSuccess: () => {
       toast.success('Abonament extins cu succes');
       queryClient.invalidateQueries({ queryKey: queryKeys.admin });
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Eroare la extinderea abonamentului');
@@ -314,17 +372,36 @@ export const useAdminChangePlan = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ dealershipId, planCode }: { dealershipId: string; planCode: string }) => {
+    mutationFn: async ({
+      dealershipId,
+      planCode,
+      reason,
+      dealerName,
+    }: {
+      dealershipId: string;
+      planCode: string;
+      reason?: string;
+      dealerName?: string;
+    }) => {
       const { data, error } = await supabase.rpc('admin_change_plan' as string, {
         p_dealership_id: dealershipId,
         p_plan_code: planCode,
       });
       if (error) throw error;
+      await logAdminAudit({
+        action: 'change_plan',
+        entity_type: 'dealership',
+        entity_id: dealershipId,
+        entity_name: dealerName,
+        reason,
+        details: { planCode },
+      });
       return data;
     },
     onSuccess: () => {
       toast.success('Plan schimbat cu succes');
       queryClient.invalidateQueries({ queryKey: queryKeys.admin });
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Eroare la schimbarea planului');
@@ -336,16 +413,32 @@ export const useAdminDeactivate = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ dealershipId }: { dealershipId: string }) => {
+    mutationFn: async ({
+      dealershipId,
+      reason,
+      dealerName,
+    }: {
+      dealershipId: string;
+      reason?: string;
+      dealerName?: string;
+    }) => {
       const { data, error } = await supabase.rpc('admin_deactivate_subscription' as string, {
         p_dealership_id: dealershipId,
       });
       if (error) throw error;
+      await logAdminAudit({
+        action: 'deactivate_subscription',
+        entity_type: 'dealership',
+        entity_id: dealershipId,
+        entity_name: dealerName,
+        reason,
+      });
       return data;
     },
     onSuccess: () => {
       toast.success('Abonament dezactivat');
       queryClient.invalidateQueries({ queryKey: queryKeys.admin });
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Eroare la dezactivarea abonamentului');
@@ -360,10 +453,21 @@ export const useDeleteDealership = () => {
     mutationFn: async ({
       dealershipId,
       companyName,
+      reason,
     }: {
       dealershipId: string;
       companyName: string;
+      reason?: string;
     }) => {
+      // Log audit BEFORE delete (since the entity will be gone after)
+      await logAdminAudit({
+        action: 'delete_dealership',
+        entity_type: 'dealership',
+        entity_id: dealershipId,
+        entity_name: companyName,
+        reason,
+      });
+
       // 1. Call cleanup edge function
       const { error: fnError } = await supabase.functions.invoke('cleanup-dealership-storage', {
         body: {
@@ -386,6 +490,7 @@ export const useDeleteDealership = () => {
         description: 'Toate datele asociate au fost eliminate.',
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.admin });
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
     },
     onError: () => {
       toast.error('Eroare la ștergerea dealership-ului');
@@ -434,10 +539,14 @@ export const useToggleFeature = () => {
       dealershipId,
       featureCode,
       enabled,
+      reason,
+      dealerName,
     }: {
       dealershipId: string;
       featureCode: string;
       enabled: boolean;
+      reason?: string;
+      dealerName?: string;
     }) => {
       if (enabled) {
         const { error } = await supabase
@@ -459,10 +568,19 @@ export const useToggleFeature = () => {
         );
         if (error) throw error;
       }
+      await logAdminAudit({
+        action: enabled ? 'disable_feature' : 'enable_feature',
+        entity_type: 'feature',
+        entity_id: dealershipId,
+        entity_name: dealerName,
+        reason,
+        details: { featureCode },
+      });
     },
     onSuccess: (_, { enabled }) => {
       toast.success(enabled ? 'Feature dezactivat' : 'Feature activat');
       queryClient.invalidateQueries({ queryKey: queryKeys.adminDealershipFeatures });
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
     },
     onError: () => {
       toast.error('Eroare la actualizarea feature-ului');

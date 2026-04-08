@@ -284,7 +284,7 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         onClick: filterInvoices ? () => filterInvoices('unpaid') : undefined,
       },
       {
-        label: 'ANAF pending',
+        label: 'ANAF în așteptare',
         value: String(anafPending ?? 0),
         icon: Clock,
         iconBg: colors.amber.bg,
@@ -360,14 +360,10 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
     <div className="grid gap-3 grid-cols-2 sm:grid-cols-4 px-4 pt-5 mb-5">
       {kpis.map((kpi) => {
         const Icon = kpi.icon;
-        const isClickable = !!kpi.onClick;
         return (
           <Card
             key={kpi.label}
-            className={
-              isClickable ? 'cursor-pointer hover:shadow-md transition-shadow' : 'transition-shadow'
-            }
-            onClick={kpi.onClick}
+            className="transition-shadow"
           >
             <CardContent className="pt-4 pb-4 px-4">
               <div className="flex items-center gap-3">

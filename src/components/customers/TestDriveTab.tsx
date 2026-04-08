@@ -158,7 +158,7 @@ function TestDriveSection({
         style={{ gridTemplateRows: expanded ? '1fr' : '0fr' }}
       >
         <div className="min-h-0 overflow-hidden">
-          <div className="space-y-2">
+          <div className="space-y-3">
             {items.map((td) => (
               <TestDriveCard
                 key={td.id}
@@ -207,7 +207,7 @@ function TestDriveCard({
 
   return (
     <div
-      className={`border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer group bg-background ${isViewOnly ? 'opacity-50' : ''}`}
+      className={`border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer group bg-muted/30 ${isViewOnly ? 'opacity-50' : ''}`}
     >
       <div className="flex items-start justify-between gap-2">
         {/* Left: complete button + car + metadata */}
@@ -399,16 +399,16 @@ export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
 
   return (
     <>
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <Car className="h-4 w-4 text-primary" />
             Test Drive-uri
           </h3>
-          <Button variant="outline" size="xs" onClick={() => setAddOpen(true)}>
+          <Button size="xs" onClick={() => setAddOpen(true)}>
             <Plus className="h-3.5 w-3.5 mr-1" />
-            Programează
+            Test Drive
           </Button>
         </div>
 

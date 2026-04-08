@@ -146,7 +146,7 @@ function ReservationSection({
         style={{ gridTemplateRows: expanded ? '1fr' : '0fr' }}
       >
         <div className="min-h-0 overflow-hidden">
-          <div className="space-y-2">
+          <div className="space-y-3">
             {items.map((res) => (
               <ReservationCard
                 key={res.id}
@@ -183,7 +183,7 @@ function ReservationCard({
   const statusBadge = getStatusBadge(res);
 
   return (
-    <div className="group bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer">
+    <div className="group bg-muted/30 rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer">
       <div className="flex items-start justify-between gap-2">
         {/* Left side - clickable */}
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click area */}
@@ -321,7 +321,7 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
 
   return (
     <>
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -329,9 +329,9 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
             Rezervări
           </h3>
           {onReserve && (
-            <Button variant="outline" size="xs" onClick={onReserve}>
+            <Button size="xs" onClick={onReserve}>
               <Plus className="h-3.5 w-3.5 mr-1" />
-              Rezervă
+              Rezervare
             </Button>
           )}
         </div>

@@ -75,6 +75,7 @@ export const ChannelSidebar = ({
               <p className="px-2.5 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Canale
               </p>
+              <div className="flex flex-col gap-1">
               {filteredPinned.map((channel) => (
                 <ChannelListItem
                   key={channel.id}
@@ -86,6 +87,7 @@ export const ChannelSidebar = ({
                   onClick={() => onSelectChannel(channel.id)}
                 />
               ))}
+              </div>
             </div>
           )}
 
@@ -101,7 +103,8 @@ export const ChannelSidebar = ({
                 {search ? 'Niciun rezultat' : 'Niciun coleg'}
               </p>
             ) : (
-              filteredContacts.map((contact) => {
+              <div className="flex flex-col gap-1">
+              {filteredContacts.map((contact) => {
                 const channelId = contactChannelMap[contact.id];
 
                 return (
@@ -121,7 +124,8 @@ export const ChannelSidebar = ({
                     onClick={() => onSelectContact(contact.id)}
                   />
                 );
-              })
+              })}
+              </div>
             )}
           </div>
         </div>

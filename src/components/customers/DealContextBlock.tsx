@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -172,38 +173,37 @@ export const DealContextBlock = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <Label className="text-sm">Data estimată cumpărare</Label>
-              <Input
-                className="h-9 text-sm"
-                type="date"
-                value={form.data_estimata_cumparare}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, data_estimata_cumparare: e.target.value }))
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-sm">Competitor</Label>
-              <Input
-                className="h-9 text-sm"
-                placeholder="ex: Renault Sibiu"
-                value={form.competitor}
-                onChange={(e) => setForm((f) => ({ ...f, competitor: e.target.value }))}
-              />
-            </div>
+          <div className="space-y-1">
+            <Label className="text-sm">Competitor</Label>
+            <Input
+              className="h-9 text-sm"
+              placeholder="ex: Renault Sibiu"
+              value={form.competitor}
+              onChange={(e) => setForm((f) => ({ ...f, competitor: e.target.value }))}
+            />
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-sm">Data estimată cumpărare</Label>
+            <Input
+              className="h-9 text-sm"
+              type="date"
+              value={form.data_estimata_cumparare}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, data_estimata_cumparare: e.target.value }))
+              }
+            />
           </div>
 
           <div className="space-y-2">
-            <label className="flex items-center gap-3 cursor-pointer rounded-md border border-border/60 bg-background h-9 px-3">
-              <input
-                type="checkbox"
-                className="rounded"
+            <label
+              className={`flex items-center gap-3 rounded-md border h-9 px-3 cursor-pointer transition-all ${form.trade_in ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
+            >
+              <Checkbox
                 checked={form.trade_in}
-                onChange={(e) => setForm((f) => ({ ...f, trade_in: e.target.checked }))}
+                onCheckedChange={(checked) => setForm((f) => ({ ...f, trade_in: !!checked }))}
               />
-              <span className="text-sm">Dorește trade-in</span>
+              <span className="text-sm leading-none">Dorește trade-in</span>
             </label>
             {form.trade_in && (
               <Textarea
@@ -215,7 +215,7 @@ export const DealContextBlock = ({
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-1">
+          <div className="flex items-center justify-end gap-2 pt-2">
             <Button
               type="button"
               variant="ghost"
@@ -249,15 +249,15 @@ export const DealContextBlock = ({
           ) : (
             <div className="grid grid-cols-2 gap-x-4">
               {customer.model_interes && (
-                <div className="col-span-2 py-2.5 px-2 rounded-md hover:bg-muted/50 transition-colors">
+                <div className="group col-span-2 flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
                   <span className="text-xs text-muted-foreground uppercase tracking-wide">Model interes</span>
-                  <div className="mt-0.5"><span className="text-sm font-medium truncate block" title={customer.model_interes}>{customer.model_interes}</span></div>
+                  <div className="flex items-center gap-1.5"><span className="text-sm font-medium truncate" title={customer.model_interes}>{customer.model_interes}</span></div>
                 </div>
               )}
               {customer.buget && (
-                <div className="py-2.5 px-2 rounded-md hover:bg-muted/50 transition-colors">
+                <div className="group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
                   <span className="text-xs text-muted-foreground uppercase tracking-wide">Buget</span>
-                  <div className="mt-0.5"><span className="text-sm font-medium">
+                  <div className="flex items-center gap-1.5"><span className="text-sm font-medium">
                     {new Intl.NumberFormat('ro-RO', {
                       style: 'currency',
                       currency: 'RON',
@@ -267,36 +267,31 @@ export const DealContextBlock = ({
                 </div>
               )}
               {customer.tip_finantare && (
-                <div className="py-2.5 px-2 rounded-md hover:bg-muted/50 transition-colors">
+                <div className="group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
                   <span className="text-xs text-muted-foreground uppercase tracking-wide">Finanțare</span>
-                  <div className="mt-0.5">
-                    <span
-                      className={cn(
-                        'text-sm font-semibold px-2 py-0.5 rounded-md',
-                        FINANTARE_COLORS[customer.tip_finantare] ?? 'bg-muted text-muted-foreground'
-                      )}
-                    >
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-medium">
                       {FINANTARE_LABELS[customer.tip_finantare] ?? customer.tip_finantare}
                     </span>
                   </div>
                 </div>
               )}
               {customer.trade_in && (
-                <div className="col-span-2 py-2.5 px-2 rounded-md hover:bg-muted/50 transition-colors">
+                <div className="group col-span-2 flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
                   <span className="text-xs text-muted-foreground uppercase tracking-wide">Trade-in</span>
-                  <div className="mt-0.5"><span className="text-sm font-medium truncate block" title={customer.trade_in_descriere ?? 'Da'}>{customer.trade_in_descriere ?? 'Da'}</span></div>
+                  <div className="flex items-center gap-1.5"><span className="text-sm font-medium truncate" title={customer.trade_in_descriere ?? 'Da'}>{customer.trade_in_descriere ?? 'Da'}</span></div>
                 </div>
               )}
               {customer.competitor && (
-                <div className="py-2.5 px-2 rounded-md hover:bg-muted/50 transition-colors">
+                <div className="group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
                   <span className="text-xs text-muted-foreground uppercase tracking-wide">Competitor</span>
-                  <div className="mt-0.5"><span className="text-sm font-medium">{customer.competitor}</span></div>
+                  <div className="flex items-center gap-1.5"><span className="text-sm font-medium">{customer.competitor}</span></div>
                 </div>
               )}
               {customer.data_estimata_cumparare && (
-                <div className="py-2.5 px-2 rounded-md hover:bg-muted/50 transition-colors">
+                <div className="group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
                   <span className="text-xs text-muted-foreground uppercase tracking-wide">Termen estimat</span>
-                  <div className="mt-0.5"><span className="text-sm font-medium">
+                  <div className="flex items-center gap-1.5"><span className="text-sm font-medium">
                     {format(new Date(customer.data_estimata_cumparare), 'd MMM yyyy', {
                       locale: ro,
                     })}

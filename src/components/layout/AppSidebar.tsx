@@ -18,7 +18,6 @@ import {
   ShieldAlert,
   Sun,
   Target,
-  TrendingUp,
   User,
   Users,
   Wrench,
@@ -81,7 +80,6 @@ const serviceItems = [{ title: 'Service', url: '/service', icon: Wrench }];
 const adminItems = [
   { title: 'Task-uri', url: '/sarcini', icon: CheckSquare },
   { title: 'Rapoarte', url: '/rapoarte', icon: BarChart3 },
-  { title: 'Performanta', url: '/performanta', icon: TrendingUp },
 ];
 
 export const AppSidebar = () => {

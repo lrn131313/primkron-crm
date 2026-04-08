@@ -122,30 +122,42 @@ export function DateTimePicker({
 
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
+    e.preventDefault();
     onChange(undefined);
   };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          disabled={disabled}
-          className={cn(
-            'w-full justify-start text-left font-normal',
-            !value && 'text-muted-foreground',
-            triggerClassName
-          )}
-        >
-          <CalendarIcon className="mr-2 h-4 w-4" />
-          {value ? (
-            <span className="flex-1">{format(value, 'd MMM yyyy, HH:mm', { locale: ro })}</span>
-          ) : (
-            <span className="flex-1">{placeholder}</span>
-          )}
-          {value && <X className="h-4 w-4 opacity-50 hover:opacity-100" onClick={handleClear} />}
-        </Button>
-      </PopoverTrigger>
+      <div className="relative">
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            disabled={disabled}
+            className={cn(
+              'w-full justify-start text-left font-normal',
+              !value && 'text-muted-foreground',
+              value && 'pr-8',
+              triggerClassName
+            )}
+          >
+            <CalendarIcon className="mr-2 h-4 w-4" />
+            {value ? (
+              <span className="flex-1">{format(value, 'd MMM yyyy, HH:mm', { locale: ro })}</span>
+            ) : (
+              <span className="flex-1">{placeholder}</span>
+            )}
+          </Button>
+        </PopoverTrigger>
+        {value && !disabled && (
+          <button
+            type="button"
+            className="absolute right-2 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-100 transition-opacity"
+            onClick={handleClear}
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"

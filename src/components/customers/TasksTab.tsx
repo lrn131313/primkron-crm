@@ -220,7 +220,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
 
   return (
     <div className="px-4 pb-4">
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -228,7 +228,6 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
             Sarcini
           </h3>
           <Button
-            variant="outline"
             size="xs"
             onClick={() => {
               setEditingTask(null);
@@ -236,7 +235,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
             }}
           >
             <Plus className="h-3.5 w-3.5 mr-1" />
-            Adaugă sarcină
+            Sarcină
           </Button>
         </div>
 
@@ -262,7 +261,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                   </h4>
                   <div className="flex-1 border-t border-border/40" />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-3">
                   {group.tasks.map((task) => (
                     <TaskCard
                       key={task.id}
@@ -321,7 +320,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                         return (
                           <div
                             key={task.id}
-                            className={`group bg-background rounded-md border border-border/60 p-3 hover:shadow-sm transition-all cursor-pointer ${task.permissions.isViewOnly ? 'opacity-50' : ''}`}
+                            className={`group bg-muted/30 rounded-md border border-border/60 p-3 hover:shadow-sm transition-all cursor-pointer ${task.permissions.isViewOnly ? 'opacity-50' : ''}`}
                           >
                             <div className="flex items-start justify-between gap-2">
                               {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click */}
@@ -512,7 +511,7 @@ function TaskCard({
 
   return (
     <div
-      className={`group bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer ${borderClass} ${isViewOnly ? 'opacity-50' : ''}`}
+      className={`group bg-muted/30 rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer ${borderClass} ${isViewOnly ? 'opacity-50' : ''}`}
     >
       <div className="flex items-start justify-between gap-2">
         {/* Left: checkbox + title + metadata */}

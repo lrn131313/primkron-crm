@@ -39,6 +39,7 @@ export const queryKeys = {
   contractSnapshot: (contractId?: string) => ['contract-snapshot', contractId] as const,
   contractAttachments: (contractId?: string) => ['contract-attachments', contractId] as const,
   contractNotes: (contractId?: string | null) => ['contract-notes', contractId] as const,
+  contractClauses: (contractId?: string | null) => ['contract-clauses', contractId] as const,
   documentActivityLog: (docId?: string) => ['document-activity-log', docId] as const,
   documentSeries: ['document-series'] as const,
   invoiceSeries: (dealershipId?: string) => ['invoice-series', dealershipId] as const,
@@ -201,12 +202,7 @@ export const queryKeys = {
   subscriptionStatus: (dealershipId?: string) => ['subscription-status', dealershipId] as const,
 
   // Gamification
-  agentPerformance: (dealershipId?: string, agentId?: string, periodStart?: string) =>
-    ['agent-performance', dealershipId, agentId, periodStart] as const,
-  leaderboard: (dealershipId?: string, metric?: string, periodStart?: string) =>
-    ['leaderboard', dealershipId, metric, periodStart] as const,
   gamificationSettings: (dealershipId?: string) => ['gamification-settings', dealershipId] as const,
-  agentAchievements: (agentId?: string) => ['agent-achievements', agentId] as const,
   currentTargets: (dealershipId?: string, periodStart?: string, agentId?: string) =>
     ['current-targets', dealershipId, periodStart, agentId ?? 'global'] as const,
 } as const;

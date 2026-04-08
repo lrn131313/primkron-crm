@@ -42,6 +42,12 @@ vi.mock('@/constants/carEquipment', () => ({
   EQUIPMENT_CATEGORIES: [],
 }));
 
+vi.mock('@/contexts/CurrencyContext', () => ({
+  useCurrency: () => ({ currency: 'RON', exchangeRate: 1, isLoadingRate: false, rateLastUpdated: null, setCurrency: vi.fn() }),
+  useCurrencyFormat: () => (val: number | null | undefined) => val != null ? `${val.toLocaleString('ro-RO')} RON` : '—',
+  formatPrice: (val: number | null | undefined) => val != null ? `${val} RON` : '—',
+}));
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 /** Returns a complete Car object with sensible defaults. Override as needed. */

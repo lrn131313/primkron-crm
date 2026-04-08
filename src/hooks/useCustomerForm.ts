@@ -3,11 +3,28 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
+import { toast } from 'sonner';
+
 import { useAuth } from '@/hooks/useAuth';
 import { type Customer, type CustomerInsert, ROMANIAN_COUNTIES } from '@/hooks/useCustomers';
 import { supabase } from '@/integrations/supabase/client';
 import { validateCuiFormat } from '@/lib/efactura/validateCui';
 import { validateCnp } from '@/lib/validateCnp';
+
+/** Shape returned by the find_duplicate_customers RPC */
+export interface DuplicateMatch {
+  id: string;
+  customer_type: string;
+  first_name: string | null;
+  last_name: string | null;
+  company_name: string | null;
+  email: string | null;
+  phone: string | null;
+  cnp: string | null;
+  cui: string | null;
+  match_reasons: string[];
+  match_score: number; // cumulative weight (double precision from DB)
+}
 
 // localStorage key for remembering the last-used customer type across sessions
 const LAST_CUSTOMER_TYPE_KEY = 'crm:last_customer_type';
@@ -269,6 +286,8 @@ interface UseCustomerFormParams {
   /** True for edit pages — customer may be null while loading but will arrive */
   isEditMode?: boolean;
   onTabChangeExternal?: (tab: string) => void;
+  /** Called when user selects an existing duplicate — context decides navigation strategy */
+  onNavigateToDuplicate?: (customerId: string) => void;
 }
 
 export function useCustomerForm({
@@ -279,6 +298,7 @@ export function useCustomerForm({
   defaultTab,
   isEditMode,
   onTabChangeExternal,
+  onNavigateToDuplicate,
 }: UseCustomerFormParams) {
   const { profile } = useAuth();
 
@@ -303,8 +323,20 @@ export function useCustomerForm({
   // ── Confirmation state ──
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [showDuplicateConfirm, setShowDuplicateConfirm] = useState(false);
-  const [duplicateMessage, setDuplicateMessage] = useState('');
-  const duplicateResolveRef = useRef<((confirmed: boolean) => void) | null>(null);
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatch[]>([]);
+  const duplicateResolveRef = useRef<((result: 'continue' | 'cancel' | string) => void) | null>(
+    null
+  );
+
+  // ── Cleanup pending duplicate promise on unmount ──
+  useEffect(() => {
+    return () => {
+      if (duplicateResolveRef.current) {
+        duplicateResolveRef.current('cancel');
+        duplicateResolveRef.current = null;
+      }
+    };
+  }, []);
 
   // ── Tab state ──
   // Determine initial tab: respect URL tab only if data supports it.
@@ -678,39 +710,44 @@ export function useCustomerForm({
       submitData.contact_same_as_representative = data.contact_same_as_representative || false;
     }
 
-    // Check CNP/CUI uniqueness per dealership (for new customers, and for edits that change CNP/CUI)
+    // Check for duplicate customers via multi-field RPC
     if (profile?.dealership_id) {
-      const identifier = data.customer_type === 'individual' ? data.cnp : data.cui;
-      if (identifier?.trim()) {
-        const column = data.customer_type === 'individual' ? 'cnp' : 'cui';
-        let query = supabase
-          .from('customers')
-          .select('id, first_name, last_name, company_name')
-          .eq('dealership_id', profile.dealership_id)
-          .eq(column, identifier.trim())
-          .is('deleted_at', null)
-          .limit(1);
-
-        // Exclude self when editing
-        if (customer?.id) {
-          query = query.neq('id', customer.id);
+      const { data: duplicates, error: dupError } = await supabase.rpc(
+        'find_duplicate_customers' as string,
+        {
+          p_dealership_id: profile.dealership_id,
+          p_customer_type: data.customer_type,
+          p_first_name: data.first_name || null,
+          p_last_name: data.last_name || null,
+          p_company_name: data.company_name || null,
+          p_email: data.email || null,
+          p_phone: data.phone || null,
+          p_cnp: data.cnp || null,
+          p_cui: data.cui || null,
+          p_representative_cnp: data.representative_cnp || null,
+          p_exclude_id: customer?.id || null,
         }
+      );
 
-        const { data: existing } = await query.maybeSingle();
+      if (dupError) {
+        console.error('Duplicate check failed:', dupError);
+        toast.error('Verificarea duplicatelor a eșuat. Continuăm cu salvarea.');
+      }
 
-        if (existing) {
-          const name =
-            data.customer_type === 'individual'
-              ? `${existing.first_name || ''} ${existing.last_name || ''}`.trim()
-              : existing.company_name || '';
-          const userConfirmed = await new Promise<boolean>((resolve) => {
-            setDuplicateMessage(
-              `Există deja un client cu acest ${column.toUpperCase()}: "${name}". Vrei să continui?`
-            );
-            duplicateResolveRef.current = resolve;
-            setShowDuplicateConfirm(true);
-          });
-          if (!userConfirmed) return;
+      if (duplicates && (duplicates as DuplicateMatch[]).length > 0) {
+        setDuplicateMatches(duplicates as DuplicateMatch[]);
+        setShowDuplicateConfirm(true);
+        const userChoice = await new Promise<'continue' | 'cancel' | string>((resolve) => {
+          duplicateResolveRef.current = resolve;
+        });
+        setShowDuplicateConfirm(false);
+        setDuplicateMatches([]);
+
+        if (userChoice === 'cancel') return;
+        if (userChoice !== 'continue') {
+          // userChoice is a customer ID — delegate navigation to parent context
+          onNavigateToDuplicate?.(userChoice);
+          return;
         }
       }
     }
@@ -753,7 +790,7 @@ export function useCustomerForm({
     setShowCloseConfirm,
     showDuplicateConfirm,
     setShowDuplicateConfirm,
-    duplicateMessage,
+    duplicateMatches,
     duplicateResolveRef,
     // Handlers
     handleTabChange,

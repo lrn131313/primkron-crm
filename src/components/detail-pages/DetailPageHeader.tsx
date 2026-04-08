@@ -152,7 +152,7 @@ export function DetailPageHeader({
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 text-sm gap-1.5">
                   <Zap className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Acțiuni</span>
+                  <span className="hidden lg:inline">Acțiuni</span>
                   <ChevronDown className="h-3 w-3 text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
@@ -202,7 +202,7 @@ export function DetailPageHeader({
               disabled={primaryAction.disabled}
             >
               <primaryAction.icon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{primaryAction.label}</span>
+              <span className="hidden lg:inline">{primaryAction.label}</span>
             </Button>
           )}
         </div>

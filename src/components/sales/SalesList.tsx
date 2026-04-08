@@ -47,8 +47,8 @@ interface SalesListProps {
   onEdit?: (sale: SaleWithRelations) => void;
   onStatusChange?: (sale: SaleWithRelations, newStatus: string) => void;
   onAdd?: () => void;
-  selectedIds: Set<string>;
-  onSelectionChange: (ids: Set<string>) => void;
+  selectedIds?: Set<string>;
+  onSelectionChange?: (ids: Set<string>) => void;
   onBatchStatusChange?: (status: string) => void;
   onBatchDelete?: () => void;
   onBatchExport?: () => void;
@@ -73,6 +73,9 @@ function saleStatusTriggerClass(status: string) {
   return found?.color || '';
 }
 
+const EMPTY_SET = new Set<string>();
+const NOOP_SELECTION = () => {};
+
 export function SalesList({
   sales,
   isLoading,
@@ -80,8 +83,8 @@ export function SalesList({
   onEdit,
   onStatusChange,
   onAdd,
-  selectedIds,
-  onSelectionChange,
+  selectedIds = EMPTY_SET,
+  onSelectionChange = NOOP_SELECTION,
   onBatchStatusChange,
   onBatchDelete,
   onBatchExport,

@@ -71,7 +71,7 @@ export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
 
   if (isError)
     return (
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         <p className="text-sm text-muted-foreground">A apărut o eroare la încărcarea facturilor.</p>
       </div>
     );
@@ -79,7 +79,7 @@ export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
   const count = invoices.length;
 
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="rounded-xl border border-border bg-card p-5">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -87,7 +87,6 @@ export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
           Facturi
         </h3>
         <Button
-          variant="outline"
           size="xs"
           onClick={() => navigate(`/facturi/nou?customerId=${customerId}`)}
         >
@@ -121,7 +120,7 @@ export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
           Nicio factură pentru acest client.
         </p>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {invoices.map((inv) => {
             const anafInfo = ANAF_STATUS_STYLES[inv.anaf_status] || ANAF_STATUS_STYLES.draft;
             const typeLabel = INVOICE_TYPE_LABELS[inv.invoice_type] || inv.invoice_type;

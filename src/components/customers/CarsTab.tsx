@@ -158,7 +158,7 @@ export function CarsTab({ customerId, enabled, onReserve }: CarsTabProps) {
 
   if (isError)
     return (
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         <p className="text-sm text-muted-foreground">A apărut o eroare la încărcarea mașinilor.</p>
       </div>
     );
@@ -166,7 +166,7 @@ export function CarsTab({ customerId, enabled, onReserve }: CarsTabProps) {
   const totalCount = cars.length;
 
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="rounded-xl border border-border bg-card p-5">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold flex items-center gap-2">

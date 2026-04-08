@@ -165,8 +165,6 @@ export function TestDriveFormFields({
 
   const [carSearch, setCarSearch] = useState('');
   const [carOpen, setCarOpen] = useState(false);
-  const [agentSearch, setAgentSearch] = useState('');
-  const [agentOpen, setAgentOpen] = useState(false);
 
   const availableCars = cars.filter(
     (c) =>
@@ -200,7 +198,7 @@ export function TestDriveFormFields({
                     role="combobox"
                     disabled={isFixed}
                     className={cn(
-                      'w-full justify-between font-normal h-9 text-sm min-w-0 overflow-hidden',
+                      'w-full justify-between font-normal h-8 text-sm min-w-0 overflow-hidden',
                       !field.value && 'text-muted-foreground'
                     )}
                   >
@@ -241,6 +239,7 @@ export function TestDriveFormFields({
               >
                 <Command shouldFilter={false}>
                   <CommandInput
+                    className="h-8"
                     placeholder="Caută mașină..."
                     value={carSearch}
                     onValueChange={setCarSearch}
@@ -298,130 +297,85 @@ export function TestDriveFormFields({
     />
   );
 
+  const agentField = (
+    <FormField
+      control={form.control}
+      name="assigned_agent_id"
+      render={({ field }) => (
+        <FormItem className="flex flex-col">
+          <FormLabel className="text-sm">Agent</FormLabel>
+          <Select onValueChange={field.onChange} value={field.value} disabled={isAgent}>
+            <FormControl>
+              <SelectTrigger className="h-8 text-sm">
+                <SelectValue placeholder="Selectează agentul" />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              {teamMembers.map((agent) => (
+                <SelectItem key={agent.id} value={agent.id}>
+                  {getAgentLabel(agent)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+
   return (
     <>
-      {/* Client (full width) */}
-      {customerSlot}
+      {/* Client + Car row (when customer selector shown) OR Car solo */}
+      {customerSlot ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {customerSlot}
+          {carField}
+        </div>
+      ) : (
+        carField
+      )}
 
-      {/* Car (full width) */}
-      {carField}
+      {/* Data & Ora */}
+      <FormField
+        control={form.control}
+        name="test_drive_date"
+        render={({ field }) => (
+          <FormItem className="flex flex-col">
+            <FormLabel className="text-sm">Data și Ora</FormLabel>
+            <FormControl>
+              <DateTimePicker
+                value={field.value ? new Date(field.value) : undefined}
+                onChange={(date) => field.onChange(date?.toISOString() || '')}
+                placeholder="Selectează data și ora"
+                minHour={6}
+                maxHour={21}
+                maxMinute={30}
+                className="h-8 text-sm"
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
 
-      {/* Agent + Data & Ora */}
-      <div className="grid grid-cols-1 gap-4">
-        {/* Agent combobox */}
-        <FormField
-          control={form.control}
-          name="assigned_agent_id"
-          render={({ field }) => {
-            const selectedAgent = teamMembers.find((m) => m.id === field.value);
-            const filteredAgents = agentSearch
-              ? teamMembers.filter((m) =>
-                  normalize(getAgentLabel(m)).includes(normalize(agentSearch))
-                )
-              : teamMembers;
-            return (
-              <FormItem className="flex flex-col">
-                <FormLabel className="text-sm">Agent</FormLabel>
-                <Popover open={isAgent ? false : agentOpen} onOpenChange={setAgentOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        role="combobox"
-                        disabled={isAgent}
-                        className={cn(
-                          'w-full justify-between font-normal h-9 text-sm min-w-0 overflow-hidden',
-                          !field.value && 'text-muted-foreground'
-                        )}
-                      >
-                        <span className="truncate">
-                          {selectedAgent ? getAgentLabel(selectedAgent) : 'Selectează agentul'}
-                        </span>
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                    <Command shouldFilter={false}>
-                      <CommandInput
-                        placeholder="Caută agent..."
-                        value={agentSearch}
-                        onValueChange={setAgentSearch}
-                      />
-                      <CommandList>
-                        <CommandEmpty>Nu s-a găsit niciun agent.</CommandEmpty>
-                        <CommandGroup>
-                          {filteredAgents.map((agent) => (
-                            <CommandItem
-                              key={agent.id}
-                              value={agent.id}
-                              onSelect={() => {
-                                field.onChange(agent.id);
-                                setAgentOpen(false);
-                                setAgentSearch('');
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  'mr-2 h-4 w-4',
-                                  field.value === agent.id ? 'opacity-100' : 'opacity-0'
-                                )}
-                              />
-                              {getAgentLabel(agent)}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            );
-          }}
-        />
+      {/* Traseu */}
+      <FormField
+        control={form.control}
+        name="test_drive_route"
+        render={({ field }) => (
+          <FormItem className="flex flex-col">
+            <FormLabel className="text-sm">Traseu</FormLabel>
+            <FormControl>
+              <Input placeholder="ex: București - Otopeni" className="h-8 text-sm" {...field} />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
 
-        {/* Data & Ora */}
-        <FormField
-          control={form.control}
-          name="test_drive_date"
-          render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel className="text-sm">Data și Ora</FormLabel>
-              <FormControl>
-                <DateTimePicker
-                  value={field.value ? new Date(field.value) : undefined}
-                  onChange={(date) => field.onChange(date?.toISOString() || '')}
-                  placeholder="Selectează data și ora"
-                  minHour={6}
-                  maxHour={21}
-                  maxMinute={30}
-                  className="h-9 text-sm"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
-
-      {/* Traseu + Durata */}
-      <div className="grid grid-cols-1 gap-4">
-        <FormField
-          control={form.control}
-          name="test_drive_route"
-          render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel className="text-sm">Traseu</FormLabel>
-              <FormControl>
-                <Input placeholder="ex: București - Otopeni" className="h-9 text-sm" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
+      {/* Durată + Agent */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <FormField
           control={form.control}
           name="test_drive_duration"
@@ -460,7 +414,7 @@ export function TestDriveFormFields({
                   value={field.value ? String(field.value) : ''}
                 >
                   <FormControl>
-                    <SelectTrigger className="h-9 text-sm">
+                    <SelectTrigger className="h-8 text-sm">
                       <SelectValue placeholder="Selectează durata" />
                     </SelectTrigger>
                   </FormControl>
@@ -492,6 +446,7 @@ export function TestDriveFormFields({
             );
           }}
         />
+        {agentField}
       </div>
 
       {/* Calculated end time */}
@@ -514,7 +469,7 @@ export function TestDriveFormFields({
                     <Input
                       type="number"
                       placeholder="ex: 45230"
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                       {...field}
                       value={field.value ?? ''}
                       onChange={(e) =>
@@ -527,7 +482,7 @@ export function TestDriveFormFields({
                       type="button"
                       variant="outline"
                       size="icon"
-                      className="shrink-0 h-9 w-9"
+                      className="shrink-0 h-8 w-9"
                       title={`Sincronizează cu KM mașină (${carMileage.toLocaleString('ro-RO')} km)`}
                       onClick={() => field.onChange(carMileage)}
                     >
@@ -558,7 +513,7 @@ export function TestDriveFormFields({
                   <Input
                     type="number"
                     placeholder="ex: 45280"
-                    className="h-9 text-sm"
+                    className="h-8 text-sm"
                     {...field}
                     value={field.value ?? ''}
                     onChange={(e) =>
@@ -595,7 +550,7 @@ export function TestDriveFormFields({
               <FormLabel className="text-sm">Status</FormLabel>
               <Select value={field.value} onValueChange={field.onChange}>
                 <FormControl>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue />
                   </SelectTrigger>
                 </FormControl>
@@ -620,7 +575,7 @@ export function TestDriveFormFields({
               <FormControl>
                 <label
                   className={cn(
-                    'flex h-9 cursor-pointer items-center gap-3 rounded-md border px-3 transition-colors',
+                    'flex h-8 cursor-pointer items-center gap-3 rounded-md border px-3 transition-colors',
                     field.value
                       ? 'border-green-500 bg-white shadow-sm dark:border-green-700 dark:bg-background'
                       : 'border-border/60 bg-white hover:border-green-500 dark:bg-background dark:hover:border-green-700'
@@ -654,7 +609,7 @@ function EndTimeDisplay({ form }: { form: UseFormReturn<TestDriveFormValues> }) 
     if (Number.isNaN(startDate.getTime())) return null;
     const endDate = addMinutes(startDate, tdDuration);
     return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground rounded-md border bg-muted/30 h-9 px-3">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground rounded-md border bg-muted/30 h-8 px-3">
         <Clock className="h-4 w-4" />
         <span>
           Ora estimată de sfârșit:{' '}

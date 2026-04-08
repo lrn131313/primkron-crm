@@ -137,7 +137,8 @@ export function TaskFormFields({
         )}
       />
 
-      <div className={compact ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
+      {/* Status + Prioritate — 2 cols on desktop */}
+      <div className={compact ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
         {/* Status */}
         <FormField
           control={form.control}
@@ -189,47 +190,20 @@ export function TaskFormFields({
             </FormItem>
           )}
         />
-
-        {/* Tip Task — in compact: same row as status/priority */}
-        {compact && (
-          <FormField
-            control={form.control}
-            name="task_type"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Tip</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
-                  <FormControl>
-                    <SelectTrigger className="h-8">
-                      <SelectValue placeholder="Selectează" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {TASK_TYPES.map((type) => (
-                      <SelectItem key={type.value} value={type.value}>
-                        {type.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        )}
       </div>
 
-      {/* Tip Task — full width on non-compact */}
-      {!compact && (
+      {/* Tip + Agent — 2 cols on desktop */}
+      <div className={compact ? 'grid grid-cols-1 sm:grid-cols-2 gap-3 items-end' : 'grid grid-cols-1 sm:grid-cols-2 gap-4 items-end'}>
+        {/* Tip Task */}
         <FormField
           control={form.control}
           name="task_type"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Tip Task</FormLabel>
+              <FormLabel>Tip</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger className={compact ? 'h-8' : undefined}>
                     <SelectValue placeholder="Selectează" />
                   </SelectTrigger>
                 </FormControl>
@@ -241,38 +215,6 @@ export function TaskFormFields({
                   ))}
                 </SelectContent>
               </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      )}
-
-      {/* Data și Ora + Agent */}
-      <div
-        className={
-          compact
-            ? 'grid grid-cols-1 gap-3 items-end'
-            : 'grid grid-cols-1 sm:grid-cols-2 gap-4 items-end'
-        }
-      >
-        {/* Due Date & Time */}
-        <FormField
-          control={form.control}
-          name="due_date"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Data și Ora</FormLabel>
-              <FormControl>
-                <DateTimePicker
-                  value={field.value || undefined}
-                  onChange={(date) => field.onChange(date || null)}
-                  placeholder="Selectează data și ora"
-                  minHour={6}
-                  maxHour={22}
-                  maxMinute={0}
-                  className={compact ? 'h-8' : undefined}
-                />
-              </FormControl>
               <FormMessage />
             </FormItem>
           )}
@@ -353,13 +295,32 @@ export function TaskFormFields({
         />
       </div>
 
-      <Separator />
+      {/* Data și Ora — full width */}
+      <FormField
+        control={form.control}
+        name="due_date"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Data și Ora</FormLabel>
+            <FormControl>
+              <DateTimePicker
+                value={field.value || undefined}
+                onChange={(date) => field.onChange(date || null)}
+                placeholder="Selectează data și ora"
+                minHour={6}
+                maxHour={22}
+                maxMinute={0}
+                className={compact ? 'h-8' : undefined}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
 
-      <p className="text-sm text-muted-foreground">Legături (opțional)</p>
-
-      <div className="space-y-3">
-        {/* Related Customer - Combobox */}
-        <FormField
+      <div className={compact && !fixedCustomerId ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'space-y-3'}>
+        {/* Related Customer - Combobox (hidden when customer is fixed) */}
+        {!fixedCustomerId && <FormField
           control={form.control}
           name="related_customer_id"
           render={({ field }) => {
@@ -416,11 +377,11 @@ export function TaskFormFields({
                     </FormControl>
                   </PopoverTrigger>
                   <PopoverContent
-                    className="w-[--radix-popover-trigger-width] min-w-[280px] p-0"
+                    className="w-[320px] p-0"
                     align="start"
                   >
                     <Command filter={normalizeFilter}>
-                      <CommandInput placeholder="Caută client..." />
+                      <CommandInput placeholder="Caută client..." className="h-8" />
                       <CommandList className="max-h-[240px]">
                         <CommandEmpty>Niciun client găsit.</CommandEmpty>
                         <CommandGroup>
@@ -454,7 +415,7 @@ export function TaskFormFields({
               </FormItem>
             );
           }}
-        />
+        />}
 
         {/* Related Car - Combobox */}
         <FormField
@@ -518,7 +479,7 @@ export function TaskFormFields({
                     align="start"
                   >
                     <Command filter={normalizeFilter}>
-                      <CommandInput placeholder="Caută mașină..." />
+                      <CommandInput placeholder="Caută mașină..." className="h-8" />
                       <CommandList className="max-h-[240px]">
                         <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
                         <CommandGroup className="[&_[cmdk-item]+[cmdk-item]]:border-t [&_[cmdk-item]+[cmdk-item]]:border-border/40">

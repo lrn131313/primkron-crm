@@ -183,7 +183,7 @@ export function TaskFormDialog({
                 compact
               />
 
-              <DialogFooter className="pt-3 border-t">
+              <DialogFooter className="pt-5 !mt-0">
                 <Button
                   type="button"
                   variant="outline"

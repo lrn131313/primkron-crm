@@ -3,17 +3,15 @@ import {
   Activity,
   AlertCircle,
   Calendar,
-  CalendarCheck,
   Car,
   ChevronRight,
   ClipboardList,
-  CreditCard,
-  DollarSign,
   FileText,
-  GitBranch,
+  Lock,
   MessageSquare,
-  Route,
-  StickyNote,
+  Phone,
+  Receipt,
+  TrendingUp,
   Users,
   History,
   Wrench,
@@ -23,11 +21,17 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ChevronsUpDown, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import {
   PAGE_SIZE,
   type ActivityLogEntry,
   useCustomerActivityLog,
 } from '@/hooks/useCustomerActivityLog';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { safeFormatDate } from '@/lib/utils';
 
 // --- Types ---
@@ -59,7 +63,7 @@ const ENTITY_CONFIG: Record<string, EntityConfig> = {
     label: 'Sarcini',
     route: (id) => `/sarcini/${id}`,
   },
-  notes: { icon: StickyNote, bg: 'bg-purple-500', label: 'Note', route: undefined },
+  notes: { icon: MessageSquare, bg: 'bg-purple-500', label: 'Note', route: undefined },
   contracts: {
     icon: FileText,
     bg: 'bg-primary',
@@ -80,38 +84,40 @@ const ENTITY_CONFIG: Record<string, EntityConfig> = {
     route: (id) => `/clienti/${id}`,
   },
   test_drive: {
-    icon: Route,
+    icon: Car,
     bg: 'bg-orange-500',
     label: 'Test Drive',
     route: (id) => `/test-drive/${id}`,
   },
   test_drives: {
-    icon: Route,
+    icon: Car,
     bg: 'bg-orange-500',
     label: 'Test Drive',
     route: (id) => `/test-drive/${id}`,
   },
-  communication: { icon: MessageSquare, bg: 'bg-sky-500', label: 'Comunicare', route: undefined },
+  communication: { icon: Phone, bg: 'bg-sky-500', label: 'Comunicare', route: undefined },
   service_orders: {
     icon: Wrench,
     bg: 'bg-green-500',
     label: 'Service',
     route: (id) => `/service/${id}`,
   },
-  sale: { icon: DollarSign, bg: 'bg-teal-500', label: 'Vânzări', route: (id) => `/vanzari/${id}` },
+  sale: { icon: TrendingUp, bg: 'bg-teal-500', label: 'Vânzări', route: (id) => `/vanzari/${id}` },
   sale_payments: {
-    icon: CreditCard,
+    icon: TrendingUp,
     bg: 'bg-teal-500',
     label: 'Plăți',
     route: (id) => `/vanzari/${id}`,
   },
   sales_pipeline: {
-    icon: GitBranch,
+    icon: TrendingUp,
     bg: 'bg-indigo-500',
     label: 'Pipeline',
     route: (id) => `/pipeline/oportunitati/${id}`,
   },
-  reservations: { icon: CalendarCheck, bg: 'bg-pink-500', label: 'Rezervări', route: undefined },
+  reservations: { icon: Lock, bg: 'bg-pink-500', label: 'Rezervări', route: undefined },
+  car_reservations: { icon: Lock, bg: 'bg-pink-500', label: 'Rezervări', route: undefined },
+  invoices: { icon: Receipt, bg: 'bg-blue-500', label: 'Facturi', route: (id) => `/facturi/${id}` },
 };
 
 const DEFAULT_CONFIG: EntityConfig = {
@@ -135,8 +141,21 @@ const ENTITY_FILTERS: FilterDef[] = [
     label: 'Vânzări',
     match: (t) => ['sale', 'sale_payments', 'sales_pipeline'].includes(t),
   },
-  { value: 'reserv', label: 'Rezervări', match: (t) => t === 'reservations' },
+  { value: 'reserv', label: 'Rezervări', match: (t) => t === 'reservations' || t === 'car_reservations' },
 ];
+
+// Map filter values to DB entity_type values for server-side filtering
+const FILTER_TO_ENTITY_TYPES: Record<string, string[]> = {
+  tasks: ['tasks'],
+  notes: ['notes'],
+  contracts: ['contracts'],
+  cars: ['cars'],
+  td: ['test_drive', 'test_drives'],
+  comm: ['communication'],
+  service: ['service_orders'],
+  sales: ['sale', 'sale_payments', 'sales_pipeline'],
+  reserv: ['reservations', 'car_reservations'],
+};
 
 // --- Helpers ---
 
@@ -188,7 +207,7 @@ function ActivityEntry({ entry }: { entry: ActivityLogEntry }) {
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: accessible via role+tabIndex+onKeyDown
     <div
-      className={`flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-background transition-all ${
+      className={`flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-muted/30 transition-all ${
         hasLink ? 'cursor-pointer hover:border-border hover:shadow-sm' : ''
       }`}
       role={hasLink ? 'button' : undefined}
@@ -232,39 +251,68 @@ function ActivityEntry({ entry }: { entry: ActivityLogEntry }) {
 
 export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
   const [limit, setLimit] = useState(PAGE_SIZE);
+  const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
+  const [filterOpen, setFilterOpen] = useState(false);
+
+  // Convert selected filter keys to DB entity_type values for server-side filtering
+  const serverEntityTypes = useMemo(() => {
+    if (selectedTypes.length === 0) return undefined;
+    return selectedTypes.flatMap((key) => FILTER_TO_ENTITY_TYPES[key] || []);
+  }, [selectedTypes]);
+
   const {
     data: activityLog = [],
     isLoading,
     error,
-  } = useCustomerActivityLog(customerId, enabled, limit);
-  const [filter, setFilter] = useState('all');
+  } = useCustomerActivityLog(customerId, enabled, limit, serverEntityTypes);
   const hasMore = activityLog.length === limit;
 
-  const activeFilter = ENTITY_FILTERS.find((f) => f.value === filter) || ENTITY_FILTERS[0];
+  // Real counts from DB (not limited by pagination)
+  const { data: dbCounts = {} } = useQuery({
+    queryKey: ['activity-counts', customerId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_activity_counts', {
+        p_customer_id: customerId,
+      });
+      if (error) throw error;
+      return (data as Record<string, number>) ?? {};
+    },
+    enabled,
+  });
 
-  const filtered = useMemo(
-    () => activityLog.filter((e) => activeFilter.match(e.entity_type || '')),
-    [activityLog, activeFilter]
-  );
+  const toggleType = (value: string) => {
+    setSelectedTypes((prev) =>
+      prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]
+    );
+  };
+
+  // No client-side filtering needed — server returns only matching types
+  const filtered = activityLog;
 
   const groups = useMemo(() => groupByDay(filtered), [filtered]);
 
-  // Count per filter (for pill badges)
+  // Count per filter from real DB totals
+  const totalAll = useMemo(() => Object.values(dbCounts).reduce((a, b) => a + b, 0), [dbCounts]);
   const filterCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const f of ENTITY_FILTERS) {
-      counts[f.value] =
-        f.value === 'all'
-          ? activityLog.length
-          : activityLog.filter((e) => f.match(e.entity_type || '')).length;
+      if (f.value === 'all') {
+        counts[f.value] = totalAll;
+      } else {
+        // Sum all entity_types that match this filter
+        counts[f.value] = Object.entries(dbCounts).reduce(
+          (sum, [entityType, cnt]) => (f.match(entityType) ? sum + cnt : sum),
+          0
+        );
+      }
     }
     return counts;
-  }, [activityLog]);
+  }, [dbCounts, totalAll]);
 
   if (!enabled) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="rounded-xl border border-border bg-card p-5">
       {/* Header — h-8 matches other tabs that have an action button (Button size="xs" = h-7, with flex centering → ~32px row) */}
       <div className="flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -273,31 +321,69 @@ export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
         </h3>
       </div>
 
-      {/* Channel filter pills — identical to CustomerCommunicationTab */}
-      <div className="flex flex-wrap gap-3 mb-4">
-        <Button
-          size="sm"
-          variant={filter === 'all' ? 'default' : 'outline'}
-          className="h-8 text-sm px-2.5"
-          onClick={() => setFilter('all')}
-        >
-          Toate ({activityLog.length})
-        </Button>
-        {ENTITY_FILTERS.filter((f) => f.value !== 'all').map((f) => {
-          const count = filterCounts[f.value] || 0;
-          if (count === 0) return null;
-          return (
+      {/* Filter dropdown — multi-select */}
+      <div className="flex items-center gap-2 mb-4">
+        <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+          <PopoverTrigger asChild>
             <Button
-              key={f.value}
+              variant="outline"
               size="sm"
-              variant={filter === f.value ? 'default' : 'outline'}
-              className="h-8 text-sm px-2.5"
-              onClick={() => setFilter(f.value)}
+              role="combobox"
+              className={cn(
+                'h-8 text-sm justify-between font-normal',
+                selectedTypes.length > 0 && 'border-primary/50'
+              )}
             >
-              {f.label} ({count})
+              {selectedTypes.length === 0
+                ? `Toate (${totalAll})`
+                : `${selectedTypes.length} filtre active`}
+              <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
             </Button>
-          );
-        })}
+          </PopoverTrigger>
+          <PopoverContent className="w-[200px] p-0" align="start">
+            <div className="p-1">
+              {ENTITY_FILTERS.filter((f) => f.value !== 'all' && (filterCounts[f.value] || 0) > 0).map((f) => {
+                const count = filterCounts[f.value] || 0;
+                return (
+                  <button
+                    key={f.value}
+                    type="button"
+                    className="flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors rounded-sm"
+                    onClick={() => toggleType(f.value)}
+                  >
+                    <Checkbox
+                      checked={selectedTypes.includes(f.value)}
+                      className="h-3.5 w-3.5 pointer-events-none"
+                    />
+                    <span className="flex-1 text-left">{f.label}</span>
+                    <span className="text-xs text-muted-foreground">{count}</span>
+                  </button>
+                );
+              })}
+              {selectedTypes.length > 0 && (
+                <button
+                  type="button"
+                  className="flex items-center gap-1 w-full px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors rounded-sm"
+                  onClick={() => setSelectedTypes([])}
+                >
+                  <X className="h-3 w-3" />
+                  Resetează
+                </button>
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
+        {selectedTypes.length > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-sm h-8"
+            onClick={() => setSelectedTypes([])}
+          >
+            <X className="h-3 w-3 mr-1" />
+            Resetează
+          </Button>
+        )}
       </div>
 
       {/* Log entries feed — identical structure to CustomerCommunicationTab */}
@@ -319,9 +405,9 @@ export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <p className="text-sm text-muted-foreground">
-            Nicio activitate de tip „{activeFilter.label}" în ultimele {limit} de înregistrări.
+            Nicio activitate pentru filtrele selectate în ultimele {limit} de înregistrări.
           </p>
-          <Button variant="link" size="sm" onClick={() => setFilter('all')} className="mt-1">
+          <Button variant="link" size="sm" onClick={() => setSelectedTypes([])} className="mt-1">
             Arată toate
           </Button>
         </div>
@@ -350,7 +436,7 @@ export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
                 variant="outline"
                 size="sm"
                 onClick={() => setLimit((prev) => prev + PAGE_SIZE)}
-                className="text-xs"
+                className="text-sm h-8"
               >
                 Încarcă mai multe
               </Button>

@@ -46,6 +46,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ChevronsUpDown, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import {
   type AddLogInput,
@@ -95,7 +99,14 @@ export function CustomerCommunicationTab({
   const { logs, isLoading, addLog, deleteLog, updateLog } = useCommunicationLogs(customerId);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingLog, setEditingLog] = useState<CommunicationLog | null>(null);
-  const [channelFilter, setChannelFilter] = useState<CommChannel | 'all'>('all');
+  const [selectedChannels, setSelectedChannels] = useState<CommChannel[]>([]);
+  const [filterOpen, setFilterOpen] = useState(false);
+
+  const toggleChannel = (value: CommChannel) => {
+    setSelectedChannels((prev) =>
+      prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]
+    );
+  };
   const [deletingLogId, setDeletingLogId] = useState<string | null>(null);
   const [viewLog, setViewLog] = useState<CommunicationLog | null>(null);
 
@@ -155,48 +166,87 @@ export function CustomerCommunicationTab({
 
   // Filtered logs
   const filteredLogs =
-    channelFilter === 'all' ? logs : logs.filter((l) => l.channel === channelFilter);
+    selectedChannels.length === 0 ? logs : logs.filter((l) => selectedChannels.includes(l.channel));
 
   return (
     <>
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <Phone className="h-4 w-4 text-primary" />
             Comunicare
           </h3>
-          <Button variant="outline" size="sm" className="h-8 text-sm" onClick={handleAdd}>
+          <Button size="sm" className="h-8 text-sm" onClick={handleAdd}>
             <Plus className="h-3.5 w-3.5 mr-1" />
             Log comunicare
           </Button>
         </div>
 
-        {/* Channel filter pills */}
-        <div className="flex flex-wrap gap-3 mb-4">
-          <Button
-            size="sm"
-            variant={channelFilter === 'all' ? 'default' : 'outline'}
-            className="h-8 text-sm px-2.5"
-            onClick={() => setChannelFilter('all')}
-          >
-            Toate ({logs.length})
-          </Button>
-          {CHANNELS.map(({ value, label }) => {
-            const count = logs.filter((l) => l.channel === value).length;
-            if (count === 0) return null;
-            return (
+        {/* Channel filter dropdown — multi-select */}
+        <div className="flex items-center gap-2 mb-4">
+          <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+            <PopoverTrigger asChild>
               <Button
-                key={value}
+                variant="outline"
                 size="sm"
-                variant={channelFilter === value ? 'default' : 'outline'}
-                className="h-8 text-sm px-2.5"
-                onClick={() => setChannelFilter(value)}
+                role="combobox"
+                className={cn(
+                  'h-8 text-sm justify-between font-normal',
+                  selectedChannels.length > 0 && 'border-primary/50'
+                )}
               >
-                {label} ({count})
+                {selectedChannels.length === 0
+                  ? `Toate (${logs.length})`
+                  : `${selectedChannels.length} filtre active`}
+                <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
               </Button>
-            );
-          })}
+            </PopoverTrigger>
+            <PopoverContent className="w-[200px] p-0" align="start">
+              <div className="p-1">
+                {CHANNELS.map(({ value, label }) => {
+                  const count = logs.filter((l) => l.channel === value).length;
+                  if (count === 0) return null;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      className="flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors rounded-sm"
+                      onClick={() => toggleChannel(value)}
+                    >
+                      <Checkbox
+                        checked={selectedChannels.includes(value)}
+                        className="h-3.5 w-3.5 pointer-events-none"
+                      />
+                      <span className="flex-1 text-left">{label}</span>
+                      <span className="text-xs text-muted-foreground">{count}</span>
+                    </button>
+                  );
+                })}
+                {selectedChannels.length > 0 && (
+                  <button
+                    type="button"
+                    className="flex items-center gap-1 w-full px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors rounded-sm"
+                    onClick={() => setSelectedChannels([])}
+                  >
+                    <X className="h-3 w-3" />
+                    Resetează
+                  </button>
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
+          {selectedChannels.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-sm h-8"
+              onClick={() => setSelectedChannels([])}
+            >
+              <X className="h-3 w-3 mr-1" />
+              Resetează
+            </Button>
+          )}
         </div>
 
         {/* Log entries feed */}
@@ -209,9 +259,9 @@ export function CustomerCommunicationTab({
           <div className="flex flex-col items-center justify-center py-12 text-center">
             <Phone className="h-12 w-12 text-muted-foreground/40 mb-3" />
             <p className="text-sm text-muted-foreground">
-              {channelFilter === 'all'
+              {selectedChannels.length === 0
                 ? 'Nicio comunicare înregistrată.'
-                : `Nicio comunicare de tip ${CHANNEL_LABELS[channelFilter]}.`}
+                : 'Nicio comunicare pentru filtrele selectate.'}
             </p>
           </div>
         ) : (
@@ -300,7 +350,7 @@ function CommunicationLogEntry({
   const durationMin = log.duration_seconds ? Math.round(log.duration_seconds / 60) : null;
 
   return (
-    <div className="group border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 bg-background cursor-pointer">
+    <div className="group border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 bg-muted/30 cursor-pointer">
       <div className="flex items-start justify-between gap-2">
         {/* Left: icon + title + metadata */}
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: view dialog trigger */}
@@ -516,8 +566,36 @@ export function LogCommunicationDialog({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
+            {/* Subiect (obligatoriu) */}
+            <div className="space-y-1.5">
+              <Label className="text-sm">
+                Subiect <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                value={formSubject}
+                onChange={(e) => setFormSubject(e.target.value)}
+                placeholder="Subiect comunicare"
+                maxLength={200}
+                className="h-8 text-sm"
+                required
+              />
+            </div>
+
+            {/* Detalii */}
+            <div className="space-y-1.5">
+              <Label className="text-sm">Detalii / Rezumat</Label>
+              <Textarea
+                value={formBody}
+                onChange={(e) => setFormBody(e.target.value)}
+                placeholder="Rezumatul conversației (opțional)"
+                rows={2}
+                maxLength={2000}
+                className="text-sm resize-none min-h-[56px]"
+              />
+            </div>
+
             {/* Canal + Direcție */}
-            <div className="grid grid-cols-1 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-sm">Canal</Label>
                 <Select value={formChannel} onValueChange={(v) => setFormChannel(v as CommChannel)}>
@@ -553,34 +631,6 @@ export function LogCommunicationDialog({
               </div>
             </div>
 
-            {/* Subiect (obligatoriu) */}
-            <div className="space-y-1.5">
-              <Label className="text-sm">
-                Subiect <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                value={formSubject}
-                onChange={(e) => setFormSubject(e.target.value)}
-                placeholder="Subiect comunicare"
-                maxLength={200}
-                className="h-8 text-sm"
-                required
-              />
-            </div>
-
-            {/* Detalii */}
-            <div className="space-y-1.5">
-              <Label className="text-sm">Detalii / Rezumat</Label>
-              <Textarea
-                value={formBody}
-                onChange={(e) => setFormBody(e.target.value)}
-                placeholder="Rezumatul conversației (opțional)"
-                rows={3}
-                maxLength={2000}
-                className="text-sm"
-              />
-            </div>
-
             {/* Durată (doar telefon) */}
             {formChannel === 'phone' && (
               <div className="space-y-1.5">
@@ -610,7 +660,7 @@ export function LogCommunicationDialog({
             </div>
           </div>
 
-          <DialogFooter className="pt-3 border-t">
+          <DialogFooter className="pt-1">
             <Button variant="outline" className="h-8" onClick={handleClose}>
               Anulează
             </Button>

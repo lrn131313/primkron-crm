@@ -209,19 +209,9 @@ export function ReservationViewDialog({
             </Badge>
           </MetadataRow>
 
-          {/* Reserved at */}
-          <MetadataRow icon={Calendar} label="Rezervat pe">
-            {safeFormat(res.reserved_at, 'd MMMM yyyy, HH:mm')}
-          </MetadataRow>
-
           {/* Type */}
           <MetadataRow icon={Tag} label="Tip">
             {res.reservation_type === 'temporary' ? 'Temporară' : 'Cu avans'}
-          </MetadataRow>
-
-          {/* Agent */}
-          <MetadataRow icon={User} label="Agent">
-            {res.agent?.full_name ?? null}
           </MetadataRow>
 
           {/* Expiry (only for temporary active) */}

@@ -8,6 +8,7 @@ import { Form } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomerForm } from '@/hooks/useCustomerForm';
+import { useDuplicateFieldCheck } from '@/hooks/useDuplicateFieldCheck';
 import { type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
 import { logActivity } from '@/lib/activityLogger';
 
@@ -86,6 +87,12 @@ const CustomerEditPage = () => {
     defaultTab,
     isEditMode: true,
     onTabChangeExternal: syncTabToUrl,
+    onNavigateToDuplicate: (cid) => navigate(`/clienti/${cid}`),
+  });
+
+  const dupCheck = useDuplicateFieldCheck({
+    customerType: hook.customerType,
+    excludeId: customer?.id,
   });
 
   if (isLoading) {
@@ -147,8 +154,9 @@ const CustomerEditPage = () => {
       // Duplicate
       showDuplicateConfirm={hook.showDuplicateConfirm}
       setShowDuplicateConfirm={hook.setShowDuplicateConfirm}
-      duplicateMessage={hook.duplicateMessage}
+      duplicateMatches={hook.duplicateMatches}
       duplicateResolveRef={hook.duplicateResolveRef}
+      onNavigateToDuplicate={(id) => navigate(`/clienti/${id}`)}
     >
       <Form {...hook.form}>
         <CustomerFormContent
@@ -171,6 +179,10 @@ const CustomerEditPage = () => {
           repCnpError={hook.repCnpError}
           setRepCnpError={hook.setRepCnpError}
           syncContactFromRepresentative={hook.syncContactFromRepresentative}
+          onDuplicateFieldBlur={dupCheck.checkField}
+          duplicateFieldWarnings={dupCheck.warnings}
+          duplicateFieldChecking={dupCheck.checking}
+          onNavigateToDuplicate={(cid) => navigate(`/clienti/${cid}`)}
         />
       </Form>
     </CustomerFormShell>

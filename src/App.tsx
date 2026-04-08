@@ -83,7 +83,6 @@ const ServiceDetailPage = lazy(() => import('./pages/service/ServiceDetailPage')
 const ServiceFormPage = lazy(() => import('./pages/service/ServiceFormPage'));
 const ServiceIndex = lazy(() => import('./pages/service/ServiceIndex'));
 const MessagesPage = lazy(() => import('./pages/messages/MessagesPage'));
-const PerformancePage = lazy(() => import('./pages/PerformancePage'));
 const SharedCarPage = lazy(() => import('./pages/share/SharedCarPage'));
 
 const queryClient = new QueryClient({
@@ -274,7 +273,6 @@ const App = () => (
                           <Route path="/alerte" element={<AlertsIndex />} />
                           <Route path="/calendar" element={<CalendarTestIndex />} />
                           <Route path="/mesaje" element={<MessagesPage />} />
-                          <Route path="/performanta" element={<PerformancePage />} />
 
                           {/* Settings — unified with sidebar navigation */}
                           <Route path="/setari" element={<SettingsLayout />}>

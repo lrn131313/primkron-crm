@@ -299,7 +299,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
                     : 'Acest client nu are mașini rezervate.'}
               </div>
             ) : (
-              <div className="max-h-[40vh] overflow-y-auto">
+              <div className="max-h-[40vh] overflow-y-auto rounded-md border border-border">
                 <div className="divide-y divide-border/40">
                   {availableCars.map((car) => {
                     const isSelected = selectedCarId === car.id;
@@ -350,7 +350,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
           </>
         )}
 
-        <DialogFooter className="pt-3 border-t">
+        <DialogFooter className="pt-1">
           <Button variant="outline" size="sm" className="h-8" onClick={handleClose}>
             Anulează
           </Button>

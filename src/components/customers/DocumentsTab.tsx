@@ -4,7 +4,10 @@ import {
   ChevronDown,
   Download,
   Eye,
+  Calendar,
+  FileSpreadsheet,
   FileText,
+  FileType,
   Loader2,
   Paperclip,
   Pencil,
@@ -145,7 +148,7 @@ function DocumentEntry({ contract }: { contract: Contract }) {
 
   return (
     <div
-      className="bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all group cursor-pointer"
+      className="bg-muted/30 rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all group cursor-pointer"
       onClick={() => navigate(`/documente/${contract.id}`)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') navigate(`/documente/${contract.id}`);
@@ -221,6 +224,23 @@ function isImageFile(fileType: string | null, fileName: string): boolean {
   return ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'tiff', 'heic'].includes(ext || '');
 }
 
+function getFileIcon(fileName: string) {
+  const ext = fileName.split('.').pop()?.toLowerCase();
+  switch (ext) {
+    case 'pdf':
+      return { Icon: FileText, color: 'text-red-500', bg: 'bg-red-50 dark:bg-red-950/30' };
+    case 'doc':
+    case 'docx':
+      return { Icon: FileType, color: 'text-blue-500', bg: 'bg-blue-50 dark:bg-blue-950/30' };
+    case 'xls':
+    case 'xlsx':
+    case 'csv':
+      return { Icon: FileSpreadsheet, color: 'text-green-500', bg: 'bg-green-50 dark:bg-green-950/30' };
+    default:
+      return { Icon: Paperclip, color: 'text-muted-foreground', bg: 'bg-muted' };
+  }
+}
+
 function UploadedDocumentEntry({
   doc,
   onDelete,
@@ -232,7 +252,7 @@ function UploadedDocumentEntry({
 
   return (
     <div
-      className="bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all group cursor-pointer"
+      className="bg-muted/30 rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all group cursor-pointer"
       onClick={() => window.open(doc.file_url, '_blank', 'noopener,noreferrer')}
     >
       <div className="flex items-center justify-between gap-3">
@@ -245,15 +265,21 @@ function UploadedDocumentEntry({
               className="h-10 w-10 rounded-md object-cover shrink-0 border border-border/50"
             />
           ) : (
-            <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center shrink-0">
-              <Paperclip className="h-4 w-4 text-muted-foreground" />
-            </div>
+            (() => {
+              const { Icon, color, bg } = getFileIcon(doc.file_name);
+              return (
+                <div className={`h-10 w-10 rounded-md ${bg} flex items-center justify-center shrink-0`}>
+                  <Icon className={`h-5 w-5 ${color}`} />
+                </div>
+              );
+            })()
           )}
           <div className="min-w-0">
             <span className="text-sm font-medium truncate block">{doc.file_name}</span>
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               {doc.file_size && <span>{formatFileSize(doc.file_size)}</span>}
               {doc.file_size && <span>·</span>}
+              <Calendar className="h-3 w-3" />
               <span>{formatDate(doc.created_at)}</span>
             </div>
           </div>
@@ -309,7 +335,7 @@ function UploadZone({
       tabIndex={0}
       aria-label="Zona de upload fișiere"
       className={cn(
-        'relative border-2 border-dashed rounded-xl bg-background py-8 px-6 text-center transition-all duration-200 cursor-pointer',
+        'relative border-2 border-dashed rounded-xl bg-muted/30 py-8 px-6 text-center transition-all duration-200 cursor-pointer',
         isDragOver
           ? 'border-primary bg-primary/5 scale-[1.01]'
           : 'border-muted-foreground/20 hover:border-primary/40 hover:bg-muted/30',
@@ -445,7 +471,7 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
 
   if (isError)
     return (
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         <p className="text-sm text-muted-foreground">
           A apărut o eroare la încărcarea documentelor.
         </p>
@@ -459,7 +485,7 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -467,13 +493,12 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
             Documente
           </h3>
           <Button
-            variant="outline"
             size="sm"
             className="h-8 text-sm"
             onClick={() => navigate(`/documente/generator?customerId=${customerId}`)}
           >
             <Plus className="h-3.5 w-3.5 mr-1" />
-            Adaugă document
+            Document
           </Button>
         </div>
 
@@ -537,7 +562,7 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
       </div>
 
       {/* Separate card: Fișiere încărcate + Upload zone */}
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <Paperclip className="h-4 w-4 text-primary" />
@@ -547,7 +572,7 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
 
         {/* Uploaded documents list */}
         {docsLoading ? (
-          <div className="space-y-2">
+          <div className="space-y-3">
             <Skeleton className="h-10 w-full" />
           </div>
         ) : documents.length > 0 ? (

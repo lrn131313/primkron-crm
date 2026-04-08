@@ -44,7 +44,7 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
 
   if (isError)
     return (
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         <p className="text-sm text-muted-foreground">A apărut o eroare la încărcarea vânzărilor.</p>
       </div>
     );
@@ -65,7 +65,7 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
   const isLost = (status: string) => ['lost', 'pierdut', 'cancelled', 'anulat'].includes(status);
 
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="rounded-xl border border-border bg-card p-5">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -73,12 +73,11 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
           Vânzări
         </h3>
         <Button
-          variant="outline"
           size="xs"
           onClick={() => navigate(`/vanzari/nou?customerId=${customerId}`)}
         >
           <Plus className="h-3.5 w-3.5 mr-1" />
-          Deal nou
+          Vânzare
         </Button>
       </div>
 
@@ -106,7 +105,7 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
           Niciun deal pentru acest client.
         </p>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {sales.map((sale) => {
             const financial = getFinancialStatus(sale);
             const lost = isLost(sale.status);

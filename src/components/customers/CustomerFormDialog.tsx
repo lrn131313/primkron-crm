@@ -14,6 +14,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
 import { CustomerFormContent } from '@/components/customers/CustomerFormContent';
+import { DuplicateCustomerDialog } from '@/components/customers/DuplicateCustomerDialog';
 import { type Customer, type CustomerInsert } from '@/hooks/useCustomers';
 import { useCustomerForm } from '@/hooks/useCustomerForm';
 
@@ -38,6 +39,7 @@ export const CustomerFormDialog = ({
     customer,
     onSubmit,
     onClose: () => onOpenChange(false),
+    onNavigateToDuplicate: (id) => window.open(`/clienti/${id}`, '_blank', 'noopener,noreferrer'),
   });
 
   if (!open) return null;
@@ -151,42 +153,29 @@ export const CustomerFormDialog = ({
       </AlertDialog>
 
       {/* Duplicate confirmation */}
-      <AlertDialog
+      <DuplicateCustomerDialog
         open={hook.showDuplicateConfirm}
         onOpenChange={(o) => {
-          hook.setShowDuplicateConfirm(o);
           if (!o && hook.duplicateResolveRef.current) {
-            hook.duplicateResolveRef.current(false);
+            hook.duplicateResolveRef.current('cancel');
             hook.duplicateResolveRef.current = null;
           }
+          hook.setShowDuplicateConfirm(o);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Client duplicat</AlertDialogTitle>
-            <AlertDialogDescription>{hook.duplicateMessage}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel
-              onClick={() => {
-                hook.duplicateResolveRef.current?.(false);
-                hook.duplicateResolveRef.current = null;
-              }}
-            >
-              Anulează
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                hook.setShowDuplicateConfirm(false);
-                hook.duplicateResolveRef.current?.(true);
-                hook.duplicateResolveRef.current = null;
-              }}
-            >
-              Continuă oricum
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        matches={hook.duplicateMatches}
+        onCancel={() => {
+          hook.duplicateResolveRef.current?.('cancel');
+          hook.duplicateResolveRef.current = null;
+        }}
+        onContinue={() => {
+          hook.duplicateResolveRef.current?.('continue');
+          hook.duplicateResolveRef.current = null;
+        }}
+        onSelectExisting={(customerId) => {
+          hook.duplicateResolveRef.current?.(customerId);
+          hook.duplicateResolveRef.current = null;
+        }}
+      />
     </>
   );
 };

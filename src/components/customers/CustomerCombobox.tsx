@@ -54,7 +54,7 @@ export function CustomerCombobox({ field, customers, disabled = false }: Custome
 
   return (
     <FormItem className="flex flex-col">
-      <FormLabel>Client *</FormLabel>
+      <FormLabel className="text-sm">Client *</FormLabel>
       <Popover open={disabled ? false : open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <FormControl>
@@ -78,7 +78,7 @@ export function CustomerCombobox({ field, customers, disabled = false }: Custome
         </PopoverTrigger>
         <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
           <Command shouldFilter={false}>
-            <CommandInput placeholder="Caută client..." value={search} onValueChange={setSearch} />
+            <CommandInput className="h-8" placeholder="Caută client..." value={search} onValueChange={setSearch} />
             <CommandList>
               <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
               <CommandGroup>

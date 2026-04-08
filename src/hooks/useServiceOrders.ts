@@ -93,6 +93,8 @@ export interface ServiceOrderWithRelations extends ServiceOrder {
     status: string;
     vehicle_condition: string | null;
     primary_image_url: string | null;
+    warranty_date: string | null;
+    warranty_km: number | null;
   } | null;
   mechanic: {
     id: string;
@@ -809,7 +811,7 @@ export function useServiceOrderById(id: string | undefined) {
         .select(`
           *,
           customer:customers(id, first_name, last_name, company_name, customer_type, phone),
-          car:cars(id, make, model, year, vin, registration_number, horsepower, engine, transmission, fuel_type, stock_number, mileage, list_price, status, vehicle_condition, primary_image_url),
+          car:cars(id, make, model, year, vin, registration_number, horsepower, engine, transmission, fuel_type, stock_number, mileage, list_price, status, vehicle_condition, primary_image_url, warranty_date, warranty_km),
           mechanic:profiles!mechanic_id(id, full_name, avatar_url),
           creator:profiles!created_by(id, full_name),
           service_items(*),

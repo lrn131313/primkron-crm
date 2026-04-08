@@ -6,7 +6,7 @@ interface ContractReadinessBadgeProps {
   customer: Customer;
 }
 
-function getMissingFields(customer: Customer): string[] {
+export function getMissingFields(customer: Customer): string[] {
   const missing: string[] = [];
 
   if (customer.customer_type === 'individual') {

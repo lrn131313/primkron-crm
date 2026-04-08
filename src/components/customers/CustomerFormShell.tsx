@@ -12,8 +12,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { DuplicateCustomerDialog } from '@/components/customers/DuplicateCustomerDialog';
 import { type Customer } from '@/hooks/useCustomers';
-import { type TabValue } from '@/hooks/useCustomerForm';
+import { type DuplicateMatch, type TabValue } from '@/hooks/useCustomerForm';
 import { cn } from '@/lib/utils';
 
 interface CustomerFormShellProps {
@@ -50,8 +51,11 @@ interface CustomerFormShellProps {
   // Duplicate confirmation
   showDuplicateConfirm: boolean;
   setShowDuplicateConfirm: (open: boolean) => void;
-  duplicateMessage: string;
-  duplicateResolveRef: React.MutableRefObject<((confirmed: boolean) => void) | null>;
+  duplicateMatches: DuplicateMatch[];
+  duplicateResolveRef: React.MutableRefObject<
+    ((result: 'continue' | 'cancel' | string) => void) | null
+  >;
+  onNavigateToDuplicate?: (customerId: string) => void;
 }
 
 export const CustomerFormShell = ({
@@ -82,8 +86,9 @@ export const CustomerFormShell = ({
   onConfirmClose,
   showDuplicateConfirm,
   setShowDuplicateConfirm,
-  duplicateMessage,
+  duplicateMatches,
   duplicateResolveRef,
+  onNavigateToDuplicate,
 }: CustomerFormShellProps) => {
   const isAddMode = !customer;
 
@@ -419,42 +424,29 @@ export const CustomerFormShell = ({
       </AlertDialog>
 
       {/* Duplicate */}
-      <AlertDialog
+      <DuplicateCustomerDialog
         open={showDuplicateConfirm}
         onOpenChange={(open) => {
-          setShowDuplicateConfirm(open);
           if (!open && duplicateResolveRef.current) {
-            duplicateResolveRef.current(false);
+            duplicateResolveRef.current('cancel');
             duplicateResolveRef.current = null;
           }
+          setShowDuplicateConfirm(open);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Client duplicat</AlertDialogTitle>
-            <AlertDialogDescription>{duplicateMessage}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel
-              onClick={() => {
-                duplicateResolveRef.current?.(false);
-                duplicateResolveRef.current = null;
-              }}
-            >
-              Anulează
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                setShowDuplicateConfirm(false);
-                duplicateResolveRef.current?.(true);
-                duplicateResolveRef.current = null;
-              }}
-            >
-              Continuă oricum
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        matches={duplicateMatches}
+        onCancel={() => {
+          duplicateResolveRef.current?.('cancel');
+          duplicateResolveRef.current = null;
+        }}
+        onContinue={() => {
+          duplicateResolveRef.current?.('continue');
+          duplicateResolveRef.current = null;
+        }}
+        onSelectExisting={(customerId) => {
+          duplicateResolveRef.current?.(customerId);
+          duplicateResolveRef.current = null;
+        }}
+      />
     </div>
   );
 };

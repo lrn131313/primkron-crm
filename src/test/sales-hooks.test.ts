@@ -21,6 +21,14 @@ describe('useSales — pure exports', () => {
     it('contains the expected status values', () => {
       const values = SALE_STATUSES.map((s) => s.value);
       expect(values).toEqual([
+        'prospect',
+        'calificat',
+        'oferta',
+        'negociere',
+        'castigat',
+        'pregatire_livrare',
+        'livrat',
+        'pierdut',
         'waiting_payment',
         'preparation',
         'documents',

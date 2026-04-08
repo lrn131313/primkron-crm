@@ -12,7 +12,6 @@ export const ROUTES = {
   dashboard: '/dashboard',
   calendar: '/calendar',
   alerte: '/alerte',
-  performanta: '/performanta',
   planuri: '/planuri',
   mesaje: '/mesaje',
   comparare: '/comparare',

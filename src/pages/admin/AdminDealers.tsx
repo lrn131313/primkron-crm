@@ -39,6 +39,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -128,6 +129,9 @@ export default function AdminDealers() {
   const [search, setSearch] = useState('');
   const [showInviteDialog, setShowInviteDialog] = useState(false);
 
+  // Override reason (shared across all dialogs)
+  const [overrideReason, setOverrideReason] = useState('');
+
   // Activate dialog state
   const [activateDialog, setActivateDialog] = useState<{
     open: boolean;
@@ -203,6 +207,7 @@ export default function AdminDealers() {
     setActivateDialog({ open: true, dealer });
     setActivatePlan('basic');
     setActivateDays(30);
+    setOverrideReason('');
   };
 
   const handleActivate = () => {
@@ -216,9 +221,14 @@ export default function AdminDealers() {
         userId: activateDialog.dealer.owner_id,
         planCode: activatePlan,
         durationDays: activateDays,
+        reason: overrideReason.trim() || undefined,
+        dealerName: activateDialog.dealer.company_name,
       },
       {
-        onSettled: () => setActivateDialog({ open: false, dealer: null }),
+        onSettled: () => {
+          setActivateDialog({ open: false, dealer: null });
+          setOverrideReason('');
+        },
       }
     );
   };
@@ -226,6 +236,7 @@ export default function AdminDealers() {
   const openExtendDialog = (dealer: DealerWithAccess) => {
     setExtendDialog({ open: true, dealer });
     setExtendDays(30);
+    setOverrideReason('');
   };
 
   const handleExtend = () => {
@@ -234,9 +245,14 @@ export default function AdminDealers() {
       {
         dealershipId: extendDialog.dealer.id,
         days: extendDays,
+        reason: overrideReason.trim() || undefined,
+        dealerName: extendDialog.dealer.company_name,
       },
       {
-        onSettled: () => setExtendDialog({ open: false, dealer: null }),
+        onSettled: () => {
+          setExtendDialog({ open: false, dealer: null });
+          setOverrideReason('');
+        },
       }
     );
   };
@@ -244,6 +260,7 @@ export default function AdminDealers() {
   const openChangePlanDialog = (dealer: DealerWithAccess) => {
     setChangePlanDialog({ open: true, dealer });
     setNewPlanCode(dealer.subscription?.plan_code || 'basic');
+    setOverrideReason('');
   };
 
   const handleChangePlan = () => {
@@ -252,23 +269,36 @@ export default function AdminDealers() {
       {
         dealershipId: changePlanDialog.dealer.id,
         planCode: newPlanCode,
+        reason: overrideReason.trim() || undefined,
+        dealerName: changePlanDialog.dealer.company_name,
       },
       {
-        onSettled: () => setChangePlanDialog({ open: false, dealer: null }),
+        onSettled: () => {
+          setChangePlanDialog({ open: false, dealer: null });
+          setOverrideReason('');
+        },
       }
     );
   };
 
   const openDeactivateDialog = (dealer: DealerWithAccess) => {
     setDeactivateDialog({ open: true, dealer });
+    setOverrideReason('');
   };
 
   const handleDeactivate = () => {
     if (!deactivateDialog.dealer) return;
     adminDeactivate.mutate(
-      { dealershipId: deactivateDialog.dealer.id },
       {
-        onSettled: () => setDeactivateDialog({ open: false, dealer: null }),
+        dealershipId: deactivateDialog.dealer.id,
+        reason: overrideReason.trim() || undefined,
+        dealerName: deactivateDialog.dealer.company_name,
+      },
+      {
+        onSettled: () => {
+          setDeactivateDialog({ open: false, dealer: null });
+          setOverrideReason('');
+        },
       }
     );
   };
@@ -276,6 +306,7 @@ export default function AdminDealers() {
   const openDeleteDialog = (dealer: DealerWithAccess) => {
     setDeleteDialog({ open: true, dealer });
     setConfirmName('');
+    setOverrideReason('');
   };
 
   const handleDeleteDealership = async () => {
@@ -285,9 +316,11 @@ export default function AdminDealers() {
     await deleteDealership.mutateAsync({
       dealershipId: deleteDialog.dealer.id,
       companyName: deleteDialog.dealer.company_name,
+      reason: overrideReason.trim() || undefined,
     });
     setDeleteDialog({ open: false, dealer: null });
     setConfirmName('');
+    setOverrideReason('');
   };
 
   if (role !== 'saas_admin' && !authLoading) {
@@ -544,6 +577,17 @@ export default function AdminDealers() {
                 onChange={(e) => setActivateDays(Number(e.target.value) || 30)}
               />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="activate-reason">Motiv (opțional)</Label>
+              <Textarea
+                id="activate-reason"
+                value={overrideReason}
+                onChange={(e) => setOverrideReason(e.target.value)}
+                placeholder="De ce activezi manual acest abonament..."
+                rows={2}
+                maxLength={500}
+              />
+            </div>
           </div>
           <DialogFooter>
             <Button
@@ -587,16 +631,29 @@ export default function AdminDealers() {
               )}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="extend-days">Număr de zile</Label>
-            <Input
-              id="extend-days"
-              type="number"
-              min={1}
-              max={365}
-              value={extendDays}
-              onChange={(e) => setExtendDays(Number(e.target.value) || 30)}
-            />
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="extend-days">Număr de zile</Label>
+              <Input
+                id="extend-days"
+                type="number"
+                min={1}
+                max={365}
+                value={extendDays}
+                onChange={(e) => setExtendDays(Number(e.target.value) || 30)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="extend-reason">Motiv (opțional)</Label>
+              <Textarea
+                id="extend-reason"
+                value={overrideReason}
+                onChange={(e) => setOverrideReason(e.target.value)}
+                placeholder="De ce extinzi acest abonament..."
+                rows={2}
+                maxLength={500}
+              />
+            </div>
           </div>
           <DialogFooter>
             <Button
@@ -637,18 +694,31 @@ export default function AdminDealers() {
               )}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label>Plan nou</Label>
-            <Select value={newPlanCode} onValueChange={setNewPlanCode}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="basic">Basic</SelectItem>
-                <SelectItem value="premium">Premium</SelectItem>
-                <SelectItem value="enterprise">Enterprise</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Plan nou</Label>
+              <Select value={newPlanCode} onValueChange={setNewPlanCode}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="basic">Basic</SelectItem>
+                  <SelectItem value="premium">Premium</SelectItem>
+                  <SelectItem value="enterprise">Enterprise</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="changeplan-reason">Motiv (opțional)</Label>
+              <Textarea
+                id="changeplan-reason"
+                value={overrideReason}
+                onChange={(e) => setOverrideReason(e.target.value)}
+                placeholder="De ce schimbi planul..."
+                rows={2}
+                maxLength={500}
+              />
+            </div>
           </div>
           <DialogFooter>
             <Button
@@ -681,6 +751,17 @@ export default function AdminDealers() {
               Utilizatorii vor pierde accesul la platformă.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="deactivate-reason">Motiv (opțional)</Label>
+            <Textarea
+              id="deactivate-reason"
+              value={overrideReason}
+              onChange={(e) => setOverrideReason(e.target.value)}
+              placeholder="De ce dezactivezi acest abonament..."
+              rows={2}
+              maxLength={500}
+            />
+          </div>
           <AlertDialogFooter>
             <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction
@@ -747,6 +828,17 @@ export default function AdminDealers() {
                   value={confirmName}
                   onChange={(e) => setConfirmName(e.target.value)}
                   placeholder="Numele companiei"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="delete-reason">Motiv (opțional)</Label>
+                <Textarea
+                  id="delete-reason"
+                  value={overrideReason}
+                  onChange={(e) => setOverrideReason(e.target.value)}
+                  placeholder="De ce ștergi acest dealership..."
+                  rows={2}
+                  maxLength={500}
                 />
               </div>
             </div>
