@@ -1,7 +1,9 @@
-import { Check, ChevronsUpDown, X } from 'lucide-react';
+import { Check, ChevronsUpDown } from 'lucide-react';
 import { useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
+import { CarCombobox } from '@/components/cars/CarCombobox';
+import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -26,11 +28,9 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
-import { useCars } from '@/hooks/useCars';
-import { useCustomers } from '@/hooks/useCustomers';
 import { TASK_PRIORITIES, TASK_STATUSES, TASK_TYPES } from '@/hooks/useTasks';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
-import { cn, normalize } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
 export const taskFormSchema = z.object({
   title: z.string().min(1, 'Titlul este obligatoriu'),
@@ -59,35 +59,14 @@ interface TaskFormFieldsProps {
   compact?: boolean;
 }
 
-const normalizeFilter = (value: string, search: string) => {
-  if (normalize(value).includes(normalize(search))) return 1;
-  return 0;
-};
-
 export function TaskFormFields({
   form,
   fixedCustomerId,
   fixedCarId,
-  alwaysIncludeCarId,
+  alwaysIncludeCarId: _alwaysIncludeCarId,
   compact,
 }: TaskFormFieldsProps) {
   const { members } = useTeamMembers();
-  const { customers = [] } = useCustomers();
-  const { cars = [] } = useCars({});
-
-  const [customerOpen, setCustomerOpen] = useState(false);
-  const [carOpen, setCarOpen] = useState(false);
-
-  const getCustomerDisplayName = (customer: (typeof customers)[0]) => {
-    if (customer.customer_type === 'business') {
-      return customer.company_name || 'Fără nume';
-    }
-    return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Fără nume';
-  };
-
-  const availableCars = cars.filter(
-    (car) => car.status === 'available' || car.id === alwaysIncludeCarId || car.id === fixedCarId
-  );
 
   return (
     <>
@@ -313,208 +292,33 @@ export function TaskFormFields({
 
       <div className={compact && !fixedCustomerId ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'space-y-3'}>
         {/* Related Customer - Combobox (hidden when customer is fixed) */}
-        {!fixedCustomerId && <FormField
-          control={form.control}
-          name="related_customer_id"
-          render={({ field }) => {
-            const selectedCustomer = field.value
-              ? customers.find((c) => c.id === field.value)
-              : null;
-            return (
-              <FormItem>
-                <FormLabel>Client</FormLabel>
-                <Popover open={customerOpen} onOpenChange={setCustomerOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        role="combobox"
-                        aria-expanded={customerOpen}
-                        disabled={!!fixedCustomerId}
-                        className={cn(
-                          'w-full justify-between font-normal',
-                          compact && 'h-8',
-                          !field.value && 'text-muted-foreground'
-                        )}
-                      >
-                        <span className="truncate">
-                          {selectedCustomer
-                            ? getCustomerDisplayName(selectedCustomer)
-                            : 'Selectează client...'}
-                        </span>
-                        {field.value && !fixedCustomerId ? (
-                          <span
-                            role="button"
-                            tabIndex={0}
-                            className="ml-2 shrink-0 opacity-50 hover:opacity-100 cursor-pointer"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              e.preventDefault();
-                              field.onChange(null);
-                              setCustomerOpen(false);
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.stopPropagation();
-                                field.onChange(null);
-                              }
-                            }}
-                          >
-                            <X className="h-4 w-4" />
-                          </span>
-                        ) : (
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        )}
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    className="w-[320px] p-0"
-                    align="start"
-                  >
-                    <Command filter={normalizeFilter}>
-                      <CommandInput placeholder="Caută client..." className="h-8" />
-                      <CommandList className="max-h-[240px]">
-                        <CommandEmpty>Niciun client găsit.</CommandEmpty>
-                        <CommandGroup>
-                          {customers.map((c) => {
-                            const name = getCustomerDisplayName(c);
-                            return (
-                              <CommandItem
-                                key={c.id}
-                                value={name}
-                                onSelect={() => {
-                                  field.onChange(c.id);
-                                  setCustomerOpen(false);
-                                }}
-                              >
-                                <Check
-                                  className={cn(
-                                    'mr-2 h-4 w-4',
-                                    field.value === c.id ? 'opacity-100' : 'opacity-0'
-                                  )}
-                                />
-                                {name}
-                              </CommandItem>
-                            );
-                          })}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            );
-          }}
-        />}
+        {!fixedCustomerId && (
+          <FormField
+            control={form.control}
+            name="related_customer_id"
+            render={({ field }) => (
+              <CustomerCombobox
+                field={field}
+                label="Client"
+                placeholder="Selectează client..."
+                clearable
+              />
+            )}
+          />
+        )}
 
         {/* Related Car - Combobox */}
         <FormField
           control={form.control}
           name="related_car_id"
-          render={({ field }) => {
-            const selectedCar = field.value
-              ? availableCars.find((c) => c.id === field.value)
-              : null;
-            return (
-              <FormItem>
-                <FormLabel>Mașină</FormLabel>
-                <Popover open={carOpen} onOpenChange={setCarOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        role="combobox"
-                        aria-expanded={carOpen}
-                        disabled={!!fixedCarId}
-                        className={cn(
-                          'w-full justify-between font-normal',
-                          compact && 'h-8',
-                          !field.value && 'text-muted-foreground'
-                        )}
-                      >
-                        <span className="truncate">
-                          {selectedCar
-                            ? `${selectedCar.make} ${selectedCar.model} (${selectedCar.year || ''})`
-                            : 'Selectează mașină...'}
-                        </span>
-                        {field.value && !fixedCarId ? (
-                          <span
-                            role="button"
-                            tabIndex={0}
-                            className="ml-2 shrink-0 opacity-50 hover:opacity-100 cursor-pointer"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              e.preventDefault();
-                              field.onChange(null);
-                              setCarOpen(false);
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.stopPropagation();
-                                field.onChange(null);
-                              }
-                            }}
-                          >
-                            <X className="h-4 w-4" />
-                          </span>
-                        ) : (
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        )}
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    className="w-[--radix-popover-trigger-width] min-w-[280px] p-0"
-                    align="start"
-                  >
-                    <Command filter={normalizeFilter}>
-                      <CommandInput placeholder="Caută mașină..." className="h-8" />
-                      <CommandList className="max-h-[240px]">
-                        <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
-                        <CommandGroup className="[&_[cmdk-item]+[cmdk-item]]:border-t [&_[cmdk-item]+[cmdk-item]]:border-border/40">
-                          {availableCars.map((c) => {
-                            const carTitle = `${c.make} ${c.model} (${c.year || ''})`;
-                            const vinDisplay = c.vin || '';
-                            const searchValue = `${carTitle} ${vinDisplay}`;
-                            return (
-                              <CommandItem
-                                key={c.id}
-                                value={searchValue}
-                                onSelect={() => {
-                                  field.onChange(c.id);
-                                  setCarOpen(false);
-                                }}
-                              >
-                                <Check
-                                  className={cn(
-                                    'mr-2 h-4 w-4 shrink-0',
-                                    field.value === c.id ? 'opacity-100' : 'opacity-0'
-                                  )}
-                                />
-                                <div className="flex flex-col">
-                                  <span className="font-medium">{carTitle}</span>
-                                  {vinDisplay && (
-                                    <span className="text-xs text-muted-foreground">
-                                      {vinDisplay}
-                                    </span>
-                                  )}
-                                </div>
-                              </CommandItem>
-                            );
-                          })}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            );
-          }}
+          render={({ field }) => (
+            <CarCombobox
+              field={field}
+              disabled={!!fixedCarId}
+              placeholder="Selectează mașină..."
+              clearable={!fixedCarId}
+            />
+          )}
         />
       </div>
     </>
