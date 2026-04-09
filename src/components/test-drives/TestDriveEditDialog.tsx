@@ -107,7 +107,6 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
               form={form}
               isEditMode
               editingTestDriveId={testDrive.id}
-              extraCarIds={testDrive.car_id ? [testDrive.car_id] : undefined}
             />
 
             <DialogFooter className="pt-3 border-t">

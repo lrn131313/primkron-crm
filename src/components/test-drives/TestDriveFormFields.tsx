@@ -1,22 +1,14 @@
 import { addMinutes, format } from 'date-fns';
-import { Check, ChevronsUpDown, Clock, RefreshCw, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Clock, RefreshCw } from 'lucide-react';
+import { useEffect } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
+import { CarCombobox } from '@/components/cars/CarCombobox';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/command';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Select,
   SelectContent,
@@ -24,11 +16,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
-import { useCars } from '@/hooks/useCars';
+import { useCarById } from '@/hooks/useCars';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
-import { cn, normalize } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
 // ---------------------------------------------------------------------------
 // Schema & Types
@@ -53,13 +44,6 @@ export type TestDriveFormValues = z.infer<typeof testDriveFormSchema>;
 // Helper functions
 // ---------------------------------------------------------------------------
 
-
-export const getCarLabel = (car: {
-  make: string;
-  model: string;
-  year: number;
-  stock_number: string;
-}) => `${car.make} ${car.model} (${car.year}) - ${car.stock_number}`;
 
 export const getAgentLabel = (m: {
   full_name?: string | null;
@@ -126,8 +110,6 @@ export interface TestDriveFormFieldsProps {
   customerSlot?: React.ReactNode;
   isEditMode?: boolean;
   editingTestDriveId?: string;
-  /** Extra car IDs to include even if not available/reserved (e.g. current test-drive car) */
-  extraCarIds?: string[];
   /** Hide the notes textarea (e.g. when page manages notes separately) */
   hideNotes?: boolean;
 }
@@ -142,133 +124,31 @@ export function TestDriveFormFields({
   customerSlot,
   isEditMode,
   editingTestDriveId,
-  extraCarIds,
   hideNotes,
 }: TestDriveFormFieldsProps) {
-  const { cars } = useCars();
   const { members: teamMembers } = useTeamMembers();
   const { role } = useAuth();
   const isAgent = role === 'agent';
 
-  const [carSearch, setCarSearch] = useState('');
-  const [carOpen, setCarOpen] = useState(false);
-
-  const availableCars = cars.filter(
-    (c) =>
-      c.status === 'available' ||
-      c.status === 'reserved' ||
-      (extraCarIds && extraCarIds.includes(c.id))
-  );
+  // Resolve the currently-selected car (shared cache with CarCombobox)
+  // so we can surface its mileage in the km-start sync button.
+  const watchedCarId = form.watch('car_id');
+  const { car: selectedCar } = useCarById(watchedCarId || undefined);
 
   const carField = (
     <FormField
       control={form.control}
       name="car_id"
-      render={({ field }) => {
-        const selectedCar = availableCars.find((c) => c.id === field.value);
-        const filteredCars = carSearch
-          ? availableCars.filter((c) => {
-              const searchable = `${getCarLabel(c)} ${c.vin || ''}`;
-              return normalize(searchable).includes(normalize(carSearch));
-            })
-          : availableCars;
-        const isFixed = !!fixedCarId;
-        return (
-          <FormItem className="flex flex-col min-w-0">
-            <FormLabel className="text-sm">Mașină *</FormLabel>
-            <Popover open={isFixed ? false : carOpen} onOpenChange={setCarOpen}>
-              <PopoverTrigger asChild>
-                <FormControl>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    role="combobox"
-                    disabled={isFixed}
-                    className={cn(
-                      'w-full justify-between font-normal h-8 text-sm min-w-0 overflow-hidden',
-                      !field.value && 'text-muted-foreground'
-                    )}
-                  >
-                    <span className="truncate">
-                      {selectedCar
-                        ? `${selectedCar.make} ${selectedCar.model} (${selectedCar.year})`
-                        : 'Selectează mașina'}
-                    </span>
-                    {field.value && !isFixed ? (
-                      <span
-                        role="button"
-                        tabIndex={0}
-                        className="ml-2 shrink-0 opacity-50 hover:opacity-100 cursor-pointer"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          e.preventDefault();
-                          field.onChange('');
-                          setCarOpen(false);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.stopPropagation();
-                            field.onChange('');
-                          }
-                        }}
-                      >
-                        <X className="h-4 w-4" />
-                      </span>
-                    ) : (
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    )}
-                  </Button>
-                </FormControl>
-              </PopoverTrigger>
-              <PopoverContent
-                className="w-[--radix-popover-trigger-width] min-w-[280px] p-0"
-                align="start"
-              >
-                <Command shouldFilter={false}>
-                  <CommandInput
-                    className="h-8"
-                    placeholder="Caută mașină..."
-                    value={carSearch}
-                    onValueChange={setCarSearch}
-                  />
-                  <CommandList className="max-h-[240px]">
-                    <CommandEmpty>Nu s-a găsit nicio mașină.</CommandEmpty>
-                    <CommandGroup className="[&_[cmdk-item]+[cmdk-item]]:border-t [&_[cmdk-item]+[cmdk-item]]:border-border/40">
-                      {filteredCars.map((car) => (
-                          <CommandItem
-                            key={car.id}
-                            value={car.id}
-                            onSelect={() => {
-                              field.onChange(car.id);
-                              setCarOpen(false);
-                              setCarSearch('');
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                'mr-2 h-4 w-4 shrink-0',
-                                field.value === car.id ? 'opacity-100' : 'opacity-0'
-                              )}
-                            />
-                            <div className="flex flex-col min-w-0 flex-1">
-                              <span className="font-medium truncate">
-                                {car.make} {car.model} ({car.year})
-                              </span>
-                              <span className="text-xs text-muted-foreground truncate">
-                                {car.vin || car.stock_number}
-                              </span>
-                            </div>
-                          </CommandItem>
-                        ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-            <FormMessage />
-          </FormItem>
-        );
-      }}
+      render={({ field }) => (
+        <CarCombobox
+          field={field}
+          label="Mașină *"
+          placeholder="Selectează mașina"
+          statuses={['available', 'reserved']}
+          clearable
+          disabled={!!fixedCarId}
+        />
+      )}
     />
   );
 
@@ -447,8 +327,6 @@ export function TestDriveFormFields({
           control={form.control}
           name="test_drive_km_start"
           render={({ field }) => {
-            const carId = form.watch('car_id');
-            const selectedCar = availableCars.find((c) => c.id === carId);
             const carMileage = selectedCar?.mileage;
             return (
               <FormItem className="flex flex-col">

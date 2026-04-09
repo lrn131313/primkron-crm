@@ -16,7 +16,6 @@ interface TestDriveDetailsSectionProps {
   isEditMode: boolean;
   fixedCustomerId?: string;
   fixedCarId?: string;
-  extraCarIds?: string[];
   editingTestDriveId?: string;
 }
 
@@ -26,7 +25,6 @@ export function TestDriveDetailsSection({
   isEditMode,
   fixedCustomerId,
   fixedCarId,
-  extraCarIds,
   editingTestDriveId,
 }: TestDriveDetailsSectionProps) {
   return (
@@ -48,10 +46,8 @@ export function TestDriveDetailsSection({
             )}
           />
         }
-        allTestDrives={allTestDrives}
         isEditMode={isEditMode}
         editingTestDriveId={editingTestDriveId}
-        extraCarIds={extraCarIds}
         hideNotes
       />
     </div>

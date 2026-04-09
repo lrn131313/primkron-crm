@@ -11,7 +11,6 @@ interface TestDriveFormContentProps {
   allTestDrives: TestDriveWithRelations[];
   fixedCustomerId?: string;
   fixedCarId?: string;
-  extraCarIds?: string[];
   editingTestDriveId?: string;
 }
 
@@ -21,7 +20,6 @@ export function TestDriveFormContent({
   allTestDrives,
   fixedCustomerId,
   fixedCarId,
-  extraCarIds,
   editingTestDriveId,
 }: TestDriveFormContentProps) {
   return (
@@ -32,7 +30,6 @@ export function TestDriveFormContent({
         isEditMode={isEditMode}
         fixedCustomerId={fixedCustomerId}
         fixedCarId={fixedCarId}
-        extraCarIds={extraCarIds}
         editingTestDriveId={editingTestDriveId}
       />
     </div>

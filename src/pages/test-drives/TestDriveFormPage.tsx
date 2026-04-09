@@ -38,9 +38,6 @@ const TestDriveFormPage = () => {
             allTestDrives={hook.allTestDrives}
             fixedCustomerId={hook.fixedCustomerId}
             fixedCarId={hook.fixedCarId}
-            extraCarIds={
-              hook.isEditMode && hook.testDrive?.car_id ? [hook.testDrive.car_id] : undefined
-            }
             editingTestDriveId={hook.testDriveId}
           />
         </TestDriveFormShell>
