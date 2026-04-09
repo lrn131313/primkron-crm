@@ -102,7 +102,7 @@ export const DealContextBlock = ({
       if (error) throw error;
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['customers'] });
+      await queryClient.invalidateQueries({ queryKey: ['customers', customer.id] });
       toast.success('Context actualizat');
       setEditing(false);
     },

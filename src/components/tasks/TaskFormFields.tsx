@@ -30,7 +30,7 @@ import { useCars } from '@/hooks/useCars';
 import { useCustomers } from '@/hooks/useCustomers';
 import { TASK_PRIORITIES, TASK_STATUSES, TASK_TYPES } from '@/hooks/useTasks';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
-import { cn } from '@/lib/utils';
+import { cn, normalize } from '@/lib/utils';
 
 export const taskFormSchema = z.object({
   title: z.string().min(1, 'Titlul este obligatoriu'),
@@ -58,13 +58,6 @@ interface TaskFormFieldsProps {
   /** Compact mode for dialog usage — smaller inputs, denser layout */
   compact?: boolean;
 }
-
-// Diacritic + case insensitive filter for Command/cmdk
-const normalize = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
 
 const normalizeFilter = (value: string, search: string) => {
   if (normalize(value).includes(normalize(search))) return 1;

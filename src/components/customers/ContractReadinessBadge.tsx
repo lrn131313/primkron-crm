@@ -4,6 +4,7 @@ import type { Customer } from '@/hooks/useCustomers';
 
 interface ContractReadinessBadgeProps {
   customer: Customer;
+  missingFields?: string[];
 }
 
 export function getMissingFields(customer: Customer): string[] {
@@ -28,9 +29,9 @@ export function getMissingFields(customer: Customer): string[] {
   return missing;
 }
 
-export const ContractReadinessBadge = ({ customer }: ContractReadinessBadgeProps) => {
+export const ContractReadinessBadge = ({ customer, missingFields }: ContractReadinessBadgeProps) => {
   const [expanded, setExpanded] = useState(false);
-  const missing = getMissingFields(customer);
+  const missing = missingFields ?? getMissingFields(customer);
   const isReady = missing.length === 0;
 
   return (

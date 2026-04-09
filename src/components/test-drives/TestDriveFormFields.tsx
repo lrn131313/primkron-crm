@@ -28,7 +28,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
 import { useCars } from '@/hooks/useCars';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
-import { cn } from '@/lib/utils';
+import { cn, normalize } from '@/lib/utils';
 
 // ---------------------------------------------------------------------------
 // Schema & Types
@@ -53,11 +53,6 @@ export type TestDriveFormValues = z.infer<typeof testDriveFormSchema>;
 // Helper functions
 // ---------------------------------------------------------------------------
 
-export const normalize = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
 
 export const getCarLabel = (car: {
   make: string;

@@ -291,6 +291,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                 <button
                   type="button"
                   className="flex items-center gap-2 w-full"
+                  aria-expanded={showCompleted}
                   onClick={() => setShowCompleted((v) => !v)}
                 >
                   {showCompleted ? (

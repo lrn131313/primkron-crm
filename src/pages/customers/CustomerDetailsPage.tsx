@@ -30,7 +30,7 @@ import { TestDriveTab } from '@/components/customers/TestDriveTab';
 import { DocumentsTab } from '@/components/customers/DocumentsTab';
 import { getMissingFields } from '@/components/customers/ContractReadinessBadge';
 import { DealContextBlock } from '@/components/customers/DealContextBlock';
-import { FieldGrid } from '@/components/customers/FieldGrid';
+import { FieldGrid, type FieldDef } from '@/components/customers/FieldGrid';
 import { CustomerQuickNote } from '@/components/customers/CustomerQuickNote';
 import { NotesTab } from '@/components/customers/NotesTab';
 import { SalesTab } from '@/components/customers/SalesTab';
@@ -58,7 +58,7 @@ import { useCarReservations } from '@/hooks/useCarReservations';
 import { useCars } from '@/hooks/useCars';
 import { useContracts } from '@/hooks/useContracts';
 import { useCustomerNotes } from '@/hooks/useCustomerNotes';
-import { CUSTOMER_STATUSES, useCustomers } from '@/hooks/useCustomers';
+import { CUSTOMER_STATUSES, useCustomers, type Customer } from '@/hooks/useCustomers';
 import { useInvoicesByCustomer } from '@/hooks/useInvoices';
 import { InvoicesTab } from '@/components/customers/InvoicesTab';
 import type { TaskWithRelations } from '@/hooks/useTasks';
@@ -73,6 +73,38 @@ import {
   type StatusOption,
   type HeaderAction,
 } from '@/components/detail-pages';
+
+function getContactFields(customer: Customer): FieldDef[] {
+  return [
+    { label: 'Oraș', value: customer.city, copyable: true },
+    { label: 'Județ', value: customer.county, copyable: true },
+    {
+      label: 'Stradă',
+      value: customer.street
+        ? `${customer.street}${customer.street_number ? ` nr. ${customer.street_number}` : ''}`
+        : null,
+      copyable: true,
+    },
+    {
+      label: 'Bloc',
+      value:
+        customer.building != null
+          ? `${customer.building}${customer.staircase ? `, Sc. ${customer.staircase}` : ''}${customer.floor ? `, Et. ${customer.floor}` : ''}${customer.apartment ? `, Ap. ${customer.apartment}` : ''}`
+          : null,
+    },
+    { label: 'Cod Poștal', value: customer.postal_code },
+    { label: 'Țară', value: customer.country },
+    { label: 'Telefon', value: customer.phone, copyable: true, linkType: 'phone' },
+    {
+      label: 'Tel. Secundar',
+      value: customer.secondary_phone,
+      copyable: true,
+      linkType: 'phone',
+    },
+    { label: 'Email', value: customer.email, copyable: true, linkType: 'email' },
+    { label: 'Sursa Lead', value: customer.lead_source },
+  ];
+}
 
 const VALID_TABS = [
   'info',
@@ -165,6 +197,11 @@ const CustomerDetailsPage = () => {
 
   // Already filtered server-side via hook params
   const customerTasks = tasks;
+
+  const missingFields = useMemo(
+    () => (customer ? getMissingFields(customer) : []),
+    [customer]
+  );
 
   // Derived stats from tasks, contracts, invoices, sales
   const stats = useMemo(() => {
@@ -455,14 +492,11 @@ const CustomerDetailsPage = () => {
                           <UserIcon className="h-4 w-4 text-primary" />
                         )}
                         Date Client
-                        {(() => {
-                          const missing = getMissingFields(customer);
-                          return missing.length > 0 ? (
-                            <span className="font-normal text-amber-600 dark:text-amber-400 basis-full sm:basis-auto">
-                              — date lipsă: {missing.join(', ')}
-                            </span>
-                          ) : null;
-                        })()}
+                        {missingFields.length > 0 && (
+                          <span className="font-normal text-amber-600 dark:text-amber-400 basis-full sm:basis-auto">
+                            — date lipsă: {missingFields.join(', ')}
+                          </span>
+                        )}
                       </h3>
                       <button
                         type="button"
@@ -493,35 +527,7 @@ const CustomerDetailsPage = () => {
                                 bare
                                 defaultExpanded
                                 storageKey={`crm:section_pf_contact:${customer.id}`}
-                                fields={[
-                                  { label: 'Oraș', value: customer.city, copyable: true },
-                                  { label: 'Județ', value: customer.county, copyable: true },
-                                  {
-                                    label: 'Stradă',
-                                    value: customer.street
-                                      ? `${customer.street}${customer.street_number ? ` nr. ${customer.street_number}` : ''}`
-                                      : null,
-                                    copyable: true,
-                                  },
-                                  {
-                                    label: 'Bloc',
-                                    value:
-                                      customer.building != null
-                                        ? `${customer.building}${customer.staircase ? `, Sc. ${customer.staircase}` : ''}${customer.floor ? `, Et. ${customer.floor}` : ''}${customer.apartment ? `, Ap. ${customer.apartment}` : ''}`
-                                        : null,
-                                  },
-                                  { label: 'Cod Poștal', value: customer.postal_code },
-                                  { label: 'Țară', value: customer.country },
-                                  { label: 'Telefon', value: customer.phone, copyable: true, linkType: 'phone' },
-                                  {
-                                    label: 'Tel. Secundar',
-                                    value: customer.secondary_phone,
-                                    copyable: true,
-                                    linkType: 'phone',
-                                  },
-                                  { label: 'Email', value: customer.email, copyable: true, linkType: 'email' },
-                                  { label: 'Sursa Lead', value: customer.lead_source },
-                                ]}
+                                fields={getContactFields(customer)}
                               />
 
                               {/* PF: Identificare */}
@@ -579,35 +585,7 @@ const CustomerDetailsPage = () => {
                                 bare
                                 defaultExpanded
                                 storageKey={`crm:section_pj_contact:${customer.id}`}
-                                fields={[
-                                  { label: 'Oraș', value: customer.city, copyable: true },
-                                  { label: 'Județ', value: customer.county, copyable: true },
-                                  {
-                                    label: 'Stradă',
-                                    value: customer.street
-                                      ? `${customer.street}${customer.street_number ? ` nr. ${customer.street_number}` : ''}`
-                                      : null,
-                                    copyable: true,
-                                  },
-                                  {
-                                    label: 'Bloc',
-                                    value:
-                                      customer.building != null
-                                        ? `${customer.building}${customer.staircase ? `, Sc. ${customer.staircase}` : ''}${customer.floor ? `, Et. ${customer.floor}` : ''}${customer.apartment ? `, Ap. ${customer.apartment}` : ''}`
-                                        : null,
-                                  },
-                                  { label: 'Cod Poștal', value: customer.postal_code },
-                                  { label: 'Țară', value: customer.country },
-                                  { label: 'Telefon', value: customer.phone, copyable: true, linkType: 'phone' },
-                                  {
-                                    label: 'Tel. Secundar',
-                                    value: customer.secondary_phone,
-                                    copyable: true,
-                                    linkType: 'phone',
-                                  },
-                                  { label: 'Email', value: customer.email, copyable: true, linkType: 'email' },
-                                  { label: 'Sursa Lead', value: customer.lead_source },
-                                ]}
+                                fields={getContactFields(customer)}
                               />
 
                               {/* PJ: Date Firmă */}

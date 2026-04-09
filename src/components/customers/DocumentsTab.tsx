@@ -530,6 +530,7 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
                   <button
                     type="button"
                     onClick={() => toggleGroup(group.key)}
+                    aria-expanded={!collapsed}
                     className="w-full flex items-center justify-between py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
                   >
                     <span className="flex items-center gap-1.5">

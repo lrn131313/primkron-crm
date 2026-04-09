@@ -1,5 +1,5 @@
-import { format } from 'date-fns';
-import { ro } from 'date-fns/locale';
+import { getReservationCarLabel } from '@/components/customers/ReservationsTab';
+import { safeFormatDate } from '@/lib/utils';
 import {
   Banknote,
   Calendar,
@@ -27,13 +27,6 @@ import type { CarReservation } from '@/hooks/useCarReservations';
 
 // --- Helpers ---
 
-const safeFormat = (dateStr: string | null | undefined, fmt: string): string | null => {
-  if (!dateStr) return null;
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return null;
-  return format(d, fmt, { locale: ro });
-};
-
 const formatCurrency = (price: number) =>
   new Intl.NumberFormat('ro-RO', {
     style: 'currency',
@@ -41,10 +34,6 @@ const formatCurrency = (price: number) =>
     minimumFractionDigits: 0,
   }).format(price);
 
-function getCarLabel(res: CarReservation): string {
-  if (!res.car) return 'Mașină nespecificată';
-  return `${res.car.make} ${res.car.model}${res.car.year ? ` (${res.car.year})` : ''}`;
-}
 
 function getCustomerLabel(res: CarReservation): string {
   if (!res.customer) return 'Rezervare generală';
@@ -175,7 +164,7 @@ export function ReservationViewDialog({
                   navigate(`/masini/${res.car_id}`);
                 }}
               >
-                {getCarLabel(res)}{' '}
+                {getReservationCarLabel(res)}{' '}
                 <ExternalLink className="inline h-3.5 w-3.5 shrink-0 align-baseline" />
               </button>
             )}
@@ -217,7 +206,7 @@ export function ReservationViewDialog({
           {/* Expiry (only for temporary active) */}
           <MetadataRow icon={Clock} label="Expiră">
             {isTemporaryActive && res.expires_at
-              ? safeFormat(res.expires_at, 'd MMMM yyyy, HH:mm')
+              ? safeFormatDate(res.expires_at, 'd MMMM yyyy, HH:mm')
               : null}
           </MetadataRow>
 
@@ -246,7 +235,7 @@ export function ReservationViewDialog({
           {/* Released at (past reservations) */}
           {!isActive && res.released_at && (
             <MetadataRow icon={Calendar} label="Eliberat pe">
-              {safeFormat(res.released_at, 'd MMMM yyyy, HH:mm')}
+              {safeFormatDate(res.released_at, 'd MMMM yyyy, HH:mm')}
             </MetadataRow>
           )}
         </div>
@@ -255,7 +244,7 @@ export function ReservationViewDialog({
 
         <div className="text-xs text-muted-foreground pt-2 text-right">
           Creat{res.agent?.full_name ? ` de ${res.agent.full_name}` : ''} ·{' '}
-          {safeFormat(res.created_at, 'd MMMM yyyy, HH:mm')}
+          {safeFormatDate(res.created_at, 'd MMMM yyyy, HH:mm')}
         </div>
       </DialogContent>
     </Dialog>

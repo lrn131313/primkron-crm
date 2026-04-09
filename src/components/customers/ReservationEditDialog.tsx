@@ -1,8 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,7 +28,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { supabase } from '@/integrations/supabase/client';
+import { useCarReservationMutations } from '@/hooks/useCarReservations';
 
 const reservationEditSchema = z
   .object({
@@ -64,7 +62,7 @@ export function ReservationEditDialog({
   onOpenChange,
   reservation,
 }: ReservationEditDialogProps) {
-  const queryClient = useQueryClient();
+  const { editReservationDetails } = useCarReservationMutations();
 
   const form = useForm<ReservationEditValues>({
     resolver: zodResolver(reservationEditSchema),
@@ -87,30 +85,22 @@ export function ReservationEditDialog({
     }
   }, [reservation, open, form]);
 
-  async function onSubmit(values: ReservationEditValues) {
+  function onSubmit(values: ReservationEditValues) {
     if (!reservation) return;
 
-    const { error } = await supabase
-      .from('car_reservations')
-      .update({
+    editReservationDetails.mutate(
+      {
+        id: reservation.id,
         reservation_type: values.reservation_type,
-        deposit_amount: values.reservation_type === 'deposit' ? values.deposit_amount : null,
+        deposit_amount: values.reservation_type === 'deposit' ? values.deposit_amount ?? null : null,
         expires_at:
           values.reservation_type === 'temporary'
             ? new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString()
             : null,
         notes: values.notes || null,
-      })
-      .eq('id', reservation.id);
-
-    if (error) {
-      toast.error('Eroare la actualizarea rezervării');
-      return;
-    }
-
-    toast.success('Rezervare actualizată');
-    queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
-    onOpenChange(false);
+      },
+      { onSuccess: () => onOpenChange(false) }
+    );
   }
 
   return (
@@ -213,9 +203,9 @@ export function ReservationEditDialog({
                 type="submit"
                 size="sm"
                 className="h-8"
-                disabled={form.formState.isSubmitting}
+                disabled={editReservationDetails.isPending}
               >
-                {form.formState.isSubmitting ? 'Se salvează...' : 'Salvează'}
+                {editReservationDetails.isPending ? 'Se salvează...' : 'Salvează'}
               </Button>
             </DialogFooter>
           </form>

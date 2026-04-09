@@ -261,11 +261,12 @@ export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
   }, [selectedTypes]);
 
   const {
-    data: activityLog = [],
+    data,
     isLoading,
     error,
   } = useCustomerActivityLog(customerId, enabled, limit, serverEntityTypes);
-  const hasMore = activityLog.length === limit;
+  const activityLog = data?.items ?? [];
+  const hasMore = data?.hasMore ?? false;
 
   // Real counts from DB (not limited by pagination)
   const { data: dbCounts = {} } = useQuery({

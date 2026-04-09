@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Copy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -84,6 +84,7 @@ export const FieldGrid = ({
       <button
         type="button"
         onClick={collapsible ? toggleExpanded : undefined}
+        aria-expanded={collapsible ? expanded : undefined}
         className={cn(
           'flex items-center gap-1.5 py-1',
           collapsible ? 'cursor-pointer' : 'cursor-default'
@@ -139,13 +140,21 @@ const FieldCell = ({
   const { label, value, copyable = false, linkType } = field;
   const isEmpty = value == null || value === '';
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const handleCopy = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (isEmpty || !copyable) return;
     onCopy(label, value!);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
   };
 
   const renderValue = () => {
@@ -188,6 +197,7 @@ const FieldCell = ({
             <button
               type="button"
               onClick={handleCopy}
+              aria-label={`Copiază ${label}`}
               className="shrink-0 text-muted-foreground/0 group-hover:text-muted-foreground transition-colors hover:text-foreground"
             >
               <Copy className="h-3.5 w-3.5" />

@@ -1,8 +1,7 @@
-import { format } from 'date-fns';
-import { ro } from 'date-fns/locale';
 import { Calendar, Car, ChevronDown, ChevronRight, Pencil, Plus, Lock, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { safeFormatDate } from '@/lib/utils';
 import { ReservationEditDialog } from '@/components/customers/ReservationEditDialog';
 import { ReservationViewDialog } from '@/components/customers/ReservationViewDialog';
 import {
@@ -37,16 +36,7 @@ interface ReservationsTabProps {
 
 // formatCurrency replaced by useCurrencyFormat inside components
 
-function safeFormat(dateStr: string | null, fmt: string): string {
-  if (!dateStr) return '—';
-  try {
-    return format(new Date(dateStr), fmt, { locale: ro });
-  } catch {
-    return '—';
-  }
-}
-
-function getCarLabel(res: CarReservation): string {
+export function getReservationCarLabel(res: CarReservation): string {
   if (!res.car) return 'Mașină nespecificată';
   return `${res.car.make} ${res.car.model}${res.car.year ? ` (${res.car.year})` : ''}`;
 }
@@ -121,6 +111,7 @@ function ReservationSection({
         <button
           type="button"
           className="flex items-center gap-2 w-full mb-2"
+          aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
         >
           {expanded ? (
@@ -166,7 +157,7 @@ function ReservationSection({
 
 // --- Card Component ---
 
-function ReservationCard({
+const ReservationCard = memo(function ReservationCard({
   res,
   onView,
   onEdit,
@@ -191,14 +182,14 @@ function ReservationCard({
         <div className="flex-1 min-w-0" onClick={onView}>
           {/* Row 1: car label */}
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium truncate">{getCarLabel(res)}</span>
+            <span className="text-sm font-medium truncate">{getReservationCarLabel(res)}</span>
           </div>
 
           {/* Row 2: metadata */}
           <div className="flex items-center gap-1.5 mt-1 flex-wrap text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
               <Calendar className="h-3 w-3" />
-              {safeFormat(res.reserved_at, 'd MMM yyyy')}
+              {safeFormatDate(res.reserved_at, 'd MMM yyyy') ?? '—'}
             </span>
             <span className="text-muted-foreground/40">•</span>
             <span>{res.reservation_type === 'temporary' ? 'Temporară' : 'Cu avans'}</span>
@@ -263,7 +254,7 @@ function ReservationCard({
       </div>
     </div>
   );
-}
+});
 
 // --- Main Component ---
 
@@ -389,7 +380,7 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
             <AlertDialogDescription>
               Sigur vrei să anulezi rezervarea pentru{' '}
               <span className="font-medium text-foreground">
-                {cancellingRes ? getCarLabel(cancellingRes) : ''}
+                {cancellingRes ? getReservationCarLabel(cancellingRes) : ''}
               </span>
               ?
             </AlertDialogDescription>

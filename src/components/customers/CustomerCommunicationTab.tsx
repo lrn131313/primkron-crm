@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -331,7 +332,7 @@ export function CustomerCommunicationTab({
 
 // --- Log Entry Card ---
 
-function CommunicationLogEntry({
+const CommunicationLogEntry = memo(function CommunicationLogEntry({
   log,
   isOwner,
   onView,
@@ -426,7 +427,7 @@ function CommunicationLogEntry({
       </div>
     </div>
   );
-}
+});
 
 // --- Reusable Dialog (Add + Edit) ---
 

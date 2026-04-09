@@ -217,7 +217,37 @@ export function useCarReservationMutations() {
     },
   });
 
-  return { updateReservation, reserveCarRpc, unreserveCarRpc };
+  const editReservationDetails = useMutation({
+    mutationFn: async (input: {
+      id: string;
+      reservation_type: string;
+      deposit_amount: number | null;
+      expires_at: string | null;
+      notes: string | null;
+    }) => {
+      const { error } = await supabase
+        .from('car_reservations')
+        .update({
+          reservation_type: input.reservation_type,
+          deposit_amount: input.deposit_amount,
+          expires_at: input.expires_at,
+          notes: input.notes,
+        })
+        .eq('id', input.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Rezervare actualizată');
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
+      queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
+      queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
+    },
+    onError: (error: Error) => {
+      toast.error(translateDbError(error.message));
+    },
+  });
+
+  return { updateReservation, reserveCarRpc, unreserveCarRpc, editReservationDetails };
 }
 
 export function useCarReservations(customerId?: string) {

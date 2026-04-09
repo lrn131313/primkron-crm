@@ -133,6 +133,7 @@ function TestDriveSection({
         <button
           type="button"
           className="flex items-center gap-2 w-full mb-2"
+          aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
         >
           {expanded ? (

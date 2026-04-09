@@ -30,7 +30,7 @@ export function useCustomerActivityLog(
     let cancelled = false;
 
     const channel = supabase
-      .channel(`activity-log-${customerId}-${Date.now()}`)
+      .channel(`activity-log-${customerId}`)
       .on(
         'postgres_changes',
         {
@@ -66,7 +66,7 @@ export function useCustomerActivityLog(
         )
         .eq('customer_id', customerId)
         .order('created_at', { ascending: false })
-        .limit(limit);
+        .limit(limit + 1);
 
       if (entityTypes && entityTypes.length > 0) {
         query = query.in('entity_type', entityTypes);
@@ -75,7 +75,8 @@ export function useCustomerActivityLog(
       const { data, error } = await query;
 
       if (error) throw error;
-      return (data || []) as ActivityLogEntry[];
+      const rows = (data || []) as ActivityLogEntry[];
+      return { items: rows.slice(0, limit), hasMore: rows.length > limit };
     },
     enabled: !!customerId && enabled,
     staleTime: 30_000,

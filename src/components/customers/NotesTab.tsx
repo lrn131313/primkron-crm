@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Check, MessageSquare, Pencil, Plus, Trash2, X } from 'lucide-react';
 
 import {
@@ -216,7 +216,7 @@ export const NotesTab = ({ customerId, enabled }: NotesTabProps) => {
 };
 
 // ── Note Card ──
-const NoteCard = ({
+const NoteCard = memo(function NoteCard({
   note,
   isOwner,
   isEditing,
@@ -238,7 +238,7 @@ const NoteCard = ({
   onSaveEdit: () => void;
   isSaving: boolean;
   onDelete: () => void;
-}) => {
+}) {
   return (
     <div className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-muted/30">
       {isEditing ? (
@@ -284,13 +284,14 @@ const NoteCard = ({
             </div>
             {isOwner && (
               <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onStartEdit}>
+                <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Editează nota" onClick={onStartEdit}>
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
                   className="h-7 w-7 text-destructive hover:text-destructive"
+                  aria-label="Șterge nota"
                   onClick={onDelete}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -303,4 +304,4 @@ const NoteCard = ({
       )}
     </div>
   );
-};
+});
