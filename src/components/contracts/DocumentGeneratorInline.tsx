@@ -1,7 +1,5 @@
 import DOMPurify from 'dompurify';
 import {
-  Check,
-  ChevronsUpDown,
   FileOutput,
   FileText,
   Loader2,
@@ -9,15 +7,10 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { CarCombobox } from '@/components/cars/CarCombobox';
+import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
 import { Button } from '@/components/ui/button';
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/command';
 import {
   Dialog,
   DialogContent,
@@ -25,9 +18,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Form, FormField } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Select,
   SelectContent,
@@ -36,24 +29,28 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useAuth } from '@/hooks/useAuth';
-import { useCars } from '@/hooks/useCars';
-import { useCustomers } from '@/hooks/useCustomers';
+import { useCarById } from '@/hooks/useCars';
+import { useCustomerById } from '@/hooks/useCustomers';
 import {
   type DocumentTemplate,
   generateTemplateHtml,
   type TemplateData,
 } from '@/lib/documentTemplates';
-import { cn } from '@/lib/utils';
 import { DocumentsSidebar } from './DocumentsSidebar';
 
 interface DocumentGeneratorInlineProps {
   initialCustomerId?: string;
 }
 
+interface GenerateDialogValues {
+  customer_id: string;
+  car_id: string;
+  price: string;
+  payment_method: string;
+}
+
 export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGeneratorInlineProps) => {
-  const { profile, dealershipId } = useAuth();
-  const { customers = [] } = useCustomers();
-  const { cars = [] } = useCars({});
+  const { profile } = useAuth();
   const [selectedTemplate, setSelectedTemplate] = useState<DocumentTemplate | null>(null);
   const [generatedHtml, setGeneratedHtml] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -62,25 +59,29 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
   const [originalHtml, setOriginalHtml] = useState<string | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
 
-  // Generate dialog state
+  // Generate dialog — react-hook-form so we can plug CustomerCombobox/CarCombobox
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [dialogCustomerId, setDialogCustomerId] = useState('');
-  const [dialogCarId, setDialogCarId] = useState('');
-  const [dialogPrice, setDialogPrice] = useState('');
-  const [dialogPaymentMethod, setDialogPaymentMethod] = useState('cash');
-  const [customerOpen, setCustomerOpen] = useState(false);
-  const [carOpen, setCarOpen] = useState(false);
+  const dialogForm = useForm<GenerateDialogValues>({
+    defaultValues: {
+      customer_id: '',
+      car_id: '',
+      price: '',
+      payment_method: 'cash',
+    },
+  });
+
+  // Resolve the currently-selected customer/car for templateData (shares RQ
+  // cache with the combobox resolvers — zero extra network requests).
+  const watchedCustomerId = dialogForm.watch('customer_id');
+  const watchedCarId = dialogForm.watch('car_id');
+  const { customer: selectedCustomer } = useCustomerById(watchedCustomerId || undefined);
+  const { car: selectedCar } = useCarById(watchedCarId || undefined);
 
   // Sync original html
   useEffect(() => {
     setOriginalHtml(generatedHtml);
     setHasChanges(false);
   }, [generatedHtml]);
-
-  const getCustomerName = (c: (typeof customers)[0]) => {
-    if (c.customer_type === 'business') return c.company_name || '-';
-    return `${c.first_name || ''} ${c.last_name || ''}`.trim() || '-';
-  };
 
   const handleSelectTemplate = (template: DocumentTemplate) => {
     setSelectedTemplate(template);
@@ -89,21 +90,23 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
 
   const handleGenerateClick = () => {
     if (!selectedTemplate) return;
-    setDialogCustomerId(initialCustomerId || '');
-    setDialogCarId('');
-    setDialogPrice('');
-    setDialogPaymentMethod('cash');
+    dialogForm.reset({
+      customer_id: initialCustomerId || '',
+      car_id: '',
+      price: '',
+      payment_method: 'cash',
+    });
     setIsDialogOpen(true);
   };
 
-  const handleDialogGenerate = async () => {
+  const handleDialogGenerate = async (values: GenerateDialogValues) => {
     if (!selectedTemplate) return;
     setIsGenerating(true);
     setIsDialogOpen(false);
 
     try {
-      const customer = customers.find((c) => c.id === dialogCustomerId);
-      const car = cars.find((c) => c.id === dialogCarId);
+      const customer = selectedCustomer;
+      const car = selectedCar;
 
       const customerName = customer
         ? customer.customer_type === 'business'
@@ -148,8 +151,8 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
         },
         contract: {
           contract_number: `DOC-${Date.now().toString().slice(-6)}`,
-          sale_price: dialogPrice ? Number(dialogPrice) : 0,
-          payment_method: dialogPaymentMethod,
+          sale_price: values.price ? Number(values.price) : 0,
+          payment_method: values.payment_method,
           signed_date: new Date().toLocaleDateString('en-CA'),
         },
         agentName: profile?.full_name || 'Reprezentant',
@@ -322,155 +325,81 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
           <DialogHeader>
             <DialogTitle>Generează {selectedTemplate?.name}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-2">
-            {/* Customer combobox */}
-            <div className="space-y-2">
-              <Label>Client *</Label>
-              <Popover open={customerOpen} onOpenChange={setCustomerOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={customerOpen}
-                    className="w-full justify-between font-normal"
-                  >
-                    {dialogCustomerId
-                      ? getCustomerName(customers.find((c) => c.id === dialogCustomerId)!)
-                      : 'Selectează clientul...'}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                  <Command>
-                    <CommandInput placeholder="Caută client..." />
-                    <CommandList>
-                      <CommandEmpty>Niciun client găsit.</CommandEmpty>
-                      <CommandGroup>
-                        {customers.map((c) => (
-                          <CommandItem
-                            key={c.id}
-                            value={`${c.id}-${getCustomerName(c)}`}
-                            onSelect={() => {
-                              setDialogCustomerId(c.id);
-                              setCustomerOpen(false);
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                'mr-2 h-4 w-4',
-                                dialogCustomerId === c.id ? 'opacity-100' : 'opacity-0'
-                              )}
-                            />
-                            {getCustomerName(c)}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            {/* Car combobox */}
-            <div className="space-y-2">
-              <Label>Mașină</Label>
-              <Popover open={carOpen} onOpenChange={setCarOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={carOpen}
-                    className="w-full justify-between font-normal"
-                  >
-                    {dialogCarId
-                      ? (() => {
-                          const car = cars.find((c) => c.id === dialogCarId);
-                          return car
-                            ? `${car.make} ${car.model} ${car.year ? `(${car.year})` : ''}`
-                            : 'Selectează mașina...';
-                        })()
-                      : 'Selectează mașina...'}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                  <Command>
-                    <CommandInput placeholder="Caută mașină..." />
-                    <CommandList>
-                      <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
-                      <CommandGroup>
-                        {cars.map((c) => {
-                          const label =
-                            `${c.make} ${c.model} ${c.year ? `(${c.year})` : ''} ${c.stock_number ? `#${c.stock_number}` : ''}`.trim();
-                          return (
-                            <CommandItem
-                              key={c.id}
-                              value={`${c.id}-${label}`}
-                              onSelect={() => {
-                                setDialogCarId(c.id);
-                                setCarOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  'mr-2 h-4 w-4',
-                                  dialogCarId === c.id ? 'opacity-100' : 'opacity-0'
-                                )}
-                              />
-                              {label}
-                            </CommandItem>
-                          );
-                        })}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            {/* Price fields for sale-type documents */}
-            {needsPrice && (
-              <>
-                <div className="space-y-2">
-                  <Label>Preț vânzare (RON)</Label>
-                  <Input
-                    type="number"
-                    placeholder="0"
-                    value={dialogPrice}
-                    onChange={(e) => setDialogPrice(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Metodă de plată</Label>
-                  <Select value={dialogPaymentMethod} onValueChange={setDialogPaymentMethod}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="cash">Numerar</SelectItem>
-                      <SelectItem value="bank_transfer">Transfer bancar</SelectItem>
-                      <SelectItem value="leasing">Leasing</SelectItem>
-                      <SelectItem value="credit">Credit bancar</SelectItem>
-                      <SelectItem value="rate">Rate dealer</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
-              Anulează
-            </Button>
-            <Button
-              onClick={handleDialogGenerate}
-              disabled={!dialogCustomerId}
-              className="bg-green-600 hover:bg-green-700 text-white"
+          <Form {...dialogForm}>
+            <form
+              onSubmit={dialogForm.handleSubmit(handleDialogGenerate)}
+              className="space-y-4 py-2"
             >
-              <FileOutput className="mr-2 h-4 w-4" />
-              Generează
-            </Button>
-          </DialogFooter>
+              <FormField
+                control={dialogForm.control}
+                name="customer_id"
+                render={({ field }) => (
+                  <CustomerCombobox field={field} label="Client *" />
+                )}
+              />
+
+              <FormField
+                control={dialogForm.control}
+                name="car_id"
+                render={({ field }) => (
+                  <CarCombobox
+                    field={field}
+                    label="Mașină"
+                    statuses={['available', 'reserved', 'sold_pending']}
+                    clearable
+                  />
+                )}
+              />
+
+              {needsPrice && (
+                <>
+                  <div className="space-y-2">
+                    <Label>Preț vânzare (RON)</Label>
+                    <Input
+                      type="number"
+                      placeholder="0"
+                      {...dialogForm.register('price')}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Metodă de plată</Label>
+                    <FormField
+                      control={dialogForm.control}
+                      name="payment_method"
+                      render={({ field }) => (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="cash">Numerar</SelectItem>
+                            <SelectItem value="bank_transfer">Transfer bancar</SelectItem>
+                            <SelectItem value="leasing">Leasing</SelectItem>
+                            <SelectItem value="credit">Credit bancar</SelectItem>
+                            <SelectItem value="rate">Rate dealer</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </div>
+                </>
+              )}
+
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                  Anulează
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={!watchedCustomerId}
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                >
+                  <FileOutput className="mr-2 h-4 w-4" />
+                  Generează
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
         </DialogContent>
       </Dialog>
     </>
