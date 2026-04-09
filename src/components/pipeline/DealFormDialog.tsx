@@ -31,7 +31,7 @@ import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
 import { useCarById } from '@/hooks/useCars';
-import { useCustomers } from '@/hooks/useCustomers';
+import { useCustomerById } from '@/hooks/useCustomers';
 import { useDealNotes } from '@/hooks/useDealNotes';
 import {
   DEAL_PRIORITIES,
@@ -155,12 +155,10 @@ export const DealFormDialog = ({
   // Watch the selected customer/car IDs so we can resolve their labels
   // for deal_name auto-generation at submit time. React Query shares the
   // cache with CustomerCombobox/CarCombobox, so no extra network requests.
+  // Both hooks are gated by `enabled: !!id` — no query fires when unset.
   const watchedCustomerId = form.watch('customer_id');
   const watchedCarId = form.watch('car_id');
-  const { customers: selectedCustomers } = useCustomers(
-    watchedCustomerId ? { customerId: watchedCustomerId } : {}
-  );
-  const selectedCustomer = watchedCustomerId ? selectedCustomers[0] : undefined;
+  const { customer: selectedCustomer } = useCustomerById(watchedCustomerId || undefined);
   const { car: selectedCar } = useCarById(watchedCarId || undefined);
 
   type CustomerLike = {

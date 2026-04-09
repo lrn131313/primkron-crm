@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/command';
 import { FormControl, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useCustomers, useCustomerSearch } from '@/hooks/useCustomers';
+import { useCustomerById, useCustomerSearch } from '@/hooks/useCustomers';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { cn } from '@/lib/utils';
 
@@ -59,13 +59,13 @@ export function CustomerCombobox({
     enabled: open,
   });
 
-  // Resolve the currently-selected customer's label even if it isn't in the current search page
-  const { customers: selectedById = [] } = useCustomers(
-    field.value ? { customerId: field.value } : {}
-  );
+  // Resolve the currently-selected customer's label even if it isn't in the
+  // current search page. `useCustomerById` is gated by `enabled: !!id`, so
+  // passing a falsy field.value does NOT trigger any query.
+  const { customer: customerById } = useCustomerById(field.value || undefined);
   const selectedFromResults = searchResults.find((c) => c.id === field.value);
   const selectedCustomer: CustomerLike | undefined =
-    selectedFromResults ?? (field.value ? selectedById[0] : undefined);
+    selectedFromResults ?? (field.value ? customerById ?? undefined : undefined);
 
   // Ensure the selected customer is always visible in the list so the check mark renders
   const displayedCustomers = useMemo<CustomerLike[]>(() => {

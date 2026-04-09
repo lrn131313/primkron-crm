@@ -353,6 +353,43 @@ export const useCustomerSearch = (
   });
 };
 
+/**
+ * Resolve a single customer by id. Mirrors `useCarById` — gated by `enabled`
+ * so passing an empty/undefined id does NOT trigger a query.
+ *
+ * Use in comboboxes/pickers to display the currently-selected customer's
+ * label even when the selection isn't in the current search-result page.
+ */
+export const useCustomerById = (id?: string) => {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+
+  const customerQuery = useQuery({
+    queryKey: [...queryKeys.customers, 'by-id', dealershipId, id],
+    staleTime: 5 * 60 * 1000,
+    enabled: !!id && !!dealershipId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('id', id!)
+        .eq('dealership_id', dealershipId!)
+        .is('deleted_at', null)
+        .maybeSingle();
+
+      if (error) throw error;
+      return (data ?? null) as Customer | null;
+    },
+  });
+
+  return {
+    customer: customerQuery.data ?? null,
+    isLoading: customerQuery.isLoading,
+    error: customerQuery.error,
+    isError: customerQuery.isError,
+  };
+};
+
 // ============================================================================
 // SERVER-PAGINATED HOOK (keyset pagination, server-side search & filters)
 // ============================================================================
