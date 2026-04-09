@@ -33,7 +33,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useCars } from '@/hooks/useCars';
+import { CarCombobox } from '@/components/cars/CarCombobox';
+import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
 import {
   type Contract,
   type ContractType,
@@ -42,7 +43,6 @@ import {
   useCreateContract,
   useUpdateContract,
 } from '@/hooks/useContracts';
-import { useCustomers } from '@/hooks/useCustomers';
 import { useServerPdfPreview } from '@/hooks/useServerPdf';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
@@ -91,17 +91,11 @@ export const ContractFormDialog = ({
   const isEditMode = mode === 'edit' && contract;
   // Skip step 1 if defaultDocumentType is provided
   const [step, setStep] = useState(isEditMode || defaultDocumentType ? 2 : 1);
-  const { customers } = useCustomers();
-  const { cars } = useCars();
   const { members: teamMembers } = useTeamMembers();
   const createContract = useCreateContract();
   const updateContract = useUpdateContract();
   const pdfPreview = useServerPdfPreview();
   const previewAfterCreate = useRef(false);
-  const [customerSearch, setCustomerSearch] = useState('');
-  const [customerOpen, setCustomerOpen] = useState(false);
-  const [carSearch, setCarSearch] = useState('');
-  const [carOpen, setCarOpen] = useState(false);
   const [agentSearch, setAgentSearch] = useState('');
   const [agentOpen, setAgentOpen] = useState(false);
 
@@ -318,13 +312,6 @@ export const ContractFormDialog = ({
     }
   };
 
-  const getCustomerLabel = (customer: (typeof customers)[0]) => {
-    if (customer.customer_type === 'business') {
-      return customer.company_name || customer.email;
-    }
-    return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || customer.email;
-  };
-
   const totalSteps = isEditMode ? 2 : 3;
   const isPending = createContract.isPending || updateContract.isPending;
 
@@ -390,77 +377,9 @@ export const ContractFormDialog = ({
                   <FormField
                     control={form.control}
                     name="customer_id"
-                    render={({ field }) => {
-                      const selectedCustomer = customers.find((c) => c.id === field.value);
-                      const filteredCustomers = customerSearch
-                        ? customers.filter((c) =>
-                            normalize(getCustomerLabel(c) || '').includes(normalize(customerSearch))
-                          )
-                        : customers;
-                      return (
-                        <FormItem className="flex flex-col">
-                          <FormLabel>Client *</FormLabel>
-                          <Popover open={customerOpen} onOpenChange={setCustomerOpen}>
-                            <PopoverTrigger asChild>
-                              <FormControl>
-                                <Button
-                                  variant="outline"
-                                  role="combobox"
-                                  className={cn(
-                                    'w-full justify-between font-normal',
-                                    !field.value && 'text-muted-foreground'
-                                  )}
-                                >
-                                  {selectedCustomer
-                                    ? getCustomerLabel(selectedCustomer)
-                                    : 'Selectează clientul'}
-                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                </Button>
-                              </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent
-                              className="w-[--radix-popover-trigger-width] p-0"
-                              align="start"
-                            >
-                              <Command shouldFilter={false}>
-                                <CommandInput
-                                  placeholder="Caută client..."
-                                  value={customerSearch}
-                                  onValueChange={setCustomerSearch}
-                                />
-                                <CommandList>
-                                  <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
-                                  <CommandGroup>
-                                    {filteredCustomers.map((customer) => (
-                                      <CommandItem
-                                        key={customer.id}
-                                        value={customer.id}
-                                        onSelect={() => {
-                                          field.onChange(customer.id);
-                                          setCustomerOpen(false);
-                                          setCustomerSearch('');
-                                        }}
-                                      >
-                                        <Check
-                                          className={cn(
-                                            'mr-2 h-4 w-4',
-                                            field.value === customer.id
-                                              ? 'opacity-100'
-                                              : 'opacity-0'
-                                          )}
-                                        />
-                                        {getCustomerLabel(customer)}
-                                      </CommandItem>
-                                    ))}
-                                  </CommandGroup>
-                                </CommandList>
-                              </Command>
-                            </PopoverContent>
-                          </Popover>
-                          <FormMessage />
-                        </FormItem>
-                      );
-                    }}
+                    render={({ field }) => (
+                      <CustomerCombobox field={field} label="Client *" />
+                    )}
                   />
                 )}
 
@@ -468,81 +387,13 @@ export const ContractFormDialog = ({
                   <FormField
                     control={form.control}
                     name="car_id"
-                    render={({ field }) => {
-                      const availableCars = cars.filter(
-                        (c) =>
-                          c.status === 'available' ||
-                          c.status === 'reserved' ||
-                          (isEditMode && c.id === contract?.car_id)
-                      );
-                      const selectedCar = availableCars.find((c) => c.id === field.value);
-                      const getCarLabel = (car: (typeof cars)[0]) =>
-                        `${car.make} ${car.model} (${car.year}) - ${car.stock_number}`;
-                      const filteredCars = carSearch
-                        ? availableCars.filter((c) =>
-                            normalize(getCarLabel(c)).includes(normalize(carSearch))
-                          )
-                        : availableCars;
-                      return (
-                        <FormItem className="flex flex-col">
-                          <FormLabel>Mașină *</FormLabel>
-                          <Popover open={carOpen} onOpenChange={setCarOpen}>
-                            <PopoverTrigger asChild>
-                              <FormControl>
-                                <Button
-                                  variant="outline"
-                                  role="combobox"
-                                  className={cn(
-                                    'w-full justify-between font-normal',
-                                    !field.value && 'text-muted-foreground'
-                                  )}
-                                >
-                                  {selectedCar ? getCarLabel(selectedCar) : 'Selectează mașina'}
-                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                </Button>
-                              </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent
-                              className="w-[--radix-popover-trigger-width] p-0"
-                              align="start"
-                            >
-                              <Command shouldFilter={false}>
-                                <CommandInput
-                                  placeholder="Caută mașină..."
-                                  value={carSearch}
-                                  onValueChange={setCarSearch}
-                                />
-                                <CommandList>
-                                  <CommandEmpty>Nu s-a găsit nicio mașină.</CommandEmpty>
-                                  <CommandGroup>
-                                    {filteredCars.map((car) => (
-                                      <CommandItem
-                                        key={car.id}
-                                        value={car.id}
-                                        onSelect={() => {
-                                          field.onChange(car.id);
-                                          setCarOpen(false);
-                                          setCarSearch('');
-                                        }}
-                                      >
-                                        <Check
-                                          className={cn(
-                                            'mr-2 h-4 w-4',
-                                            field.value === car.id ? 'opacity-100' : 'opacity-0'
-                                          )}
-                                        />
-                                        {getCarLabel(car)}
-                                      </CommandItem>
-                                    ))}
-                                  </CommandGroup>
-                                </CommandList>
-                              </Command>
-                            </PopoverContent>
-                          </Popover>
-                          <FormMessage />
-                        </FormItem>
-                      );
-                    }}
+                    render={({ field }) => (
+                      <CarCombobox
+                        field={field}
+                        label="Mașină *"
+                        statuses={['available', 'reserved']}
+                      />
+                    )}
                   />
                 )}
 

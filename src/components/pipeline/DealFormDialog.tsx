@@ -1,18 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Check, ChevronsUpDown, Pencil, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Pencil, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
+import { CarCombobox } from '@/components/cars/CarCombobox';
+import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
 import { Button } from '@/components/ui/button';
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/command';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
@@ -24,7 +18,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Select,
   SelectContent,
@@ -37,7 +30,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
-import { useCars } from '@/hooks/useCars';
+import { useCarById } from '@/hooks/useCars';
 import { useCustomers } from '@/hooks/useCustomers';
 import { useDealNotes } from '@/hooks/useDealNotes';
 import {
@@ -90,8 +83,6 @@ export const DealFormDialog = ({
 }: DealFormDialogProps) => {
   const navigate = useNavigate();
   const { profile } = useAuth();
-  const { customers } = useCustomers({});
-  const { cars } = useCars({});
   const { members: teamMembers } = useTeamMembers();
   const {
     notes: dealNotes,
@@ -103,12 +94,6 @@ export const DealFormDialog = ({
   const [newNoteText, setNewNoteText] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
-  const [customerPopoverOpen, setCustomerPopoverOpen] = useState(false);
-  const [carPopoverOpen, setCarPopoverOpen] = useState(false);
-
-  const availableCars = cars.filter(
-    (c) => c.status === 'available' || c.id === deal?.car_id || c.id === defaultCarId
-  );
 
   const form = useForm<DealFormValues>({
     resolver: zodResolver(dealSchema),
@@ -167,12 +152,35 @@ export const DealFormDialog = ({
     }
   }, [open, deal, defaultStage, defaultCustomerId, defaultCarId, form, teamMembers]);
 
+  // Watch the selected customer/car IDs so we can resolve their labels
+  // for deal_name auto-generation at submit time. React Query shares the
+  // cache with CustomerCombobox/CarCombobox, so no extra network requests.
+  const watchedCustomerId = form.watch('customer_id');
+  const watchedCarId = form.watch('car_id');
+  const { customers: selectedCustomers } = useCustomers(
+    watchedCustomerId ? { customerId: watchedCustomerId } : {}
+  );
+  const selectedCustomer = watchedCustomerId ? selectedCustomers[0] : undefined;
+  const { car: selectedCar } = useCarById(watchedCarId || undefined);
+
+  type CustomerLike = {
+    customer_type?: string | null;
+    company_name?: string | null;
+    first_name?: string | null;
+    last_name?: string | null;
+  };
+
+  const getCustomerLabel = (customer: CustomerLike) => {
+    if (customer.customer_type === 'business') {
+      return customer.company_name || 'Companie';
+    }
+    return `${customer.first_name || ''} ${customer.last_name || ''}`.trim();
+  };
+
   const handleSubmit = (values: DealFormValues) => {
     // Auto-generate deal_name from customer + car
-    const customer = customers.find((c) => c.id === values.customer_id);
-    const car = availableCars.find((c) => c.id === values.car_id);
-    const customerLabel = customer ? getCustomerLabel(customer) : 'Client';
-    const carLabel = car ? `${car.make} ${car.model}` : '';
+    const customerLabel = selectedCustomer ? getCustomerLabel(selectedCustomer) : 'Client';
+    const carLabel = selectedCar ? `${selectedCar.make} ${selectedCar.model}` : '';
     const dealName = carLabel ? `${customerLabel} - ${carLabel}` : customerLabel;
 
     onSubmit({
@@ -189,13 +197,6 @@ export const DealFormDialog = ({
     });
   };
 
-  const getCustomerLabel = (customer: (typeof customers)[0]) => {
-    if (customer.customer_type === 'business') {
-      return customer.company_name || 'Companie';
-    }
-    return `${customer.first_name || ''} ${customer.last_name || ''}`.trim();
-  };
-
   const formContent = (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
@@ -204,64 +205,12 @@ export const DealFormDialog = ({
             control={form.control}
             name="customer_id"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>Client *</FormLabel>
-                <Popover
-                  open={!defaultCustomerId && customerPopoverOpen}
-                  onOpenChange={setCustomerPopoverOpen}
-                >
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        role="combobox"
-                        disabled={!!deal || !!defaultCustomerId}
-                        className={cn(
-                          'w-full justify-between font-normal h-10',
-                          !field.value && 'text-muted-foreground'
-                        )}
-                      >
-                        <span className="truncate">
-                          {field.value
-                            ? getCustomerLabel(customers.find((c) => c.id === field.value)!)
-                            : 'Selectează client'}
-                        </span>
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                    <Command>
-                      <CommandInput placeholder="Caută client..." />
-                      <CommandList>
-                        <CommandEmpty>Niciun client găsit.</CommandEmpty>
-                        <CommandGroup>
-                          {customers.map((customer) => (
-                            <CommandItem
-                              key={customer.id}
-                              value={getCustomerLabel(customer)}
-                              onSelect={() => {
-                                field.onChange(customer.id);
-                                setCustomerPopoverOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  'mr-2 h-4 w-4',
-                                  field.value === customer.id ? 'opacity-100' : 'opacity-0'
-                                )}
-                              />
-                              {getCustomerLabel(customer)}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
+              <CustomerCombobox
+                field={field}
+                label="Client *"
+                placeholder="Selectează client"
+                disabled={!!deal || !!defaultCustomerId}
+              />
             )}
           />
 
@@ -269,84 +218,13 @@ export const DealFormDialog = ({
             control={form.control}
             name="car_id"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>Mașină (opțional)</FormLabel>
-                <Popover open={!defaultCarId && carPopoverOpen} onOpenChange={setCarPopoverOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        role="combobox"
-                        disabled={!!defaultCarId}
-                        className={cn(
-                          'w-full justify-between font-normal h-10',
-                          !field.value && 'text-muted-foreground'
-                        )}
-                      >
-                        <span className="truncate">
-                          {field.value
-                            ? (() => {
-                                const car = cars.find((c) => c.id === field.value);
-                                return car
-                                  ? `${car.make} ${car.model} ${car.year} - ${car.stock_number}`
-                                  : 'Selectează mașină';
-                              })()
-                            : 'Fără mașină'}
-                        </span>
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                    <Command>
-                      <CommandInput placeholder="Caută mașină..." />
-                      <CommandList>
-                        <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
-                        <CommandGroup>
-                          <CommandItem
-                            value="fara-masina"
-                            onSelect={() => {
-                              field.onChange(null);
-                              setCarPopoverOpen(false);
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                'mr-2 h-4 w-4',
-                                !field.value ? 'opacity-100' : 'opacity-0'
-                              )}
-                            />
-                            Fără mașină
-                          </CommandItem>
-                          {availableCars.map((car) => {
-                            const carLabel = `${car.make} ${car.model} ${car.year} - ${car.stock_number}`;
-                            return (
-                              <CommandItem
-                                key={car.id}
-                                value={carLabel}
-                                onSelect={() => {
-                                  field.onChange(car.id);
-                                  setCarPopoverOpen(false);
-                                }}
-                              >
-                                <Check
-                                  className={cn(
-                                    'mr-2 h-4 w-4',
-                                    field.value === car.id ? 'opacity-100' : 'opacity-0'
-                                  )}
-                                />
-                                {carLabel}
-                              </CommandItem>
-                            );
-                          })}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
+              <CarCombobox
+                field={field}
+                label="Mașină (opțional)"
+                placeholder="Fără mașină"
+                disabled={!!defaultCarId}
+                clearable
+              />
             )}
           />
         </div>
