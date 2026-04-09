@@ -3,7 +3,6 @@ import { Check } from 'lucide-react';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import type { Car } from '@/hooks/useCars';
 import type { TeamMember } from '@/hooks/useTeamMembers';
 import { SALE_FORM_TABS, type SaleFormTab, type SaleFormValues } from '@/hooks/useSaleForm';
 import { cn } from '@/lib/utils';
@@ -14,7 +13,6 @@ interface SaleFormContentProps {
   form: UseFormReturn<SaleFormValues>;
   activeTab: SaleFormTab;
   onTabChange: (tab: SaleFormTab) => void;
-  cars: Car[];
   teamMembers: TeamMember[];
   fixedCustomerId?: string;
   fixedCarId?: string;
@@ -30,7 +28,6 @@ export function SaleFormContent({
   form,
   activeTab,
   onTabChange,
-  cars,
   teamMembers,
   fixedCustomerId,
   fixedCarId,
@@ -94,7 +91,6 @@ export function SaleFormContent({
       <TabsContent value="general" className="mt-4 space-y-5">
         <SaleFormBasicsTab
           form={form}
-          cars={cars}
           teamMembers={teamMembers}
           fixedCustomerId={fixedCustomerId}
           fixedCarId={fixedCarId}

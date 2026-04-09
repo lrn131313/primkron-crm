@@ -1,6 +1,7 @@
-import { Banknote, Check, ChevronsUpDown, UserRoundSearch, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Banknote, Check, ChevronsUpDown, UserRoundSearch } from 'lucide-react';
+import { useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
+import { CarCombobox } from '@/components/cars/CarCombobox';
 import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { Car } from '@/hooks/useCars';
 import type { TeamMember } from '@/hooks/useTeamMembers';
 import { LOST_REASONS, SALE_STATUSES, getStatusLabel } from '@/hooks/useSales';
 import { SALE_PAYMENT_METHODS, SALE_TYPES, type SaleFormValues } from '@/hooks/useSaleForm';
@@ -29,7 +29,6 @@ import { cn } from '@/lib/utils';
 
 interface SaleFormBasicsTabProps {
   form: UseFormReturn<SaleFormValues>;
-  cars: Car[];
   teamMembers: TeamMember[];
   fixedCustomerId?: string;
   fixedCarId?: string;
@@ -42,47 +41,21 @@ const normalize = (value: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
-function getCarLabel(car: Pick<Car, 'make' | 'model' | 'year' | 'stock_number'>) {
-  return `${car.make} ${car.model} (${car.year || '—'})`;
-}
-
 function getAgentLabel(member: TeamMember) {
   return member.full_name || `${member.first_name || ''} ${member.last_name || ''}`.trim();
 }
 
 export function SaleFormBasicsTab({
   form,
-  cars,
   teamMembers,
   fixedCustomerId,
   fixedCarId,
   disableAgentSelect = false,
 }: SaleFormBasicsTabProps) {
-  const [carOpen, setCarOpen] = useState(false);
-  const [carSearch, setCarSearch] = useState('');
   const [agentOpen, setAgentOpen] = useState(false);
   const [agentSearch, setAgentSearch] = useState('');
 
-  const selectedCarId = form.watch('car_id');
   const selectedStatus = form.watch('status');
-
-  const selectableCars = useMemo(
-    () =>
-      cars.filter(
-        (car) =>
-          ['available', 'reserved', 'sold_pending'].includes(car.status || '') ||
-          car.id === selectedCarId
-      ),
-    [cars, selectedCarId]
-  );
-
-  const filteredCars = carSearch
-    ? selectableCars.filter((car) =>
-        normalize(`${getCarLabel(car)} ${car.vin || ''} ${car.stock_number || ''}`).includes(
-          normalize(carSearch)
-        )
-      )
-    : selectableCars;
 
   const filteredAgents = agentSearch
     ? teamMembers.filter((member) =>
@@ -110,97 +83,15 @@ export function SaleFormBasicsTab({
           <FormField
             control={form.control}
             name="car_id"
-            render={({ field }) => {
-              const selectedCar = field.value
-                ? selectableCars.find((car) => car.id === field.value)
-                : null;
-              const isFixed = !!fixedCarId;
-
-              return (
-                <FormItem className="flex flex-col">
-                  <FormLabel className="text-sm">Mașină</FormLabel>
-                  <Popover open={isFixed ? false : carOpen} onOpenChange={setCarOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          role="combobox"
-                          disabled={isFixed}
-                          className={cn(
-                            'h-9 w-full justify-between overflow-hidden text-sm font-normal',
-                            !field.value && 'text-muted-foreground'
-                          )}
-                        >
-                          <span className="truncate">
-                            {selectedCar ? getCarLabel(selectedCar) : 'Selectează mașina'}
-                          </span>
-                          {field.value && !isFixed ? (
-                            <span
-                              role="button"
-                              tabIndex={0}
-                              className="ml-2 shrink-0 opacity-50 hover:opacity-100 cursor-pointer"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                e.preventDefault();
-                                field.onChange('');
-                                setCarOpen(false);
-                              }}
-                            >
-                              <X className="h-4 w-4" />
-                            </span>
-                          ) : (
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                          )}
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      className="w-[--radix-popover-trigger-width] min-w-[280px] p-0"
-                      align="start"
-                    >
-                      <Command shouldFilter={false}>
-                        <CommandInput
-                          placeholder="Caută mașină..."
-                          value={carSearch}
-                          onValueChange={setCarSearch}
-                        />
-                        <CommandList className="max-h-[240px]">
-                          <CommandEmpty>Nu s-a găsit nicio mașină.</CommandEmpty>
-                          <CommandGroup>
-                            {filteredCars.map((car) => (
-                              <CommandItem
-                                key={car.id}
-                                value={car.id}
-                                onSelect={() => {
-                                  field.onChange(car.id);
-                                  setCarOpen(false);
-                                  setCarSearch('');
-                                }}
-                              >
-                                <Check
-                                  className={cn(
-                                    'mr-2 h-4 w-4 shrink-0',
-                                    field.value === car.id ? 'opacity-100' : 'opacity-0'
-                                  )}
-                                />
-                                <div className="flex flex-col min-w-0 flex-1">
-                                  <span className="font-medium truncate">{getCarLabel(car)}</span>
-                                  <span className="text-xs text-muted-foreground truncate">
-                                    {car.stock_number || car.vin || 'Fără identificator'}
-                                  </span>
-                                </div>
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              );
-            }}
+            render={({ field }) => (
+              <CarCombobox
+                field={field}
+                label="Mașină"
+                statuses={['available', 'reserved', 'sold_pending']}
+                clearable
+                disabled={!!fixedCarId}
+              />
+            )}
           />
 
           <FormField
