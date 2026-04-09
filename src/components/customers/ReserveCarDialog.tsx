@@ -1,5 +1,5 @@
 import { AlertTriangle, ArrowLeft, Car, Check, Loader2, Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
   AlertDialog,
@@ -31,8 +31,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useCarReservationMutations } from '@/hooks/useCarReservations';
-import { cn } from '@/lib/utils';
-import { useCars } from '@/hooks/useCars';
+import { useCarSearch } from '@/hooks/useCars';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import type { Customer } from '@/hooks/useCustomers';
 
 interface ReserveCarDialogProps {
@@ -43,7 +43,6 @@ interface ReserveCarDialogProps {
 }
 
 export function ReserveCarDialog({ open, onOpenChange, customer, mode }: ReserveCarDialogProps) {
-  const { cars } = useCars();
   const { reserveCarRpc, unreserveCarRpc } = useCarReservationMutations();
   const [step, setStep] = useState<'type' | 'car'>('type');
   const [reservationType, setReservationType] = useState<'temporary' | 'deposit'>('temporary');
@@ -66,37 +65,54 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
     }
   }, [open, mode, customer?.id]);
 
-  const currentlyReserved = cars.filter(
-    (car) => car.status === 'reserved' && car.sold_to === customer?.id
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const onCarStep = (mode === 'cancel' || step === 'car') && open;
+
+  // Reserve mode — selectable cars (available + in_transit + in_compliance)
+  const { data: selectableCars = [], isLoading: selectableLoading } = useCarSearch(
+    debouncedSearch,
+    {
+      enabled: onCarStep && mode === 'reserve',
+      statuses: ['available', 'in_transit', 'in_compliance'],
+    }
   );
 
-  const baseCars =
-    mode === 'reserve'
-      ? [
-          ...cars.filter(
-            (car) =>
-              car.status === 'available' ||
-              car.status === 'in_transit' ||
-              car.status === 'in_compliance'
-          ),
-          // Show reserved cars at the end (disabled, with badge + customer name)
-          ...cars.filter((car) => car.status === 'reserved' && car.sold_to !== customer?.id),
-        ]
-      : currentlyReserved;
+  // Reserve mode — reserved cars held by OTHER customers (shown disabled)
+  const { data: reservedByOthersRaw = [], isLoading: reservedLoading } = useCarSearch(
+    debouncedSearch,
+    {
+      enabled: onCarStep && mode === 'reserve',
+      statuses: ['reserved'],
+      withReservedCustomer: true,
+    }
+  );
+  const reservedByOthers = useMemo(
+    () => reservedByOthersRaw.filter((car) => car.sold_to !== customer?.id),
+    [reservedByOthersRaw, customer?.id]
+  );
 
-  const availableCars = search.trim()
-    ? baseCars.filter((car) => {
-        const normalize = (s: string) =>
-          s
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .toLowerCase();
-        const q = normalize(search);
-        return normalize(
-          `${car.make} ${car.model} ${car.year} ${car.stock_number} ${car.vin || ''}`
-        ).includes(q);
-      })
-    : baseCars;
+  // Cancel mode — current customer's own reservations
+  const { data: cancelCandidates = [], isLoading: cancelLoading } = useCarSearch(
+    debouncedSearch,
+    {
+      enabled: onCarStep && mode === 'cancel' && !!customer?.id,
+      statuses: ['reserved'],
+      soldTo: customer?.id,
+    }
+  );
+
+  // Always need the customer's active reservations for the "replace warning"
+  // (independent of search term). Cheap — `enabled` only when reserve mode open.
+  const { data: currentlyReserved = [] } = useCarSearch('', {
+    enabled: onCarStep && mode === 'reserve' && !!customer?.id,
+    statuses: ['reserved'],
+    soldTo: customer?.id,
+  });
+
+  const availableCars =
+    mode === 'reserve' ? [...selectableCars, ...reservedByOthers] : cancelCandidates;
+  const isSearching =
+    mode === 'reserve' ? selectableLoading || reservedLoading : cancelLoading;
 
   // Check if replacing an existing reservation is needed
   const tryReserve = () => {
@@ -278,19 +294,21 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
         {/* Step 2: Car selection */}
         {(mode === 'cancel' || step === 'car') && (
           <>
-            {baseCars.length > 0 && (
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Caută marcă, model, VIN..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9 h-8 text-sm"
-                />
-              </div>
-            )}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Caută marcă, model, VIN..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9 h-8 text-sm"
+              />
+            </div>
 
-            {availableCars.length === 0 ? (
+            {isSearching && availableCars.length === 0 ? (
+              <div className="flex-1 flex items-center justify-center text-muted-foreground py-8">
+                <Loader2 className="h-4 w-4 animate-spin" />
+              </div>
+            ) : availableCars.length === 0 ? (
               <div className="flex-1 flex items-center justify-center text-muted-foreground py-8">
                 {search.trim()
                   ? 'Nicio mașină găsită pentru căutarea ta.'

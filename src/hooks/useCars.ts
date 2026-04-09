@@ -507,28 +507,52 @@ export const useCars = (filters: CarsFilters = {}) => {
  * @param term - Search term (caller should debounce for best UX, e.g. 300ms)
  * @param options.enabled - Gate the query (e.g. only fetch when popover is open)
  * @param options.statuses - Optional status filter (e.g. ['available'])
+ * @param options.withReservedCustomer - Join `reserved_customer` relation (needed
+ *   by pickers like ReserveCarDialog that display who currently holds a reservation)
+ * @param options.soldTo - Filter to only cars whose `sold_to` matches this customer id
+ *   (used by cancel-reservation pickers)
  */
 export const useCarSearch = (
   term: string,
-  options: { enabled?: boolean; statuses?: string[] } = {}
+  options: {
+    enabled?: boolean;
+    statuses?: string[];
+    withReservedCustomer?: boolean;
+    soldTo?: string;
+  } = {}
 ) => {
   const { profile } = useAuth();
   const branchId = useCurrentBranch();
   const dealershipId = profile?.dealership_id;
   const trimmed = term.trim();
   const statusKey = options.statuses?.join(',') ?? '';
+  const withReserved = options.withReservedCustomer ?? false;
+  const soldToKey = options.soldTo ?? '';
 
   return useQuery({
     placeholderData: keepPreviousData,
-    queryKey: [...queryKeys.cars, 'search', dealershipId, branchId, statusKey, trimmed],
+    queryKey: [
+      ...queryKeys.cars,
+      'search',
+      dealershipId,
+      branchId,
+      statusKey,
+      trimmed,
+      withReserved,
+      soldToKey,
+    ],
     staleTime: 60 * 1000,
     enabled: (options.enabled ?? true) && !!dealershipId,
     queryFn: async () => {
       if (!dealershipId) return [] as Car[];
 
+      const selectCols = withReserved
+        ? 'id, make, model, year, vin, stock_number, status, list_price, sold_to, reserved_customer:customers!cars_sold_to_fkey(id, first_name, last_name, company_name, customer_type, phone)'
+        : 'id, make, model, year, vin, stock_number, status, list_price, sold_to';
+
       let query = supabase
         .from('cars')
-        .select('id, make, model, year, vin, stock_number, status, list_price, sold_to')
+        .select(selectCols)
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
         .order('updated_at', { ascending: false, nullsFirst: false })
@@ -540,6 +564,10 @@ export const useCarSearch = (
 
       if (options.statuses && options.statuses.length > 0) {
         query = query.in('status', options.statuses);
+      }
+
+      if (options.soldTo) {
+        query = query.eq('sold_to', options.soldTo);
       }
 
       if (trimmed) {
