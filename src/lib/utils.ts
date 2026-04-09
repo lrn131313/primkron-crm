@@ -7,7 +7,17 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/** Strip diacritics and lowercase for accent-insensitive search/filter. */
+/**
+ * Strip diacritics and lowercase for accent-insensitive search/filter.
+ *
+ * Contract with Postgres: MUST produce the same output as
+ * `lower(immutable_unaccent(s))` for all Romanian diacritics. This is the
+ * client side of the Phase 8 `*_search` generated columns — any drift will
+ * silently break combobox searches against `make_search`, `last_name_search`,
+ * etc. Enforced by `src/lib/__tests__/normalize-contract.test.ts`.
+ *
+ * @see supabase/migrations/20260409160000_unaccent_search_columns.sql
+ */
 export const normalize = (s: string) =>
   s
     .normalize('NFD')
