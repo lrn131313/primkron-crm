@@ -66,12 +66,6 @@ const DealFormPage = () => {
     handleCloseAttempt,
     confirmClose,
     submitForm,
-    customerPopoverOpen,
-    setCustomerPopoverOpen,
-    carPopoverOpen,
-    setCarPopoverOpen,
-    customers,
-    availableCars,
     teamMembers,
     notesState,
   } = useDealForm({
@@ -112,13 +106,7 @@ const DealFormPage = () => {
           deal={deal}
           activeTab={activeTab}
           onTabChange={handleTabChange}
-          customers={customers}
-          availableCars={availableCars}
           teamMembers={teamMembers}
-          customerPopoverOpen={customerPopoverOpen}
-          setCustomerPopoverOpen={setCustomerPopoverOpen}
-          carPopoverOpen={carPopoverOpen}
-          setCarPopoverOpen={setCarPopoverOpen}
           notesState={notesState}
           defaultCustomerId={defaultCustomerId}
           defaultCarId={defaultCarId}

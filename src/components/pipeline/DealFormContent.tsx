@@ -10,8 +10,6 @@ import {
   type TabValue,
 } from '@/hooks/useDealForm';
 import { cn } from '@/lib/utils';
-import type { Car } from '@/hooks/useCars';
-import type { Customer } from '@/hooks/useCustomers';
 import type { TeamMember } from '@/hooks/useTeamMembers';
 import type { PipelineDeal } from '@/hooks/usePipeline';
 
@@ -23,13 +21,7 @@ interface DealFormContentProps {
   deal: PipelineDeal | null;
   activeTab: TabValue;
   onTabChange: (tab: string) => void;
-  customers: Customer[];
-  availableCars: Car[];
   teamMembers: TeamMember[];
-  customerPopoverOpen: boolean;
-  setCustomerPopoverOpen: (open: boolean) => void;
-  carPopoverOpen: boolean;
-  setCarPopoverOpen: (open: boolean) => void;
   notesState: DealNotesState | null;
   defaultCustomerId?: string;
   defaultCarId?: string;
@@ -40,13 +32,7 @@ export const DealFormContent = ({
   deal,
   activeTab,
   onTabChange,
-  customers,
-  availableCars,
   teamMembers,
-  customerPopoverOpen,
-  setCustomerPopoverOpen,
-  carPopoverOpen,
-  setCarPopoverOpen,
   notesState,
   defaultCustomerId,
   defaultCarId,
@@ -104,13 +90,7 @@ export const DealFormContent = ({
         <DealBasicTab
           form={form}
           deal={deal}
-          customers={customers}
-          availableCars={availableCars}
           teamMembers={teamMembers}
-          customerPopoverOpen={customerPopoverOpen}
-          setCustomerPopoverOpen={setCustomerPopoverOpen}
-          carPopoverOpen={carPopoverOpen}
-          setCarPopoverOpen={setCarPopoverOpen}
           defaultCustomerId={defaultCustomerId}
           defaultCarId={defaultCarId}
         />

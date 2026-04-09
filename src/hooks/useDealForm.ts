@@ -1,11 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { type FieldErrors, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { useAuth } from '@/hooks/useAuth';
-import { type Car, useCars } from '@/hooks/useCars';
-import { type Customer, useCustomers } from '@/hooks/useCustomers';
+import { type Car, useCarById } from '@/hooks/useCars';
+import { type Customer, useCustomerById } from '@/hooks/useCustomers';
 import { useDealNotes, type DealNote } from '@/hooks/useDealNotes';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { PIPELINE_STAGES, type DealFormData, type PipelineDeal } from '@/hooks/usePipeline';
@@ -125,8 +125,6 @@ export function useDealForm({
   onTabChangeExternal,
 }: UseDealFormParams) {
   const { profile } = useAuth();
-  const { customers } = useCustomers({});
-  const { cars } = useCars({});
   const { members: teamMembers } = useTeamMembers();
   const {
     notes: dealNotes,
@@ -139,24 +137,23 @@ export function useDealForm({
   const isEditMode = !!deal;
   const [activeTab, setActiveTab] = useState<TabValue>(normalizeTab(defaultTab) || 'general');
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
-  const [customerPopoverOpen, setCustomerPopoverOpen] = useState(false);
-  const [carPopoverOpen, setCarPopoverOpen] = useState(false);
   const [newNote, setNewNote] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
-
-  const availableCars = useMemo(
-    () =>
-      cars.filter(
-        (car) => car.status === 'available' || car.id === deal?.car_id || car.id === defaultCarId
-      ),
-    [cars, deal?.car_id, defaultCarId]
-  );
 
   const form = useForm<DealFormValues>({
     resolver: zodResolver(dealFormSchema),
     defaultValues: EMPTY_VALUES,
   });
+
+  // Watch selected customer/car IDs so we can resolve their labels for
+  // deal_name auto-generation at submit time. Both hooks are gated by
+  // `enabled: !!id` and share React Query cache with CustomerCombobox/
+  // CarCombobox — zero extra network requests.
+  const watchedCustomerId = form.watch('customer_id');
+  const watchedCarId = form.watch('car_id');
+  const { customer: selectedCustomer } = useCustomerById(watchedCustomerId || undefined);
+  const { car: selectedCar } = useCarById(watchedCarId || undefined);
 
   const hasSetDefaultAgent = useRef(false);
 
@@ -278,10 +275,8 @@ export function useDealForm({
 
   const handleFormSubmit = useCallback(
     async (values: DealFormValues) => {
-      const customer = customers.find((item) => item.id === values.customer_id);
-      const car = availableCars.find((item) => item.id === values.car_id);
-      const customerLabel = customer ? getDealCustomerLabel(customer) : 'Client';
-      const carLabel = car ? `${car.make} ${car.model}` : '';
+      const customerLabel = selectedCustomer ? getDealCustomerLabel(selectedCustomer) : 'Client';
+      const carLabel = selectedCar ? `${selectedCar.make} ${selectedCar.model}` : '';
       const dealName = carLabel ? `${customerLabel} - ${carLabel}` : customerLabel;
 
       await onSubmit({
@@ -297,7 +292,7 @@ export function useDealForm({
         follow_up_date: values.follow_up_date || null,
       });
     },
-    [availableCars, customers, onSubmit]
+    [selectedCustomer, selectedCar, onSubmit]
   );
 
   const submitForm = useCallback(() => {
@@ -330,13 +325,6 @@ export function useDealForm({
     confirmClose,
     handleFormSubmit,
     submitForm,
-    customerPopoverOpen,
-    setCustomerPopoverOpen,
-    carPopoverOpen,
-    setCarPopoverOpen,
-    customers,
-    cars,
-    availableCars,
     teamMembers,
     notesState: isEditMode
       ? {

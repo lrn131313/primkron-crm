@@ -1,17 +1,10 @@
-import { Check, ChevronsUpDown, User2 } from 'lucide-react';
+import { User2 } from 'lucide-react';
 import type { UseFormReturn } from 'react-hook-form';
 
-import { Button } from '@/components/ui/button';
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/command';
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { CarCombobox } from '@/components/cars/CarCombobox';
+import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
+import { FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { FormControl } from '@/components/ui/form';
 import {
   Select,
   SelectContent,
@@ -19,24 +12,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { type Car } from '@/hooks/useCars';
-import { type Customer } from '@/hooks/useCustomers';
 import { type TeamMember } from '@/hooks/useTeamMembers';
 import { PIPELINE_STAGES } from '@/hooks/usePipeline';
-import { type DealFormValues, getDealCarLabel, getDealCustomerLabel } from '@/hooks/useDealForm';
-import { cn } from '@/lib/utils';
+import { type DealFormValues } from '@/hooks/useDealForm';
 import type { PipelineDeal } from '@/hooks/usePipeline';
 
 interface DealBasicTabProps {
   form: UseFormReturn<DealFormValues>;
   deal: PipelineDeal | null;
-  customers: Customer[];
-  availableCars: Car[];
   teamMembers: TeamMember[];
-  customerPopoverOpen: boolean;
-  setCustomerPopoverOpen: (open: boolean) => void;
-  carPopoverOpen: boolean;
-  setCarPopoverOpen: (open: boolean) => void;
   defaultCustomerId?: string;
   defaultCarId?: string;
 }
@@ -44,13 +28,7 @@ interface DealBasicTabProps {
 export const DealBasicTab = ({
   form,
   deal,
-  customers,
-  availableCars,
   teamMembers,
-  customerPopoverOpen,
-  setCustomerPopoverOpen,
-  carPopoverOpen,
-  setCarPopoverOpen,
   defaultCustomerId,
   defaultCarId,
 }: DealBasicTabProps) => {
@@ -65,154 +43,28 @@ export const DealBasicTab = ({
         <FormField
           control={form.control}
           name="customer_id"
-          render={({ field }) => {
-            const selectedCustomer = customers.find((customer) => customer.id === field.value);
-            return (
-              <FormItem>
-                <FormLabel className="text-sm">Client *</FormLabel>
-                <Popover
-                  open={!defaultCustomerId && customerPopoverOpen}
-                  onOpenChange={setCustomerPopoverOpen}
-                >
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        role="combobox"
-                        disabled={!!deal || !!defaultCustomerId}
-                        className={cn(
-                          'h-9 w-full justify-between font-normal text-sm',
-                          !field.value && 'text-muted-foreground'
-                        )}
-                      >
-                        <span className="truncate">
-                          {field.value
-                            ? selectedCustomer
-                              ? getDealCustomerLabel(selectedCustomer)
-                              : 'Selectează client'
-                            : 'Selectează client'}
-                        </span>
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                    <Command>
-                      <CommandInput placeholder="Caută client..." />
-                      <CommandList>
-                        <CommandEmpty>Niciun client găsit.</CommandEmpty>
-                        <CommandGroup>
-                          {customers.map((customer) => (
-                            <CommandItem
-                              key={customer.id}
-                              value={getDealCustomerLabel(customer)}
-                              onSelect={() => {
-                                field.onChange(customer.id);
-                                setCustomerPopoverOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  'mr-2 h-4 w-4',
-                                  field.value === customer.id ? 'opacity-100' : 'opacity-0'
-                                )}
-                              />
-                              {getDealCustomerLabel(customer)}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            );
-          }}
+          render={({ field }) => (
+            <CustomerCombobox
+              field={field}
+              label="Client *"
+              placeholder="Selectează client"
+              disabled={!!deal || !!defaultCustomerId}
+            />
+          )}
         />
 
         <FormField
           control={form.control}
           name="car_id"
-          render={({ field }) => {
-            const selectedCar = availableCars.find((car) => car.id === field.value);
-            const buttonLabel = selectedCar
-              ? `${getDealCarLabel(selectedCar)} - ${selectedCar.stock_number || '—'}`
-              : 'Fără mașină';
-
-            return (
-              <FormItem>
-                <FormLabel className="text-sm">Mașină (opțional)</FormLabel>
-                <Popover open={!defaultCarId && carPopoverOpen} onOpenChange={setCarPopoverOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        role="combobox"
-                        disabled={!!defaultCarId}
-                        className={cn(
-                          'h-9 w-full justify-between font-normal text-sm',
-                          !field.value && 'text-muted-foreground'
-                        )}
-                      >
-                        <span className="truncate">{buttonLabel}</span>
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                    <Command>
-                      <CommandInput placeholder="Caută mașină..." />
-                      <CommandList>
-                        <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
-                        <CommandGroup>
-                          <CommandItem
-                            value="fara-masina"
-                            onSelect={() => {
-                              field.onChange(null);
-                              setCarPopoverOpen(false);
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                'mr-2 h-4 w-4',
-                                !field.value ? 'opacity-100' : 'opacity-0'
-                              )}
-                            />
-                            Fără mașină
-                          </CommandItem>
-                          {availableCars.map((car) => {
-                            const carLabel = `${getDealCarLabel(car)} - ${car.stock_number || '—'}`;
-                            return (
-                              <CommandItem
-                                key={car.id}
-                                value={carLabel}
-                                onSelect={() => {
-                                  field.onChange(car.id);
-                                  setCarPopoverOpen(false);
-                                }}
-                              >
-                                <Check
-                                  className={cn(
-                                    'mr-2 h-4 w-4',
-                                    field.value === car.id ? 'opacity-100' : 'opacity-0'
-                                  )}
-                                />
-                                {carLabel}
-                              </CommandItem>
-                            );
-                          })}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            );
-          }}
+          render={({ field }) => (
+            <CarCombobox
+              field={field}
+              label="Mașină (opțional)"
+              placeholder="Fără mașină"
+              disabled={!!defaultCarId}
+              clearable
+            />
+          )}
         />
       </div>
 
