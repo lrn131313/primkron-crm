@@ -34,7 +34,7 @@ import { normalize } from '@/lib/utils';
  */
 describe('normalize() ↔ PG lower(immutable_unaccent(x)) contract', () => {
   const ROMANIAN_PAIRS: Array<[string, string]> = [
-    // Lowercase diacritics
+    // --- Modern Romanian diacritics (Unicode comma-below, U+0219 / U+021B) ---
     ['mureș', 'mures'],
     ['ștefan', 'stefan'],
     ['răzvan', 'razvan'],
@@ -54,7 +54,25 @@ describe('normalize() ↔ PG lower(immutable_unaccent(x)) contract', () => {
     ['S.C. Țuțurigă S.R.L.', 's.c. tuturiga s.r.l.'],
     ['Mureșan & Fiii', 'muresan & fiii'],
     ['Ion Ionescu — București', 'ion ionescu — bucuresti'],
-    // Already-ASCII should pass through unchanged (lowercased)
+
+    // --- Legacy Romanian diacritics (cedilla variants, Turkish codepoints) ---
+    // Older Windows/mail clients still produce these. ş (U+015F) and ţ (U+0163)
+    // must normalize identically to their modern counterparts ș/ț. Verified live
+    // against PG lower(immutable_unaccent(x)) during Phase 8 review — both client
+    // and server strip combining cedilla (U+0327) via NFD decomposition.
+    ['Mureş', 'mures'],       // s-cedilla U+015F
+    ['mureş', 'mures'],
+    ['Gheorghiţă', 'gheorghita'], // mixed: t-cedilla U+0163 + a-breve
+    ['ţuţurigă', 'tuturiga'],
+    ['cătălinescu', 'catalinescu'],
+
+    // --- Non-Romanian edge case: Turkish dotted I (U+0130) ---
+    // Lower-cases to 'i' via JS .toLowerCase() per Unicode default casing.
+    // PG unaccent also normalizes to 'i'. Documented here because it's the
+    // canonical edge case reviewers cite when questioning normalize contracts.
+    ['İSTANBUL', 'istanbul'],
+
+    // --- Already-ASCII should pass through unchanged (lowercased) ---
     ['ionescu', 'ionescu'],
     ['Dacia Sandero', 'dacia sandero'],
     ['BMW Seria 3 320d', 'bmw seria 3 320d'],
