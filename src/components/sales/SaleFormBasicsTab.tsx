@@ -22,7 +22,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { Car } from '@/hooks/useCars';
-import type { Customer } from '@/hooks/useCustomers';
 import type { TeamMember } from '@/hooks/useTeamMembers';
 import { LOST_REASONS, SALE_STATUSES, getStatusLabel } from '@/hooks/useSales';
 import { SALE_PAYMENT_METHODS, SALE_TYPES, type SaleFormValues } from '@/hooks/useSaleForm';
@@ -30,7 +29,6 @@ import { cn } from '@/lib/utils';
 
 interface SaleFormBasicsTabProps {
   form: UseFormReturn<SaleFormValues>;
-  customers: Customer[];
   cars: Car[];
   teamMembers: TeamMember[];
   fixedCustomerId?: string;
@@ -54,7 +52,6 @@ function getAgentLabel(member: TeamMember) {
 
 export function SaleFormBasicsTab({
   form,
-  customers,
   cars,
   teamMembers,
   fixedCustomerId,
@@ -106,7 +103,7 @@ export function SaleFormBasicsTab({
             control={form.control}
             name="customer_id"
             render={({ field }) => (
-              <CustomerCombobox field={field} customers={customers} disabled={!!fixedCustomerId} />
+              <CustomerCombobox field={field} disabled={!!fixedCustomerId} />
             )}
           />
 

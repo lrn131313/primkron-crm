@@ -1,5 +1,5 @@
-import { Check, ChevronsUpDown } from 'lucide-react';
-import { useState } from 'react';
+import { Check, ChevronsUpDown, Loader2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { type ControllerRenderProps } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,9 +12,11 @@ import {
 } from '@/components/ui/command';
 import { FormControl, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useCustomers, useCustomerSearch } from '@/hooks/useCustomers';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { cn } from '@/lib/utils';
 
-type Customer = {
+type CustomerLike = {
   id: string;
   customer_type: string;
   company_name?: string | null;
@@ -23,34 +25,42 @@ type Customer = {
   email?: string | null;
 };
 
-function getCustomerLabel(customer: Customer): string {
+function getCustomerLabel(customer: CustomerLike): string {
   if (customer.customer_type === 'business') {
     return customer.company_name || customer.email || '';
   }
   return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || customer.email || '';
 }
 
-function normalize(str: string): string {
-  return str
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-}
-
 interface CustomerComboboxProps {
   field: ControllerRenderProps<any, any>;
-  customers: Customer[];
   disabled?: boolean;
 }
 
-export function CustomerCombobox({ field, customers, disabled = false }: CustomerComboboxProps) {
+export function CustomerCombobox({ field, disabled = false }: CustomerComboboxProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
 
-  const selectedCustomer = customers.find((c) => c.id === field.value);
-  const filteredCustomers = search
-    ? customers.filter((c) => normalize(getCustomerLabel(c)).includes(normalize(search)))
-    : customers;
+  // Fetch top 30 matching customers server-side (only when popover is open)
+  const { data: searchResults = [], isLoading } = useCustomerSearch(debouncedSearch, {
+    enabled: open,
+  });
+
+  // Resolve the currently-selected customer's label even if it isn't in the current search page
+  const { customers: selectedById = [] } = useCustomers(
+    field.value ? { customerId: field.value } : {}
+  );
+  const selectedFromResults = searchResults.find((c) => c.id === field.value);
+  const selectedCustomer: CustomerLike | undefined =
+    selectedFromResults ?? (field.value ? selectedById[0] : undefined);
+
+  // Ensure the selected customer is always visible in the list so the check mark renders
+  const displayedCustomers = useMemo<CustomerLike[]>(() => {
+    if (!selectedCustomer) return searchResults;
+    const alreadyPresent = searchResults.some((c) => c.id === selectedCustomer.id);
+    return alreadyPresent ? searchResults : [selectedCustomer, ...searchResults];
+  }, [searchResults, selectedCustomer]);
 
   return (
     <FormItem className="flex flex-col">
@@ -78,30 +88,43 @@ export function CustomerCombobox({ field, customers, disabled = false }: Custome
         </PopoverTrigger>
         <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
           <Command shouldFilter={false}>
-            <CommandInput className="h-8" placeholder="Caută client..." value={search} onValueChange={setSearch} />
+            <CommandInput
+              className="h-8"
+              placeholder="Caută client..."
+              value={search}
+              onValueChange={setSearch}
+            />
             <CommandList>
-              <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
-              <CommandGroup>
-                {filteredCustomers.map((customer) => (
-                  <CommandItem
-                    key={customer.id}
-                    value={customer.id}
-                    onSelect={() => {
-                      field.onChange(customer.id);
-                      setOpen(false);
-                      setSearch('');
-                    }}
-                  >
-                    <Check
-                      className={cn(
-                        'mr-2 h-4 w-4',
-                        field.value === customer.id ? 'opacity-100' : 'opacity-0'
-                      )}
-                    />
-                    {getCustomerLabel(customer)}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
+              {isLoading && displayedCustomers.length === 0 ? (
+                <div className="flex items-center justify-center py-4">
+                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+                <>
+                  <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
+                  <CommandGroup>
+                    {displayedCustomers.map((customer) => (
+                      <CommandItem
+                        key={customer.id}
+                        value={customer.id}
+                        onSelect={() => {
+                          field.onChange(customer.id);
+                          setOpen(false);
+                          setSearch('');
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            'mr-2 h-4 w-4',
+                            field.value === customer.id ? 'opacity-100' : 'opacity-0'
+                          )}
+                        />
+                        {getCustomerLabel(customer)}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </>
+              )}
             </CommandList>
           </Command>
         </PopoverContent>

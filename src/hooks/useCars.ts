@@ -495,6 +495,74 @@ export const useCars = (filters: CarsFilters = {}) => {
 };
 
 // ============================================================================
+// COMBOBOX SEARCH HOOK (server-side search, limit 30, for dropdown pickers)
+// ============================================================================
+
+/**
+ * Lightweight search hook for comboboxes — fetches at most 30 matching cars.
+ *
+ * Use this instead of `useCars()` for combobox / dropdown pickers that need
+ * to search through inventory without loading the entire table into memory.
+ *
+ * @param term - Search term (caller should debounce for best UX, e.g. 300ms)
+ * @param options.enabled - Gate the query (e.g. only fetch when popover is open)
+ * @param options.statuses - Optional status filter (e.g. ['available'])
+ */
+export const useCarSearch = (
+  term: string,
+  options: { enabled?: boolean; statuses?: string[] } = {}
+) => {
+  const { profile } = useAuth();
+  const branchId = useCurrentBranch();
+  const dealershipId = profile?.dealership_id;
+  const trimmed = term.trim();
+  const statusKey = options.statuses?.join(',') ?? '';
+
+  return useQuery({
+    placeholderData: keepPreviousData,
+    queryKey: [...queryKeys.cars, 'search', dealershipId, branchId, statusKey, trimmed],
+    staleTime: 60 * 1000,
+    enabled: (options.enabled ?? true) && !!dealershipId,
+    queryFn: async () => {
+      if (!dealershipId) return [] as Car[];
+
+      let query = supabase
+        .from('cars')
+        .select('id, make, model, year, vin, stock_number, status, list_price, sold_to')
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
+        .order('updated_at', { ascending: false, nullsFirst: false })
+        .limit(30);
+
+      if (branchId) {
+        query = query.eq('branch_id', branchId);
+      }
+
+      if (options.statuses && options.statuses.length > 0) {
+        query = query.in('status', options.statuses);
+      }
+
+      if (trimmed) {
+        const escaped = trimmed.replace(/[%_,]/g, '\\$&');
+        const pattern = `%${escaped}%`;
+        query = query.or(
+          [
+            `make.ilike.${pattern}`,
+            `model.ilike.${pattern}`,
+            `vin.ilike.${pattern}`,
+            `stock_number.ilike.${pattern}`,
+          ].join(',')
+        );
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return (data ?? []) as Car[];
+    },
+  });
+};
+
+// ============================================================================
 // SERVER-PAGINATED HOOK (keyset pagination, server-side search & filters)
 // ============================================================================
 

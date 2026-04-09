@@ -6,7 +6,6 @@ import { ErrorCard } from '@/components/ui/error-card';
 import { SaleFormContent } from '@/components/sales/SaleFormContent';
 import { SaleFormShell } from '@/components/sales/SaleFormShell';
 import { useCars } from '@/hooks/useCars';
-import { useCustomers } from '@/hooks/useCustomers';
 import { useAuth } from '@/hooks/useAuth';
 import {
   getSaleTabWithFirstError,
@@ -56,7 +55,6 @@ export default function SaleFormPage() {
   const defaultTab = searchParams.get('tab') || undefined;
 
   const { data: sale = null, isLoading, error } = useSaleById(isEditMode ? id : undefined);
-  const { customers } = useCustomers();
   const { cars } = useCars({});
   const { members: teamMembers } = useTeamMembers();
   const createSale = useCreateSale();
@@ -155,7 +153,6 @@ export default function SaleFormPage() {
           form={hook.form}
           activeTab={hook.activeTab}
           onTabChange={syncTabToUrl}
-          customers={customers}
           cars={cars}
           teamMembers={teamMembers}
           fixedCustomerId={fixedCustomerId}

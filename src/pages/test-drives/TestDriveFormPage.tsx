@@ -35,7 +35,6 @@ const TestDriveFormPage = () => {
           <TestDriveFormContent
             form={hook.form}
             isEditMode={hook.isEditMode}
-            customers={hook.customers}
             allTestDrives={hook.allTestDrives}
             fixedCustomerId={hook.fixedCustomerId}
             fixedCarId={hook.fixedCarId}

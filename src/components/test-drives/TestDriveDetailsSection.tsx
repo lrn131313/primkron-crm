@@ -8,12 +8,10 @@ import {
   type TestDriveFormValues as TestDriveFieldValues,
 } from '@/components/test-drives/TestDriveFormFields';
 import type { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
-import type { Customer } from '@/hooks/useCustomers';
 import type { TestDrivePageFormValues } from '@/hooks/useTestDriveForm';
 
 interface TestDriveDetailsSectionProps {
   form: UseFormReturn<TestDrivePageFormValues>;
-  customers: Customer[];
   allTestDrives: TestDriveWithRelations[];
   isEditMode: boolean;
   fixedCustomerId?: string;
@@ -24,7 +22,6 @@ interface TestDriveDetailsSectionProps {
 
 export function TestDriveDetailsSection({
   form,
-  customers,
   allTestDrives,
   isEditMode,
   fixedCustomerId,
@@ -47,7 +44,7 @@ export function TestDriveDetailsSection({
             control={form.control}
             name="customer_id"
             render={({ field }) => (
-              <CustomerCombobox field={field} customers={customers} disabled={!!fixedCustomerId} />
+              <CustomerCombobox field={field} disabled={!!fixedCustomerId} />
             )}
           />
         }

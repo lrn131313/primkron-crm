@@ -293,6 +293,67 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
 };
 
 // ============================================================================
+// COMBOBOX SEARCH HOOK (server-side search, limit 30, for dropdown pickers)
+// ============================================================================
+
+/**
+ * Lightweight search hook for comboboxes — fetches at most 30 matching customers.
+ *
+ * Use this instead of `useCustomers()` for combobox / dropdown pickers that need
+ * to search through customers without loading the entire table into memory.
+ *
+ * Pair with `useCustomers({ customerId })` to resolve the currently-selected
+ * customer's display label when the selection isn't in the current search results.
+ *
+ * @param term - Search term (caller should debounce for best UX, e.g. 300ms)
+ * @param options.enabled - Gate the query (e.g. only fetch when popover is open)
+ */
+export const useCustomerSearch = (
+  term: string,
+  options: { enabled?: boolean } = {}
+) => {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+  const trimmed = term.trim();
+
+  return useQuery({
+    placeholderData: keepPreviousData,
+    queryKey: [...queryKeys.customers, 'search', dealershipId, trimmed],
+    staleTime: 60 * 1000,
+    enabled: (options.enabled ?? true) && !!dealershipId,
+    queryFn: async () => {
+      if (!dealershipId) return [] as Customer[];
+
+      let query = supabase
+        .from('customers')
+        .select('id, customer_type, first_name, last_name, company_name, email, phone, cnp, cui, city, county')
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
+        .order('updated_at', { ascending: false, nullsFirst: false })
+        .limit(30);
+
+      if (trimmed) {
+        const escaped = trimmed.replace(/[%_,]/g, '\\$&');
+        const pattern = `%${escaped}%`;
+        query = query.or(
+          [
+            `first_name.ilike.${pattern}`,
+            `last_name.ilike.${pattern}`,
+            `company_name.ilike.${pattern}`,
+            `email.ilike.${pattern}`,
+            `phone.ilike.${pattern}`,
+          ].join(',')
+        );
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return (data ?? []) as Customer[];
+    },
+  });
+};
+
+// ============================================================================
 // SERVER-PAGINATED HOOK (keyset pagination, server-side search & filters)
 // ============================================================================
 

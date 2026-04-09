@@ -31,7 +31,6 @@ import {
   useCreateOrReplaceTestDrive,
 } from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
-import { useCustomers } from '@/hooks/useCustomers';
 import { supabase } from '@/integrations/supabase/client';
 import {
   type TestDriveFormValues,
@@ -70,7 +69,6 @@ export function TestDriveAddDialog({
   const { profile } = useAuth();
 
   const isCustomerFixed = !!customerId;
-  const { customers } = useCustomers();
 
   // Watch car_id for pre-check
   const [watchedCarId, setWatchedCarId] = useState<string | undefined>(carId);
@@ -235,10 +233,7 @@ export function TestDriveAddDialog({
                       control={form.control}
                       name="customer_id"
                       render={({ field }) => (
-                        <CustomerCombobox
-                          field={field}
-                          customers={customers}
-                        />
+                        <CustomerCombobox field={field} />
                       )}
                     />
                   )

@@ -18,7 +18,6 @@ import {
   useUpdateTestDrive,
 } from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
-import { useCustomers } from '@/hooks/useCustomers';
 
 const pageFormSchema = testDriveFormSchema
   .extend({
@@ -100,7 +99,6 @@ export function useTestDriveForm() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const { profile } = useAuth();
-  const { customers } = useCustomers();
   const { data: testDrive, isLoading: isLoadingTestDrive } = useTestDriveById(id);
   const { data: allTestDrives = [] } = useAllTestDrives();
   const createTestDrive = useCreateTestDrive();
@@ -245,7 +243,6 @@ export function useTestDriveForm() {
     activeTab,
     allTestDrives,
     confirmClose,
-    customers,
     fixedCarId,
     fixedCustomerId,
     form,
