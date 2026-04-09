@@ -121,9 +121,9 @@ export const CustomerFormContent = ({
   onNavigateToDuplicate,
 }: CustomerFormContentProps) => {
   return (
-    <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
+    <Tabs value={activeTab} onValueChange={onTabChange} className="flex w-full flex-col gap-5">
       {/* Step Indicator */}
-      <div className="flex items-start justify-between mb-2">
+      <div className="flex items-start justify-between">
         {STEPS.map((step, idx) => {
           const stepIdx = TABS.indexOf(step.value);
           const currentIdx = TABS.indexOf(activeTab);
@@ -170,14 +170,14 @@ export const CustomerFormContent = ({
       </div>
 
       {/* ═══ Tab 1: Contact & Locație ═══ */}
-      <TabsContent value="contact" className="space-y-5 mt-4">
+      <TabsContent value="contact" className="mt-0 data-[state=active]:flex data-[state=active]:flex-col data-[state=active]:gap-5">
         {/* PF Section */}
         {customerType === 'individual' ? (
-          <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-            <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+          <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
               <User2 className="h-4 w-4 text-primary" />
               Persoană Fizică
-            </p>
+            </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
@@ -277,11 +277,11 @@ export const CustomerFormContent = ({
           </div>
         ) : (
           /* PJ Section */
-          <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-            <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+          <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
               <Building2 className="h-4 w-4 text-primary" />
               Persoană Juridică
-            </p>
+            </h3>
             <FormField
               control={form.control}
               name="company_name"
@@ -457,11 +457,11 @@ export const CustomerFormContent = ({
         )}
 
         {/* Address Section */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <MapPin className="h-4 w-4 text-primary" />
             Adresă
-          </p>
+          </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
@@ -646,11 +646,11 @@ export const CustomerFormContent = ({
         </div>
 
         {/* Lead Section */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <Target className="h-4 w-4 text-primary" />
             Lead
-          </p>
+          </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
@@ -704,11 +704,11 @@ export const CustomerFormContent = ({
         </div>
 
         {/* Interes Vehicul */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <Car className="h-4 w-4 text-primary" />
             Interes Vehicul
-          </p>
+          </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               control={form.control}
@@ -804,7 +804,7 @@ export const CustomerFormContent = ({
                 <FormItem>
                   <FormLabel className="text-transparent select-none">Trade-in</FormLabel>
                   <label
-                    className={`flex items-center gap-3 rounded-md border h-9 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
+                    className={`flex items-center gap-3 rounded-md border h-9 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
                   >
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                     <span className="text-sm leading-none">
@@ -837,18 +837,18 @@ export const CustomerFormContent = ({
         </div>
 
         {/* GDPR Consent */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-primary" />
             Protecția Datelor (GDPR)
-          </p>
+          </h3>
           <FormField
             control={form.control}
             name="gdpr_consent"
             render={({ field }) => (
               <FormItem>
                 <label
-                  className={`block rounded-md border cursor-pointer transition-all p-4 ${gdprConsent ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
+                  className={`block rounded-md border cursor-pointer transition-all p-4 ${gdprConsent ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
                 >
                   <div className="flex items-start space-x-3">
                     <Checkbox
@@ -884,15 +884,15 @@ export const CustomerFormContent = ({
       </TabsContent>
 
       {/* ═══ Tab 2: Documente ═══ */}
-      <TabsContent value="documente" className="space-y-5 mt-4">
+      <TabsContent value="documente" className="mt-0 data-[state=active]:flex data-[state=active]:flex-col data-[state=active]:gap-5">
         {customerType === 'individual' ? (
           <>
             {/* Card: Date de Identificare */}
-            <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-              <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
                 <Fingerprint className="h-4 w-4 text-primary" />
                 Date de Identificare
-              </p>
+              </h3>
               <FormField
                 control={form.control}
                 name="cnp"
@@ -988,11 +988,11 @@ export const CustomerFormContent = ({
             </div>
 
             {/* Card: Carte de Identitate */}
-            <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-              <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
                 <CreditCard className="h-4 w-4 text-primary" />
                 Carte de Identitate
-              </p>
+              </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -1065,11 +1065,11 @@ export const CustomerFormContent = ({
             </div>
 
             {/* Card: Permis și Date Bancare */}
-            <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-              <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
                 <Landmark className="h-4 w-4 text-primary" />
                 Permis și Date Bancare
-              </p>
+              </h3>
               <FormField
                 control={form.control}
                 name="driving_license_number"
@@ -1120,11 +1120,11 @@ export const CustomerFormContent = ({
         ) : (
           <>
             {/* Card: Date Bancare Firmă */}
-            <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-              <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
                 <Landmark className="h-4 w-4 text-primary" />
                 Date Bancare
-              </p>
+              </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -1160,11 +1160,11 @@ export const CustomerFormContent = ({
             </div>
 
             {/* Card: Reprezentant Legal */}
-            <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-              <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
                 <UserCheck className="h-4 w-4 text-primary" />
                 Reprezentant Legal
-              </p>
+              </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -1399,18 +1399,18 @@ export const CustomerFormContent = ({
             </div>
 
             {/* Card: Persoană de Contact */}
-            <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-              <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
                 <Phone className="h-4 w-4 text-primary" />
                 Persoană de Contact
-              </p>
+              </h3>
               <FormField
                 control={form.control}
                 name="contact_same_as_representative"
                 render={({ field }) => (
                   <FormItem>
                     <label
-                      className={`flex items-center gap-3 rounded-md border h-9 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
+                      className={`flex items-center gap-3 rounded-md border h-9 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
                     >
                       <Checkbox
                         checked={field.value}
@@ -1514,20 +1514,20 @@ export const CustomerFormContent = ({
       </TabsContent>
 
       {/* ═══ Tab 3: Marketing & Note ═══ */}
-      <TabsContent value="marketing" className="space-y-5 mt-4">
+      <TabsContent value="marketing" className="mt-0 data-[state=active]:flex data-[state=active]:flex-col data-[state=active]:gap-5">
         {/* Card: Preferințe Marketing */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <Megaphone className="h-4 w-4 text-primary" />
             Preferințe Marketing
-          </p>
+          </h3>
           <FormField
             control={form.control}
             name="marketing_consent"
             render={({ field }) => (
               <FormItem>
                 <label
-                  className={`block rounded-md border p-4 cursor-pointer transition-all ${marketingConsent ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
+                  className={`block rounded-md border p-4 cursor-pointer transition-all ${marketingConsent ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
                 >
                   <div className="flex items-start space-x-3">
                     <Checkbox

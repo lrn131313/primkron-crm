@@ -93,7 +93,7 @@ export const CustomerFormShell = ({
   const isAddMode = !customer;
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-5">
       {/* ── PAGE HEADER (breadcrumbs) ── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
         <div className="flex items-center gap-2">
@@ -321,13 +321,13 @@ export const CustomerFormShell = ({
       {/* ── FORM STEP ── */}
       {typeStep === 'form' &&
         (cuiPhase === 'form' || customerType !== 'business' || !!customer) && (
-          <div className="pt-6 pb-6">
+          <div className="pb-6">
             <div className="max-w-3xl mx-auto">
-              <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
+              <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-5">
                 {children}
 
                 {/* Action buttons */}
-                <div className="flex justify-between pt-4 border-t">
+                <div className="flex justify-between">
                   <div>
                     {activeTab !== 'contact' && (
                       <Button type="button" variant="outline" size="sm" onClick={onBack}>
