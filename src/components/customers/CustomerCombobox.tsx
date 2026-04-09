@@ -1,4 +1,4 @@
-import { Check, ChevronsUpDown, Loader2 } from 'lucide-react';
+import { Check, ChevronsUpDown, Loader2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { type ControllerRenderProps } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
@@ -35,9 +35,21 @@ function getCustomerLabel(customer: CustomerLike): string {
 interface CustomerComboboxProps {
   field: ControllerRenderProps<any, any>;
   disabled?: boolean;
+  /** Form label text. Default: "Client *" */
+  label?: string;
+  /** Trigger button placeholder when nothing is selected. Default: "Selectează clientul" */
+  placeholder?: string;
+  /** Show an X clear button when a value is selected. Default: false */
+  clearable?: boolean;
 }
 
-export function CustomerCombobox({ field, disabled = false }: CustomerComboboxProps) {
+export function CustomerCombobox({
+  field,
+  disabled = false,
+  label = 'Client *',
+  placeholder = 'Selectează clientul',
+  clearable = false,
+}: CustomerComboboxProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search, 300);
@@ -62,9 +74,11 @@ export function CustomerCombobox({ field, disabled = false }: CustomerComboboxPr
     return alreadyPresent ? searchResults : [selectedCustomer, ...searchResults];
   }, [searchResults, selectedCustomer]);
 
+  const showClear = clearable && !disabled && !!field.value;
+
   return (
     <FormItem className="flex flex-col">
-      <FormLabel className="text-sm">Client *</FormLabel>
+      <FormLabel className="text-sm">{label}</FormLabel>
       <Popover open={disabled ? false : open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <FormControl>
@@ -80,9 +94,34 @@ export function CustomerCombobox({ field, disabled = false }: CustomerComboboxPr
               )}
             >
               <span className="truncate">
-                {selectedCustomer ? getCustomerLabel(selectedCustomer) : 'Selectează clientul'}
+                {selectedCustomer ? getCustomerLabel(selectedCustomer) : placeholder}
               </span>
-              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              {showClear ? (
+                <span
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Șterge selecția"
+                  className="ml-2 shrink-0 opacity-50 hover:opacity-100 cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    field.onChange(null);
+                    setOpen(false);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      field.onChange(null);
+                      setOpen(false);
+                    }
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                </span>
+              ) : (
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              )}
             </Button>
           </FormControl>
         </PopoverTrigger>
