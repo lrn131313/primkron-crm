@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
+import { normalize } from '@/lib/utils';
 
 /**
  * GDPR / Data Protection Notice — Audit #31
@@ -333,15 +334,26 @@ export const useCustomerSearch = (
         .limit(30);
 
       if (trimmed) {
-        const escaped = trimmed.replace(/[%_,]/g, '\\$&');
-        const pattern = `%${escaped}%`;
+        // Diacritic-insensitive search on name fields via the Phase 8 generated
+        // columns (*_search = lower+unaccent-ed on the server). `normalize()`
+        // must match `lower(immutable_unaccent(x))` — enforced by
+        // `normalize-contract.test.ts`.
+        //
+        // email + phone are left on the original columns because they never
+        // contain diacritics in practice; keeping the raw term avoids needless
+        // normalization.
+        const normalized = normalize(trimmed);
+        const escapedNormalized = normalized.replace(/[%_,]/g, '\\$&');
+        const escapedRaw = trimmed.replace(/[%_,]/g, '\\$&');
+        const patNormalized = `%${escapedNormalized}%`;
+        const patRaw = `%${escapedRaw}%`;
         query = query.or(
           [
-            `first_name.ilike.${pattern}`,
-            `last_name.ilike.${pattern}`,
-            `company_name.ilike.${pattern}`,
-            `email.ilike.${pattern}`,
-            `phone.ilike.${pattern}`,
+            `first_name_search.ilike.${patNormalized}`,
+            `last_name_search.ilike.${patNormalized}`,
+            `company_name_search.ilike.${patNormalized}`,
+            `email.ilike.${patRaw}`,
+            `phone.ilike.${patRaw}`,
           ].join(',')
         );
       }

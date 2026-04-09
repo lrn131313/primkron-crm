@@ -8,6 +8,31 @@ export type Json =
   | Json[]
 
 export type Database = {
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       activity_log: {
@@ -1101,9 +1126,11 @@ export type Database = {
           list_price: number | null
           location_spot: string | null
           make: string
+          make_search: string | null
           market_value_estimated: number | null
           mileage: number | null
           model: string
+          model_search: string | null
           msrp: number | null
           nc8_code: string | null
           negotiable: boolean | null
@@ -1212,9 +1239,11 @@ export type Database = {
           list_price?: number | null
           location_spot?: string | null
           make: string
+          make_search?: string | null
           market_value_estimated?: number | null
           mileage?: number | null
           model: string
+          model_search?: string | null
           msrp?: number | null
           nc8_code?: string | null
           negotiable?: boolean | null
@@ -1323,9 +1352,11 @@ export type Database = {
           list_price?: number | null
           location_spot?: string | null
           make?: string
+          make_search?: string | null
           market_value_estimated?: number | null
           mileage?: number | null
           model?: string
+          model_search?: string | null
           msrp?: number | null
           nc8_code?: string | null
           negotiable?: boolean | null
@@ -1601,6 +1632,85 @@ export type Database = {
           },
           {
             foreignKeyName: "contract_attachments_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contract_clauses: {
+        Row: {
+          body: string
+          contract_id: string
+          created_at: string
+          created_by: string
+          dealership_id: string
+          id: string
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          body?: string
+          contract_id: string
+          created_at?: string
+          created_by: string
+          dealership_id: string
+          id?: string
+          sort_order?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          contract_id?: string
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          id?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_clauses_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_clauses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_clauses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "contract_clauses_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_clauses_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_clauses_dealership_id_fkey"
             columns: ["dealership_id"]
             isOneToOne: false
             referencedRelation: "saas_pending_approvals"
@@ -2139,6 +2249,7 @@ export type Database = {
           city: string
           cnp: string | null
           company_name: string | null
+          company_name_search: string | null
           competitor: string | null
           contact_email: string | null
           contact_phone: string | null
@@ -2155,6 +2266,7 @@ export type Database = {
           driving_license_number: string | null
           email: string
           first_name: string | null
+          first_name_search: string | null
           floor: string | null
           gdpr_consent: boolean
           gdpr_consent_date: string | null
@@ -2168,6 +2280,7 @@ export type Database = {
           last_contact_date: string | null
           last_contacted_by: string | null
           last_name: string | null
+          last_name_search: string | null
           lead_source: string | null
           lead_status: string | null
           legal_form: string | null
@@ -2213,6 +2326,7 @@ export type Database = {
           city: string
           cnp?: string | null
           company_name?: string | null
+          company_name_search?: string | null
           competitor?: string | null
           contact_email?: string | null
           contact_phone?: string | null
@@ -2229,6 +2343,7 @@ export type Database = {
           driving_license_number?: string | null
           email: string
           first_name?: string | null
+          first_name_search?: string | null
           floor?: string | null
           gdpr_consent?: boolean
           gdpr_consent_date?: string | null
@@ -2242,6 +2357,7 @@ export type Database = {
           last_contact_date?: string | null
           last_contacted_by?: string | null
           last_name?: string | null
+          last_name_search?: string | null
           lead_source?: string | null
           lead_status?: string | null
           legal_form?: string | null
@@ -2287,6 +2403,7 @@ export type Database = {
           city?: string
           cnp?: string | null
           company_name?: string | null
+          company_name_search?: string | null
           competitor?: string | null
           contact_email?: string | null
           contact_phone?: string | null
@@ -2303,6 +2420,7 @@ export type Database = {
           driving_license_number?: string | null
           email?: string
           first_name?: string | null
+          first_name_search?: string | null
           floor?: string | null
           gdpr_consent?: boolean
           gdpr_consent_date?: string | null
@@ -2316,6 +2434,7 @@ export type Database = {
           last_contact_date?: string | null
           last_contacted_by?: string | null
           last_name?: string | null
+          last_name_search?: string | null
           lead_source?: string | null
           lead_status?: string | null
           legal_form?: string | null
@@ -6634,6 +6753,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      check_td_overlap: {
+        Args: {
+          p_car_id: string
+          p_date: string
+          p_duration_minutes: number
+          p_exclude_td_id?: string
+        }
+        Returns: boolean
+      }
       cleanup_orphan_auth_users: { Args: never; Returns: undefined }
       cleanup_stale_pending_dealerships: { Args: never; Returns: number }
       complete_assigned_task: {
@@ -6702,6 +6830,10 @@ export type Database = {
         Args: { p_message_id: string }
         Returns: undefined
       }
+      edit_team_message: {
+        Args: { p_content: string; p_message_id: string }
+        Returns: undefined
+      }
       expire_car_reservations: { Args: never; Returns: number }
       find_duplicate_customers: {
         Args: {
@@ -6731,6 +6863,18 @@ export type Database = {
           phone: string
         }[]
       }
+      get_active_td_for_car: {
+        Args: { p_car_id: string }
+        Returns: {
+          customer_company_name: string
+          customer_first_name: string
+          customer_id: string
+          customer_last_name: string
+          customer_type: string
+          td_id: string
+          td_status: string
+        }[]
+      }
       get_active_test_drive_for_car: {
         Args: { p_car_id: string; p_dealership_id: string }
         Returns: {
@@ -6747,6 +6891,7 @@ export type Database = {
           test_drive_date: string
         }[]
       }
+      get_activity_counts: { Args: { p_customer_id: string }; Returns: Json }
       get_agent_performance: {
         Args: {
           p_agent_id: string
@@ -6921,6 +7066,7 @@ export type Database = {
         Returns: boolean
       }
       hook_before_user_created: { Args: { event: Json }; Returns: Json }
+      immutable_unaccent: { Args: { "": string }; Returns: string }
       init_dealership_channels: {
         Args: { p_dealership_id: string }
         Returns: undefined
@@ -7353,6 +7499,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       app_role: ["saas_admin", "owner", "agent"],

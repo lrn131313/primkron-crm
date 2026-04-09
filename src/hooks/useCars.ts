@@ -12,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
+import { normalize } from '@/lib/utils';
 
 export async function checkIncidentServiceOrder(carId: string): Promise<string | null> {
   const { data } = await supabase
@@ -571,14 +572,26 @@ export const useCarSearch = (
       }
 
       if (trimmed) {
-        const escaped = trimmed.replace(/[%_,]/g, '\\$&');
-        const pattern = `%${escaped}%`;
+        // Diacritic-insensitive search on make/model via the Phase 8 generated
+        // columns `make_search` / `model_search` (both are lower+unaccent-ed on
+        // the server). The client-side `normalize()` helper must match the
+        // server's `lower(immutable_unaccent(x))` — enforced by
+        // `normalize-contract.test.ts`.
+        //
+        // vin + stock_number are left on the original columns because they are
+        // alphanumeric only and never contain diacritics; keeping the raw term
+        // avoids unnecessary normalization and matches the DB content exactly.
+        const normalized = normalize(trimmed);
+        const escapedNormalized = normalized.replace(/[%_,]/g, '\\$&');
+        const escapedRaw = trimmed.replace(/[%_,]/g, '\\$&');
+        const patNormalized = `%${escapedNormalized}%`;
+        const patRaw = `%${escapedRaw}%`;
         query = query.or(
           [
-            `make.ilike.${pattern}`,
-            `model.ilike.${pattern}`,
-            `vin.ilike.${pattern}`,
-            `stock_number.ilike.${pattern}`,
+            `make_search.ilike.${patNormalized}`,
+            `model_search.ilike.${patNormalized}`,
+            `vin.ilike.${patRaw}`,
+            `stock_number.ilike.${patRaw}`,
           ].join(',')
         );
       }
