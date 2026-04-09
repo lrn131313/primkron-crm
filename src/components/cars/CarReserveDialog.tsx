@@ -31,7 +31,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { Car as CarType } from '@/hooks/useCars';
-import { useCustomers } from '@/hooks/useCustomers';
+import { useCustomerSearch } from '@/hooks/useCustomers';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
 interface CarReserveDialogProps {
   open: boolean;
@@ -53,7 +54,6 @@ export function CarReserveDialog({
   onReserve,
   isLoading: externalLoading,
 }: CarReserveDialogProps) {
-  const { customers } = useCustomers();
   const [step, setStep] = useState<'type' | 'customer'>('type');
   const [reservationType, setReservationType] = useState<'temporary' | 'deposit'>('temporary');
   const [depositAmount, setDepositAmount] = useState<string>('');
@@ -76,26 +76,10 @@ export function CarReserveDialog({
     }
   }, [open]);
 
-  const normalize = (s: string) =>
-    s
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase();
-
-  const filteredCustomers = search.trim()
-    ? customers.filter((c) => {
-        const q = normalize(search);
-        const name =
-          c.customer_type === 'business'
-            ? c.company_name || ''
-            : `${c.first_name || ''} ${c.last_name || ''}`;
-        return (
-          normalize(name).includes(q) ||
-          normalize(c.email || '').includes(q) ||
-          c.phone?.includes(search)
-        );
-      })
-    : customers;
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const { data: filteredCustomers = [] } = useCustomerSearch(debouncedSearch, {
+    enabled: step === 'customer',
+  });
 
   const isCarAlreadyReserved = car?.status === 'reserved';
 
