@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { useCuiLookup } from '@/features/customer-form/hooks/useCuiLookup';
 import { useCustomerDuplicates } from '@/features/customer-form/hooks/useCustomerDuplicates';
+import { useCustomerFormTabs } from '@/features/customer-form/hooks/useCustomerFormTabs';
 import {
   customerToFormValues,
   EMPTY_FORM_VALUES,
@@ -310,32 +311,7 @@ export function useCustomerForm({
     excludeCustomerId: customer?.id ?? null,
   });
 
-  // ── Tab state ──
-  // Determine initial tab: respect URL tab only if data supports it.
-  // For EDIT: always respect (data is populated from DB).
-  // For ADD: respect only if contact fields are filled (user was here before refresh),
-  //          otherwise force 'contact' to prevent validation bypass.
-  const getInitialTab = (): TabValue => {
-    if (!defaultTab || !(TABS as readonly string[]).includes(defaultTab)) return 'contact';
-    // EDIT mode: respect URL tab (customer loads async, data will populate)
-    if (isEditMode || customer) return defaultTab as TabValue;
-    // ADD mode: force 'contact' to prevent validation bypass
-    return 'contact';
-  };
-  const [activeTab, setActiveTab] = useState<TabValue>(getInitialTab());
   const [countyOpen, setCountyOpen] = useState(false);
-
-  // Sync URL tab on mount: set default tab if missing, or reset bypass on ADD
-  useEffect(() => {
-    if (!defaultTab) {
-      // No tab in URL — set it to match active tab
-      onTabChangeExternal?.(activeTab);
-    } else if (!isEditMode && !customer && defaultTab !== 'contact' && activeTab === 'contact') {
-      // ADD mode bypass attempt — force back to contact
-      onTabChangeExternal?.('contact');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // only on mount
 
   // ── Form ──
   const form = useForm<CustomerFormData>({
@@ -356,6 +332,22 @@ export function useCustomerForm({
     setCuiInput,
     handleCheckCui,
   } = useCuiLookup({ form, isEditMode, defaultType, defaultTab });
+
+  // ── Tab FSM ──
+  const {
+    activeTab,
+    setActiveTab,
+    validateContactTab,
+    handleTabChange,
+    handleContinue,
+    handleBack,
+  } = useCustomerFormTabs({
+    form,
+    customer,
+    isEditMode,
+    defaultTab,
+    onTabChangeExternal,
+  });
 
   // ── Populate form for EDIT ──
   useEffect(() => {
@@ -397,51 +389,6 @@ export function useCustomerForm({
     },
     [form]
   );
-
-  // ── Tab navigation ──
-  const validateContactTab = async (): Promise<boolean> => {
-    const fields: (keyof CustomerFormData)[] = ['email', 'phone', 'city', 'county'];
-    if (form.getValues('customer_type') === 'individual') {
-      fields.push('first_name', 'last_name');
-    } else {
-      fields.push('company_name', 'cui');
-    }
-    return form.trigger(fields);
-  };
-
-  const handleTabChange = async (tab: string) => {
-    const target = tab as TabValue;
-    const targetIdx = TABS.indexOf(target);
-    const currentIdx = TABS.indexOf(activeTab);
-
-    if (targetIdx > currentIdx && currentIdx === 0) {
-      if (!(await validateContactTab())) return;
-    }
-    setActiveTab(target);
-    onTabChangeExternal?.(target);
-  };
-
-  const handleContinue = async () => {
-    if (activeTab === 'contact') {
-      if (await validateContactTab()) {
-        setActiveTab('documente');
-        onTabChangeExternal?.('documente');
-      }
-    } else if (activeTab === 'documente') {
-      setActiveTab('marketing');
-      onTabChangeExternal?.('marketing');
-    }
-  };
-
-  const handleBack = () => {
-    if (activeTab === 'documente') {
-      setActiveTab('contact');
-      onTabChangeExternal?.('contact');
-    } else if (activeTab === 'marketing') {
-      setActiveTab('documente');
-      onTabChangeExternal?.('documente');
-    }
-  };
 
   // ── Browser back/refresh protection ──
   const customerIsDirtyRef = useRef(false);
