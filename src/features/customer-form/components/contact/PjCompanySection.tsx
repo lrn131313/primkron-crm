@@ -21,17 +21,15 @@ import {
   useCustomerFormInstance,
   useCustomerFormUi,
 } from '@/features/customer-form/context/CustomerFormContext';
+import { useNavigateToCustomer } from '@/features/customer-form/context/NavigateToCustomerContext';
 
 const LEGAL_FORMS = ['SRL', 'SA', 'SNC', 'SCS', 'PFA', 'II', 'IF', 'SCA', 'RA', 'ONG'];
 
 export const PjCompanySection = () => {
   const { form, syncContactFromRepresentative } = useCustomerFormInstance();
-  const {
-    onDuplicateFieldBlur,
-    duplicateFieldWarnings,
-    duplicateFieldChecking,
-    onNavigateToDuplicate,
-  } = useCustomerFormUi();
+  const { onDuplicateFieldBlur, duplicateFieldWarnings, duplicateFieldChecking } =
+    useCustomerFormUi();
+  const onNavigateToDuplicate = useNavigateToCustomer();
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">

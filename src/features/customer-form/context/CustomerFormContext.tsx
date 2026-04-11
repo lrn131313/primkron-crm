@@ -67,7 +67,6 @@ export interface CustomerFormUiValue {
   setShowDuplicateConfirm: (v: boolean) => void;
   duplicateMatches: DuplicateMatch[];
   duplicateResolveRef: React.MutableRefObject<((r: DuplicateResolution) => void) | null>;
-  onNavigateToDuplicate: (id: string) => void;
 
   // ── Type pre-step ──
   typeStep: 'select' | 'form';
@@ -144,7 +143,6 @@ export function CustomerFormProvider({
       setShowDuplicateConfirm: value.setShowDuplicateConfirm,
       duplicateMatches: value.duplicateMatches,
       duplicateResolveRef: value.duplicateResolveRef,
-      onNavigateToDuplicate: value.onNavigateToDuplicate,
       typeStep: value.typeStep,
       preStepChoice: value.preStepChoice,
       onTypeSelect: value.onTypeSelect,
@@ -180,7 +178,6 @@ export function CustomerFormProvider({
       value.setShowDuplicateConfirm,
       value.duplicateMatches,
       value.duplicateResolveRef,
-      value.onNavigateToDuplicate,
       value.typeStep,
       value.preStepChoice,
       value.onTypeSelect,

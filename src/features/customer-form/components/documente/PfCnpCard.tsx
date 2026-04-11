@@ -14,15 +14,13 @@ import {
   useCustomerFormInstance,
   useCustomerFormUi,
 } from '@/features/customer-form/context/CustomerFormContext';
+import { useNavigateToCustomer } from '@/features/customer-form/context/NavigateToCustomerContext';
 
 export const PfCnpCard = () => {
   const { form } = useCustomerFormInstance();
-  const {
-    onDuplicateFieldBlur,
-    duplicateFieldWarnings,
-    duplicateFieldChecking,
-    onNavigateToDuplicate,
-  } = useCustomerFormUi();
+  const { onDuplicateFieldBlur, duplicateFieldWarnings, duplicateFieldChecking } =
+    useCustomerFormUi();
+  const onNavigateToDuplicate = useNavigateToCustomer();
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">

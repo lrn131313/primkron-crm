@@ -21,6 +21,7 @@ import {
   type CustomerFormContextValue,
   CustomerFormProvider,
 } from '@/features/customer-form/context/CustomerFormContext';
+import { NavigateToCustomerProvider } from '@/features/customer-form/context/NavigateToCustomerContext';
 import { type Customer, type CustomerInsert } from '@/hooks/useCustomers';
 import { useCustomerForm } from '@/hooks/useCustomerForm';
 import { useDuplicateFieldCheck } from '@/hooks/useDuplicateFieldCheck';
@@ -74,7 +75,6 @@ export const CustomerFormDialog = ({
       onConfirmTypeChange: () => {},
       onCuiLookup: () => {},
       onCuiManual: () => {},
-      onNavigateToDuplicate,
       onDuplicateFieldBlur: dupCheck.checkField,
       duplicateFieldWarnings: dupCheck.warnings,
       duplicateFieldChecking: dupCheck.checking,
@@ -82,7 +82,6 @@ export const CustomerFormDialog = ({
     [
       hook,
       isSubmitting,
-      onNavigateToDuplicate,
       dupCheck.checkField,
       dupCheck.warnings,
       dupCheck.checking,
@@ -92,6 +91,7 @@ export const CustomerFormDialog = ({
   if (!open) return null;
 
   return (
+    <NavigateToCustomerProvider value={onNavigateToDuplicate}>
     <CustomerFormProvider value={contextValue}>
       <Dialog open={open} onOpenChange={(o) => hook.handleOpenChange(o)}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -205,5 +205,6 @@ export const CustomerFormDialog = ({
         }}
       />
     </CustomerFormProvider>
+    </NavigateToCustomerProvider>
   );
 };

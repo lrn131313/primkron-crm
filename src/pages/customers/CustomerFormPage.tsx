@@ -10,6 +10,7 @@ import {
   type CustomerFormContextValue,
   CustomerFormProvider,
 } from '@/features/customer-form/context/CustomerFormContext';
+import { NavigateToCustomerProvider } from '@/features/customer-form/context/NavigateToCustomerContext';
 import { useAuth } from '@/hooks/useAuth';
 import { saveCustomerType } from '@/features/customer-form/schema';
 import { useCustomerForm } from '@/hooks/useCustomerForm';
@@ -204,7 +205,6 @@ const CustomerFormPage = () => {
       onConfirmTypeChange: handleConfirmTypeChange,
       onCuiLookup: handleCuiLookup,
       onCuiManual: handleCuiManual,
-      onNavigateToDuplicate,
       onDuplicateFieldBlur: dupCheck.checkField,
       duplicateFieldWarnings: dupCheck.warnings,
       duplicateFieldChecking: dupCheck.checking,
@@ -220,7 +220,6 @@ const CustomerFormPage = () => {
       handleConfirmTypeChange,
       handleCuiLookup,
       handleCuiManual,
-      onNavigateToDuplicate,
       dupCheck.checkField,
       dupCheck.warnings,
       dupCheck.checking,
@@ -228,13 +227,15 @@ const CustomerFormPage = () => {
   );
 
   return (
-    <CustomerFormProvider value={contextValue}>
-      <CustomerFormShell>
-        <Form {...hook.form}>
-          <CustomerFormContent />
-        </Form>
-      </CustomerFormShell>
-    </CustomerFormProvider>
+    <NavigateToCustomerProvider value={onNavigateToDuplicate}>
+      <CustomerFormProvider value={contextValue}>
+        <CustomerFormShell>
+          <Form {...hook.form}>
+            <CustomerFormContent />
+          </Form>
+        </CustomerFormShell>
+      </CustomerFormProvider>
+    </NavigateToCustomerProvider>
   );
 };
 
