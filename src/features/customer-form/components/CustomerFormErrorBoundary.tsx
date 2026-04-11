@@ -28,8 +28,19 @@ export class CustomerFormErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    // Intentionally console-only — Sentry already hooks window.onerror
-    // in production; this is belt + suspenders for dev visibility.
+    // React error boundaries intercept errors inside componentDidCatch,
+    // so the error never bubbles to window.onerror — meaning the
+    // CDN-loaded Sentry global handler (js-de.sentry-cdn.com) never
+    // sees it. Capture it explicitly. Optional chaining handles the
+    // race where the CDN bundle hasn't finished loading yet; in that
+    // case the error falls back to the console log below.
+    (
+      window as unknown as {
+        Sentry?: { captureException: (err: unknown, ctx?: unknown) => void };
+      }
+    ).Sentry?.captureException(error, {
+      contexts: { react: { componentStack: info.componentStack } },
+    });
     console.error('[CustomerFormErrorBoundary]', error, info.componentStack);
   }
 
