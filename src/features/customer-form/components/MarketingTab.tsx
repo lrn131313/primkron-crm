@@ -3,7 +3,7 @@ import { Megaphone } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { TabsContent } from '@/components/ui/tabs';
-import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import { useCustomerFormInstance } from '@/features/customer-form/context/CustomerFormContext';
 
 const MARKETING_CHANNELS = [
   { value: 'email', label: 'Email' },
@@ -17,7 +17,7 @@ const MARKETING_CHANNELS = [
  * re-renders on that flip, not on every keystroke elsewhere.
  */
 export const MarketingTab = () => {
-  const { form } = useCustomerFormContext();
+  const { form } = useCustomerFormInstance();
   const marketingConsent = form.watch('marketing_consent');
 
   return (

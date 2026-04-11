@@ -10,16 +10,19 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { CnpField } from '@/features/customer-form/components/fields/CnpField';
-import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import {
+  useCustomerFormInstance,
+  useCustomerFormUi,
+} from '@/features/customer-form/context/CustomerFormContext';
 
 export const PfCnpCard = () => {
+  const { form } = useCustomerFormInstance();
   const {
-    form,
     onDuplicateFieldBlur,
     duplicateFieldWarnings,
     duplicateFieldChecking,
     onNavigateToDuplicate,
-  } = useCustomerFormContext();
+  } = useCustomerFormUi();
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">

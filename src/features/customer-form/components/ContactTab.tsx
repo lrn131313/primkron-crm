@@ -7,7 +7,7 @@ import { LeadSection } from '@/features/customer-form/components/contact/LeadSec
 import { PfIdentitySection } from '@/features/customer-form/components/contact/PfIdentitySection';
 import { PjCompanySection } from '@/features/customer-form/components/contact/PjCompanySection';
 import { VehicleInterestSection } from '@/features/customer-form/components/contact/VehicleInterestSection';
-import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import { useCustomerFormInstance } from '@/features/customer-form/context/CustomerFormContext';
 
 /**
  * "Contact & Locație" tab body — dispatches to per-section components.
@@ -15,7 +15,7 @@ import { useCustomerFormContext } from '@/features/customer-form/context/Custome
  * section without re-rendering the rest.
  */
 export const ContactTab = () => {
-  const { form } = useCustomerFormContext();
+  const { form } = useCustomerFormInstance();
   const customerType = useWatch({ control: form.control, name: 'customer_type' });
 
   return (

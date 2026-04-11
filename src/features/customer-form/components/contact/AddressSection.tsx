@@ -18,12 +18,16 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import {
+  useCustomerFormInstance,
+  useCustomerFormUi,
+} from '@/features/customer-form/context/CustomerFormContext';
 import { ROMANIAN_COUNTIES } from '@/hooks/useCustomers';
 import { cn } from '@/lib/utils';
 
 export const AddressSection = () => {
-  const { form, countyOpen, setCountyOpen } = useCustomerFormContext();
+  const { form } = useCustomerFormInstance();
+  const { countyOpen, setCountyOpen } = useCustomerFormUi();
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">

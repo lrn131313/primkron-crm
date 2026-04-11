@@ -10,10 +10,10 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { CnpField } from '@/features/customer-form/components/fields/CnpField';
-import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import { useCustomerFormInstance } from '@/features/customer-form/context/CustomerFormContext';
 
 export const PjRepresentativeCard = () => {
-  const { form, syncContactFromRepresentative } = useCustomerFormContext();
+  const { form, syncContactFromRepresentative } = useCustomerFormInstance();
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">

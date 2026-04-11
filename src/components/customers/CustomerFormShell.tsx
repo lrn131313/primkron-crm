@@ -13,7 +13,10 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { DuplicateCustomerDialog } from '@/components/customers/DuplicateCustomerDialog';
-import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import {
+  useCustomerFormInstance,
+  useCustomerFormUi,
+} from '@/features/customer-form/context/CustomerFormContext';
 import { cn } from '@/lib/utils';
 
 interface CustomerFormShellProps {
@@ -26,15 +29,12 @@ interface CustomerFormShellProps {
  * container. All state is read from <CustomerFormProvider>.
  */
 export const CustomerFormShell = ({ children }: CustomerFormShellProps) => {
+  const { form, customer, isSubmitting, handleFormSubmit } = useCustomerFormInstance();
   const {
-    form,
-    customer,
     activeTab,
-    isSubmitting,
     handleOpenChange,
     handleContinue: onContinue,
     handleBack: onBack,
-    handleFormSubmit,
     typeStep,
     preStepChoice,
     onTypeSelect,
@@ -55,7 +55,7 @@ export const CustomerFormShell = ({ children }: CustomerFormShellProps) => {
     setShowDuplicateConfirm,
     duplicateMatches,
     duplicateResolveRef,
-  } = useCustomerFormContext();
+  } = useCustomerFormUi();
 
   const customerType = form.watch('customer_type');
   const onClose = () => handleOpenChange(false);

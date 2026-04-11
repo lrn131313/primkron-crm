@@ -3,11 +3,11 @@ import { useWatch } from 'react-hook-form';
 
 import { Checkbox } from '@/components/ui/checkbox';
 import { FormField, FormItem, FormMessage } from '@/components/ui/form';
-import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import { useCustomerFormInstance } from '@/features/customer-form/context/CustomerFormContext';
 import { safeFormatDate } from '@/lib/utils';
 
 export const GdprSection = () => {
-  const { form, customer } = useCustomerFormContext();
+  const { form, customer } = useCustomerFormInstance();
   const gdprConsent = useWatch({ control: form.control, name: 'gdpr_consent' });
 
   return (

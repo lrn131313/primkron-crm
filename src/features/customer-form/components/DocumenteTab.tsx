@@ -7,14 +7,14 @@ import { PfIdentityCard } from '@/features/customer-form/components/documente/Pf
 import { PjBankCard } from '@/features/customer-form/components/documente/PjBankCard';
 import { PjContactPersonCard } from '@/features/customer-form/components/documente/PjContactPersonCard';
 import { PjRepresentativeCard } from '@/features/customer-form/components/documente/PjRepresentativeCard';
-import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import { useCustomerFormInstance } from '@/features/customer-form/context/CustomerFormContext';
 
 /**
  * "Documente" tab body — dispatches to per-card components. PF renders
  * CNP/CI/Bank cards; PJ renders Bank/Representative/Contact-person cards.
  */
 export const DocumenteTab = () => {
-  const { form } = useCustomerFormContext();
+  const { form } = useCustomerFormInstance();
   const customerType = useWatch({ control: form.control, name: 'customer_type' });
 
   return (

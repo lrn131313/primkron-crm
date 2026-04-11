@@ -17,19 +17,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import {
+  useCustomerFormInstance,
+  useCustomerFormUi,
+} from '@/features/customer-form/context/CustomerFormContext';
 
 const LEGAL_FORMS = ['SRL', 'SA', 'SNC', 'SCS', 'PFA', 'II', 'IF', 'SCA', 'RA', 'ONG'];
 
 export const PjCompanySection = () => {
+  const { form, syncContactFromRepresentative } = useCustomerFormInstance();
   const {
-    form,
-    syncContactFromRepresentative,
     onDuplicateFieldBlur,
     duplicateFieldWarnings,
     duplicateFieldChecking,
     onNavigateToDuplicate,
-  } = useCustomerFormContext();
+  } = useCustomerFormUi();
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">

@@ -8,10 +8,10 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import { useCustomerFormInstance } from '@/features/customer-form/context/CustomerFormContext';
 
 export const PfBankAndLicenseCard = () => {
-  const { form } = useCustomerFormContext();
+  const { form } = useCustomerFormInstance();
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">

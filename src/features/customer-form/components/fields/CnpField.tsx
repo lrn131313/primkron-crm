@@ -10,7 +10,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import { useCustomerFormInstance } from '@/features/customer-form/context/CustomerFormContext';
 import type { CustomerFormData } from '@/features/customer-form/schema';
 import { validateCnp } from '@/lib/validateCnp';
 
@@ -42,7 +42,7 @@ export const CnpField = ({
   onValidCnp,
   children,
 }: CnpFieldProps) => {
-  const { form } = useCustomerFormContext();
+  const { form } = useCustomerFormInstance();
   const value = useWatch({ control: form.control, name }) as string | undefined;
 
   const { status, error } = useMemo(() => {

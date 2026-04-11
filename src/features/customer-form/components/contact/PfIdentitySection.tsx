@@ -9,16 +9,19 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import {
+  useCustomerFormInstance,
+  useCustomerFormUi,
+} from '@/features/customer-form/context/CustomerFormContext';
 
 export const PfIdentitySection = () => {
+  const { form } = useCustomerFormInstance();
   const {
-    form,
     onDuplicateFieldBlur,
     duplicateFieldWarnings,
     duplicateFieldChecking,
     onNavigateToDuplicate,
-  } = useCustomerFormContext();
+  } = useCustomerFormUi();
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">

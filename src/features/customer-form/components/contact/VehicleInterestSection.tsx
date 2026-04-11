@@ -18,10 +18,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import { useCustomerFormInstance } from '@/features/customer-form/context/CustomerFormContext';
 
 export const VehicleInterestSection = () => {
-  const { form } = useCustomerFormContext();
+  const { form } = useCustomerFormInstance();
   const tradeIn = useWatch({ control: form.control, name: 'trade_in' });
 
   return (

@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense } from 'react';
 import { Check } from 'lucide-react';
 
 import { Tabs } from '@/components/ui/tabs';
-import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import { useCustomerFormUi } from '@/features/customer-form/context/CustomerFormContext';
 import { STEPS, TABS } from '@/features/customer-form/schema';
 import { cn } from '@/lib/utils';
 
@@ -37,7 +37,7 @@ const TabFallback = () => (
  * this orchestrator only owns the tab FSM plumbing.
  */
 export const CustomerFormContent = () => {
-  const { activeTab, handleTabChange: onTabChange } = useCustomerFormContext();
+  const { activeTab, handleTabChange: onTabChange } = useCustomerFormUi();
 
   return (
     <Tabs value={activeTab} onValueChange={onTabChange} className="flex w-full flex-col gap-5">

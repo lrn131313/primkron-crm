@@ -14,11 +14,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import { useCustomerFormInstance } from '@/features/customer-form/context/CustomerFormContext';
 import { CUSTOMER_STATUSES, LEAD_SOURCES } from '@/hooks/useCustomers';
 
 export const LeadSection = () => {
-  const { form } = useCustomerFormContext();
+  const { form } = useCustomerFormInstance();
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
