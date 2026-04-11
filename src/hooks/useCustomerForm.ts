@@ -3,9 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import { toast } from 'sonner';
-
 import { useCuiLookup } from '@/features/customer-form/hooks/useCuiLookup';
+import { useCustomerDuplicates } from '@/features/customer-form/hooks/useCustomerDuplicates';
 import {
   customerToFormValues,
   EMPTY_FORM_VALUES,
@@ -13,7 +12,6 @@ import {
 } from '@/features/customer-form/mappers';
 import { useAuth } from '@/hooks/useAuth';
 import { type Customer, type CustomerInsert } from '@/hooks/useCustomers';
-import { supabase } from '@/integrations/supabase/client';
 import { validateCuiFormat } from '@/lib/efactura/validateCui';
 import { validateCnp } from '@/lib/validateCnp';
 
@@ -297,23 +295,20 @@ export function useCustomerForm({
   const savedCnpRef = useRef('');
   const savedCuiRef = useRef('');
 
-  // ── Confirmation state ──
+  // ── Close confirmation state ──
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
-  const [showDuplicateConfirm, setShowDuplicateConfirm] = useState(false);
-  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatch[]>([]);
-  const duplicateResolveRef = useRef<((result: 'continue' | 'cancel' | string) => void) | null>(
-    null
-  );
 
-  // ── Cleanup pending duplicate promise on unmount ──
-  useEffect(() => {
-    return () => {
-      if (duplicateResolveRef.current) {
-        duplicateResolveRef.current('cancel');
-        duplicateResolveRef.current = null;
-      }
-    };
-  }, []);
+  // ── Duplicate detection gate ──
+  const {
+    showDuplicateConfirm,
+    setShowDuplicateConfirm,
+    duplicateMatches,
+    duplicateResolveRef,
+    checkDuplicates,
+  } = useCustomerDuplicates({
+    dealershipId: profile?.dealership_id,
+    excludeCustomerId: customer?.id ?? null,
+  });
 
   // ── Tab state ──
   // Determine initial tab: respect URL tab only if data supports it.
@@ -482,46 +477,12 @@ export function useCustomerForm({
   const handleFormSubmit = async (data: CustomerFormData) => {
     const submitData = formValuesToInsert(data, customer);
 
-    // Check for duplicate customers via multi-field RPC
-    if (profile?.dealership_id) {
-      const { data: duplicates, error: dupError } = await supabase.rpc(
-        'find_duplicate_customers' as string,
-        {
-          p_dealership_id: profile.dealership_id,
-          p_customer_type: data.customer_type,
-          p_first_name: data.first_name || null,
-          p_last_name: data.last_name || null,
-          p_company_name: data.company_name || null,
-          p_email: data.email || null,
-          p_phone: data.phone || null,
-          p_cnp: data.cnp || null,
-          p_cui: data.cui || null,
-          p_representative_cnp: data.representative_cnp || null,
-          p_exclude_id: customer?.id || null,
-        }
-      );
-
-      if (dupError) {
-        console.error('Duplicate check failed:', dupError);
-        toast.error('Verificarea duplicatelor a eșuat. Continuăm cu salvarea.');
-      }
-
-      if (duplicates && (duplicates as DuplicateMatch[]).length > 0) {
-        setDuplicateMatches(duplicates as DuplicateMatch[]);
-        setShowDuplicateConfirm(true);
-        const userChoice = await new Promise<'continue' | 'cancel' | string>((resolve) => {
-          duplicateResolveRef.current = resolve;
-        });
-        setShowDuplicateConfirm(false);
-        setDuplicateMatches([]);
-
-        if (userChoice === 'cancel') return;
-        if (userChoice !== 'continue') {
-          // userChoice is a customer ID — delegate navigation to parent context
-          onNavigateToDuplicate?.(userChoice);
-          return;
-        }
-      }
+    const resolution = await checkDuplicates(data);
+    if (resolution === 'cancel') return;
+    if (resolution !== 'continue') {
+      // resolution is a customer ID — delegate navigation to parent context
+      onNavigateToDuplicate?.(resolution);
+      return;
     }
 
     await onSubmit(submitData);
