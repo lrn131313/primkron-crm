@@ -70,25 +70,26 @@ export const CnpField = ({ name, birthDateName, label, onValidCnp, children }: C
               onChange={(e) => {
                 field.onChange(e);
                 const val = e.target.value;
-                if (!val || val.length !== 13) {
-                  if (val.length < 13) {
-                    form.setValue(birthDateName, '', { shouldDirty: true });
-                  }
+                // Clear derived birth date upfront on any non-valid CNP,
+                // including a 13-char value that fails the checksum or
+                // a same-length edit that invalidates a previously valid
+                // CNP. The valid branch below re-stamps it.
+                const result =
+                  val && val.length === 13 ? validateCnp(val) : { valid: false as const };
+                if (!result.valid) {
+                  form.setValue(birthDateName, '', { shouldDirty: true });
                   return;
                 }
-                const result = validateCnp(val);
-                if (result.valid) {
-                  if (result.birthDate) {
-                    const bd = result.birthDate;
-                    const yyyy = bd.getFullYear();
-                    const mm = String(bd.getMonth() + 1).padStart(2, '0');
-                    const dd = String(bd.getDate()).padStart(2, '0');
-                    form.setValue(birthDateName, `${yyyy}-${mm}-${dd}`, {
-                      shouldDirty: true,
-                    });
-                  }
-                  onValidCnp?.(val);
+                if (result.birthDate) {
+                  const bd = result.birthDate;
+                  const yyyy = bd.getFullYear();
+                  const mm = String(bd.getMonth() + 1).padStart(2, '0');
+                  const dd = String(bd.getDate()).padStart(2, '0');
+                  form.setValue(birthDateName, `${yyyy}-${mm}-${dd}`, {
+                    shouldDirty: true,
+                  });
                 }
+                onValidCnp?.(val);
               }}
               onBlur={(e) => {
                 field.onBlur();
