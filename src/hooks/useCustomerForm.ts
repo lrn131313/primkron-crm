@@ -5,13 +5,14 @@ import { z } from 'zod';
 
 import { toast } from 'sonner';
 
+import { useCuiLookup } from '@/features/customer-form/hooks/useCuiLookup';
 import {
   customerToFormValues,
   EMPTY_FORM_VALUES,
   formValuesToInsert,
 } from '@/features/customer-form/mappers';
 import { useAuth } from '@/hooks/useAuth';
-import { type Customer, type CustomerInsert, ROMANIAN_COUNTIES } from '@/hooks/useCustomers';
+import { type Customer, type CustomerInsert } from '@/hooks/useCustomers';
 import { supabase } from '@/integrations/supabase/client';
 import { validateCuiFormat } from '@/lib/efactura/validateCui';
 import { validateCnp } from '@/lib/validateCnp';
@@ -286,21 +287,11 @@ export function useCustomerForm({
 }: UseCustomerFormParams) {
   const { profile } = useAuth();
 
-  // ── CNP/CUI validation state ──
+  // ── CNP validation state ──
   const [cnpStatus, setCnpStatus] = useState<'idle' | 'valid' | 'invalid'>('idle');
   const [cnpError, setCnpError] = useState('');
   const [repCnpStatus, setRepCnpStatus] = useState<'idle' | 'valid' | 'invalid'>('idle');
   const [repCnpError, setRepCnpError] = useState('');
-
-  // ── CUI lookup state ──
-  const [cuiCheckStatus, setCuiCheckStatus] = useState<'idle' | 'loading' | 'valid' | 'invalid'>(
-    'idle'
-  );
-  const [cuiPhase, setCuiPhase] = useState<'cui' | 'form'>(() =>
-    !isEditMode && defaultType === 'business' && !defaultTab ? 'cui' : 'form'
-  );
-  const [cuiInput, setCuiInput] = useState('');
-  const lastCuiLookupRef = useRef<number>(0);
 
   // ── Type refs ──
   const savedCnpRef = useRef('');
@@ -360,6 +351,17 @@ export function useCustomerForm({
     },
   });
 
+  // ── CUI lookup (ANAF) ──
+  const {
+    cuiCheckStatus,
+    setCuiCheckStatus,
+    cuiPhase,
+    setCuiPhase,
+    cuiInput,
+    setCuiInput,
+    handleCheckCui,
+  } = useCuiLookup({ form, isEditMode, defaultType, defaultTab });
+
   // ── Populate form for EDIT ──
   useEffect(() => {
     if (customer) {
@@ -400,59 +402,6 @@ export function useCustomerForm({
     },
     [form]
   );
-
-  // ── CUI Lookup ──
-  const handleCheckCui = useCallback(async (): Promise<boolean> => {
-    const now = Date.now();
-    if (now - lastCuiLookupRef.current < 3000) {
-      return false;
-    }
-    lastCuiLookupRef.current = now;
-
-    const cuiValue = (form.getValues('cui') || '').trim().toUpperCase().replace(/\s/g, '');
-    if (!validateCuiFormat(cuiValue)) {
-      setCuiCheckStatus('invalid');
-      return false;
-    }
-    // Write the normalized value back so the input shows what we're querying
-    form.setValue('cui', cuiValue, { shouldDirty: true });
-    setCuiCheckStatus('loading');
-    try {
-      const { data, error } = await supabase.functions.invoke('lookup-cui', {
-        body: { cui: cuiValue },
-      });
-
-      if (error || !data?.found) {
-        setCuiCheckStatus('invalid');
-        return false;
-      }
-
-      setCuiCheckStatus('valid');
-      if (data.company_name)
-        form.setValue('company_name', data.company_name, { shouldDirty: true });
-      if (data.cui) form.setValue('cui', data.cui, { shouldDirty: true });
-      if (data.reg_commerce)
-        form.setValue('reg_commerce', data.reg_commerce, { shouldDirty: true });
-      if (data.vat_payer !== undefined)
-        form.setValue('vat_payer', data.vat_payer, { shouldDirty: true });
-      if (data.address) form.setValue('street', data.address, { shouldDirty: true });
-      if (data.city) form.setValue('city', data.city, { shouldDirty: true });
-      if (data.county) {
-        const matched = ROMANIAN_COUNTIES.find(
-          (c) => c.toLowerCase() === data.county.toLowerCase()
-        );
-        if (matched) form.setValue('county', matched, { shouldDirty: true });
-      }
-      if (data.postal_code) form.setValue('postal_code', data.postal_code, { shouldDirty: true });
-      if (data.phone && data.phone.length >= 10)
-        form.setValue('phone', data.phone, { shouldDirty: true });
-      if (data.email) form.setValue('email', data.email, { shouldDirty: true });
-      return true;
-    } catch {
-      setCuiCheckStatus('invalid');
-      return false;
-    }
-  }, [form]);
 
   // ── Tab navigation ──
   const validateContactTab = async (): Promise<boolean> => {
