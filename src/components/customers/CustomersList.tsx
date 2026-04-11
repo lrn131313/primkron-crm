@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { LogCommunicationDialog } from '@/components/customers/CustomerCommunicationTab';
+import { LogCommunicationDialog } from '@/components/customers/LogCommunicationDialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
