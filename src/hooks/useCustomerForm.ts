@@ -187,7 +187,13 @@ export const customerFormSchema = z
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Format CUI invalid', path: ['cui'] });
       }
       // Representative CNP validation
-      if (data.representative_cnp && data.representative_cnp.length === 13) {
+      if (data.representative_cnp && data.representative_cnp.length !== 13) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'CNP reprezentant trebuie să aibă 13 cifre',
+          path: ['representative_cnp'],
+        });
+      } else if (data.representative_cnp && data.representative_cnp.length === 13) {
         const result = validateCnp(data.representative_cnp);
         if (!result.valid) {
           ctx.addIssue({
