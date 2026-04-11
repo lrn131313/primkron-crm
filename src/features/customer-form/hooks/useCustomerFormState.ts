@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { customerToFormValues, EMPTY_FORM_VALUES } from '@/features/customer-form/mappers';
@@ -82,19 +82,19 @@ export function useCustomerFormState({
   );
 
   // ── Browser back/refresh protection ──
-  const customerIsDirtyRef = useRef(false);
-  customerIsDirtyRef.current = form.formState.isDirty;
-
+  // Read form.formState.isDirty lazily at beforeunload fire time via
+  // closure over the stable `form` ref — avoids the mutation-during-render
+  // anti-pattern (ref.current = ... outside effect/event).
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (customerIsDirtyRef.current) {
+      if (form.formState.isDirty) {
         e.preventDefault();
         e.returnValue = '';
       }
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, []);
+  }, [form]);
 
   // ── Close confirmation ──
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
