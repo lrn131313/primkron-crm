@@ -498,11 +498,13 @@ export function useCustomerForm({
     }
     lastCuiLookupRef.current = now;
 
-    const cuiValue = form.getValues('cui') || '';
+    const cuiValue = (form.getValues('cui') || '').trim().toUpperCase().replace(/\s/g, '');
     if (!validateCuiFormat(cuiValue)) {
       setCuiCheckStatus('invalid');
       return false;
     }
+    // Write the normalized value back so the input shows what we're querying
+    form.setValue('cui', cuiValue, { shouldDirty: true });
     setCuiCheckStatus('loading');
     try {
       const { data, error } = await supabase.functions.invoke('lookup-cui', {
