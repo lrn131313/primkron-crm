@@ -329,11 +329,6 @@ export function useCustomerForm({
     },
   });
 
-  const customerType = form.watch('customer_type');
-  const gdprConsent = form.watch('gdpr_consent');
-  const marketingConsent = form.watch('marketing_consent');
-  const marketingChannels = form.watch('marketing_consent_channels');
-
   // ── Populate form for EDIT ──
   useEffect(() => {
     if (customer) {
@@ -431,7 +426,7 @@ export function useCustomerForm({
   // ── Tab navigation ──
   const validateContactTab = async (): Promise<boolean> => {
     const fields: (keyof CustomerFormData)[] = ['email', 'phone', 'city', 'county'];
-    if (customerType === 'individual') {
+    if (form.getValues('customer_type') === 'individual') {
       fields.push('first_name', 'last_name');
     } else {
       fields.push('company_name', 'cui');
@@ -556,10 +551,6 @@ export function useCustomerForm({
     form,
     activeTab,
     setActiveTab,
-    customerType,
-    gdprConsent,
-    marketingConsent,
-    marketingChannels,
     countyOpen,
     setCountyOpen,
     // CNP

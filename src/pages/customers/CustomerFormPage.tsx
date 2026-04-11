@@ -93,7 +93,7 @@ const CustomerFormPage = () => {
   });
 
   const dupCheck = useDuplicateFieldCheck({
-    customerType: hook.customerType,
+    customerType: hook.form.watch('customer_type'),
   });
 
   // ── Type selection handlers ──
@@ -182,7 +182,7 @@ const CustomerFormPage = () => {
   return (
     <CustomerFormShell
       customer={null}
-      customerType={hook.customerType}
+      customerType={hook.form.watch('customer_type')}
       activeTab={hook.activeTab}
       isSubmitting={isAdding}
       onClose={() => hook.handleOpenChange(false)}
@@ -217,9 +217,6 @@ const CustomerFormPage = () => {
           customer={null}
           activeTab={hook.activeTab}
           onTabChange={hook.handleTabChange}
-          customerType={hook.customerType}
-          gdprConsent={hook.gdprConsent}
-          marketingConsent={hook.marketingConsent}
           countyOpen={hook.countyOpen}
           setCountyOpen={hook.setCountyOpen}
           cnpStatus={hook.cnpStatus}

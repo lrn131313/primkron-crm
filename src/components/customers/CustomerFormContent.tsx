@@ -68,9 +68,6 @@ interface CustomerFormContentProps {
   activeTab: TabValue;
   onTabChange: (tab: string) => void;
   // Watched values (passed from hook to avoid re-watch)
-  customerType: 'individual' | 'business';
-  gdprConsent: boolean;
-  marketingConsent: boolean;
   // County popover
   countyOpen: boolean;
   setCountyOpen: (open: boolean) => void;
@@ -99,9 +96,6 @@ export const CustomerFormContent = ({
   customer,
   activeTab,
   onTabChange,
-  customerType,
-  gdprConsent,
-  marketingConsent,
   countyOpen,
   setCountyOpen,
   cnpStatus,
@@ -118,6 +112,14 @@ export const CustomerFormContent = ({
   duplicateFieldChecking,
   onNavigateToDuplicate,
 }: CustomerFormContentProps) => {
+  // Subscribe locally to the few fields whose value drives conditional rendering
+  // here. Hoisting these to the orchestrator hook used to re-render the entire
+  // page tree on every keystroke; reading them at this level confines the
+  // re-render to CustomerFormContent only.
+  const customerType = form.watch('customer_type');
+  const gdprConsent = form.watch('gdpr_consent');
+  const marketingConsent = form.watch('marketing_consent');
+
   return (
     <Tabs value={activeTab} onValueChange={onTabChange} className="flex w-full flex-col gap-5">
       {/* Step Indicator */}
