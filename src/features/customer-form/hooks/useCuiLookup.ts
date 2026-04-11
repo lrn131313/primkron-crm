@@ -47,17 +47,22 @@ export function useCuiLookup({ form, isEditMode, defaultType, defaultTab }: UseC
   const lastCuiLookupRef = useRef<number>(0);
 
   const handleCheckCui = useCallback(async (): Promise<boolean> => {
+    // Format-check first so a typo'd CUI doesn't burn the 3s cooldown.
+    const cuiValue = (form.getValues('cui') || '').trim().toUpperCase().replace(/\s/g, '');
+    if (!validateCuiFormat(cuiValue)) {
+      setCuiCheckStatus('invalid');
+      return false;
+    }
+
+    // 3-second soft debounce on valid attempts only — prevents users from
+    // spamming the ANAF edge function. An invalid format returns above
+    // without stamping, so the user can immediately retry after a typo fix.
     const now = Date.now();
     if (now - lastCuiLookupRef.current < 3000) {
       return false;
     }
     lastCuiLookupRef.current = now;
 
-    const cuiValue = (form.getValues('cui') || '').trim().toUpperCase().replace(/\s/g, '');
-    if (!validateCuiFormat(cuiValue)) {
-      setCuiCheckStatus('invalid');
-      return false;
-    }
     // Write the normalized value back so the input shows what we're querying
     form.setValue('cui', cuiValue, { shouldDirty: true });
     setCuiCheckStatus('loading');
