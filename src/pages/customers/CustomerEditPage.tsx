@@ -13,11 +13,9 @@ import {
 } from '@/features/customer-form/context/CustomerFormContext';
 import { CustomerFormErrorBoundary } from '@/features/customer-form/components/CustomerFormErrorBoundary';
 import { NavigateToCustomerProvider } from '@/features/customer-form/context/NavigateToCustomerContext';
-import { useAuth } from '@/hooks/useAuth';
 import { useCustomerForm } from '@/hooks/useCustomerForm';
 import { type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
 import { useDuplicateFieldCheck } from '@/hooks/useDuplicateFieldCheck';
-import { logActivity } from '@/lib/activityLogger';
 
 const CustomerEditPage = () => {
   const navigate = useNavigate();
@@ -26,7 +24,6 @@ const CustomerEditPage = () => {
   const defaultTab = searchParams.get('tab') || undefined;
 
   const { customers, updateCustomer, isUpdating, isLoading } = useCustomers({ customerId: id });
-  const { profile, dealershipId } = useAuth();
 
   const customer = customers[0] || null;
 
@@ -36,28 +33,13 @@ const CustomerEditPage = () => {
       try {
         await updateCustomer({ id, ...data });
         toast.success('Client actualizat cu succes!');
-
-        if (profile) {
-          const customerName =
-            data.customer_type === 'business'
-              ? data.company_name || 'Companie'
-              : `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'Client necunoscut';
-          void logActivity({
-            actionType: 'update',
-            entityType: 'customer',
-            entityId: id,
-            customerId: id,
-            description: `Client actualizat: ${customerName}`,
-          });
-        }
-
         navigate(`/clienti/${id}`);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : 'Eroare la actualizarea clientului');
         throw error;
       }
     },
-    [id, updateCustomer, dealershipId, navigate, profile]
+    [id, updateCustomer, navigate]
   );
 
   const handleClose = useCallback(() => {

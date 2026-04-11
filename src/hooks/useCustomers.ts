@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useMemo } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
+import { useCustomerMutations } from '@/hooks/useCustomerMutations';
 import {
   type ServerFilter,
   type ServerPaginatedResult,
@@ -9,7 +10,6 @@ import {
 } from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
-import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
 import { normalize } from '@/lib/utils';
 
@@ -238,115 +238,8 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
     },
   });
 
-  const updateCustomerMutation = useMutation({
-    mutationFn: async ({ id, ...updates }: CustomerUpdate & { id: string }) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-
-      const { data, error } = await supabase
-        .from('customers')
-        .update(updates)
-        .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
-    },
-    // Optimistically patch every cached list entry that contains this id
-    // so the UI feels instant. Snapshot the previous *row* (not the whole
-    // list) per cache so concurrent updates to different rows don't clobber
-    // each other's patches on rollback.
-    onMutate: async ({ id, ...updates }) => {
-      const queryKey = [...queryKeys.customers, dealershipId];
-      await queryClient.cancelQueries({ queryKey });
-      const prevRows: Array<[readonly unknown[], Customer]> = [];
-      for (const [key, value] of queryClient.getQueriesData<Customer[]>({ queryKey })) {
-        if (!Array.isArray(value)) continue;
-        const row = value.find((c) => c.id === id);
-        if (row) prevRows.push([key, row]);
-      }
-      queryClient.setQueriesData<Customer[]>({ queryKey }, (old) => {
-        if (!Array.isArray(old)) return old;
-        return old.map((c) => (c.id === id ? ({ ...c, ...updates } as Customer) : c));
-      });
-      return { prevRows };
-    },
-    onSuccess: async (data) => {
-      // Patch caches with the authoritative server row (covers computed
-      // columns like updated_at or joined active_deal).
-      if (data) {
-        queryClient.setQueriesData<Customer[]>(
-          { queryKey: [...queryKeys.customers, dealershipId] },
-          (old) => {
-            if (!Array.isArray(old)) return old;
-            return old.map((c) => (c.id === data.id ? ({ ...c, ...(data as Customer) }) : c));
-          }
-        );
-      }
-      // Reconcile every customer-prefixed cache: filtered lists whose
-      // filter predicate may have flipped, the search dropdown
-      // (`['customers', 'search', ...]`), and the by-id detail query
-      // (`['customers', 'by-id', ...]`). The narrower prefix
-      // `['customers', dealershipId]` would miss search/by-id because
-      // their second element is the sub-key, not dealershipId — use
-      // the full root prefix instead.
-      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
-      if (profile && data) {
-        await logActivity({
-          actionType: 'customer_updated',
-          entityType: 'customers',
-          entityId: data.id,
-          customerId: data.id,
-          description: `Client actualizat: ${data.customer_type === 'business' ? data.company_name : `${data.first_name} ${data.last_name}`}`,
-        });
-        queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(data.id) });
-      }
-    },
-    onError: (error, _vars, context) => {
-      // Roll back per-row: patch just this mutation's id back to its
-      // pre-mutation value, leaving other concurrent optimistic patches
-      // untouched.
-      const prevRows = (context as { prevRows?: Array<[readonly unknown[], Customer]> } | undefined)
-        ?.prevRows;
-      if (prevRows) {
-        for (const [key, prevRow] of prevRows) {
-          queryClient.setQueryData<Customer[]>(key, (old) => {
-            if (!Array.isArray(old)) return old;
-            return old.map((c) => (c.id === prevRow.id ? prevRow : c));
-          });
-        }
-      }
-      toast.error(error.message || 'Nu s-a putut actualiza clientul.');
-    },
-  });
-
-  const deleteCustomerMutation = useMutation({
-    mutationFn: async (customerId: string) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-
-      const { error } = await supabase
-        .from('customers')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', customerId)
-        .eq('dealership_id', dealershipId);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      // Broaden to the full customer prefix — narrower `['customers',
-      // dealershipId]` would miss search and by-id caches (their
-      // second key element is a sub-key, not dealershipId).
-      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
-      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
-      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut șterge clientul.');
-    },
-  });
+  const { updateCustomer, deleteCustomer, isUpdating, isDeleting } =
+    useCustomerMutations(dealershipId);
 
   return {
     customers: customersQuery.data || [],
@@ -354,11 +247,11 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
     error: customersQuery.error,
     refetch: customersQuery.refetch,
     addCustomer: addCustomerMutation.mutateAsync,
-    updateCustomer: updateCustomerMutation.mutateAsync,
-    deleteCustomer: deleteCustomerMutation.mutateAsync,
+    updateCustomer,
+    deleteCustomer,
     isAdding: addCustomerMutation.isPending,
-    isUpdating: updateCustomerMutation.isPending,
-    isDeleting: deleteCustomerMutation.isPending,
+    isUpdating,
+    isDeleting,
   };
 };
 
@@ -378,10 +271,7 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
  * @param term - Search term (caller should debounce for best UX, e.g. 300ms)
  * @param options.enabled - Gate the query (e.g. only fetch when popover is open)
  */
-export const useCustomerSearch = (
-  term: string,
-  options: { enabled?: boolean } = {}
-) => {
+export const useCustomerSearch = (term: string, options: { enabled?: boolean } = {}) => {
   const { profile } = useAuth();
   const dealershipId = profile?.dealership_id;
   const trimmed = term.trim();
@@ -396,7 +286,9 @@ export const useCustomerSearch = (
 
       let query = supabase
         .from('customers')
-        .select('id, customer_type, first_name, last_name, company_name, email, phone, cnp, cui, city, county')
+        .select(
+          'id, customer_type, first_name, last_name, company_name, email, phone, cnp, cui, city, county'
+        )
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
         .order('updated_at', { ascending: false, nullsFirst: false })
@@ -476,9 +368,9 @@ export const useCustomerById = (id?: string) => {
 // ============================================================================
 
 export interface UseCustomersPaginatedResult extends ServerPaginatedResult<Customer> {
-  /** Mutations from the original hook, for status/delete/etc. */
-  updateCustomer: ReturnType<typeof useCustomers>['updateCustomer'];
-  deleteCustomer: ReturnType<typeof useCustomers>['deleteCustomer'];
+  /** Mutations shared with useCustomers via useCustomerMutations. */
+  updateCustomer: ReturnType<typeof useCustomerMutations>['updateCustomer'];
+  deleteCustomer: ReturnType<typeof useCustomerMutations>['deleteCustomer'];
   isUpdating: boolean;
   isDeleting: boolean;
 }
@@ -487,7 +379,6 @@ export const useCustomersPaginated = (
   filters: CustomersFilters = {}
 ): UseCustomersPaginatedResult => {
   const { profile } = useAuth();
-  const queryClient = useQueryClient();
   const dealershipId = profile?.dealership_id;
 
   // Build server-side filters from the filters object
@@ -525,70 +416,14 @@ export const useCustomersPaginated = (
     queryKeyPrefix: queryKeys.customers,
   });
 
-  // --- Mutations (same as useCustomers) ---
-
-  const updateCustomerMutation = useMutation({
-    mutationFn: async ({ id, ...updates }: CustomerUpdate & { id: string }) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-
-      const { data, error } = await supabase
-        .from('customers')
-        .update(updates)
-        .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: async (data) => {
-      queryClient.invalidateQueries({ queryKey: [...queryKeys.customers] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
-      if (profile && data) {
-        await logActivity({
-          actionType: 'customer_updated',
-          entityType: 'customers',
-          entityId: data.id,
-          customerId: data.id,
-          description: `Client actualizat: ${data.customer_type === 'business' ? data.company_name : `${data.first_name} ${data.last_name}`}`,
-        });
-        queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(data.id) });
-      }
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut actualiza clientul.');
-    },
-  });
-
-  const deleteCustomerMutation = useMutation({
-    mutationFn: async (customerId: string) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-
-      const { error } = await supabase
-        .from('customers')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', customerId)
-        .eq('dealership_id', dealershipId);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [...queryKeys.customers] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
-      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
-      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut șterge clientul.');
-    },
-  });
+  const { updateCustomer, deleteCustomer, isUpdating, isDeleting } =
+    useCustomerMutations(dealershipId);
 
   return {
     ...paginated,
-    updateCustomer: updateCustomerMutation.mutateAsync,
-    deleteCustomer: deleteCustomerMutation.mutateAsync,
-    isUpdating: updateCustomerMutation.isPending,
-    isDeleting: deleteCustomerMutation.isPending,
+    updateCustomer,
+    deleteCustomer,
+    isUpdating,
+    isDeleting,
   };
 };

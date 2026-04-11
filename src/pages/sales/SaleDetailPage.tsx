@@ -42,7 +42,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
-import { LogCommunicationDialog } from '@/components/customers/CustomerCommunicationTab';
+import { LogCommunicationDialog } from '@/components/customers/LogCommunicationDialog';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
 import {
