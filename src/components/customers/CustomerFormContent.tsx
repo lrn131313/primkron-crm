@@ -84,7 +84,7 @@ interface CustomerFormContentProps {
   setRepCnpStatus: (s: 'idle' | 'valid' | 'invalid') => void;
   repCnpError: string;
   setRepCnpError: (e: string) => void;
-  syncContactFromRepresentative: () => void;
+  syncContactFromRepresentative: (force?: boolean) => void;
   // Duplicate field check (blur-time)
   onDuplicateFieldBlur?: (field: 'phone' | 'email' | 'cnp' | 'cui', value: string) => void;
   duplicateFieldWarnings?: Record<
