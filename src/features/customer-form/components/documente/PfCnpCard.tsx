@@ -26,7 +26,7 @@ export const PfCnpCard = () => {
         name="cnp"
         birthDateName="birth_date"
         label="CNP"
-        onValidCnp={(val) => onDuplicateFieldBlur?.('cnp', val)}
+        onCnpBlur={(val) => onDuplicateFieldBlur?.('cnp', val)}
       >
         <DuplicateFieldWarning
           warning={duplicateFieldWarnings?.cnp}

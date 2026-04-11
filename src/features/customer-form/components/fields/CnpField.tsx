@@ -15,10 +15,12 @@ interface CnpFieldProps {
   birthDateName: Path<CustomerFormData>;
   label: string;
   /**
-   * Called when CNP is 13 chars + checksum-valid. PF wires this to
-   * the blur-time duplicate-field check; PJ leaves it undefined.
+   * Called on blur with the current input value — always, regardless
+   * of validity. PF wires this to the blur-time duplicate-field check,
+   * which internally clears any existing warning when the value drops
+   * below its min length. PJ leaves it undefined.
    */
-  onValidCnp?: (value: string) => void;
+  onCnpBlur?: (value: string) => void;
   /** Optional sibling rendered under the input (e.g. duplicate-field warning). */
   children?: ReactNode;
 }
@@ -29,7 +31,7 @@ interface CnpFieldProps {
  * live in the form context. Writes the derived birth date back into the
  * companion field when the CNP validates successfully.
  */
-export const CnpField = ({ name, birthDateName, label, onValidCnp, children }: CnpFieldProps) => {
+export const CnpField = ({ name, birthDateName, label, onCnpBlur, children }: CnpFieldProps) => {
   const { form } = useCustomerFormInstance();
   const value = useWatch({ control: form.control, name }) as string | undefined;
 
@@ -89,16 +91,14 @@ export const CnpField = ({ name, birthDateName, label, onValidCnp, children }: C
                     shouldDirty: true,
                   });
                 }
-                onValidCnp?.(val);
               }}
               onBlur={(e) => {
                 field.onBlur();
-                if (e.target.value?.length === 13) {
-                  const result = validateCnp(e.target.value);
-                  if (result.valid) {
-                    onValidCnp?.(e.target.value);
-                  }
-                }
+                // Fire unconditionally — the duplicate-check hook
+                // clears its own warning when the value is below its
+                // min length, so passing an empty string is how we
+                // reset a stale warning after the user clears the CNP.
+                onCnpBlur?.(e.target.value ?? '');
               }}
             />
           </FormControl>
