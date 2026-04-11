@@ -1,20 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import {
-  Car,
-  ClipboardList,
-  FileText,
-  History,
-  Info,
-  Key,
-  Lock,
-  Mail,
-  MessageSquare,
-  Pencil,
-  Phone,
-  Receipt,
-  Trash2,
-  TrendingUp,
-} from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -25,13 +10,10 @@ import { ReserveCarDialog } from '@/components/customers/ReserveCarDialog';
 import { ReservationsTab } from '@/components/customers/ReservationsTab';
 import { TestDriveTab } from '@/components/customers/TestDriveTab';
 import { DocumentsTab } from '@/components/customers/DocumentsTab';
-import { CustomerQuickNote } from '@/components/customers/CustomerQuickNote';
 import { NotesTab } from '@/components/customers/NotesTab';
 import { SalesTab } from '@/components/customers/SalesTab';
 import { TasksTab } from '@/components/customers/TasksTab';
 import { ActivityTab } from '@/components/customers/ActivityTab';
-import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
-import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
 import {
@@ -44,27 +26,20 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
 import { useAllTestDrives } from '@/hooks/useAllTestDrives';
 import { useCarReservations } from '@/hooks/useCarReservations';
 import { useCustomerDetailsStats } from '@/hooks/useCustomerDetailsStats';
 import { useCars } from '@/hooks/useCars';
 import { useContracts } from '@/hooks/useContracts';
 import { useCustomerNotes } from '@/hooks/useCustomerNotes';
-import { CUSTOMER_STATUSES, useCustomers, type Customer } from '@/hooks/useCustomers';
+import { useCustomers } from '@/hooks/useCustomers';
 import { useInvoicesByCustomer } from '@/hooks/useInvoices';
 import { InvoicesTab } from '@/components/customers/InvoicesTab';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
-import {
-  DetailPageLayout,
-  DetailPageHeader,
-  useDetailPageTabs,
-  type SidebarSection,
-  type StatusOption,
-  type HeaderAction,
-} from '@/components/detail-pages';
+import { DetailPageLayout, DetailPageHeader, useDetailPageTabs } from '@/components/detail-pages';
+import { useCustomerDetailPageHeader } from './useCustomerDetailPageHeader';
 
 const VALID_TABS = [
   'info',
@@ -252,147 +227,28 @@ const CustomerDetailsPage = () => {
     return `${customer?.first_name || ''} ${customer?.last_name || ''}`.trim() || '—';
   };
 
-  const statusTriggerColors: Record<string, string> = {
-    slate: 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200',
-    blue: 'bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-200',
-    green: 'bg-green-100 text-green-700 border-green-200 hover:bg-green-200',
-    gray: 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200',
-    amber: 'bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-200',
-    red: 'bg-red-100 text-red-700 border-red-200 hover:bg-red-200',
-  };
-  // Sidebar / mobile tab bar sections
-  const SIDEBAR_SECTIONS: SidebarSection[] = [
-    {
-      key: 'general',
-      label: 'General',
-      items: [
-        { id: 'info', label: 'Info', Icon: Info },
-        {
-          id: 'note',
-          label: 'Note',
-          Icon: MessageSquare,
-          count: customerNotes?.length || undefined,
-        },
-        { id: 'activitate', label: 'Activitate', Icon: History },
-      ],
-    },
-    {
-      key: 'financiar',
-      label: 'Financiar',
-      items: [
-        { id: 'vanzari', label: 'Vânzări', Icon: TrendingUp },
-        {
-          id: 'documente',
-          label: 'Documente',
-          Icon: FileText,
-          alertCount: draftContractsCount || undefined,
-        },
-        {
-          id: 'facturi',
-          label: 'Facturi',
-          Icon: Receipt,
-          alertCount: invoiceIssuesCount || undefined,
-        },
-      ],
-    },
-    {
-      key: 'interactiuni',
-      label: 'Interacțiuni',
-      items: [
-        {
-          id: 'sarcini',
-          label: 'Sarcini',
-          Icon: ClipboardList,
-          count: openTasks.length || undefined,
-          alertCount: overdueTasksCount || undefined,
-        },
-        {
-          id: 'test-drive',
-          label: 'Test Drive',
-          Icon: Car,
-          count:
-            allTestDrives.filter((td) => td.status === 'scheduled' || td.status === 'in_progress')
-              .length || undefined,
-        },
-        {
-          id: 'rezervari',
-          label: 'Rezervări',
-          Icon: Lock,
-          count: activeReservations.length || undefined,
-        },
-        { id: 'comunicare', label: 'Comunicare', Icon: Phone },
-      ],
-    },
-  ];
-
-  // ── Status options for DetailPageHeader ──
-  const statusOptions: StatusOption[] = CUSTOMER_STATUSES.map((s) => ({
-    value: s.value,
-    label: s.label,
-    triggerClass: statusTriggerColors[s.color ?? 'gray'],
-  }));
-
-  // ── Secondary actions for DetailPageHeader ──
-  const secondaryActions: HeaderAction[] = [
-    {
-      label: 'Rezervă mașină',
-      icon: Car,
-      onClick: () => setIsReserveDialogOpen(true),
-      disabled: reservedCars.length > 0,
-    },
-    {
-      label: 'Adaugă Task',
-      icon: ClipboardList,
-      onClick: () => {
+  const { sidebarSections, statusOptions, secondaryActions, extraControls, headerIdentity } =
+    useCustomerDetailPageHeader({
+      customer,
+      id,
+      getDisplayName,
+      customerNotes,
+      allTestDrives,
+      activeReservations,
+      openTasks,
+      overdueTasksCount,
+      draftContractsCount,
+      invoiceIssuesCount,
+      reservedCars,
+      onReserveCarClick: () => setIsReserveDialogOpen(true),
+      onAddTaskClick: () => {
         setEditingTask(null);
         setIsTaskFormOpen(true);
       },
-    },
-    {
-      label: 'Programează Test Drive',
-      icon: Key,
-      onClick: () => setIsAddTestDriveOpen(true),
-    },
-    {
-      label: 'Generare Document',
-      icon: FileText,
-      onClick: () => navigate(`/documente/generator?customerId=${id}`),
-    },
-    {
-      label: 'Șterge client',
-      icon: Trash2,
-      onClick: () => setShowDeleteDialog(true),
-      destructive: true,
-    },
-  ];
-
-  // ── Extra controls (phone + email buttons) ──
-  const extraControls = customer ? (
-    <>
-      {customer.phone && (
-        <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-          <a href={`tel:${customer.phone.replace(/[^0-9+\-]/g, '')}`} aria-label="Sună clientul">
-            <Phone className="h-4 w-4" />
-          </a>
-        </Button>
-      )}
-      {customer.email && (
-        <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-          <a href={`mailto:${encodeURIComponent(customer.email)}`} aria-label="Trimite email">
-            <Mail className="h-4 w-4" />
-          </a>
-        </Button>
-      )}
-    </>
-  ) : null;
-
-  // ── Header identity slot ──
-  const headerIdentity = customer ? (
-    <>
-      <h1 className="text-xl font-bold truncate">{getDisplayName()}</h1>
-      <CustomerTypeBadge type={customer.customer_type} className="h-6 text-sm shrink-0" />
-    </>
-  ) : null;
+      onScheduleTestDriveClick: () => setIsAddTestDriveOpen(true),
+      onGenerateDocumentClick: () => navigate(`/documente/generator?customerId=${id}`),
+      onDeleteClick: () => setShowDeleteDialog(true),
+    });
 
   // ── Tab content definitions ──
   const tabContents = customer
@@ -487,7 +343,7 @@ const CustomerDetailsPage = () => {
             extraControls={extraControls}
           />
         }
-        sidebarSections={SIDEBAR_SECTIONS}
+        sidebarSections={sidebarSections}
         sidebarStorageKey="customer-nav-collapsed"
         activeTab={activeTab}
         onTabChange={changeTab}
