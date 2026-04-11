@@ -226,7 +226,12 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
           }
         );
       }
-      queryClient.invalidateQueries({ queryKey: [...queryKeys.customers, dealershipId] });
+      // Broaden invalidation to the full customer prefix so search
+      // (`['customers', 'search', ...]`) and by-id
+      // (`['customers', 'by-id', ...]`) caches are refreshed too.
+      // A narrower prefix `['customers', dealershipId]` misses those
+      // because their second element is the sub-key, not dealershipId.
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut adăuga clientul.');
@@ -279,11 +284,14 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
           }
         );
       }
-      // Reconcile filtered list caches where a field change may have moved
-      // the row in/out of the filter (e.g. lead_status nou → activ on a list
-      // filtered by leadStatus:['nou']). The in-place patch above covers
-      // unfiltered and by-id caches; this invalidate covers the rest.
-      queryClient.invalidateQueries({ queryKey: [...queryKeys.customers, dealershipId] });
+      // Reconcile every customer-prefixed cache: filtered lists whose
+      // filter predicate may have flipped, the search dropdown
+      // (`['customers', 'search', ...]`), and the by-id detail query
+      // (`['customers', 'by-id', ...]`). The narrower prefix
+      // `['customers', dealershipId]` would miss search/by-id because
+      // their second element is the sub-key, not dealershipId — use
+      // the full root prefix instead.
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       if (profile && data) {
         await logActivity({
@@ -327,7 +335,10 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [...queryKeys.customers, dealershipId] });
+      // Broaden to the full customer prefix — narrower `['customers',
+      // dealershipId]` would miss search and by-id caches (their
+      // second key element is a sub-key, not dealershipId).
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
