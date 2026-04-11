@@ -1,7 +1,6 @@
-import { type ReactNode } from 'react';
 import { ArrowLeft, Building2, Check, Loader2, Save, Search, User2, X } from 'lucide-react';
-
-import { Button } from '@/components/ui/button';
+import type { ReactNode } from 'react';
+import { DuplicateCustomerDialog } from '@/components/customers/DuplicateCustomerDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,7 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { DuplicateCustomerDialog } from '@/components/customers/DuplicateCustomerDialog';
+import { Button } from '@/components/ui/button';
 import {
   useCustomerFormInstance,
   useCustomerFormUi,

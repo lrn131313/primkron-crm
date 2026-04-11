@@ -147,7 +147,8 @@ describe('customerToFormValues', () => {
 
   it('defaults marketing_consent_channels to empty array when null', () => {
     expect(
-      customerToFormValues({ ...baseCustomer, marketing_consent_channels: null }).marketing_consent_channels
+      customerToFormValues({ ...baseCustomer, marketing_consent_channels: null })
+        .marketing_consent_channels
     ).toEqual([]);
     expect(
       customerToFormValues({

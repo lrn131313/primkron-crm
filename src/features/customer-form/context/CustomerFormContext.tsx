@@ -1,11 +1,7 @@
 import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
-import {
-  type CustomerFormData,
-  type DuplicateMatch,
-  type TabValue,
-} from '@/features/customer-form/schema';
+import type { CustomerFormData, DuplicateMatch, TabValue } from '@/features/customer-form/schema';
 import type { Customer } from '@/hooks/useCustomers';
 import type { FieldDuplicateWarning } from '@/hooks/useDuplicateFieldCheck';
 

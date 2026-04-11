@@ -2,13 +2,7 @@ import { Building2 } from 'lucide-react';
 
 import { DuplicateFieldWarning } from '@/components/customers/DuplicateFieldWarning';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
   Select,

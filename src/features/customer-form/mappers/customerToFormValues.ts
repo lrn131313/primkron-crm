@@ -6,8 +6,7 @@ import type { Customer } from '@/hooks/useCustomers';
  * `<DatePicker>` (which expects `YYYY-MM-DD`). Returns an empty string for
  * null/undefined inputs so the input renders blank instead of "Invalid Date".
  */
-const toDateInput = (value: string | null | undefined): string =>
-  (value || '').split('T')[0];
+const toDateInput = (value: string | null | undefined): string => (value || '').split('T')[0];
 
 /**
  * Project a Customer row from the database onto the shape that the form's

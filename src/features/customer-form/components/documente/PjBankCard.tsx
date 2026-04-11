@@ -1,12 +1,6 @@
 import { Landmark } from 'lucide-react';
 
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useCustomerFormInstance } from '@/features/customer-form/context/CustomerFormContext';
 
@@ -40,11 +34,7 @@ export const PjBankCard = () => {
             <FormItem>
               <FormLabel>IBAN firmă</FormLabel>
               <FormControl>
-                <Input
-                  {...field}
-                  className="h-9 text-sm"
-                  placeholder="RO49AAAA1B31007593840000"
-                />
+                <Input {...field} className="h-9 text-sm" placeholder="RO49AAAA1B31007593840000" />
               </FormControl>
               <FormMessage />
             </FormItem>

@@ -2,13 +2,7 @@ import { Car } from 'lucide-react';
 import { useWatch } from 'react-hook-form';
 
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -128,9 +122,7 @@ export const VehicleInterestSection = () => {
                 className={`flex items-center gap-3 rounded-md border h-9 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
               >
                 <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                <span className="text-sm leading-none">
-                  Clientul are vehicul de dat la schimb
-                </span>
+                <span className="text-sm leading-none">Clientul are vehicul de dat la schimb</span>
               </label>
             </FormItem>
           )}

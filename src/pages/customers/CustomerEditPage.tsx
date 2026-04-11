@@ -14,8 +14,8 @@ import {
 import { NavigateToCustomerProvider } from '@/features/customer-form/context/NavigateToCustomerContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomerForm } from '@/hooks/useCustomerForm';
-import { useDuplicateFieldCheck } from '@/hooks/useDuplicateFieldCheck';
 import { type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
+import { useDuplicateFieldCheck } from '@/hooks/useDuplicateFieldCheck';
 import { logActivity } from '@/lib/activityLogger';
 
 const CustomerEditPage = () => {
@@ -128,13 +128,7 @@ const CustomerEditPage = () => {
       duplicateFieldWarnings: dupCheck.warnings,
       duplicateFieldChecking: dupCheck.checking,
     }),
-    [
-      hook,
-      isUpdating,
-      dupCheck.checkField,
-      dupCheck.warnings,
-      dupCheck.checking,
-    ]
+    [hook, isUpdating, dupCheck.checkField, dupCheck.warnings, dupCheck.checking]
   );
 
   if (isLoading) {

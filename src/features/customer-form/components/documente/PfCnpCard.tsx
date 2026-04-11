@@ -2,13 +2,7 @@ import { Fingerprint } from 'lucide-react';
 
 import { DuplicateFieldWarning } from '@/components/customers/DuplicateFieldWarning';
 import { DatePicker } from '@/components/ui/date-picker';
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { CnpField } from '@/features/customer-form/components/fields/CnpField';
 import {
   useCustomerFormInstance,

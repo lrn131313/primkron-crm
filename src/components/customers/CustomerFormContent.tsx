@@ -1,5 +1,5 @@
-import { Fragment, lazy, Suspense } from 'react';
 import { Check } from 'lucide-react';
+import { Fragment, lazy, Suspense } from 'react';
 
 import { Tabs } from '@/components/ui/tabs';
 import { useCustomerFormUi } from '@/features/customer-form/context/CustomerFormContext';

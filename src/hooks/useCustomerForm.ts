@@ -6,7 +6,7 @@ import { useCustomerFormState } from '@/features/customer-form/hooks/useCustomer
 import { useCustomerFormSubmit } from '@/features/customer-form/hooks/useCustomerFormSubmit';
 import { useCustomerFormTabs } from '@/features/customer-form/hooks/useCustomerFormTabs';
 import { useAuth } from '@/hooks/useAuth';
-import { type Customer, type CustomerInsert } from '@/hooks/useCustomers';
+import type { Customer, CustomerInsert } from '@/hooks/useCustomers';
 
 interface UseCustomerFormParams {
   customer: Customer | null;

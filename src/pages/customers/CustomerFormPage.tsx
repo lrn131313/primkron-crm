@@ -11,11 +11,11 @@ import {
   CustomerFormProvider,
 } from '@/features/customer-form/context/CustomerFormContext';
 import { NavigateToCustomerProvider } from '@/features/customer-form/context/NavigateToCustomerContext';
-import { useAuth } from '@/hooks/useAuth';
 import { saveCustomerType } from '@/features/customer-form/schema';
+import { useAuth } from '@/hooks/useAuth';
 import { useCustomerForm } from '@/hooks/useCustomerForm';
-import { useDuplicateFieldCheck } from '@/hooks/useDuplicateFieldCheck';
 import { type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
+import { useDuplicateFieldCheck } from '@/hooks/useDuplicateFieldCheck';
 import { logActivity } from '@/lib/activityLogger';
 
 const CustomerFormPage = () => {
@@ -89,10 +89,7 @@ const CustomerFormPage = () => {
     [setSearchParams]
   );
 
-  const onNavigateToDuplicate = useCallback(
-    (id: string) => navigate(`/clienti/${id}`),
-    [navigate]
-  );
+  const onNavigateToDuplicate = useCallback((id: string) => navigate(`/clienti/${id}`), [navigate]);
 
   const hook = useCustomerForm({
     customer: null,

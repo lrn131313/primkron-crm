@@ -36,8 +36,8 @@ export const GdprSection = () => {
                   </span>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Clientul acceptă prelucrarea datelor personale (inclusiv CNP, conform Legii
-                    190/2018) în scopul gestionării relației comerciale, ofertării de vehicule
-                    și servicii post-vânzare. Consimțământul poate fi retras oricând.
+                    190/2018) în scopul gestionării relației comerciale, ofertării de vehicule și
+                    servicii post-vânzare. Consimțământul poate fi retras oricând.
                   </p>
                   {gdprConsent && (
                     <p className="text-xs text-green-600 dark:text-green-400 font-medium flex items-center gap-1 mt-1">

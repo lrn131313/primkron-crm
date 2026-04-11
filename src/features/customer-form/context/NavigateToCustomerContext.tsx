@@ -28,9 +28,7 @@ export function NavigateToCustomerProvider({
 export function useNavigateToCustomer(): NavigateToCustomer {
   const ctx = useContext(NavigateToCustomerContext);
   if (!ctx) {
-    throw new Error(
-      'useNavigateToCustomer must be used inside <NavigateToCustomerProvider>'
-    );
+    throw new Error('useNavigateToCustomer must be used inside <NavigateToCustomerProvider>');
   }
   return ctx;
 }

@@ -61,10 +61,7 @@ describe('formValuesToInsert — individual', () => {
   });
 
   it('strips spaces from phone before persisting', () => {
-    const out = formValuesToInsert(
-      { ...individualForm, phone: '0722 123 456' },
-      null
-    );
+    const out = formValuesToInsert({ ...individualForm, phone: '0722 123 456' }, null);
     expect(out.phone).toBe('0722123456');
   });
 
@@ -92,10 +89,7 @@ describe('formValuesToInsert — business', () => {
   });
 
   it('uppercases representative_id_series', () => {
-    const out = formValuesToInsert(
-      { ...businessForm, representative_id_series: 'cj' },
-      null
-    );
+    const out = formValuesToInsert({ ...businessForm, representative_id_series: 'cj' }, null);
     expect(out.representative_id_series).toBe('CJ');
   });
 
@@ -122,10 +116,7 @@ describe('formValuesToInsert — business', () => {
 describe('formValuesToInsert — consent dates', () => {
   it('stamps gdpr_consent_date to now when toggled on for the first time', () => {
     const before = Date.now();
-    const out = formValuesToInsert(
-      { ...individualForm, gdpr_consent: true },
-      null
-    );
+    const out = formValuesToInsert({ ...individualForm, gdpr_consent: true }, null);
     const after = Date.now();
 
     expect(out.gdpr_consent).toBe(true);
@@ -139,18 +130,14 @@ describe('formValuesToInsert — consent dates', () => {
     const original = '2024-03-15T10:00:00Z';
     const existingCustomer = { gdpr_consent_date: original } as Customer;
 
-    const out = formValuesToInsert(
-      { ...individualForm, gdpr_consent: true },
-      existingCustomer
-    );
+    const out = formValuesToInsert({ ...individualForm, gdpr_consent: true }, existingCustomer);
     expect(out.gdpr_consent_date).toBe(original);
   });
 
   it('clears gdpr_consent_date when consent is revoked', () => {
-    const out = formValuesToInsert(
-      { ...individualForm, gdpr_consent: false },
-      { gdpr_consent_date: '2024-03-15T10:00:00Z' } as Customer
-    );
+    const out = formValuesToInsert({ ...individualForm, gdpr_consent: false }, {
+      gdpr_consent_date: '2024-03-15T10:00:00Z',
+    } as Customer);
     expect(out.gdpr_consent_date).toBeNull();
   });
 

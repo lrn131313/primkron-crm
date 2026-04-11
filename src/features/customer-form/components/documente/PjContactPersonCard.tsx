@@ -1,13 +1,7 @@
 import { Phone } from 'lucide-react';
 
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useCustomerFormInstance } from '@/features/customer-form/context/CustomerFormContext';
 
@@ -56,8 +50,8 @@ export const PjContactPersonCard = () => {
                   <path d="M12 9v4" />
                   <path d="M12 17h.01" />
                 </svg>
-                Câmpurile de contact se sincronizează automat cu reprezentantul legal și
-                datele firmei.
+                Câmpurile de contact se sincronizează automat cu reprezentantul legal și datele
+                firmei.
               </p>
             )}
           </FormItem>

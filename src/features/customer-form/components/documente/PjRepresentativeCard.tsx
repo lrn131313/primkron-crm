@@ -1,13 +1,7 @@
 import { UserCheck } from 'lucide-react';
 
 import { DatePicker } from '@/components/ui/date-picker';
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { CnpField } from '@/features/customer-form/components/fields/CnpField';
 import { useCustomerFormInstance } from '@/features/customer-form/context/CustomerFormContext';

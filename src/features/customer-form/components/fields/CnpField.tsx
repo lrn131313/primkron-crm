@@ -2,13 +2,7 @@ import { Check, X } from 'lucide-react';
 import { type ReactNode, useMemo } from 'react';
 import { type Path, useWatch } from 'react-hook-form';
 
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useCustomerFormInstance } from '@/features/customer-form/context/CustomerFormContext';
 import type { CustomerFormData } from '@/features/customer-form/schema';
@@ -35,13 +29,7 @@ interface CnpFieldProps {
  * live in the form context. Writes the derived birth date back into the
  * companion field when the CNP validates successfully.
  */
-export const CnpField = ({
-  name,
-  birthDateName,
-  label,
-  onValidCnp,
-  children,
-}: CnpFieldProps) => {
+export const CnpField = ({ name, birthDateName, label, onValidCnp, children }: CnpFieldProps) => {
   const { form } = useCustomerFormInstance();
   const value = useWatch({ control: form.control, name }) as string | undefined;
 
