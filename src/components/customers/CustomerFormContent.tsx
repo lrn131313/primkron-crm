@@ -71,7 +71,6 @@ interface CustomerFormContentProps {
   customerType: 'individual' | 'business';
   gdprConsent: boolean;
   marketingConsent: boolean;
-  marketingChannels: string[];
   // County popover
   countyOpen: boolean;
   setCountyOpen: (open: boolean) => void;
@@ -103,7 +102,6 @@ export const CustomerFormContent = ({
   customerType,
   gdprConsent,
   marketingConsent,
-  marketingChannels,
   countyOpen,
   setCountyOpen,
   cnpStatus,
@@ -1555,32 +1553,38 @@ export const CustomerFormContent = ({
             )}
           />
           {marketingConsent && (
-            <div className="ml-7 space-y-2">
-              <p className="text-xs text-muted-foreground font-medium">Canale acceptate:</p>
-              {[
-                { value: 'email', label: 'Email' },
-                { value: 'sms', label: 'SMS' },
-                { value: 'phone', label: 'Telefon' },
-              ].map((channel) => (
-                <label key={channel.value} className="flex items-center gap-2 cursor-pointer">
-                  <Checkbox
-                    checked={marketingChannels?.includes(channel.value) || false}
-                    onCheckedChange={(checked) => {
-                      const current = form.getValues('marketing_consent_channels') || [];
-                      if (checked) {
-                        form.setValue('marketing_consent_channels', [...current, channel.value]);
-                      } else {
-                        form.setValue(
-                          'marketing_consent_channels',
-                          current.filter((c) => c !== channel.value)
-                        );
-                      }
-                    }}
-                  />
-                  <span className="text-sm">{channel.label}</span>
-                </label>
-              ))}
-            </div>
+            <FormField
+              control={form.control}
+              name="marketing_consent_channels"
+              render={({ field }) => (
+                <FormItem className="ml-7 space-y-2">
+                  <p className="text-xs text-muted-foreground font-medium">Canale acceptate:</p>
+                  {[
+                    { value: 'email', label: 'Email' },
+                    { value: 'sms', label: 'SMS' },
+                    { value: 'phone', label: 'Telefon' },
+                  ].map((channel) => (
+                    <label
+                      key={channel.value}
+                      className="flex items-center gap-2 cursor-pointer"
+                    >
+                      <Checkbox
+                        checked={field.value?.includes(channel.value) || false}
+                        onCheckedChange={(checked) => {
+                          const current = field.value || [];
+                          if (checked) {
+                            field.onChange([...current, channel.value]);
+                          } else {
+                            field.onChange(current.filter((c) => c !== channel.value));
+                          }
+                        }}
+                      />
+                      <span className="text-sm">{channel.label}</span>
+                    </label>
+                  ))}
+                </FormItem>
+              )}
+            />
           )}
         </div>
 

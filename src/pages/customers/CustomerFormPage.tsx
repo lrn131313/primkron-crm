@@ -220,7 +220,6 @@ const CustomerFormPage = () => {
           customerType={hook.customerType}
           gdprConsent={hook.gdprConsent}
           marketingConsent={hook.marketingConsent}
-          marketingChannels={hook.marketingChannels}
           countyOpen={hook.countyOpen}
           setCountyOpen={hook.setCountyOpen}
           cnpStatus={hook.cnpStatus}
