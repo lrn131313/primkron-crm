@@ -19,7 +19,7 @@ import {
   TrendingUp,
   User as UserIcon,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
@@ -28,7 +28,6 @@ import { ReserveCarDialog } from '@/components/customers/ReserveCarDialog';
 import { ReservationsTab } from '@/components/customers/ReservationsTab';
 import { TestDriveTab } from '@/components/customers/TestDriveTab';
 import { DocumentsTab } from '@/components/customers/DocumentsTab';
-import { getMissingFields } from '@/components/customers/ContractReadinessBadge';
 import { DealContextBlock } from '@/components/customers/DealContextBlock';
 import { FieldGrid, type FieldDef } from '@/components/customers/FieldGrid';
 import { CustomerQuickNote } from '@/components/customers/CustomerQuickNote';
@@ -55,6 +54,7 @@ import { Button } from '@/components/ui/button';
 import { ChevronDown } from 'lucide-react';
 import { useAllTestDrives } from '@/hooks/useAllTestDrives';
 import { useCarReservations } from '@/hooks/useCarReservations';
+import { useCustomerDetailsStats } from '@/hooks/useCustomerDetailsStats';
 import { useCars } from '@/hooks/useCars';
 import { useContracts } from '@/hooks/useContracts';
 import { useCustomerNotes } from '@/hooks/useCustomerNotes';
@@ -207,52 +207,8 @@ const CustomerDetailsPage = () => {
   // Filter reserved cars for this customer
   const reservedCars = allCars.filter((c) => c.status === 'reserved' && c.sold_to === id);
 
-  // Already filtered server-side via hook params
-  const customerTasks = tasks;
-
-  const missingFields = useMemo(
-    () => (customer ? getMissingFields(customer) : []),
-    [customer]
-  );
-
-  // Derived stats from tasks, contracts, invoices, sales
-  const stats = useMemo(() => {
-    const openTasks = customerTasks.filter(
-      (t) => t.status !== 'completed' && t.status !== 'cancelled'
-    );
-    const overdueTasksCount = customerTasks.filter(
-      (t) => t.status === 'pending' && t.due_date && new Date(t.due_date) < new Date()
-    ).length;
-    const draftContractsCount = contracts.filter(
-      (c) => c.status === 'draft' && c.document_type !== 'test_drive'
-    ).length;
-    const invoiceIssuesCount = customerInvoices.filter((i) =>
-      ['rejected', 'error'].includes(i.anaf_status || '')
-    ).length;
-
-    const TERMINAL_STATUSES = ['delivered', 'cancelled', 'livrat', 'pierdut'];
-    const WON_STATUSES = ['delivered', 'livrat'];
-    const activeDeals = customerSales.filter((s) => !TERMINAL_STATUSES.includes(s.status));
-    const wonDeals = customerSales.filter((s) => WON_STATUSES.includes(s.status));
-    const kpiConversionRate =
-      customerSales.length > 0 ? (wonDeals.length / customerSales.length) * 100 : undefined;
-    const totalUnpaid = customerSales
-      .filter((s) => s.status !== 'cancelled')
-      .reduce((sum, s) => sum + (s.remaining_amount || 0), 0);
-
-    return {
-      openTasks,
-      overdueTasksCount,
-      draftContractsCount,
-      invoiceIssuesCount,
-      activeDeals,
-      wonDeals,
-      kpiConversionRate,
-      totalUnpaid,
-    };
-  }, [customerTasks, contracts, customerInvoices, customerSales]);
-
   const {
+    missingFields,
     openTasks,
     overdueTasksCount,
     draftContractsCount,
@@ -261,15 +217,17 @@ const CustomerDetailsPage = () => {
     wonDeals,
     kpiConversionRate,
     totalUnpaid,
-  } = stats;
-
-  // KPI: days since last contact
-  const daysSinceContact = useMemo(() => {
-    const d = customer?.last_contact_date;
-    if (!d) return null;
-    const diff = Math.floor((Date.now() - new Date(d).getTime()) / (1000 * 60 * 60 * 24));
-    return Math.max(0, diff);
-  }, [customer?.last_contact_date]);
+    daysSinceContact,
+    completedTds,
+    tdInterestRate,
+  } = useCustomerDetailsStats({
+    customer,
+    tasks,
+    contracts,
+    customerInvoices,
+    customerSales,
+    allTestDrives,
+  });
 
   const handleDelete = async () => {
     if (!customer) return;
@@ -406,13 +364,6 @@ const CustomerDetailsPage = () => {
       ],
     },
   ];
-
-  // KPI: Test Drive
-  const completedTds = useMemo(() => allTestDrives.filter((td) => td.status === 'completed'), [allTestDrives]);
-  const tdInterestRate = useMemo(() => {
-    const interestedTds = completedTds.filter((td) => td.test_drive_interested);
-    return completedTds.length > 0 ? (interestedTds.length / completedTds.length) * 100 : undefined;
-  }, [completedTds]);
 
   // ── Status options for DetailPageHeader ──
   const statusOptions: StatusOption[] = CUSTOMER_STATUSES.map((s) => ({
