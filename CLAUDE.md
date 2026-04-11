@@ -2,8 +2,8 @@
 
 ## HARD CONSTRAINTS (cannot proceed without these)
 
-1. **NO editing any function/component without running `gitnexus_impact` first.** If you skip this, you WILL break dependencies silently. This is not optional — it is a gate. Stop, run impact, report blast radius, then proceed.
-2. **NO committing without running `gitnexus_detect_changes` first.** If you skip this, unintended scope changes ship. This is a gate.
+1. **Impact analysis before SEMANTIC changes.** Run `gitnexus_impact` before any edit that changes a signature, an interface/context shape, observable behavior, or a public export. For purely **mechanical** refactors (splitting a file into smaller files, moving code without modifying logic, renaming a local variable) `tsc --noEmit` + the test suite are equivalent coverage — use those instead and say so in the commit message ("skipped impact: mechanical split, tsc + N tests green"). If the index is stale, refresh it (`npx gitnexus analyze`) before using impact — running impact on a stale index is worse than not running it.
+2. **`gitnexus_detect_changes` before every commit.** Non-negotiable, regardless of mechanical vs semantic. This is a cheap scope check, not a gate on the edit itself.
 3. **NO batching multiple changes.** Vertical development: one change → `tsc` → browser verify → STOP. Never scatter untested pieces. Never combine "while I'm here" changes. If you catch yourself editing a second file before verifying the first — stop.
 4. **NO renaming with find-and-replace.** Use `gitnexus_rename` which understands the call graph. Find-and-replace caused the import path disaster on 2026-04-05 (32 files broken).
 5. **GitNexus is the PRIMARY code intelligence tool — use it BEFORE grep/manual search.** Match the task to the right GitNexus tool:
@@ -41,7 +41,7 @@ Read `DESIGN-SYSTEM.md` before any UI work — single source of truth for all la
 <!-- gitnexus:start -->
 # GitNexus — Code Intelligence
 
-This project is indexed by GitNexus as **dealership-companion** (5996 symbols, 12815 relationships, 297 execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
+This project is indexed by GitNexus as **dealership-companion** (6094 symbols, 13077 relationships, 300 execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
 
 > If any GitNexus tool warns the index is stale, run `npx gitnexus analyze` in terminal first.
 
