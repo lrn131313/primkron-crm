@@ -269,6 +269,64 @@ describe('useCustomersPaginated — infinite-query optimistic update', () => {
     expect(cached?.pages[0].rows[0].first_name).toBe('Ion');
   });
 
+  it('rolls back only the targeted row, leaving concurrent changes to other pages intact', async () => {
+    const client = makeClient();
+    const target = baseRow({ id: 'cust-1', first_name: 'Ion' });
+    const page2Row = baseRow({ id: 'cust-3', first_name: 'Ana' });
+    const originalPage2 = {
+      rows: [page2Row],
+      hasMore: false,
+      cursor: null,
+      totalCount: null,
+    };
+    const infinite: InfiniteData<PageData> = {
+      pages: [
+        { rows: [target], hasMore: true, cursor: { id: 'cust-1' }, totalCount: 2 },
+        originalPage2,
+      ],
+      pageParams: [null, { id: 'cust-1' }],
+    };
+    client.setQueryData(paginatedKey, infinite);
+
+    const { result } = renderHook(() => useCustomersPaginated(), { wrapper: wrapper(client) });
+
+    const promise = result.current
+      .updateCustomer({ id: 'cust-1', first_name: 'Gheorghe' })
+      .catch(() => {
+        /* expected */
+      });
+
+    await waitFor(() => {
+      const mid = client.getQueryData<InfiniteData<PageData>>(paginatedKey);
+      expect(mid?.pages[0].rows[0].first_name).toBe('Gheorghe');
+    });
+
+    // Simulate a concurrent change to page 2 BEFORE the failure arrives:
+    // inject a new row into page 2. A wholesale InfiniteData rollback would
+    // clobber this; a per-row rollback must leave it alone.
+    const injectedRow = baseRow({ id: 'cust-4', first_name: 'Concurrent' });
+    client.setQueryData<InfiniteData<PageData>>(paginatedKey, (old) => {
+      if (!old) return old;
+      return {
+        ...old,
+        pages: old.pages.map((page, i) =>
+          i === 1 ? { ...page, rows: [...page.rows, injectedRow] } : page
+        ),
+      };
+    });
+
+    updateState.pending?.({ data: null, error: new Error('boom') });
+    await promise;
+
+    const afterRollback = client.getQueryData<InfiniteData<PageData>>(paginatedKey);
+    // Target row restored on page 1
+    expect(afterRollback?.pages[0].rows[0].first_name).toBe('Ion');
+    // Concurrent injection on page 2 is preserved
+    expect(afterRollback?.pages[1].rows).toHaveLength(2);
+    expect(afterRollback?.pages[1].rows[1].id).toBe('cust-4');
+    expect(afterRollback?.pages[1].rows[1].first_name).toBe('Concurrent');
+  });
+
   it('preserves non-matching pages and rows unchanged', async () => {
     const client = makeClient();
     const target = baseRow({ id: 'cust-1', first_name: 'Ion' });

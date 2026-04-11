@@ -18,7 +18,7 @@ interface PageShape {
 }
 
 type FlatSnapshot = Array<[readonly unknown[], Customer]>;
-type PageSnapshot = Array<[readonly unknown[], InfiniteData<PageShape>]>;
+type PageSnapshot = Array<[readonly unknown[], Customer]>;
 
 interface MutationContext {
   prevRows: FlatSnapshot;
@@ -27,8 +27,11 @@ interface MutationContext {
 
 function isInfinitePages(value: unknown): value is InfiniteData<PageShape> {
   if (!value || typeof value !== 'object') return false;
-  const v = value as { pages?: unknown };
-  return Array.isArray(v.pages);
+  const v = value as { pages?: unknown; pageParams?: unknown };
+  if (!Array.isArray(v.pages) || !Array.isArray(v.pageParams)) return false;
+  if (v.pages.length === 0) return true;
+  const first = v.pages[0] as { rows?: unknown } | null;
+  return !!first && Array.isArray(first.rows);
 }
 
 export const useCustomerMutations = (dealershipId: string | undefined) => {
@@ -51,6 +54,9 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
       return data;
     },
     onMutate: async ({ id, ...updates }): Promise<MutationContext> => {
+      if (!dealershipId) {
+        return { prevRows: [], prevPages: [] };
+      }
       // Flat cache: `[...customers, dealershipId, filters]`.
       // Paginated cache: `[...customers, 'paginated', dealershipId, {...}]`.
       // Walk them with separate prefixes so the flat branch keeps its
@@ -68,9 +74,14 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
         const row = value.find((c) => c.id === id);
         if (row) prevRows.push([key, row]);
       }
+      // Per-row snapshot (not wholesale InfiniteData) so rollback only
+      // restores the targeted customer and leaves concurrent page
+      // fetches / unrelated row edits intact.
       for (const [key, value] of queryClient.getQueriesData({ queryKey: paginatedKey })) {
-        if (isInfinitePages(value)) {
-          prevPages.push([key, value]);
+        if (!isInfinitePages(value)) continue;
+        for (const page of value.pages) {
+          const row = page.rows.find((c) => c.id === id);
+          if (row) prevPages.push([key, row]);
         }
       }
 
@@ -119,15 +130,21 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
       if (profile && data) {
-        await logActivity({
-          actionType: 'customer_updated',
-          entityType: 'customers',
-          entityId: data.id,
-          customerId: data.id,
-          description: `Client actualizat: ${data.customer_type === 'business' ? data.company_name : `${data.first_name} ${data.last_name}`}`,
-        });
-        queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(data.id) });
+        try {
+          await logActivity({
+            actionType: 'customer_updated',
+            entityType: 'customers',
+            entityId: data.id,
+            customerId: data.id,
+            description: `Client actualizat: ${data.customer_type === 'business' ? data.company_name : `${data.first_name} ${data.last_name}`}`,
+          });
+          queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(data.id) });
+        } catch (err) {
+          console.error('Failed to log customer update activity:', err);
+        }
       }
     },
     onError: (error, _vars, context) => {
@@ -141,8 +158,17 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
         }
       }
       if (ctx?.prevPages) {
-        for (const [key, prevPage] of ctx.prevPages) {
-          queryClient.setQueryData<InfiniteData<PageShape>>(key, prevPage);
+        for (const [key, prevRow] of ctx.prevPages) {
+          queryClient.setQueryData<InfiniteData<PageShape>>(key, (old) => {
+            if (!isInfinitePages(old)) return old;
+            return {
+              ...old,
+              pages: old.pages.map((page) => ({
+                ...page,
+                rows: page.rows.map((c) => (c.id === prevRow.id ? prevRow : c)),
+              })),
+            };
+          });
         }
       }
       toast.error(error.message || 'Nu s-a putut actualiza clientul.');
