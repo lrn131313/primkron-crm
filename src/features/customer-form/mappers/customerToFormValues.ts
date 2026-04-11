@@ -1,4 +1,4 @@
-import type { CustomerFormData } from '@/hooks/useCustomerForm';
+import type { CustomerFormData } from '@/features/customer-form/schema';
 import type { Customer } from '@/hooks/useCustomers';
 
 /**

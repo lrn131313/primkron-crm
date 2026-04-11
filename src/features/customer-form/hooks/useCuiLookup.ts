@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
-import type { CustomerFormData } from '@/hooks/useCustomerForm';
+import type { CustomerFormData } from '@/features/customer-form/schema';
 import { ROMANIAN_COUNTIES } from '@/hooks/useCustomers';
 import { supabase } from '@/integrations/supabase/client';
 import { validateCuiFormat } from '@/lib/efactura/validateCui';

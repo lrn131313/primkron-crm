@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 
 import { Tabs } from '@/components/ui/tabs';
 import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
-import { STEPS, TABS } from '@/hooks/useCustomerForm';
+import { STEPS, TABS } from '@/features/customer-form/schema';
 import { cn } from '@/lib/utils';
 
 // Tab bodies are lazy-loaded on demand. The Contact tab is the user's

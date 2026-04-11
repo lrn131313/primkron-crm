@@ -11,7 +11,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
-import type { DuplicateMatch } from '@/hooks/useCustomerForm';
+import type { DuplicateMatch } from '@/features/customer-form/schema';
 
 const REASON_LABELS: Record<string, string> = {
   cnp: 'CNP identic',

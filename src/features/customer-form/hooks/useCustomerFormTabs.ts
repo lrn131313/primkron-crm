@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
-import { type CustomerFormData, TABS, type TabValue } from '@/hooks/useCustomerForm';
+import { type CustomerFormData, TABS, type TabValue } from '@/features/customer-form/schema';
 import type { Customer } from '@/hooks/useCustomers';
 
 interface UseCustomerFormTabsParams {

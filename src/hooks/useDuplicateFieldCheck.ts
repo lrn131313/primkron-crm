@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import type { DuplicateMatch } from '@/hooks/useCustomerForm';
+import type { DuplicateMatch } from '@/features/customer-form/schema';
 
 /** Fields that trigger blur-time duplicate checking */
 export type DuplicateCheckField = 'phone' | 'email' | 'cnp' | 'cui';

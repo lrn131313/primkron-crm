@@ -1,4 +1,4 @@
-import type { CustomerFormData } from '@/hooks/useCustomerForm';
+import type { CustomerFormData } from '@/features/customer-form/schema';
 
 /**
  * Initial form state for ADD mode. Every field that the schema knows about

@@ -7,7 +7,7 @@ import {
   type CustomerFormData,
   customerFormSchema,
   getSavedCustomerType,
-} from '@/hooks/useCustomerForm';
+} from '@/features/customer-form/schema';
 import type { Customer } from '@/hooks/useCustomers';
 
 interface UseCustomerFormStateParams {

@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { toast } from 'sonner';
 
-import type { CustomerFormData } from '@/hooks/useCustomerForm';
-import type { DuplicateMatch } from '@/hooks/useCustomerForm';
+import type { CustomerFormData, DuplicateMatch } from '@/features/customer-form/schema';
 import { supabase } from '@/integrations/supabase/client';
 
 type DuplicateResolution = 'continue' | 'cancel' | string;

@@ -5,7 +5,7 @@ import {
   type CustomerFormData,
   type DuplicateMatch,
   type TabValue,
-} from '@/hooks/useCustomerForm';
+} from '@/features/customer-form/schema';
 import type { Customer } from '@/hooks/useCustomers';
 import type { FieldDuplicateWarning } from '@/hooks/useDuplicateFieldCheck';
 

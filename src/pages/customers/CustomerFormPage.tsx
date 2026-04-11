@@ -11,7 +11,8 @@ import {
   CustomerFormProvider,
 } from '@/features/customer-form/context/CustomerFormContext';
 import { useAuth } from '@/hooks/useAuth';
-import { useCustomerForm, saveCustomerType } from '@/hooks/useCustomerForm';
+import { saveCustomerType } from '@/features/customer-form/schema';
+import { useCustomerForm } from '@/hooks/useCustomerForm';
 import { useDuplicateFieldCheck } from '@/hooks/useDuplicateFieldCheck';
 import { type CustomerInsert, useCustomers } from '@/hooks/useCustomers';
 import { logActivity } from '@/lib/activityLogger';

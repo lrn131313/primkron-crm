@@ -25,7 +25,7 @@ import { type Customer, type CustomerInsert } from '@/hooks/useCustomers';
 import { useCustomerForm } from '@/hooks/useCustomerForm';
 import { useDuplicateFieldCheck } from '@/hooks/useDuplicateFieldCheck';
 
-export { getSavedCustomerType } from '@/hooks/useCustomerForm';
+export { getSavedCustomerType } from '@/features/customer-form/schema';
 
 interface CustomerFormDialogProps {
   open: boolean;

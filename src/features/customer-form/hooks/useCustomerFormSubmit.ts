@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 
 import { formValuesToInsert } from '@/features/customer-form/mappers';
-import type { CustomerFormData } from '@/hooks/useCustomerForm';
+import type { CustomerFormData } from '@/features/customer-form/schema';
 import type { Customer, CustomerInsert } from '@/hooks/useCustomers';
 
 type CustomerInsertPayload = Omit<CustomerInsert, 'dealership_id' | 'added_by'>;
