@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { useWatch } from 'react-hook-form';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -94,8 +95,11 @@ const CustomerEditPage = () => {
     onNavigateToDuplicate: (cid) => navigate(`/clienti/${cid}`),
   });
 
+  // Subscribe to just customer_type via useWatch — page-level form.watch()
+  // would re-render on every form keystroke.
+  const customerType = useWatch({ control: hook.form.control, name: 'customer_type' });
   const dupCheck = useDuplicateFieldCheck({
-    customerType: hook.form.watch('customer_type'),
+    customerType,
     excludeId: customer?.id,
   });
 
