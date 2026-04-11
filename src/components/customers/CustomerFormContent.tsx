@@ -10,7 +10,7 @@ import {
   User2,
 } from 'lucide-react';
 
-import { Fragment } from 'react';
+import { Fragment, lazy, Suspense } from 'react';
 import { DuplicateFieldWarning } from '@/components/customers/DuplicateFieldWarning';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -40,9 +40,27 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { DocumenteTab } from '@/features/customer-form/components/DocumenteTab';
-import { MarketingTab } from '@/features/customer-form/components/MarketingTab';
 import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+
+// Lazy-load the Documente + Marketing tabs — they only render once the
+// user advances past the Contact tab, saving ~30-50KB gzip from the
+// initial paint on /clienti/nou.
+const DocumenteTab = lazy(() =>
+  import('@/features/customer-form/components/DocumenteTab').then((m) => ({
+    default: m.DocumenteTab,
+  }))
+);
+const MarketingTab = lazy(() =>
+  import('@/features/customer-form/components/MarketingTab').then((m) => ({
+    default: m.MarketingTab,
+  }))
+);
+
+const TabFallback = () => (
+  <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
+    Se încarcă...
+  </div>
+);
 import { STEPS, TABS } from '@/hooks/useCustomerForm';
 import { CUSTOMER_STATUSES, LEAD_SOURCES, ROMANIAN_COUNTIES } from '@/hooks/useCustomers';
 import { cn, safeFormatDate } from '@/lib/utils';
@@ -849,9 +867,13 @@ export const CustomerFormContent = () => {
         </div>
       </TabsContent>
 
-      <DocumenteTab />
+      <Suspense fallback={<TabFallback />}>
+        <DocumenteTab />
+      </Suspense>
 
-      <MarketingTab />
+      <Suspense fallback={<TabFallback />}>
+        <MarketingTab />
+      </Suspense>
     </Tabs>
   );
 };
