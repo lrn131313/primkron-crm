@@ -214,8 +214,19 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
       return data;
     },
     onSuccess: async (data) => {
+      // Splice the new row into every cached customers list so the UI
+      // reflects the add immediately. Filtered caches that exclude this
+      // row self-correct on the next refetch.
+      if (data) {
+        queryClient.setQueriesData<Customer[]>(
+          { queryKey: [...queryKeys.customers, dealershipId] },
+          (old) => {
+            if (!Array.isArray(old)) return old;
+            return [data as Customer, ...old.filter((c) => c.id !== data.id)];
+          }
+        );
+      }
       queryClient.invalidateQueries({ queryKey: [...queryKeys.customers, dealershipId] });
-      // Notes are managed via detail page NotesTab (customer_notes table)
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut adăuga clientul.');
@@ -237,8 +248,31 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
       if (error) throw error;
       return data;
     },
+    // Optimistically patch every cached list entry that contains this id
+    // so the UI feels instant. Snapshot the previous value so we can roll
+    // back on error. The snapshot lives in `context` passed to onError.
+    onMutate: async ({ id, ...updates }) => {
+      const queryKey = [...queryKeys.customers, dealershipId];
+      await queryClient.cancelQueries({ queryKey });
+      const snapshots = queryClient.getQueriesData<Customer[]>({ queryKey });
+      queryClient.setQueriesData<Customer[]>({ queryKey }, (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.map((c) => (c.id === id ? ({ ...c, ...updates } as Customer) : c));
+      });
+      return { snapshots };
+    },
     onSuccess: async (data) => {
-      queryClient.invalidateQueries({ queryKey: [...queryKeys.customers, dealershipId] });
+      // Patch caches with the authoritative server row (covers computed
+      // columns like updated_at or joined active_deal).
+      if (data) {
+        queryClient.setQueriesData<Customer[]>(
+          { queryKey: [...queryKeys.customers, dealershipId] },
+          (old) => {
+            if (!Array.isArray(old)) return old;
+            return old.map((c) => (c.id === data.id ? ({ ...c, ...(data as Customer) }) : c));
+          }
+        );
+      }
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       if (profile && data) {
         await logActivity({
@@ -251,7 +285,15 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
         queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(data.id) });
       }
     },
-    onError: (error) => {
+    onError: (error, _vars, context) => {
+      // Roll back to the pre-mutation snapshots if the server rejected us.
+      const snapshots = (context as { snapshots?: [readonly unknown[], Customer[] | undefined][] } | undefined)
+        ?.snapshots;
+      if (snapshots) {
+        for (const [key, value] of snapshots) {
+          queryClient.setQueryData(key, value);
+        }
+      }
       toast.error(error.message || 'Nu s-a putut actualiza clientul.');
     },
   });
