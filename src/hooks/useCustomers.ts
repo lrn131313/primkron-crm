@@ -249,17 +249,23 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
       return data;
     },
     // Optimistically patch every cached list entry that contains this id
-    // so the UI feels instant. Snapshot the previous value so we can roll
-    // back on error. The snapshot lives in `context` passed to onError.
+    // so the UI feels instant. Snapshot the previous *row* (not the whole
+    // list) per cache so concurrent updates to different rows don't clobber
+    // each other's patches on rollback.
     onMutate: async ({ id, ...updates }) => {
       const queryKey = [...queryKeys.customers, dealershipId];
       await queryClient.cancelQueries({ queryKey });
-      const snapshots = queryClient.getQueriesData<Customer[]>({ queryKey });
+      const prevRows: Array<[readonly unknown[], Customer]> = [];
+      for (const [key, value] of queryClient.getQueriesData<Customer[]>({ queryKey })) {
+        if (!Array.isArray(value)) continue;
+        const row = value.find((c) => c.id === id);
+        if (row) prevRows.push([key, row]);
+      }
       queryClient.setQueriesData<Customer[]>({ queryKey }, (old) => {
         if (!Array.isArray(old)) return old;
         return old.map((c) => (c.id === id ? ({ ...c, ...updates } as Customer) : c));
       });
-      return { snapshots };
+      return { prevRows };
     },
     onSuccess: async (data) => {
       // Patch caches with the authoritative server row (covers computed
@@ -291,12 +297,17 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
       }
     },
     onError: (error, _vars, context) => {
-      // Roll back to the pre-mutation snapshots if the server rejected us.
-      const snapshots = (context as { snapshots?: [readonly unknown[], Customer[] | undefined][] } | undefined)
-        ?.snapshots;
-      if (snapshots) {
-        for (const [key, value] of snapshots) {
-          queryClient.setQueryData(key, value);
+      // Roll back per-row: patch just this mutation's id back to its
+      // pre-mutation value, leaving other concurrent optimistic patches
+      // untouched.
+      const prevRows = (context as { prevRows?: Array<[readonly unknown[], Customer]> } | undefined)
+        ?.prevRows;
+      if (prevRows) {
+        for (const [key, prevRow] of prevRows) {
+          queryClient.setQueryData<Customer[]>(key, (old) => {
+            if (!Array.isArray(old)) return old;
+            return old.map((c) => (c.id === prevRow.id ? prevRow : c));
+          });
         }
       }
       toast.error(error.message || 'Nu s-a putut actualiza clientul.');
