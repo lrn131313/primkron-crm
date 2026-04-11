@@ -1,16 +1,11 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useCallback, useRef, useState } from 'react';
 import { z } from 'zod';
 
 import { useCuiLookup } from '@/features/customer-form/hooks/useCuiLookup';
 import { useCustomerDuplicates } from '@/features/customer-form/hooks/useCustomerDuplicates';
+import { useCustomerFormState } from '@/features/customer-form/hooks/useCustomerFormState';
 import { useCustomerFormTabs } from '@/features/customer-form/hooks/useCustomerFormTabs';
-import {
-  customerToFormValues,
-  EMPTY_FORM_VALUES,
-  formValuesToInsert,
-} from '@/features/customer-form/mappers';
+import { formValuesToInsert } from '@/features/customer-form/mappers';
 import { useAuth } from '@/hooks/useAuth';
 import { type Customer, type CustomerInsert } from '@/hooks/useCustomers';
 import { validateCuiFormat } from '@/lib/efactura/validateCui';
@@ -286,7 +281,7 @@ export function useCustomerForm({
 }: UseCustomerFormParams) {
   const { profile } = useAuth();
 
-  // ── CNP validation state ──
+  // ── CNP validation state (field-local — will move into <CnpField> later) ──
   const [cnpStatus, setCnpStatus] = useState<'idle' | 'valid' | 'invalid'>('idle');
   const [cnpError, setCnpError] = useState('');
   const [repCnpStatus, setRepCnpStatus] = useState<'idle' | 'valid' | 'invalid'>('idle');
@@ -295,9 +290,6 @@ export function useCustomerForm({
   // ── Type refs ──
   const savedCnpRef = useRef('');
   const savedCuiRef = useRef('');
-
-  // ── Close confirmation state ──
-  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
 
   // ── Duplicate detection gate ──
   const {
@@ -313,13 +305,28 @@ export function useCustomerForm({
 
   const [countyOpen, setCountyOpen] = useState(false);
 
-  // ── Form ──
-  const form = useForm<CustomerFormData>({
-    resolver: zodResolver(customerFormSchema),
-    defaultValues: {
-      ...EMPTY_FORM_VALUES,
-      customer_type: defaultType || getSavedCustomerType(),
-    },
+  // Reset CNP validation state whenever the form is (re)populated.
+  const resetCnpState = useCallback(() => {
+    setCnpStatus('idle');
+    setCnpError('');
+    setRepCnpStatus('idle');
+    setRepCnpError('');
+  }, []);
+
+  // ── Form state, EDIT reset, close confirmation ──
+  const {
+    form,
+    syncContactFromRepresentative,
+    showCloseConfirm,
+    setShowCloseConfirm,
+    handleOpenChange,
+    confirmClose,
+  } = useCustomerFormState({
+    customer,
+    defaultType,
+    isEditMode,
+    onClose,
+    onAfterReset: resetCnpState,
   });
 
   // ── CUI lookup (ANAF) ──
@@ -348,77 +355,6 @@ export function useCustomerForm({
     defaultTab,
     onTabChangeExternal,
   });
-
-  // ── Populate form for EDIT ──
-  useEffect(() => {
-    if (customer) {
-      form.reset(customerToFormValues(customer));
-      // Reset CNP status when customer changes
-      setCnpStatus('idle');
-      setCnpError('');
-      setRepCnpStatus('idle');
-      setRepCnpError('');
-    } else {
-      // In edit mode, customer is null while loading — don't reset to empty
-      if (isEditMode) return;
-      form.reset({
-        ...EMPTY_FORM_VALUES,
-        customer_type: defaultType || getSavedCustomerType(),
-      });
-      setCnpStatus('idle');
-      setCnpError('');
-      setRepCnpStatus('idle');
-      setRepCnpError('');
-    }
-  }, [customer, form, defaultType]);
-
-  // Sync contact person fields from representative/company when checkbox is active.
-  // Called explicitly from onChange handlers — NOT from useEffect (avoids reset conflicts).
-  // @param force — bypass checkbox check (used when checkbox itself is being toggled on)
-  const syncContactFromRepresentative = useCallback(
-    (force?: boolean) => {
-      if (!force && !form.getValues('contact_same_as_representative')) return;
-      form.setValue('first_name', form.getValues('representative_first_name') || '', {
-        shouldDirty: true,
-      });
-      form.setValue('last_name', form.getValues('representative_last_name') || '', {
-        shouldDirty: true,
-      });
-      form.setValue('contact_phone', form.getValues('phone') || '', { shouldDirty: true });
-      form.setValue('contact_email', form.getValues('email') || '', { shouldDirty: true });
-    },
-    [form]
-  );
-
-  // ── Browser back/refresh protection ──
-  const customerIsDirtyRef = useRef(false);
-  customerIsDirtyRef.current = form.formState.isDirty;
-
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (customerIsDirtyRef.current) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, []);
-
-  // ── Close handling ──
-  const handleOpenChange = (newOpen: boolean) => {
-    if (!newOpen && form.formState.isDirty) {
-      setShowCloseConfirm(true);
-    } else if (!newOpen) {
-      onClose();
-    }
-  };
-
-  const confirmClose = () => {
-    setShowCloseConfirm(false);
-    form.reset();
-    onClose();
-  };
 
   // ── Submit ──
   const handleFormSubmit = async (data: CustomerFormData) => {

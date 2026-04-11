@@ -1,0 +1,124 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+
+import { customerToFormValues, EMPTY_FORM_VALUES } from '@/features/customer-form/mappers';
+import {
+  type CustomerFormData,
+  customerFormSchema,
+  getSavedCustomerType,
+} from '@/hooks/useCustomerForm';
+import type { Customer } from '@/hooks/useCustomers';
+
+interface UseCustomerFormStateParams {
+  customer: Customer | null;
+  defaultType?: 'individual' | 'business';
+  isEditMode?: boolean;
+  onClose: () => void;
+  /**
+   * Callback fired after the form is (re)populated — either from a
+   * customer object (EDIT) or from EMPTY_FORM_VALUES (ADD fallback).
+   * The orchestrator uses this to reset CNP/validation state that
+   * currently lives alongside but outside the form.
+   */
+  onAfterReset?: () => void;
+}
+
+/**
+ * Form-state hook: owns the RHF instance, the EDIT-reset effect, the
+ * sync-contact-from-representative helper, browser back/refresh
+ * protection, and the close-confirmation dialog. This is the "data"
+ * portion of useCustomerForm — no tabs, no CUI, no duplicates, no
+ * submit logic.
+ */
+export function useCustomerFormState({
+  customer,
+  defaultType,
+  isEditMode,
+  onClose,
+  onAfterReset,
+}: UseCustomerFormStateParams) {
+  const form = useForm<CustomerFormData>({
+    resolver: zodResolver(customerFormSchema),
+    defaultValues: {
+      ...EMPTY_FORM_VALUES,
+      customer_type: defaultType || getSavedCustomerType(),
+    },
+  });
+
+  // ── Populate form for EDIT (or reset to empty on ADD remount) ──
+  useEffect(() => {
+    if (customer) {
+      form.reset(customerToFormValues(customer));
+      onAfterReset?.();
+    } else {
+      // In edit mode, customer is null while loading — don't reset to empty
+      if (isEditMode) return;
+      form.reset({
+        ...EMPTY_FORM_VALUES,
+        customer_type: defaultType || getSavedCustomerType(),
+      });
+      onAfterReset?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customer, form, defaultType]);
+
+  // Sync contact person fields from representative/company when checkbox is active.
+  // Called explicitly from onChange handlers — NOT from useEffect (avoids reset conflicts).
+  // @param force — bypass checkbox check (used when checkbox itself is being toggled on)
+  const syncContactFromRepresentative = useCallback(
+    (force?: boolean) => {
+      if (!force && !form.getValues('contact_same_as_representative')) return;
+      form.setValue('first_name', form.getValues('representative_first_name') || '', {
+        shouldDirty: true,
+      });
+      form.setValue('last_name', form.getValues('representative_last_name') || '', {
+        shouldDirty: true,
+      });
+      form.setValue('contact_phone', form.getValues('phone') || '', { shouldDirty: true });
+      form.setValue('contact_email', form.getValues('email') || '', { shouldDirty: true });
+    },
+    [form]
+  );
+
+  // ── Browser back/refresh protection ──
+  const customerIsDirtyRef = useRef(false);
+  customerIsDirtyRef.current = form.formState.isDirty;
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (customerIsDirtyRef.current) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, []);
+
+  // ── Close confirmation ──
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+
+  const handleOpenChange = (newOpen: boolean) => {
+    if (!newOpen && form.formState.isDirty) {
+      setShowCloseConfirm(true);
+    } else if (!newOpen) {
+      onClose();
+    }
+  };
+
+  const confirmClose = () => {
+    setShowCloseConfirm(false);
+    form.reset();
+    onClose();
+  };
+
+  return {
+    form,
+    syncContactFromRepresentative,
+    showCloseConfirm,
+    setShowCloseConfirm,
+    handleOpenChange,
+    confirmClose,
+  };
+}
