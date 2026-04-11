@@ -5,6 +5,11 @@ import { z } from 'zod';
 
 import { toast } from 'sonner';
 
+import {
+  customerToFormValues,
+  EMPTY_FORM_VALUES,
+  formValuesToInsert,
+} from '@/features/customer-form/mappers';
 import { useAuth } from '@/hooks/useAuth';
 import { type Customer, type CustomerInsert, ROMANIAN_COUNTIES } from '@/hooks/useCustomers';
 import { supabase } from '@/integrations/supabase/client';
@@ -225,67 +230,6 @@ export const STEPS: { value: TabValue; label: string; sublabel: string }[] = [
   { value: 'marketing', label: 'Marketing', sublabel: '& Note' },
 ];
 
-const EMPTY_FORM_VALUES: CustomerFormData = {
-  customer_type: 'individual',
-  first_name: '',
-  last_name: '',
-  cnp: '',
-  cui: '',
-  id_series: '',
-  id_number: '',
-  id_issued_by: '',
-  id_issue_date: '',
-  id_expiry_date: '',
-  company_name: '',
-  legal_form: '',
-  vat_payer: false,
-  bank: '',
-  iban: '',
-  reg_commerce: '',
-  representative_first_name: '',
-  representative_last_name: '',
-  representative_position: '',
-  representative_cnp: '',
-  representative_id_series: '',
-  representative_id_number: '',
-  representative_id_issued_by: '',
-  representative_id_issue_date: '',
-  representative_id_expiry_date: '',
-  representative_birth_date: '',
-  representative_driving_license: '',
-  contact_phone: '',
-  contact_email: '',
-  contact_same_as_representative: false,
-  email: '',
-  phone: '',
-  secondary_phone: '',
-  city: '',
-  county: '',
-  street: '',
-  street_number: '',
-  building: '',
-  staircase: '',
-  floor: '',
-  apartment: '',
-  postal_code: '',
-  country: 'Romania',
-  driving_license_number: '',
-  birth_date: '',
-  gdpr_consent: false,
-  marketing_consent: false,
-  marketing_consent_channels: [],
-  lead_status: 'nou',
-  lead_source: '',
-  notes: '',
-  model_interes: '',
-  buget: undefined,
-  tip_finantare: '',
-  trade_in: false,
-  trade_in_descriere: '',
-  competitor: '',
-  data_estimata_cumparare: '',
-};
-
 interface UseCustomerFormParams {
   customer: Customer | null;
   onSubmit: (data: Omit<CustomerInsert, 'dealership_id' | 'added_by'>) => Promise<void>;
@@ -393,66 +337,7 @@ export function useCustomerForm({
   // ── Populate form for EDIT ──
   useEffect(() => {
     if (customer) {
-      form.reset({
-        customer_type: customer.customer_type as 'individual' | 'business',
-        first_name: customer.first_name || '',
-        last_name: customer.last_name || '',
-        cnp: (customer.customer_type === 'individual' ? customer.cnp : '') || '',
-        cui: (customer.customer_type === 'business' ? customer.cui : '') || '',
-        id_series: customer.id_series || '',
-        id_number: customer.id_number || '',
-        id_issued_by: customer.id_issued_by || '',
-        id_issue_date: (customer.id_issue_date || '').split('T')[0],
-        id_expiry_date: (customer.id_expiry_date || '').split('T')[0],
-        company_name: customer.company_name || '',
-        legal_form: customer.legal_form || '',
-        vat_payer: customer.vat_payer || false,
-        bank: customer.bank || '',
-        iban: customer.iban || '',
-        reg_commerce: customer.reg_commerce || '',
-        representative_first_name: customer.representative_first_name || '',
-        representative_last_name: customer.representative_last_name || '',
-        representative_position: customer.representative_position || '',
-        representative_cnp: customer.representative_cnp || '',
-        representative_id_series: customer.representative_id_series || '',
-        representative_id_number: customer.representative_id_number || '',
-        representative_id_issued_by: customer.representative_id_issued_by || '',
-        representative_id_issue_date: (customer.representative_id_issue_date || '').split('T')[0],
-        representative_id_expiry_date: (customer.representative_id_expiry_date || '').split('T')[0],
-        representative_birth_date: (customer.representative_birth_date || '').split('T')[0],
-        representative_driving_license: customer.representative_driving_license || '',
-        contact_phone: customer.contact_phone || '',
-        contact_email: customer.contact_email || '',
-        contact_same_as_representative: customer.contact_same_as_representative || false,
-        email: customer.email,
-        phone: customer.phone,
-        city: customer.city,
-        county: customer.county || '',
-        street: customer.street || '',
-        street_number: customer.street_number || '',
-        building: customer.building || '',
-        staircase: customer.staircase || '',
-        floor: customer.floor || '',
-        apartment: customer.apartment || '',
-        postal_code: customer.postal_code || '',
-        country: customer.country || 'Romania',
-        driving_license_number: customer.driving_license_number || '',
-        birth_date: customer.birth_date || '',
-        gdpr_consent: customer.gdpr_consent || false,
-        marketing_consent: customer.marketing_consent || false,
-        marketing_consent_channels: customer.marketing_consent_channels || [],
-        lead_status: customer.lead_status || 'nou',
-        lead_source: customer.lead_source || '',
-        notes: '',
-        secondary_phone: customer.secondary_phone || '',
-        model_interes: customer.model_interes || '',
-        buget: customer.buget ?? undefined,
-        tip_finantare: customer.tip_finantare || '',
-        trade_in: customer.trade_in || false,
-        trade_in_descriere: customer.trade_in_descriere || '',
-        competitor: customer.competitor || '',
-        data_estimata_cumparare: (customer.data_estimata_cumparare || '').split('T')[0],
-      });
+      form.reset(customerToFormValues(customer));
       // Reset CNP status when customer changes
       setCnpStatus('idle');
       setCnpError('');
@@ -620,108 +505,7 @@ export function useCustomerForm({
 
   // ── Submit ──
   const handleFormSubmit = async (data: CustomerFormData) => {
-    const submitData: Omit<CustomerInsert, 'dealership_id' | 'added_by'> = {
-      customer_type: data.customer_type,
-      email: data.email,
-      phone: data.phone.replace(/\s/g, ''),
-      city: data.city,
-      county: data.county || null,
-      street: data.street || null,
-      street_number: data.street_number || null,
-      building: data.building || null,
-      staircase: data.staircase || null,
-      floor: data.floor || null,
-      apartment: data.apartment || null,
-      postal_code: data.postal_code || null,
-      country: data.country || 'Romania',
-      driving_license_number: data.driving_license_number || null,
-      birth_date: data.birth_date || null,
-      gdpr_consent: data.gdpr_consent,
-      gdpr_consent_date: data.gdpr_consent
-        ? (customer?.gdpr_consent_date ?? new Date().toISOString())
-        : null,
-      marketing_consent: data.marketing_consent,
-      marketing_consent_date: data.marketing_consent
-        ? (customer?.marketing_consent_date ?? new Date().toISOString())
-        : null,
-      marketing_consent_channels:
-        data.marketing_consent && data.marketing_consent_channels.length > 0
-          ? data.marketing_consent_channels
-          : null,
-      lead_status: data.lead_status || 'nou',
-      lead_source: data.lead_source || null,
-      secondary_phone: data.secondary_phone?.trim() || null,
-      // Vehicle interest fields
-      model_interes: data.model_interes?.trim() || null,
-      buget: data.buget ?? null,
-      tip_finantare: data.tip_finantare || null,
-      trade_in: data.trade_in || false,
-      trade_in_descriere: data.trade_in ? data.trade_in_descriere?.trim() || null : null,
-      competitor: data.competitor?.trim() || null,
-      data_estimata_cumparare: data.data_estimata_cumparare || null,
-    };
-
-    if (data.customer_type === 'individual') {
-      submitData.first_name = data.first_name || null;
-      submitData.last_name = data.last_name || null;
-      submitData.cnp = data.cnp || null;
-      submitData.cui = null;
-      submitData.representative_cnp = null;
-      submitData.representative_id_series = null;
-      submitData.representative_id_number = null;
-      submitData.representative_id_issued_by = null;
-      submitData.representative_id_issue_date = null;
-      submitData.representative_id_expiry_date = null;
-      submitData.id_series = data.id_series || null;
-      submitData.id_number = data.id_number || null;
-      submitData.id_issued_by = data.id_issued_by || null;
-      submitData.id_issue_date = data.id_issue_date || null;
-      submitData.id_expiry_date = data.id_expiry_date || null;
-      submitData.company_name = null;
-      submitData.legal_form = null;
-      submitData.vat_payer = false;
-      submitData.bank = data.bank || null;
-      submitData.iban = data.iban || null;
-      submitData.reg_commerce = null;
-      submitData.representative_first_name = null;
-      submitData.representative_last_name = null;
-      submitData.representative_position = null;
-      submitData.representative_birth_date = null;
-      submitData.representative_driving_license = null;
-      submitData.contact_phone = null;
-      submitData.contact_email = null;
-      submitData.contact_same_as_representative = false;
-    } else {
-      submitData.company_name = data.company_name || null;
-      submitData.legal_form = data.legal_form || null;
-      submitData.cui = data.cui || null;
-      submitData.cnp = null;
-      submitData.representative_cnp = data.representative_cnp || null;
-      submitData.representative_id_series = data.representative_id_series?.toUpperCase() || null;
-      submitData.representative_id_number = data.representative_id_number || null;
-      submitData.representative_id_issued_by = data.representative_id_issued_by || null;
-      submitData.representative_id_issue_date = data.representative_id_issue_date || null;
-      submitData.representative_id_expiry_date = data.representative_id_expiry_date || null;
-      submitData.vat_payer = data.vat_payer || false;
-      submitData.bank = data.bank || null;
-      submitData.iban = data.iban || null;
-      submitData.reg_commerce = data.reg_commerce || null;
-      submitData.representative_first_name = data.representative_first_name || null;
-      submitData.representative_last_name = data.representative_last_name || null;
-      submitData.representative_position = data.representative_position || null;
-      submitData.first_name = data.first_name || null;
-      submitData.last_name = data.last_name || null;
-      submitData.id_series = null;
-      submitData.id_number = null;
-      submitData.id_issued_by = null;
-      submitData.id_issue_date = null;
-      submitData.id_expiry_date = null;
-      submitData.representative_birth_date = data.representative_birth_date || null;
-      submitData.representative_driving_license = data.representative_driving_license || null;
-      submitData.contact_phone = data.contact_phone || null;
-      submitData.contact_email = data.contact_email || null;
-      submitData.contact_same_as_representative = data.contact_same_as_representative || false;
-    }
+    const submitData = formValuesToInsert(data, customer);
 
     // Check for duplicate customers via multi-field RPC
     if (profile?.dealership_id) {
