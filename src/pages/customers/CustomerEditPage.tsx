@@ -86,6 +86,11 @@ const CustomerEditPage = () => {
     [setSearchParams]
   );
 
+  const onNavigateToDuplicate = useCallback(
+    (cid: string) => navigate(`/clienti/${cid}`),
+    [navigate]
+  );
+
   const hook = useCustomerForm({
     customer,
     onSubmit: handleSubmit,
@@ -93,7 +98,7 @@ const CustomerEditPage = () => {
     defaultTab,
     isEditMode: true,
     onTabChangeExternal: syncTabToUrl,
-    onNavigateToDuplicate: (cid) => navigate(`/clienti/${cid}`),
+    onNavigateToDuplicate,
   });
 
   // Subscribe to just customer_type via useWatch — page-level form.watch()
@@ -103,11 +108,6 @@ const CustomerEditPage = () => {
     customerType,
     excludeId: customer?.id,
   });
-
-  const onNavigateToDuplicate = useCallback(
-    (cid: string) => navigate(`/clienti/${cid}`),
-    [navigate]
-  );
 
   // Build the context value up-front — useMemo can't live below an early
   // return. Stubs for page-only fields (no pre-step / CUI lookup in edit).

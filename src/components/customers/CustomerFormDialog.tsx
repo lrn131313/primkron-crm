@@ -43,22 +43,24 @@ export const CustomerFormDialog = ({
   onSubmit,
   isSubmitting,
 }: CustomerFormDialogProps) => {
+  const onNavigateToDuplicate = useCallback(
+    (id: string) => window.open(`/clienti/${id}`, '_blank', 'noopener,noreferrer'),
+    []
+  );
+
+  const handleDialogClose = useCallback(() => onOpenChange(false), [onOpenChange]);
+
   const hook = useCustomerForm({
     customer,
     onSubmit,
-    onClose: () => onOpenChange(false),
-    onNavigateToDuplicate: (id) => window.open(`/clienti/${id}`, '_blank', 'noopener,noreferrer'),
+    onClose: handleDialogClose,
+    onNavigateToDuplicate,
   });
 
   const dupCheck = useDuplicateFieldCheck({
     customerType: useWatch({ control: hook.form.control, name: 'customer_type' }),
     excludeId: customer?.id,
   });
-
-  const onNavigateToDuplicate = useCallback(
-    (id: string) => window.open(`/clienti/${id}`, '_blank', 'noopener,noreferrer'),
-    []
-  );
 
   // Dialog host — no type pre-step, no CUI lookup flow. Stub the
   // page-only fields so CustomerFormContent can read from context.

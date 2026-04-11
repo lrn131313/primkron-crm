@@ -89,6 +89,11 @@ const CustomerFormPage = () => {
     [setSearchParams]
   );
 
+  const onNavigateToDuplicate = useCallback(
+    (id: string) => navigate(`/clienti/${id}`),
+    [navigate]
+  );
+
   const hook = useCustomerForm({
     customer: null,
     onSubmit: handleSubmit,
@@ -96,7 +101,7 @@ const CustomerFormPage = () => {
     defaultType,
     defaultTab,
     onTabChangeExternal: syncTabToUrl,
-    onNavigateToDuplicate: (id) => navigate(`/clienti/${id}`),
+    onNavigateToDuplicate,
   });
 
   // Subscribe to just customer_type via useWatch — hook.form.watch() at
@@ -186,11 +191,6 @@ const CustomerFormPage = () => {
       { replace: true }
     );
   }, [hook, setSearchParams]);
-
-  const onNavigateToDuplicate = useCallback(
-    (id: string) => navigate(`/clienti/${id}`),
-    [navigate]
-  );
 
   const contextValue = useMemo<CustomerFormContextValue>(
     () => ({
