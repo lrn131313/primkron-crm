@@ -1,15 +1,6 @@
 import { ChevronsUpDown, Download, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-
-const STATUS_DOT_COLORS: Record<string, string> = {
-  nou: 'bg-slate-500',
-  activ: 'bg-blue-500',
-  client: 'bg-green-500',
-  inactiv: 'bg-gray-400',
-  de_recontactat: 'bg-amber-500',
-  refuzat: 'bg-red-500',
-};
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -36,6 +27,15 @@ import {
   LEAD_SOURCES,
 } from '@/hooks/useCustomers';
 import { cn } from '@/lib/utils';
+
+const STATUS_DOT_COLORS: Record<string, string> = {
+  nou: 'bg-slate-500',
+  activ: 'bg-blue-500',
+  client: 'bg-green-500',
+  inactiv: 'bg-gray-400',
+  de_recontactat: 'bg-amber-500',
+  refuzat: 'bg-red-500',
+};
 
 interface CustomersFiltersProps {
   filters: FiltersType;
@@ -68,8 +68,6 @@ export const CustomersFilters = ({
   const [sourceOpen, setSourceOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileBatchOpen, setMobileBatchOpen] = useState(false);
-  const [mobileStatusOpen, setMobileStatusOpen] = useState(false);
-  const [mobileSourceOpen, setMobileSourceOpen] = useState(false);
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -133,37 +131,51 @@ export const CustomersFilters = ({
     return `${selectedSources.length} surse`;
   };
 
-  // Desktop filter controls
-  const desktopFilterControls = () => (
-    <>
-      {/* Status */}
+  // Shared filter controls — rendered inline in desktop toolbar and inside mobile sheet.
+  const renderFilterControls = (variant: 'desktop' | 'mobile') => {
+    const isMobile = variant === 'mobile';
+    const triggerCls = isMobile
+      ? 'w-full justify-between font-normal h-8 text-sm'
+      : 'sm:w-[130px] justify-between font-normal text-sm h-8';
+    const chevronCls = isMobile
+      ? 'ml-2 h-4 w-4 shrink-0 opacity-50'
+      : 'ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50';
+    const popoverCls = isMobile ? 'w-[--radix-popover-trigger-width] p-0' : 'w-[180px] p-0';
+    const itemCls = isMobile
+      ? 'flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left'
+      : 'flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left';
+    const resetCls = isMobile
+      ? 'flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors'
+      : 'flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors';
+    const checkboxCls = isMobile ? 'pointer-events-none' : 'pointer-events-none h-3.5 w-3.5';
+    const resetIconCls = isMobile ? 'h-3.5 w-3.5' : 'h-3 w-3';
+    const buttonSize = isMobile ? undefined : ('sm' as const);
+
+    const statusEl = (
       <Popover open={statusOpen} onOpenChange={setStatusOpen}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            size="sm"
+            size={buttonSize}
             role="combobox"
-            className={cn(
-              'sm:w-[130px] justify-between font-normal text-sm h-8',
-              selectedStatuses.length > 0 && 'border-primary/50'
-            )}
+            className={cn(triggerCls, selectedStatuses.length > 0 && 'border-primary/50')}
           >
             {getStatusLabel()}
-            <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
+            <ChevronsUpDown className={chevronCls} />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[180px] p-0" align="start">
+        <PopoverContent className={popoverCls} align="start">
           <div className="flex flex-col">
             {CUSTOMER_STATUSES.map((status) => (
               <button
                 key={status.value}
                 type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
+                className={itemCls}
                 onClick={() => toggleStatus(status.value)}
               >
                 <Checkbox
                   checked={selectedStatuses.includes(status.value)}
-                  className="pointer-events-none h-3.5 w-3.5"
+                  className={checkboxCls}
                 />
                 {status.label}
               </button>
@@ -173,66 +185,68 @@ export const CustomersFilters = ({
                 <div className="border-t" />
                 <button
                   type="button"
-                  className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                  className={resetCls}
                   onClick={() => {
                     onFiltersChange({ ...filters, leadStatus: undefined });
                     setStatusOpen(false);
                   }}
                 >
-                  <X className="h-3 w-3" /> Resetează
+                  <X className={resetIconCls} /> Resetează
                 </button>
               </>
             )}
           </div>
         </PopoverContent>
       </Popover>
+    );
 
-      {/* Customer Type */}
+    const typeEl = (
       <Select value={filters.customerType || 'all'} onValueChange={handleTypeChange}>
-        <SelectTrigger className="sm:w-[130px] text-sm md:text-sm h-8">
+        <SelectTrigger
+          className={isMobile ? 'w-full h-8 text-sm' : 'sm:w-[130px] text-sm md:text-sm h-8'}
+        >
           <SelectValue placeholder="Tip Client" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all" className="text-sm">
+          <SelectItem value="all" className={isMobile ? undefined : 'text-sm'}>
             Toate
           </SelectItem>
           {customerTypeOptions.map((option) => (
-            <SelectItem key={option.value} value={option.value} className="text-sm">
+            <SelectItem
+              key={option.value}
+              value={option.value}
+              className={isMobile ? undefined : 'text-sm'}
+            >
               {option.label}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
+    );
 
-      {/* Source */}
+    const sourceEl = (
       <Popover open={sourceOpen} onOpenChange={setSourceOpen}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            size="sm"
+            size={buttonSize}
             role="combobox"
-            className={cn(
-              'sm:w-[130px] justify-between font-normal text-sm h-8',
-              selectedSources.length > 0 && 'border-primary/50'
-            )}
+            className={cn(triggerCls, selectedSources.length > 0 && 'border-primary/50')}
           >
             {getSourceLabel()}
-            <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
+            <ChevronsUpDown className={chevronCls} />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[180px] p-0" align="start">
+        <PopoverContent className={popoverCls} align="start">
           <div className="flex flex-col max-h-[280px] overflow-auto">
             {LEAD_SOURCES.map((source) => (
               <button
                 key={source}
                 type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
+                className={itemCls}
                 onClick={() => toggleSource(source)}
               >
-                <Checkbox
-                  checked={selectedSources.includes(source)}
-                  className="pointer-events-none h-3.5 w-3.5"
-                />
+                <Checkbox checked={selectedSources.includes(source)} className={checkboxCls} />
                 {source}
               </button>
             ))}
@@ -242,149 +256,47 @@ export const CustomersFilters = ({
               <div className="border-t" />
               <button
                 type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
+                className={cn(resetCls, 'w-full')}
                 onClick={() => {
                   onFiltersChange({ ...filters, leadSource: undefined });
                   setSourceOpen(false);
                 }}
               >
-                <X className="h-3 w-3" /> Resetează
+                <X className={resetIconCls} /> Resetează
               </button>
             </>
           )}
         </PopoverContent>
       </Popover>
-    </>
-  );
+    );
 
-  // Mobile filter controls (inside Sheet)
-  const mobileFilterControls = () => (
-    <>
-      {/* Status */}
-      <div className="space-y-1.5">
-        <label className="text-sm font-medium text-muted-foreground">Status</label>
-        <Popover open={mobileStatusOpen} onOpenChange={setMobileStatusOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              role="combobox"
-              className={cn(
-                'w-full justify-between font-normal h-8 text-sm',
-                selectedStatuses.length > 0 && 'border-primary/50'
-              )}
-            >
-              {getStatusLabel()}
-              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-            <div className="flex flex-col">
-              {CUSTOMER_STATUSES.map((status) => (
-                <button
-                  key={status.value}
-                  type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleStatus(status.value)}
-                >
-                  <Checkbox
-                    checked={selectedStatuses.includes(status.value)}
-                    className="pointer-events-none"
-                  />
-                  {status.label}
-                </button>
-              ))}
-              {selectedStatuses.length > 0 && (
-                <>
-                  <div className="border-t" />
-                  <button
-                    type="button"
-                    className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                    onClick={() => {
-                      onFiltersChange({ ...filters, leadStatus: undefined });
-                      setMobileStatusOpen(false);
-                    }}
-                  >
-                    <X className="h-3.5 w-3.5" /> Resetează
-                  </button>
-                </>
-              )}
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+    if (isMobile) {
+      return (
+        <>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-muted-foreground">Status</label>
+            {statusEl}
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-muted-foreground">Tip client</label>
+            {typeEl}
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-muted-foreground">Sursă</label>
+            {sourceEl}
+          </div>
+        </>
+      );
+    }
 
-      {/* Customer Type */}
-      <div className="space-y-1.5">
-        <label className="text-sm font-medium text-muted-foreground">Tip client</label>
-        <Select value={filters.customerType || 'all'} onValueChange={handleTypeChange}>
-          <SelectTrigger className="w-full h-8 text-sm">
-            <SelectValue placeholder="Tip Client" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Toate</SelectItem>
-            {customerTypeOptions.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Source */}
-      <div className="space-y-1.5">
-        <label className="text-sm font-medium text-muted-foreground">Sursă</label>
-        <Popover open={mobileSourceOpen} onOpenChange={setMobileSourceOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              role="combobox"
-              className={cn(
-                'w-full justify-between font-normal h-8 text-sm',
-                selectedSources.length > 0 && 'border-primary/50'
-              )}
-            >
-              {getSourceLabel()}
-              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-            <div className="flex flex-col max-h-[280px] overflow-auto">
-              {LEAD_SOURCES.map((source) => (
-                <button
-                  key={source}
-                  type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleSource(source)}
-                >
-                  <Checkbox
-                    checked={selectedSources.includes(source)}
-                    className="pointer-events-none"
-                  />
-                  {source}
-                </button>
-              ))}
-            </div>
-            {selectedSources.length > 0 && (
-              <>
-                <div className="border-t" />
-                <button
-                  type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-                  onClick={() => {
-                    onFiltersChange({ ...filters, leadSource: undefined });
-                    setMobileSourceOpen(false);
-                  }}
-                >
-                  <X className="h-3.5 w-3.5" /> Resetează
-                </button>
-              </>
-            )}
-          </PopoverContent>
-        </Popover>
-      </div>
-    </>
-  );
+    return (
+      <>
+        {statusEl}
+        {typeEl}
+        {sourceEl}
+      </>
+    );
+  };
 
   return (
     <div className="space-y-2">
@@ -430,7 +342,7 @@ export const CustomersFilters = ({
                 </SheetClose>
               </SheetHeader>
               <div className="px-4 py-4 space-y-4">
-                {mobileFilterControls()}
+                {renderFilterControls('mobile')}
                 {hasActiveFilters && (
                   <Button
                     variant="secondary"
@@ -589,7 +501,7 @@ export const CustomersFilters = ({
           />
         </div>
 
-        {desktopFilterControls()}
+        {renderFilterControls('desktop')}
 
         {hasActiveFilters && (
           <Button variant="ghost" size="sm" onClick={resetFilters} className="text-sm h-8">
