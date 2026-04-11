@@ -68,7 +68,13 @@ export const customerFormSchema = z
     legal_form: z.string().optional(),
     vat_payer: z.boolean().default(false),
     bank: z.string().optional(),
-    iban: z.string().optional(),
+    iban: z
+      .string()
+      .optional()
+      .transform((val) => {
+        const cleaned = val?.trim().toUpperCase().replace(/\s/g, '');
+        return cleaned || undefined;
+      }),
     reg_commerce: z.string().optional(),
     representative_first_name: z.string().optional(),
     representative_last_name: z.string().optional(),
@@ -192,16 +198,13 @@ export const customerFormSchema = z
         }
       }
     }
-    // IBAN validation (both PF and PJ)
-    if (data.iban && data.iban.trim()) {
-      const ibanClean = data.iban.trim().toUpperCase().replace(/\s/g, '');
-      if (!/^RO\d{2}[A-Z]{4}[A-Z0-9]{16}$/.test(ibanClean)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'IBAN invalid. Format: RO49AAAA1B31007593840000',
-          path: ['iban'],
-        });
-      }
+    // IBAN validation (both PF and PJ) — already normalized by .transform()
+    if (data.iban && !/^RO\d{2}[A-Z]{4}[A-Z0-9]{16}$/.test(data.iban)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'IBAN invalid. Format: RO49AAAA1B31007593840000',
+        path: ['iban'],
+      });
     }
   });
 
