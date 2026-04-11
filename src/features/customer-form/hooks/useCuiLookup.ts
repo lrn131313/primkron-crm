@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
@@ -5,6 +6,20 @@ import type { CustomerFormData } from '@/hooks/useCustomerForm';
 import { ROMANIAN_COUNTIES } from '@/hooks/useCustomers';
 import { supabase } from '@/integrations/supabase/client';
 import { validateCuiFormat } from '@/lib/efactura/validateCui';
+
+interface AnafLookupResponse {
+  found?: boolean;
+  company_name?: string;
+  cui?: string;
+  reg_commerce?: string;
+  vat_payer?: boolean;
+  address?: string;
+  city?: string;
+  county?: string;
+  postal_code?: string;
+  phone?: string;
+  email?: string;
+}
 
 export type CuiCheckStatus = 'idle' | 'loading' | 'valid' | 'invalid';
 export type CuiPhase = 'cui' | 'form';
@@ -23,6 +38,7 @@ interface UseCuiLookupParams {
  * re-exports the handles.
  */
 export function useCuiLookup({ form, isEditMode, defaultType, defaultTab }: UseCuiLookupParams) {
+  const queryClient = useQueryClient();
   const [cuiCheckStatus, setCuiCheckStatus] = useState<CuiCheckStatus>('idle');
   const [cuiPhase, setCuiPhase] = useState<CuiPhase>(() =>
     !isEditMode && defaultType === 'business' && !defaultTab ? 'cui' : 'form'
@@ -46,11 +62,23 @@ export function useCuiLookup({ form, isEditMode, defaultType, defaultTab }: UseC
     form.setValue('cui', cuiValue, { shouldDirty: true });
     setCuiCheckStatus('loading');
     try {
-      const { data, error } = await supabase.functions.invoke('lookup-cui', {
-        body: { cui: cuiValue },
+      // Route the ANAF lookup through TanStack Query. ANAF data rarely
+      // changes during a session; a 5-minute staleTime lets the user
+      // flip between customer type and back without paying the edge
+      // function round-trip twice for the same CUI.
+      const data = await queryClient.fetchQuery<AnafLookupResponse>({
+        queryKey: ['cui-lookup', cuiValue],
+        staleTime: 5 * 60 * 1000,
+        queryFn: async () => {
+          const { data, error } = await supabase.functions.invoke('lookup-cui', {
+            body: { cui: cuiValue },
+          });
+          if (error) throw error;
+          return (data ?? {}) as AnafLookupResponse;
+        },
       });
 
-      if (error || !data?.found) {
+      if (!data?.found) {
         setCuiCheckStatus('invalid');
         return false;
       }
