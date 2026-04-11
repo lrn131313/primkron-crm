@@ -1,8 +1,8 @@
-import { memo } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
   Calendar,
+  ChevronsUpDown,
   Clock,
   Globe,
   Mail,
@@ -13,8 +13,9 @@ import {
   Smartphone,
   Trash2,
   Users,
+  X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,11 +27,10 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ChevronsUpDown, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
 import {
   type AddLogInput,
   CHANNEL_LABELS,
@@ -41,8 +41,7 @@ import {
   DIRECTION_LABELS,
   useCommunicationLogs,
 } from '@/hooks/useCommunicationLogs';
-import { useAuth } from '@/hooks/useAuth';
-import { safeFormatDate } from '@/lib/utils';
+import { cn, safeFormatDate } from '@/lib/utils';
 import { CommunicationLogViewDialog } from './CommunicationLogViewDialog';
 import { LogCommunicationDialog } from './LogCommunicationDialog';
 

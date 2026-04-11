@@ -138,8 +138,7 @@ export function LogCommunicationDialog({
       direction: formDirection,
       subject: formSubject.trim(),
       body_preview: formBody.trim(),
-      duration_seconds:
-        durationMin != null && !Number.isNaN(durationMin) ? durationMin * 60 : null,
+      duration_seconds: durationMin != null && !Number.isNaN(durationMin) ? durationMin * 60 : null,
       started_at: formStartedAt?.toISOString() || new Date().toISOString(),
     };
 
