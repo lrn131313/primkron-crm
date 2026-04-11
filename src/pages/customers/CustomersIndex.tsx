@@ -32,14 +32,13 @@ import {
   useCustomersPaginated,
 } from '@/hooks/useCustomers';
 import { supabase } from '@/integrations/supabase/client';
-import { logActivity } from '@/lib/activityLogger';
 
 type ReserveMode = 'reserve' | 'cancel';
 
 const CustomersIndex = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { profile, dealershipId } = useAuth();
+  const { dealershipId } = useAuth();
   const [filters, setFilters] = useState<FiltersType>(() => {
     const leadStatusParam = searchParams.get('leadStatus');
     return {
@@ -139,29 +138,8 @@ const CustomersIndex = () => {
 
   const handleStatusChange = async (customerId: string, status: string) => {
     try {
-      const customer = customers.find((c) => c.id === customerId);
-      const oldStatus = customer?.lead_status || 'nou';
-      const oldLabel = CUSTOMER_STATUSES.find((s) => s.value === oldStatus)?.label || oldStatus;
-      const newLabel = CUSTOMER_STATUSES.find((s) => s.value === status)?.label || status;
-
       await updateCustomer({ id: customerId, lead_status: status });
       toast.success('Status actualizat!');
-
-      // Log activity
-      if (profile) {
-        const customerName =
-          customer?.customer_type === 'business'
-            ? customer?.company_name || 'Companie'
-            : `${customer?.first_name || ''} ${customer?.last_name || ''}`.trim();
-        void logActivity({
-          actionType: 'status_change',
-          entityType: 'customer',
-          entityId: customerId,
-          customerId,
-          description: `Status schimbat de la "${oldLabel}" la "${newLabel}"`,
-          metadata: { old_status: oldStatus, new_status: status, customer_name: customerName },
-        });
-      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Eroare la actualizarea statusului');
     }
