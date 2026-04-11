@@ -273,6 +273,11 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
           }
         );
       }
+      // Reconcile filtered list caches where a field change may have moved
+      // the row in/out of the filter (e.g. lead_status nou → activ on a list
+      // filtered by leadStatus:['nou']). The in-place patch above covers
+      // unfiltered and by-id caches; this invalidate covers the rest.
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.customers, dealershipId] });
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       if (profile && data) {
         await logActivity({
