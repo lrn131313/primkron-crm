@@ -19,7 +19,7 @@ import {
   TrendingUp,
   User as UserIcon,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
@@ -137,6 +137,18 @@ const CustomerDetailsPage = () => {
       return true;
     }
   });
+  // React Router v6 reuses the page component on :id change, so the
+  // lazy useState initializer above only runs for the first customer.
+  // Re-sync from localStorage when the storage key shifts (i.e. when
+  // the user navigates from one customer to another in-app).
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(detailsStorageKey);
+      setDetailsExpanded(saved !== null ? saved === 'true' : true);
+    } catch {
+      setDetailsExpanded(true);
+    }
+  }, [detailsStorageKey]);
   const toggleDetails = () => {
     const next = !detailsExpanded;
     setDetailsExpanded(next);
@@ -927,7 +939,7 @@ const CustomerDetailsPage = () => {
                 .length
             }
             // Rezervări KPIs
-            activeResCount={allReservations.length}
+            activeResCount={activeReservations.length}
             expiringTodayCount={
               allReservations.filter((r) => {
                 if (r.reservation_type !== 'temporary' || !r.expires_at) return false;
