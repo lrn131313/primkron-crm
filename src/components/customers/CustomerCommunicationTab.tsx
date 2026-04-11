@@ -475,7 +475,8 @@ export function LogCommunicationDialog({
       formDirection !== log.direction ||
       formSubject !== (log.subject || '') ||
       formBody !== (log.body_preview || '') ||
-      formDuration !== (log.duration_seconds ? String(Math.round(log.duration_seconds / 60)) : '')
+      formDuration !==
+        (log.duration_seconds != null ? String(Math.round(log.duration_seconds / 60)) : '')
     : formSubject.trim() !== '' || formBody.trim() !== '' || formDuration !== '';
 
   const handleClose = () => {
@@ -499,7 +500,9 @@ export function LogCommunicationDialog({
       setFormDirection(log.direction);
       setFormSubject(log.subject || '');
       setFormBody(log.body_preview || '');
-      setFormDuration(log.duration_seconds ? String(Math.round(log.duration_seconds / 60)) : '');
+      setFormDuration(
+        log.duration_seconds != null ? String(Math.round(log.duration_seconds / 60)) : ''
+      );
       setFormStartedAt(new Date(log.started_at));
     } else {
       setFormChannel('phone');
@@ -526,7 +529,8 @@ export function LogCommunicationDialog({
       direction: formDirection,
       subject: formSubject.trim(),
       body_preview: formBody.trim(),
-      duration_seconds: durationMin && !Number.isNaN(durationMin) ? durationMin * 60 : null,
+      duration_seconds:
+        durationMin != null && !Number.isNaN(durationMin) ? durationMin * 60 : null,
       started_at: formStartedAt?.toISOString() || new Date().toISOString(),
     };
 
