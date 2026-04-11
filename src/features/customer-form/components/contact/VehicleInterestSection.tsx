@@ -1,0 +1,160 @@
+import { Car } from 'lucide-react';
+import { useWatch } from 'react-hook-form';
+
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+
+export const VehicleInterestSection = () => {
+  const { form } = useCustomerFormContext();
+  const tradeIn = useWatch({ control: form.control, name: 'trade_in' });
+
+  return (
+    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+      <h3 className="text-sm font-semibold flex items-center gap-2">
+        <Car className="h-4 w-4 text-primary" />
+        Interes Vehicul
+      </h3>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <FormField
+          control={form.control}
+          name="model_interes"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Model interes</FormLabel>
+              <FormControl>
+                <Input {...field} className="h-9 text-sm" placeholder="ex: Dacia Duster 2024" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="buget"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Buget (RON)</FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  className="h-9 text-sm"
+                  placeholder="ex: 15000"
+                  value={field.value ?? ''}
+                  onChange={(e) =>
+                    field.onChange(e.target.value ? Number(e.target.value) : undefined)
+                  }
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <FormField
+          control={form.control}
+          name="tip_finantare"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Tip finanțare</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value}>
+                <FormControl>
+                  <SelectTrigger className="h-9 text-sm">
+                    <SelectValue placeholder="Selectează..." />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="cash">Cash</SelectItem>
+                  <SelectItem value="leasing">Leasing</SelectItem>
+                  <SelectItem value="credit_auto">Credit Auto</SelectItem>
+                  <SelectItem value="rate_dealer">Rate Dealer</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="data_estimata_cumparare"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Data estimată cumpărare</FormLabel>
+              <FormControl>
+                <Input {...field} type="date" className="h-9 text-sm" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <FormField
+          control={form.control}
+          name="competitor"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Competitor</FormLabel>
+              <FormControl>
+                <Input {...field} className="h-9 text-sm" placeholder="alt dealer/ofertă" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="trade_in"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-transparent select-none">Trade-in</FormLabel>
+              <label
+                className={`flex items-center gap-3 rounded-md border h-9 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+              >
+                <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                <span className="text-sm leading-none">
+                  Clientul are vehicul de dat la schimb
+                </span>
+              </label>
+            </FormItem>
+          )}
+        />
+      </div>
+      {tradeIn && (
+        <FormField
+          control={form.control}
+          name="trade_in_descriere"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Descriere trade-in</FormLabel>
+              <FormControl>
+                <Textarea
+                  {...field}
+                  className="text-sm min-h-[56px] resize-none"
+                  placeholder="ex: Dacia Logan 2018, 80.000 km, stare bună"
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
+    </div>
+  );
+};
