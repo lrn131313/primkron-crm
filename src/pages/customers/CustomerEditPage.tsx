@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -103,6 +103,41 @@ const CustomerEditPage = () => {
     excludeId: customer?.id,
   });
 
+  const onNavigateToDuplicate = useCallback(
+    (cid: string) => navigate(`/clienti/${cid}`),
+    [navigate]
+  );
+
+  // Build the context value up-front — useMemo can't live below an early
+  // return. Stubs for page-only fields (no pre-step / CUI lookup in edit).
+  const contextValue = useMemo<CustomerFormContextValue>(
+    () => ({
+      ...hook,
+      isSubmitting: isUpdating,
+      typeStep: 'form',
+      preStepChoice: null,
+      onTypeSelect: () => {},
+      onRequestTypeChange: () => {},
+      showTypeChangeConfirm: false,
+      setShowTypeChangeConfirm: () => {},
+      onConfirmTypeChange: () => {},
+      onCuiLookup: () => {},
+      onCuiManual: () => {},
+      onNavigateToDuplicate,
+      onDuplicateFieldBlur: dupCheck.checkField,
+      duplicateFieldWarnings: dupCheck.warnings,
+      duplicateFieldChecking: dupCheck.checking,
+    }),
+    [
+      hook,
+      isUpdating,
+      onNavigateToDuplicate,
+      dupCheck.checkField,
+      dupCheck.warnings,
+      dupCheck.checking,
+    ]
+  );
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -129,25 +164,6 @@ const CustomerEditPage = () => {
       </div>
     );
   }
-
-  const contextValue: CustomerFormContextValue = {
-    ...hook,
-    isSubmitting: isUpdating,
-    // Edit mode has no pre-step / type change / CUI lookup flow — stubs.
-    typeStep: 'form',
-    preStepChoice: null,
-    onTypeSelect: () => {},
-    onRequestTypeChange: () => {},
-    showTypeChangeConfirm: false,
-    setShowTypeChangeConfirm: () => {},
-    onConfirmTypeChange: () => {},
-    onCuiLookup: () => {},
-    onCuiManual: () => {},
-    onNavigateToDuplicate: (cid) => navigate(`/clienti/${cid}`),
-    onDuplicateFieldBlur: dupCheck.checkField,
-    duplicateFieldWarnings: dupCheck.warnings,
-    duplicateFieldChecking: dupCheck.checking,
-  };
 
   return (
     <CustomerFormProvider value={contextValue}>

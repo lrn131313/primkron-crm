@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 
 import { useCuiLookup } from '@/features/customer-form/hooks/useCuiLookup';
@@ -364,50 +364,83 @@ export function useCustomerForm({
     onNavigateToDuplicate,
   });
 
-  return {
-    form,
-    activeTab,
-    setActiveTab,
-    countyOpen,
-    setCountyOpen,
-    // CNP
-    cnpStatus,
-    setCnpStatus,
-    cnpError,
-    setCnpError,
-    repCnpStatus,
-    setRepCnpStatus,
-    repCnpError,
-    setRepCnpError,
-    // CUI
-    cuiCheckStatus,
-    setCuiCheckStatus,
-    cuiPhase,
-    setCuiPhase,
-    cuiInput,
-    setCuiInput,
-    handleCheckCui,
-    // Type refs
-    savedCnpRef,
-    savedCuiRef,
-    // Confirmation
-    showCloseConfirm,
-    setShowCloseConfirm,
-    showDuplicateConfirm,
-    setShowDuplicateConfirm,
-    duplicateMatches,
-    duplicateResolveRef,
-    // Handlers
-    handleTabChange,
-    handleContinue,
-    handleBack,
-    handleOpenChange,
-    confirmClose,
-    handleFormSubmit,
-    validateContactTab,
-    syncContactFromRepresentative,
-    // Auth
-    profile,
-    customer,
-  };
+  // Memoize the return so downstream `<CustomerFormProvider value={...}>`
+  // gets a stable identity — callers that also `useMemo` their contextValue
+  // will only re-render consumers when an actual field flips. State setters
+  // and refs from React/RHF are already stable; `activeTab`/`cnpStatus`/etc.
+  // are the real diff drivers.
+  return useMemo(
+    () => ({
+      form,
+      activeTab,
+      setActiveTab,
+      countyOpen,
+      setCountyOpen,
+      // CNP
+      cnpStatus,
+      setCnpStatus,
+      cnpError,
+      setCnpError,
+      repCnpStatus,
+      setRepCnpStatus,
+      repCnpError,
+      setRepCnpError,
+      // CUI
+      cuiCheckStatus,
+      setCuiCheckStatus,
+      cuiPhase,
+      setCuiPhase,
+      cuiInput,
+      setCuiInput,
+      handleCheckCui,
+      // Type refs
+      savedCnpRef,
+      savedCuiRef,
+      // Confirmation
+      showCloseConfirm,
+      setShowCloseConfirm,
+      showDuplicateConfirm,
+      setShowDuplicateConfirm,
+      duplicateMatches,
+      duplicateResolveRef,
+      // Handlers
+      handleTabChange,
+      handleContinue,
+      handleBack,
+      handleOpenChange,
+      confirmClose,
+      handleFormSubmit,
+      validateContactTab,
+      syncContactFromRepresentative,
+      // Auth
+      profile,
+      customer,
+    }),
+    [
+      form,
+      activeTab,
+      countyOpen,
+      cnpStatus,
+      cnpError,
+      repCnpStatus,
+      repCnpError,
+      cuiCheckStatus,
+      cuiPhase,
+      cuiInput,
+      handleCheckCui,
+      showCloseConfirm,
+      showDuplicateConfirm,
+      duplicateMatches,
+      handleTabChange,
+      handleContinue,
+      handleBack,
+      handleOpenChange,
+      confirmClose,
+      handleFormSubmit,
+      validateContactTab,
+      syncContactFromRepresentative,
+      profile,
+      customer,
+    ]
+  );
 }

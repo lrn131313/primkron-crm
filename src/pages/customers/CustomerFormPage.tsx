@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -185,23 +185,46 @@ const CustomerFormPage = () => {
     );
   }, [hook, setSearchParams]);
 
-  const contextValue: CustomerFormContextValue = {
-    ...hook,
-    isSubmitting: isAdding,
-    typeStep,
-    preStepChoice,
-    onTypeSelect: handleTypeSelect,
-    onRequestTypeChange: handleRequestTypeChange,
-    showTypeChangeConfirm,
-    setShowTypeChangeConfirm,
-    onConfirmTypeChange: handleConfirmTypeChange,
-    onCuiLookup: handleCuiLookup,
-    onCuiManual: handleCuiManual,
-    onNavigateToDuplicate: (id) => navigate(`/clienti/${id}`),
-    onDuplicateFieldBlur: dupCheck.checkField,
-    duplicateFieldWarnings: dupCheck.warnings,
-    duplicateFieldChecking: dupCheck.checking,
-  };
+  const onNavigateToDuplicate = useCallback(
+    (id: string) => navigate(`/clienti/${id}`),
+    [navigate]
+  );
+
+  const contextValue = useMemo<CustomerFormContextValue>(
+    () => ({
+      ...hook,
+      isSubmitting: isAdding,
+      typeStep,
+      preStepChoice,
+      onTypeSelect: handleTypeSelect,
+      onRequestTypeChange: handleRequestTypeChange,
+      showTypeChangeConfirm,
+      setShowTypeChangeConfirm,
+      onConfirmTypeChange: handleConfirmTypeChange,
+      onCuiLookup: handleCuiLookup,
+      onCuiManual: handleCuiManual,
+      onNavigateToDuplicate,
+      onDuplicateFieldBlur: dupCheck.checkField,
+      duplicateFieldWarnings: dupCheck.warnings,
+      duplicateFieldChecking: dupCheck.checking,
+    }),
+    [
+      hook,
+      isAdding,
+      typeStep,
+      preStepChoice,
+      handleTypeSelect,
+      handleRequestTypeChange,
+      showTypeChangeConfirm,
+      handleConfirmTypeChange,
+      handleCuiLookup,
+      handleCuiManual,
+      onNavigateToDuplicate,
+      dupCheck.checkField,
+      dupCheck.warnings,
+      dupCheck.checking,
+    ]
+  );
 
   return (
     <CustomerFormProvider value={contextValue}>

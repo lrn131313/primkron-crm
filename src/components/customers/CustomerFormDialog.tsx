@@ -1,3 +1,5 @@
+import { useCallback, useMemo } from 'react';
+import { useWatch } from 'react-hook-form';
 import { Save } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -48,32 +50,46 @@ export const CustomerFormDialog = ({
   });
 
   const dupCheck = useDuplicateFieldCheck({
-    customerType: hook.form.watch('customer_type'),
+    customerType: useWatch({ control: hook.form.control, name: 'customer_type' }),
     excludeId: customer?.id,
   });
 
-  if (!open) return null;
+  const onNavigateToDuplicate = useCallback(
+    (id: string) => window.open(`/clienti/${id}`, '_blank', 'noopener,noreferrer'),
+    []
+  );
 
   // Dialog host — no type pre-step, no CUI lookup flow. Stub the
   // page-only fields so CustomerFormContent can read from context.
-  const contextValue: CustomerFormContextValue = {
-    ...hook,
-    isSubmitting,
-    typeStep: 'form',
-    preStepChoice: null,
-    onTypeSelect: () => {},
-    onRequestTypeChange: () => {},
-    showTypeChangeConfirm: false,
-    setShowTypeChangeConfirm: () => {},
-    onConfirmTypeChange: () => {},
-    onCuiLookup: () => {},
-    onCuiManual: () => {},
-    onNavigateToDuplicate: (id) =>
-      window.open(`/clienti/${id}`, '_blank', 'noopener,noreferrer'),
-    onDuplicateFieldBlur: dupCheck.checkField,
-    duplicateFieldWarnings: dupCheck.warnings,
-    duplicateFieldChecking: dupCheck.checking,
-  };
+  const contextValue = useMemo<CustomerFormContextValue>(
+    () => ({
+      ...hook,
+      isSubmitting,
+      typeStep: 'form',
+      preStepChoice: null,
+      onTypeSelect: () => {},
+      onRequestTypeChange: () => {},
+      showTypeChangeConfirm: false,
+      setShowTypeChangeConfirm: () => {},
+      onConfirmTypeChange: () => {},
+      onCuiLookup: () => {},
+      onCuiManual: () => {},
+      onNavigateToDuplicate,
+      onDuplicateFieldBlur: dupCheck.checkField,
+      duplicateFieldWarnings: dupCheck.warnings,
+      duplicateFieldChecking: dupCheck.checking,
+    }),
+    [
+      hook,
+      isSubmitting,
+      onNavigateToDuplicate,
+      dupCheck.checkField,
+      dupCheck.warnings,
+      dupCheck.checking,
+    ]
+  );
+
+  if (!open) return null;
 
   return (
     <CustomerFormProvider value={contextValue}>
