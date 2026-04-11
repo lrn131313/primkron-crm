@@ -312,7 +312,9 @@ export function useCustomerForm({
   const [cuiCheckStatus, setCuiCheckStatus] = useState<'idle' | 'loading' | 'valid' | 'invalid'>(
     'idle'
   );
-  const [cuiPhase, setCuiPhase] = useState<'cui' | 'form'>('form');
+  const [cuiPhase, setCuiPhase] = useState<'cui' | 'form'>(() =>
+    !isEditMode && defaultType === 'business' && !defaultTab ? 'cui' : 'form'
+  );
   const [cuiInput, setCuiInput] = useState('');
   const lastCuiLookupRef = useRef<number>(0);
 

@@ -179,16 +179,6 @@ const CustomerFormPage = () => {
     );
   }, [hook, setSearchParams]);
 
-  // Init CUI phase for defaultType=business
-  if (
-    defaultType === 'business' &&
-    typeStep === 'form' &&
-    hook.cuiPhase === 'form' &&
-    !defaultTab
-  ) {
-    hook.setCuiPhase('cui');
-  }
-
   return (
     <CustomerFormShell
       customer={null}
