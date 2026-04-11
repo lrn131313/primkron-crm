@@ -1533,7 +1533,10 @@ export const CustomerFormContent = ({
                       onCheckedChange={(checked) => {
                         field.onChange(checked);
                         if (!checked) {
-                          form.setValue('marketing_consent_channels', []);
+                          form.setValue('marketing_consent_channels', [], {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          });
                         }
                       }}
                       className="mt-0.5"
@@ -1582,6 +1585,7 @@ export const CustomerFormContent = ({
                       <span className="text-sm">{channel.label}</span>
                     </label>
                   ))}
+                  <FormMessage />
                 </FormItem>
               )}
             />
