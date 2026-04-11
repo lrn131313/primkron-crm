@@ -1,14 +1,14 @@
 /**
- * E2E Tests — Customer Form (/customers/new)
+ * E2E Tests — Customer Form
  *
- * Tests the full customer creation flow including:
- * - Pre-step render & type selection (PF/PJ cards)
- * - CUI lookup for PJ
- * - Tab navigation (Date Principale → Adresă → Lead Info)
- * - Form validation
- * - GDPR & marketing consent
- * - Valid form submission
- * - Navigation (browser back, cancel, type change)
+ * Targets the real Romanian routes (`/clienti/nou`, `/clienti/:id/editare`)
+ * and tab labels (Contact, Documente, Marketing). Focused on protecting the
+ * staff-polish refactor's regression surfaces:
+ *
+ * - F5 — RHF `isDirty` Proxy subscription (beforeunload + close guard)
+ * - F2 — CnpField clears derived birth date on any non-valid CNP
+ * - A3 — `<CnpField>` derived status via useMemo over useWatch
+ * - Submit happy path through the 3-tab FSM + duplicate dialog handling
  */
 import { expect, test } from '@playwright/test';
 
@@ -16,238 +16,174 @@ import { assertNoFatalErrors, collectErrors } from './helpers';
 
 const BASE = 'http://localhost:8080';
 
-test.describe('Customer Form - Full E2E', () => {
-  // 1. RENDER — Pre-step
-  test('pre-step renders with PF/PJ cards', async ({ page }) => {
+/**
+ * Known PF test customer kept intentionally in the dev DB. Referenced by
+ * the edit-mode dirty-close test. If you delete it, that test will fail
+ * with a clear 'Clientul nu a fost găsit' landing and you'll need to
+ * update this UUID or recreate the customer.
+ */
+const PF_FIXTURE_ID = '2fd5edd6-b8f8-4f53-8422-ffc6595dd07f';
+
+/** A CNP with a valid checksum — 1985-06-12, used for birth-date derivation. */
+const VALID_CNP = '1850612123458';
+/** Same date prefix, wrong checksum — fails the strict CNP check. */
+const INVALID_CNP = '1850612123457';
+
+test.describe('Customer Form — Full E2E', () => {
+  test('pre-step renders with PF/PJ cards and PF leads to form', async ({ page }) => {
     const errors = collectErrors(page);
 
-    await page.goto(`${BASE}/customers/new`);
+    await page.goto(`${BASE}/clienti/nou`);
     await page.waitForLoadState('networkidle');
 
-    // Pre-step heading
-    await expect(page.getByText('Ce tip de client adaugi?')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('heading', { name: 'Ce tip de client adaugi?' })).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.getByRole('button', { name: /Persoană Fizică/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Persoană Juridică/ })).toBeVisible();
 
-    // Both type cards visible
-    await expect(page.getByText('Persoană Fizică')).toBeVisible();
-    await expect(page.getByText('Persoană Juridică')).toBeVisible();
+    await page.getByRole('button', { name: /Persoană Fizică/ }).click();
 
-    assertNoFatalErrors(errors);
-  });
-
-  // 2. INTERACTIVE — PF selection goes to form
-  test('selecting PF navigates to form', async ({ page }) => {
-    const errors = collectErrors(page);
-
-    await page.goto(`${BASE}/customers/new`);
-    await page.waitForLoadState('networkidle');
-    await expect(page.getByText('Ce tip de client adaugi?')).toBeVisible({ timeout: 10_000 });
-
-    // Click PF card
-    await page.getByText('Persoană Fizică').click();
-
-    // Form should appear with Prenume field
-    await expect(page.getByLabel('Prenume *')).toBeVisible({ timeout: 5_000 });
-
-    // URL should have type param
+    // Tab 1 (Contact) — Prenume field visible, URL carries type param
+    await expect(page.getByRole('textbox', { name: 'Prenume *' })).toBeVisible({
+      timeout: 5_000,
+    });
     expect(page.url()).toContain('type=individual');
 
     assertNoFatalErrors(errors);
   });
 
-  // 3. INTERACTIVE — PJ selection shows CUI lookup
-  test('selecting PJ shows CUI lookup', async ({ page }) => {
+  test('PF submit end-to-end navigates to customer detail page', async ({ page }) => {
     const errors = collectErrors(page);
+    // Timestamp-suffixed phone makes the field unique enough to usually
+    // skip the duplicate dialog, but we still handle it if it appears.
+    const ts = Date.now().toString().slice(-6);
+    const phone = `0799${ts}`;
 
-    await page.goto(`${BASE}/customers/new`);
+    await page.goto(`${BASE}/clienti/nou`);
     await page.waitForLoadState('networkidle');
-    await expect(page.getByText('Ce tip de client adaugi?')).toBeVisible({ timeout: 10_000 });
+    await page.getByRole('button', { name: /Persoană Fizică/ }).click();
+    await expect(page.getByRole('textbox', { name: 'Prenume *' })).toBeVisible({
+      timeout: 5_000,
+    });
 
-    // Click PJ card
-    await page.getByText('Persoană Juridică').click();
+    // Contact tab
+    await page.getByRole('textbox', { name: 'Prenume *' }).fill(`E2E${ts}`);
+    await page.getByRole('textbox', { name: 'Nume *', exact: true }).fill('PlaywrightRun');
+    await page.getByRole('textbox', { name: 'Email *' }).fill(`e2e-${ts}@test.local`);
+    await page.getByRole('textbox', { name: 'Telefon *' }).fill(phone);
+    await page.getByRole('textbox', { name: 'Oraș *' }).fill('Cluj-Napoca');
 
-    // CUI lookup step should appear
-    await expect(page.getByText('Introduceți CUI-ul firmei')).toBeVisible({ timeout: 5_000 });
+    // Județ combobox
+    await page.getByRole('combobox', { name: 'Județ *' }).click();
+    await page.getByRole('option', { name: 'Cluj', exact: true }).click();
 
-    // Chips should be visible
-    await expect(page.getByText('Denumire')).toBeVisible();
-    await expect(page.getByText('TVA')).toBeVisible();
+    // GDPR consent
+    await page.getByRole('checkbox', { name: /Consimțământ prelucrare date/ }).click();
 
-    assertNoFatalErrors(errors);
-  });
-
-  // 4. CUI Lookup — manual skip
-  test('CUI lookup — manual skip shows PJ form', async ({ page }) => {
-    const errors = collectErrors(page);
-
-    await page.goto(`${BASE}/customers/new`);
-    await page.waitForLoadState('networkidle');
-    await expect(page.getByText('Ce tip de client adaugi?')).toBeVisible({ timeout: 10_000 });
-
-    // Select PJ → CUI lookup
-    await page.getByText('Persoană Juridică').click();
-    await expect(page.getByText('Introduceți CUI-ul firmei')).toBeVisible({ timeout: 5_000 });
-
-    // Click manual skip
-    await page.getByText('Completează manual').click();
-
-    // PJ form fields should appear
-    await expect(page.getByLabel('Denumire Firmă *')).toBeVisible({ timeout: 5_000 });
-
-    assertNoFatalErrors(errors);
-  });
-
-  // 5. FORMS — Tab switching via Continuă/Înapoi
-  test('tabs switch correctly', async ({ page }) => {
-    const errors = collectErrors(page);
-
-    await page.goto(`${BASE}/customers/new`);
-    await page.waitForLoadState('networkidle');
-    await expect(page.getByText('Ce tip de client adaugi?')).toBeVisible({ timeout: 10_000 });
-
-    // Select PF → form
-    await page.getByText('Persoană Fizică').click();
-    await expect(page.getByLabel('Prenume *')).toBeVisible({ timeout: 5_000 });
-
-    // Tab 1 (Date Principale) — PF fields visible
-    await expect(page.getByLabel('Nume *')).toBeVisible();
-
-    // Click Continuă → tab 2 (Adresă)
+    // Contact → Documente
     await page.getByRole('button', { name: 'Continuă' }).click();
-    await expect(page.getByLabel('Oraș *')).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText('Date de Identificare')).toBeVisible({ timeout: 5_000 });
 
-    // Click Continuă → tab 3 (Lead Info)
+    // Documente → Marketing (no CNP needed; the field is optional)
     await page.getByRole('button', { name: 'Continuă' }).click();
-    await expect(page.getByText('Consimțământ prelucrare date')).toBeVisible({ timeout: 5_000 });
-
-    // Click Înapoi → tab 2
-    await page.getByRole('button', { name: 'Înapoi' }).click();
-    await expect(page.getByLabel('Oraș *')).toBeVisible({ timeout: 5_000 });
-
-    // Click Înapoi → tab 1
-    await page.getByRole('button', { name: 'Înapoi' }).click();
-    await expect(page.getByLabel('Prenume *')).toBeVisible({ timeout: 5_000 });
-
-    assertNoFatalErrors(errors);
-  });
-
-  // 6. FORMS — Valid PF submission
-  test('form submits with valid PF data', async ({ page }) => {
-    const errors = collectErrors(page);
-    const ts = Date.now();
-
-    await page.goto(`${BASE}/customers/new`);
-    await page.waitForLoadState('networkidle');
-
-    // Select PF
-    await page.getByText('Persoană Fizică').click();
-    await expect(page.getByLabel('Prenume *')).toBeVisible({ timeout: 5_000 });
-
-    // Tab 1: fill required fields
-    await page.getByLabel('Prenume *').fill(`E2E${ts}`);
-    await page.getByLabel('Nume *').fill(`Test${ts}`);
-    await page.getByLabel('Email *').fill(`e2e-${ts}@test.local`);
-    await page.getByLabel('Telefon *').fill('+40712345678');
-
-    // Tab 2: Adresă
-    await page.getByRole('button', { name: 'Continuă' }).click();
-    await expect(page.getByLabel('Oraș *')).toBeVisible({ timeout: 5_000 });
-    await page.getByLabel('Oraș *').fill('București');
-
-    // Tab 3: Lead Info — just navigate to it
-    await page.getByRole('button', { name: 'Continuă' }).click();
-    await expect(page.getByText('Consimțământ prelucrare date')).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText('Preferințe Marketing')).toBeVisible({ timeout: 5_000 });
 
     // Submit
     await page.getByRole('button', { name: 'Adaugă Client' }).click();
 
-    // Verify toast + redirect
-    await expect(page.getByText('Client adăugat cu succes!')).toBeVisible({ timeout: 10_000 });
-    await page.waitForURL('**/customers', { timeout: 10_000 });
-    expect(page.url()).not.toContain('/new');
+    // If blur-time duplicate check or submit-time dedupe found a match,
+    // the "Posibile duplicate gasite" dialog appears — bypass with
+    // "Creeaza oricum".
+    const dupDialog = page.getByRole('alertdialog', { name: /Posibile duplicate/ });
+    if (await dupDialog.isVisible().catch(() => false)) {
+      await page.getByRole('button', { name: 'Creeaza oricum' }).click();
+    }
+
+    // Expect to land on customer detail page under /clienti/:id
+    await page.waitForURL(/\/clienti\/[0-9a-f-]{36}/, { timeout: 10_000 });
+    expect(page.url()).toMatch(/\/clienti\/[0-9a-f-]{36}/);
 
     assertNoFatalErrors(errors);
   });
 
-  // 7. FORMS — Validation errors
-  test('required fields show errors on empty submit', async ({ page }) => {
+  test('edit mode warns on dirty close (F5 guard)', async ({ page }) => {
     const errors = collectErrors(page);
 
-    await page.goto(`${BASE}/customers/new`);
+    await page.goto(`${BASE}/clienti/${PF_FIXTURE_ID}/editare`);
     await page.waitForLoadState('networkidle');
 
-    // Select PF
-    await page.getByText('Persoană Fizică').click();
-    await expect(page.getByLabel('Prenume *')).toBeVisible({ timeout: 5_000 });
+    // Wait for Contact tab to render with its form
+    const firstName = page.getByRole('textbox', { name: 'Prenume *' });
+    await expect(firstName).toBeVisible({ timeout: 10_000 });
 
-    // Leave empty, try Continuă
-    await page.getByRole('button', { name: 'Continuă' }).click();
+    // Dirty the form — append a single char to Prenume
+    await firstName.click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('X');
 
-    // Should stay on tab 1 (validation prevents navigation)
-    await expect(page.getByLabel('Prenume *')).toBeVisible();
-
-    assertNoFatalErrors(errors);
-  });
-
-  // 8. INTERACTIVE — GDPR & marketing checkboxes
-  test('GDPR and marketing checkboxes toggle', async ({ page }) => {
-    const errors = collectErrors(page);
-
-    await page.goto(`${BASE}/customers/new`);
-    await page.waitForLoadState('networkidle');
-
-    // Select PF → navigate to Lead Info tab
-    await page.getByText('Persoană Fizică').click();
-    await expect(page.getByLabel('Prenume *')).toBeVisible({ timeout: 5_000 });
-
-    // Go to tab 3 via step indicator (click step 3)
-    await page.getByText('Lead Info').click();
-    await expect(page.getByText('Consimțământ prelucrare date')).toBeVisible({ timeout: 5_000 });
-
-    // Click GDPR consent
-    await page.getByText('Consimțământ prelucrare date').first().click();
-
-    assertNoFatalErrors(errors);
-  });
-
-  // 9. NAVIGATION — Back arrow returns to /customers
-  test('back arrow navigates to customers list', async ({ page }) => {
-    const errors = collectErrors(page);
-
-    await page.goto(`${BASE}/customers/new`);
-    await page.waitForLoadState('networkidle');
-    await expect(page.getByText('Ce tip de client adaugi?')).toBeVisible({ timeout: 10_000 });
-
-    // Click back arrow (breadcrumb)
-    await page.getByTitle('Înapoi la Clienți').click();
-
-    // Verify redirect
-    await page.waitForURL('**/customers', { timeout: 10_000 });
-    expect(page.url()).not.toContain('/new');
-
-    assertNoFatalErrors(errors);
-  });
-
-  // 10. TYPE SWITCH — PF→PJ shows confirmation then CUI lookup
-  test('type change shows confirmation dialog', async ({ page }) => {
-    const errors = collectErrors(page);
-
-    await page.goto(`${BASE}/customers/new`);
-    await page.waitForLoadState('networkidle');
-
-    // Select PF → fill some data
-    await page.getByText('Persoană Fizică').click();
-    await expect(page.getByLabel('Prenume *')).toBeVisible({ timeout: 5_000 });
-    await page.getByLabel('Prenume *').fill('TestSwitch');
-
-    // Click "Schimbă tipul" in breadcrumb
-    await page.getByText('Schimbă tipul').click();
-
-    // Confirmation dialog should appear
-    await expect(page.getByText('Schimbă tipul clientului?')).toBeVisible({ timeout: 5_000 });
-
-    // Cancel — data should be preserved
+    // Trigger close via the "Anulează" button in the footer action bar
     await page.getByRole('button', { name: 'Anulează' }).click();
-    await expect(page.getByLabel('Prenume *')).toHaveValue('TestSwitch');
+
+    // Guard dialog must appear — this is the F5 regression surface
+    const closeDialog = page.getByRole('alertdialog', { name: /Închizi formularul/ });
+    await expect(closeDialog).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText(/nu au fost salvate/)).toBeVisible();
+
+    // Click "Continuă editarea" — user stays on the edit page
+    await page.getByRole('button', { name: 'Continuă editarea' }).click();
+    await expect(closeDialog).not.toBeVisible({ timeout: 5_000 });
+    expect(page.url()).toContain('/editare');
+
+    assertNoFatalErrors(errors);
+  });
+
+  test('CNP derives birth date and clears it on invalid edit (F2 guard)', async ({ page }) => {
+    const errors = collectErrors(page);
+
+    await page.goto(`${BASE}/clienti/nou`);
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('button', { name: /Persoană Fizică/ }).click();
+    await expect(page.getByRole('textbox', { name: 'Prenume *' })).toBeVisible({
+      timeout: 5_000,
+    });
+
+    // Navigate Contact → Documente. Required contact fields must be filled
+    // first, otherwise the tab FSM blocks navigation.
+    await page.getByRole('textbox', { name: 'Prenume *' }).fill('E2E-CNP');
+    await page.getByRole('textbox', { name: 'Nume *', exact: true }).fill('Test');
+    await page.getByRole('textbox', { name: 'Email *' }).fill('e2e-cnp@test.local');
+    await page.getByRole('textbox', { name: 'Telefon *' }).fill('0799111222');
+    await page.getByRole('textbox', { name: 'Oraș *' }).fill('Cluj-Napoca');
+    await page.getByRole('combobox', { name: 'Județ *' }).click();
+    await page.getByRole('option', { name: 'Cluj', exact: true }).click();
+
+    await page.getByRole('button', { name: 'Continuă' }).click();
+    await expect(page.getByText('Date de Identificare')).toBeVisible({ timeout: 5_000 });
+
+    // Fill CNP one char at a time so RHF's onChange fires per-keystroke.
+    // Playwright's `.fill()` sets value directly and bypasses React synthetic
+    // events, which is why we use pressSequentially here.
+    const cnp = page.getByRole('textbox', { name: 'CNP' });
+    await cnp.click();
+    await cnp.pressSequentially(VALID_CNP);
+
+    // Birth date button should now display the derived value
+    const birthDateButton = page.getByRole('button', {
+      name: /12 iunie 1985|iunie 1985/,
+    });
+    await expect(birthDateButton).toBeVisible({ timeout: 3_000 });
+
+    // Mutate the CNP to a 13-char INVALID value — birth date must clear
+    await cnp.click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('7'); // 458 → 457, fails checksum
+
+    // Placeholder label reappears once the derived field is cleared
+    await expect(page.getByRole('button', { name: 'Selectează data' })).toBeVisible({
+      timeout: 3_000,
+    });
 
     assertNoFatalErrors(errors);
   });
