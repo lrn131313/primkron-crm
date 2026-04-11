@@ -20,6 +20,7 @@ import {
   type CustomerFormContextValue,
   CustomerFormProvider,
 } from '@/features/customer-form/context/CustomerFormContext';
+import { CustomerFormErrorBoundary } from '@/features/customer-form/components/CustomerFormErrorBoundary';
 import { NavigateToCustomerProvider } from '@/features/customer-form/context/NavigateToCustomerContext';
 import { useCustomerForm } from '@/hooks/useCustomerForm';
 import type { Customer, CustomerInsert } from '@/hooks/useCustomers';
@@ -88,6 +89,7 @@ export const CustomerFormDialog = ({
   return (
     <NavigateToCustomerProvider value={onNavigateToDuplicate}>
       <CustomerFormProvider value={contextValue}>
+        <CustomerFormErrorBoundary>
         <Dialog open={open} onOpenChange={(o) => hook.handleOpenChange(o)}>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
@@ -199,6 +201,7 @@ export const CustomerFormDialog = ({
             hook.duplicateResolveRef.current = null;
           }}
         />
+        </CustomerFormErrorBoundary>
       </CustomerFormProvider>
     </NavigateToCustomerProvider>
   );

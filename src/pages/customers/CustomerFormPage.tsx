@@ -10,6 +10,7 @@ import {
   type CustomerFormContextValue,
   CustomerFormProvider,
 } from '@/features/customer-form/context/CustomerFormContext';
+import { CustomerFormErrorBoundary } from '@/features/customer-form/components/CustomerFormErrorBoundary';
 import { NavigateToCustomerProvider } from '@/features/customer-form/context/NavigateToCustomerContext';
 import { saveCustomerType } from '@/features/customer-form/schema';
 import { useAuth } from '@/hooks/useAuth';
@@ -226,11 +227,13 @@ const CustomerFormPage = () => {
   return (
     <NavigateToCustomerProvider value={onNavigateToDuplicate}>
       <CustomerFormProvider value={contextValue}>
-        <CustomerFormShell>
-          <Form {...hook.form}>
-            <CustomerFormContent />
-          </Form>
-        </CustomerFormShell>
+        <CustomerFormErrorBoundary>
+          <CustomerFormShell>
+            <Form {...hook.form}>
+              <CustomerFormContent />
+            </Form>
+          </CustomerFormShell>
+        </CustomerFormErrorBoundary>
       </CustomerFormProvider>
     </NavigateToCustomerProvider>
   );
