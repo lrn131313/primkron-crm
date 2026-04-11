@@ -13,83 +13,53 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { DuplicateCustomerDialog } from '@/components/customers/DuplicateCustomerDialog';
-import { type Customer } from '@/hooks/useCustomers';
-import { type DuplicateMatch, type TabValue } from '@/hooks/useCustomerForm';
+import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
 import { cn } from '@/lib/utils';
 
 interface CustomerFormShellProps {
   children: ReactNode;
-  customer: Customer | null;
-  customerType: 'individual' | 'business';
-  activeTab: TabValue;
-  isSubmitting: boolean;
-  // Navigation
-  onClose: () => void;
-  onContinue: () => void;
-  onBack: () => void;
-  onSubmit: () => void;
-  // Pre-step (ADD only)
-  typeStep: 'select' | 'form';
-  preStepChoice: 'individual' | 'business' | null;
-  onTypeSelect: (type: 'individual' | 'business') => void;
-  // Type change badge (ADD only)
-  onRequestTypeChange?: () => void;
-  showTypeChangeConfirm: boolean;
-  setShowTypeChangeConfirm: (open: boolean) => void;
-  onConfirmTypeChange: () => void;
-  // CUI lookup (ADD PJ only)
-  cuiPhase: 'cui' | 'form';
-  cuiInput: string;
-  setCuiInput: (val: string) => void;
-  cuiCheckStatus: 'idle' | 'loading' | 'valid' | 'invalid';
-  onCuiLookup: () => void;
-  onCuiManual: () => void;
-  // Close confirmation
-  showCloseConfirm: boolean;
-  setShowCloseConfirm: (open: boolean) => void;
-  onConfirmClose: () => void;
-  // Duplicate confirmation
-  showDuplicateConfirm: boolean;
-  setShowDuplicateConfirm: (open: boolean) => void;
-  duplicateMatches: DuplicateMatch[];
-  duplicateResolveRef: React.MutableRefObject<
-    ((result: 'continue' | 'cancel' | string) => void) | null
-  >;
-  onNavigateToDuplicate?: (customerId: string) => void;
 }
 
-export const CustomerFormShell = ({
-  children,
-  customer,
-  customerType,
-  activeTab,
-  isSubmitting,
-  onClose,
-  onContinue,
-  onBack,
-  onSubmit,
-  typeStep,
-  preStepChoice,
-  onTypeSelect,
-  onRequestTypeChange,
-  showTypeChangeConfirm,
-  setShowTypeChangeConfirm,
-  onConfirmTypeChange,
-  cuiPhase,
-  cuiInput,
-  setCuiInput,
-  cuiCheckStatus,
-  onCuiLookup,
-  onCuiManual,
-  showCloseConfirm,
-  setShowCloseConfirm,
-  onConfirmClose,
-  showDuplicateConfirm,
-  setShowDuplicateConfirm,
-  duplicateMatches,
-  duplicateResolveRef,
-  onNavigateToDuplicate,
-}: CustomerFormShellProps) => {
+/**
+ * Outer layout for the customer form page: breadcrumbs, type pill,
+ * type-selection pre-step, CUI lookup phase, and the form/action
+ * container. All state is read from <CustomerFormProvider>.
+ */
+export const CustomerFormShell = ({ children }: CustomerFormShellProps) => {
+  const {
+    form,
+    customer,
+    activeTab,
+    isSubmitting,
+    handleOpenChange,
+    handleContinue: onContinue,
+    handleBack: onBack,
+    handleFormSubmit,
+    typeStep,
+    preStepChoice,
+    onTypeSelect,
+    onRequestTypeChange,
+    showTypeChangeConfirm,
+    setShowTypeChangeConfirm,
+    onConfirmTypeChange,
+    cuiPhase,
+    cuiInput,
+    setCuiInput,
+    cuiCheckStatus,
+    onCuiLookup,
+    onCuiManual,
+    showCloseConfirm,
+    setShowCloseConfirm,
+    confirmClose: onConfirmClose,
+    showDuplicateConfirm,
+    setShowDuplicateConfirm,
+    duplicateMatches,
+    duplicateResolveRef,
+  } = useCustomerFormContext();
+
+  const customerType = form.watch('customer_type');
+  const onClose = () => handleOpenChange(false);
+  const onSubmit = () => form.handleSubmit(handleFormSubmit)();
   const isAddMode = !customer;
 
   return (

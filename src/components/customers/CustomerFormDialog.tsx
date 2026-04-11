@@ -15,8 +15,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Form } from '@/components/ui/form';
 import { CustomerFormContent } from '@/components/customers/CustomerFormContent';
 import { DuplicateCustomerDialog } from '@/components/customers/DuplicateCustomerDialog';
+import {
+  type CustomerFormContextValue,
+  CustomerFormProvider,
+} from '@/features/customer-form/context/CustomerFormContext';
 import { type Customer, type CustomerInsert } from '@/hooks/useCustomers';
 import { useCustomerForm } from '@/hooks/useCustomerForm';
+import { useDuplicateFieldCheck } from '@/hooks/useDuplicateFieldCheck';
 
 export { getSavedCustomerType } from '@/hooks/useCustomerForm';
 
@@ -42,10 +47,36 @@ export const CustomerFormDialog = ({
     onNavigateToDuplicate: (id) => window.open(`/clienti/${id}`, '_blank', 'noopener,noreferrer'),
   });
 
+  const dupCheck = useDuplicateFieldCheck({
+    customerType: hook.form.watch('customer_type'),
+    excludeId: customer?.id,
+  });
+
   if (!open) return null;
 
+  // Dialog host — no type pre-step, no CUI lookup flow. Stub the
+  // page-only fields so CustomerFormContent can read from context.
+  const contextValue: CustomerFormContextValue = {
+    ...hook,
+    isSubmitting,
+    typeStep: 'form',
+    preStepChoice: null,
+    onTypeSelect: () => {},
+    onRequestTypeChange: () => {},
+    showTypeChangeConfirm: false,
+    setShowTypeChangeConfirm: () => {},
+    onConfirmTypeChange: () => {},
+    onCuiLookup: () => {},
+    onCuiManual: () => {},
+    onNavigateToDuplicate: (id) =>
+      window.open(`/clienti/${id}`, '_blank', 'noopener,noreferrer'),
+    onDuplicateFieldBlur: dupCheck.checkField,
+    duplicateFieldWarnings: dupCheck.warnings,
+    duplicateFieldChecking: dupCheck.checking,
+  };
+
   return (
-    <>
+    <CustomerFormProvider value={contextValue}>
       <Dialog open={open} onOpenChange={(o) => hook.handleOpenChange(o)}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -53,22 +84,7 @@ export const CustomerFormDialog = ({
           </DialogHeader>
           <Form {...hook.form}>
             <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
-              <CustomerFormContent
-                form={hook.form}
-                customer={customer}
-                activeTab={hook.activeTab}
-                onTabChange={hook.handleTabChange}
-                countyOpen={hook.countyOpen}
-                setCountyOpen={hook.setCountyOpen}
-                cnpStatus={hook.cnpStatus}
-                setCnpStatus={hook.setCnpStatus}
-                cnpError={hook.cnpError}
-                setCnpError={hook.setCnpError}
-                repCnpStatus={hook.repCnpStatus}
-                setRepCnpStatus={hook.setRepCnpStatus}
-                repCnpError={hook.repCnpError}
-                setRepCnpError={hook.setRepCnpError}
-              />
+              <CustomerFormContent />
 
               {/* Action buttons */}
               <div className="flex justify-between pt-4 border-t">
@@ -172,6 +188,6 @@ export const CustomerFormDialog = ({
           hook.duplicateResolveRef.current = null;
         }}
       />
-    </>
+    </CustomerFormProvider>
   );
 };

@@ -1,5 +1,4 @@
 import { Fragment } from 'react';
-import { type UseFormReturn } from 'react-hook-form';
 import {
   Building2,
   Car,
@@ -51,67 +50,41 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  CUSTOMER_STATUSES,
-  type Customer,
-  LEAD_SOURCES,
-  ROMANIAN_COUNTIES,
-} from '@/hooks/useCustomers';
-import { type CustomerFormData, STEPS, TABS, type TabValue } from '@/hooks/useCustomerForm';
+import { CUSTOMER_STATUSES, LEAD_SOURCES, ROMANIAN_COUNTIES } from '@/hooks/useCustomers';
+import { STEPS, TABS } from '@/hooks/useCustomerForm';
 import { DuplicateFieldWarning } from '@/components/customers/DuplicateFieldWarning';
+import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { validateCnp } from '@/lib/validateCnp';
 
-interface CustomerFormContentProps {
-  form: UseFormReturn<CustomerFormData>;
-  customer: Customer | null;
-  activeTab: TabValue;
-  onTabChange: (tab: string) => void;
-  // Watched values (passed from hook to avoid re-watch)
-  // County popover
-  countyOpen: boolean;
-  setCountyOpen: (open: boolean) => void;
-  // CNP validation
-  cnpStatus: 'idle' | 'valid' | 'invalid';
-  setCnpStatus: (s: 'idle' | 'valid' | 'invalid') => void;
-  cnpError: string;
-  setCnpError: (e: string) => void;
-  repCnpStatus: 'idle' | 'valid' | 'invalid';
-  setRepCnpStatus: (s: 'idle' | 'valid' | 'invalid') => void;
-  repCnpError: string;
-  setRepCnpError: (e: string) => void;
-  syncContactFromRepresentative: (force?: boolean) => void;
-  // Duplicate field check (blur-time)
-  onDuplicateFieldBlur?: (field: 'phone' | 'email' | 'cnp' | 'cui', value: string) => void;
-  duplicateFieldWarnings?: Record<
-    string,
-    import('@/hooks/useDuplicateFieldCheck').FieldDuplicateWarning | null
-  >;
-  duplicateFieldChecking?: Record<string, boolean>;
-  onNavigateToDuplicate?: (customerId: string) => void;
-}
-
-export const CustomerFormContent = ({
-  form,
-  customer,
-  activeTab,
-  onTabChange,
-  countyOpen,
-  setCountyOpen,
-  cnpStatus,
-  setCnpStatus,
-  cnpError,
-  setCnpError,
-  repCnpStatus,
-  setRepCnpStatus,
-  repCnpError,
-  setRepCnpError,
-  syncContactFromRepresentative,
-  onDuplicateFieldBlur,
-  duplicateFieldWarnings,
-  duplicateFieldChecking,
-  onNavigateToDuplicate,
-}: CustomerFormContentProps) => {
+/**
+ * Tabbed body of the customer form. All state is read from
+ * <CustomerFormProvider> — no props. The parent wraps this component in
+ * `<Form {...form}>` so the FormField / FormItem / FormControl primitives
+ * can read the RHF context as well.
+ */
+export const CustomerFormContent = () => {
+  const {
+    form,
+    customer,
+    activeTab,
+    handleTabChange: onTabChange,
+    countyOpen,
+    setCountyOpen,
+    cnpStatus,
+    setCnpStatus,
+    cnpError,
+    setCnpError,
+    repCnpStatus,
+    setRepCnpStatus,
+    repCnpError,
+    setRepCnpError,
+    syncContactFromRepresentative,
+    onDuplicateFieldBlur,
+    duplicateFieldWarnings,
+    duplicateFieldChecking,
+    onNavigateToDuplicate,
+  } = useCustomerFormContext();
   // Subscribe locally to the few fields whose value drives conditional rendering
   // here. Hoisting these to the orchestrator hook used to re-render the entire
   // page tree on every keystroke; reading them at this level confines the

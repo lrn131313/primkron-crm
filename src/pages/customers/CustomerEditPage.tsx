@@ -6,6 +6,10 @@ import { CustomerFormContent } from '@/components/customers/CustomerFormContent'
 import { CustomerFormShell } from '@/components/customers/CustomerFormShell';
 import { Form } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  type CustomerFormContextValue,
+  CustomerFormProvider,
+} from '@/features/customer-form/context/CustomerFormContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomerForm } from '@/hooks/useCustomerForm';
 import { useDuplicateFieldCheck } from '@/hooks/useDuplicateFieldCheck';
@@ -122,66 +126,33 @@ const CustomerEditPage = () => {
     );
   }
 
+  const contextValue: CustomerFormContextValue = {
+    ...hook,
+    isSubmitting: isUpdating,
+    // Edit mode has no pre-step / type change / CUI lookup flow — stubs.
+    typeStep: 'form',
+    preStepChoice: null,
+    onTypeSelect: () => {},
+    onRequestTypeChange: () => {},
+    showTypeChangeConfirm: false,
+    setShowTypeChangeConfirm: () => {},
+    onConfirmTypeChange: () => {},
+    onCuiLookup: () => {},
+    onCuiManual: () => {},
+    onNavigateToDuplicate: (cid) => navigate(`/clienti/${cid}`),
+    onDuplicateFieldBlur: dupCheck.checkField,
+    duplicateFieldWarnings: dupCheck.warnings,
+    duplicateFieldChecking: dupCheck.checking,
+  };
+
   return (
-    <CustomerFormShell
-      customer={customer}
-      customerType={hook.form.watch('customer_type')}
-      activeTab={hook.activeTab}
-      isSubmitting={isUpdating}
-      onClose={() => hook.handleOpenChange(false)}
-      onContinue={hook.handleContinue}
-      onBack={hook.handleBack}
-      onSubmit={() => hook.form.handleSubmit(hook.handleFormSubmit)()}
-      // No pre-step for edit
-      typeStep="form"
-      preStepChoice={null}
-      onTypeSelect={() => {}}
-      // No type change for edit
-      showTypeChangeConfirm={false}
-      setShowTypeChangeConfirm={() => {}}
-      onConfirmTypeChange={() => {}}
-      // No CUI lookup for edit
-      cuiPhase="form"
-      cuiInput=""
-      setCuiInput={() => {}}
-      cuiCheckStatus="idle"
-      onCuiLookup={() => {}}
-      onCuiManual={() => {}}
-      // Close
-      showCloseConfirm={hook.showCloseConfirm}
-      setShowCloseConfirm={hook.setShowCloseConfirm}
-      onConfirmClose={hook.confirmClose}
-      // Duplicate
-      showDuplicateConfirm={hook.showDuplicateConfirm}
-      setShowDuplicateConfirm={hook.setShowDuplicateConfirm}
-      duplicateMatches={hook.duplicateMatches}
-      duplicateResolveRef={hook.duplicateResolveRef}
-      onNavigateToDuplicate={(id) => navigate(`/clienti/${id}`)}
-    >
-      <Form {...hook.form}>
-        <CustomerFormContent
-          form={hook.form}
-          customer={customer}
-          activeTab={hook.activeTab}
-          onTabChange={hook.handleTabChange}
-          countyOpen={hook.countyOpen}
-          setCountyOpen={hook.setCountyOpen}
-          cnpStatus={hook.cnpStatus}
-          setCnpStatus={hook.setCnpStatus}
-          cnpError={hook.cnpError}
-          setCnpError={hook.setCnpError}
-          repCnpStatus={hook.repCnpStatus}
-          setRepCnpStatus={hook.setRepCnpStatus}
-          repCnpError={hook.repCnpError}
-          setRepCnpError={hook.setRepCnpError}
-          syncContactFromRepresentative={hook.syncContactFromRepresentative}
-          onDuplicateFieldBlur={dupCheck.checkField}
-          duplicateFieldWarnings={dupCheck.warnings}
-          duplicateFieldChecking={dupCheck.checking}
-          onNavigateToDuplicate={(cid) => navigate(`/clienti/${cid}`)}
-        />
-      </Form>
-    </CustomerFormShell>
+    <CustomerFormProvider value={contextValue}>
+      <CustomerFormShell>
+        <Form {...hook.form}>
+          <CustomerFormContent />
+        </Form>
+      </CustomerFormShell>
+    </CustomerFormProvider>
   );
 };
 
