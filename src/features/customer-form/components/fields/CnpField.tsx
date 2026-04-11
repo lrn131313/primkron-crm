@@ -1,0 +1,123 @@
+import { Check, X } from 'lucide-react';
+import { type ReactNode, useMemo } from 'react';
+import { type Path, useWatch } from 'react-hook-form';
+
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
+import type { CustomerFormData } from '@/features/customer-form/schema';
+import { validateCnp } from '@/lib/validateCnp';
+
+interface CnpFieldProps {
+  /** RHF path for the CNP field — e.g. `"cnp"` or `"representative_cnp"`. */
+  name: Path<CustomerFormData>;
+  /** RHF path for the birth-date field stamped when CNP validates. */
+  birthDateName: Path<CustomerFormData>;
+  label: string;
+  /**
+   * Called when CNP is 13 chars + checksum-valid. PF wires this to
+   * the blur-time duplicate-field check; PJ leaves it undefined.
+   */
+  onValidCnp?: (value: string) => void;
+  /** Optional sibling rendered under the input (e.g. duplicate-field warning). */
+  children?: ReactNode;
+}
+
+/**
+ * Self-contained CNP input. Owns its own validation status (derived
+ * from the watched value via useMemo) so CNP state no longer needs to
+ * live in the form context. Writes the derived birth date back into the
+ * companion field when the CNP validates successfully.
+ */
+export const CnpField = ({
+  name,
+  birthDateName,
+  label,
+  onValidCnp,
+  children,
+}: CnpFieldProps) => {
+  const { form } = useCustomerFormContext();
+  const value = useWatch({ control: form.control, name }) as string | undefined;
+
+  const { status, error } = useMemo(() => {
+    if (!value || value.length !== 13) {
+      return { status: 'idle' as const, error: '' };
+    }
+    const result = validateCnp(value);
+    return result.valid
+      ? { status: 'valid' as const, error: '' }
+      : { status: 'invalid' as const, error: result.error || 'CNP invalid' };
+  }, [value]);
+
+  return (
+    <FormField
+      control={form.control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <div className="flex justify-between">
+            <div className="flex items-center gap-1.5">
+              <FormLabel>{label}</FormLabel>
+              {status === 'valid' && <Check className="h-3.5 w-3.5 text-green-600" />}
+              {status === 'invalid' && <X className="h-3.5 w-3.5 text-red-500" />}
+            </div>
+            <span
+              className={`text-xs ${field.value?.length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}
+            >
+              {field.value?.length || 0}/13
+            </span>
+          </div>
+          <FormControl>
+            <Input
+              {...field}
+              className="h-9 text-sm"
+              placeholder="1850612123456"
+              maxLength={13}
+              onChange={(e) => {
+                field.onChange(e);
+                const val = e.target.value;
+                if (!val || val.length !== 13) {
+                  if (val.length < 13) {
+                    form.setValue(birthDateName, '', { shouldDirty: true });
+                  }
+                  return;
+                }
+                const result = validateCnp(val);
+                if (result.valid) {
+                  if (result.birthDate) {
+                    const bd = result.birthDate;
+                    const yyyy = bd.getFullYear();
+                    const mm = String(bd.getMonth() + 1).padStart(2, '0');
+                    const dd = String(bd.getDate()).padStart(2, '0');
+                    form.setValue(birthDateName, `${yyyy}-${mm}-${dd}`, {
+                      shouldDirty: true,
+                    });
+                  }
+                  onValidCnp?.(val);
+                }
+              }}
+              onBlur={(e) => {
+                field.onBlur();
+                if (e.target.value?.length === 13) {
+                  const result = validateCnp(e.target.value);
+                  if (result.valid) {
+                    onValidCnp?.(e.target.value);
+                  }
+                }
+              }}
+            />
+          </FormControl>
+          {status === 'invalid' && error && <p className="text-xs text-red-500">{error}</p>}
+          {children}
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+};

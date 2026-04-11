@@ -9,7 +9,6 @@ import {
 import type { Customer } from '@/hooks/useCustomers';
 import type { FieldDuplicateWarning } from '@/hooks/useDuplicateFieldCheck';
 
-type CnpStatus = 'idle' | 'valid' | 'invalid';
 type CuiCheckStatus = 'idle' | 'loading' | 'valid' | 'invalid';
 type CuiPhase = 'cui' | 'form';
 type DuplicateResolution = 'continue' | 'cancel' | string;
@@ -32,16 +31,6 @@ export interface CustomerFormContextValue {
   // ── County popover ──
   countyOpen: boolean;
   setCountyOpen: (open: boolean) => void;
-
-  // ── CNP validation (field-local state, still plumbed through hook) ──
-  cnpStatus: CnpStatus;
-  setCnpStatus: (s: CnpStatus) => void;
-  cnpError: string;
-  setCnpError: (e: string) => void;
-  repCnpStatus: CnpStatus;
-  setRepCnpStatus: (s: CnpStatus) => void;
-  repCnpError: string;
-  setRepCnpError: (e: string) => void;
 
   // ── CUI lookup (ADD PJ only; dialog/edit supply stub values) ──
   cuiPhase: CuiPhase;

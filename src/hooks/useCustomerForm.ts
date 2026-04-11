@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { useCuiLookup } from '@/features/customer-form/hooks/useCuiLookup';
 import { useCustomerDuplicates } from '@/features/customer-form/hooks/useCustomerDuplicates';
@@ -33,12 +33,6 @@ export function useCustomerForm({
 }: UseCustomerFormParams) {
   const { profile } = useAuth();
 
-  // ── CNP validation state (field-local — will move into <CnpField> later) ──
-  const [cnpStatus, setCnpStatus] = useState<'idle' | 'valid' | 'invalid'>('idle');
-  const [cnpError, setCnpError] = useState('');
-  const [repCnpStatus, setRepCnpStatus] = useState<'idle' | 'valid' | 'invalid'>('idle');
-  const [repCnpError, setRepCnpError] = useState('');
-
   // ── Type refs ──
   const savedCnpRef = useRef('');
   const savedCuiRef = useRef('');
@@ -57,14 +51,6 @@ export function useCustomerForm({
 
   const [countyOpen, setCountyOpen] = useState(false);
 
-  // Reset CNP validation state whenever the form is (re)populated.
-  const resetCnpState = useCallback(() => {
-    setCnpStatus('idle');
-    setCnpError('');
-    setRepCnpStatus('idle');
-    setRepCnpError('');
-  }, []);
-
   // ── Form state, EDIT reset, close confirmation ──
   const {
     form,
@@ -78,7 +64,6 @@ export function useCustomerForm({
     defaultType,
     isEditMode,
     onClose,
-    onAfterReset: resetCnpState,
   });
 
   // ── CUI lookup (ANAF) ──
@@ -126,15 +111,6 @@ export function useCustomerForm({
       setActiveTab,
       countyOpen,
       setCountyOpen,
-      // CNP
-      cnpStatus,
-      setCnpStatus,
-      cnpError,
-      setCnpError,
-      repCnpStatus,
-      setRepCnpStatus,
-      repCnpError,
-      setRepCnpError,
       // CUI
       cuiCheckStatus,
       setCuiCheckStatus,
@@ -170,10 +146,6 @@ export function useCustomerForm({
       form,
       activeTab,
       countyOpen,
-      cnpStatus,
-      cnpError,
-      repCnpStatus,
-      repCnpError,
       cuiCheckStatus,
       cuiPhase,
       cuiInput,

@@ -1,4 +1,4 @@
-import { Check, UserCheck, X } from 'lucide-react';
+import { UserCheck } from 'lucide-react';
 
 import { DatePicker } from '@/components/ui/date-picker';
 import {
@@ -9,18 +9,11 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { CnpField } from '@/features/customer-form/components/fields/CnpField';
 import { useCustomerFormContext } from '@/features/customer-form/context/CustomerFormContext';
-import { validateCnp } from '@/lib/validateCnp';
 
 export const PjRepresentativeCard = () => {
-  const {
-    form,
-    repCnpStatus,
-    setRepCnpStatus,
-    repCnpError,
-    setRepCnpError,
-    syncContactFromRepresentative,
-  } = useCustomerFormContext();
+  const { form, syncContactFromRepresentative } = useCustomerFormContext();
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
@@ -85,68 +78,10 @@ export const PjRepresentativeCard = () => {
           </FormItem>
         )}
       />
-      <FormField
-        control={form.control}
+      <CnpField
         name="representative_cnp"
-        render={({ field }) => (
-          <FormItem>
-            <div className="flex justify-between">
-              <div className="flex items-center gap-1.5">
-                <FormLabel>CNP Reprezentant</FormLabel>
-                {repCnpStatus === 'valid' && (
-                  <Check className="h-3.5 w-3.5 text-green-600" />
-                )}
-                {repCnpStatus === 'invalid' && <X className="h-3.5 w-3.5 text-red-500" />}
-              </div>
-              <span
-                className={`text-xs ${field.value?.length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}
-              >
-                {field.value?.length || 0}/13
-              </span>
-            </div>
-            <FormControl>
-              <Input
-                {...field}
-                className="h-9 text-sm"
-                placeholder="1850612123456"
-                maxLength={13}
-                onChange={(e) => {
-                  field.onChange(e);
-                  const val = e.target.value;
-                  if (!val || val.length !== 13) {
-                    setRepCnpStatus('idle');
-                    setRepCnpError('');
-                    if (val.length < 13) {
-                      form.setValue('representative_birth_date', '', { shouldDirty: true });
-                    }
-                    return;
-                  }
-                  const result = validateCnp(val);
-                  if (result.valid) {
-                    setRepCnpStatus('valid');
-                    setRepCnpError('');
-                    if (result.birthDate) {
-                      const bd = result.birthDate;
-                      const yyyy = bd.getFullYear();
-                      const mm = String(bd.getMonth() + 1).padStart(2, '0');
-                      const dd = String(bd.getDate()).padStart(2, '0');
-                      form.setValue('representative_birth_date', `${yyyy}-${mm}-${dd}`, {
-                        shouldDirty: true,
-                      });
-                    }
-                  } else {
-                    setRepCnpStatus('invalid');
-                    setRepCnpError(result.error || 'CNP invalid');
-                  }
-                }}
-              />
-            </FormControl>
-            {repCnpStatus === 'invalid' && repCnpError && (
-              <p className="text-xs text-red-500">{repCnpError}</p>
-            )}
-            <FormMessage />
-          </FormItem>
-        )}
+        birthDateName="representative_birth_date"
+        label="CNP Reprezentant"
       />
       <FormField
         control={form.control}
