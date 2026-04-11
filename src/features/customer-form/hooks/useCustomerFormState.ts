@@ -81,26 +81,30 @@ export function useCustomerFormState({
     [form]
   );
 
+  // Destructure `isDirty` during render so RHF's formState Proxy flags
+  // it as subscribed. Without this read, RHF skips the deep-equality
+  // computation of the dirty flag entirely (see react-hook-form #3673),
+  // and any closure reading `form.formState.isDirty` would observe the
+  // initial `false` regardless of user input.
+  const { isDirty } = form.formState;
+
   // ── Browser back/refresh protection ──
-  // Read form.formState.isDirty lazily at beforeunload fire time via
-  // closure over the stable `form` ref — avoids the mutation-during-render
-  // anti-pattern (ref.current = ... outside effect/event).
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (form.formState.isDirty) {
+      if (isDirty) {
         e.preventDefault();
         e.returnValue = '';
       }
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [form]);
+  }, [isDirty]);
 
   // ── Close confirmation ──
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
 
   const handleOpenChange = (newOpen: boolean) => {
-    if (!newOpen && form.formState.isDirty) {
+    if (!newOpen && isDirty) {
       setShowCloseConfirm(true);
     } else if (!newOpen) {
       onClose();
