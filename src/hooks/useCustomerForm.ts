@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { useCuiLookup } from '@/features/customer-form/hooks/useCuiLookup';
 import { useCustomerDuplicates } from '@/features/customer-form/hooks/useCustomerDuplicates';
 import { useCustomerFormState } from '@/features/customer-form/hooks/useCustomerFormState';
+import { useCustomerFormSubmit } from '@/features/customer-form/hooks/useCustomerFormSubmit';
 import { useCustomerFormTabs } from '@/features/customer-form/hooks/useCustomerFormTabs';
-import { formValuesToInsert } from '@/features/customer-form/mappers';
 import { useAuth } from '@/hooks/useAuth';
 import { type Customer, type CustomerInsert } from '@/hooks/useCustomers';
 import { validateCuiFormat } from '@/lib/efactura/validateCui';
@@ -356,20 +356,13 @@ export function useCustomerForm({
     onTabChangeExternal,
   });
 
-  // ── Submit ──
-  const handleFormSubmit = async (data: CustomerFormData) => {
-    const submitData = formValuesToInsert(data, customer);
-
-    const resolution = await checkDuplicates(data);
-    if (resolution === 'cancel') return;
-    if (resolution !== 'continue') {
-      // resolution is a customer ID — delegate navigation to parent context
-      onNavigateToDuplicate?.(resolution);
-      return;
-    }
-
-    await onSubmit(submitData);
-  };
+  // ── Submit pipeline ──
+  const handleFormSubmit = useCustomerFormSubmit({
+    customer,
+    onSubmit,
+    checkDuplicates,
+    onNavigateToDuplicate,
+  });
 
   return {
     form,
