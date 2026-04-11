@@ -116,15 +116,27 @@ export function DatePicker({
             <span className="flex-1 truncate">{placeholder}</span>
           )}
           {value && !disabled && (
-            <button
-              type="button"
+            // Rendered as a span (not a button) to avoid nesting an
+            // interactive <button> inside the outer PopoverTrigger
+            // <button> — invalid HTML that triggers a React
+            // validateDOMNesting warning.
+            <span
+              role="button"
+              tabIndex={0}
               aria-label="Șterge data"
-              className="shrink-0 rounded-sm p-0.5 hover:bg-muted"
+              className="shrink-0 rounded-sm p-0.5 hover:bg-muted inline-flex items-center"
               onClick={handleClear}
               onPointerDown={handleClearPointerDown}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onChange('');
+                }
+              }}
             >
               <X className="h-3.5 w-3.5 opacity-50 hover:opacity-100" />
-            </button>
+            </span>
           )}
         </Button>
       </PopoverTrigger>
