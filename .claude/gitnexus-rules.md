@@ -33,8 +33,7 @@ Project indexed as **dealership-companion** (6127 symbols, 296 execution flows).
 - NEVER rename symbols with find-and-replace — use `gitnexus_rename`.
 - NEVER commit without `gitnexus_detect_changes`.
 - NEVER run `gitnexus_impact` on a stale index (refresh first or downgrade to tsc+tests and say so).
-- NEVER run `npx gitnexus analyze` without `--skip-agents-md` (enforced by PreToolUse hook — rewrites CLAUDE.md without it).
-- Prefer `--embeddings` whenever possible (semantic query ranking). Currently blocked locally by `/usr/lib/node_modules/gitnexus/node_modules/@huggingface/transformers/.cache` root-owned — needs one-time `sudo chown -R $(whoami)` on that dir. Once embeddings > 0 in `.gitnexus/meta.json`, re-tighten the hook to also require `--embeddings` (prevents silent wipe).
+- NEVER run `npx gitnexus analyze` without `--skip-agents-md --embeddings`. Both enforced by the PreToolUse hook. Missing `--skip-agents-md` rewrites CLAUDE.md; missing `--embeddings` wipes the existing semantic vectors.
 
 ## Self-check before finishing a task
 
