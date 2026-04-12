@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
-import { toast } from 'sonner';
 import { ThemeProvider } from 'next-themes';
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { toast } from 'sonner';
 import { AuthProvider } from '@/components/auth/AuthProvider';
 import { OnboardingProvider } from '@/components/auth/OnboardingProvider';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
@@ -112,7 +112,7 @@ const App = () => (
             <CompareProvider>
               <TooltipProvider>
                 <Sonner />
-                <BrowserRouter>
+                <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
                   <Suspense fallback={<SuspenseFallback />}>
                     <Routes>
                       <Route path="/" element={<Index />} />
