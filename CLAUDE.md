@@ -4,7 +4,7 @@
 React 18 · Vite (SWC) · TypeScript · TailwindCSS · shadcn/ui (Radix) · TanStack Query v5 · React Router v6 · React Hook Form + Zod · Supabase · Sentry · Biome · Vitest · Playwright · Husky + lint-staged
 
 ## Dev server
-Port **8080** (not 5173) — `http://localhost:8080`
+Port **8080** — `http://localhost:8080`
 
 ## Done criteria
 - `npx tsc --noEmit` → zero errors (non-negotiable)
