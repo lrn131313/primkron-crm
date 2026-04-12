@@ -1,0 +1,6 @@
+src/integrations/supabase/types.ts
+dist/
+coverage/
+playwright-report/
+test-results/
+.vercel/

@@ -32,8 +32,10 @@ dist-ssr
 *.png
 .superpowers/
 
-# Claude Code (personal config)
-.claude/
+# Claude Code — personal config gitignored, shared config tracked
+.claude/*
+!.claude/settings.json
+!.claude/gitnexus-rules.md
 
 # Test artifacts (regenerated on each run)
 .screenshots/
@@ -59,3 +61,4 @@ dealership-companion.env.example
 .env
 .env.local
 .gitnexus
+AGENTS.md

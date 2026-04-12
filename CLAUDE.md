@@ -1,141 +1,56 @@
-# CRM Primkron — Claude Code Project Instructions
+# CRM Primkron — Project Instructions
 
-## HARD CONSTRAINTS (cannot proceed without these)
+## Stack
+React 18 · Vite (SWC) · TypeScript · TailwindCSS · shadcn/ui (Radix) · TanStack Query v5 · React Router v6 · React Hook Form + Zod · Supabase · Sentry · Biome · Vitest · Playwright · Husky + lint-staged
 
-1. **Impact analysis before SEMANTIC changes.** Run `gitnexus_impact` before any edit that changes a signature, an interface/context shape, observable behavior, or a public export. For purely **mechanical** refactors (splitting a file into smaller files, moving code without modifying logic, renaming a local variable) `tsc --noEmit` + the test suite are equivalent coverage — use those instead and say so in the commit message ("skipped impact: mechanical split, tsc + N tests green"). If the index is stale, refresh it (`npx gitnexus analyze`) before using impact — running impact on a stale index is worse than not running it.
-2. **`gitnexus_detect_changes` before every commit.** Non-negotiable, regardless of mechanical vs semantic. This is a cheap scope check, not a gate on the edit itself.
-3. **NO batching multiple changes.** Vertical development: one change → `tsc` → browser verify → STOP. Never scatter untested pieces. Never combine "while I'm here" changes. If you catch yourself editing a second file before verifying the first — stop.
-4. **NO renaming with find-and-replace.** Use `gitnexus_rename` which understands the call graph. Find-and-replace caused the import path disaster on 2026-04-05 (32 files broken).
-5. **GitNexus is the PRIMARY code intelligence tool — use it BEFORE grep/manual search.** Match the task to the right GitNexus tool:
-   - **"What calls X? What depends on X?"** → `gitnexus_impact` (blast radius)
-   - **"How does feature Y work? Show me the flow"** → `gitnexus_query` (execution flows by concept)
-   - **"Show me everything about function Z"** → `gitnexus_context` (360° view: callers, callees, processes)
-   - **"What did my changes affect?"** → `gitnexus_detect_changes` (pre-commit scope check)
-   - **"Rename symbol safely across codebase"** → `gitnexus_rename` (graph-aware rename)
-   - **"Find all files related to concept X"** → `gitnexus_query` (NOT grep — returns grouped execution flows)
-   - **"Custom graph query"** → `gitnexus_cypher` (raw Neo4j-style queries)
-   
-   Only fall back to grep/Read for: CSS classes, string literals, exact text matches, or when GitNexus index is stale.
+## Dev server
+Port **8080** (not 5173) — `http://localhost:8080`
 
-## Tech Stack
-React 18 · Vite · Supabase · TailwindCSS · shadcn/ui · TypeScript · Biome
+## Done criteria
+- `npx tsc --noEmit` → zero errors (non-negotiable)
+- `npx vitest run` → all tests green, quote the summary line
+- `npx playwright test` → green when routes/flows touched
+- Browser verify on `http://localhost:8080` (Brave DevTools MCP) — zero console errors required
 
-## Code Search Tools
-- **ast-grep** (global): JSX structure searches (`ast-grep -p 'useState($A)' -l tsx`). Use for components, props, hooks — zero false positives.
-- **Grep**: text content (CSS classes, strings, imports).
-- **LSP**: `goToDefinition`, `findReferences` for tracing TypeScript code paths.
-
-## Design System
-Read `DESIGN-SYSTEM.md` before any UI work — single source of truth for all layout, spacing, tokens, component patterns, and structural uniformity. Gold standard: Customers module.
+## Post-implementation sanity checks
+Checks that `tsc` and AI reviewers miss:
+1. **File paths** — every `import` resolves to a real file; migration files exist
+2. **Supabase schema match** — `.from('table').select('column')` uses columns that exist; storage uploads match bucket `allowed_mime_types`; RLS applied for the role
+3. **Cross-file contracts** — hook returns ↔ consumer expects. Watch for nullable vs required, joined/computed columns, optimistic-cache shape
+4. **Config coherence** — `.env` / `.env.local` / Vercel env vars align; `vite.config.ts` / `tsconfig.json` / `biome.jsonc` don't conflict
+5. **Runtime reachability** — Supabase edge functions deployed, RLS applied, env vars set on target platform
 
 ## Rules
-- UI text: Romanian
-- Commit only from main terminal, not from IDE sub-terminals
-- SQL migrations: write files only, don't execute
-- Linter/formatter: Biome only — ESLint is removed
-- Tests: Vitest (`npx vitest run`), not Jest
+- **UI text**: Romanian
+- **Commit + push**: only on explicit user request, never proactive
+- **SQL migrations**: Claude writes AND runs them directly (Supabase CLI available)
+- **Linter/formatter**: Biome only (never ESLint)
+- **Tests**: Vitest (`npx vitest run`)
+- **Secrets**: all credentials in `.env.local` (gitignored), never in markdown files
 
-## Dev Server
-- **Port: 8080** (not 5173) — use `http://localhost:8080`
+## Supabase
+Ref `rlimecnytanppzmgbtlp` · [Dashboard](https://supabase.com/dashboard/project/rlimecnytanppzmgbtlp) · credentials + edge functions list in `.env.local` / MEMORY.md
 
-<!-- gitnexus:start -->
-# GitNexus — Code Intelligence
+## Design System
+`DESIGN-SYSTEM.md` is the single source of truth for tokens, spacing, patterns. Gold standard: Customers module. Read before any UI work.
 
-This project is indexed by GitNexus as **dealership-companion** (6094 symbols, 13077 relationships, 300 execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
+## Project-specific patterns
+- **Customer form**: 3-layer (schema → context → content). Entry: `src/features/customer-form/context/CustomerFormContext.tsx`. Read before touching form logic.
+- **Customer mutations**: unified via `src/hooks/useCustomerMutations.ts` — handles both flat `Customer[]` and `InfiniteData<PageShape>` optimistic cache shapes with per-row rollback. Don't duplicate mutation logic in consumers.
+- **Detail pages**: `useDetailPageTabs` + `DetailPageHeader` + sidebar config. Canonical: `CustomerDetailsPage` → see `useCustomerDetailPageHeader` + `useCustomerDetailsStats`.
+- **⚠️ React Query cache dual-shape gotcha**: optimistic updates must handle both `Customer[]` (list views) and `InfiniteData<PageShape>` (infinite scroll) in the same mutation — spare consumers by using `useCustomerMutations`.
 
-> If any GitNexus tool warns the index is stale, run `npx gitnexus analyze` in terminal first.
+## Code search tooling (priority order)
+1. **GitNexus** (primary) — see `@.claude/gitnexus-rules.md` below
+2. **ast-grep** — JSX/TSX structure (`ast-grep -p 'useState($A)' -l tsx`), zero false positives
+3. **Grep** — only CSS classes, string literals, exact matches, config files
+4. **LSP** — `goToDefinition`, `findReferences` for tracing types through imports
 
-## Always Do
+## Slash commands (manual)
+- **`/review-all`** — 6 parallel reviewers (Gemini, DeepSeek, Codex, Perplexity, Qwen, Gemma4) for semantic/risky changes. You're the decision-maker; evaluate reasoning, not votes.
+- **`/simplify`** — review changed code for reuse/quality/efficiency; fix issues found.
 
-- **MUST run impact analysis before editing any symbol.** Before modifying a function, class, or method, run `gitnexus_impact({target: "symbolName", direction: "upstream"})` and report the blast radius (direct callers, affected processes, risk level) to the user.
-- **MUST run `gitnexus_detect_changes()` before committing** to verify your changes only affect expected symbols and execution flows.
-- **MUST warn the user** if impact analysis returns HIGH or CRITICAL risk before proceeding with edits.
-- When exploring unfamiliar code, use `gitnexus_query({query: "concept"})` to find execution flows instead of grepping. It returns process-grouped results ranked by relevance.
-- When you need full context on a specific symbol — callers, callees, which execution flows it participates in — use `gitnexus_context({name: "symbolName"})`.
+## Operational
+- **GitNexus analyze**: always run with `--skip-agents-md --embeddings` (enforced by PreToolUse hook in `.claude/settings.json`). Without these flags the command rewrites CLAUDE.md and wipes embeddings.
 
-## When Debugging
-
-1. `gitnexus_query({query: "<error or symptom>"})` — find execution flows related to the issue
-2. `gitnexus_context({name: "<suspect function>"})` — see all callers, callees, and process participation
-3. `READ gitnexus://repo/dealership-companion/process/{processName}` — trace the full execution flow step by step
-4. For regressions: `gitnexus_detect_changes({scope: "compare", base_ref: "main"})` — see what your branch changed
-
-## When Refactoring
-
-- **Renaming**: MUST use `gitnexus_rename({symbol_name: "old", new_name: "new", dry_run: true})` first. Review the preview — graph edits are safe, text_search edits need manual review. Then run with `dry_run: false`.
-- **Extracting/Splitting**: MUST run `gitnexus_context({name: "target"})` to see all incoming/outgoing refs, then `gitnexus_impact({target: "target", direction: "upstream"})` to find all external callers before moving code.
-- After any refactor: run `gitnexus_detect_changes({scope: "all"})` to verify only expected files changed.
-
-## Never Do
-
-- NEVER edit a function, class, or method without first running `gitnexus_impact` on it.
-- NEVER ignore HIGH or CRITICAL risk warnings from impact analysis.
-- NEVER rename symbols with find-and-replace — use `gitnexus_rename` which understands the call graph.
-- NEVER commit changes without running `gitnexus_detect_changes()` to check affected scope.
-
-## Tools Quick Reference
-
-| Tool | When to use | Command |
-|------|-------------|---------|
-| `query` | Find code by concept | `gitnexus_query({query: "auth validation"})` |
-| `context` | 360-degree view of one symbol | `gitnexus_context({name: "validateUser"})` |
-| `impact` | Blast radius before editing | `gitnexus_impact({target: "X", direction: "upstream"})` |
-| `detect_changes` | Pre-commit scope check | `gitnexus_detect_changes({scope: "staged"})` |
-| `rename` | Safe multi-file rename | `gitnexus_rename({symbol_name: "old", new_name: "new", dry_run: true})` |
-| `cypher` | Custom graph queries | `gitnexus_cypher({query: "MATCH ..."})` |
-
-## Impact Risk Levels
-
-| Depth | Meaning | Action |
-|-------|---------|--------|
-| d=1 | WILL BREAK — direct callers/importers | MUST update these |
-| d=2 | LIKELY AFFECTED — indirect deps | Should test |
-| d=3 | MAY NEED TESTING — transitive | Test if critical path |
-
-## Resources
-
-| Resource | Use for |
-|----------|---------|
-| `gitnexus://repo/dealership-companion/context` | Codebase overview, check index freshness |
-| `gitnexus://repo/dealership-companion/clusters` | All functional areas |
-| `gitnexus://repo/dealership-companion/processes` | All execution flows |
-| `gitnexus://repo/dealership-companion/process/{name}` | Step-by-step execution trace |
-
-## Self-Check Before Finishing
-
-Before completing any code modification task, verify:
-1. `gitnexus_impact` was run for all modified symbols
-2. No HIGH/CRITICAL risk warnings were ignored
-3. `gitnexus_detect_changes()` confirms changes match expected scope
-4. All d=1 (WILL BREAK) dependents were updated
-
-## Keeping the Index Fresh
-
-After committing code changes, the GitNexus index becomes stale. Re-run analyze to update it:
-
-```bash
-npx gitnexus analyze
-```
-
-If the index previously included embeddings, preserve them by adding `--embeddings`:
-
-```bash
-npx gitnexus analyze --embeddings
-```
-
-To check whether embeddings exist, inspect `.gitnexus/meta.json` — the `stats.embeddings` field shows the count (0 means no embeddings). **Running analyze without `--embeddings` will delete any previously generated embeddings.**
-
-> Claude Code users: A PostToolUse hook handles this automatically after `git commit` and `git merge`.
-
-## CLI
-
-| Task | Read this skill file |
-|------|---------------------|
-| Understand architecture / "How does X work?" | `.claude/skills/gitnexus/gitnexus-exploring/SKILL.md` |
-| Blast radius / "What breaks if I change X?" | `.claude/skills/gitnexus/gitnexus-impact-analysis/SKILL.md` |
-| Trace bugs / "Why is X failing?" | `.claude/skills/gitnexus/gitnexus-debugging/SKILL.md` |
-| Rename / extract / split / refactor | `.claude/skills/gitnexus/gitnexus-refactoring/SKILL.md` |
-| Tools, resources, schema reference | `.claude/skills/gitnexus/gitnexus-guide/SKILL.md` |
-| Index, status, clean, wiki CLI commands | `.claude/skills/gitnexus/gitnexus-cli/SKILL.md` |
-
-<!-- gitnexus:end -->
+@.claude/gitnexus-rules.md
