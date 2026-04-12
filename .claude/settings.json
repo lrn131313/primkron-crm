@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "INPUT=$(cat); CMD=$(echo \"$INPUT\" | jq -r '.tool_input.command // \"\"'); case \"$CMD\" in *'gitnexus analyze'*) case \"$CMD\" in *'--skip-agents-md'*) ;; *) echo 'Use: npx gitnexus analyze --skip-agents-md --embeddings (missing --skip-agents-md: rewrites CLAUDE.md)' >&2; exit 2 ;; esac; case \"$CMD\" in *'--embeddings'*) ;; *) echo 'Use: npx gitnexus analyze --skip-agents-md --embeddings (missing --embeddings: wipes embeddings)' >&2; exit 2 ;; esac ;; esac; exit 0"
+            "command": "INPUT=$(cat); CMD=$(echo \"$INPUT\" | jq -r '.tool_input.command // \"\"'); case \"$CMD\" in *'gitnexus analyze'*) case \"$CMD\" in *'--skip-agents-md'*) ;; *) echo 'Missing --skip-agents-md: would rewrite CLAUDE.md. Use: npx gitnexus analyze --skip-agents-md [--embeddings]' >&2; exit 2 ;; esac ;; esac; exit 0"
           }
         ]
       }
