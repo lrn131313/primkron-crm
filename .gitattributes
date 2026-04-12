@@ -1,0 +1,15 @@
+# Force LF line endings on shell scripts and husky hooks — prevents
+# CRLF regressions that break `npx <cmd>` parsing (trailing \r becomes
+# part of the argument and causes ETARGET-style failures).
+*.sh          text eol=lf
+.husky/**     text eol=lf
+
+# Binary assets — never attempt line-ending conversion.
+*.png         binary
+*.jpg         binary
+*.jpeg        binary
+*.gif         binary
+*.ico         binary
+*.pdf         binary
+*.woff        binary
+*.woff2       binary

@@ -41,6 +41,7 @@ dist-ssr
 .screenshots/
 test-results/
 playwright-report/
+tests/e2e/.auth.json
 
 # Internal notes and status files
 .erori/
