@@ -354,7 +354,6 @@ const CustomerDetailsPage = () => {
                 ['draft', 'xml_generated', 'sent'].includes(i.anaf_status || '')
               ).length
             }
-            changeTab={changeTab}
             // Test Drive KPIs
             scheduledTdCount={
               allTestDrives.filter((td) => td.status === 'scheduled' || td.status === 'in_progress')

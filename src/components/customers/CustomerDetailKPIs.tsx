@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   BarChart3,
   CalendarClock,
-  Car,
   CheckCircle,
   ClipboardList,
   Clock,
@@ -11,7 +10,6 @@ import {
   Lock,
   Phone,
   Receipt,
-  ShoppingCart,
   Target,
   TrendingUp,
   XCircle,
@@ -22,8 +20,6 @@ import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-// formatCurrency is now provided via useCurrencyFormat inside the component
 
 function formatDays(days: number | null): string {
   if (days === null) return '—';
@@ -46,7 +42,6 @@ interface KpiCardConfig {
   icon: LucideIcon;
   iconBg: string;
   iconColor: string;
-  onClick?: () => void;
 }
 
 export interface CustomerDetailKPIsProps {
@@ -79,11 +74,6 @@ export interface CustomerDetailKPIsProps {
   expiringTodayCount?: number;
   depositResCount?: number;
   totalDepositValue?: number;
-  // Callbacks
-  changeTab: (tab: string) => void;
-  filterSales?: (filter: string) => void;
-  filterTasks?: (filter: string) => void;
-  filterInvoices?: (filter: string) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -143,10 +133,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
     totalPaid,
     totalOutstanding,
     anafPending,
-    changeTab,
-    filterSales,
-    filterTasks,
-    filterInvoices,
     scheduledTdCount,
     completedTdCount,
     interestRate,
@@ -165,7 +151,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: Phone,
         iconBg: colors.blue.bg,
         iconColor: colors.blue.text,
-        onClick: () => changeTab('comunicare'),
       },
       {
         label: 'Sarcini Deschise',
@@ -173,7 +158,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: ClipboardList,
         iconBg: colors.rose.bg,
         iconColor: colors.rose.text,
-        onClick: () => changeTab('sarcini'),
       },
       {
         label: 'Deal-uri Active',
@@ -181,7 +165,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: TrendingUp,
         iconBg: colors.emerald.bg,
         iconColor: colors.emerald.text,
-        onClick: () => changeTab('vanzari'),
       },
       {
         label: 'Restant',
@@ -189,7 +172,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: CreditCard,
         iconBg: colors.amber.bg,
         iconColor: colors.amber.text,
-        onClick: () => changeTab('facturi'),
       },
     ],
     vanzari: [
@@ -199,7 +181,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: TrendingUp,
         iconBg: colors.blue.bg,
         iconColor: colors.blue.text,
-        onClick: filterSales ? () => filterSales('active') : undefined,
       },
       {
         label: 'Deal-uri active',
@@ -207,7 +188,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: Target,
         iconBg: colors.emerald.bg,
         iconColor: colors.emerald.text,
-        onClick: filterSales ? () => filterSales('active') : undefined,
       },
       {
         label: 'Câștigate',
@@ -215,7 +195,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: CheckCircle,
         iconBg: colors.green.bg,
         iconColor: colors.green.text,
-        onClick: filterSales ? () => filterSales('won') : undefined,
       },
       {
         label: 'Conversie %',
@@ -232,7 +211,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: Clock,
         iconBg: colors.blue.bg,
         iconColor: colors.blue.text,
-        onClick: filterTasks ? () => filterTasks('open') : undefined,
       },
       {
         label: 'În progres',
@@ -240,7 +218,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: TrendingUp,
         iconBg: colors.amber.bg,
         iconColor: colors.amber.text,
-        onClick: filterTasks ? () => filterTasks('in_progress') : undefined,
       },
       {
         label: 'Finalizate',
@@ -248,7 +225,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: CheckCircle,
         iconBg: colors.green.bg,
         iconColor: colors.green.text,
-        onClick: filterTasks ? () => filterTasks('completed') : undefined,
       },
       {
         label: 'Expirate',
@@ -256,7 +232,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: AlertTriangle,
         iconBg: colors.red.bg,
         iconColor: colors.red.text,
-        onClick: filterTasks ? () => filterTasks('overdue') : undefined,
       },
     ],
     facturi: [
@@ -273,7 +248,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: CheckCircle,
         iconBg: colors.green.bg,
         iconColor: colors.green.text,
-        onClick: filterInvoices ? () => filterInvoices('paid') : undefined,
       },
       {
         label: 'Restant',
@@ -281,7 +255,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: AlertTriangle,
         iconBg: colors.red.bg,
         iconColor: colors.red.text,
-        onClick: filterInvoices ? () => filterInvoices('unpaid') : undefined,
       },
       {
         label: 'ANAF în așteptare',
@@ -289,7 +262,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
         icon: Clock,
         iconBg: colors.amber.bg,
         iconColor: colors.amber.text,
-        onClick: filterInvoices ? () => filterInvoices('anaf_pending') : undefined,
       },
     ],
     'test-drive': [

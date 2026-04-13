@@ -2,19 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { endOfDay, endOfMonth, format, startOfDay, startOfMonth, subDays } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import type { LucideIcon } from 'lucide-react';
-import {
-  AlertTriangle,
-  Banknote,
-  CalendarCheck,
-  Car,
-  CheckSquare,
-  Clock,
-  Receipt,
-  Target,
-  TrendingUp,
-  Truck,
-} from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { AlertTriangle, Banknote, CheckSquare, Target, Truck } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
@@ -50,12 +38,10 @@ interface StatCard {
   icon: LucideIcon;
   color: string;
   bgColor: string;
-  href: string;
 }
 
 export const StatsCards = () => {
   const { dealershipId, profile, role } = useAuth();
-  const navigate = useNavigate();
   const fmt = useCurrencyFormat();
 
   const {
@@ -243,7 +229,7 @@ export const StatsCards = () => {
 
   const formatRevenue = (value: number) => fmt(value);
 
-  // 5 operational KPIs — actionable at a glance
+  // 5 operational KPIs — display-only, not clickable
   const cards: StatCard[] = [
     {
       value: stats?.activeLeads ?? 0,
@@ -252,7 +238,6 @@ export const StatsCards = () => {
       icon: Target,
       color: 'text-orange-600',
       bgColor: 'bg-orange-100 dark:bg-orange-950',
-      href: '/clienti?leadStatus=nou,activ,de_recontactat',
     },
     {
       value: stats?.overdueTasks ?? 0,
@@ -261,7 +246,6 @@ export const StatsCards = () => {
       icon: CheckSquare,
       color: 'text-rose-600',
       bgColor: 'bg-rose-100 dark:bg-rose-950',
-      href: '/sarcini?scope=overdue',
     },
     {
       value: formatRevenue(stats?.revenueThisMonth ?? 0),
@@ -270,7 +254,6 @@ export const StatsCards = () => {
       icon: Banknote,
       color: 'text-emerald-600',
       bgColor: 'bg-emerald-100 dark:bg-emerald-950',
-      href: '/documente',
     },
     {
       value: stats?.pendingDeliveries ?? 0,
@@ -281,7 +264,6 @@ export const StatsCards = () => {
       icon: Truck,
       color: 'text-blue-600',
       bgColor: 'bg-blue-100 dark:bg-blue-950',
-      href: '/vanzari',
     },
     {
       value: formatRevenue(stats?.uncollectedAmount ?? 0),
@@ -290,7 +272,6 @@ export const StatsCards = () => {
       icon: Banknote,
       color: 'text-amber-600',
       bgColor: 'bg-amber-100 dark:bg-amber-950',
-      href: '/vanzari',
     },
   ];
 
@@ -314,15 +295,7 @@ export const StatsCards = () => {
   return (
     <div className="grid gap-3 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
       {cards.map((card) => (
-        <Card
-          key={card.label}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') navigate(card.href);
-          }}
-          onClick={() => navigate(card.href)}
-        >
+        <Card key={card.label}>
           <CardContent className="pt-4 pb-4 px-4">
             <div className="flex items-center gap-3">
               <div className={`rounded-md p-2 ${card.bgColor}`}>
