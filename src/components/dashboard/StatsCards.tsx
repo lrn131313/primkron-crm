@@ -321,7 +321,6 @@ export const StatsCards = () => {
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') navigate(card.href);
           }}
-          className="cursor-pointer transition-colors hover:border-[#FF4500]/40"
           onClick={() => navigate(card.href)}
         >
           <CardContent className="pt-4 pb-4 px-4">
