@@ -5,8 +5,8 @@ import {
   CalendarClock,
   Car,
   CheckCircle,
-  Clock,
   ClipboardList,
+  Clock,
   CreditCard,
   Lock,
   Phone,
@@ -361,10 +361,7 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
       {kpis.map((kpi) => {
         const Icon = kpi.icon;
         return (
-          <Card
-            key={kpi.label}
-            className="transition-shadow"
-          >
+          <Card key={kpi.label}>
             <CardContent className="pt-4 pb-4 px-4">
               <div className="flex items-center gap-3">
                 <div className={`rounded-md p-2 ${kpi.iconBg}`}>

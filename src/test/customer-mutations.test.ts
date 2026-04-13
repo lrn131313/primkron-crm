@@ -2,16 +2,27 @@ import { type InfiniteData, QueryClient, QueryClientProvider } from '@tanstack/r
 import { renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Database } from '@/integrations/supabase/types';
+
+// ---------------------------------------------------------------------------
+// Generated-types anchor for drift protection
+// ---------------------------------------------------------------------------
+// Pin the mock's row and update shapes to the production-generated Supabase
+// types. If a DB migration adds/renames/drops a column and the types are
+// regenerated (see MEMORY.md for the gen-types command), tsc fails here
+// instead of the test silently drifting from reality.
+type Customer = Database['public']['Tables']['customers']['Row'];
+type CustomerUpdate = Database['public']['Tables']['customers']['Update'];
 
 // ---------------------------------------------------------------------------
 // Supabase mock — a controllable single() resolver for update + delete chains
 // ---------------------------------------------------------------------------
-type Resolver = (value: { data: unknown; error: unknown }) => void;
+type Resolver = (value: { data: Customer | null; error: Error | null }) => void;
 
 const updateState: {
-  nextResult: { data: unknown; error: unknown } | null;
+  nextResult: { data: Customer | null; error: Error | null } | null;
   pending: Resolver | null;
-  lastUpdates: Record<string, unknown> | null;
+  lastUpdates: CustomerUpdate | null;
 } = { nextResult: null, pending: null, lastUpdates: null };
 
 function resetSupabaseMock() {
@@ -23,7 +34,7 @@ function resetSupabaseMock() {
 vi.mock('@/integrations/supabase/client', () => {
   const makeChain = () => {
     const chain: Record<string, unknown> = {};
-    chain.update = vi.fn((updates: Record<string, unknown>) => {
+    chain.update = vi.fn((updates: CustomerUpdate) => {
       updateState.lastUpdates = updates;
       return chain;
     });
@@ -32,12 +43,12 @@ vi.mock('@/integrations/supabase/client', () => {
     chain.select = vi.fn(() => chain);
     chain.single = vi.fn(
       () =>
-        new Promise((resolve) => {
+        new Promise<{ data: Customer | null; error: Error | null }>((resolve) => {
           if (updateState.nextResult) {
             resolve(updateState.nextResult);
             return;
           }
-          updateState.pending = resolve as Resolver;
+          updateState.pending = resolve;
         })
     );
     return chain;
@@ -84,9 +95,12 @@ vi.mock('@/lib/activityLogger', () => ({
 import { useCustomers, useCustomersPaginated } from '@/hooks/useCustomers';
 import { queryKeys } from '@/lib/queryKeys';
 
-type Row = Record<string, unknown> & { id: string };
+// Row is now `Customer` (the full generated-types shape). Tests pass
+// Partial<Customer> overrides into baseRow which fills out the rest, so the
+// moment someone renames a column in the DB and regenerates types, tsc
+// yells at every partial that still references the old name.
 type PageData = {
-  rows: Row[];
+  rows: Customer[];
   hasMore: boolean;
   cursor: unknown;
   totalCount: number | null;
@@ -108,18 +122,24 @@ function wrapper(client: QueryClient) {
     createElement(QueryClientProvider, { client }, children);
 }
 
-const baseRow = (overrides: Partial<Row> = {}): Row => ({
-  id: 'cust-1',
-  dealership_id: DEALERSHIP_ID,
-  customer_type: 'individual',
-  first_name: 'Ion',
-  last_name: 'Popescu',
-  company_name: null,
-  email: 'ion@test.ro',
-  phone: '0712000000',
-  deleted_at: null,
-  ...overrides,
-});
+// `Customer` has ~60 nullable columns; filling every one in each test case
+// is noise. The defaults below are a minimal-but-valid row (all NOT NULL
+// columns present, everything else null) that tests then spread overrides
+// over. Keep the explicit field list so tsc flags any NOT NULL column
+// rename/removal at compile time.
+const baseRow = (overrides: Partial<Customer> = {}): Customer =>
+  ({
+    id: 'cust-1',
+    dealership_id: DEALERSHIP_ID,
+    customer_type: 'individual',
+    first_name: 'Ion',
+    last_name: 'Popescu',
+    company_name: null,
+    email: 'ion@test.ro',
+    phone: '0712000000',
+    deleted_at: null,
+    ...overrides,
+  }) as Customer;
 
 // A flat-list query key the `useCustomers` optimistic patch writes into.
 // It matches `[...queryKeys.customers, dealershipId, filters]`.
@@ -151,8 +171,8 @@ describe('useCustomers — flat-list optimistic update', () => {
 
   it('patches the flat cache IMMEDIATELY before the mutation resolves', async () => {
     const client = makeClient();
-    const row = baseRow({ id: 'cust-1', first_name: 'Ion' });
-    client.setQueryData(flatListKey, [row]);
+    const row: Customer = baseRow({ id: 'cust-1', first_name: 'Ion' });
+    client.setQueryData<Customer[]>(flatListKey, [row]);
 
     const { result } = renderHook(() => useCustomers(), { wrapper: wrapper(client) });
 
@@ -161,7 +181,7 @@ describe('useCustomers — flat-list optimistic update', () => {
 
     // Wait for onMutate to run (microtask) without resolving supabase
     await waitFor(() => {
-      const cached = client.getQueryData<Row[]>(flatListKey);
+      const cached = client.getQueryData<Customer[]>(flatListKey);
       expect(cached?.[0].first_name).toBe('Gheorghe');
     });
 
@@ -172,15 +192,15 @@ describe('useCustomers — flat-list optimistic update', () => {
     });
     await promise;
 
-    const finalCached = client.getQueryData<Row[]>(flatListKey);
+    const finalCached = client.getQueryData<Customer[]>(flatListKey);
     expect(finalCached?.[0].first_name).toBe('Gheorghe');
     expect(finalCached?.[0].updated_at).toBe('2026-01-01T00:00:00Z');
   });
 
   it('rolls back the flat cache on error', async () => {
     const client = makeClient();
-    const row = baseRow({ id: 'cust-1', first_name: 'Ion' });
-    client.setQueryData(flatListKey, [row]);
+    const row: Customer = baseRow({ id: 'cust-1', first_name: 'Ion' });
+    client.setQueryData<Customer[]>(flatListKey, [row]);
 
     const { result } = renderHook(() => useCustomers(), { wrapper: wrapper(client) });
 

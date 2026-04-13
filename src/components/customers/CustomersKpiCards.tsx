@@ -114,7 +114,7 @@ export const CustomersKpiCards = () => {
                 <card.icon className={`h-5 w-5 ${card.color}`} />
               </div>
               <div>
-                <p className="text-base font-bold leading-tight">{card.value}</p>
+                <p className="text-base font-bold leading-tight tabular-nums">{card.value}</p>
                 <p className="text-xs text-muted-foreground leading-tight">{card.label}</p>
               </div>
             </div>
