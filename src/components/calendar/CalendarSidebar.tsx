@@ -77,7 +77,7 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
         <CardHeader className="pb-2 pt-3 px-3">
           <CardTitle className="text-sm">Sumar Perioadă</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-1 px-3 pb-3">
+        <CardContent className="flex flex-col gap-3 px-3 pb-3">
           {(Object.keys(summary) as CalendarEventType[]).map((type) => {
             const Icon = TYPE_ICONS[type];
             const colors = EVENT_COLORS[type];
@@ -152,7 +152,7 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
           <Button
             variant="outline"
             size="sm"
-            className="flex-1 gap-1.5 text-xs"
+            className="flex-1 gap-1.5 h-8 text-sm"
             onClick={() => {
               onAction?.();
               navigate('/test-drive/nou');
@@ -164,7 +164,7 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
           <Button
             variant="outline"
             size="sm"
-            className="flex-1 gap-1.5 text-xs"
+            className="flex-1 gap-1.5 h-8 text-sm"
             onClick={() => {
               onAction?.();
               navigate('/service/nou');
@@ -177,7 +177,7 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
         <Button
           variant="outline"
           size="sm"
-          className="w-full gap-1.5 text-xs"
+          className="w-full gap-1.5 h-8 text-sm"
           onClick={() => {
             onAction?.();
             navigate('/sarcini/nou');
