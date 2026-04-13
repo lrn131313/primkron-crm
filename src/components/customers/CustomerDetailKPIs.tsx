@@ -329,7 +329,7 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
   const kpis = configs[activeTab] ?? configs.default;
 
   return (
-    <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
+    <div className="grid gap-3 grid-cols-2 sm:grid-cols-4 px-4 pt-5 mb-5">
       {kpis.map((kpi) => {
         const Icon = kpi.icon;
         return (

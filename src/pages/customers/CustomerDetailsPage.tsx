@@ -332,59 +332,51 @@ const CustomerDetailsPage = () => {
         onTabChange={changeTab}
         kpiConfigs={{}}
         kpiSlot={
-          <div className="px-4 pt-5 pb-5">
-            <CustomerDetailKPIs
-              activeTab={activeTab}
-              daysSinceContact={daysSinceContact}
-              openTasksCount={openTasks.length}
-              activeDealsCount={activeDeals.length}
-              totalUnpaid={totalUnpaid}
-              pipelineValue={activeDeals.reduce((sum, s) => sum + (s.sale_price || 0), 0)}
-              wonDealsCount={wonDeals.length}
-              conversionRate={kpiConversionRate}
-              totalInvoiced={customerInvoices.reduce(
-                (sum, inv) => sum + (inv.total_with_vat || 0),
-                0
-              )}
-              totalPaid={customerInvoices
-                .filter((i) => i.anaf_status === 'accepted')
-                .reduce((sum, inv) => sum + (inv.total_with_vat || 0), 0)}
-              totalOutstanding={totalUnpaid}
-              anafPending={
-                customerInvoices.filter((i) =>
-                  ['draft', 'xml_generated', 'sent'].includes(i.anaf_status || '')
-                ).length
-              }
-              // Test Drive KPIs
-              scheduledTdCount={
-                allTestDrives.filter(
-                  (td) => td.status === 'scheduled' || td.status === 'in_progress'
-                ).length
-              }
-              completedTdCount={completedTds.length}
-              interestRate={tdInterestRate}
-              cancelledTdCount={
-                allTestDrives.filter((td) => td.status === 'cancelled' || td.status === 'no_show')
-                  .length
-              }
-              // Rezervări KPIs
-              activeResCount={activeReservations.length}
-              expiringTodayCount={
-                allReservations.filter((r) => {
-                  if (r.reservation_type !== 'temporary' || !r.expires_at) return false;
-                  const diff = new Date(r.expires_at).getTime() - Date.now();
-                  return diff > 0 && diff < 86400000;
-                }).length
-              }
-              depositResCount={
-                allReservations.filter((r) => r.reservation_type === 'deposit').length
-              }
-              totalDepositValue={allReservations.reduce(
-                (sum, r) => sum + (r.deposit_amount || 0),
-                0
-              )}
-            />
-          </div>
+          <CustomerDetailKPIs
+            activeTab={activeTab}
+            daysSinceContact={daysSinceContact}
+            openTasksCount={openTasks.length}
+            activeDealsCount={activeDeals.length}
+            totalUnpaid={totalUnpaid}
+            pipelineValue={activeDeals.reduce((sum, s) => sum + (s.sale_price || 0), 0)}
+            wonDealsCount={wonDeals.length}
+            conversionRate={kpiConversionRate}
+            totalInvoiced={customerInvoices.reduce(
+              (sum, inv) => sum + (inv.total_with_vat || 0),
+              0
+            )}
+            totalPaid={customerInvoices
+              .filter((i) => i.anaf_status === 'accepted')
+              .reduce((sum, inv) => sum + (inv.total_with_vat || 0), 0)}
+            totalOutstanding={totalUnpaid}
+            anafPending={
+              customerInvoices.filter((i) =>
+                ['draft', 'xml_generated', 'sent'].includes(i.anaf_status || '')
+              ).length
+            }
+            // Test Drive KPIs
+            scheduledTdCount={
+              allTestDrives.filter((td) => td.status === 'scheduled' || td.status === 'in_progress')
+                .length
+            }
+            completedTdCount={completedTds.length}
+            interestRate={tdInterestRate}
+            cancelledTdCount={
+              allTestDrives.filter((td) => td.status === 'cancelled' || td.status === 'no_show')
+                .length
+            }
+            // Rezervări KPIs
+            activeResCount={activeReservations.length}
+            expiringTodayCount={
+              allReservations.filter((r) => {
+                if (r.reservation_type !== 'temporary' || !r.expires_at) return false;
+                const diff = new Date(r.expires_at).getTime() - Date.now();
+                return diff > 0 && diff < 86400000;
+              }).length
+            }
+            depositResCount={allReservations.filter((r) => r.reservation_type === 'deposit').length}
+            totalDepositValue={allReservations.reduce((sum, r) => sum + (r.deposit_amount || 0), 0)}
+          />
         }
         tabs={tabContents}
       />
