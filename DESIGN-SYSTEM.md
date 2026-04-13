@@ -193,10 +193,9 @@ Culoarea trigger-ului se schimbă dinamic cu o funcție `statusTriggerClass(stat
 
 **Main Content:** `flex-1 min-w-0`
 
-**KPI Grid:** `grid grid-cols-2 sm:grid-cols-4 gap-3`
-- Box: `rounded-md border bg-muted/30 px-3 py-2 text-center`
-- Value: `text-lg font-bold`, label: `text-xs text-muted-foreground`
-- Context-aware: KPI cards change based on active tab (config-driven per module)
+**KPI Grid:** see §9 — the same `<Card>` + icon + flex pattern is used
+for both Index and Detail pages. Detail pages additionally rotate the
+KPI set based on the active tab (config-driven per module).
 
 **Info tab grid:** `grid gap-6 md:grid-cols-2`, CardHeader `pb-3`, CardTitle `text-base`, CardContent `space-y-0`
 **InfoRow:** `flex items-center justify-between py-1.5`, label `text-sm text-muted-foreground`, value `text-sm font-medium text-right max-w-[60%]`
