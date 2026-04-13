@@ -1,13 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
 import { CustomersFilters } from '@/components/customers/CustomersFilters';
 import { CustomersKpiCards } from '@/components/customers/CustomersKpiCards';
 import { CustomersList } from '@/components/customers/CustomersList';
-// CustomerFormDialog now used as full page at /clienti/nou
 import { ReserveCarDialog } from '@/components/customers/ReserveCarDialog';
 import {
   AlertDialog,
@@ -22,16 +21,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import { useAuth } from '@/hooks/useAuth';
-// useTasks removed — task creation navigates to /sarcini/nou
 import type { ContractType } from '@/hooks/useContracts';
-// TaskFormDialog removed — using full-page TaskFormPage instead
+import { useCustomerBatchOps } from '@/hooks/useCustomerBatchOps';
 import {
-  CUSTOMER_STATUSES,
   type Customer,
   type CustomersFilters as FiltersType,
   useCustomersPaginated,
 } from '@/hooks/useCustomers';
 import { supabase } from '@/integrations/supabase/client';
+import { downloadCustomersCsv } from '@/lib/exportCustomersCsv';
 import { queryKeys } from '@/lib/queryKeys';
 
 type ReserveMode = 'reserve' | 'cancel';
@@ -47,7 +45,6 @@ const CustomersIndex = () => {
       leadStatus: leadStatusParam ? leadStatusParam.split(',').filter(Boolean) : undefined,
     };
   });
-  const _mainRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const leadStatusParam = searchParams.get('leadStatus');
@@ -85,7 +82,6 @@ const CustomersIndex = () => {
   const [reserveMode, setReserveMode] = useState<ReserveMode>('reserve');
 
   // Batch actions
-  const [isBatchDeleting, setIsBatchDeleting] = useState(false);
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
 
   const {
@@ -96,6 +92,13 @@ const CustomersIndex = () => {
     isDeleting,
     error,
   } = useCustomersPaginated(filters);
+
+  const { batchDelete, batchStatusChange, isBatchDeleting } = useCustomerBatchOps({
+    selectedIds: selectedCustomerIds,
+    setSelectedIds: setSelectedCustomerIds,
+    deleteCustomer,
+    updateCustomer,
+  });
 
   // Clear selection when filters change
   useEffect(() => {
@@ -182,176 +185,23 @@ const CustomersIndex = () => {
     navigate(`/sarcini/nou?customer=${customer.id}`);
   };
 
-  // === Export CSV ===
+  // Export — picks selection when present, otherwise whole visible list.
   const handleExport = useCallback(() => {
     const dataToExport =
       selectedCustomerIds.size > 0
         ? customers.filter((c) => selectedCustomerIds.has(c.id))
         : customers;
-
-    if (dataToExport.length === 0) {
+    const n = downloadCustomersCsv(dataToExport);
+    if (n === 0) {
       toast.error('Nu sunt clienți de exportat');
       return;
     }
-
-    const statusLabel = (s: string | null) =>
-      CUSTOMER_STATUSES.find((st) => st.value === s)?.label || s || '';
-
-    const headers = [
-      'Tip',
-      'Nume',
-      'Prenume',
-      'Firma',
-      'CNP/CUI',
-      'Reg. Comerț',
-      'Email',
-      'Telefon',
-      'Județ',
-      'Oraș',
-      'Stradă',
-      'Nr.',
-      'Bloc',
-      'Scară',
-      'Etaj',
-      'Apt.',
-      'Cod Poștal',
-      'Țară',
-      'Serie CI',
-      'Nr. CI',
-      'Nr. Permis',
-      'Data Nașterii',
-      'Reprezentant',
-      'Funcție Reprezentant',
-      'Bancă',
-      'IBAN',
-      'Plătitor TVA',
-      'Status',
-      'Sursă Lead',
-      'Categorie',
-      'GDPR',
-      'Data GDPR',
-      'Adăugat la',
-      'Actualizat la',
-      'Ultimul Contact',
-    ];
-
-    const escCsv = (v: string | null | undefined | boolean | number) => {
-      if (v === null || v === undefined) return '';
-      let s = String(v);
-      // Prevent CSV injection - prepend single quote for formula characters
-      if (/^[=+\-@\t\r]/.test(s)) {
-        s = "'" + s;
-      }
-      if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-        return `"${s.replace(/"/g, '""')}"`;
-      }
-      return s;
-    };
-
-    const rows = dataToExport.map((c) =>
-      [
-        c.customer_type === 'business' ? 'Juridic' : 'Fizic',
-        c.last_name,
-        c.first_name,
-        c.company_name,
-        c.cnp || c.cui,
-        c.reg_commerce,
-        c.email,
-        c.phone,
-        c.county,
-        c.city,
-        c.street,
-        c.street_number,
-        c.building,
-        c.staircase,
-        c.floor,
-        c.apartment,
-        c.postal_code,
-        c.country,
-        c.id_series,
-        c.id_number,
-        c.driving_license_number,
-        c.birth_date,
-        `${c.representative_first_name || ''} ${c.representative_last_name || ''}`.trim() || null,
-        c.representative_position,
-        c.bank,
-        c.iban,
-        c.vat_payer ? 'Da' : 'Nu',
-        statusLabel(c.lead_status),
-        c.lead_source,
-        c.customer_category,
-        c.gdpr_consent ? 'Da' : 'Nu',
-        c.gdpr_consent_date,
-        c.created_at,
-        c.updated_at,
-        c.last_contact_date,
-      ]
-        .map(escCsv)
-        .join(',')
-    );
-
-    const bom = '\uFEFF'; // UTF-8 BOM for Excel
-    const csv = `${bom + headers.map(escCsv).join(',')}\n${rows.join('\n')}`;
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `clienti_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-
-    toast.success(`${dataToExport.length} clienți exportați`);
+    toast.success(`${n} clienți exportați`);
   }, [customers, selectedCustomerIds]);
 
-  // === Batch Delete ===
   const handleBatchDelete = async () => {
-    const ids = Array.from(selectedCustomerIds);
-    setIsBatchDeleting(true);
-    let deleted = 0;
-    const failedIds: string[] = [];
-    for (const id of ids) {
-      try {
-        await deleteCustomer(id);
-        deleted++;
-      } catch {
-        failedIds.push(id);
-      }
-    }
-    setIsBatchDeleting(false);
+    await batchDelete();
     setShowBatchDeleteConfirm(false);
-    // Only keep failed items selected
-    setSelectedCustomerIds(new Set(failedIds));
-    if (deleted > 0) {
-      toast.success(`${deleted} clienți șterși`);
-    }
-    if (failedIds.length > 0) {
-      toast.error(`${failedIds.length} clienți nu au putut fi șterși`);
-    }
-  };
-
-  // === Batch Status Change ===
-  const handleBatchStatusChange = async (status: string) => {
-    const ids = Array.from(selectedCustomerIds);
-    let updated = 0;
-    const failedIds: string[] = [];
-    for (const id of ids) {
-      try {
-        await updateCustomer({ id, lead_status: status });
-        updated++;
-      } catch {
-        failedIds.push(id);
-      }
-    }
-    // Only keep failed items selected
-    setSelectedCustomerIds(new Set(failedIds));
-    if (updated > 0) {
-      toast.success(
-        `${updated} clienți actualizați la „${CUSTOMER_STATUSES.find((s) => s.value === status)?.label || status}"`
-      );
-    }
-    if (failedIds.length > 0) {
-      toast.error(`${failedIds.length} clienți nu au putut fi actualizați`);
-    }
   };
 
   if (error)
@@ -388,7 +238,7 @@ const CustomersIndex = () => {
         onExport={handleExport}
         selectedCount={selectedCustomerIds.size}
         onBatchExport={handleExport}
-        onBatchStatusChange={handleBatchStatusChange}
+        onBatchStatusChange={batchStatusChange}
         onBatchDelete={() => setShowBatchDeleteConfirm(true)}
         onClearSelection={() => setSelectedCustomerIds(new Set())}
       />
@@ -409,7 +259,7 @@ const CustomersIndex = () => {
         onAdd={() => navigate('/clienti/nou')}
         selectedIds={selectedCustomerIds}
         onSelectionChange={setSelectedCustomerIds}
-        onBatchStatusChange={handleBatchStatusChange}
+        onBatchStatusChange={batchStatusChange}
         onBatchDelete={() => setShowBatchDeleteConfirm(true)}
         onBatchExport={handleExport}
       />
