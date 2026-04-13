@@ -148,9 +148,9 @@ export function CustomerCommunicationTab({
 
   return (
     <>
-      <div className="rounded-xl border border-border bg-card p-5">
+      <div className="rounded-xl border border-border bg-card p-5 space-y-4">
         {/* Header */}
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <Phone className="h-4 w-4 text-primary" />
             Comunicare
@@ -162,7 +162,7 @@ export function CustomerCommunicationTab({
         </div>
 
         {/* Channel filter dropdown — multi-select */}
-        <div className="flex items-center gap-2 mb-4">
+        <div className="flex items-center gap-2">
           <Popover open={filterOpen} onOpenChange={setFilterOpen}>
             <PopoverTrigger asChild>
               <Button

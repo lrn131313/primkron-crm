@@ -166,9 +166,9 @@ export function CarsTab({ customerId, enabled, onReserve }: CarsTabProps) {
   const totalCount = cars.length;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
+    <div className="rounded-xl border border-border bg-card p-5 space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Car className="h-4 w-4 text-primary" />
           Mașini

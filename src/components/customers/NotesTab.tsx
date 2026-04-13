@@ -1,5 +1,5 @@
-import { memo, useState } from 'react';
 import { Check, MessageSquare, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { memo, useState } from 'react';
 
 import {
   AlertDialog,
@@ -15,8 +15,8 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
-import { useCustomerNotes, type CustomerNote } from '@/hooks/useCustomerNotes';
 import { useAuth } from '@/hooks/useAuth';
+import { type CustomerNote, useCustomerNotes } from '@/hooks/useCustomerNotes';
 import { formatRelativeDate } from '@/lib/utils';
 
 interface NotesTabProps {
@@ -59,18 +59,14 @@ export const NotesTab = ({ customerId, enabled }: NotesTabProps) => {
   };
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
+    <div className="rounded-xl border border-border bg-card p-5 space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <MessageSquare className="h-4 w-4 text-primary" />
           Note
         </h3>
-        <Button
-          size="sm"
-          className="h-8 text-sm"
-          onClick={() => setNoteInputFocused(true)}
-        >
+        <Button size="sm" className="h-8 text-sm" onClick={() => setNoteInputFocused(true)}>
           <Plus className="h-3.5 w-3.5 mr-1" />
           Notă
         </Button>
@@ -284,7 +280,13 @@ const NoteCard = memo(function NoteCard({
             </div>
             {isOwner && (
               <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Editează nota" onClick={onStartEdit}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  aria-label="Editează nota"
+                  onClick={onStartEdit}
+                >
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
                 <Button
