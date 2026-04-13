@@ -26,7 +26,7 @@ export function CustomerInfoTab({
       {/* === Sidebar layout: date client left + status/context right === */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-3 items-start">
         {/* LEFT — Date Client (contact + identificare + note) */}
-        <div className="space-y-5">
+        <div className="flex flex-col gap-5">
           <CustomerIdentityCard
             customer={customer}
             missingFields={missingFields}
@@ -36,7 +36,7 @@ export function CustomerInfoTab({
         </div>
 
         {/* RIGHT SIDEBAR — Context Vânzare + Status & GDPR */}
-        <div className="space-y-5">
+        <div className="flex flex-col gap-5">
           <CustomerDealContextCard
             customer={customer}
             dealContextEditing={dealContextEditing}

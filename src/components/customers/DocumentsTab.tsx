@@ -490,7 +490,7 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
   const crmGroups = groups.filter((g) => !g.isAlte);
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       <div className="rounded-xl border border-border bg-card p-5">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
