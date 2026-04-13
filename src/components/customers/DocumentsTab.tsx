@@ -1,10 +1,8 @@
-import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
+  Calendar,
   ChevronDown,
   Download,
   Eye,
-  Calendar,
   FileSpreadsheet,
   FileText,
   FileType,
@@ -15,12 +13,13 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-
+import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import { type Contract, type ContractStatus, useContracts } from '@/hooks/useContracts';
 import { type CustomerDocument, useCustomerDocuments } from '@/hooks/useCustomerDocuments';
 import { cn } from '@/lib/utils';
@@ -148,7 +147,7 @@ function DocumentEntry({ contract }: { contract: Contract }) {
 
   return (
     <div
-      className="bg-muted/30 rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all group cursor-pointer"
+      className="bg-muted/30 rounded-md border border-border/60 p-3 hover:bg-muted/50 transition-colors group cursor-pointer"
       onClick={() => navigate(`/documente/${contract.id}`)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') navigate(`/documente/${contract.id}`);
@@ -236,7 +235,11 @@ function getFileIcon(fileName: string) {
     case 'xls':
     case 'xlsx':
     case 'csv':
-      return { Icon: FileSpreadsheet, color: 'text-green-500', bg: 'bg-green-50 dark:bg-green-950/30' };
+      return {
+        Icon: FileSpreadsheet,
+        color: 'text-green-500',
+        bg: 'bg-green-50 dark:bg-green-950/30',
+      };
     default:
       return { Icon: Paperclip, color: 'text-muted-foreground', bg: 'bg-muted' };
   }
@@ -253,7 +256,7 @@ function UploadedDocumentEntry({
 
   return (
     <div
-      className="bg-muted/30 rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all group cursor-pointer"
+      className="bg-muted/30 rounded-md border border-border/60 p-3 hover:bg-muted/50 transition-colors group cursor-pointer"
       onClick={() => window.open(doc.file_url, '_blank', 'noopener,noreferrer')}
     >
       <div className="flex items-center justify-between gap-3">
@@ -269,7 +272,9 @@ function UploadedDocumentEntry({
             (() => {
               const { Icon, color, bg } = getFileIcon(doc.file_name);
               return (
-                <div className={`h-10 w-10 rounded-md ${bg} flex items-center justify-center shrink-0`}>
+                <div
+                  className={`h-10 w-10 rounded-md ${bg} flex items-center justify-center shrink-0`}
+                >
                   <Icon className={`h-5 w-5 ${color}`} />
                 </div>
               );

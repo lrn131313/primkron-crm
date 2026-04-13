@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -32,6 +32,7 @@ import {
   useCustomersPaginated,
 } from '@/hooks/useCustomers';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 type ReserveMode = 'reserve' | 'cancel';
 
@@ -39,6 +40,7 @@ const CustomersIndex = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { dealershipId } = useAuth();
+  const queryClient = useQueryClient();
   const [filters, setFilters] = useState<FiltersType>(() => {
     const leadStatusParam = searchParams.get('leadStatus');
     return {
@@ -356,7 +358,7 @@ const CustomersIndex = () => {
     return (
       <ErrorCard
         message="Nu s-au putut încărca clienții."
-        onRetry={() => window.location.reload()}
+        onRetry={() => queryClient.invalidateQueries({ queryKey: queryKeys.customers })}
       />
     );
 

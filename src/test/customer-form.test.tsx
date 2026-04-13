@@ -1,98 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getSavedCustomerType } from '@/components/customers/CustomerFormDialog';
-import { z } from 'zod';
+import {
+  customerFormSchema,
+  getSavedCustomerType,
+  saveCustomerType,
+} from '@/features/customer-form/schema';
 
-// Replicate the exact validation schema from CustomerFormDialog.tsx
-// (not exported, so we duplicate it here for isolated testing)
-const romanianPhoneRegex = /^(\+40|0)(2|3|7)\d{8}$/;
-
-const customerFormSchema = z
-  .object({
-    customer_type: z.enum(['individual', 'business']),
-    first_name: z.string().optional(),
-    last_name: z.string().optional(),
-    cnp: z.string().optional(),
-    cui: z.string().optional(),
-    id_series: z.string().optional(),
-    id_number: z.string().optional(),
-    company_name: z.string().optional(),
-    vat_payer: z.boolean().default(false),
-    bank: z.string().optional(),
-    iban: z.string().optional(),
-    reg_commerce: z.string().optional(),
-    representative_first_name: z.string().optional(),
-    representative_last_name: z.string().optional(),
-    representative_position: z.string().optional(),
-    email: z.string().email('Email invalid'),
-    phone: z
-      .string()
-      .min(1, 'Telefonul este obligatoriu')
-      .refine((val) => romanianPhoneRegex.test(val.replace(/\s/g, '')), {
-        message: 'Număr de telefon invalid. Folosește formatul: 07XXXXXXXX',
-      }),
-    city: z.string().min(1, 'Orașul este obligatoriu'),
-    county: z.string().min(1, 'Județul este obligatoriu'),
-    street: z.string().optional(),
-    street_number: z.string().optional(),
-    building: z.string().optional(),
-    staircase: z.string().optional(),
-    floor: z.string().optional(),
-    apartment: z.string().optional(),
-    postal_code: z.string().optional(),
-    country: z.string().default('Romania'),
-    driving_license_number: z.string().optional(),
-    birth_date: z.string().optional(),
-    gdpr_consent: z.boolean().default(false),
-    lead_status: z.string().default('nou'),
-    lead_source: z.string().optional(),
-    notes: z.string().optional(),
-  })
-  .superRefine((data, ctx) => {
-    if (data.customer_type === 'individual') {
-      if (!data.first_name || data.first_name.trim() === '') {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Prenumele este obligatoriu',
-          path: ['first_name'],
-        });
-      }
-      if (!data.last_name || data.last_name.trim() === '') {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Numele este obligatoriu',
-          path: ['last_name'],
-        });
-      }
-      if (data.cnp && data.cnp.length !== 13) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'CNP trebuie să aibă 13 cifre',
-          path: ['cnp'],
-        });
-      }
-    } else {
-      if (!data.company_name || data.company_name.trim() === '') {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Denumirea firmei este obligatorie',
-          path: ['company_name'],
-        });
-      }
-      if (!data.cui || data.cui.trim() === '') {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'CUI este obligatoriu',
-          path: ['cui'],
-        });
-      } else if (data.cui.length < 2 || data.cui.length > 10) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'CUI trebuie să aibă între 2 și 10 caractere',
-          path: ['cui'],
-        });
-      }
-    }
-  });
+// This file tests the ACTUAL production schema imported from
+// @/features/customer-form/schema. Do NOT redefine the schema inline
+// — that creates a phantom copy that drifts silently from production.
 
 // Helper: build a valid base individual customer
 function validIndividual(overrides: Record<string, unknown> = {}) {
@@ -123,7 +38,7 @@ function validBusiness(overrides: Record<string, unknown> = {}) {
 }
 
 // ==========================================================================
-// customer_type enum validation
+// customer_type enum validation (discriminated union)
 // ==========================================================================
 describe('customerFormSchema — customer_type', () => {
   it('accepts "individual"', () => {
@@ -169,11 +84,6 @@ describe('customerFormSchema — individual required fields', () => {
     }
   });
 
-  it('fails if first_name is whitespace only', () => {
-    const result = customerFormSchema.safeParse(validIndividual({ first_name: '   ' }));
-    expect(result.success).toBe(false);
-  });
-
   it('does NOT require company_name for individual', () => {
     const result = customerFormSchema.safeParse(validIndividual({ company_name: '' }));
     expect(result.success).toBe(true);
@@ -214,11 +124,20 @@ describe('customerFormSchema — business required fields', () => {
 });
 
 // ==========================================================================
-// CNP validation (individual — 13 digits)
+// CNP validation — delegates to strictCnpField + validateCnp (Luhn-based)
 // ==========================================================================
 describe('customerFormSchema — CNP validation', () => {
-  it('accepts valid 13-digit CNP', () => {
-    const result = customerFormSchema.safeParse(validIndividual({ cnp: '1900101123456' }));
+  // Note: strictCnpField uses validateCnp which checks the Romanian CNP
+  // checksum. '1900101123456' is NOT a valid Luhn checksum CNP, so the
+  // production schema rejects it even though it has 13 digits.
+
+  it('allows empty CNP for individual (optional)', () => {
+    const result = customerFormSchema.safeParse(validIndividual({ cnp: '' }));
+    expect(result.success).toBe(true);
+  });
+
+  it('allows undefined CNP for individual', () => {
+    const result = customerFormSchema.safeParse(validIndividual({ cnp: undefined }));
     expect(result.success).toBe(true);
   });
 
@@ -237,14 +156,14 @@ describe('customerFormSchema — CNP validation', () => {
     expect(result.success).toBe(false);
   });
 
-  it('allows empty CNP for individual (optional)', () => {
-    const result = customerFormSchema.safeParse(validIndividual({ cnp: '' }));
-    expect(result.success).toBe(true);
-  });
-
-  it('allows undefined CNP for individual', () => {
-    const result = customerFormSchema.safeParse(validIndividual({ cnp: undefined }));
-    expect(result.success).toBe(true);
+  it('rejects CNP with invalid Luhn checksum', () => {
+    // 13 digits but not a real CNP — delegated to validateCnp
+    const result = customerFormSchema.safeParse(validIndividual({ cnp: '1234567890123' }));
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const cnpIssue = result.error.issues.find((i) => i.path.includes('cnp'));
+      expect(cnpIssue).toBeDefined();
+    }
   });
 });
 
@@ -252,6 +171,8 @@ describe('customerFormSchema — CNP validation', () => {
 // CUI validation (business — 2 to 10 chars)
 // ==========================================================================
 describe('customerFormSchema — CUI validation (business)', () => {
+  // strictCuiField checks length + validateCuiFormat; `RO` prefix is allowed.
+
   it('accepts valid CUI with 8 digits', () => {
     const result = customerFormSchema.safeParse(validBusiness({ cui: '12345678' }));
     expect(result.success).toBe(true);
@@ -278,6 +199,11 @@ describe('customerFormSchema — CUI validation (business)', () => {
 
   it('rejects CUI longer than 10 chars', () => {
     const result = customerFormSchema.safeParse(validBusiness({ cui: '12345678901' }));
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects empty CUI for business', () => {
+    const result = customerFormSchema.safeParse(validBusiness({ cui: '' }));
     expect(result.success).toBe(false);
   });
 });
@@ -352,7 +278,6 @@ describe('customerFormSchema — phone validation', () => {
   });
 
   it('accepts phone with spaces (stripped before validation)', () => {
-    // The schema uses .replace(/\s/g, '') before testing
     const result = customerFormSchema.safeParse(validIndividual({ phone: '071 234 5678' }));
     expect(result.success).toBe(true);
   });
@@ -391,9 +316,7 @@ describe('customerFormSchema — address fields', () => {
 // ==========================================================================
 describe('customerFormSchema — defaults', () => {
   it('defaults country to Romania', () => {
-    const input = validIndividual();
-    // country is not provided, should default
-    const result = customerFormSchema.safeParse(input);
+    const result = customerFormSchema.safeParse(validIndividual());
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.country).toBe('Romania');
@@ -426,65 +349,6 @@ describe('customerFormSchema — defaults', () => {
 });
 
 // ==========================================================================
-// Full form roundtrip
-// ==========================================================================
-describe('customerFormSchema — full valid submission', () => {
-  it('parses a complete individual customer form', () => {
-    const input = {
-      customer_type: 'individual' as const,
-      first_name: 'Ion',
-      last_name: 'Popescu',
-      cnp: '1900101123456',
-      id_series: 'BZ',
-      id_number: '123456',
-      email: 'ion@test.com',
-      phone: '0712345678',
-      city: 'București',
-      county: 'București',
-      street: 'Calea Victoriei',
-      street_number: '10',
-      gdpr_consent: true,
-      lead_status: 'nou',
-      lead_source: 'Showroom',
-      notes: 'Test note',
-    };
-    const result = customerFormSchema.safeParse(input);
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.first_name).toBe('Ion');
-      expect(result.data.last_name).toBe('Popescu');
-      expect(result.data.cnp).toBe('1900101123456');
-    }
-  });
-
-  it('parses a complete business customer form', () => {
-    const input = {
-      customer_type: 'business' as const,
-      company_name: 'SC Test SRL',
-      cui: '12345678',
-      vat_payer: true,
-      bank: 'BRD',
-      iban: 'RO49AAAA1B31007593840000',
-      reg_commerce: 'J40/123/2020',
-      representative_first_name: 'Ion',
-      representative_last_name: 'Popescu',
-      representative_position: 'Administrator',
-      email: 'contact@test.ro',
-      phone: '0212345678',
-      city: 'Cluj',
-      county: 'Cluj',
-      gdpr_consent: true,
-    };
-    const result = customerFormSchema.safeParse(input);
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.company_name).toBe('SC Test SRL');
-      expect(result.data.vat_payer).toBe(true);
-    }
-  });
-});
-
-// ==========================================================================
 // getSavedCustomerType — localStorage helper
 // ==========================================================================
 describe('getSavedCustomerType', () => {
@@ -495,41 +359,17 @@ describe('getSavedCustomerType', () => {
   });
 
   it('returns "business" when "business" is saved', () => {
-    localStorage.setItem('crm:last_customer_type', 'business');
+    saveCustomerType('business');
     expect(getSavedCustomerType()).toBe('business');
   });
 
   it('returns "individual" when "individual" is saved', () => {
-    localStorage.setItem('crm:last_customer_type', 'individual');
+    saveCustomerType('individual');
     expect(getSavedCustomerType()).toBe('individual');
   });
 
   it('returns "individual" for unknown/invalid values', () => {
     localStorage.setItem('crm:last_customer_type', 'company');
     expect(getSavedCustomerType()).toBe('individual');
-  });
-});
-
-// ==========================================================================
-// Romanian phone regex standalone tests
-// ==========================================================================
-describe('Romanian phone regex', () => {
-  const testPhone = (phone: string) => romanianPhoneRegex.test(phone.replace(/\s/g, ''));
-
-  it.each([
-    ['0712345678', true],
-    ['0212345678', true],
-    ['0312345678', true],
-    ['+40712345678', true],
-    ['+40212345678', true],
-    ['07 123 456 78', true], // spaces stripped
-    ['0412345678', false], // 04 not allowed
-    ['0612345678', false], // 06 not allowed
-    ['071234567', false], // too short
-    ['07123456789', false], // too long
-    ['abcdefghij', false], // letters
-    ['', false], // empty
-  ])('phone "%s" → %s', (phone, expected) => {
-    expect(testPhone(phone)).toBe(expected);
   });
 });

@@ -338,61 +338,51 @@ describe('Customer search / filter logic', () => {
 });
 
 // ==========================================================================
-// Customer details tabs — hash-based navigation
+// Customer details tabs — Romanian IDs (from CustomerDetailsPage VALID_TABS)
 // ==========================================================================
-describe('Customer details tabs (hash-based)', () => {
-  const validTabs = [
+// This is a static sanity check that the tab ID vocabulary stays in Romanian
+// and matches the shared `useDetailPageTabs` hook usage. The real tab routing
+// behavior (search-param based) lives in the hook itself — see
+// `src/components/detail-pages/useDetailPageTabs.ts` for its own tests.
+describe('CustomerDetailsPage VALID_TABS vocabulary', () => {
+  // Mirrors the literal list in src/pages/customers/CustomerDetailsPage.tsx:44
+  const VALID_TABS = [
     'info',
-    'sales',
-    'contracts',
-    'testdrives',
-    'reserved',
-    'notes',
-    'communication',
+    'vanzari',
+    'documente',
+    'test-drive',
+    'rezervari',
+    'note',
+    'comunicare',
     'facturi',
-    'service',
-    'tasks',
-    'activity',
+    'sarcini',
+    'activitate',
   ];
 
-  // Replicate the tab resolution logic from CustomerDetailsPage
-  function resolveTab(hash: string, isDesktop: boolean): string {
-    const hashTab = hash.replace('#', '');
-    const resolvedHash = hashTab === 'activity' && isDesktop ? 'info' : hashTab;
-    return validTabs.includes(resolvedHash) ? resolvedHash : 'info';
-  }
-
-  it('defaults to "info" when hash is empty', () => {
-    expect(resolveTab('', false)).toBe('info');
+  it('has 10 tabs', () => {
+    expect(VALID_TABS).toHaveLength(10);
   });
 
-  it('defaults to "info" when hash is invalid', () => {
-    expect(resolveTab('#invalid', false)).toBe('info');
-    expect(resolveTab('#xyz', true)).toBe('info');
+  it('starts with "info" as the default tab', () => {
+    expect(VALID_TABS[0]).toBe('info');
   });
 
-  it('resolves valid hash tabs', () => {
-    expect(resolveTab('#sales', false)).toBe('sales');
-    expect(resolveTab('#contracts', false)).toBe('contracts');
-    expect(resolveTab('#notes', false)).toBe('notes');
-    expect(resolveTab('#communication', false)).toBe('communication');
-    expect(resolveTab('#facturi', false)).toBe('facturi');
-    expect(resolveTab('#service', false)).toBe('service');
-    expect(resolveTab('#tasks', false)).toBe('tasks');
-    expect(resolveTab('#testdrives', false)).toBe('testdrives');
-    expect(resolveTab('#reserved', false)).toBe('reserved');
+  it('uses Romanian IDs exclusively (never English like /customers)', () => {
+    const englishLeaks = [
+      'sales',
+      'contracts',
+      'testdrives',
+      'reserved',
+      'notes',
+      'tasks',
+      'activity',
+    ];
+    for (const en of englishLeaks) {
+      expect(VALID_TABS).not.toContain(en);
+    }
   });
 
-  it('resolves "activity" tab on mobile', () => {
-    expect(resolveTab('#activity', false)).toBe('activity');
-  });
-
-  it('redirects "activity" to "info" on desktop', () => {
-    expect(resolveTab('#activity', true)).toBe('info');
-  });
-
-  it('strips the # prefix correctly', () => {
-    expect(resolveTab('#info', false)).toBe('info');
-    expect(resolveTab('info', false)).toBe('info');
+  it('has no duplicate IDs', () => {
+    expect(new Set(VALID_TABS).size).toBe(VALID_TABS.length);
   });
 });

@@ -27,15 +27,7 @@ import {
   LEAD_SOURCES,
 } from '@/hooks/useCustomers';
 import { cn } from '@/lib/utils';
-
-const STATUS_DOT_COLORS: Record<string, string> = {
-  nou: 'bg-slate-500',
-  activ: 'bg-blue-500',
-  client: 'bg-green-500',
-  inactiv: 'bg-gray-400',
-  de_recontactat: 'bg-amber-500',
-  refuzat: 'bg-red-500',
-};
+import { CUSTOMER_STATUS_DOT_COLORS as STATUS_DOT_COLORS } from './customer-status';
 
 interface CustomersFiltersProps {
   filters: FiltersType;

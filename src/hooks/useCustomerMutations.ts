@@ -1,7 +1,7 @@
 import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
-import type { Customer, CustomerUpdate } from '@/hooks/useCustomers';
+import type { Customer, CustomerInsert, CustomerUpdate } from '@/hooks/useCustomers';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
@@ -37,6 +37,74 @@ function isInfinitePages(value: unknown): value is InfiniteData<PageShape> {
 export const useCustomerMutations = (dealershipId: string | undefined) => {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
+
+  const addCustomerMutation = useMutation({
+    mutationFn: async (customer: Omit<CustomerInsert, 'dealership_id' | 'added_by'>) => {
+      if (!dealershipId || !profile?.id) {
+        throw new Error('Utilizator neautentificat');
+      }
+
+      const { data, error } = await supabase
+        .from('customers')
+        .insert({
+          ...customer,
+          dealership_id: dealershipId,
+          added_by: profile.id,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      if (!data) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+        return;
+      }
+      // Splice the new row into flat caches (Customer[]) so list views
+      // reflect the add immediately. Filtered caches that exclude this row
+      // self-correct on the next refetch.
+      queryClient.setQueriesData<Customer[]>(
+        { queryKey: [...queryKeys.customers, dealershipId] },
+        (old) => {
+          if (!Array.isArray(old)) return old;
+          return [data as Customer, ...old.filter((c) => c.id !== data.id)];
+        }
+      );
+      // Splice into every paginated (InfiniteData<PageShape>) cache: the
+      // new row goes to the top of the first page so infinite-scroll list
+      // views see it immediately without waiting for an invalidate refetch.
+      queryClient.setQueriesData<InfiniteData<PageShape>>(
+        { queryKey: [...queryKeys.customers, 'paginated', dealershipId] },
+        (old) => {
+          if (!isInfinitePages(old) || old.pages.length === 0) return old;
+          const [firstPage, ...rest] = old.pages;
+          return {
+            ...old,
+            pages: [
+              {
+                ...firstPage,
+                rows: [data as Customer, ...firstPage.rows.filter((c) => c.id !== data.id)],
+                totalCount:
+                  typeof firstPage.totalCount === 'number'
+                    ? firstPage.totalCount + 1
+                    : firstPage.totalCount,
+              },
+              ...rest,
+            ],
+          };
+        }
+      );
+      // Broaden invalidation to the full customer prefix so search
+      // (`['customers', 'search', ...]`) and by-id
+      // (`['customers', 'by-id', ...]`) caches are refreshed too.
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut adăuga clientul.');
+    },
+  });
 
   const updateCustomerMutation = useMutation({
     mutationFn: async ({ id, ...updates }: CustomerUpdate & { id: string }) => {
@@ -199,8 +267,10 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
   });
 
   return {
+    addCustomer: addCustomerMutation.mutateAsync,
     updateCustomer: updateCustomerMutation.mutateAsync,
     deleteCustomer: deleteCustomerMutation.mutateAsync,
+    isAdding: addCustomerMutation.isPending,
     isUpdating: updateCustomerMutation.isPending,
     isDeleting: deleteCustomerMutation.isPending,
   };

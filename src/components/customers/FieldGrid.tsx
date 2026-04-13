@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Copy } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
 
 export interface FieldDef {
   label: string;
@@ -165,7 +165,11 @@ const FieldCell = ({
     if (linkType) {
       const href = linkType === 'email' ? `mailto:${value}` : `tel:${value}`;
       return (
-        <a href={href} className="text-sm font-medium truncate text-blue-500 hover:text-blue-600 hover:underline dark:text-blue-400 dark:hover:text-blue-300" title={value!}>
+        <a
+          href={href}
+          className="text-sm font-medium truncate text-primary hover:text-primary/80 hover:underline transition-colors"
+          title={value!}
+        >
           {value}
         </a>
       );
@@ -185,12 +189,11 @@ const FieldCell = ({
         !isEmpty && 'hover:bg-muted/50'
       )}
     >
-      <span className="text-xs text-muted-foreground uppercase tracking-wide">
-        {label}
-      </span>
+      <span className="text-xs text-muted-foreground uppercase tracking-wide">{label}</span>
       <div className="flex items-center gap-1.5">
         {renderValue()}
-        {!isEmpty && copyable &&
+        {!isEmpty &&
+          copyable &&
           (copied ? (
             <Check className="h-3.5 w-3.5 shrink-0 text-green-600 dark:text-green-400 transition-colors" />
           ) : (

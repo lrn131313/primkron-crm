@@ -1,19 +1,20 @@
-import { useQuery } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { ActivityTab } from '@/components/customers/ActivityTab';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import { CustomerDetailKPIs } from '@/components/customers/CustomerDetailKPIs';
 import { CustomerInfoTab } from '@/components/customers/CustomerInfoTab';
-import { ReserveCarDialog } from '@/components/customers/ReserveCarDialog';
-import { ReservationsTab } from '@/components/customers/ReservationsTab';
-import { TestDriveTab } from '@/components/customers/TestDriveTab';
 import { DocumentsTab } from '@/components/customers/DocumentsTab';
+import { InvoicesTab } from '@/components/customers/InvoicesTab';
 import { NotesTab } from '@/components/customers/NotesTab';
+import { ReservationsTab } from '@/components/customers/ReservationsTab';
+import { ReserveCarDialog } from '@/components/customers/ReserveCarDialog';
 import { SalesTab } from '@/components/customers/SalesTab';
 import { TasksTab } from '@/components/customers/TasksTab';
-import { ActivityTab } from '@/components/customers/ActivityTab';
+import { TestDriveTab } from '@/components/customers/TestDriveTab';
+import { DetailPageHeader, DetailPageLayout, useDetailPageTabs } from '@/components/detail-pages';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
 import {
@@ -28,17 +29,15 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useAllTestDrives } from '@/hooks/useAllTestDrives';
 import { useCarReservations } from '@/hooks/useCarReservations';
-import { useCustomerDetailsStats } from '@/hooks/useCustomerDetailsStats';
 import { useCars } from '@/hooks/useCars';
 import { useContracts } from '@/hooks/useContracts';
+import { useCustomerDetailsStats } from '@/hooks/useCustomerDetailsStats';
 import { useCustomerNotes } from '@/hooks/useCustomerNotes';
+import { useCustomerSales } from '@/hooks/useCustomerSales';
 import { useCustomers } from '@/hooks/useCustomers';
 import { useInvoicesByCustomer } from '@/hooks/useInvoices';
-import { InvoicesTab } from '@/components/customers/InvoicesTab';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { useTasks } from '@/hooks/useTasks';
-import { supabase } from '@/integrations/supabase/client';
-import { DetailPageLayout, DetailPageHeader, useDetailPageTabs } from '@/components/detail-pages';
 import { useCustomerDetailPageHeader } from './useCustomerDetailPageHeader';
 
 const VALID_TABS = [
@@ -121,23 +120,7 @@ const CustomerDetailsPage = () => {
 
   const { data: customerInvoices = [] } = useInvoicesByCustomer(id);
 
-  const { data: customerSales = [] } = useQuery({
-    queryKey: ['customer-sales', id],
-    queryFn: async () => {
-      if (!id) return [];
-      const { data, error } = await supabase
-        .from('sales')
-        .select(
-          'id, status, sale_price, remaining_amount, substatus, created_at, car:cars!car_id(make, model, year)'
-        )
-        .eq('customer_id', id)
-        .is('deleted_at', null)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!id,
-  });
+  const { data: customerSales = [] } = useCustomerSales(id);
 
   // Filter reserved cars for this customer
   const reservedCars = allCars.filter((c) => c.status === 'reserved' && c.sold_to === id);

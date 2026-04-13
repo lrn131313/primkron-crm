@@ -238,7 +238,7 @@ Culoarea trigger-ului se schimbă dinamic cu o funcție `statusTriggerClass(stat
 
 **FormItem:** `space-y-2` intern
 - Label: `text-sm font-medium leading-none` — required marker: `*` la sfârșit
-- Input: `h-10`, FormControl wrapper
+- Input: shadcn default height (`h-9`), FormControl wrapper
 - Description: `text-sm text-muted-foreground`
 - Error: `text-sm font-medium text-destructive` (FormMessage)
 - Label pe eroare: auto `text-destructive`

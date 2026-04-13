@@ -1,6 +1,5 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomerMutations } from '@/hooks/useCustomerMutations';
 import {
@@ -121,7 +120,6 @@ export const ROMANIAN_COUNTIES = [
 
 export const useCustomers = (filters: CustomersFilters = {}) => {
   const { profile } = useAuth();
-  const queryClient = useQueryClient();
   const dealershipId = profile?.dealership_id;
 
   const customersQuery = useQuery({
@@ -194,51 +192,7 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
     enabled: !!dealershipId,
   });
 
-  const addCustomerMutation = useMutation({
-    mutationFn: async (customer: Omit<CustomerInsert, 'dealership_id' | 'added_by'>) => {
-      if (!dealershipId || !profile?.id) {
-        throw new Error('Utilizator neautentificat');
-      }
-
-      const { data, error } = await supabase
-        .from('customers')
-        .insert({
-          ...customer,
-          dealership_id: dealershipId,
-          added_by: profile.id,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: async (data) => {
-      // Splice the new row into every cached customers list so the UI
-      // reflects the add immediately. Filtered caches that exclude this
-      // row self-correct on the next refetch.
-      if (data) {
-        queryClient.setQueriesData<Customer[]>(
-          { queryKey: [...queryKeys.customers, dealershipId] },
-          (old) => {
-            if (!Array.isArray(old)) return old;
-            return [data as Customer, ...old.filter((c) => c.id !== data.id)];
-          }
-        );
-      }
-      // Broaden invalidation to the full customer prefix so search
-      // (`['customers', 'search', ...]`) and by-id
-      // (`['customers', 'by-id', ...]`) caches are refreshed too.
-      // A narrower prefix `['customers', dealershipId]` misses those
-      // because their second element is the sub-key, not dealershipId.
-      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut adăuga clientul.');
-    },
-  });
-
-  const { updateCustomer, deleteCustomer, isUpdating, isDeleting } =
+  const { addCustomer, updateCustomer, deleteCustomer, isAdding, isUpdating, isDeleting } =
     useCustomerMutations(dealershipId);
 
   return {
@@ -246,10 +200,10 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
     isLoading: customersQuery.isLoading,
     error: customersQuery.error,
     refetch: customersQuery.refetch,
-    addCustomer: addCustomerMutation.mutateAsync,
+    addCustomer,
     updateCustomer,
     deleteCustomer,
-    isAdding: addCustomerMutation.isPending,
+    isAdding,
     isUpdating,
     isDeleting,
   };
