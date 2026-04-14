@@ -309,7 +309,7 @@ KPI set based on the active tab (config-driven per module).
 #### 2.3.1.1 Type Pill (dreapta sus, add & edit)
 
 ```tsx
-<div className="w-fit flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3 h-9 text-sm">
+<div className="w-fit flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3 h-8 text-sm">
   <User2 className="h-3 w-3 text-muted-foreground" />
   <span className="text-muted-foreground font-medium">Persoană Fizică</span>
   {/* ADD mode only: */}
@@ -320,7 +320,7 @@ KPI set based on the active tab (config-driven per module).
 </div>
 ```
 
-- **Height:** `h-9` (36px)
+- **Height:** `h-8` (32px) — match form input standard
 - **Background:** `bg-muted/40`
 - **Border:** `border-border/60`
 - **Icon:** `User2` (individual) / `Building2` (business) — `h-3 w-3 text-muted-foreground`
@@ -538,12 +538,14 @@ const TabFallback = () => (
 
 #### 2.3.4 Form Fields (Input / Label / Error)
 
+**⚠️ Regula de aur pentru form inputs: `h-8` (32px).** Toate form fields din customer form (Input, Select, Combobox, DatePicker, checkbox wrapper compact) sunt la 32px. Butoanele (Anulează, Continuă, Actualizează, Înapoi, primary actions) rămân **`h-9` (36px)** — sunt elemente distincte, buton ≠ input.
+
 **FormItem structure:**
 ```tsx
 <FormItem>
   <FormLabel>Prenume *</FormLabel>
   <FormControl>
-    <Input {...field} className="h-9 text-sm" placeholder="Ion" />
+    <Input {...field} className="h-8 text-sm" placeholder="Ion" />
   </FormControl>
   <FormMessage />
   {/* optional: <DuplicateFieldWarning /> */}
@@ -552,7 +554,7 @@ const TabFallback = () => (
 
 - **FormItem:** default spacing `space-y-2` (8px label → input)
 - **FormLabel:** `text-sm font-medium leading-none` (14px/500). Required = `*` hardcodat în text
-- **Input override:** `className="h-9 text-sm"` **obligatoriu** pe orice `<Input>` din formular (default shadcn Input e `h-10 text-base md:text-sm` — prea mare)
+- **Input override:** `className="h-8 text-sm"` **obligatoriu** pe orice `<Input>` din formular (default shadcn Input e `h-10 text-base md:text-sm` — prea mare)
 - **Input default colors:** `rounded-md border border-input bg-background px-3 py-2`, placeholder `placeholder:text-muted-foreground` (gri subtil), text tipar default `text-foreground` (negru)
 - **FormMessage (error):** `text-sm font-medium text-destructive` (14px roșu #EF4444)
 - **Error state on label:** `FormLabel` adaugă automat `text-destructive` când câmpul are eroare → întreg labelul (asterisc inclusiv) devine roșu
@@ -571,7 +573,7 @@ Pentru dropdown-uri cu listă lungă care au nevoie de search intern — gold st
 <Popover open={open} onOpenChange={setOpen}>
   <PopoverTrigger asChild>
     <Button type="button" variant="outline" role="combobox" className={cn(
-      'w-full h-9 text-sm justify-between font-normal',
+      'w-full h-8 text-sm justify-between font-normal',
       !field.value && 'text-muted-foreground'
     )}>
       {field.value || 'Selectează județ'}
@@ -580,7 +582,7 @@ Pentru dropdown-uri cu listă lungă care au nevoie de search intern — gold st
   </PopoverTrigger>
   <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
     <Command>
-      <CommandInput placeholder="Caută județ..." className="h-9" />
+      <CommandInput placeholder="Caută județ..." className="h-8" />
       <CommandList>
         <CommandEmpty>Nu s-a găsit.</CommandEmpty>
         <CommandGroup>
@@ -597,14 +599,73 @@ Pentru dropdown-uri cu listă lungă care au nevoie de search intern — gold st
 </Popover>
 ```
 
-- **Trigger button:** `variant="outline" w-full h-9 text-sm font-normal justify-between`
+- **Trigger button:** `variant="outline" w-full h-8 text-sm font-normal justify-between`
 - **Chevron:** `ChevronsUpDown ml-2 h-4 w-4 shrink-0 opacity-50`
 - **Placeholder text (gol):** label prestabilit + `text-muted-foreground`
 - **PopoverContent:** `w-[--radix-popover-trigger-width] p-0` (same width as trigger)
-- **⚠️ CommandInput OVERRIDE OBLIGATORIU:** `className="h-9"` — default shadcn `command.tsx` folosește `h-11` (44px) care e potrivit pentru command palette (Ctrl+K) dar **NU** în context form. Fără override, search-ul din dropdown e 44px și sparge consistența form-ului.
+- **⚠️ CommandInput OVERRIDE OBLIGATORIU:** `className="h-8"` — default shadcn `command.tsx` folosește `h-11` (44px) care e potrivit pentru command palette (Ctrl+K) dar **NU** în context form. Fără override, search-ul din dropdown e 44px și sparge consistența form-ului.
 - **CommandItem selected indicator:** `<Check className="mr-2 h-4 w-4 opacity-100|opacity-0">` (vizibil/invizibil, nu condițional rendering — păstrează layout)
 
-**NU confunda** cu `<Select>` (shadcn nativ) folosit pentru liste scurte (Tip Client, Sursă Lead, Status, Tip Finanțare) — acelea rămân `<Select>` standard cu `h-9 text-sm`, fără search intern.
+**NU confunda** cu `<Select>` (shadcn nativ) folosit pentru liste scurte (Tip Client, Sursă Lead, Status, Tip Finanțare) — acelea rămân `<Select>` standard cu `h-8 text-sm`, fără search intern.
+
+#### 2.3.5.1 Date Fields — REGULĂ: `<DatePicker>`, niciodată `<Input type="date">`
+
+**Orice câmp de dată în formular (birth_date, issue_date, expiry_date, data_cumparare, etc.) trebuie să folosească `<DatePicker className="h-8">`. `<Input type="date">` nativ este INTERZIS în formulare.**
+
+Motivele:
+- Nativul renderuiește diferit pe iOS / Android / desktop (inconsistent)
+- Nu respectă locale-ul românesc (luna "Aprilie" vs "April")
+- Nu are month/year selectors vizibili (user trebuie să apese arrow de multe ori ca să ajungă la 1950)
+- Nu are clear button (X) afordant
+- Nu se potrivește cu standardul vizual al form-ului (h-8 + shadcn look)
+
+**Component:** `src/components/ui/date-picker.tsx` — shared primitive bazat pe `react-day-picker` + `date-fns` cu `locale: ro`.
+
+**Usage pattern** în form fields:
+```tsx
+<FormField
+  control={form.control}
+  name="birth_date"
+  render={({ field }) => (
+    <FormItem className="min-w-0 overflow-hidden">
+      <FormLabel>Data Naștere</FormLabel>
+      <FormControl>
+        <DatePicker
+          value={field.value}
+          onChange={field.onChange}
+          placeholder="Selectează data"
+          className="h-8"
+        />
+      </FormControl>
+      <FormMessage />
+    </FormItem>
+  )}
+/>
+```
+
+**Cheile importante:**
+- **`className="h-8"`** — mandatoriu (default DatePicker e `h-9` din Button variant default)
+- **`placeholder="Selectează data"`** — text standard pentru toate câmpurile de dată în formulare RO
+- **`FormItem className="min-w-0 overflow-hidden"`** — previne overflow în grid cells înguste; DatePicker trigger button are `w-full` și text lung gen "15 Septembrie 2024" poate rupe gridul fără această salvare
+
+**API contract:**
+```ts
+interface DatePickerProps {
+  value?: string;                // YYYY-MM-DD string (compatible cu RHF)
+  onChange: (date: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  className?: string;            // override pentru trigger button (ex: 'h-8' în formulare)
+}
+```
+
+**Internal UI:**
+- Trigger: `<Button variant="outline">` cu `CalendarIcon h-4 w-4 mr-2` + text format `'d MMMM yyyy'` locale ro (ex: "15 septembrie 2024") + clear X când value există
+- Popover: month `<Select h-8>` + year `<Select h-8>` + `<Calendar>` (react-day-picker) cu locale ro
+
+**Tradeoff cunoscut:** DatePicker e **click-only** — nu poți tasta "15/04/2026" direct. Pentru majoritatea câmpurilor de dată (naștere, issue, expiry) utilizatorul oricum folosește mouse-ul, deci acceptabil. Dacă apare nevoia de typing, se extinde component-ul cu text-input paralel — API `{value, onChange, className}` rămâne compatibil, call-site-urile nu se ating.
+
+**Out-of-scope** (rămân `<Input type="date">` până se clonează spec-ul 32px la ele): `DealCommercialTab.tsx`, `DealFormDialog.tsx` (pipeline), `TestDrive`, `Task`, `Contract` forms. Când cloneaza noul modul, **migrează la `<DatePicker className="h-8">`** ca parte a planului de clonare.
 
 #### 2.3.6 Checkbox Patterns — 3 VARIANTE
 
@@ -613,7 +674,7 @@ Pattern pentru checkbox simplu cu o propoziție scurtă. Ex: `VehicleInterestSec
 
 ```tsx
 <label className={cn(
-  'flex items-center gap-3 rounded-md border h-9 px-3 cursor-pointer transition-all',
+  'flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all',
   field.value
     ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60'
     : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'
@@ -624,7 +685,7 @@ Pattern pentru checkbox simplu cu o propoziție scurtă. Ex: `VehicleInterestSec
 ```
 
 - **Wrapper:** `<label>` (NU div) — click oriunde toggle
-- **Height:** `h-9` (36px)
+- **Height:** `h-8` (32px) — match form input standard
 - **Padding:** `px-3`
 - **Gap:** `gap-3` între checkbox și text
 - **Text:** `text-sm leading-none`
@@ -652,7 +713,7 @@ Pattern pentru checkbox-uri de consimțământ/acord care au un titlu și un tex
 </label>
 ```
 
-- **Wrapper:** `block rounded-md border p-4` (NU `h-9` — înălțime naturală din conținut)
+- **Wrapper:** `block rounded-md border p-4` (NU `h-8` — înălțime naturală din conținut)
 - **Padding:** `p-4` (16px uniform)
 - **Checkbox aliniament:** `mt-0.5` pentru a compensa baseline-ul textului
 - **Inner gap:** `space-x-3` (12px checkbox → text)
