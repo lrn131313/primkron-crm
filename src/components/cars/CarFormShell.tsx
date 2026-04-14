@@ -81,7 +81,7 @@ export const CarFormShell = ({
             {children}
 
             {/* Action buttons */}
-            <div className="flex justify-between pt-4 border-t">
+            <div className="flex justify-between">
               <div>
                 {activeTab !== 'general' && (
                   <Button type="button" variant="outline" size="sm" onClick={onBack}>

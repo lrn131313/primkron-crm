@@ -104,7 +104,7 @@ export function CarEquipmentTab({
               <CollapsibleTrigger asChild>
                 <button
                   type="button"
-                  className={`flex w-full items-center justify-between py-2 px-3 text-sm font-medium hover:bg-muted/50 transition-colors ${isOpen ? 'bg-muted/50' : ''}`}
+                  className={`flex w-full items-center justify-between h-8 px-3 text-sm font-medium hover:bg-muted/50 transition-colors ${isOpen ? 'bg-muted/50' : ''}`}
                 >
                   <div className="flex items-center gap-2">
                     <span>{category.label}</span>

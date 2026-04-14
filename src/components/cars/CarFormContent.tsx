@@ -1847,9 +1847,8 @@ export const CarFormContent = ({
             {visibleOtherCosts < 3 && (
               <Button
                 type="button"
-                variant="outline"
                 size="sm"
-                className="text-sm"
+                className="h-8 text-sm"
                 onClick={() => setVisibleOtherCosts(visibleOtherCosts + 1)}
               >
                 <Plus className="h-3.5 w-3.5 mr-1" /> Adaugă cost

@@ -3355,6 +3355,7 @@ Pattern pentru lista de sub-opțiuni afișată **condițional** sub un parent ch
 ```
 
 - **Layout:** `flex justify-between` — Înapoi stânga, restul dreapta
+- **⚠️ NO divider**: **NU** adăuga `pt-4 border-t` sau alt pattern de separare între ultimul card și rândul de butoane. Footer-ul e flotant jos, cardurile se termină cu gap-ul standard `gap-5` al wrapper-ului, fără linie separatoare. Customer reference: `CustomerFormShell.tsx:299`. Orice `border-t` între ultimul card și footer = **drift** (fix verified pe Cars commit `d9cbbf7`+).
 - **Right group gap:** `gap-3` (12px)
 - **Toate butoanele:** `size="sm"` (`h-9 px-3` = 36px × 12px padding)
 - **Anulează:** `variant="outline"` + `<X h-4 w-4 sm:mr-2>` + text `hidden sm:inline` (responsive: icon-only pe mobile, icon+text pe ≥sm)
@@ -3362,7 +3363,35 @@ Pattern pentru lista de sub-opțiuni afișată **condițional** sub un parent ch
 - **Continuă:** `variant="default"` (primary) fără icon → advance la tab următor
 - **Salvează / Adaugă Client (final tab):** `variant="default"` → submit final
 - **Înapoi:** `variant="outline"` fără icon → previous tab
-- **Spacing față de ultimul card:** `gap-5` moștenit din shell (20px)
+- **Spacing față de ultimul card:** `gap-5` moștenit din shell (20px) — **fără divider** (vezi NO divider rule de mai sus)
+
+##### 2.3.7.1 Inline form action buttons (dynamic field rows)
+
+Pattern pentru butoane "Adaugă X" din interiorul unui card (ex: dynamic cost row în secțiunea Prețuri din Cars, "+ sub-canal" sub un consimțământ, etc.). **Nu** confunda cu footer buttons (§2.3.7) care sunt `size="sm"` → `h-9`. Inline form buttons sunt **mai mici** pentru a nu concura vizual cu footer-ul:
+
+```tsx
+<Button
+  type="button"
+  size="sm"
+  className="h-8 text-sm"
+  onClick={addRow}
+>
+  <Plus className="h-3.5 w-3.5 mr-1" />
+  Adaugă cost
+</Button>
+```
+
+- **Height:** `h-8` (32px) — match form input standard per §2.3.4
+- **Variant:** **default (primary)** — **NU** `outline`. Culoarea primary semnalizează "adaugi ceva nou în formular".
+- **Icon:** `<Plus className="h-3.5 w-3.5 mr-1" />` (14px, same as Customer NotesTab "Notă" button §2.2.8)
+- **Text:** `text-sm` (14px)
+- **NU** folosi `variant="outline"` sau `size="sm"` fără `h-8 text-sm` override — ambele dau `h-9` (36px) alb, care arată "secundar" și nu contrastează cu card-ul pe care e.
+
+**Exemple canonice**:
+- `CarFormContent.tsx` — "Adaugă cost" în secțiunea Prețuri (cost_other_2, cost_other_3 dynamic rows)
+- `NotesTab.tsx` / `CarNotesTab.tsx` — "Notă" button (header add)
+
+**Regulă la clonare**: orice buton de add/expand **din interiorul** unui form card (nu footer) folosește acest pattern.
 
 #### 2.3.8 Continue Button Flow — REGULĂ LOCKED (istorica)
 
