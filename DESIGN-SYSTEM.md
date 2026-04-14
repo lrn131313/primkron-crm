@@ -911,24 +911,112 @@ Main card "Date Client" care conține 3 sub-secțiuni colapsabile (Contact, Iden
 - Each field: label `text-xs text-muted-foreground uppercase` pe un rând, value `text-sm` dedesubt
 - Copy button (pentru câmpuri marcate `copyable: true`) — `h-7 w-7` ghost icon cu `Copy h-3 w-3`
 
-##### 2.2.7.3 CustomerDealContextCard
+##### 2.2.7.3 CustomerDealContextCard + DealContextBlock (layered)
 
+**Cele 2 fișiere sunt layered, NU duplicat**:
+- **`src/components/customers/CustomerDealContextCard.tsx`** (~50 linii) — **outer card wrapper**: `rounded-xl border border-border bg-card p-5` + title "Context Vânzare" + `Target` icon. Imports + randomizes `DealContextBlock`.
+- **`src/components/customers/DealContextBlock.tsx`** (~210 linii) — **inner content + view/edit state**: display mode + form edit mode + Supabase mutation + toast.
+
+**Outer (CustomerDealContextCard):**
 ```tsx
 <div className="rounded-xl border border-border bg-card p-5">
   <h3 className="text-sm font-semibold flex items-center gap-2">
     <Target className="h-4 w-4 text-primary" />
     Context Vânzare
-    <button className="ml-auto text-muted-foreground hover:text-foreground transition-colors">
-      <Pencil className="h-3.5 w-3.5" />
-    </button>
   </h3>
-  {/* Editable text content sau placeholder "Adaugă context vânzare..." */}
+  <DealContextBlock customer={customer} onUpdate={...} />
 </div>
 ```
 
-- **Edit button** inline în titlu (`ml-auto` push to right) — `Pencil h-3.5 w-3.5` ghost style, fără wrapper button
-- **Placeholder text** când gol: `Adaugă context vânzare...` (muted text + Pencil icon inline)
-- **Edit mode**: textarea replace content + save/cancel buttons (similar cu Note tab — vezi §2.2.8)
+**Inner — View mode** (`DealContextBlock` când `editing=false`):
+```tsx
+<div className="grid grid-cols-2 gap-3">
+  {customer.model_interes && (
+    <div className="group col-span-2 flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
+      <span className="text-xs text-muted-foreground uppercase tracking-wide">Model interes</span>
+      <div className="flex items-center gap-1.5">
+        <span className="text-sm font-medium truncate" title={customer.model_interes}>{customer.model_interes}</span>
+      </div>
+    </div>
+  )}
+  {customer.buget && (
+    <div className="group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
+      <span className="text-xs text-muted-foreground uppercase tracking-wide">Buget</span>
+      <span className="text-sm font-medium">
+        {new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON', minimumFractionDigits: 0 }).format(customer.buget)}
+      </span>
+    </div>
+  )}
+  {/* Tip finanțare, Trade-in, Competitor, Termen estimat — same pattern */}
+</div>
+```
+- **Grid**: `grid grid-cols-2 gap-3` (2 coloane, 12px gap)
+- **Item wrapper**: `flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50` (same pattern ca Status & GDPR)
+- **Conditional render**: fiecare câmp randomizat doar dacă are valoare
+- **Model interes și Trade-in** au `col-span-2` (full row) pentru text lung
+- **Buget**: formatat via `Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON' })` → ex. "25.000 RON"
+- **Termen estimat**: `format(new Date(...), 'd MMM yyyy', { locale: ro })` → "15 apr 2026"
+
+**Inner — Edit mode** (`DealContextBlock` când `editing=true`), după migrarea din commit `6eeb2b6`:
+```tsx
+<div className="space-y-3">
+  <div className="space-y-1">
+    <Label className="text-sm">Model interes</Label>
+    <Input className="h-8 text-sm" placeholder="ex: Dacia Duster 2024" value={form.model_interes} onChange={...} />
+  </div>
+  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div className="space-y-1">
+      <Label className="text-sm">Buget (RON)</Label>
+      <Input className="h-8 text-sm" type="number" placeholder="ex: 25000" value={form.buget} onChange={...} />
+    </div>
+    <div className="space-y-1">
+      <Label className="text-sm">Tip finanțare</Label>
+      <Select value={form.tip_finantare} onValueChange={...}>
+        <SelectTrigger className="h-8 text-sm"><SelectValue placeholder="Alege..." /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="cash">Cash</SelectItem>
+          <SelectItem value="leasing">Leasing</SelectItem>
+          <SelectItem value="credit_auto">Credit Auto</SelectItem>
+          <SelectItem value="rate_dealer">Rate Dealer</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  </div>
+  <div className="space-y-1">
+    <Label className="text-sm">Competitor</Label>
+    <Input className="h-8 text-sm" placeholder="ex: Renault Sibiu" value={form.competitor} onChange={...} />
+  </div>
+  <div className="space-y-1 min-w-0 overflow-hidden">
+    <Label className="text-sm">Data estimată cumpărare</Label>
+    <DatePicker value={form.data_estimata_cumparare} onChange={...} placeholder="Selectează data" className="h-8" />
+  </div>
+  <div className="space-y-2">
+    <label className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${form.trade_in ? 'border-foreground/80 bg-white shadow-sm' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20'}`}>
+      <Checkbox checked={form.trade_in} onCheckedChange={...} />
+      <span className="text-sm leading-none">Dorește trade-in</span>
+    </label>
+    {form.trade_in && <Textarea className="text-sm min-h-[56px] resize-none" placeholder="ex: Dacia Logan 2018, 80.000 km, stare bună" value={form.trade_in_descriere} onChange={...} />}
+  </div>
+  <div className="flex items-center justify-end gap-2 pt-2">
+    <Button type="button" variant="ghost" size="sm" className="h-8 text-sm" onClick={() => setEditing(false)}>Anulează</Button>
+    <Button type="button" size="sm" className="h-8 text-sm" onClick={handleSave} disabled={isPending}>
+      {isPending ? 'Se salvează...' : 'Salvează'}
+    </Button>
+  </div>
+</div>
+```
+
+**Caracteristici edit mode**:
+- **useState based** (nu RHF) — formul e simplu și local, nu necesită schema Zod
+- **Toate inputurile `h-8 text-sm`** (32px, 14px) — migrate în commit `6eeb2b6` de la h-9
+- **Data estimată cumpărare**: `<DatePicker className="h-8">` cu `min-w-0 overflow-hidden` pe FormItem pentru overflow protection (§2.3.5.1)
+- **Trade-in checkbox wrapper**: Varianta A compact pattern (`flex items-center gap-3 rounded-md border h-8 px-3`), toggle border state identic cu trade-in checkbox din customer form (§2.3.6 Varianta A)
+- **Textarea Trade-in**: apare condițional doar când checkbox e bifat
+- **Save/Cancel footer**: `flex items-center justify-end gap-2 pt-2`, butoane `h-8 text-sm`, primary action "Salvează"
+- **Mutation**: `useMutation` direct pe Supabase `customers` table update, toast "Context actualizat" pe success
+- **NU are close confirm dialog** — doar cancel local (setEditing(false)). E inline edit, nu dialog.
+
+**Empty state** (când customer nu are niciun câmp completat): placeholder "Adaugă context vânzare..." cu Pencil icon inline — click pe placeholder deschide edit mode.
 
 ##### 2.2.7.4 CustomerStatusGdprCard
 
@@ -1084,49 +1172,114 @@ Main card "Date Client" care conține 3 sub-secțiuni colapsabile (Contact, Iden
 
 #### 2.2.9 Activity tab
 
-##### 2.2.9.1 Filter dropdown
+##### 2.2.9.1 Filter dropdown — hardcoded list + server-side filter + dynamic visibility
 
 ```tsx
-<Popover>
+// ActivityTab.tsx:130+ — hardcoded const with match function per filter
+const ENTITY_FILTERS: FilterDef[] = [
+  { value: 'all', label: 'Toate', match: () => true },
+  { value: 'tasks', label: 'Sarcini', match: (t) => t === 'task' },
+  { value: 'contracts', label: 'Contracte', match: (t) => t === 'contract' },
+  { value: 'test_drives', label: 'Test Drive', match: (t) => t === 'test_drive' },
+  // … rest of hardcoded types
+];
+
+// Line 291 — NO client-side filtering
+const filtered = activityLog; // server returns only matching types
+
+// Line 297-311 — filter counts computed from dbCounts (totals per entity_type)
+const filterCounts = useMemo(() => {
+  const counts: Record<string, number> = {};
+  for (const f of ENTITY_FILTERS) {
+    if (f.value === 'all') counts[f.value] = totalAll;
+    else counts[f.value] = Object.entries(dbCounts).reduce(
+      (sum, [entityType, cnt]) => (f.match(entityType) ? sum + cnt : sum),
+      0
+    );
+  }
+  return counts;
+}, [dbCounts, totalAll]);
+```
+
+**UI trigger (multi-select Popover combobox)**:
+```tsx
+<Popover open={filterOpen} onOpenChange={setFilterOpen}>
   <PopoverTrigger asChild>
-    <Button variant="outline" size="sm" className="h-8 text-sm">
-      {activeFilters.length === 0 ? `Toate (${totalCount})` : `${activeFilters.length} filtre active`}
-      <ChevronDown className="h-3 w-3 ml-1.5" />
+    <Button
+      variant="outline"
+      size="sm"
+      role="combobox"
+      className={cn(
+        'h-8 text-sm justify-between font-normal',
+        selectedTypes.length > 0 && 'border-primary/50'
+      )}
+    >
+      {selectedTypes.length === 0
+        ? `Toate (${totalAll})`
+        : `${selectedTypes.length} filtre active`}
+      <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
     </Button>
   </PopoverTrigger>
-  <PopoverContent className="w-[200px] p-0" align="end">
-    {availableTypes.map((type) => (
-      <button
-        key={type.key}
-        className="flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors"
-        onClick={() => toggleFilter(type.key)}
-      >
-        <Checkbox
-          checked={activeFilters.includes(type.key)}
-          className="h-3.5 w-3.5 pointer-events-none"
-        />
-        {type.label} ({type.count})
-      </button>
-    ))}
+  <PopoverContent className="w-[200px] p-0" align="start">
+    <div className="p-1">
+      {ENTITY_FILTERS
+        .filter((f) => f.value !== 'all' && (filterCounts[f.value] || 0) > 0)
+        .map((f) => (
+          <button
+            key={f.value}
+            type="button"
+            className="flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors rounded-sm"
+            onClick={() => toggleType(f.value)}
+          >
+            <Checkbox
+              checked={selectedTypes.includes(f.value)}
+              className="h-3.5 w-3.5 pointer-events-none"
+            />
+            <span className="flex-1 text-left">{f.label}</span>
+            <span className="text-xs text-muted-foreground">{filterCounts[f.value]}</span>
+          </button>
+        ))}
+    </div>
   </PopoverContent>
 </Popover>
 ```
 
-- **Trigger button**: `variant="outline" size="sm" className="h-8 text-sm"` → 32px tall, 14px font
-- **Label format**: `"Toate (N)"` când nici un filtru activ, `"X filtre active"` când user a selectat filtre
-- **Chevron**: `ChevronDown h-3 w-3 ml-1.5`
-- **Popover content**: `w-[200px] p-0 align="end"` (200px fix, align right)
-- **Filter items**: `flex items-center gap-2 w-full px-2.5 py-1.5 text-sm`
-  - Padding: `px-2.5 py-1.5` (10px/6px)
-  - Gap: `gap-2` (8px)
-  - Font: `text-sm` (14px)
-  - Hover: `hover:bg-muted`
-- **Checkbox**: `h-3.5 w-3.5 pointer-events-none` (14px, click e absorbit de parent button, nu de checkbox direct)
-- **Filter label**: include count per type în paranteze — "Note (3)", "Sarcini (5)", etc.
+**CORRECTION — 3-layer filter mechanism**:
 
-**⚠️ Dynamic types discovery**: codul ar trebui să afișeze **doar** tipurile care au cel puțin 1 entry în log-ul curent. Verificare în `ActivityTab.tsx` + `useCustomerActivityLog.ts`:
-- Hook-ul fetchează întregul activity log
-- Component-ul grupează `Array.from(new Set(log.map((e) => e.entityType)))` ca să discovere tipurile existente
+1. **Layer 1 — Hardcoded list**: `ENTITY_FILTERS` e un const definit la compile time (linia 130). Conține TOATE tipurile posibile (tasks, contracts, test_drives, notes, communication, sales, reservations, cars, customer-updates, etc.). Fiecare are un `match` function care decide ce `entity_type` strings din database se mapează la acel filtru UI. **NU** e discoperită dinamic din data.
+
+2. **Layer 2 — Server-side filtering**: hook-ul `useCustomerActivityLog` primește `selectedTypes` ca parametru și face filtrarea **în database** (via RPC sau Supabase `.in('entity_type', ...)` query). Rezultatul `activityLog` e deja filtrat. Linia 291 din component: `const filtered = activityLog;` — nicio re-filtrare client-side. Comment-ul în cod confirmă: "server returns only matching types".
+
+3. **Layer 3 — Dynamic visibility**: UI-ul afișează **doar** filtre cu `filterCounts[f.value] > 0`. Dacă clientul n-a avut niciodată un test drive, filtrul "Test Drive" NU apare în dropdown (prevent confuzia "de ce e gol?"). `filterCounts` se calculează din `dbCounts` (map `{entity_type: count}` fetch-uit de la server) agregat per filter folosind `match` function-ul.
+
+**Trigger button**:
+- **Variant**: `outline`, **Size**: `sm` + override `h-8 text-sm` (32px 14px)
+- **Justify**: `justify-between` (label stânga, chevron dreapta)
+- **Font weight**: `font-normal` (400, override de la `font-medium` default al Button)
+- **Active state**: când `selectedTypes.length > 0`, adaugă `border-primary/50` (border albastru subtle — semnal vizual că filtre sunt aplicate)
+- **Chevron**: `ChevronsUpDown` (NU `ChevronDown`) — `ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50`
+
+**Label dinamică**:
+- **Gol** (`selectedTypes.length === 0`): `"Toate (${totalAll})"` — ex: "Toate (12)"
+- **Cu filtre** (`selectedTypes.length > 0`): `"${selectedTypes.length} filtre active"` — ex: "3 filtre active"
+- **NU** listează numele filtrelor selectate pe buton (doar count), pentru compact layout
+
+**Popover content**:
+- **Width**: `w-[200px] p-0` (200px, NU `align="end"` ca în doc veche — e `align="start"`!)
+- **Inner padding**: `<div className="p-1">` — 4px padding pentru items
+- **Filter items**: `flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors rounded-sm`
+  - Padding: `px-2.5 py-1.5` (10px / 6px)
+  - Radius: `rounded-sm` (2px — diferit de `rounded-md` default)
+- **Checkbox**: `h-3.5 w-3.5 pointer-events-none` (14px, click absorbit de parent button)
+- **Label**: `flex-1 text-left` (stretch to fill, left-aligned)
+- **Count trail**: `text-xs text-muted-foreground` (12px muted, în dreapta label-ului)
+- **"Toate" item excluded**: nu apare în listă (filter-ul `f.value !== 'all'`), e reprezentat prin starea "zero selectate"
+
+**Regula la clonare**: pentru orice activity log/filter cu entity_types multiple:
+1. Hardcodează lista de filtre posibile în const (nu din data)
+2. Server-side filter prin `.in(entity_type, selectedTypes)` când `selectedTypes.length > 0`
+3. UI dinamic ascunde filtrele cu count 0 — evită confuzia user-ului
+4. Multi-select cu Popover + Checkbox pattern (NU RadioGroup sau Select)
 - Filter dropdown-ul afișează doar acele tipuri + "Toate"
 - Dacă niciun entry nu există pentru un tip, tipul NU apare în filtru (previne confuzie "de ce e gol când filtrez pe test drive?")
 
@@ -1739,26 +1892,483 @@ Pattern-ul de colaps e folosit în 3 locuri diferite, fiecare cu mechanism disti
 - `crm:section_pf_contact:abc123` (Contact sub-section per customer — PF-specific)
 - `crm:section_pj_rep:abc123` (Reprezentant sub-section per customer — PJ-specific)
 
-#### 2.2.20 Quick-add dialogs (Sarcini / Test Drive / Rezervări / Comunicare)
+#### 2.2.20 Quick-add dialogs — AUDIT COMPLET (reference pentru clonare)
 
-Pentru cele 4 tab-uri care au buton "+ X" în header, click-ul deschide un **dialog** (nu navigate la altă pagină):
-- **Sarcini** → `TaskFormDialog.tsx`
-- **Test Drive** → `TestDriveAddDialog.tsx`
-- **Rezervări** → `ReserveCarDialog.tsx`
-- **Comunicare** → `LogCommunicationDialog.tsx`
+Auditat 2026-04-16 după commit `6eeb2b6`. Toate cele 4 dialoguri sunt deja la standardul 32px (`h-8`). Această secțiune documentează EXACT contractele lor ca șablon reusabil pentru alte module.
 
-**Comportament standard (verificat parțial, audit complet la clonare)**:
-- Dialog wrapper: shadcn `<Dialog>` / `<AlertDialog>`
-- Title: "Sarcină nouă" / "Test Drive nou" / "Rezervare mașină" / "Log comunicare"
-- Description: short sub-title explicativ
-- Form: label + input per field
-- Footer: Anulează + Adaugă/Salvează buttons
+**Tab → Dialog mapping**:
+| Tab | Buton | Dialog | Fișier |
+|---|---|---|---|
+| Sarcini | "+ Sarcină" | `TaskFormDialog` | `src/components/tasks/TaskFormDialog.tsx` |
+| Test Drive | "+ Test Drive" | `TestDriveAddDialog` | `src/components/test-drives/TestDriveAddDialog.tsx` |
+| Rezervări | "+ Rezervare" | `ReserveCarDialog` | `src/components/customers/ReserveCarDialog.tsx` |
+| Comunicare | "+ Log comunicare" | `LogCommunicationDialog` | `src/components/customers/LogCommunicationDialog.tsx` |
 
-**⚠️ AUDIT DRIFT — FLAG pentru clonare**: la auditarea 2026-04-16, dialogurile de quick-add **pot** să folosească `h-9` pe inputs/selects în loc de `h-8` (noul standard 32px din §2.3.4). Verifică și migrează la `h-8` când atingi modulele respective. Audit detaliat pe fiecare dialog când e atins de sweep-ul de consistency.
+**Dialoguri auxiliare** (NU deschise din quick-add buttons, dar folosite în flows customer):
+- `DuplicateCustomerDialog` — submit gate pentru add/edit form
+- `ContractFormDialog` — deschis din Documents tab "+ Document"
 
-**Close confirm**: dacă dialog are `isDirty`, la close arată `AlertDialog` "Închizi formularul?" (vezi §2.3.9 pentru pattern). Dialog-urile din customer detail NU au încă acest guard consistent — flag pentru adăugare.
+**Nu există dialog pentru**:
+- Document upload CRM (trece prin `ContractFormDialog`)
+- Invoice creation (navighează la `/facturi/nou?customerId=X` — pagină full, NU dialog)
 
-**Regula la clonare**: folosește același pattern 3-layer ca Customer form (vezi §2.3) pentru orice dialog de quick-add cu 3+ câmpuri. Pentru dialog-uri simple cu 1-2 câmpuri, RHF inline e acceptabil.
+##### 2.2.20.1 Generic dialog template (common across all 4)
+
+```tsx
+export function XxxFormDialog({ open, onOpenChange, entity, onSubmit, isSubmitting, ...fixedProps }) {
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+
+  // Form state — preferably RHF + Zod (TaskFormDialog, TestDriveAddDialog) OR useState (ReserveCarDialog, LogCommunicationDialog)
+  const form = useForm<XxxFormValues>({ resolver: zodResolver(xxxSchema), defaultValues: {...} });
+  const isDirty = form.formState.isDirty; // or custom comparison for useState-based
+
+  const handleClose = () => {
+    if (isDirty) setShowCloseConfirm(true);
+    else onOpenChange(false);
+  };
+
+  const confirmClose = () => {
+    setShowCloseConfirm(false);
+    onOpenChange(false);
+  };
+
+  return (
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={(v) => {
+          if (!v) handleClose();
+          else onOpenChange(v);
+        }}
+      >
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-base">
+              {entity ? 'Editează X' : 'X Nou'}
+            </DialogTitle>
+            <DialogDescription>
+              {entity ? 'Modifică detaliile.' : 'Completează detaliile pentru noul X.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-3">
+              {/* Fields — shared FormFields component OR inline */}
+              <XxxFormFields form={form} compact />
+
+              <DialogFooter className="pt-5 !mt-0">
+                <Button type="button" variant="outline" size="sm" className="h-8" onClick={handleClose}>
+                  Anulează
+                </Button>
+                <Button type="submit" size="sm" className="h-8" disabled={isSubmitting}>
+                  {isSubmitting ? 'Se salvează...' : entity ? 'Salvează' : 'Adaugă X'}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Close confirm — IDENTICAL cu customer form §2.3.9 */}
+      <AlertDialog open={showCloseConfirm} onOpenChange={setShowCloseConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Închizi formularul?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Datele introduse nu au fost salvate și vor fi pierdute.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Continuă editarea</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmClose}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Închide fără salvare
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+```
+
+**Template elements (LOCKED — nu schimba când clonezi)**:
+
+| Element | Value | Note |
+|---|---|---|
+| DialogContent width | `max-w-lg` (512px) | Dialog-uri simple. Pentru forms mari (ContractFormDialog), `max-w-2xl` |
+| DialogContent scroll | `max-h-[90vh] overflow-y-auto` | Permite scroll intern pentru form-uri lungi pe viewport-uri mici |
+| DialogTitle size | `text-base` (16px) | **NU** `text-xl` — mai mic decât titlul page detail (20px) |
+| DialogDescription | Short sub-title | "Completează detaliile pentru noul X" sau similar |
+| Form inner gap | `space-y-3` (12px) | Consistent între fields |
+| DialogFooter spacing | `pt-5 !mt-0` | 20px top padding, override margin default al DialogFooter |
+| Button size | `size="sm"` + `className="h-8"` | 32px, consistent cu form standard (§2.3.4) |
+| Anulează variant | `variant="outline"` | Secondary |
+| Submit variant | `default` (primary) | Primary |
+| Submit loading | `{isSubmitting ? 'Se salvează...' : label}` | Cu `<Loader2 h-4 w-4 animate-spin mr-2>` prefix opțional |
+| Close confirm dialog | Text identic cu §2.3.9 | "Închizi formularul?" / "Continuă editarea" / "Închide fără salvare" |
+
+##### 2.2.20.2 TaskFormDialog
+
+**File**: `src/components/tasks/TaskFormDialog.tsx` (237 linii)
+
+**Props**:
+```ts
+interface TaskFormDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  task?: TaskWithRelations | null;           // null = add mode, object = edit mode
+  templateData?: {                            // pentru pre-populate (ex: din automation)
+    title: string;
+    description?: string;
+    task_type?: string;
+    priority?: string;
+    recurrence_type?: string;
+    recurrence_interval?: number;
+  } | null;
+  onSubmit: (data: TaskFormValues) => void;   // delegat la parent (nu apelează mutation direct)
+  isSubmitting?: boolean;
+  fixedCustomerId?: string | null;            // pre-select customer + hide picker
+  fixedCarId?: string | null;                 // pre-select car + hide picker
+}
+```
+
+**Key patterns**:
+- **RHF + Zod** (`taskFormSchema` from `TaskFormFields.tsx`) — shared schema între dialog + edit dialog + alte flow-uri
+- **`TaskFormFields`** shared component cu prop `compact` — rezolvă Fields (Title, Description, Status, Priority, Type, Due Date, Assignees, Related Customer/Car, Recurrence)
+  - `compact` prop activează mode-ul dense (h-8 inputs, smaller gaps) folosit în dialog
+  - Același component randomizat necompact în alte contexte (ex: task edit page dacă exista)
+- **`fixedCustomerId` / `fixedCarId`**: pre-populate + ascunde picker-ul (util când deschizi din Customer detail page sau Car detail page)
+- **`templateData`**: alternativă pentru pre-populate din automation flows
+- **`onSubmit` callback**: dialog NU apelează mutation direct. Parent (ex: `CustomerDetailsPage`) primește datele și apelează `addTaskMutation.mutate(...)` apoi `toast.success('Task adăugat')`.
+- **Recurrence support**: task-uri recurente (daily/weekly/monthly) via `recurrence_type` + `recurrence_interval` + `recurrence_end_date` — NU e eliminabil din form, chiar și pentru clone-uri care nu au recurrence (ascunde câmpurile).
+
+**Title**: `'Editează Sarcina' | 'Sarcină Nouă'`
+**Submit label**: `'Salvează' | 'Adaugă Sarcină'`
+
+##### 2.2.20.3 TestDriveAddDialog
+
+**File**: `src/components/test-drives/TestDriveAddDialog.tsx` (361 linii)
+
+**Props** similare cu TaskFormDialog dar cu:
+```ts
+interface TestDriveAddDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  customerId?: string | null;   // when opened from customer detail
+  carId?: string | null;        // when opened from car detail
+  onSuccess?: () => void;
+}
+```
+
+**Key patterns**:
+- **RHF + Zod** (`testDriveFormSchema` extinsă cu `customer_id` pentru când nu există prop):
+  ```ts
+  const dialogFormSchema = testDriveFormSchema.extend({
+    customer_id: z.string().optional(),
+  });
+  ```
+- **`TestDriveFormFields`** shared component — fields: Car picker (CarCombobox), Customer picker (conditional când nu există `customerId` fix), **DateTimePicker** cu `className="h-8 text-sm"` + `minHour={6} maxHour={21} maxMinute={30}` (rezervări doar 6:00-21:30, pas 5 min), Route, Duration, Assigned agent, Notes
+- **Shared across TestDriveAddDialog + TestDriveEditDialog** — don't duplicate
+- **Special: active test drive warning** — când user selectează o mașină care are deja un test drive programat, se afișează un banner amber:
+  ```tsx
+  <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3">
+    <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
+    <div className="text-xs text-amber-800">
+      <p className="font-medium">Mașina are un test drive activ</p>
+      <p className="mt-0.5">Client: <span className="font-medium">{activeTD.customerName}</span></p>
+      <p className="mt-0.5 text-amber-600">Programarea va înlocui test drive-ul existent.</p>
+    </div>
+  </div>
+  ```
+  Rendered via `useActiveTestDriveForCar(selectedCarId)` hook check.
+- **Submit** folosește `useCreateOrReplaceTestDrive` mutation (overwrite vechiul TD cu conflict check)
+- **Submit button**: "Programează" (NU "Adaugă") cu loader — semantic specific pentru test drive
+- **Double-submit guard**: `createOrReplace.isPending` disabled pe button
+- **POST-submit**: `onSuccess` callback la parent pentru invalidate queries + toast
+
+**Title**: `'Test Drive Nou'` (nu are edit variant — edit e în `TestDriveEditDialog`)
+**Submit label**: `'Programează'`
+
+##### 2.2.20.4 ReserveCarDialog — 2-step wizard
+
+**File**: `src/components/customers/ReserveCarDialog.tsx` (452 linii)
+
+**Props**:
+```ts
+interface ReserveCarDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  customer: Customer | null;
+  mode: 'reserve' | 'cancel';       // 2 modes în același component
+}
+```
+
+**Unicitate**: **2-step wizard** (pentru `mode='reserve'`):
+- **Step 1** (`step='type'`): alege Tip rezervare (Temporară 48h / Cu avans) + conditional Sumă avans + Note interne
+- **Step 2** (`step='car'`): Caută + selectează mașină din listă
+
+**Pentru `mode='cancel'`**: direct Step 2 (doar selecție mașină de anulat din rezervările existente).
+
+**State management**: `useState` local (NU RHF) — state simplu, 5-6 câmpuri.
+
+```ts
+const [step, setStep] = useState<'type' | 'car'>('type');
+const [reservationType, setReservationType] = useState<'temporary' | 'deposit'>('temporary');
+const [depositAmount, setDepositAmount] = useState<string>('');
+const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
+const [search, setSearch] = useState('');
+const [notes, setNotes] = useState('');
+const [showReplaceConfirm, setShowReplaceConfirm] = useState(false);
+const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+```
+
+**Custom isDirty** (manual, nu RHF):
+```ts
+const isDirty = reservationType !== 'temporary' || depositAmount.trim() || selectedCarId || search.trim() || notes.trim();
+```
+
+**Back button pe Step 2**: când user e pe step 2 și mode=reserve, dialog header primește un back button custom inline:
+```tsx
+<DialogContent
+  headerLeading={
+    mode === 'reserve' && step === 'car' ? (
+      <button onClick={() => setStep('type')} className="rounded-sm opacity-70 hover:opacity-100">
+        <ArrowLeft className="h-4 w-4" />
+      </button>
+    ) : undefined
+  }
+>
+```
+⚠️ `DialogContent` trebuie să accepte un `headerLeading` prop custom pentru asta. Verifică dacă shadcn Dialog-ul tău are acest slot sau dacă e wrapper custom în project-ul dealership.
+
+**Step 1 fields**:
+```tsx
+<Select value={reservationType} onValueChange={...}>
+  <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+  <SelectContent>
+    <SelectItem value="temporary">Temporară (48h)</SelectItem>
+    <SelectItem value="deposit">Cu avans</SelectItem>
+  </SelectContent>
+</Select>
+
+{reservationType === 'deposit' && (
+  <Input type="number" min={1} step={100} placeholder="ex: 1000" className="h-8 text-sm" value={depositAmount} />
+)}
+
+<Textarea value={notes} placeholder="Note despre rezervare (opțional)" rows={3} className="text-sm" />
+```
+
+**Step 2 car search**:
+```tsx
+<div className="relative">
+  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+  <Input placeholder="Caută marcă, model, VIN..." className="pl-9 h-8 text-sm" value={search} onChange={...} />
+</div>
+```
+Uses `useCarSearch(debouncedSearch, { enabled: ..., statuses: ['available', 'in_transit', 'in_compliance'] })` pentru server-side search.
+
+**Conditional display** per mode:
+- `mode='reserve'`: listă de mașini **disponibile** + marcate pe cele reservate de ALTE customer (disabled)
+- `mode='cancel'`: listă de rezervări **actuale** ale customer-ului curent
+
+**Current reservation warning** (când customer are deja o rezervare și face alta):
+```tsx
+<p className="flex items-center gap-1 text-xs text-amber-600 -mt-2">
+  <AlertTriangle className="h-3 w-3 shrink-0" />
+  Clientul are deja o rezervare: Dacia Duster (2024)
+</p>
+```
+
+**Double mutation**: `reserveCarRpc` + `unreserveCarRpc` (2 mutation-uri separate).
+
+**Title**: `<Car h-5 w-5>` icon + `'Rezervă mașină'` sau `'Anulează rezervare'`. **Unicitate**: DialogTitle are `className="flex items-center justify-center gap-2 text-base"` — **title centered** (NU left-aligned ca la celelalte dialoguri) cu icon prefix. Restul dialog-urilor au title stânga.
+
+**Submit label**: `'Rezervă'` (h-8) sau `'Anulează Rezervare'` (h-8)
+
+##### 2.2.20.5 LogCommunicationDialog
+
+**File**: `src/components/customers/LogCommunicationDialog.tsx` (317 linii)
+
+**Props**:
+```ts
+interface LogCommunicationDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  log?: CommunicationLog | null;
+  onSubmit?: (data: {...}) => void;  // optional — standalone mode fallback
+  isSubmitting?: boolean;
+  customerId?: string;               // standalone mode (CustomersList.tsx)
+  saleId?: string;                   // standalone mode (SaleDetailPage)
+}
+```
+
+**Dual mode**: "controlled" (parent passes onSubmit) vs "standalone" (dialog uses own mutation via `useCommunicationLogs(customerId ?? null)`):
+```ts
+const standaloneHook = useCommunicationLogs(customerId ?? null);
+const isStandalone = !!customerId && !onSubmit;
+```
+Pattern util pentru dialoguri care pot fi deschise din multiple contexts (Customer detail, Customer list batch, Sale detail, etc.).
+
+**State**: `useState` (NU RHF) — 6 câmpuri simple. Custom isDirty:
+```ts
+const isDirty = log
+  ? formChannel !== log.channel ||
+    formDirection !== log.direction ||
+    formSubject !== (log.subject || '') ||
+    /* ... */
+  : formSubject.trim() !== '' || formBody.trim() !== '' || formDuration !== '';
+```
+(Compară câmpurile față de valorile inițiale pentru edit mode; pentru add, consideră dirty doar dacă orice câmp e non-empty.)
+
+**Fields**:
+- **Subject** (required) — `<Input className="h-8 text-sm" maxLength={200}>` cu `<span className="text-destructive">*</span>` după Label
+- **Body/Details** (optional) — `<Textarea rows={2} maxLength={2000} className="text-sm resize-none min-h-[56px]">`
+- **Canal + Direcție** în grid 2-col (`grid grid-cols-1 sm:grid-cols-2 gap-3`):
+  - Canal Select: `phone | email | sms | meeting | other` (din `CHANNELS` const)
+  - Direcție Select: `inbound | outbound` (din `DIRECTIONS` const)
+  - Ambele: `<SelectTrigger className="h-8 text-sm">`
+- **Durată (min)** — **conditional render doar dacă `formChannel === 'phone'`**:
+  ```tsx
+  {formChannel === 'phone' && (
+    <Input type="number" min={0} max={999} className="h-8 text-sm" value={formDuration} />
+  )}
+  ```
+- **Data interacțiunii** — `<DateTimePicker className="h-8 text-sm" maxDate={new Date()}>` (NU poate selecta date viitoare — log-urile sunt istorice)
+
+**Submit**: `handleSubmit` apelează fie `onSubmit(data)` (controlled) fie `standaloneHook.addLog.mutate(data)` (standalone). Toast + close pe success.
+
+**Title**: `'Editează Comunicare' | 'Log Comunicare Nouă'`
+**Submit label**: `'Salvează' | 'Adaugă'`
+
+##### 2.2.20.6 DuplicateCustomerDialog
+
+**File**: `src/components/customers/DuplicateCustomerDialog.tsx` (~125 linii)
+
+**NU** e un form dialog — e un **confirmation gate dialog** apelat mid-submit când `find_duplicate_customers` RPC returnează match-uri. Descris structural în §2.3.9.2, dar render-ul concret:
+
+```tsx
+<AlertDialog open={open} onOpenChange={onOpenChange}>
+  <AlertDialogContent className="max-w-lg">
+    <AlertDialogHeader>
+      <AlertDialogTitle>Duplicate găsite</AlertDialogTitle>
+      <AlertDialogDescription>
+        Am găsit {matches.length} client(i) similari. Verifică înainte de a continua:
+      </AlertDialogDescription>
+    </AlertDialogHeader>
+
+    {/* Match list — scroll container */}
+    <div className="max-h-[300px] overflow-y-auto space-y-2">
+      {matches.map((match) => (
+        <div key={match.id} className="border rounded-md p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <strong className="text-sm">{getDisplayName(match)}</strong>
+            <Badge variant={
+              match.match_score >= 0.8 ? 'destructive' :
+              match.match_score >= 0.5 ? 'outline' :
+              'secondary'
+            }>
+              {Math.round(match.match_score * 100)}% match
+            </Badge>
+          </div>
+          <div className="text-xs text-muted-foreground">
+            {match.phone && <div>Tel: {match.phone}</div>}
+            {match.email && <div>Email: {match.email}</div>}
+            {match.cnp && <div>CNP: {match.cnp}</div>}
+            {match.cui && <div>CUI: {match.cui}</div>}
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {match.match_reasons.map((reason) => (
+              <Badge key={reason} variant="outline" className="text-[10px]">
+                {reason}
+              </Badge>
+            ))}
+          </div>
+          <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => onSelectExisting(match.id)}>
+            <ExternalLink className="h-3 w-3 mr-1" />
+            Vezi client
+          </Button>
+        </div>
+      ))}
+    </div>
+
+    <AlertDialogFooter>
+      <AlertDialogCancel onClick={onCancel}>Anulează</AlertDialogCancel>
+      <AlertDialogAction onClick={onContinue}>
+        Continuă oricum
+      </AlertDialogAction>
+    </AlertDialogFooter>
+  </AlertDialogContent>
+</AlertDialog>
+```
+
+**Pattern important — inline match list (NU separate dialog per match)**:
+- **All matches rendered** în scroll container `max-h-[300px] overflow-y-auto space-y-2` — NU pattern "+N alții expand" (doc-ul anterior îl descria greșit)
+- **Confidence badge colors**: ≥80% = `destructive` (red, certain duplicate), 50-80% = `outline` (yellow, likely), <50% = `secondary` (gray, possible)
+- **Match reason badges**: `variant="outline" text-[10px]` (10px tiny badges) — ex: "CNP identic", "Nume similar", "Telefon identic"
+- **"Vezi client" button** per match: `h-7 text-xs` (28px, 12px) — smaller than standard quick-add buttons
+- **Footer actions**: doar "Anulează" și "Continuă oricum" — NO individual "Alege acest client" buttons (click pe "Vezi client" face navigate implicit)
+
+**Regula la clonare**: pentru orice modul cu duplicate detection on submit:
+1. Hardcodează list rendering (NU expand pattern) dacă expected < 10 match-uri
+2. Color-code confidence via badge variant
+3. Show match reasons as tiny outline badges
+4. Provide "Continuă oricum" + "Anulează" footer (never "Select this one" per-row — confuz)
+
+##### 2.2.20.7 ContractFormDialog — 3-step wizard
+
+**File**: `src/components/contracts/ContractFormDialog.tsx` (~859 linii)
+
+**Opened from**: Customer Documents tab "+ Document" button, plus Car detail page, plus Sale detail page.
+
+**Step structure**: 3 steps secvențiale:
+1. **Step 1 — Document type selector**: visual card picker (vezi `DocumentTypeSelector` component). Options: CVCS (Contract Vânzare-Cumpărare), Rezervare, Certificat Conformitate, etc.
+2. **Step 2 — Entity selection**: CustomerCombobox + CarCombobox (pre-populate via props dacă deschis din Customer/Car detail)
+3. **Step 3 — Details (per document type)**: fields care variază:
+   - **CVCS**: Signed date (`type="date"` nativ — **DRIFT**, ar trebui DatePicker), Sale price, Down payment, Discount, VAT calculator, Payment method Select, Notes Textarea
+   - **Rezervare**: Test drive date (`<DateTimePicker className="h-8 text-sm">` — fixed în commit `6eeb2b6`), Route, Duration, Estimated end time, KM start, Assigned agent, Notes
+
+**Progress bar** în DialogHeader pentru a indica step-ul curent:
+```tsx
+<div className="flex items-center gap-2">
+  {[1, 2, 3].map((stepNum) => (
+    <div key={stepNum} className={cn('h-1 flex-1 rounded-full', stepNum <= currentStep ? 'bg-primary' : 'bg-muted')} />
+  ))}
+</div>
+```
+
+**DialogContent width**: `max-w-2xl` (672px) — **mai lat decât `max-w-lg`** (512px) folosit de celelalte 4, pentru că formul e mai complex (3 steps, multe câmpuri).
+
+**⚠️ OUT-OF-SCOPE DRIFT** — auditat 2026-04-16, ContractFormDialog încă are:
+- **Non-DateTimePicker inputs fără `h-8` override** — folosesc shadcn Input default care e `h-10`. Ex: `signed_date` la linia 419 e `<Input type="date">` (ar trebui DatePicker), `payment_method` la linia 559 e SelectTrigger fără `className="h-8"`. Large 3-step form, **separate migration** — NU atins în auditul 2026-04-16.
+- **Close confirm dialog MISSING** — nu are `isDirty` gate, user poate pierde munca. Priority: ADD.
+
+**Pentru clonare**: dacă alt modul are form wizard multi-step (ex: Sales pipeline "Câștigă deal" cu 3 pași), folosește același layout progress bar + width `max-w-2xl` + same step FSM pattern. Dar aplică standardele h-8 de la start, NU lăsa drift.
+
+##### 2.2.20.8 Nu există dialog pentru Document upload (CRM)
+
+Auditul confirmă că în `DocumentsTab.tsx` **nu există un dialog separat** pentru upload fișiere:
+- **"+ Document" button** → deschide `ContractFormDialog` (creează un contract/document CRM asociat cu customer/car)
+- **"Fișiere încărcate" card** (secțiunea de uploaded files) folosește **`UploadZone` inline** (drag-and-drop directly) — NU deschide un dialog
+- **Upload mutation** apelat direct: `uploadDocument.mutate(file)` când user drag-urile sau selectează un fișier
+
+**Regula la clonare**: dacă noul modul are file upload, preferă **inline drop zone** în loc de dialog. Dialog e doar pentru forms structurate cu câmpuri multiple.
+
+##### 2.2.20.9 Nu există dialog pentru Invoice creation
+
+`InvoicesTab.tsx` "+ Emite factură" button **NU** deschide dialog:
+```tsx
+<Button onClick={() => navigate(`/facturi/nou?customerId=${customerId}`)}>
+  <Plus className="h-3.5 w-3.5 mr-1" />
+  Emite factură
+</Button>
+```
+
+Navighează la full page `/facturi/nou` cu `?customerId=X` query param. **Nu e dialog în scope pentru customer detail.**
+
+**Regula la clonare**: pentru entități complexe cu flow-uri multi-step + validare fiscală + e-Factura integration (ANAF), preferă **navigate la full page** în loc de dialog wizard. Dialogurile sunt pentru quick-add simple (<10 câmpuri, 1 step).
 
 #### 2.2.21 Card distance verification (20px rule)
 
@@ -1777,9 +2387,220 @@ Regulile de spacing verificate în cod:
 
 **Regula generală**: **20px** pentru spacing între secțiuni semantice (header/KPI/content, card-to-card, form-to-buttons). **12px** pentru spacing între items în listă (sub-cards din același set) sau grid columns. **4px** pentru items foarte dense (sidebar, badges).
 
----
+#### 2.2.22 Contract forms — no inline pattern
 
-### 2.3 Form Page (Add/Edit)
+**Confirmed în audit 2026-04-16**: toate contract-urile sunt create via `ContractFormDialog` (§2.2.20.7). Zero inline contract forms în `CustomerDetailsPage.tsx` sau în tab components. Pattern-ul e:
+
+1. User în Customer detail page → Documents tab → click "+ Document"
+2. `ContractFormDialog` opens (3-step wizard)
+3. User selectează tip document → entity (customer pre-populat) → detalii
+4. Submit → mutation → close → activity log + invalidate queries
+
+**De ce NU inline**: contract forms au 10+ câmpuri, validări fiscale complexe (VAT, preț fără TVA, discount), și sunt contextual-dependent (CVCS are alte câmpuri decât Rezervare). Inline-ul ar aglomera tab-ul.
+
+**Regula la clonare**: pentru orice entity business cu form complex (>10 fields, multi-step, validări cross-field), preferă **dialog wizard** în loc de inline. Pentru quick updates (1-3 fields), inline edit (ca DealContextBlock §2.2.7.3) e OK.
+
+#### 2.2.23 Customer delete flow — end-to-end
+
+Click pe "Șterge client" din Actions dropdown în header → flow complet:
+
+```tsx
+// CustomerDetailsPage.tsx:150-159
+<AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+  <AlertDialogContent>
+    <AlertDialogHeader>
+      <AlertDialogTitle>Ștergi client?</AlertDialogTitle>
+      <AlertDialogDescription>
+        Clientul și toate datele asociate (note, sarcini, test drive-uri, rezervări,
+        comunicare) vor fi marcate ca șterse. Acțiunea nu poate fi anulată.
+      </AlertDialogDescription>
+    </AlertDialogHeader>
+    <AlertDialogFooter>
+      <AlertDialogCancel>Anulează</AlertDialogCancel>
+      <AlertDialogAction
+        onClick={async () => {
+          await deleteCustomer(customer.id);
+          toast.success('Client șters cu succes!');
+          navigate('/clienti');
+        }}
+        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+      >
+        Șterge
+      </AlertDialogAction>
+    </AlertDialogFooter>
+  </AlertDialogContent>
+</AlertDialog>
+```
+
+**Flow steps**:
+1. User click "Șterge client" în Actions dropdown → setShowDeleteDialog(true)
+2. AlertDialog cu texts exacte (vezi cod)
+3. User confirm → `deleteCustomer(customer.id)` mutation (soft delete — `deleted_at` timestamp, NU hard delete — vezi `CUSTOMER-ARCHITECTURE.md §8.3`)
+4. Toast success: `'Client șters cu succes!'`
+5. Navigate target: `/clienti` (list page)
+
+**Text exact**:
+- Title: `Ștergi client?`
+- Description: `Clientul și toate datele asociate (note, sarcini, test drive-uri, rezervări, comunicare) vor fi marcate ca șterse. Acțiunea nu poate fi anulată.`
+- Cancel: `Anulează`
+- Confirm: `Șterge` (destructive red styling)
+- Toast: `Client șters cu succes!`
+
+**Regula la clonare**: EXACT aceeași pattern pentru delete din detail page — AlertDialog + destructive button + soft-delete mutation + toast + navigate la list. Textele se adaptează la entitate (ex: "Ștergi mașina?", "Ștergi factura?").
+
+#### 2.2.24 Tab data fetching — lazy pattern cu `enabled`
+
+**Confirmat prin audit**: fiecare tab component apelează propriile hooks cu `enabled` prop gate:
+
+```tsx
+// Ex: CustomerInvoicesTab.tsx or similar pattern
+function InvoicesTab({ customerId, enabled }: { customerId: string; enabled: boolean }) {
+  const { data, isLoading } = useQuery({
+    queryKey: ['invoices', customerId],
+    queryFn: () => fetchInvoices(customerId),
+    enabled: !!customerId && enabled,   // gate-ed
+  });
+  // ...
+}
+```
+
+**Mechanism**:
+- `DetailPageLayout` pasează `enabled={activeTab === tab.id}` în fiecare TabsContent child
+- Fiecare tab primește `enabled` prop + folosește în `useQuery.enabled`
+- Când user e pe tab `info`, **doar** tab-ul info fetchează data. Celelalte nu hit-uiesc server până nu sunt activate.
+- La switch tab, noul tab fetchează; vechiul rămâne cached (TanStack Query default staleTime)
+- `TabsContent` nu re-mount-ează (ascuns via `data-[state=inactive]:hidden`) — componentele rămân montate dar queries se rulează on-demand
+
+**Beneficiu**: customer detail page cu 10 tab-uri nu face 10 fetch-uri pe load; face doar 1 (tab-ul default) + lazy pe restul.
+
+**Exception**: **Header data** (customer basic, stats pentru KPIs, sidebar counts) sunt fetch-uite eager în `CustomerDetailsPage.tsx` top-level pentru că sunt folosite de header + sidebar + KPIs simultan.
+
+**Regula la clonare**: fiecare tab component trebuie să accepte `enabled` prop și să-l folosească în toate `useQuery`-urile interne. Nu fetchui data la mount dacă tab-ul nu e vizibil.
+
+#### 2.2.25 Navigation query params — Acțiuni dropdown
+
+Auditul a verificat handler-ele din `CustomerActionsDropdown.tsx` și header secondary actions:
+
+| Acțiune | Navigate target | Query params | Status |
+|---|---|---|---|
+| **Generare Document** | `/documente/generator` | ❌ **ZERO params** | ⚠️ GAP — doc generator NU pre-selectează customer. User trebuie să re-selecteze după navigate. |
+| **Crează deal** | `/pipeline/oportunitati/nou` | ✅ `?customerId=${customer.id}` | Pipeline form pre-selectează customer |
+| **Programează Test Drive** | `/test-drive/nou` | ✅ `?customerId=${customer.id}` | Test drive form pre-selectează |
+| **Rezervă Mașină** | (dialog, NOT navigate) | n/a | Open `ReserveCarDialog` cu `customer` prop |
+| **Log comunicare** | (dialog, NOT navigate) | n/a | Open `LogCommunicationDialog` cu `customerId` prop |
+| **Adaugă Task** | (dialog, NOT navigate) | n/a | Open `TaskFormDialog` cu `fixedCustomerId` prop |
+| **Șterge client** | (dialog → mutation → redirect) | n/a | Vezi §2.2.23 |
+
+**⚠️ Gap documentat**: "Generare Document" NU pre-selectează customer în URL. Ideal: `/documente/generator?customerId=${customer.id}` și doc generator page citește param pe mount. Feature separată, NU în scope acum.
+
+**Regula la clonare**: pentru orice action care navighează la `/x/nou` dintr-un detail page, **ÎNTOTDEAUNA** pasează `?entityId={id}` ca query param ca form-ul destinație să pre-selecteze entitatea. Omisiunea e un friction UX.
+
+#### 2.2.26 Known gaps / TODO
+
+Probleme descoperite în audit 2026-04-16 care **nu au fost fix-ate** (out-of-scope sau separate feature):
+
+1. **Status change audit log — MISSING**: când user schimbă customer status din header dropdown (`onStatusChange` handler), mutation-ul `updateCustomer` NU scrie o intrare în `customer_activity_log`. User nu poate vedea istoricul schimbărilor de status. Feature de adăugat în mutation hook.
+
+2. **Doc generator customerId missing** (vezi §2.2.25): `/documente/generator` nu primește customer în URL.
+
+3. **ContractFormDialog non-DateTimePicker inputs drift**: ~10 input-uri/select-uri încă folosesc h-10 default (shadcn Input default). Need migration la h-8 la sweep-ul următor. Form mare, separate PR.
+
+4. **Status change NU declanșează refetch pe alte tab-uri**: când schimbi status, cache-ul celorlalte tab-uri (Vânzări, Activitate) rămâne stale până când user switch-ează și revine. Potențial cache invalidation gap. Verifică `useCustomerMutations` onSuccess.
+
+5. **Deposit reservation expiration logic**: `expires_at` field există pe `car_reservations` table, dar logica de expirare (ce se întâmplă când timpul e depășit?) nu e vizibilă în cod UI. Probabil în backend (pg_cron sau similar). Verifică `reservation-expirations` edge function dacă există.
+
+6. **Document generator (/documente/generator) — no query param pre-select**: same issue as #2, mentioned for completeness.
+
+**Regula**: aceste gap-uri NU sunt blocker pentru clonare — modulul funcționează fără ele. Dar trebuie reținute pentru next iteration.
+
+#### 2.2.27 Customer-specific component reference
+
+Componente specifice pe care le folosește Customer detail page, cu file paths confirmate pentru cloning:
+
+| Component | File | Props key | Note |
+|---|---|---|---|
+| `FieldGrid` | `src/components/customers/FieldGrid.tsx` | `title, fields, collapsible?, defaultExpanded?, storageKey?, bare?` | Used în `CustomerIdentityCard` pentru Contact/Identificare/Date Bancare. `bare` prop = fără wrapper (inline în parent card). Grid transition-[grid-template-rows] animation. |
+| `CustomerTypeBadge` | `src/components/customers/CustomerTypeBadge.tsx` | `type, className?, showIcon?, showFullText?` | PF = `blue-100 text-blue-700`, PJ = `amber-100 text-amber-700`. Mobile `sm:hidden` arată "PF"/"PJ", desktop `hidden sm:inline` arată "Persoană Fizică"/"Persoană Juridică". |
+| `CustomerStatusBadge` | `src/components/customers/LeadStatusBadge.tsx` (nume fișier istoric) | `status, className?` | **Canonical export**. 6 statusuri: nou=slate, activ=blue, client=green, inactiv=gray, de_recontactat=amber, refuzat=red. `variant="outline"`. |
+| `LeadStatusBadge` | `src/components/customers/LeadStatusBadge.tsx` | **@deprecated** alias | Re-exportat ca `CustomerStatusBadge`. Folosește noul nume când scrii cod nou. |
+| `SaleStatusBadge` | `src/components/sales/SaleStatusBadge.tsx` | `status, className?` | Colors via `SALE_STATUSES` const. Usage: `SalesTab.tsx`. |
+| `FinancialBadge` | `src/components/sales/SaleStatusBadge.tsx` (same file) | `financial, className?` | Colors via `FINANCIAL_STATUSES` const. Rendered alături de SaleStatusBadge. |
+| `ActivityFeed` | `src/components/detail-pages/ActivityFeed.tsx` | `entries, isLoading, error?, hasMore?, onLoadMore?, actionConfig?, hideFilters?` | **USED în Customer ActivityTab** — nu e dead code. Renderer generic pentru timeline, customer-specific filtering prin actionConfig. |
+| `FormStepIndicator` | ~~`src/components/customers/FormStepIndicator.tsx`~~ | **DELETED** în commit `6eeb2b6` | Dead code, stepper e inline în `CustomerFormContent.tsx`. |
+| `CustomerDealContextCard` | `src/components/customers/CustomerDealContextCard.tsx` | `customer, onUpdate` | Outer card wrapper (rounded-xl border p-5). Layered cu DealContextBlock. |
+| `DealContextBlock` | `src/components/customers/DealContextBlock.tsx` | `customer, onUpdate` | Inner content + view/edit state. Post-commit `6eeb2b6` folosește h-8 + DatePicker. |
+
+**Regula la clonare**: când creezi componente echivalente pentru alt modul (ex: CarTypeBadge, ServiceStatusBadge), urmează EXACT aceleași signature patterns + color schemes. Nu inventa noi badge structures.
+
+#### 2.2.28 Data-specific details (grouping, statuses, checklists)
+
+**DocumentsTab grouping logic**: grupează contracte **per car_id** (NU per document type, NU per status):
+```ts
+// DocumentsTab.tsx:77-127 — groupContracts function
+function groupContracts(contracts: Contract[]) {
+  const byCarId = contracts.reduce((acc, c) => {
+    const key = c.car_id ?? 'other';
+    acc[key] = acc[key] ?? [];
+    acc[key].push(c);
+    return acc;
+  }, {} as Record<string, Contract[]>);
+
+  // Sort groups by most recent document
+  const sortedGroups = Object.entries(byCarId).map(([carId, items]) => ({
+    carId,
+    label: carId === 'other' ? 'Alte documente' : `${car.make} ${car.model} ${car.year}`,
+    items: items.sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
+  })).sort((a, b) => /* by most recent */);
+
+  return sortedGroups;
+}
+```
+
+- **Primary grouping**: `car_id` — toate documentele legate de aceeași mașină stau împreună
+- **Label**: `${make} ${model} ${year}` sau `"Alte documente"` pentru contracte fără `car_id`
+- **Sort within group**: `updated_at DESC` (cel mai recent primul)
+- **Sort across groups**: by most recent document in group (car with latest activity first)
+
+**InvoicesTab ANAF status badge colors**:
+```ts
+// InvoicesTab.tsx:23-54
+const anafStatusColors = {
+  draft: 'bg-slate-100 text-slate-600',
+  xml_generated: 'bg-blue-100 text-blue-600',
+  sent: 'bg-amber-100 text-amber-600',
+  accepted: 'bg-green-100 text-green-600',
+  rejected: 'bg-red-100 text-red-600',
+  error: 'bg-red-100 text-red-600',
+};
+```
+- Badge class: `inline-flex items-center rounded-md border px-1.5 py-0 text-[11px] font-medium` (11px tiny badge)
+- 6 statusuri distincte: draft (gray) → xml_generated (blue) → sent (amber) → accepted/rejected/error (green/red/red)
+
+**TestDriveTab checklist fields**: `test_drive_checklist` JSONB column cu 3 boolean fields:
+```ts
+// TestDriveTab.tsx:291-300
+const checklist = td.test_drive_checklist as Record<string, boolean> | null;
+const hasMissingItems = checklist && (
+  !checklist.id_verified ||        // CI verificat
+  !checklist.agreement_signed ||   // Acord semnat
+  !checklist.insurance_active      // Asigurare activă
+);
+```
+
+**Warning rendering**:
+```tsx
+{status === 'scheduled' && hasMissingItems && (
+  <span className="text-red-500 font-medium">! Date lipsă</span>
+)}
+```
+
+- 3 fields required înainte de test drive: ID card verificat, agreement semnat, asigurare activă
+- Warning "! Date lipsă" apare **doar** pe test drives **scheduled** (nu pe completed/cancelled)
+- Roșu `text-red-500 font-medium` inline în metadata row
+
+**Regula la clonare**: pentru orice entity cu pre-action checklist (ex: sale cu GDPR consent + contract signed + payment verified), folosește JSONB column + 3-5 boolean fields + same warning pattern.
+
+---
 
 **Gold standard:** `CustomerFormPage.tsx` (add), `CustomerEditPage.tsx` (edit), shell în `CustomerFormShell.tsx`, content în `CustomerFormContent.tsx`, secțiunile în `src/features/customer-form/components/`.
 
