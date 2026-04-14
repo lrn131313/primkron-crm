@@ -24,8 +24,8 @@ import {
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useLocation, useNavigate } from 'react-router-dom';
-import logoLight from '@/assets/logos/logo-crown-new.png';
 import logoDark from '@/assets/logos/logo-crown-dark.png';
+import logoLight from '@/assets/logos/logo-crown-new.png';
 import { NavLink } from '@/components/NavLink';
 import { getInitials } from '@/components/settings/shared-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -58,7 +58,7 @@ const principalItems = [
   { title: 'Dashboard', url: '/dashboard', icon: LayoutDashboard },
   { title: 'Calendar', url: '/calendar', icon: Calendar },
   { title: 'Clienți', url: '/clienti', icon: Users },
-  { title: 'Inventar', url: '/masini', icon: Car },
+  { title: 'Inventar', url: '/masini', icon: CarFront },
   { title: 'Comparare', url: '/comparare', icon: GitCompareArrows },
   { title: 'Alerte ITP/RCA', url: '/alerte', icon: ShieldAlert },
 ];
@@ -67,7 +67,7 @@ const principalItems = [
 const salesItems = [
   { title: 'Lead-uri', url: '/pipeline', icon: Target },
   { title: 'Vânzări', url: '/vanzari', icon: HandCoins },
-  { title: 'Test Drive', url: '/test-drive', icon: CarFront },
+  { title: 'Test Drive', url: '/test-drive', icon: Car },
   { title: 'Facturi', url: '/facturi', icon: Receipt },
   { title: 'Documente', url: '/documente', icon: FileText },
   { title: 'Rapoarte Vânzări', url: '/rapoarte-vanzari', icon: BarChart3 },

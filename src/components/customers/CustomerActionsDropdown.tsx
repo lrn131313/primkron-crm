@@ -1,5 +1,5 @@
 import {
-  CarFront,
+  Car,
   CheckSquare,
   Eye,
   FilePlus,
@@ -120,7 +120,7 @@ export function CustomerActionsDropdown({
             navigate(`/test-drive/nou?customerId=${customer.id}`);
           }}
         >
-          <CarFront className="mr-2 h-4 w-4" />
+          <Car className="mr-2 h-4 w-4" />
           Programează Test Drive
         </DropdownMenuItem>
 

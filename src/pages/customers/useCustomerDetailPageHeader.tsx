@@ -4,7 +4,6 @@ import {
   FileText,
   History,
   Info,
-  Key,
   Lock,
   Mail,
   MessageSquare,
@@ -157,7 +156,7 @@ export function useCustomerDetailPageHeader(
   const secondaryActions: HeaderAction[] = [
     {
       label: 'Rezervă mașină',
-      icon: Car,
+      icon: Lock,
       onClick: onReserveCarClick,
       disabled: reservedCars.length > 0,
     },
@@ -168,7 +167,7 @@ export function useCustomerDetailPageHeader(
     },
     {
       label: 'Programează Test Drive',
-      icon: Key,
+      icon: Car,
       onClick: onScheduleTestDriveClick,
     },
     {

@@ -1975,7 +1975,7 @@ Sursa unică de adevăr: **§2.1** (layout + table + pagination), **§8** (filte
 ## 13. Icon Mapping
 
 ### Sidebar
-Dashboard=`LayoutDashboard`, Calendar=`Calendar`, Clienți=`Users`, Inventar=`Car`, Comparare=`GitCompareArrows`, Lead-uri=`Target`, Test Drive=`CarFront`, Documente=`FileText`, Service=`Wrench`, Tasks=`CheckSquare`, Rapoarte=`BarChart3`, Setări=`Settings`
+Dashboard=`LayoutDashboard`, Calendar=`Calendar`, Clienți=`Users`, Inventar=`CarFront`, Comparare=`GitCompareArrows`, Lead-uri=`Target`, Test Drive=`Car`, Documente=`FileText`, Service=`Wrench`, Tasks=`CheckSquare`, Rapoarte=`BarChart3`, Setări=`Settings`
 
 ### Detail Sidebar Nav (L-Frame — all modules)
 info=`UserIcon`, notes=`MessageSquare`, activity=`History`
