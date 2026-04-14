@@ -18,7 +18,6 @@ import {
   Truck,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -44,6 +43,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { EQUIPMENT_CATEGORIES } from '@/constants/carEquipment';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { Car } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';
 import { CarStatusBadge } from './CarStatusBadge';

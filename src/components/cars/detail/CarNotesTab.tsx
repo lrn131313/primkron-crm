@@ -45,21 +45,16 @@ export function CarNotesTab({ carId }: { carId: string }) {
   };
 
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="rounded-xl border border-border bg-card p-5">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <MessageSquare className="h-4 w-4 text-primary" />
           Note
         </h3>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 text-sm"
-          onClick={() => setNoteInputFocused(true)}
-        >
+        <Button size="sm" className="h-8 text-sm" onClick={() => setNoteInputFocused(true)}>
           <Plus className="h-3.5 w-3.5 mr-1" />
-          Adaugă notă
+          Notă
         </Button>
       </div>
 

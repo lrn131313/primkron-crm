@@ -43,9 +43,16 @@ vi.mock('@/constants/carEquipment', () => ({
 }));
 
 vi.mock('@/contexts/CurrencyContext', () => ({
-  useCurrency: () => ({ currency: 'RON', exchangeRate: 1, isLoadingRate: false, rateLastUpdated: null, setCurrency: vi.fn() }),
-  useCurrencyFormat: () => (val: number | null | undefined) => val != null ? `${val.toLocaleString('ro-RO')} RON` : '—',
-  formatPrice: (val: number | null | undefined) => val != null ? `${val} RON` : '—',
+  useCurrency: () => ({
+    currency: 'RON',
+    exchangeRate: 1,
+    isLoadingRate: false,
+    rateLastUpdated: null,
+    setCurrency: vi.fn(),
+  }),
+  useCurrencyFormat: () => (val: number | null | undefined) =>
+    val != null ? `${val.toLocaleString('ro-RO')} RON` : '—',
+  formatPrice: (val: number | null | undefined) => (val != null ? `${val} RON` : '—'),
 }));
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

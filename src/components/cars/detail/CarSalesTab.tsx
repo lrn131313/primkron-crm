@@ -1,12 +1,11 @@
-import { ChevronRight, Plus, TrendingUp } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-
+import { ChevronRight, Plus, TrendingUp } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -41,7 +40,7 @@ export function CarSalesTab({ carId }: CarSalesTabProps) {
 
   if (isError)
     return (
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         <p className="text-sm text-muted-foreground">A apărut o eroare la încărcarea vânzărilor.</p>
       </div>
     );
@@ -75,7 +74,7 @@ export function CarSalesTab({ carId }: CarSalesTabProps) {
   };
 
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="rounded-xl border border-border bg-card p-5">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold flex items-center gap-2">

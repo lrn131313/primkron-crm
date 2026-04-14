@@ -1,8 +1,8 @@
-import { ChevronRight, Plus, Receipt } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
+import { ChevronRight, Plus, Receipt } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -88,7 +88,7 @@ export function CarInvoicesTab({ carId }: CarInvoicesTabProps) {
 
   if (isError)
     return (
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         <p className="text-sm text-muted-foreground">A apărut o eroare la încărcarea facturilor.</p>
       </div>
     );
@@ -96,7 +96,7 @@ export function CarInvoicesTab({ carId }: CarInvoicesTabProps) {
   const count = invoices.length;
 
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="rounded-xl border border-border bg-card p-5">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold flex items-center gap-2">

@@ -23,8 +23,8 @@ import {
 } from '@/components/ui/select';
 import { useAuth } from '@/hooks/useAuth';
 import type { Car } from '@/hooks/useCars';
-import { supabase } from '@/integrations/supabase/client';
 import { useServerPdfGenerate } from '@/hooks/useServerPdf';
+import { supabase } from '@/integrations/supabase/client';
 
 interface ShareCarDialogProps {
   car: Car;

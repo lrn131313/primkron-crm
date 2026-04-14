@@ -1,9 +1,19 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { useState, useMemo } from 'react';
+import {
+  Calendar,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ClipboardList,
+  Loader2,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,21 +24,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {
-  Calendar,
-  ClipboardList,
-  Plus,
-  Pencil,
-  Trash2,
-  ChevronRight,
-  ChevronDown,
-  Check,
-  Loader2,
-} from 'lucide-react';
-import { useTasks, TASK_TYPES, formatAssigneeNames } from '@/hooks/useTasks';
-import type { TaskWithRelations } from '@/hooks/useTasks';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
+import type { TaskWithRelations } from '@/hooks/useTasks';
+import { formatAssigneeNames, TASK_TYPES, useTasks } from '@/hooks/useTasks';
 import { formatTaskDueDate } from '@/lib/utils';
 
 interface CarTasksTabProps {
@@ -222,7 +222,7 @@ export function CarTasksTab({ carId }: CarTasksTabProps) {
 
   return (
     <>
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold flex items-center gap-2">

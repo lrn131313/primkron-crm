@@ -192,7 +192,7 @@ export const CarFormContent = ({
 
       {/* ═══ Tab 1: Basic Info ═══ */}
       <TabsContent value="general" className="space-y-5 mt-4">
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <CarIcon className="h-4 w-4 text-primary" />
             Informații de Bază
@@ -377,7 +377,7 @@ export const CarFormContent = ({
 
       {/* ═══ Tab 2: Technical Specs ═══ */}
       <TabsContent value="tehnic" className="space-y-5 mt-4">
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Cog className="h-4 w-4 text-primary" />
             Date Tehnice
@@ -570,7 +570,7 @@ export const CarFormContent = ({
           </div>
         </div>
 
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Wrench className="h-4 w-4 text-primary" />
             Date Identificare Motor
@@ -655,7 +655,7 @@ export const CarFormContent = ({
           </div>
         </div>
 
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <ClipboardList className="h-4 w-4 text-primary" />
             Alte Date Tehnice
@@ -769,7 +769,7 @@ export const CarFormContent = ({
       {/* ═══ Tab 3: Details ═══ */}
       <TabsContent value="detalii" className="space-y-5 mt-4">
         {/* Culori & Origine */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Palette className="h-4 w-4 text-primary" />
             Culori & Origine
@@ -851,7 +851,7 @@ export const CarFormContent = ({
         </div>
 
         {/* Documente & Facturare */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <FileText className="h-4 w-4 text-primary" />
             Documente & Facturare
@@ -908,7 +908,7 @@ export const CarFormContent = ({
         </div>
 
         {/* Înmatriculare & Certificate */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <BadgeCheck className="h-4 w-4 text-primary" />
             Înmatriculare & Certificate
@@ -1046,7 +1046,7 @@ export const CarFormContent = ({
         </div>
 
         {/* Stare Vehicul */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-primary" />
             Starea Vehiculului
@@ -1180,7 +1180,7 @@ export const CarFormContent = ({
         </div>
 
         {/* Inspecție Internă */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <ClipboardList className="h-4 w-4 text-primary" />
             Inspecție Internă
@@ -1245,7 +1245,7 @@ export const CarFormContent = ({
         </div>
 
         {/* Garanție, ITP, RCA */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Shield className="h-4 w-4 text-primary" />
             Garanție Producător
@@ -1295,7 +1295,7 @@ export const CarFormContent = ({
           </div>
         </div>
 
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <BadgeCheck className="h-4 w-4 text-primary" />
             ITP
@@ -1336,7 +1336,7 @@ export const CarFormContent = ({
           </div>
         </div>
 
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Shield className="h-4 w-4 text-primary" />
             RCA
@@ -1392,7 +1392,7 @@ export const CarFormContent = ({
         </div>
 
         {/* Intrastat */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Globe className="h-4 w-4 text-primary" />
             Intrastat
@@ -1535,7 +1535,7 @@ export const CarFormContent = ({
       {/* ═══ Tab 4: Pricing & Costs ═══ */}
       <TabsContent value="pret" className="space-y-5 mt-4">
         {/* Preț Achiziție */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Banknote className="h-4 w-4 text-primary" />
             Preț Achiziție
@@ -1574,7 +1574,7 @@ export const CarFormContent = ({
         </div>
 
         {/* Costuri Suplimentare */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Truck className="h-4 w-4 text-primary" />
             Costuri Suplimentare
@@ -1859,7 +1859,7 @@ export const CarFormContent = ({
         </div>
 
         {/* Total & Vânzare */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-primary" />
             Total & Vânzare
@@ -2044,7 +2044,7 @@ export const CarFormContent = ({
         </div>
 
         {/* Valoare & Piață */}
-        <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
             Valoare & Piață

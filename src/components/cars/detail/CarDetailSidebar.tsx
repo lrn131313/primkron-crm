@@ -1,5 +1,6 @@
+import { Car, ChevronDown, X } from 'lucide-react';
 import { useState } from 'react';
-import { ChevronDown, X, Car } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
   Sheet,
   SheetClose,
@@ -8,7 +9,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 // ── Types ──────────────────────────────────────────────────────────
@@ -33,7 +33,7 @@ interface CarDetailSidebarProps {
   onTabChange: (tab: string) => void;
 }
 
-export type { SidebarSection, SidebarItem };
+export type { SidebarItem, SidebarSection };
 
 // ── Helpers ────────────────────────────────────────────────────────
 

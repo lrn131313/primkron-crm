@@ -1,6 +1,6 @@
 import { Check, ChevronsUpDown, Loader2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { type ControllerRenderProps } from 'react-hook-form';
+import type { ControllerRenderProps } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import {
   Command,
@@ -67,7 +67,7 @@ export function CarCombobox({
   const { car: carById } = useCarById(field.value || undefined);
   const selectedFromResults = searchResults.find((c) => c.id === field.value);
   const selectedCar: CarLike | undefined =
-    selectedFromResults ?? (field.value ? carById ?? undefined : undefined);
+    selectedFromResults ?? (field.value ? (carById ?? undefined) : undefined);
 
   // Ensure the selected car is always visible in the list so the check mark renders
   const displayedCars = useMemo<CarLike[]>(() => {
@@ -127,7 +127,10 @@ export function CarCombobox({
             </Button>
           </FormControl>
         </PopoverTrigger>
-        <PopoverContent className="w-[--radix-popover-trigger-width] min-w-[280px] p-0" align="start">
+        <PopoverContent
+          className="w-[--radix-popover-trigger-width] min-w-[280px] p-0"
+          align="start"
+        >
           <Command shouldFilter={false}>
             <CommandInput
               className="h-8"

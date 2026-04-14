@@ -1,7 +1,7 @@
-import { DollarSign, Receipt, BarChart3, X } from 'lucide-react';
+import { BarChart3, DollarSign, Receipt, X } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import type { Car } from '@/hooks/useCars';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
+import type { Car } from '@/hooks/useCars';
 import { safeFormatDate } from '@/lib/utils';
 import { DetailRow } from './DetailRow';
 
@@ -124,7 +124,7 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
       {/* Cost Breakdown + Acquisition side by side */}
       <div className="grid gap-3 md:grid-cols-2">
         {/* Cost Breakdown */}
-        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="rounded-xl border border-border bg-card p-5">
           <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
             <DollarSign className="h-4 w-4 text-primary" />
             Detalii Costuri
@@ -306,7 +306,7 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
         {/* Right column: Acquisition + extras */}
         <div className="space-y-5">
           {/* Acquisition */}
-          <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+          <div className="rounded-xl border border-border bg-card p-5">
             <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
               <Receipt className="h-4 w-4 text-primary" />
               Achizitie
@@ -323,7 +323,7 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
 
           {/* vs MSRP comparison */}
           {car.msrp != null && car.msrp > 0 && car.list_price != null && (
-            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+            <div className="rounded-xl border border-border bg-card p-5">
               <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
                 <BarChart3 className="h-4 w-4 text-primary" />
                 Comparatie MSRP

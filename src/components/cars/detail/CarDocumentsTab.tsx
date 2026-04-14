@@ -1,5 +1,3 @@
-import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   ChevronDown,
   Download,
@@ -13,15 +11,17 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import { type CarDocument, useCarDocuments } from '@/hooks/useCarDocuments';
-import { type Contract, type ContractStatus, useContracts } from '@/hooks/useContracts';
 import type { Car } from '@/hooks/useCars';
+import { type Contract, type ContractStatus, useContracts } from '@/hooks/useContracts';
 import { cn, safeFormatDate } from '@/lib/utils';
 
 // --- Status styles (literal clone from Customer DocumentsTab) ---
@@ -184,7 +184,7 @@ function ItpRcaSection({ car }: { car: Car }) {
   if (!hasWarranty && !hasItpRca) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="rounded-xl border border-border bg-card p-5">
       <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
         <Shield className="h-4 w-4 text-primary" />
         Garanție & ITP / RCA
@@ -535,7 +535,7 @@ export function CarDocumentsTab({ car }: { car: Car }) {
   return (
     <div className="space-y-5">
       {/* Contracts Card */}
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <FileText className="h-4 w-4 text-primary" />
@@ -613,7 +613,7 @@ export function CarDocumentsTab({ car }: { car: Car }) {
       </div>
 
       {/* Uploaded Files Card (literal clone from Customer DocumentsTab) */}
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <Paperclip className="h-4 w-4 text-primary" />

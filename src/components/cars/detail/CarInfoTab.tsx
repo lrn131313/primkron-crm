@@ -138,7 +138,7 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
       {/* ── LEFT COLUMN ─────────────────────────────────────────── */}
       <div className="space-y-5">
         {/* Card: Cover Photo */}
-        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="rounded-xl border border-border bg-card p-5">
           {heroImage ? (
             <>
               {/* biome-ignore lint/a11y/useKeyWithClickEvents: image click */}
@@ -182,7 +182,7 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
         </div>
 
         {/* Card: Vehicle Details (collapsible) */}
-        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="rounded-xl border border-border bg-card p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <Info className="h-4 w-4 text-primary" />
@@ -295,7 +295,7 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
       {/* ── RIGHT SIDEBAR ───────────────────────────────────────── */}
       <div className="space-y-5">
         {/* Card: Status & Alerte */}
-        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="rounded-xl border border-border bg-card p-5">
           <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
             <Shield className="h-4 w-4 text-primary" />
             Status & Alerte
@@ -383,7 +383,7 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
         </div>
 
         {/* Card: Prețuri & Negociere */}
-        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+        <div className="rounded-xl border border-border bg-card p-5">
           <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
             <DollarSign className="h-4 w-4 text-primary" />
             Prețuri & Negociere
@@ -433,7 +433,7 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
 
         {/* Card: Note */}
         {hasNotes && (
-          <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+          <div className="rounded-xl border border-border bg-card p-5">
             <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
               <StickyNote className="h-4 w-4 text-primary" />
               Note
