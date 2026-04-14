@@ -124,7 +124,7 @@ function ServiceCard({
   const fmt = useCurrencyFormat();
 
   return (
-    <div className="group bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer">
+    <div className="group bg-muted/30 rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer">
       <div className="flex items-start justify-between gap-2">
         {/* Left: status icon + content */}
         <div className="flex items-start gap-2 flex-1 min-w-0">

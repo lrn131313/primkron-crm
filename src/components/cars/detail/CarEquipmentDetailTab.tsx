@@ -117,7 +117,7 @@ export function CarEquipmentDetailTab({ car, onUpdateCar }: CarEquipmentDetailTa
 
         {/* Add form (inline, expandable) */}
         {showAddForm && (
-          <div className="mb-4 rounded-md border border-border/60 bg-background p-3 space-y-3">
+          <div className="mb-4 rounded-md border border-border/60 bg-muted/30 p-3 space-y-3">
             <div className="space-y-2">
               <label className="text-sm font-medium">Dotări noi</label>
               <Textarea

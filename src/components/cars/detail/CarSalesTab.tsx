@@ -124,7 +124,7 @@ export function CarSalesTab({ carId }: CarSalesTabProps) {
             return (
               <div
                 key={sale.id}
-                className={`bg-background border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer ${lost ? 'opacity-60' : ''}`}
+                className={`bg-muted/30 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer ${lost ? 'opacity-60' : ''}`}
                 onClick={() => navigate(`/vanzari/${sale.id}`)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') navigate(`/vanzari/${sale.id}`);

@@ -186,7 +186,7 @@ function ReservationCard({
   const statusBadge = getStatusBadge(res);
 
   return (
-    <div className="group bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer">
+    <div className="group bg-muted/30 rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer">
       <div className="flex items-start justify-between gap-2">
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click area */}
         {/* biome-ignore lint/a11y/noStaticElementInteractions: card click area */}

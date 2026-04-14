@@ -104,7 +104,7 @@ function DocumentEntry({ contract }: { contract: Contract }) {
 
   return (
     <div
-      className="bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all group cursor-pointer"
+      className="bg-muted/30 rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all group cursor-pointer"
       onClick={() => navigate(`/documente/${contract.id}`)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') navigate(`/documente/${contract.id}`);
@@ -330,7 +330,7 @@ function UploadedDocumentEntry({
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: file entry click
     <div
-      className="bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all group cursor-pointer"
+      className="bg-muted/30 rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all group cursor-pointer"
       onClick={() => window.open(doc.file_url, '_blank', 'noopener,noreferrer')}
     >
       <div className="flex items-center justify-between gap-3">

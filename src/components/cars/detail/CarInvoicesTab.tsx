@@ -147,7 +147,7 @@ export function CarInvoicesTab({ carId }: CarInvoicesTabProps) {
             return (
               <div
                 key={inv.id}
-                className="border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer"
+                className="bg-muted/30 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer"
                 onClick={() => navigate(`/facturi/${inv.id}`)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') navigate(`/facturi/${inv.id}`);

@@ -108,7 +108,7 @@ export function CarNotesTab({ carId }: { carId: string }) {
           <button
             type="button"
             onClick={() => setNoteInputFocused(true)}
-            className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-background px-3 h-10 text-sm text-muted-foreground hover:border-border hover:bg-muted/30 transition-colors text-left"
+            className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-muted/30 px-3 h-10 text-sm text-muted-foreground hover:border-border hover:bg-muted/50 transition-colors text-left"
           >
             Scrie o notă...
           </button>
@@ -132,7 +132,7 @@ export function CarNotesTab({ carId }: { carId: string }) {
             {carNotes.map((note) => (
               <div
                 key={note.id}
-                className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-background"
+                className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-muted/30"
               >
                 {editingNoteId === note.id ? (
                   <div className="space-y-5">

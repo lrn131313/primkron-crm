@@ -209,7 +209,7 @@ function TestDriveCard({
 
   return (
     <div
-      className={`border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer group bg-background ${isViewOnly ? 'opacity-50' : ''}`}
+      className={`border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer group bg-muted/30 ${isViewOnly ? 'opacity-50' : ''}`}
     >
       <div className="flex items-start justify-between gap-2">
         {/* Left: complete button + customer + metadata */}

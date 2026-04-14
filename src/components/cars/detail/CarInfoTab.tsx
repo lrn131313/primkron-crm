@@ -208,7 +208,7 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
             style={{ gridTemplateRows: detailsExpanded ? '1fr' : '0fr' }}
           >
             <div className="min-h-0 overflow-hidden">
-              <div className="bg-background rounded-md border border-border/60 p-3.5 divide-y divide-border">
+              <div className="bg-muted/30 rounded-md border border-border/60 p-3.5 divide-y divide-border">
                 {/* Specificații */}
                 <FieldGrid
                   title="Specificații"

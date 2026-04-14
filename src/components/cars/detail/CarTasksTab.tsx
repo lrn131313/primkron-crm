@@ -324,7 +324,7 @@ export function CarTasksTab({ carId }: CarTasksTabProps) {
                         return (
                           <div
                             key={task.id}
-                            className={`group bg-background rounded-md border border-border/60 p-3 hover:shadow-sm transition-all cursor-pointer ${task.permissions.isViewOnly ? 'opacity-50' : ''}`}
+                            className={`group bg-muted/30 rounded-md border border-border/60 p-3 hover:shadow-sm transition-all cursor-pointer ${task.permissions.isViewOnly ? 'opacity-50' : ''}`}
                           >
                             <div className="flex items-start justify-between gap-2">
                               {/* biome-ignore lint/a11y/useKeyWithClickEvents: card click */}
@@ -515,7 +515,7 @@ function TaskCard({
 
   return (
     <div
-      className={`group bg-background rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer ${borderClass} ${isViewOnly ? 'opacity-50' : ''}`}
+      className={`group bg-muted/30 rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer ${borderClass} ${isViewOnly ? 'opacity-50' : ''}`}
     >
       <div className="flex items-start justify-between gap-2">
         {/* Left: checkbox + title + metadata */}
