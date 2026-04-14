@@ -996,6 +996,25 @@ Un detail page are **o singură** rând de KPI-uri, afișat via `CustomerDetailK
 
 **Regula**: dacă o metrică nouă trebuie arătată în tab (ex: Profit / zi), adaug-o la `CarDetailKPIs` cu per-tab rotation (§2.2.4.2), **NU** dublul-rând local.
 
+##### 2.2.5.4 Per-module full tab clone — NO generic delegation
+
+**REGULĂ LOCKED**: când cloni un tab din Customer pe alt modul (Cars / Service / Sales / etc.), **TREBUIE** să clonezi **tot fișierul** tab-ului (typic 200-450 linii), să-l adaptezi la modul + hook-ul specific, și să-l pui în `src/components/{module}/detail/`. **NU** delega rendering-ul la o componentă shared generică (`ActivityFeed`, `GenericTab`, etc.).
+
+**De ce**: componente generice shared **diverg vizual** față de Customer gold standard pe măsură ce Customer se iterează. În timp, shared-ul rămâne "baseline minimal" iar Customer primește feature-uri noi (filter Popover + Checkbox multi-select, DB counts via RPC, group by day, custom entry card cu icon colorat + routing). Modulul care deleagă la shared rămâne la baseline → drift vizual masiv.
+
+**Anti-exemplu** (fix-uit în Cars commit DP11): `CarActivityTab.tsx` era **8 linii** care wrappe-au `<ActivityFeed entries={...} />` shared. Customer `ActivityTab.tsx` avea **450 linii** cu filter Popover + Checkbox multi-select + DB counts via `get_activity_counts(p_customer_id)` RPC + group by 7/14/30 days + custom `ActivityEntry` cu icon colorat per entity type. **Total drift** pe un tab crucial.
+
+**Fix corect** (canonic):
+1. **SQL migration nouă**: `get_car_activity_counts(p_car_id uuid)` — mirror al RPC-ului Customer
+2. **Rewrite hook**: `useCarActivityLog` cu paritate API cu `useCustomerActivityLog` (limit + entityTypes + hasMore + realtime subscription pe `car_id=eq.`)
+3. **Clone tab**: `CarActivityTab.tsx` = 450 linii cu `ENTITY_CONFIG` + `ENTITY_FILTERS` + `FILTER_TO_ENTITY_TYPES` + `getEntityConfig` + `groupByDay` + `ActivityEntry` sub-component. Schimbă doar `customerId` → `carId`, `useCustomerActivityLog` → `useCarActivityLog`, `get_activity_counts` → `get_car_activity_counts`.
+
+**Când shared e OK**: primitive pure **fără** feature-uri customer-specific — ex: `DetailPageLayout`, `DetailPageHeader`, `DetailPageSidebar`, `useDetailPageTabs`, `FieldGrid`, `DetailPageKPIs` (configurabil prin props). Acestea sunt layout shells + inputuri generice, nu tab content.
+
+**Când shared NU e OK**: orice tab content care are business logic specific (filters, DB counts, groupare, entry cards cu routing). Acestea trebuie clonate în full per modul.
+
+**La clonare nouă** (Service / Sales / etc.): când creezi tab-ul echivalent, **copiază tot fișierul Customer** și adaptează-l. Citit complet. Nu wrap un `GenericTab`. Nu delega.
+
 **Gap între card-uri** în același tab: `gap-5` (20px) — aplicat via parent wrapper cu `flex flex-col gap-5`. Ex: DocumentsTab are 2 carduri stack-uite cu `gap-5` între ele.
 
 **Gap între columns Info tab** (left identity + right context/status): `gap-3` (12px) — **excepție deliberată** de la regula 20px, pentru densitate visual pe desktop. Vezi §2.2.7.1.
