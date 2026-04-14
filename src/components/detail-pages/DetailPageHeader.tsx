@@ -1,6 +1,7 @@
 // src/components/detail-pages/DetailPageHeader.tsx
-import type { ReactNode } from 'react';
+
 import { ArrowLeft, ChevronDown, Zap } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -64,8 +65,6 @@ export interface DetailPageHeaderProps {
   secondaryActions?: HeaderAction[];
   /** Optional extra elements between status and actions (e.g. phone/email buttons) */
   extraControls?: ReactNode;
-  /** Optional contextual alerts rendered below the header row */
-  alerts?: ReactNode;
 }
 
 // ── Component ──────────────────────────────────────────────────────
@@ -81,7 +80,6 @@ export function DetailPageHeader({
   primaryAction,
   secondaryActions = [],
   extraControls,
-  alerts,
 }: DetailPageHeaderProps) {
   const navigate = useNavigate();
 
@@ -207,9 +205,6 @@ export function DetailPageHeader({
           )}
         </div>
       </div>
-
-      {/* ── Contextual alerts ── */}
-      {alerts && <div className="flex flex-col gap-2 empty:hidden">{alerts}</div>}
     </div>
   );
 }
