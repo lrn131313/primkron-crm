@@ -75,9 +75,9 @@ export const CarFormShell = ({
       </div>
 
       {/* ── FORM STEP ── */}
-      <div className="pt-6 pb-6">
+      <div className="pb-6">
         <div className="max-w-3xl mx-auto">
-          <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
+          <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-5">
             {children}
 
             {/* Action buttons */}
