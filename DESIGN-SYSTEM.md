@@ -27,11 +27,12 @@
 
 | Dimensiune | Valoare | Când |
 |------------|---------|------|
-| `rounded-md` | 6px | **STANDARD — badges, butoane, alerte, inputs, KPI boxes** |
-| `rounded-xl` | 12px | Card wrapper (cards, form cards, KPI boxes) |
-| `rounded-full` | 50% | Doar avataruri și icon circles |
+| `rounded-md` | 6px | **STANDARD — badges, butoane, alerte, inputs, icon containers (KPI icon wrapper), table wrapper** |
+| `rounded-lg` | 8px | **Card wrapper** — shadcn `<Card>` default. KPI cards, info cards, dashboard cards |
+| `rounded-xl` | 12px | Form card pattern (`rounded-xl border-border/40 bg-gradient-to-b from-muted/30 p-5`) |
+| `rounded-full` | 50% | Doar avataruri, icon circles, FAB mobile batch |
 
-**NICIODATĂ `rounded-2xl` sau `rounded-3xl`.**
+**NICIODATĂ `rounded-2xl` sau `rounded-3xl`.** KPI `<Card>` = `rounded-lg` (default), NU `rounded-xl`.
 
 ### Spacing Scale
 
@@ -66,15 +67,16 @@
 | Element | Clasă |
 |---------|-------|
 | Page title (header card) | `text-lg font-bold` |
-| Page title (index) | `text-xl sm:text-2xl font-bold` |
+| Page title (index) | `text-xl font-bold` |
 | Form title | `text-xl font-bold` |
 | Section/card title | `text-base` |
-| Table header | `text-[12.5px]` |
+| Table header | `text-[12.5px]` (row-level via `[&>th]:text-[12.5px]`) |
+| Table body cells | `text-xs` (12px — badges, text, links — mandatoriu uniform) |
 | Body text | `text-sm` |
 | Labels/muted | `text-sm text-muted-foreground` |
 | Badges | `text-xs font-medium` |
-| KPI value | `text-lg font-bold` |
-| KPI/dates/meta | `text-xs text-muted-foreground` |
+| KPI value | `text-base font-bold leading-tight tabular-nums` |
+| KPI/dates/meta | `text-xs text-muted-foreground leading-tight` |
 
 ### Typography Line Heights
 
@@ -116,7 +118,35 @@
 
 ### 2.1 List Page (Tabel cu paginare)
 
-**Structure:** `flex flex-col gap-4 flex-1 min-h-0`
+**Ordinea obligatorie a secțiunilor pe pagina index** (gold standard: `CustomersIndex.tsx`):
+1. Page header (title + subtitle + primary action button)
+2. KPI cards row (§9)
+3. Filters row (§8)
+4. List (desktop table + mobile cards)
+5. Pagination
+6. Dialogs (delete confirm, batch delete, log communication, etc.)
+
+**Spacing între secțiuni:** `<div className="space-y-5">` pe wrapper-ul paginii (20px gap uniform).
+
+**Page header pattern:**
+```tsx
+<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+  <div>
+    <h1 className="text-xl font-bold">{Title}</h1>
+    <p className="text-sm text-muted-foreground">{Subtitle}</p>
+  </div>
+  <Button size="sm" onClick={…}>
+    <Plus className="h-4 w-4 mr-2" />
+    {Primary action}
+  </Button>
+</div>
+```
+- Title: `text-xl font-bold` (20px 700) — NU `text-xl sm:text-2xl`
+- Subtitle: `text-sm text-muted-foreground` (14px)
+- Primary button: `size="sm"` → `h-9 px-3 rounded-md` (36px) cu base `text-sm font-medium` (14px 500)
+- Icon: `Plus h-4 w-4 mr-2`
+
+**Structure wrapper list:** `flex flex-col gap-4 flex-1 min-h-0`
 - Mobile (`lg:hidden`): grid cards `gap-3`
 - Desktop (`hidden lg:block`): tabel
 
@@ -129,7 +159,10 @@
 **Header row inner:** `bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]`
 **Header cells:** `text-xs uppercase tracking-wider` (NU font-medium, NU text-muted-foreground pe cells)
 
-**Body row:** `bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30`
+**Body row:** `h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30`
+- **`h-[57px]` este LOCKED standard** — aplicat identic pe toate cele 10 tabele index din app (Customers, Cars, Sales, Contracts, Tasks, Service, Pipeline, TestDriveHistory, Alerts). NU schimba, NU înlocui cu `py-*` arbitrar.
+- Zebra striping: `even:bg-muted/30` (rândurile pare ușor gri, impare albe)
+- Hover: `hover:bg-muted/50`
 **Selected row:** adaugă `bg-primary/5` (se aplică peste even)
 **Checkbox cell:** `pl-4`
 **Name cell:** `text-xs font-medium truncate`, `<button type="button" className="hover:underline">` onClick → onView (NU span — accesibilitate)
@@ -276,11 +309,23 @@ dark:bg-{color}-950 dark:text-{color}-300 dark:border-{color}-800
 ### 3.2 Action Dropdown
 
 - Trigger: `variant="ghost" size="icon" className="h-8 w-8"`, MoreVertical `h-4 w-4`
-- Content: `align="end" className="w-52"`
-- Items: icon `h-4 w-4 mr-2`
+- Content: `align="end" className="w-52"` (208px)
+- Items: `text-sm` (14px — inherited default din `dropdown-menu.tsx`), icon `h-4 w-4 mr-2`
 - Status sub-menu: `DropdownMenuSub` + `DropdownMenuSubTrigger` (RefreshCw icon) + `DropdownMenuPortal` + `DropdownMenuSubContent`
 - Destructive: `className="text-destructive focus:text-destructive"`
 - **TOATE onClick: `e.stopPropagation()`**
+
+**Ordinea items — REGULĂ OBLIGATORIE cross-module:**
+
+1. **Acțiuni module-specific** (pot varia în ordine și număr): ex. `Generare Document`, `Rezervă Mașină` / `Anulează Rezervare` (mutex), `Adaugă Task`, `Programează Test Drive`, `Log comunicare`, `Crează deal`, etc.
+2. `<DropdownMenuSeparator />`
+3. **Standard closing block** (ordine fixă, mandatoriu pe orice modul):
+   - `Detalii` (Eye icon)
+   - `Editează` (Pencil icon)
+   - `Schimbă status` (RefreshCw icon + `DropdownMenuSub` cu statusurile ≠ status curent)
+   - `Șterge` (Trash2 icon, `text-destructive focus:text-destructive`) — **mereu ultimul**
+
+Gold standard: `src/components/customers/CustomerActionsDropdown.tsx`.
 
 ### 3.3 Butoane
 
@@ -391,7 +436,8 @@ Mobile only: `sm:hidden` · Tablet+: `hidden sm:flex` · Desktop: `hidden lg:blo
 ## 6. Convenții & Reguli
 
 ### DO
-- ✅ `rounded-md` pe badges, alerte, KPI boxes
+- ✅ `rounded-md` pe badges, alerte, inputs, icon containers, table wrapper
+- ✅ `rounded-lg` pe `<Card>` wrapper (shadcn default — KPI cards, info cards)
 - ✅ `table-fixed w-full` + `colgroup` pe o singură linie
 - ✅ `sticky top-0 z-10` pe TableHeader
 - ✅ `e.stopPropagation()` pe TOATE onClick-urile din tabel/dropdown
@@ -404,7 +450,8 @@ Mobile only: `sm:hidden` · Tablet+: `hidden sm:flex` · Desktop: `hidden lg:blo
 - ✅ Loading skeleton înainte de date
 
 ### DON'T
-- ❌ `rounded-lg` pe badges/buttons (doar `rounded-xl` pe Card wrapper)
+- ❌ `rounded-lg` pe badges/butoane/inputs (e rezervat pentru `<Card>` wrapper — shadcn default)
+- ❌ `rounded-xl` pe KPI cards sau card wrappers generale (doar pe form card pattern cu gradient)
 - ❌ `rounded-2xl`, `rounded-3xl` NICĂIERI
 - ❌ Schimba `py-16` pe empty states / icon sizes
 - ❌ Shadows custom pe carduri (doar `shadow-sm` pe Card)
@@ -420,25 +467,23 @@ Mobile only: `sm:hidden` · Tablet+: `hidden sm:flex` · Desktop: `hidden lg:blo
 ## 7. Checklist Pagină Nouă
 
 ### List Page
-- [ ] Outer wrapper: `flex flex-col gap-4` cu `ref` pt scroll reset
-- [ ] `ITEMS_PER_PAGE = 20`, empty state returnată înainte de tabel (early return)
-- [ ] Empty state: `py-16 text-center`, icon `h-12 w-12 rounded-full bg-muted p-4`, title `mt-4 text-lg font-semibold`, subtitle `mt-1 text-sm`
-- [ ] **Table wrapper:** `hidden lg:block rounded-md border overflow-auto bg-white dark:bg-background` — NU `flex-1`, NU `min-h-*`
-- [ ] **Table:** `table-fixed w-full`, `<colgroup>` cu widths % pe o singură linie
-- [ ] **Header:** `<TableHeader className="sticky top-0 z-10">`, row `bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]`, cells `text-xs uppercase tracking-wider`
-- [ ] **Body rows:** `bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30`, selected adaugă `bg-primary/5`
-- [ ] **Text cells:** `text-muted-foreground text-xs truncate` (**text-xs**, nu text-sm)
-- [ ] **Name cell:** `text-xs font-medium truncate`, span `cursor-pointer hover:underline`
-- [ ] **Status dropdown:** `h-7 w-[140px] text-xs md:text-xs font-medium px-2.5 py-1` + `statusTriggerClass()` dinamic; SelectContent `[&_*]:!text-xs`; SelectItem `text-xs py-1 pl-6`
-- [ ] **Desktop actions:** `flex items-center gap-0.5`, Eye `h-7 w-7 ghost`, icon `h-3.5 w-3.5 text-muted-foreground` + ActionsDropdown
-- [ ] **Mobile cards:** `grid gap-3 lg:hidden`, card `p-4`, selected `ring-2 ring-primary`; actions: Pencil `h-8 w-8` + ActionsDropdown
-- [ ] **Batch header checkbox:** selectează/deselectează doar pagina curentă; `indeterminate` când selecție mixtă
-- [ ] **Paginare:** `flex items-center justify-between gap-2 px-2`, vizibilă doar când `totalPages > 1`
-- [ ] Prev/Next: `size="icon" h-8 w-8 outline`, disabled la capete
-- [ ] Pagini: `size="icon" h-8 w-8`, `variant="default"` pe curentă
-- [ ] Elipsă: `<span className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground">…</span>`
-- [ ] Scroll to top la schimbare pagină via `ref.current?.closest('main')?.scrollTo(...)`
-- [ ] Reset `currentPage` la 1 când se schimbă filtrele (`useEffect`)
+Sursa unică de adevăr: **§2.1** (layout + table + pagination), **§8** (filters), **§9** (KPI cards), **§3.2** (action dropdown), **§3.6** (bulk selection). Nu duplica valorile aici — când clonezi, deschide secțiunile respective.
+
+- [ ] Ordinea secțiunilor (Header → KPI → Filters → List → Pagination → Dialogs) — vezi §2.1
+- [ ] Wrapper pagină `<div className="space-y-5">` (20px gap)
+- [ ] Page header: title `text-xl font-bold` + subtitle `text-sm text-muted-foreground` + primary button `size="sm"` — vezi §2.1
+- [ ] KPI row: `<Card>` shadcn default (`rounded-lg`), number `text-base font-bold leading-tight tabular-nums` — vezi §9
+- [ ] Filters: `hidden lg:flex lg:flex-wrap gap-2 items-center`, search + triggers + reset + export — vezi §8
+- [ ] Table wrapper `hidden lg:block rounded-md border overflow-auto bg-white dark:bg-background` (NU `flex-1`/`min-h-*`)
+- [ ] Table `table-fixed w-full` + `<colgroup>` cu widths % pe o singură linie
+- [ ] Body row **LOCKED `h-[57px]`** + `even:bg-muted/30` + `hover:bg-muted/50` — vezi §2.1
+- [ ] Actions column 8% width, Eye `h-7 w-7` + ActionsDropdown `h-8 w-8`
+- [ ] Status column ~16% width, Select trigger `h-7 w-[140px] text-xs font-medium`
+- [ ] Actions dropdown closing block obligatoriu: Detalii → Editează → Schimbă status → Șterge (vezi §3.2)
+- [ ] Batch: select-all = doar pagina curentă; bar în table header `h-7 text-xs` — vezi §3.6
+- [ ] Pagination `flex items-center justify-between gap-2 px-2`, page buttons `h-8 w-8`, display `text-sm text-muted-foreground`
+- [ ] `ITEMS_PER_PAGE = 20`, empty state `py-16 text-center`
+- [ ] Scroll to top la schimbare pagină; reset `currentPage` la 1 când se schimbă filtrele
 
 ### Detail Page (L-Frame)
 - [ ] L-frame: `flex-1 flex flex-col`
@@ -465,15 +510,6 @@ Mobile only: `sm:hidden` · Tablet+: `hidden sm:flex` · Desktop: `hidden lg:blo
 - [ ] Inline actions: `h-7 w-7 ghost icon`
 - [ ] Timeline: `pl-6 space-y-4`, dot `h-2.5 w-2.5`, line `w-px bg-border`
 
-### Page Index (Wrapper)
-- [ ] Container `space-y-4 md:space-y-6`
-- [ ] Header: title `text-xl sm:text-2xl font-bold`, add button `w-full sm:w-auto`
-- [ ] Search `pl-9` cu icon `absolute left-3`, container `flex-1 min-w-[220px] max-w-sm`
-- [ ] Filter select `sm:w-[140px]`, multi-select Popover `w-[200px]`
-- [ ] Mobile filters: Sheet `w-[320px] sm:w-[380px]`, filter badge `h-5 w-5 rounded-full`
-- [ ] Batch: Badge `h-9 px-3`, mobile FAB `h-14 w-14 rounded-full`
-- [ ] Order: Header → KPI → Filters → List → Dialogs
-
 ### Form Page
 - [ ] Back `variant="default" size="sm"` (NU ghost!)
 - [ ] Container `max-w-3xl mx-auto space-y-6` — FĂRĂ Card
@@ -492,36 +528,45 @@ Mobile only: `sm:hidden` · Tablet+: `hidden sm:flex` · Desktop: `hidden lg:blo
 
 ## 8. Compact Filters (Desktop — Gold Standard: Customers)
 
-**Container:** `hidden lg:flex lg:flex-wrap gap-2 items-center`
+**Container desktop:** `hidden lg:flex lg:flex-wrap gap-2 items-center`
 
-**Search input:** `h-8 text-xs pl-8`, container `relative flex-1 min-w-[160px] max-w-[250px]`
-- Search icon: `absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground`
+**Search input:** container `relative flex-1 min-w-[160px] max-w-[250px]`
+- Input desktop: `pl-8 h-8 text-sm` (32px, 14px)
+- **Responsive font**: pe mobil (`lg:hidden` block) input-ul folosește `pl-9 h-8` fără override → moștenește `Input` default `text-base md:text-sm`, deci **16px pe mobile (anti-zoom iOS Safari), 14px desktop**. Nu adăuga `text-sm` pe input-ul mobil.
+- Search icon desktop: `absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground`
+- Search icon mobile: `absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground`
 
-**Trigger buttons (Popover):** `h-8 text-xs sm:w-[130px] justify-between font-normal`
+**Trigger buttons (Popover multi-select):** `h-8 text-sm sm:w-[130px] justify-between font-normal`
+- `font-normal` **explicit** (override peste Button base `font-medium`) — contrast vizual față de primary action buttons (`Adaugă …`) care rămân `font-medium`
 - Active: `border-primary/50`
 - Chevron: `ChevronsUpDown ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50`
 
 **Popover content:** `w-[180px] p-0`
-- Items: `px-2.5 py-1.5 text-xs hover:bg-muted transition-colors`
-- Checkbox: `h-3.5 w-3.5 pointer-events-none`
-- Reset button: `px-2.5 py-1.5 text-xs text-muted-foreground`, X `h-3 w-3`
+- Items: `flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left`
+- Checkbox: `pointer-events-none h-3.5 w-3.5`
+- Reset în dropdown (doar când ≥1 selectat): separator `<div className="border-t" />` + buton `flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors`, X `h-3 w-3`
 
-**Select (tip client):** `SelectTrigger className="sm:w-[130px] text-xs md:text-xs h-8"`
-- SelectItem: `className="text-xs"`
+**Select (single-select, ex. Tip Client):** `SelectTrigger className="sm:w-[130px] text-sm md:text-sm h-8"`
+- SelectItem: `className="text-sm"`
 
-**Reset filters:** `variant="ghost" size="sm" className="text-xs h-8"`, X `h-3 w-3 mr-1`
-**Export:** `variant="outline" size="sm" className="ml-auto shrink-0 h-8 text-xs"`
+**Global Reset button** (apare doar când `hasActiveFilters`): `variant="ghost" size="sm" className="text-sm h-8"`, X `h-3 w-3 mr-1`
+**Export CSV:** `variant="outline" size="sm" className="ml-auto shrink-0 h-8 text-sm"`, Download `h-3.5 w-3.5 mr-1`
 
-**activeFilterCount:** include search în count
+**activeFilterCount:** include search în count (`[filters.search, ...].filter(Boolean).length`)
 
-**Mobile filters:** Sheet `w-[320px] sm:w-[380px]`, full-width buttons, `space-y-4`
-- Labels: `text-xs font-medium text-muted-foreground`
-- Filter badge: `h-5 w-5 rounded-full`
+**Mobile filters (Sheet drawer):** `w-[320px] sm:w-[380px]`, full-width inputs, wrapper `px-4 py-4 space-y-4`
+- Section wrapper: `space-y-1.5`
+- Labels: `text-sm font-medium text-muted-foreground`
+- Trigger buttons: `w-full justify-between font-normal h-8 text-sm`
+- Popover items (mobile): `px-3 py-2 text-sm hover:bg-muted transition-colors text-left`
+- Full-width Reset: `variant="secondary" size="sm" w-full h-8` + X `h-4 w-4 mr-1`
+- Active filter badge (pe trigger-ul "Filtre"): `h-5 w-5 p-0 rounded-full text-sm`
 
-**Mobile filter row (lg:hidden):** `flex gap-2 items-center`
-- "Filtre" button: `flex-1 h-10` (ocupă spațiul disponibil) cu badge activ `h-5 w-5 rounded-full`
-- Export: `size="icon" h-10 w-10 variant="outline"` (icon-only, fără text pe mobile)
-- Search: pe rând separat sau în Sheet
+**Mobile filter row (lg:hidden), search pe rând separat:**
+- Wrapper: `space-y-2` pentru search deasupra + rândul Filtre/Export dedesubt
+- Rândul: `flex gap-2`
+- "Filtre" button: `variant="outline" className="flex-1 h-8"` + `SlidersHorizontal h-4 w-4 mr-2`
+- Export icon-only: `variant="outline" size="icon" className="h-8 w-8 shrink-0"` + `Download h-4 w-4`
 
 ---
 
@@ -529,12 +574,14 @@ Mobile only: `sm:hidden` · Tablet+: `hidden sm:flex` · Desktop: `hidden lg:blo
 
 **Grid:** `grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1`
 - Orphan fix: ultimul card span 2 coloane pe mobile, 1 coloană pe md+ (evită gap vizual)
-**Card:** `CardContent className="pt-4 pb-4 px-4"`
+**Card wrapper:** `<Card>` shadcn default = `rounded-lg border bg-card text-card-foreground shadow-sm` (NU adăuga `rounded-xl`)
+**Card content:** `<CardContent className="pt-4 pb-4 px-4">`
 **Layout:** `flex items-center gap-3` (icon stânga, text dreapta)
 **Icon container:** `rounded-md p-2 ${bgColor}` (ex: `bg-slate-100 dark:bg-slate-950`)
 **Icon:** `h-5 w-5 ${color}` (ex: `text-slate-700 dark:text-slate-300`)
-**Number:** `text-lg font-bold leading-tight`
+**Number:** `text-base font-bold leading-tight tabular-nums` (16px — `tabular-nums` mandatoriu pentru aliniere cifre)
 **Label:** `text-xs text-muted-foreground leading-tight`
+**NU fi tentat să folosești `text-lg` pentru number** — e `text-base` (16px) în tot codebase-ul.
 
 **Culori KPI (Customers):**
 - Total Clienți: slate
@@ -561,18 +608,6 @@ Mobile only: `sm:hidden` · Tablet+: `hidden sm:flex` · Desktop: `hidden lg:blo
 - Prefix cu `'` dacă începe cu: `=`, `+`, `-`, `@`, `\t`, `\r`
 - Wrap în `""` dacă conține `,`, `"`, `\n`
 - UTF-8 BOM (`\uFEFF`) pentru compatibilitate Excel
-
----
-
-## 12. Page Index Pattern
-
-**Header:** `flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`
-**Search:** `relative flex-1 min-w-[220px] max-w-sm`, debounce 300ms
-**Filter select:** `sm:w-[140px]`, value "all" pt "Toate"
-**Multi-select:** Popover `w-[200px] p-0`, items `px-3 py-2 text-sm hover:bg-muted`, active border `border-primary/50`
-**Reset:** `variant="ghost" size="sm"`, X icon
-**Mobile filters:** Sheet `w-[320px] sm:w-[380px]`, label `text-xs font-medium text-muted-foreground`, spacing `mt-6 space-y-4`
-**View toggle:** `flex items-center border rounded-md`, buttons `h-9 w-9` ghost/default, rounded corners clipped
 
 ---
 
