@@ -4,6 +4,8 @@ import { Check, ChevronsUpDown, Clock, Loader2, Save } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { CarCombobox } from '@/components/cars/CarCombobox';
+import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
 import { Button } from '@/components/ui/button';
 import {
   Command,
@@ -33,8 +35,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { CarCombobox } from '@/components/cars/CarCombobox';
-import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
 import {
   type Contract,
   type ContractType,
@@ -275,7 +275,11 @@ export const ContractFormDialog = ({
           },
         });
         if (shouldPreview && PDF_SUPPORTED_TYPES.includes(values.document_type)) {
-          pdfPreview.mutate({ entityType: 'contract', entityId: contract.id, documentType: values.document_type });
+          pdfPreview.mutate({
+            entityType: 'contract',
+            entityId: contract.id,
+            documentType: values.document_type,
+          });
         }
         onOpenChange(false);
       } catch {
@@ -303,7 +307,11 @@ export const ContractFormDialog = ({
       try {
         const created = await createContract.mutateAsync(input);
         if (shouldPreview && PDF_SUPPORTED_TYPES.includes(values.document_type) && created?.id) {
-          pdfPreview.mutate({ entityType: 'contract', entityId: created.id, documentType: values.document_type });
+          pdfPreview.mutate({
+            entityType: 'contract',
+            entityId: created.id,
+            documentType: values.document_type,
+          });
         }
         onOpenChange(false);
       } catch {
@@ -377,9 +385,7 @@ export const ContractFormDialog = ({
                   <FormField
                     control={form.control}
                     name="customer_id"
-                    render={({ field }) => (
-                      <CustomerCombobox field={field} label="Client *" />
-                    )}
+                    render={({ field }) => <CustomerCombobox field={field} label="Client *" />}
                   />
                 )}
 
@@ -592,6 +598,7 @@ export const ContractFormDialog = ({
                               minHour={6}
                               maxHour={21}
                               maxMinute={30}
+                              className="h-8 text-sm"
                             />
                           </FormControl>
                           <FormMessage />

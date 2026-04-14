@@ -1,13 +1,22 @@
-import { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
+import { ro } from 'date-fns/locale';
+import {
+  Banknote,
+  Building2,
+  CalendarClock,
+  Car,
+  CreditCard,
+  Pencil,
+  RefreshCw,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -15,17 +24,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Car,
-  Banknote,
-  CreditCard,
-  RefreshCw,
-  Building2,
-  CalendarClock,
-  Pencil,
-} from 'lucide-react';
-import { format } from 'date-fns';
-import { ro } from 'date-fns/locale';
+import { Textarea } from '@/components/ui/textarea';
+import { supabase } from '@/integrations/supabase/client';
+import { cn } from '@/lib/utils';
 
 interface DealContext {
   id: string;
@@ -136,7 +137,7 @@ export const DealContextBlock = ({
           <div className="space-y-1">
             <Label className="text-sm">Model interes</Label>
             <Input
-              className="h-9 text-sm"
+              className="h-8 text-sm"
               placeholder="ex: Dacia Duster 2024"
               value={form.model_interes}
               onChange={(e) => setForm((f) => ({ ...f, model_interes: e.target.value }))}
@@ -147,7 +148,7 @@ export const DealContextBlock = ({
             <div className="space-y-1">
               <Label className="text-sm">Buget (RON)</Label>
               <Input
-                className="h-9 text-sm"
+                className="h-8 text-sm"
                 type="number"
                 placeholder="ex: 25000"
                 value={form.buget}
@@ -160,7 +161,7 @@ export const DealContextBlock = ({
                 value={form.tip_finantare}
                 onValueChange={(v) => setForm((f) => ({ ...f, tip_finantare: v }))}
               >
-                <SelectTrigger className="h-9 text-sm">
+                <SelectTrigger className="h-8 text-sm">
                   <SelectValue placeholder="Alege..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -176,28 +177,26 @@ export const DealContextBlock = ({
           <div className="space-y-1">
             <Label className="text-sm">Competitor</Label>
             <Input
-              className="h-9 text-sm"
+              className="h-8 text-sm"
               placeholder="ex: Renault Sibiu"
               value={form.competitor}
               onChange={(e) => setForm((f) => ({ ...f, competitor: e.target.value }))}
             />
           </div>
 
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0 overflow-hidden">
             <Label className="text-sm">Data estimată cumpărare</Label>
-            <Input
-              className="h-9 text-sm"
-              type="date"
+            <DatePicker
               value={form.data_estimata_cumparare}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, data_estimata_cumparare: e.target.value }))
-              }
+              onChange={(date) => setForm((f) => ({ ...f, data_estimata_cumparare: date }))}
+              placeholder="Selectează data"
+              className="h-8"
             />
           </div>
 
           <div className="space-y-2">
             <label
-              className={`flex items-center gap-3 rounded-md border h-9 px-3 cursor-pointer transition-all ${form.trade_in ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
+              className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${form.trade_in ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
             >
               <Checkbox
                 checked={form.trade_in}
@@ -250,25 +249,37 @@ export const DealContextBlock = ({
             <div className="grid grid-cols-2 gap-x-4">
               {customer.model_interes && (
                 <div className="group col-span-2 flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
-                  <span className="text-xs text-muted-foreground uppercase tracking-wide">Model interes</span>
-                  <div className="flex items-center gap-1.5"><span className="text-sm font-medium truncate" title={customer.model_interes}>{customer.model_interes}</span></div>
+                  <span className="text-xs text-muted-foreground uppercase tracking-wide">
+                    Model interes
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-medium truncate" title={customer.model_interes}>
+                      {customer.model_interes}
+                    </span>
+                  </div>
                 </div>
               )}
               {customer.buget && (
                 <div className="group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
-                  <span className="text-xs text-muted-foreground uppercase tracking-wide">Buget</span>
-                  <div className="flex items-center gap-1.5"><span className="text-sm font-medium">
-                    {new Intl.NumberFormat('ro-RO', {
-                      style: 'currency',
-                      currency: 'RON',
-                      minimumFractionDigits: 0,
-                    }).format(customer.buget)}
-                  </span></div>
+                  <span className="text-xs text-muted-foreground uppercase tracking-wide">
+                    Buget
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-medium">
+                      {new Intl.NumberFormat('ro-RO', {
+                        style: 'currency',
+                        currency: 'RON',
+                        minimumFractionDigits: 0,
+                      }).format(customer.buget)}
+                    </span>
+                  </div>
                 </div>
               )}
               {customer.tip_finantare && (
                 <div className="group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
-                  <span className="text-xs text-muted-foreground uppercase tracking-wide">Finanțare</span>
+                  <span className="text-xs text-muted-foreground uppercase tracking-wide">
+                    Finanțare
+                  </span>
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm font-medium">
                       {FINANTARE_LABELS[customer.tip_finantare] ?? customer.tip_finantare}
@@ -278,24 +289,41 @@ export const DealContextBlock = ({
               )}
               {customer.trade_in && (
                 <div className="group col-span-2 flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
-                  <span className="text-xs text-muted-foreground uppercase tracking-wide">Trade-in</span>
-                  <div className="flex items-center gap-1.5"><span className="text-sm font-medium truncate" title={customer.trade_in_descriere ?? 'Da'}>{customer.trade_in_descriere ?? 'Da'}</span></div>
+                  <span className="text-xs text-muted-foreground uppercase tracking-wide">
+                    Trade-in
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="text-sm font-medium truncate"
+                      title={customer.trade_in_descriere ?? 'Da'}
+                    >
+                      {customer.trade_in_descriere ?? 'Da'}
+                    </span>
+                  </div>
                 </div>
               )}
               {customer.competitor && (
                 <div className="group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
-                  <span className="text-xs text-muted-foreground uppercase tracking-wide">Competitor</span>
-                  <div className="flex items-center gap-1.5"><span className="text-sm font-medium">{customer.competitor}</span></div>
+                  <span className="text-xs text-muted-foreground uppercase tracking-wide">
+                    Competitor
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-medium">{customer.competitor}</span>
+                  </div>
                 </div>
               )}
               {customer.data_estimata_cumparare && (
                 <div className="group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
-                  <span className="text-xs text-muted-foreground uppercase tracking-wide">Termen estimat</span>
-                  <div className="flex items-center gap-1.5"><span className="text-sm font-medium">
-                    {format(new Date(customer.data_estimata_cumparare), 'd MMM yyyy', {
-                      locale: ro,
-                    })}
-                  </span></div>
+                  <span className="text-xs text-muted-foreground uppercase tracking-wide">
+                    Termen estimat
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-medium">
+                      {format(new Date(customer.data_estimata_cumparare), 'd MMM yyyy', {
+                        locale: ro,
+                      })}
+                    </span>
+                  </div>
                 </div>
               )}
             </div>
