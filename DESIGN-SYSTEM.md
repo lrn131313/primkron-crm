@@ -656,9 +656,124 @@ Alte module pot avea alte grupări (ex: Car → **GENERAL**, **SPECIFICAȚII**, 
 
 ##### 2.2.3.6 Mobile — DetailPageMobileNav
 
-Sub `lg` breakpoint (1024px), sidebar-ul desktop dispare și e înlocuit de `DetailPageMobileNav` — tot din `DetailPageSidebar.tsx` export, dar render-at ca `Sheet` drawer. Conține aceleași secțiuni și items, dar lățime full (`w-full`) și trigger dintr-un icon button sau floating button.
+Sub `lg` breakpoint (1024px), sidebar-ul desktop dispare (`hidden lg:flex`) și e înlocuit de `DetailPageMobileNav` — exported din același fișier `DetailPageSidebar.tsx`, dar render-at ca dropdown trigger button deasupra main content + Sheet drawer din stânga.
 
-(Detaliile exact ale mobile nav — sheet side, trigger location, width — sunt în `DetailPageSidebar.tsx`. Pentru clonare, folosește primitivele existente cum sunt — nu rescrie.)
+**Outer wrapper** (vizibil sub lg):
+```tsx
+<div className="lg:hidden shrink-0 border-b bg-background px-3 py-2">
+  <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+    <SheetTrigger asChild>
+      <button
+        type="button"
+        className="flex items-center gap-2 w-full h-9 px-3 rounded-md border border-border/60 bg-muted/30 hover:bg-muted/50 transition-colors"
+      >
+        <ActiveIcon className="h-4 w-4 text-primary shrink-0" />
+        <span className="text-sm font-medium">{activeItem?.label || 'Info'}</span>
+        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground ml-auto" />
+      </button>
+    </SheetTrigger>
+    {/* … SheetContent cu sidebar full */}
+  </Sheet>
+</div>
+```
+
+- **Outer container**: `lg:hidden shrink-0 border-b bg-background px-3 py-2`
+  - `lg:hidden` — invizibil pe desktop
+  - `border-b` — separator orizontal față de main content
+  - `px-3 py-2` — padding modest
+- **Trigger button** (shows active tab name):
+  - **Height**: `h-9` (36px) — ⚠️ **diferit de standardul h-8 din form**, istoric probabil. NU a fost migrat încă. Pentru clonare: poți lăsa h-9 sau migrate la h-8.
+  - Width: `w-full` (umple tot viewport-ul minus padding)
+  - Background: `bg-muted/30 hover:bg-muted/50`
+  - Border: `border border-border/60 rounded-md`
+  - Content: flex row `items-center gap-2` cu:
+    - Active tab icon: `h-4 w-4 text-primary shrink-0`
+    - Active tab label: `text-sm font-medium` (e.g., "Info", "Note", "Sarcini")
+    - Trailing chevron: `h-3.5 w-3.5 text-muted-foreground ml-auto`
+
+**Sheet drawer** (pe click pe trigger):
+```tsx
+<SheetContent
+  side="left"
+  className="w-64 p-0 [&>button:last-child]:hidden"
+  aria-describedby={undefined}
+>
+  <SheetHeader className="flex flex-row items-center justify-between px-4 pt-4 pb-2 border-b space-y-0">
+    <SheetTitle className="text-sm font-semibold">Navigare</SheetTitle>
+    <SheetClose asChild>
+      <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full">
+        <X className="h-4 w-4" />
+        <span className="sr-only">Închide</span>
+      </Button>
+    </SheetClose>
+  </SheetHeader>
+  <nav className="flex flex-col py-2 px-3 overflow-y-auto">
+    {sections.map((section, sIdx) => (
+      <div key={section.key}>
+        {sIdx > 0 && <hr className="border-border my-1" />}
+        <div className="px-1 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {section.label}
+        </div>
+        <div className="space-y-0.5">
+          {section.items.map((item) => (
+            <TabButton
+              key={item.id}
+              {...item}
+              activeTab={activeTab}
+              onClick={() => {
+                onTabChange(item.id);
+                setMobileNavOpen(false);  // auto-close după selecție
+              }}
+            />
+          ))}
+        </div>
+      </div>
+    ))}
+  </nav>
+</SheetContent>
+```
+
+- **Sheet side**: `"left"` (drawer din stânga)
+- **Width**: `w-64` (256px — mai lat decât sidebar-ul desktop `w-44`=176px, pentru că pe mobile user tap targets trebuie mai spațioase)
+- **Padding outer**: `p-0` (gestionăm intern prin `nav` + `SheetHeader`)
+- **`[&>button:last-child]:hidden`** — ascunde butonul X default din shadcn Sheet (folosim un buton custom în SheetHeader)
+- **`aria-describedby={undefined}`** — opt-out de accessibility warning (nu avem description)
+
+**SheetHeader**:
+- `flex flex-row items-center justify-between px-4 pt-4 pb-2 border-b space-y-0`
+- Title: `SheetTitle className="text-sm font-semibold"` — "Navigare"
+- Close button custom: `Button variant="ghost" size="icon" className="h-7 w-7 rounded-full"` + `X h-4 w-4` + `sr-only "Închide"`
+
+**Nav container**:
+- `flex flex-col py-2 px-3 overflow-y-auto`
+- Section iteration with `<hr my-1>` dividers between (doar pentru `sIdx > 0`)
+- **Section labels DIFFERITE de desktop**: pe mobile, labels sunt **NON-collapsible** (simple `<div>`, nu `<button>`). Pe desktop, section labels sunt toggle buttons cu chevron. Mobile păstrează toate secțiunile mereu expanded pentru simplitate.
+- Section label classes: `px-1 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground`
+- Items container: `space-y-0.5` (2px între items — mai dens ca desktop)
+- **Item component**: reuse `TabButton` identic cu desktop (§2.2.3.3) — același active state, same icon, same badges
+- **Auto-close pe selecție**: `onClick` call-back apelează `setMobileNavOpen(false)` după `onTabChange(item.id)` — user nu trebuie să închidă manual drawer-ul după selectare tab
+
+**Exports din DetailPageSidebar.tsx**:
+```tsx
+export { DesktopSidebar as DetailPageDesktopSidebar };
+export { MobileNav as DetailPageMobileNav };
+
+/** Convenience wrapper that renders both. */
+export function DetailPageSidebar(props: DetailPageSidebarProps) {
+  return (
+    <>
+      <DesktopSidebar {...props} />
+      <MobileNav {...props} />
+    </>
+  );
+}
+```
+
+- **`DetailPageDesktopSidebar`** — named export pentru cazurile când vrei să rendermeze doar desktop (ex: în DOM positions diferite)
+- **`DetailPageMobileNav`** — named export pentru mobile standalone
+- **`DetailPageSidebar`** (default-ish) — convenience wrapper care randomizes ambele. Use-ul recomandat în `DetailPageLayout.tsx`.
+
+**Regula la clonare**: pentru orice detail page, mobile nav e **identic** în structură — doar `sections` config diferă per modul. Nu rescrie — reuse `DetailPageMobileNav` primitiv.
 
 ##### 2.2.3.7 Collapsible + localStorage persistence
 
@@ -881,13 +996,11 @@ Main card "Date Client" care conține 3 sub-secțiuni colapsabile (Contact, Iden
 
   {/* Grid transition animation */}
   <div
-    className="grid transition-[grid-template-rows] duration-200 ease-in-out"
+    className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
     style={{ gridTemplateRows: detailsExpanded ? '1fr' : '0fr' }}
   >
-    <div className="overflow-hidden">
-      <FieldGrid bare collapsible title="Contact" storageKey={`crm:section_pf_contact:${customerId}`} defaultExpanded fields={contactFields} />
-      <FieldGrid bare collapsible title="Identificare" storageKey={`crm:section_pf_ident:${customerId}`} defaultExpanded fields={identFields} />
-      <FieldGrid bare collapsible title="Date Bancare" storageKey={`crm:section_pf_bank:${customerId}`} defaultExpanded={false} fields={bankFields} />
+    <div className="min-h-0 overflow-hidden">
+      {/* PF vs PJ switch — vezi tabelele de mai jos */}
     </div>
   </div>
 </div>
@@ -896,20 +1009,48 @@ Main card "Date Client" care conține 3 sub-secțiuni colapsabile (Contact, Iden
 - **Title header** are 2 elemente opționale:
   - **Customer type icon** (`User` pentru PF, `Building2` pentru PJ) cu culoare primary
   - **Missing fields warning** — inline în titlu, `text-amber-600 dark:text-amber-400 font-normal basis-full sm:basis-auto`. Pe mobile wrap pe rând nou (`basis-full`), pe desktop inline (`sm:basis-auto`)
-- **Toggle "Ascunde / Arată"**: `text-xs text-muted-foreground` în dreapta title-ului — colapsează TOATE sub-secțiunile deodată. Stare `detailsExpanded` persistată în `localStorage` cu key `crm:details_expanded:${customerId}`
-- **Animation**: CSS grid trick — `grid-template-rows: 1fr → 0fr` cu transition 200ms. Preferat față de `max-height` pentru că nu are magic number (scale-uiește la orice conținut)
+- **Toggle "Ascunde / Arată"**: `text-xs text-muted-foreground` în dreapta title-ului — colapsează TOATE sub-secțiunile deodată
+- **Animation**: CSS grid trick — `grid-template-rows: 1fr → 0fr` cu transition 300ms. Preferat față de `max-height` pentru că nu are magic number (scale-uiește la orice conținut)
 - **Sub-sections**: fiecare rendered via `<FieldGrid bare collapsible title="..." storageKey="..." />`:
   - `bare` prop = fără wrapper card (pentru că e inline în parent card)
   - `collapsible` prop = chevron pentru a colapsa individual această sub-secțiune
-  - `storageKey` per section — persistă colapsul per-entitate (ex: `crm:section_pf_contact:abc123`)
-  - `defaultExpanded` — Contact + Identificare default expanded, Date Bancare default collapsed
-  - `fields` — array de `{ label, value, copyable? }` pentru rendering
+  - `storageKey` per section — persistă colapsul per-entitate
+  - `fields` — array de `{ label, value, copyable?, linkType? }` pentru rendering
 
-**FieldGrid render** (inferred din usage):
-- Section header: chevron + section title `text-xs font-semibold uppercase tracking-wider text-muted-foreground`
-- Field list: 2-column grid
-- Each field: label `text-xs text-muted-foreground uppercase` pe un rând, value `text-sm` dedesubt
-- Copy button (pentru câmpuri marcate `copyable: true`) — `h-7 w-7` ghost icon cu `Copy h-3 w-3`
+**Shared contact field builder**: `getContactFields(customer)` în `CustomerIdentityCard.tsx:7-37` returnează lista de câmpuri Contact folosită pentru **ambele** PF și PJ. 10 câmpuri: Oraș, Județ, Stradă (compus cu `street_number`), Bloc (compus cu `staircase/floor/apartment`), Cod Poștal, Țară, Telefon (linkType phone), Tel. Secundar (linkType phone), Email (linkType email), Sursa Lead.
+
+**PF layout** (3 sub-secțiuni):
+
+| Secțiune | Storage key | Default | Câmpuri |
+|---|---|---|---|
+| Contact | `crm:section_pf_contact:${id}` | expanded | (10 câmpuri de la `getContactFields`) |
+| Identificare | `crm:section_pf_ident:${id}` | expanded | CNP (copy), CI (compus `id_series + id_number`), Emis de, Data emiterii, Data expirării, Nr. Permis, Data Naștere |
+| Date Bancare | `crm:section_pf_bank:${id}` | expanded | Bancă, IBAN (copy) |
+
+**PJ layout** (5 sub-secțiuni):
+
+| Secțiune | Storage key | Default | Câmpuri |
+|---|---|---|---|
+| Contact | `crm:section_pj_contact:${id}` | expanded | (10 câmpuri de la `getContactFields`) |
+| Date Firmă | `crm:section_pj_firma:${id}` | expanded | CUI (copy), Formă Juridică, Plătitor TVA (Da/Nu), Reg. Comerț (copy) |
+| Reprezentant Legal | `crm:rep_expanded:${id}` | **collapsed** | Nume (compus), Funcție, CNP (copy), Data Naștere, CI (compus), Emis de, Data emiterii, Data expirării, Nr. Permis |
+| Persoană de Contact | `crm:section_pj_contact_person:${id}` | expanded | Nume (compus), Telefon (linkType phone, copy), Email (linkType email, copy) |
+| Date Bancare | `crm:section_pj_bank:${id}` | expanded | Bancă, IBAN (copy) |
+
+**Notă**: Reprezentant Legal folosește cheia istoricul `crm:rep_expanded:...` (nu `crm:section_pj_rep:...`) — NU redenumi la clonare, migrație localStorage breaking.
+
+**FieldGrid render real** (din `FieldGrid.tsx:75-131`):
+- **Wrapper** — `bare` variant: `py-5 px-3.5 last:pb-0 border-b border-border last:border-b-0` (padding vertical 20px, border bottom ultimul fără pb/border)
+- **Wrapper** — non-`bare` variant: `mt-3 first:mt-0 bg-background rounded-md border border-border/60 p-3.5`
+- **Section header button**: `flex items-center gap-1.5 py-1`, text `text-xs font-bold uppercase tracking-wide text-foreground/80` (**NU** `font-semibold text-muted-foreground`). Chevron `h-3.5 w-3.5 text-muted-foreground` cu `rotate-180` când expanded.
+- **Grid**: `grid grid-cols-1 xl:grid-cols-2 mt-1` — 1 coloană sub xl (1280px), 2 coloane peste. **NU** `sm:grid-cols-2`.
+- **Collapsible inner**: `col-span-full grid grid-cols-1 xl:grid-cols-2 overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out` cu `gridTemplateRows: expanded ? '1fr' : '0fr'`
+- **Cell** (`FieldCell`): `group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors` + `hover:bg-muted/50` (doar când value nu e gol)
+- **Label**: `text-xs text-muted-foreground uppercase tracking-wide`
+- **Value**: `text-sm font-medium truncate` cu `title` attribute pentru full-text on hover
+- **Empty value**: `<span className="text-muted-foreground/50">—</span>` (em-dash faded)
+- **Link value** (`linkType: 'email' | 'phone'`): `<a href="mailto:..." | "tel:...">` cu `text-primary hover:text-primary/80 hover:underline` — render ca link în loc de plain span
+- **Copy button**: apare doar dacă `copyable && !isEmpty`. Default `text-muted-foreground/0` (invizibil) → `group-hover:text-muted-foreground` (apare pe hover). Click → `navigator.clipboard.writeText` + toast + 2s check indicator (`<Check className="h-3.5 w-3.5 text-green-600">` înlocuiește butonul pentru 2 secunde). Timer cleanup pe unmount.
 
 ##### 2.2.7.3 CustomerDealContextCard + DealContextBlock (layered)
 
@@ -1280,12 +1421,41 @@ const filterCounts = useMemo(() => {
 2. Server-side filter prin `.in(entity_type, selectedTypes)` când `selectedTypes.length > 0`
 3. UI dinamic ascunde filtrele cu count 0 — evită confuzia user-ului
 4. Multi-select cu Popover + Checkbox pattern (NU RadioGroup sau Select)
-- Filter dropdown-ul afișează doar acele tipuri + "Toate"
-- Dacă niciun entry nu există pentru un tip, tipul NU apare în filtru (previne confuzie "de ce e gol când filtrez pe test drive?")
 
-**Regula la clonare**: nu hardcoda lista de filter types — discover-o dinamic din data.
+##### 2.2.9.2 Realtime subscription (auto-refresh pe INSERT)
 
-##### 2.2.9.2 Entry grouping (by day)
+`useCustomerActivityLog` (`src/hooks/useCustomerActivityLog.ts:28-55`) atașează un Supabase Realtime channel când hook-ul e enabled:
+
+```ts
+const channel = supabase
+  .channel(`activity-log-${customerId}`)
+  .on(
+    'postgres_changes',
+    {
+      event: 'INSERT',
+      schema: 'public',
+      table: 'activity_log',
+      filter: `customer_id=eq.${customerId}`,
+    },
+    () => queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) })
+  )
+  .subscribe();
+
+return () => supabase.removeChannel(channel);
+```
+
+- **Channel name**: `activity-log-${customerId}` — unique per customer, auto-cleanup la unmount
+- **Event**: doar `INSERT` (nu UPDATE/DELETE — logs sunt append-only)
+- **Filter**: `customer_id=eq.${customerId}` — Postgres-level filter, server NU push-uiește rânduri irelevante
+- **Handler**: `invalidateQueries` pe `queryKeys.customerActivityLog(customerId)` — refetch automat, păstrează placeholder data
+- **Cancellation guard**: flag `cancelled` previne invalidate dacă unmount happens între event și callback
+- **Query config**: `staleTime: 30_000`, `placeholderData: (prev) => prev` — UI smooth între refetch-uri
+
+**Efect vizibil**: alt user adaugă o notă/task/etc. → activity log-ul tău se re-populează în < 1s fără reload.
+
+**Regula la clonare**: pentru orice tab cu activity feed multi-user, atașează realtime channel cu filtru Postgres-level, NU client-side. Channel name inclusiv entity id pentru isolation + auto-cleanup.
+
+##### 2.2.9.3 Entry grouping (by day)
 
 ```tsx
 {groupedByDay.map((group) => (
@@ -1311,7 +1481,7 @@ const filterCounts = useMemo(() => {
 - **Entry list per group**: `space-y-3` (12px între entries)
 - **Date label logic**: "Astăzi" pentru azi, "Ieri" pentru ieri, format `d MMM yyyy` pentru restul (ex: "11 apr 2026")
 
-##### 2.2.9.3 Entry card
+##### 2.2.9.4 Entry card
 
 ```tsx
 <div
@@ -1890,7 +2060,8 @@ Pattern-ul de colaps e folosit în 3 locuri diferite, fiecare cu mechanism disti
 - `crm:customer_sidebar:abc123` (sidebar per customer)
 - `crm:details_expanded:abc123` (whole Date Client card per customer)
 - `crm:section_pf_contact:abc123` (Contact sub-section per customer — PF-specific)
-- `crm:section_pj_rep:abc123` (Reprezentant sub-section per customer — PJ-specific)
+- `crm:rep_expanded:abc123` (Reprezentant Legal PJ — **cheie istorică**, nu rescrie la clonare pentru că spargi persistența existentă)
+- `crm:section_pj_contact_person:abc123`, `crm:section_pj_firma:abc123`, `crm:section_pj_bank:abc123` (celelalte sub-secțiuni PJ)
 
 #### 2.2.20 Quick-add dialogs — AUDIT COMPLET (reference pentru clonare)
 
@@ -2497,21 +2668,27 @@ Auditul a verificat handler-ele din `CustomerActionsDropdown.tsx` și header sec
 
 #### 2.2.26 Known gaps / TODO
 
-Probleme descoperite în audit 2026-04-16 care **nu au fost fix-ate** (out-of-scope sau separate feature):
+Tracking pentru problemele descoperite în audit + status update după commit-urile de rezolvare. **Customer module e acum clean gold-standard template** pentru clonare.
 
-1. **Status change audit log — MISSING**: când user schimbă customer status din header dropdown (`onStatusChange` handler), mutation-ul `updateCustomer` NU scrie o intrare în `customer_activity_log`. User nu poate vedea istoricul schimbărilor de status. Feature de adăugat în mutation hook.
+**✅ Rezolvate**:
 
-2. **Doc generator customerId missing** (vezi §2.2.25): `/documente/generator` nu primește customer în URL.
+1. **~~Status change audit log — MISSING~~** → **FIXED** în commit `29b4fc6`. `CustomerDetailsPage.tsx:312-333` — `onStatusChange` handler acum apelează `logActivity({ actionType: 'update', entityType: 'customer', ..., description: 'Status schimbat din „X" în „Y"', metadata: { field, from, to } })` după `updateCustomer` successful. Status change apare în Activity tab timeline.
 
-3. **ContractFormDialog non-DateTimePicker inputs drift**: ~10 input-uri/select-uri încă folosesc h-10 default (shadcn Input default). Need migration la h-8 la sweep-ul următor. Form mare, separate PR.
+2. **~~Doc generator customerId missing — list page actions~~** → **FIXED** în commit `29b4fc6`. `CustomerActionsDropdown.tsx:72` (list page row actions) acum navighează cu `?customerId=${customer.id}`. Detail page header dropdown deja avea acest param din start. Toate 8 call sites customer-related verified (DocumentsTab, SaleDetailPage, TestDriveActionsDropdown, PipelineActionsDropdown, CarDocumentsTab all correct; Header.tsx + DocumentsListPage keep no param intentionally — global entry points fără entity context).
 
-4. **Status change NU declanșează refetch pe alte tab-uri**: când schimbi status, cache-ul celorlalte tab-uri (Vânzări, Activitate) rămâne stale până când user switch-ează și revine. Potențial cache invalidation gap. Verifică `useCustomerMutations` onSuccess.
+**🚧 Still open (out-of-scope pentru Customer module, separate initiatives)**:
 
-5. **Deposit reservation expiration logic**: `expires_at` field există pe `car_reservations` table, dar logica de expirare (ce se întâmplă când timpul e depășit?) nu e vizibilă în cod UI. Probabil în backend (pg_cron sau similar). Verifică `reservation-expirations` edge function dacă există.
+3. **ContractFormDialog non-DateTimePicker inputs drift**: ~10 input-uri/select-uri încă folosesc `h-10` default shadcn Input. NU e Customer-specific (dialog shared cu Car, Sale modules). Needs separate migration PR touching `ContractFormDialog.tsx` exclusively.
 
-6. **Document generator (/documente/generator) — no query param pre-select**: same issue as #2, mentioned for completeness.
+4. **Deposit reservation expiration logic — backend**: `expires_at` field există pe `car_reservations` table. Logica server-side de expirare (pg_cron job? edge function?) NU e vizibilă în UI code. Pentru clonare, află dacă e gestionată în backend — UI-ul doar citește `expires_at` și afișează "Expiră azi" KPI (§2.2.4.2 rezervari).
 
-**Regula**: aceste gap-uri NU sunt blocker pentru clonare — modulul funcționează fără ele. Dar trebuie reținute pentru next iteration.
+5. **Document generator page — customer_id consumer**: commit `29b4fc6` a adăugat param în URL, dar nu am verificat că **doc generator page** (`/documente/generator`) chiar consumă acest param și pre-selectează customer-ul. Dacă page-ul ignoră `?customerId=`, fix-ul nostru nu are efect. **TODO verify**: citește entry component al doc generator route.
+
+6. **Keyboard/a11y audit pe detail page**: nedocumentat în DESIGN-SYSTEM.md §2.2. Tab order, Enter/Esc behavior, focus management la dialog open/close, screen reader flows — absent. **NU e blocker** dar ar trebui audit separat pre-release.
+
+7. **Print styling**: Customer detail page NU are print-specific CSS (`print:hidden` sau print layout). Contract pages probabil au. NU e în scope Customer module.
+
+**Regula**: gap-urile 3-7 NU sunt blocker pentru clonarea Customer → alt modul. Clone-ul va avea aceleași gap-uri. Adresăm când ajungem la pre-release.
 
 #### 2.2.27 Customer-specific component reference
 
@@ -2519,7 +2696,7 @@ Componente specifice pe care le folosește Customer detail page, cu file paths c
 
 | Component | File | Props key | Note |
 |---|---|---|---|
-| `FieldGrid` | `src/components/customers/FieldGrid.tsx` | `title, fields, collapsible?, defaultExpanded?, storageKey?, bare?` | Used în `CustomerIdentityCard` pentru Contact/Identificare/Date Bancare. `bare` prop = fără wrapper (inline în parent card). Grid transition-[grid-template-rows] animation. |
+| `FieldGrid` | `src/components/customers/FieldGrid.tsx` | `title, fields, collapsible?, defaultExpanded?, storageKey?, alwaysVisibleCount?, bare?` | Used în `CustomerIdentityCard` pentru Contact/Identificare/Date Bancare (PF) + Contact/Date Firmă/Reprezentant/Persoană Contact/Date Bancare (PJ). `bare` = fără wrapper (inline în parent card). `alwaysVisibleCount` = N câmpuri mereu vizibile peste colaps. `FieldDef` include `linkType?: 'email' \| 'phone'` pentru render ca `<a href="mailto:...">` sau `<a href="tel:...">`. Section header = `text-xs font-bold uppercase tracking-wide text-foreground/80`. Grid = `grid-cols-1 xl:grid-cols-2` (NU sm). Transition `grid-template-rows` 300ms. |
 | `CustomerTypeBadge` | `src/components/customers/CustomerTypeBadge.tsx` | `type, className?, showIcon?, showFullText?` | PF = `blue-100 text-blue-700`, PJ = `amber-100 text-amber-700`. Mobile `sm:hidden` arată "PF"/"PJ", desktop `hidden sm:inline` arată "Persoană Fizică"/"Persoană Juridică". |
 | `CustomerStatusBadge` | `src/components/customers/LeadStatusBadge.tsx` (nume fișier istoric) | `status, className?` | **Canonical export**. 6 statusuri: nou=slate, activ=blue, client=green, inactiv=gray, de_recontactat=amber, refuzat=red. `variant="outline"`. |
 | `LeadStatusBadge` | `src/components/customers/LeadStatusBadge.tsx` | **@deprecated** alias | Re-exportat ca `CustomerStatusBadge`. Folosește noul nume când scrii cod nou. |
@@ -2561,20 +2738,19 @@ function groupContracts(contracts: Contract[]) {
 - **Sort within group**: `updated_at DESC` (cel mai recent primul)
 - **Sort across groups**: by most recent document in group (car with latest activity first)
 
-**InvoicesTab ANAF status badge colors**:
-```ts
-// InvoicesTab.tsx:23-54
-const anafStatusColors = {
-  draft: 'bg-slate-100 text-slate-600',
-  xml_generated: 'bg-blue-100 text-blue-600',
-  sent: 'bg-amber-100 text-amber-600',
-  accepted: 'bg-green-100 text-green-600',
-  rejected: 'bg-red-100 text-red-600',
-  error: 'bg-red-100 text-red-600',
-};
-```
+**InvoicesTab ANAF status badge** — `ANAF_STATUS_STYLES` în `InvoicesTab.tsx`:
+
+| Status DB | Label RO | Culoare |
+|---|---|---|
+| `draft` | "Draft" | slate |
+| `xml_generated` | "XML generat" | blue |
+| `sent` | "Trimis ANAF" | amber |
+| `accepted` | "ANAF ✓" | green |
+| `rejected` | "Respins" | red |
+| `error` | "Eroare" | red |
+
 - Badge class: `inline-flex items-center rounded-md border px-1.5 py-0 text-[11px] font-medium` (11px tiny badge)
-- 6 statusuri distincte: draft (gray) → xml_generated (blue) → sent (amber) → accepted/rejected/error (green/red/red)
+- Label-urile sunt hardcoded în map, NU derivate. La clonare pe alt modul, nu inventa label-uri noi — copiază exact.
 
 **TestDriveTab checklist fields**: `test_drive_checklist` JSONB column cu 3 boolean fields:
 ```ts
@@ -2687,20 +2863,67 @@ const hasMissingItems = checklist && (
 
 **Behavior rule (add mode bypass prevention):** când utilizatorul ajunge cu URL `?tab=marketing` fără să fi completat Contact, hook-ul `useCustomerFormTabs.getInitialTab()` detectează `!isEditMode && !customer && defaultTab !== 'contact'` și forțează `activeTab = 'contact'` + `onTabChangeExternal('contact')`. **Nu** poți sări validarea via URL.
 
-**UI card pattern** (2 mari carduri click-able):
+**Wrapper extern** (`CustomerFormShell.tsx:135-136`):
+```tsx
+<div className="pt-6 pb-10 min-h-[50vh] flex items-start justify-center">
+  <div className="w-full max-w-lg space-y-8">
+    {/* header + grid */}
+  </div>
+</div>
 ```
-┌────────────────────┐  ┌────────────────────┐
-│   ⊙  Icon h-6 w-6   │  │   🏢  Icon h-6 w-6  │
-│                    │  │                    │
-│  Persoană Fizică   │  │  Persoană Juridică │
-│  CNP, CI, date ...  │  │  CUI, reprezentant │
-└────────────────────┘  └────────────────────┘
+- **Container**: `pt-6 pb-10 min-h-[50vh] flex items-start justify-center` — scroll reserve + centrare orizontală
+- **Inner max width**: `max-w-lg` (512px) — mai îngust decât formul propriu-zis (`max-w-3xl`) pentru focus
+- **Vertical gap**: `space-y-8` (32px) între header și grid
+
+**Header**:
+```tsx
+<div className="text-center space-y-2">
+  <h2 className="text-xl font-semibold text-foreground">Ce tip de client adaugi?</h2>
+  <p className="text-sm text-muted-foreground">Tipul determină câmpurile și documentele necesare.</p>
+</div>
 ```
-- Layout: `grid grid-cols-1 sm:grid-cols-2 gap-4`
-- Card: `flex flex-col items-center justify-center gap-2 rounded-xl border p-8 cursor-pointer hover:border-primary hover:bg-muted/30 transition-all`
-- Icon circle: `rounded-full bg-muted p-4` + `Icon h-6 w-6`
-- Title: `text-base font-semibold`
-- Subtitle: `text-xs text-muted-foreground text-center`
+- Title: `text-xl font-semibold text-foreground` (20px 600)
+- Subtitle: `text-sm text-muted-foreground` (14px muted)
+- `text-center space-y-2` (centered, 8px gap)
+
+**Grid de 2 carduri** (`CustomerFormShell.tsx:143-180`):
+```tsx
+<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  <button
+    type="button"
+    onClick={() => onTypeSelect('individual')}
+    className={cn(
+      'flex flex-col items-center gap-3 rounded-md border p-6 cursor-pointer transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+      preStepChoice === 'individual' ? 'border-primary bg-primary/5' : 'border-border bg-card'
+    )}
+  >
+    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+      <User2 className="h-7 w-7 text-primary" />
+    </div>
+    <div className="text-center space-y-1">
+      <p className="font-semibold text-foreground">Persoană Fizică</p>
+      <p className="text-sm text-muted-foreground">CNP, CI, date personale</p>
+    </div>
+  </button>
+  {/* Business identical, icon Building2, label "Persoană Juridică" / "CUI, reprezentant, date firmă" */}
+</div>
+```
+- **Layout**: `grid grid-cols-1 sm:grid-cols-2 gap-3` (12px gap — NU 16px)
+- **Card button**: `flex flex-col items-center gap-3 rounded-md border p-6 cursor-pointer transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`
+  - Radius: `rounded-md` (6px — NU `rounded-xl`)
+  - Padding: `p-6` (24px — NU `p-8`)
+  - Intra-card gap: `gap-3` (între icon circle și label block)
+  - **Fără `justify-center`** — alignment via `items-center` pe flex column + natural top-start
+  - Hover: `hover:border-primary/40` (subtle, nu full primary)
+  - Focus: ring primary
+  - **NU** are `hover:bg-muted/30`
+- **Selected state** (când `preStepChoice === type`): `border-primary bg-primary/5` — albastru full + tintă albastră subtle
+- **Unselected state**: `border-border bg-card` (gri default + alb)
+- **Icon circle**: `flex h-14 w-14 items-center justify-center rounded-full bg-primary/10` — 56px cu tintă primary 10%
+- **Icon**: `h-7 w-7 text-primary` (28px, primary color) — `User2` PF, `Building2` PJ
+- **Label block**: `text-center space-y-1` (centered, 4px gap)
+- **Title**: `font-semibold text-foreground` (inherit font size — parent are default text-sm)
+- **Subtitle**: `text-sm text-muted-foreground` (14px muted, NOT `text-xs`)
 
 #### 2.3.1.3 CUI Lookup Sub-Phase (business + ADD mode only)
 
@@ -4320,10 +4543,10 @@ Sursa unică de adevăr: **§2.1** (layout + table + pagination), **§8** (filte
 Dashboard=`LayoutDashboard`, Calendar=`Calendar`, Clienți=`Users`, Inventar=`CarFront`, Comparare=`GitCompareArrows`, Lead-uri=`Target`, Test Drive=`Car`, Documente=`FileText`, Service=`Wrench`, Tasks=`CheckSquare`, Rapoarte=`BarChart3`, Setări=`Settings`
 
 ### Detail Sidebar Nav (L-Frame — all modules)
-info=`UserIcon`, notes=`MessageSquare`, activity=`History`
+info=`Info`, notes=`MessageSquare`, activity=`History`
 
 **Per module:**
-- Customer: sales=`CreditCard`, contracts=`FileText`, testdrives=`Car`, reserved=`Lock`, tasks=`ClipboardList`, communication=`Phone`, facturi=`Receipt`
+- Customer: sales=`TrendingUp`, contracts=`FileText`, testdrives=`Car`, reserved=`Lock`, tasks=`ClipboardList`, communication=`Phone`, facturi=`Receipt`
 - Service: lucrari=`Wrench`, garantie=`Shield`, documente=`FileText`, facturare=`Receipt`, fotografii=`Camera`, comunicare=`Phone`
 - Test Drive: documente=`FileText`, incident=`AlertTriangle`
 - Sales: plati=`CreditCard`, documente=`FileText`, facturi=`Receipt`, finantare=`Landmark`, checklist=`ClipboardCheck`, etransport=`Truck`, sarcini=`ClipboardList`
