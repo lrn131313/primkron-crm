@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import {
+  Car as CarIcon,
   ClipboardList,
   DollarSign,
   FileText,
   History,
   Info,
-  Car as CarIcon,
   ListChecks,
   Lock,
   MessageSquare,
@@ -16,6 +16,11 @@ import {
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  DetailPageLayout,
+  type SidebarSection,
+  useDetailPageTabs,
+} from '@/components/detail-pages';
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -25,29 +30,25 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {
-  DetailPageLayout,
-  useDetailPageTabs,
-  type SidebarSection,
-} from '@/components/detail-pages';
-import type { Car } from '@/hooks/useCars';
+import { useCarDetailsStats } from '@/hooks/useCarDetailsStats';
 import { useCarNotes } from '@/hooks/useCarNotes';
 import { useCarReservationsByCar } from '@/hooks/useCarReservations';
+import type { Car } from '@/hooks/useCars';
 import { useServiceOrders } from '@/hooks/useServiceOrders';
+import { useTasks } from '@/hooks/useTasks';
 import { useTestDrivesByCar } from '@/hooks/useTestDrives';
-import { normalizeTaskStatus, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import { CarActivityTab } from './detail/CarActivityTab';
 import { CarDetailHeader } from './detail/CarDetailHeader';
 import { CarDetailKPIs } from './detail/CarDetailKPIs';
-import { CarInfoTab } from './detail/CarInfoTab';
 import { CarDocumentsTab } from './detail/CarDocumentsTab';
 import { CarEquipmentDetailTab } from './detail/CarEquipmentDetailTab';
 import { CarFinancialsTab } from './detail/CarFinancialsTab';
+import { CarInfoTab } from './detail/CarInfoTab';
 import { CarInvoicesTab } from './detail/CarInvoicesTab';
 import { CarNotesTab } from './detail/CarNotesTab';
-import { CarSalesTab } from './detail/CarSalesTab';
 import { CarReservationsTab } from './detail/CarReservationsTab';
+import { CarSalesTab } from './detail/CarSalesTab';
 import { CarServiceTab } from './detail/CarServiceTab';
 import { CarTasksTab } from './detail/CarTasksTab';
 import { CarTestDrivesTab } from './detail/CarTestDrivesTab';
@@ -125,64 +126,6 @@ export function CarDetailPage({
   });
   const { orders: serviceOrders = [] } = useServiceOrders({ carId: car.id });
 
-  const derivedStats = useMemo(() => {
-    const openTasksForCar = carTasks.filter(
-      (task) => normalizeTaskStatus(task.status) === 'pending'
-    ).length;
-    const overdueTasksForCar = carTasks.filter((task) => {
-      if (normalizeTaskStatus(task.status) !== 'pending' || !task.due_date) return false;
-      return new Date(task.due_date) < new Date();
-    }).length;
-    const completedTasksForCar = carTasks.filter((task) => task.status === 'completed').length;
-    const activeTestDrives = carTestDrives.filter(
-      (td) => td.status === 'scheduled' || td.status === 'in_progress'
-    ).length;
-    const completedTestDrives = carTestDrives.filter((td) => td.status === 'completed').length;
-    const interestedCompletedTestDrives = carTestDrives.filter(
-      (td) => td.status === 'completed' && td.test_drive_interested === true
-    ).length;
-    const cancelledTestDrives = carTestDrives.filter(
-      (td) => td.status === 'cancelled' || td.status === 'no_show'
-    ).length;
-    const testDriveInterestRate =
-      completedTestDrives > 0 ? (interestedCompletedTestDrives / completedTestDrives) * 100 : null;
-    const activeServiceOrders = serviceOrders.filter(
-      (so) => so.status !== 'completed' && so.status !== 'cancelled'
-    ).length;
-    const completedServiceOrders = serviceOrders.filter((so) => so.status === 'completed').length;
-    const totalServiceCost = serviceOrders
-      .filter((so) => so.status !== 'cancelled')
-      .reduce((sum, so) => sum + Number(so.total_amount || 0), 0);
-    const expiringReservationsToday = carActiveReservations.filter((reservation) => {
-      if (reservation.reservation_type !== 'temporary' || !reservation.expires_at) return false;
-      const diff = new Date(reservation.expires_at).getTime() - Date.now();
-      return diff > 0 && diff < 86400000;
-    }).length;
-    const depositReservations = carActiveReservations.filter(
-      (reservation) => reservation.reservation_type === 'deposit'
-    );
-    const totalDepositValue = depositReservations.reduce(
-      (sum, reservation) => sum + Number(reservation.deposit_amount || 0),
-      0
-    );
-
-    return {
-      openTasksForCar,
-      overdueTasksForCar,
-      completedTasksForCar,
-      activeTestDrives,
-      completedTestDrives,
-      cancelledTestDrives,
-      testDriveInterestRate,
-      activeServiceOrders,
-      completedServiceOrders,
-      totalServiceCost,
-      expiringReservationsToday,
-      depositReservations,
-      totalDepositValue,
-    };
-  }, [carTasks, carTestDrives, serviceOrders, carActiveReservations]);
-
   const {
     openTasksForCar,
     overdueTasksForCar,
@@ -197,7 +140,12 @@ export function CarDetailPage({
     expiringReservationsToday,
     depositReservations,
     totalDepositValue,
-  } = derivedStats;
+  } = useCarDetailsStats({
+    carTasks,
+    carTestDrives,
+    serviceOrders,
+    carActiveReservations,
+  });
 
   const sidebarSections: SidebarSection[] = useMemo(
     () => [

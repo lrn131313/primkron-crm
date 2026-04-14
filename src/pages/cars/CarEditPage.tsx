@@ -1,6 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { CarFormContent } from '@/components/cars/CarFormContent';
@@ -8,8 +8,9 @@ import { CarFormShell } from '@/components/cars/CarFormShell';
 import { Form } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
-import { useCarForm, getTabWithFirstError } from '@/hooks/useCarForm';
+import { getTabWithFirstError, useCarForm } from '@/hooks/useCarForm';
 import { useCarImages } from '@/hooks/useCarImages';
+import { useCarMutations } from '@/hooks/useCarMutations';
 import { useCars } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
@@ -22,7 +23,8 @@ const CarEditPage = () => {
   const defaultTab = searchParams.get('tab') || undefined;
   const queryClient = useQueryClient();
 
-  const { cars, updateCar, isUpdating, isLoading } = useCars({});
+  const { cars, isLoading } = useCars({});
+  const { updateCar, isUpdating } = useCarMutations();
   const { profile, dealershipId } = useAuth();
 
   const car = cars.find((c) => c.id === id) || null;

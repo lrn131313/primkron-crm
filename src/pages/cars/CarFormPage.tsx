@@ -1,15 +1,15 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { CarFormContent } from '@/components/cars/CarFormContent';
 import { CarFormShell } from '@/components/cars/CarFormShell';
 import { Form } from '@/components/ui/form';
 import { useAuth } from '@/hooks/useAuth';
-import { useCarForm, getTabWithFirstError } from '@/hooks/useCarForm';
+import { getTabWithFirstError, useCarForm } from '@/hooks/useCarForm';
 import { useCarImages } from '@/hooks/useCarImages';
-import { useCars } from '@/hooks/useCars';
+import { useCarMutations } from '@/hooks/useCarMutations';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
@@ -20,7 +20,7 @@ const CarFormPage = () => {
   const defaultTab = searchParams.get('tab') || undefined;
   const queryClient = useQueryClient();
 
-  const { addCar, isAdding } = useCars({});
+  const { addCar, isAdding } = useCarMutations();
   const { profile, dealershipId } = useAuth();
 
   // Image hook in pending mode (no carId yet)

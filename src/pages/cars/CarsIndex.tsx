@@ -4,13 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarDetailPage } from '@/components/cars/CarDetailPage';
-import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
 import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
-import { SoldCascadeDialog } from '@/components/cars/SoldCascadeDialog';
 import { type AlertFilterType, CarsFilters } from '@/components/cars/CarsFilters';
 import { CarsGridView } from '@/components/cars/CarsGridView';
 import { CarsKpiCards } from '@/components/cars/CarsKpiCards';
 import { CarsList } from '@/components/cars/CarsList';
+import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
+import { SoldCascadeDialog } from '@/components/cars/SoldCascadeDialog';
 import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
 import {
   AlertDialog,
@@ -25,14 +25,16 @@ import {
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { useCarReservationMutations } from '@/hooks/useCarReservations';
 import { useAuth } from '@/hooks/useAuth';
+import { useCarBatchOps } from '@/hooks/useCarBatchOps';
+import { useCarMutations } from '@/hooks/useCarMutations';
+import { useCarReservationMutations } from '@/hooks/useCarReservations';
 import {
   AGE_RANGE_DAYS,
   type Car,
-  type CarsFilters as FiltersType,
   checkIncidentServiceOrder,
   checkSoldContracts,
+  type CarsFilters as FiltersType,
   revertSoldCascade,
   useCarsPaginated,
 } from '@/hooks/useCars';
@@ -80,7 +82,6 @@ const CarsIndex = () => {
   const [isReserveDialogOpen, setIsReserveDialogOpen] = useState(false);
   const [carToReserve, setCarToReserve] = useState<Car | null>(null);
   const [selectedCarIds, setSelectedCarIds] = useState<Set<string>>(new Set());
-  const [isBatchDeleting, setIsBatchDeleting] = useState(false);
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
   const [alertFilters, setAlertFilters] = useState<AlertFilterType[]>([]);
 
@@ -98,15 +99,8 @@ const CarsIndex = () => {
   const [soldContractCount, setSoldContractCount] = useState(0);
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const {
-    data: allCars,
-    isLoading,
-    error,
-    deleteCar,
-    isDeleting,
-    updateCar,
-    isUpdating,
-  } = useCarsPaginated(filters);
+  const { data: allCars, isLoading, error } = useCarsPaginated(filters);
+  const { updateCar, deleteCar, isUpdating, isDeleting } = useCarMutations();
 
   // Client-side filtering: ITP/RCA alerts + age range (both depend on calculated dates, not DB fields)
   const cars = useMemo(() => {
@@ -154,6 +148,7 @@ const CarsIndex = () => {
     return result;
   }, [allCars, filters.ageRange, alertFilters]);
   const { reserveCarRpc, unreserveCarRpc } = useCarReservationMutations();
+  const { batchDelete, batchStatusChange, isBatchDeleting } = useCarBatchOps(cars);
 
   // Open car detail from URL param (e.g. from ITP/RCA alert click)
   useEffect(() => {
@@ -458,54 +453,14 @@ const CarsIndex = () => {
 
   // === Batch Delete ===
   const handleBatchDelete = async () => {
-    const ids = Array.from(selectedCarIds);
-    setIsBatchDeleting(true);
-    let deleted = 0;
-    for (const id of ids) {
-      try {
-        await deleteCar(id);
-        deleted++;
-      } catch {
-        /* continue */
-      }
-    }
-    setIsBatchDeleting(false);
+    await batchDelete(selectedCarIds);
     setShowBatchDeleteConfirm(false);
     setSelectedCarIds(new Set());
-    toast.success(`${deleted} mașini șterse`);
   };
 
   // === Batch Status Change ===
   const handleBatchStatusChange = async (status: string) => {
-    if (status === 'reserved') {
-      toast.error('Rezervarea se face individual, nu în masă');
-      return;
-    }
-    const ids = Array.from(selectedCarIds);
-    let updated = 0;
-    for (const id of ids) {
-      try {
-        // If un-reserving, use RPC to release reservations + update car in one call
-        const car = cars.find((c) => c.id === id);
-        if (car?.status === 'reserved' && status !== 'reserved') {
-          await unreserveCarRpc.mutateAsync({
-            p_car_id: id,
-            p_new_status: status,
-          });
-        } else {
-          await updateCar({
-            id,
-            status,
-          });
-        }
-        updated++;
-      } catch {
-        /* continue */
-      }
-    }
-    toast.success(
-      `${updated} mașini actualizate la „${CAR_STATUS_OPTIONS.find((s) => s.value === status)?.label || status}"`
-    );
+    await batchStatusChange(selectedCarIds, status);
   };
 
   if (error)

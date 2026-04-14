@@ -1,6 +1,5 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { toast } from 'sonner';
 import { useCurrentBranch } from '@/components/layout/BranchSelector';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -10,7 +9,6 @@ import {
 } from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
-import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
 import { normalize } from '@/lib/utils';
 
@@ -54,14 +52,6 @@ export async function revertSoldCascade(carId: string, dealershipId: string) {
   if (error) throw error;
   return data;
 }
-
-const CAR_STATUS_LABELS: Record<string, string> = {
-  available: 'Disponibil',
-  reserved: 'Rezervat',
-  sold: 'Vândut',
-  in_transit: 'Pe drum',
-  in_compliance: 'Conformizare',
-};
 
 export type CarRow = Database['public']['Tables']['cars']['Row'];
 export type Car = CarRow & {
@@ -125,253 +115,6 @@ export const useCarById = (id?: string) => {
     isLoading: carQuery.isLoading,
     error: carQuery.error,
     isError: carQuery.isError,
-  };
-};
-
-export const useCarMutations = () => {
-  const { profile } = useAuth();
-  const branchId = useCurrentBranch();
-  const queryClient = useQueryClient();
-  const dealershipId = profile?.dealership_id;
-
-  const addCarMutation = useMutation({
-    mutationFn: async (car: Omit<CarInsert, 'dealership_id' | 'added_by'>) => {
-      if (!dealershipId || !profile?.id) {
-        throw new Error('Utilizator neautentificat');
-      }
-
-      // Strip total_cost — it's a GENERATED column in PostgreSQL
-      const { total_cost: _tc, ...carData } = car as Record<string, unknown>;
-      const insertData = {
-        ...carData,
-        dealership_id: dealershipId,
-        added_by: profile.id,
-        // Auto-set branch from current selection (null if "all branches")
-        branch_id: branchId || null,
-      };
-
-      const { data, error } = await supabase
-        .from('cars')
-        .insert(insertData as CarInsert)
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Supabase error:', error);
-        throw {
-          code: error.code,
-          message: error.message,
-          details: error.details,
-          hint: error.hint,
-        };
-      }
-      return data;
-    },
-    onSuccess: async (data) => {
-      queryClient.invalidateQueries({ queryKey: [...queryKeys.cars, dealershipId] });
-      if (profile && data) {
-        await logActivity({
-          actionType: 'car_created',
-          entityType: 'cars',
-          entityId: data.id,
-          carId: data.id,
-          description: `Mașină adăugată: ${data.make} ${data.model}`,
-        });
-        // Notes are managed via detail page NotesTab (car_notes table)
-      }
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Eroare la operația pe mașină.');
-    },
-  });
-
-  const updateCarMutation = useMutation({
-    mutationFn: async ({
-      id,
-      ...updates
-    }: CarUpdate & { id: string; updated_at?: string | null }) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-
-      // Fetch previous status for reservation change detection + updated_at for optimistic locking
-      const { data: prevCar } = await supabase
-        .from('cars')
-        .select('status, make, model, sold_to, updated_at')
-        .eq('id', id)
-        .single();
-
-      // Strip total_cost (GENERATED column) and updated_at (used for locking, not for update payload)
-      const {
-        total_cost: _tc,
-        updated_at: passedUpdatedAt,
-        ...safeUpdates
-      } = updates as Record<string, unknown>;
-
-      // Use caller-provided updated_at (from when data was loaded) or fall back to freshly fetched value
-      // Warning: falling back to fresh value weakens optimistic locking (conflict never detected)
-      if (!passedUpdatedAt) {
-        console.warn('updateCar called without updated_at — optimistic locking weakened');
-      }
-      const lockUpdatedAt = (passedUpdatedAt as string | null) || prevCar?.updated_at;
-
-      let query = supabase
-        .from('cars')
-        .update(safeUpdates)
-        .eq('id', id)
-        .eq('dealership_id', dealershipId);
-
-      // Optimistic locking: only update if row hasn't changed since it was loaded
-      if (lockUpdatedAt) {
-        query = query.eq('updated_at', lockUpdatedAt);
-      }
-
-      const { data, error } = await query.select().single();
-
-      if (error) {
-        // PGRST116 = no rows returned by .single() → row was modified by another user
-        if (error.code === 'PGRST116') {
-          throw new Error('Mașina a fost modificată de altcineva. Te rugăm să reîncarci pagina.');
-        }
-        throw error;
-      }
-      return { car: data, prevStatus: prevCar?.status, prevSoldTo: prevCar?.sold_to };
-    },
-    onSuccess: async (result) => {
-      queryClient.invalidateQueries({ queryKey: [...queryKeys.cars, dealershipId] });
-      queryClient.invalidateQueries({ queryKey: ['car'] });
-      if (!result?.car || !profile) return;
-      const { car, prevStatus } = result;
-      const customerId = car.sold_to || result.prevSoldTo;
-
-      // Log status changes (including reservations)
-      if (prevStatus && car.status !== prevStatus) {
-        if (car.status === 'reserved') {
-          // Build description: include customer name when reserving for a specific client
-          let reserveDescription = `Mașină rezervată: ${car.make} ${car.model}`;
-          if (customerId) {
-            try {
-              const { data: customer } = await supabase
-                .from('customers')
-                .select('first_name, last_name, company_name, customer_type')
-                .eq('id', customerId)
-                .single();
-              if (customer) {
-                const customerName =
-                  customer.customer_type === 'business'
-                    ? customer.company_name || 'Firmă'
-                    : `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Client';
-                reserveDescription = `Rezervare ${car.make} ${car.model} pentru ${customerName}`;
-              }
-            } catch {
-              // Fallback to generic description if customer fetch fails
-            }
-          }
-          await logActivity({
-            actionType: 'car_reserved',
-            entityType: 'cars',
-            entityId: car.id,
-            carId: car.id,
-            customerId: customerId || undefined,
-            description: reserveDescription,
-          });
-          if (customerId) {
-            queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
-          }
-        } else if (car.status === 'available' && prevStatus === 'reserved' && customerId) {
-          // Build description: include customer name when cancelling a client reservation
-          let cancelDescription = `Rezervare anulată: ${car.make} ${car.model}`;
-          try {
-            const { data: customer } = await supabase
-              .from('customers')
-              .select('first_name, last_name, company_name, customer_type')
-              .eq('id', customerId)
-              .single();
-            if (customer) {
-              const customerName =
-                customer.customer_type === 'business'
-                  ? customer.company_name || 'Firmă'
-                  : `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Client';
-              cancelDescription = `Rezervare anulată: ${car.make} ${car.model} (${customerName})`;
-            }
-          } catch {
-            // Fallback to generic description if customer fetch fails
-          }
-          await logActivity({
-            actionType: 'car_reservation_cancelled',
-            entityType: 'cars',
-            entityId: car.id,
-            carId: car.id,
-            customerId,
-            description: cancelDescription,
-          });
-          queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
-        } else {
-          await logActivity({
-            actionType: 'car_status_changed',
-            entityType: 'cars',
-            entityId: car.id,
-            carId: car.id,
-            customerId: customerId || undefined,
-            description: `Status: ${CAR_STATUS_LABELS[prevStatus] || prevStatus} → ${CAR_STATUS_LABELS[car.status] || car.status}`,
-            metadata: { old_status: prevStatus, new_status: car.status },
-          });
-          if (customerId) {
-            queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
-          }
-        }
-      } else {
-        // Log general car update (no status change)
-        await logActivity({
-          actionType: 'car_updated',
-          entityType: 'cars',
-          entityId: car.id,
-          carId: car.id,
-          customerId: customerId || undefined,
-          description: `Mașină actualizată: ${car.make} ${car.model}`,
-        });
-        if (customerId) {
-          queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
-        }
-      }
-      // Invalidate car activity log AFTER all logActivity calls complete
-      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(car.id) });
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Eroare la operația pe mașină.');
-    },
-  });
-
-  const deleteCarMutation = useMutation({
-    mutationFn: async (carId: string) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-
-      const { error } = await supabase
-        .from('cars')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', carId)
-        .eq('dealership_id', dealershipId);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [...queryKeys.cars, dealershipId] });
-      queryClient.invalidateQueries({ queryKey: ['car'] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
-      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
-      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
-      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Eroare la operația pe mașină.');
-    },
-  });
-
-  return {
-    addCar: addCarMutation.mutateAsync,
-    updateCar: updateCarMutation.mutateAsync,
-    deleteCar: deleteCarMutation.mutateAsync,
-    isAdding: addCarMutation.isPending,
-    isUpdating: updateCarMutation.isPending,
-    isDeleting: deleteCarMutation.isPending,
   };
 };
 
@@ -484,14 +227,11 @@ export const useCars = (filters: CarsFilters = {}) => {
     enabled: !!dealershipId,
   });
 
-  const mutations = useCarMutations();
-
   return {
     cars: carsQuery.data || [],
     isLoading: carsQuery.isLoading,
     error: carsQuery.error,
     refetch: carsQuery.refetch,
-    ...mutations,
   };
 };
 
@@ -607,13 +347,7 @@ export const useCarSearch = (
 // SERVER-PAGINATED HOOK (keyset pagination, server-side search & filters)
 // ============================================================================
 
-export interface UseCarsPaginatedResult extends ServerPaginatedResult<Car> {
-  /** Mutations from the original hook */
-  updateCar: ReturnType<typeof useCarMutations>['updateCar'];
-  deleteCar: ReturnType<typeof useCarMutations>['deleteCar'];
-  isUpdating: boolean;
-  isDeleting: boolean;
-}
+export type UseCarsPaginatedResult = ServerPaginatedResult<Car>;
 
 export const useCarsPaginated = (filters: CarsFilters = {}): UseCarsPaginatedResult => {
   const { profile } = useAuth();
@@ -661,7 +395,7 @@ export const useCarsPaginated = (filters: CarsFilters = {}): UseCarsPaginatedRes
     filters.priceMax,
   ]);
 
-  const paginated = useServerPaginatedQuery<Car>({
+  return useServerPaginatedQuery<Car>({
     table: 'cars',
     select:
       '*, reserved_customer:customers!cars_sold_to_fkey(id, first_name, last_name, company_name, customer_type, phone)',
@@ -677,14 +411,4 @@ export const useCarsPaginated = (filters: CarsFilters = {}): UseCarsPaginatedRes
     queryKeyPrefix: queryKeys.cars,
     queryKeyExtra: [branchId],
   });
-
-  const mutations = useCarMutations();
-
-  return {
-    ...paginated,
-    updateCar: mutations.updateCar,
-    deleteCar: mutations.deleteCar,
-    isUpdating: mutations.isUpdating,
-    isDeleting: mutations.isDeleting,
-  };
 };

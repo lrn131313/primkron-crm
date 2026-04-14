@@ -21,6 +21,7 @@ import {
 import { ErrorCard } from '@/components/ui/error-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
+import { useCarMutations } from '@/hooks/useCarMutations';
 import { useCarReservationMutations } from '@/hooks/useCarReservations';
 import {
   type Car,
@@ -28,7 +29,6 @@ import {
   checkSoldContracts,
   revertSoldCascade,
   useCarById,
-  useCarMutations,
 } from '@/hooks/useCars';
 import type { ContractType } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
