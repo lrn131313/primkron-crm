@@ -27,7 +27,7 @@ const AdminReports = lazy(() => import('./pages/admin/AdminReports'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const InviteAcceptPage = lazy(() => import('./pages/auth/InviteAcceptPage'));
 const SetPasswordPage = lazy(() => import('./pages/auth/SetPasswordPage'));
-const CarDetailPageRoute = lazy(() => import('./pages/cars/CarDetailPageRoute'));
+const CarDetailsPage = lazy(() => import('./pages/cars/CarDetailsPage'));
 const CarEditPage = lazy(() => import('./pages/cars/CarEditPage'));
 const CarFormPage = lazy(() => import('./pages/cars/CarFormPage'));
 const CarsIndex = lazy(() => import('./pages/cars/CarsIndex'));
@@ -167,7 +167,7 @@ const App = () => (
                             path="/masini/:id"
                             element={
                               <ErrorBoundary>
-                                <CarDetailPageRoute />
+                                <CarDetailsPage />
                               </ErrorBoundary>
                             }
                           />

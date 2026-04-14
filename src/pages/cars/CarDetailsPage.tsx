@@ -1,3 +1,12 @@
+// CarDetailsPage — route entry for `/masini/:id`. Fetches the car, manages
+// the dialog + status-change FSM, then delegates rendering to the shared
+// `CarDetailPage` shell. The shell lives in `src/components/cars/` because
+// it is ALSO reused by `CarsIndex` for the inline detail mode triggered by
+// ITP/RCA alert deep-links (`?carId=<id>`). Do not merge the shell into
+// this file — doing so would force duplication in CarsIndex.
+//
+// Naming matches `CustomerDetailsPage` convention: this file is the route
+// orchestrator, `CarDetailPage` is the presentation shell.
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -34,7 +43,7 @@ import type { ContractType } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 
-const CarDetailPageRoute = () => {
+const CarDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { profile } = useAuth();
@@ -351,4 +360,4 @@ const CarDetailPageRoute = () => {
   );
 };
 
-export default CarDetailPageRoute;
+export default CarDetailsPage;
