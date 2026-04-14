@@ -69,7 +69,7 @@ export function CustomerActionsDropdown({
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            navigate('/documente/generator');
+            navigate(`/documente/generator?customerId=${customer.id}`);
           }}
         >
           <FilePlus className="h-4 w-4 mr-2" />

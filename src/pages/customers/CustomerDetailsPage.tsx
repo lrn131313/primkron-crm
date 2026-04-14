@@ -34,10 +34,11 @@ import { useContracts } from '@/hooks/useContracts';
 import { useCustomerDetailsStats } from '@/hooks/useCustomerDetailsStats';
 import { useCustomerNotes } from '@/hooks/useCustomerNotes';
 import { useCustomerSales } from '@/hooks/useCustomerSales';
-import { useCustomers } from '@/hooks/useCustomers';
+import { CUSTOMER_STATUSES, useCustomers } from '@/hooks/useCustomers';
 import { useInvoicesByCustomer } from '@/hooks/useInvoices';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { useTasks } from '@/hooks/useTasks';
+import { logActivity } from '@/lib/activityLogger';
 import { useCustomerDetailPageHeader } from './useCustomerDetailPageHeader';
 
 const VALID_TABS = [
@@ -310,8 +311,22 @@ const CustomerDetailsPage = () => {
             status={customer?.lead_status ?? 'nou'}
             statusOptions={statusOptions}
             onStatusChange={async (value) => {
+              const previousStatus = customer?.lead_status ?? 'nou';
+              if (previousStatus === value) return;
               try {
                 await updateCustomer({ id: customer!.id, lead_status: value });
+                const fromLabel =
+                  CUSTOMER_STATUSES.find((s) => s.value === previousStatus)?.label ??
+                  previousStatus;
+                const toLabel = CUSTOMER_STATUSES.find((s) => s.value === value)?.label ?? value;
+                void logActivity({
+                  actionType: 'update',
+                  entityType: 'customer',
+                  entityId: customer!.id,
+                  customerId: customer!.id,
+                  description: `Status schimbat din „${fromLabel}" în „${toLabel}"`,
+                  metadata: { field: 'lead_status', from: previousStatus, to: value },
+                });
               } catch {
                 toast.error('Eroare la actualizarea statusului');
               }
