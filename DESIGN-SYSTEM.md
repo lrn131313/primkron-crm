@@ -200,63 +200,1584 @@ Culoarea trigger-ului se schimbă dinamic cu o funcție `statusTriggerClass(stat
 
 ### 2.2 Detail Page (L-Frame Layout)
 
-**Gold standard:** `CustomerDetailsPage.tsx` — ALL modules clone this architecture.
+**Gold standard:** `CustomerDetailsPage.tsx` + `useCustomerDetailPageHeader.tsx` + `src/components/detail-pages/*` + `src/components/customers/*Tab.tsx`. **Orice modul care are o pagină de detaliu (Service, Test Drive, Sales, Contracts, Invoices, Car, Pipeline Deal) clonează acest pattern fără excepție.**
 
-**L-Frame Container:** `flex-1 flex flex-col`
+**Shared primitives (reusabile cross-module) în `src/components/detail-pages/`:**
+- `DetailPageLayout.tsx` — shell L-frame (sticky header + sidebar + scrollable main + KPI + tabs)
+- `DetailPageHeader.tsx` — sticky header (back + title + action row)
+- `DetailPageSidebar.tsx` — desktop sidebar (collapsible sections, nav items, badges)
+- `DetailPageMobileNav.tsx` — mobile Sheet drawer (same nav, different chrome)
+- `DetailPageKPIs.tsx` — config-driven KPI grid (used by Service/Test Drive/Sales/etc.)
+- `useDetailPageTabs.ts` — hash-based tab navigation hook (`#info`, `#note`, etc.)
 
-**Sticky Header:** `sticky top-0 z-10`, fixed height (identical across all modules)
-- Back: `← (ArrowLeft h-4 w-4)` — just arrow, no text
-- Title: `text-xl font-bold truncate` + optional subtitle `text-sm text-muted-foreground`
-- Status: `Select` dropdown with colored badge, `w-[140px] h-8 text-sm`
-- Primary action: `variant="default" size="sm"` (e.g., Editează, Finalizează)
-- Actions dropdown: secondary actions + Șterge (always last, destructive)
-- Contact info (if applicable): `gap-1 text-sm text-muted-foreground`, icons `h-3.5 w-3.5 shrink-0`
+**Module-specific pattern:** fiecare modul are un hook `useXxxDetailPageHeader.tsx` (ex: `useCustomerDetailPageHeader`) care returnează `{ sidebarSections, statusOptions, secondaryActions, extraControls, headerIdentity }` și e consumat de pagina de detaliu. Un hook `useXxxDetailsStats.ts` calculează KPI-urile și contoarele pentru sidebar.
 
-**Left Sidebar:** `hidden lg:flex w-44 sticky top-[77px] max-h-[calc(100vh-77px-56px)] overflow-y-auto`
-- Collapsible sections with `localStorage` persistence (key per module)
-- Nav items: `text-sm`, active = `bg-primary/[0.07] text-primary font-medium` (albastru subtil)
-- Badge count: `text-[10px] font-medium min-w-[18px] h-[18px] rounded-full bg-primary text-primary-foreground` (pill)
-- Alert badge: `text-[10px] rounded-full bg-destructive text-destructive-foreground min-w-[18px] h-[18px]`
-- Mobile: becomes `Sheet` drawer with same structure
+**Full spec (architectural):** `docs/superpowers/specs/2026-04-04-detail-page-cloning-design.md`. Secțiunea curentă acoperă UI values + behaviors, nu arhitectura.
 
-**Tab Navigation:** hash-based URL (`/entity/:id#tab_name`)
-- Default: `#info` (first sidebar item, always)
-- Managed by `useDetailPageTabs` hook (reads/writes `location.hash`)
-- Accessibility: `aria-current="page"` on active sidebar item (to add during implementation)
+#### 2.2.1 Shell — DetailPageLayout
 
-**Main Content:** `flex-1 min-w-0`
+```tsx
+// DetailPageLayout.tsx:125-175 (simplificat)
+<div className="flex-1 flex flex-col">
+  {/* Header sticky (z-10) */}
+  {header}
+  <div className="flex flex-1 min-h-0 overflow-x-clip">
+    {/* Desktop sidebar sticky */}
+    <DetailPageDesktopSidebar {...} />
+    {/* Main content column */}
+    <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
+        {/* KPI grid */}
+        {kpiSlot ?? <DetailPageKPIs activeTab={activeTab} configs={kpiConfigs} />}
+        {/* Tabs */}
+        <Tabs value={activeTab} onValueChange={onTabChange}>
+          {tabs.map((tab) => (
+            <TabsContent
+              key={tab.id}
+              value={tab.id}
+              className={tab.className ?? 'px-4 pb-4'}
+            >
+              {tab.content}
+            </TabsContent>
+          ))}
+        </Tabs>
+      </div>
+    </div>
+  </div>
+</div>
+```
 
-**KPI Grid:** see §9 — the same `<Card>` + icon + flex pattern is used
-for both Index and Detail pages. Detail pages additionally rotate the
-KPI set based on the active tab (config-driven per module).
+- **Outer**: `flex-1 flex flex-col` (ocupă tot viewport-ul available)
+- **Body row**: `flex flex-1 min-h-0 overflow-x-clip` (sidebar + main side-by-side)
+- **Main column**: `flex-1 min-w-0 flex flex-col`
+- **Scrollable area**: `flex-1 min-h-0 overflow-y-auto flex flex-col` — **sticky header și sticky sidebar NU fac parte din această zonă**, rămân vizibile cât timp main content scrolează
+- **Tab content default padding**: `px-4 pb-4` (suprapus cu `className` pe `DetailPageTab` dacă vrei alt layout, ex: `''` pentru edge-to-edge)
+- **KPI slot**: `kpiSlot` prop override-uiește `kpiConfigs` complet. Customer folosește `kpiSlot={<CustomerDetailKPIs />}` (bespoke); restul modulelor folosesc `kpiConfigs={{ [tabId]: KPICardConfig[] }}` (config-driven). Vezi §2.2.4.
 
-**Info tab grid:** `grid gap-6 md:grid-cols-2`, CardHeader `pb-3`, CardTitle `text-base`, CardContent `space-y-0`
-**InfoRow:** `flex items-center justify-between py-1.5`, label `text-sm text-muted-foreground`, value `text-sm font-medium text-right max-w-[60%]`
+**404 / loading / error states**: gestionate în `DetailPageLayout` via props `isLoading`, `entityExists`, `notFoundRedirect`, `notFoundMessage`. Vezi §2.2.20.
 
-**Tab card:** `flex-1 flex flex-col min-h-0 overflow-hidden`
-**CardHeader cu buton:** `shrink-0 flex flex-row items-center justify-between space-y-0`, CardTitle `text-base flex items-center gap-2`
-**Add button în tab:** `size="sm" variant="outline"`, Plus `h-4 w-4 sm:mr-1`, text `hidden sm:inline`
-**Split tabs:** `grid grid-cols-1 lg:grid-cols-2 gap-6`
-**Empty tab (mic):** `text-sm text-muted-foreground text-center py-4`
-**EmptyTabState (cu icon):** `py-12 text-center`, icon `h-8 w-8` în `rounded-full bg-muted p-3`, text `mt-3 text-sm`
+#### 2.2.2 DetailPageHeader (sticky)
 
-**Activity Timeline:** `pl-6 space-y-4`, vertical line `absolute left-2 top-2 bottom-2 w-px bg-border`
-- Dot: `absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background`
-- Colors: contracts=`bg-primary`, tasks=`bg-amber-500`, notes=`bg-purple-500`, cars=`bg-blue-500`, service=`bg-green-500`, customer=`bg-emerald-500`, default=`bg-muted-foreground`
+##### 2.2.2.1 Outer wrapper
 
-**States:**
-- Loading: Skeleton matching L-frame (sidebar skeleton + header skeleton + content skeleton)
-- Error: `ErrorCard` with retry button
-- 404/Deleted: navigate back to list with toast
+```tsx
+// DetailPageHeader.tsx:98
+<header className="sticky top-0 z-10 bg-background px-3 md:px-6 pt-3 md:pt-6 pb-3 md:pb-5 border-b border-border/40 flex flex-col gap-3">
+  {/* Row 1: back + title + action row */}
+  {/* Row 2: alerts (optional) */}
+</header>
+```
 
-**Shared Components (reusable across all modules):**
-- `DetailPageLayout.tsx` — L-frame: sticky header + sidebar + main content
-- `DetailPageHeader.tsx` — back arrow, title, status dropdown, action buttons
-- `DetailPageSidebar.tsx` — collapsible sections, nav items, badges, mobile Sheet
-- `DetailPageKPIs.tsx` — context-aware KPI grid (config-driven)
-- `useDetailPageTabs.ts` — hash-based tab navigation hook
+- **Sticky**: `sticky top-0 z-10` — rămâne fixat în top, deasupra conținutului care scrolează
+- **Background**: `bg-background` (alb) — niciodată transparent (transparent ar lăsa content-ul să transpară pe sub header la scroll)
+- **Padding responsive**: mobile `px-3 pt-3 pb-3` (12px), desktop `md:px-6 md:pt-6 md:pb-5` (24px/20px)
+- **Border-bottom**: `border-b border-border/40` (subtle separator față de main content)
+- **Outer gap**: `flex flex-col gap-3` — spațiu între rândul principal și eventualele `alerts` (row 2)
+- **Rendered height** la desktop: ~77px (folosit ca `top-[77px]` în sidebar — vezi §2.2.3.1)
 
-**Full spec:** `docs/superpowers/specs/2026-04-04-detail-page-cloning-design.md`
+##### 2.2.2.2 Back button
+
+```tsx
+<Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate(backTo)}>
+  <ArrowLeft className="h-4 w-4" />
+</Button>
+```
+
+- **Variant**: `ghost` (fără border, doar hover bg)
+- **Size**: `icon` dar override `h-8 w-8` (32×32px)
+- **Shrink**: `shrink-0` — nu se comprimă când titlul e lung
+- **Icon**: `ArrowLeft h-4 w-4` (16px)
+- **Navigate target**: `backTo` prop (ex: `/clienti` pentru customer detail) — NU folosește `navigate(-1)` pentru a evita bug când utilizatorul a deschis direct URL-ul
+
+##### 2.2.2.3 Title + type badge
+
+```tsx
+<div className="flex items-center gap-2 min-w-0">
+  <h1 className="text-xl font-bold truncate">{identity.title}</h1>
+  {identity.badge /* optional, ex: <CustomerTypeBadge /> */}
+</div>
+```
+
+- **Title wrapper**: `flex items-center gap-2 min-w-0` — `min-w-0` e critic pentru ca `truncate` pe h1 să funcționeze în flex container
+- **h1**: `text-xl font-bold truncate` (20px, 700, ellipsis pe overflow)
+- **Type badge** (Customer): `CustomerTypeBadge` component cu override `className="h-6 text-sm shrink-0"` — 24px înălțime, 14px text, nu shrink
+- **Rendered via `headerIdentity` slot** — hook `useCustomerDetailPageHeader.headerIdentity` returnează `<h1>` + `<CustomerTypeBadge>` ca ReactNode
+
+##### 2.2.2.4 Action row (phone, email, separator, status, actions dropdown, edit)
+
+```tsx
+<div className="flex items-center gap-2 shrink-0">
+  {/* Extra controls (phone + email links) — slot */}
+  {extraControls}
+  {extraControls && <Separator orientation="vertical" className="h-5 mx-1" />}
+  {/* Status combobox */}
+  <Select value={status} onValueChange={onStatusChange}>
+    <SelectTrigger className={cn(
+      'w-[160px] h-8 text-sm px-3 gap-1.5 border rounded-md font-medium whitespace-nowrap',
+      currentOption?.triggerClass  // dynamic bg per status
+    )}>
+      <SelectValue />
+    </SelectTrigger>
+    <SelectContent>
+      {statusOptions.map((opt) => (
+        <SelectItem key={opt.value} value={opt.value} className="text-sm">
+          {opt.label}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  </Select>
+  {/* Actions dropdown */}
+  <DropdownMenu>
+    <DropdownMenuTrigger asChild>
+      <Button variant="outline" size="sm" className="h-8 gap-1.5">
+        <Zap className="h-3.5 w-3.5" />
+        <span className="hidden lg:inline">Acțiuni</span>
+        <ChevronDown className="h-3 w-3 text-muted-foreground" />
+      </Button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end" className="w-52">
+      {secondaryActions.map((action) => (
+        <DropdownMenuItem
+          key={action.label}
+          onClick={action.onClick}
+          disabled={action.disabled}
+          className={action.destructive ? 'text-destructive focus:text-destructive' : undefined}
+        >
+          <action.icon className="h-4 w-4 mr-2" />
+          {action.label}
+        </DropdownMenuItem>
+      ))}
+    </DropdownMenuContent>
+  </DropdownMenu>
+  {/* Primary action (Edit) */}
+  {primaryAction && (
+    <Button variant="default" size="sm" className="h-8 gap-1.5" onClick={primaryAction.onClick}>
+      <primaryAction.icon className="h-3.5 w-3.5" />
+      <span className="hidden lg:inline">{primaryAction.label}</span>
+    </Button>
+  )}
+</div>
+```
+
+**Layout**:
+- Container: `flex items-center gap-2 shrink-0` (8px gap, nu se comprimă)
+- Ordine (stânga → dreapta): phone, email, separator vertical, status, Acțiuni, Editează
+
+**Phone/Email buttons** (din `extraControls` slot returnat de `useCustomerDetailPageHeader`):
+```tsx
+<Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+  <a href={`tel:${phone.replace(/[^0-9+-]/g, '')}`} aria-label="Sună clientul">
+    <Phone className="h-4 w-4" />
+  </a>
+</Button>
+<Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+  <a href={`mailto:${encodeURIComponent(email)}`} aria-label="Trimite email">
+    <Mail className="h-4 w-4" />
+  </a>
+</Button>
+```
+- **Wrapped în `<a>`** via `asChild` — semantic corect pentru `tel:` / `mailto:` links, bonus: funcționează cu middle-click, Ctrl+click, etc.
+- **h-8 w-8 ghost** (32×32 transparent, hover `bg-accent`)
+- **Icons**: `Phone h-4 w-4`, `Mail h-4 w-4` (16px)
+- **Aria-labels** obligatorii (icon-only, nu există text fallback)
+- **Render conditional**: doar dacă customer-ul **are** phone/email — nu arăta butoane goale
+
+**Separator vertical**: `<Separator orientation="vertical" className="h-5 mx-1" />` (shadcn Separator, 20px înălțime, 4px margin orizontal)
+
+**Status combobox**:
+- **Width fixed**: `w-[160px]` (160px, nu schimba)
+- **Height**: `h-8` (32px)
+- **Font**: `text-sm` (14px)
+- **Padding**: `px-3 gap-1.5` (12px horizontal + 6px gap intern)
+- **Border**: `border rounded-md`
+- **Font weight**: `font-medium` (500)
+- **Whitespace**: `whitespace-nowrap` — text-ul nu wrap
+- **Dynamic bg**: `currentOption?.triggerClass` din `statusTriggerColors` map în `useCustomerDetailPageHeader.tsx:25-32`:
+  ```ts
+  const statusTriggerColors: Record<string, string> = {
+    slate: 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200',
+    blue: 'bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-200',
+    green: 'bg-green-100 text-green-700 border-green-200 hover:bg-green-200',
+    gray: 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200',
+    amber: 'bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-200',
+    red: 'bg-red-100 text-red-700 border-red-200 hover:bg-red-200',
+  };
+  ```
+  Fiecare status (`nou`, `activ`, `client`, `inactiv`, `de_recontactat`, `refuzat`) primește culoarea din `color` property a `CUSTOMER_STATUSES`.
+- **SelectItem** în conținut: `className="text-sm"` (14px — explicit)
+
+**Actions dropdown button**:
+- **Variant**: `outline`
+- **Size**: `sm` + override `className="h-8 gap-1.5"` (32px, 6px gap intern) — `size="sm"` default e `h-9`, overridden
+- **Icons**: leading `<Zap h-3.5 w-3.5>` (fulger, ~14px) + trailing `<ChevronDown h-3 w-3 text-muted-foreground>` (12px muted)
+- **Label "Acțiuni"**: `hidden lg:inline` — invizibil < lg (1024px), vizibil ≥ lg
+- **Font**: `text-sm font-medium` (din Button base)
+
+**Edit button (primary action)**:
+- **Variant**: `default` (primary solid)
+- **Size**: `sm` + override `className="h-8 gap-1.5"`
+- **Icon**: `primaryAction.icon h-3.5 w-3.5` (ex: `Pencil` pentru Customer "Editează")
+- **Label**: `hidden lg:inline` — icon-only sub lg
+- **Rendered conditional**: doar dacă `primaryAction` e definit în hook-ul de detail header
+
+##### 2.2.2.5 Actions dropdown menu items
+
+Conținutul dropdown-ului "Acțiuni" vine din `secondaryActions: HeaderAction[]` returnat de `useCustomerDetailPageHeader.tsx`:
+
+```ts
+interface HeaderAction {
+  label: string;
+  icon: LucideIcon;
+  onClick: () => void;
+  disabled?: boolean;
+  destructive?: boolean;  // text-destructive styling
+}
+```
+
+**Customer secondary actions** (din `useCustomerDetailPageHeader.tsx:157-185`):
+1. **Rezervă mașină** — `Lock` icon — disabled dacă `reservedCars.length > 0`
+2. **Adaugă Task** — `ClipboardList` icon
+3. **Programează Test Drive** — `Car` icon (noul test drive icon după swap-ul din commit `5edb19f`)
+4. **Generare Document** — `FileText` icon
+5. **Șterge client** — `Trash2` icon — **destructive: true** → `text-destructive focus:text-destructive`
+
+**Dimensiuni dropdown content** (din screenshot + cod):
+- `align="end" className="w-52"` (208px lățime)
+- `min-w-[8rem]` (default shadcn) dar `w-52` override
+- Padding intern: `p-1` (default shadcn DropdownMenuContent)
+- Items: 14px font (`text-sm` default din dropdown-menu.tsx), 24px înălțime naturală din `px-2 py-1.5` + text-sm
+- Icon: `h-4 w-4 mr-2` (16px + 8px margin)
+- Rendered height: ~179px pentru 5 items (din inspector snapshot)
+
+**Regula la clonare:** ultimul item e mereu `destructive: true` (ex: Șterge X). Între module, primele 4-5 acțiuni variază (ex: pentru Car → "Rezervă", "Programează Test Drive", "Crează deal"), dar **structura + stilul rămân identice**.
+
+##### 2.2.2.6 Mobile responsive
+
+Tabelul complet al comportamentului responsive pe header:
+
+| Element | Mobile (<lg) | Desktop (≥lg) |
+|---|---|---|
+| Back button | vizibil, 32×32 icon | vizibil, 32×32 icon |
+| Title h1 | vizibil, text-xl bold truncate | vizibil, text-xl bold truncate |
+| Type badge | vizibil | vizibil |
+| Phone link | vizibil, 32×32 icon | vizibil, 32×32 icon |
+| Email link | vizibil, 32×32 icon | vizibil, 32×32 icon |
+| Separator vertical | vizibil | vizibil |
+| Status combobox | vizibil, 160×32 | vizibil, 160×32 |
+| Acțiuni button icon ⚡ | vizibil | vizibil |
+| Acțiuni button label "Acțiuni" | **hidden** | **inline** (`hidden lg:inline`) |
+| Chevron | vizibil | vizibil |
+| Editează button icon | vizibil | vizibil |
+| Editează button label | **hidden** | **inline** (`hidden lg:inline`) |
+| Sidebar desktop | **hidden** (`hidden lg:flex`) | **vizibil** (w-44) |
+| Mobile nav | **vizibil** (sheet trigger) | **hidden** |
+
+**Principiu**: **affordance rămâne vizibil, doar text-ul dispare**. User-ul poate face TOTul pe mobile; interfața se compactează.
+
+**Nu folosi `md:` breakpoint pe header** — toată adaptarea se face la `lg:` (1024px) pentru că sub 1024 sidebar-ul oricum dispare și spațiul orizontal devine prețios.
+
+#### 2.2.3 DetailPageSidebar (desktop)
+
+##### 2.2.3.1 Container + sticky behavior
+
+```tsx
+// DetailPageSidebar.tsx:127-128
+<aside className="hidden lg:flex flex-col w-44 shrink-0 border-r bg-background">
+  <nav className="sticky top-[77px] flex flex-col pb-3 pt-5 px-3 max-h-[calc(100vh-77px-56px)] overflow-y-auto">
+    {/* sections */}
+  </nav>
+</aside>
+```
+
+- **Desktop only**: `hidden lg:flex` — sub 1024px dispare complet (înlocuit de `DetailPageMobileNav` sheet)
+- **Width**: `w-44` (176px) — constant
+- **Border-right**: `border-r` — separator vertical față de main content
+- **Background**: `bg-background` (alb)
+- **Sticky offset**: `top-[77px]` — exact sub header-ul sticky (header = 77px computed height)
+- **Max height**: `max-h-[calc(100vh-77px-56px)]` — viewport minus header minus spațiu pentru footer/padding (56px buffer)
+- **Overflow**: `overflow-y-auto` — dacă sunt prea multe sections cu items, sidebar-ul scrolează intern **independent** de main content
+- **Padding**: `pt-5 pb-3 px-3` (20px top, 12px bottom, 12px horizontal)
+
+**Regulă de full-height**: pentru ca sidebar-ul să "pară" că merge până jos (cum a observat user-ul), `bg-background` pe `<aside>` wrapper-ul outer (nu doar `<nav>`) asigură că border-ul drept se extinde până la fundul viewport-ului, chiar dacă nav-ul sticky în sine e mai scurt. Layout-ul `flex flex-col` pe aside + `shrink-0` garantează că aside-ul își ia toată înălțimea main area.
+
+##### 2.2.3.2 Section structure (3 sections: GENERAL / FINANCIAR / INTERACȚIUNI)
+
+Fiecare secțiune are: divider (doar pentru `idx > 0`), label toggle-abil, container items collapsible.
+
+```tsx
+// Pseudocode
+{sections.map((section, sIdx) => (
+  <div key={section.key}>
+    {sIdx > 0 && <hr className="border-border" />}
+    {/* Section label with toggle */}
+    <button
+      onClick={() => toggleSection(section.key)}
+      className={cn(
+        'w-full flex items-center justify-between px-0 py-4 text-xs font-semibold uppercase tracking-wider transition-colors',
+        collapsedSections[section.key]
+          ? 'text-muted-foreground hover:text-foreground'
+          : 'text-foreground'
+      )}
+    >
+      {section.label}
+      <ChevronDown
+        className={cn(
+          'h-3 w-3 transition-transform duration-200',
+          collapsedSections[section.key] && '-rotate-90'
+        )}
+      />
+    </button>
+    {/* Collapsible content */}
+    <div
+      className={cn(
+        'overflow-hidden transition-all duration-200 ease-in-out',
+        collapsedSections[section.key] ? 'max-h-0 opacity-0' : 'max-h-60 opacity-100'
+      )}
+    >
+      <div className="space-y-1 px-2 pb-3">
+        {section.items.map((item) => <TabButton {...item} />)}
+      </div>
+    </div>
+  </div>
+))}
+```
+
+- **Divider**: `<hr className="border-border" />` (1px line) **doar între** secțiuni (nu deasupra primei, nu sub ultima)
+- **Section label**:
+  - Container: `w-full flex items-center justify-between px-0 py-4` (16px vertical padding)
+  - Font: `text-xs font-semibold uppercase tracking-wider` (12px, 600, UPPERCASE, letter-spacing extins)
+  - Culoare dinamică: active (expanded) = `text-foreground` (negru); collapsed = `text-muted-foreground hover:text-foreground`
+  - Chevron `ChevronDown h-3 w-3` cu `transition-transform duration-200` — rotație `-rotate-90` când secțiunea e collapsed (chevron pointează dreapta)
+- **Collapsible content animation**:
+  - Wrapper: `overflow-hidden transition-all duration-200 ease-in-out`
+  - Collapsed: `max-h-0 opacity-0`
+  - Expanded: `max-h-60 opacity-100` (240px max, suficient pentru 4-5 items)
+  - ⚠️ `max-h-60` e un "magic number" — dacă o secțiune are mai multe items decât încap în 240px, animația se sparge. Pentru >6 items per section, crește `max-h-[300px]` sau folosește grid template rows animation.
+- **Item container**: `space-y-1 px-2 pb-3` (4px gap între items, 8px horizontal, 12px bottom)
+
+##### 2.2.3.3 Navigation items (TabButton)
+
+```tsx
+<button
+  onClick={() => onTabChange(item.id)}
+  className={cn(
+    'w-full flex items-center justify-between gap-2 py-2 px-2 text-sm transition-colors rounded-md',
+    isActive
+      ? 'bg-primary/[0.07] text-primary font-medium'
+      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+  )}
+>
+  <div className="flex items-center gap-2">
+    <item.Icon className="h-3.5 w-3.5 shrink-0" />
+    <span>{item.label}</span>
+  </div>
+  {/* Count + alert badges (right-aligned) */}
+  {(item.count || item.alertCount) && (
+    <div className="flex items-center gap-1">
+      {item.count && (
+        <span className="text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground">
+          {item.count}
+        </span>
+      )}
+      {item.alertCount && (
+        <span className="text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground">
+          {item.alertCount}
+        </span>
+      )}
+    </div>
+  )}
+</button>
+```
+
+- **Layout**: `w-full flex items-center justify-between gap-2` (label stânga, badges dreapta)
+- **Padding**: `py-2 px-2` (8px uniform)
+- **Font**: `text-sm` (14px)
+- **Radius**: `rounded-md`
+- **Transition**: `transition-colors`
+- **Active state** (tab curent selectat):
+  - `bg-primary/[0.07]` — background albastru foarte subtil (7% primary)
+  - `text-primary` — text albastru (primary color)
+  - `font-medium` — 500 weight
+- **Inactive state**:
+  - Text: `text-muted-foreground`
+  - Hover: `hover:bg-muted/60 hover:text-foreground` (gri subtil + text negru)
+- **Icon**: `h-3.5 w-3.5 shrink-0` (14×14px) — mai mic decât în header buttons (h-4 w-4) pentru densitate visual
+- **Label**: font-family inherited, text-sm
+
+##### 2.2.3.4 Badges (count + alert)
+
+**Count badge** (neutru, primary color):
+```tsx
+<span className="text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground">
+  {count}
+</span>
+```
+- **Size**: `min-w-[18px] h-[18px]` — cerc de 18px, se lățește dacă număr > 9
+- **Font**: `text-[10px] font-medium` (10px, 500)
+- **Shape**: `rounded-full`
+- **Colors**: `bg-primary text-primary-foreground` (albastru fundal + alb text)
+
+**Alert badge** (destructive, pentru situații urgente — tasks overdue, contracte draft, facturi cu probleme):
+```tsx
+<span className="text-[10px] font-medium min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground">
+  {alertCount}
+</span>
+```
+- Identică cu count badge, dar `bg-destructive` (roșu)
+- Folosit în Customer sidebar pentru: `documente` (draft contracts), `facturi` (invoice issues), `sarcini` (overdue tasks)
+
+**Render rule**: arată badge-uri **doar** dacă valoarea > 0. În code, se face prin `count || undefined` (falsy values nu sunt render-ate). Niciodată nu arăta `0` într-un badge — confuz pentru user.
+
+##### 2.2.3.5 Icon mapping cross-module — REGULĂ DE AUR
+
+Icon-urile din sidebar-ul customer sunt **standard** și trebuie folosite identic în orice alt modul care are aceleași sections:
+
+| Item | Icon (lucide) | Folosit în |
+|---|---|---|
+| `info` | `Info` | Toate modulele (first item, always) |
+| `note` | `MessageSquare` | Orice modul cu notes |
+| `activitate` | `History` | Orice modul cu activity log |
+| `vanzari` | `TrendingUp` | Customer, Car |
+| `documente` | `FileText` | Toate modulele cu documents |
+| `facturi` | `Receipt` | Customer, Sale, Service |
+| `sarcini` | `ClipboardList` | Toate modulele cu tasks |
+| `test-drive` | `Car` ⚠️ | Customer, Car (noul icon după swap) |
+| `rezervari` | `Lock` | Customer, Car |
+| `comunicare` | `Phone` | Customer |
+
+**⚠️ CRITIC pentru `test-drive`**: după commit `5edb19f` + `d703d47`, iconița pentru test drive e `Car` (NU `CarFront`). CarFront e pentru "Inventar" / cars listing. Dacă vezi `CarFront` pe un item `test-drive` într-un modul, e drift — corectează-l.
+
+**Section grouping** — Customer folosește:
+- **GENERAL**: `info`, `note`, `activitate`
+- **FINANCIAR**: `vanzari`, `documente`, `facturi`
+- **INTERACȚIUNI**: `sarcini`, `test-drive`, `rezervari`, `comunicare`
+
+Alte module pot avea alte grupări (ex: Car → **GENERAL**, **SPECIFICAȚII**, **ISTORIC**), dar **numele itemilor + iconițele rămân identice** oriunde apar.
+
+##### 2.2.3.6 Mobile — DetailPageMobileNav
+
+Sub `lg` breakpoint (1024px), sidebar-ul desktop dispare și e înlocuit de `DetailPageMobileNav` — tot din `DetailPageSidebar.tsx` export, dar render-at ca `Sheet` drawer. Conține aceleași secțiuni și items, dar lățime full (`w-full`) și trigger dintr-un icon button sau floating button.
+
+(Detaliile exact ale mobile nav — sheet side, trigger location, width — sunt în `DetailPageSidebar.tsx`. Pentru clonare, folosește primitivele existente cum sunt — nu rescrie.)
+
+##### 2.2.3.7 Collapsible + localStorage persistence
+
+```ts
+// DetailPageSidebar.tsx:41-56 (simplificat)
+const STORAGE_KEY_PREFIX = 'detail-sidebar-collapsed';
+
+function loadCollapsed(storageKey: string): Record<string, boolean> {
+  try {
+    const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}:${storageKey}`);
+    return saved ? JSON.parse(saved) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveCollapsed(storageKey: string, state: Record<string, boolean>) {
+  try {
+    localStorage.setItem(`${STORAGE_KEY_PREFIX}:${storageKey}`, JSON.stringify(state));
+  } catch {
+    /* incognito / Safari ITP — ignore */
+  }
+}
+```
+
+- **Scope per module**: `storageKey` prop pe DetailPageLayout diferă per modul. Customer folosește `crm:customer_sidebar:${customerId}` — **per entitate**, nu per modul. Asta permite: dacă user-ul colapsează INTERACȚIUNI pe clientul A, când deschide clientul B, secțiunea e expanded din nou (fresh state per client).
+- **Mechanism**: `loadCollapsed()` pe mount + `useState` cu lazy initializer, `saveCollapsed()` în `toggleSection` handler.
+- **Fallback safe**: try/catch pe `localStorage` — incognito mode și Safari ITP aruncă erori pe `setItem`; le ignorăm silențios.
+
+**Regulă la clonare**: fiecare modul poate alege:
+- **Per-module key**: `crm:service_sidebar` → toate service details share state
+- **Per-entity key**: `crm:service_sidebar:${id}` → state unic per entitate (ca Customer)
+
+Per-entity e mai user-friendly dar consumă mai mult `localStorage` (nu fi îngrijorat — 5MB quota, fiecare entitate ia ~50 bytes).
+
+#### 2.2.4 KPI Grid
+
+##### 2.2.4.1 DetailPageKPIs (generic, config-driven)
+
+Folosit de Service, Test Drive, Sales, Contracts, Invoices — **nu** de Customer.
+
+```tsx
+// DetailPageKPIs.tsx:40
+<div className="grid gap-3 grid-cols-2 sm:grid-cols-4 px-4 pt-5 mb-5">
+  {(configs[activeTab] ?? []).map((kpi) => (
+    <Card
+      key={kpi.label}
+      className={kpi.onClick ? 'cursor-pointer hover:shadow-md transition-shadow' : ''}
+      onClick={kpi.onClick}
+    >
+      <CardContent className="pt-4 pb-4 px-4">
+        <div className="flex items-center gap-3">
+          <div className={cn('rounded-md p-2', kpi.iconBg)}>
+            <kpi.icon className={cn('h-5 w-5', kpi.iconColor)} />
+          </div>
+          <div>
+            <p className="text-base font-bold leading-tight tabular-nums">{kpi.value}</p>
+            <p className="text-xs text-muted-foreground leading-tight">{kpi.label}</p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  ))}
+</div>
+```
+
+- **Grid**: `grid gap-3 grid-cols-2 sm:grid-cols-4` — 2 coloane pe mobile, 4 pe sm+ (640px+)
+- **Padding wrapper**: `px-4 pt-5 mb-5` — 16px orizontal, 20px top, **20px bottom margin** (spațiul tău de 20px între KPI și tab content!)
+- **Card**: shadcn `<Card>` default (`rounded-lg border bg-card shadow-sm`)
+- **Click affordance**: dacă `kpi.onClick` e definit, card-ul primește `cursor-pointer hover:shadow-md transition-shadow` (altfel fără hover state)
+- **Layout intern**: identic cu KPI cards din list page (§9) — `pt-4 pb-4 px-4`, `flex items-center gap-3`, icon box `rounded-md p-2`, icon `h-5 w-5`, value `text-base font-bold leading-tight tabular-nums`, label `text-xs text-muted-foreground leading-tight`
+
+**KPICardConfig type**:
+```ts
+interface KPICardConfig {
+  icon: LucideIcon;
+  label: string;
+  value: string;  // pre-formatted (ex: "12.500 €")
+  iconBg: string;  // ex: 'bg-blue-100 dark:bg-blue-950'
+  iconColor: string;  // ex: 'text-blue-600'
+  onClick?: () => void;  // optional — adds hover + cursor
+}
+```
+
+**Configs map**: `Record<string, KPICardConfig[]>` unde cheia e tab id. Când tab-ul se schimbă, KPI-urile se **rotesc** automat — mereu arată cele relevante pentru tab-ul activ.
+
+##### 2.2.4.2 CustomerDetailKPIs (bespoke, per-tab rotation)
+
+Customer folosește un component dedicat `src/components/customers/CustomerDetailKPIs.tsx` care renderuiește KPI-uri **diferite** pe tab-uri, calculate din `useCustomerDetailsStats`.
+
+**KPI-urile per tab** (din `CustomerDetailKPIs.tsx:146-327`):
+
+| Tab activ | KPI 1 | KPI 2 | KPI 3 | KPI 4 |
+|---|---|---|---|---|
+| `info`, `note`, `activitate` (default) | **Ultimul Contact** (zile) | **Sarcini Deschise** | **Deal-uri Active** | **Restant** (EUR) |
+| `vanzari` | **Pipeline activ** (€) | **Deal-uri active** | **Câștigate** | **Conversie %** |
+| `sarcini` | **Deschise** | **În progres** | **Finalizate** | **Expirate** |
+| `facturi` | **Total facturat** | **Plătit** | **Restant** | **ANAF în așteptare** |
+| `test-drive` | **Programate** | **Finalizate** | **Rata interes %** | **Anulate** |
+| `rezervari` | **Active** | **Expiră azi** | **Cu avans** | **Total avans** |
+
+**Grid + margin identic cu `DetailPageKPIs`**: `grid gap-3 grid-cols-2 sm:grid-cols-4 px-4 pt-5 mb-5`.
+
+**Paleta de culori**: 7 variante pre-definite (`blue`, `rose`, `emerald`, `amber`, `green`, `purple`, `red`), fiecare cu perechea `bg-{color}-100 dark:bg-{color}-950` + `text-{color}-600`. Vezi `CustomerDetailKPIs.tsx:83-112`.
+
+**Când cloneze alt modul**: preferă `DetailPageKPIs` + config (simplu, reutilizabil). Customer e excepție pentru că are KPI-uri derivate complexe (bar de contract readiness, days-since-contact calculat live). Vezi și `CUSTOMER-ARCHITECTURE.md §3` pentru motivația.
+
+#### 2.2.5 Main Card Wrapper — REGULA DE AUR
+
+**Toate** card-urile mari din tab-uri folosesc EXACT acest pattern (verificat pe 15+ fișiere, zero drift):
+
+```tsx
+<div className="rounded-xl border border-border bg-card p-5">
+  <h3 className="text-sm font-semibold flex items-center gap-2">
+    <Icon className="h-4 w-4 text-primary" />
+    {Card Title}
+  </h3>
+  {/* content */}
+</div>
+```
+
+- **Radius**: `rounded-xl` (12px)
+- **Border**: `border border-border`
+- **Background**: `bg-card` (alb)
+- **Padding**: `p-5` (20px uniform)
+- **Title**: `h3.text-sm.font-semibold.flex.items-center.gap-2` (14px 600, icon + text cu gap 8px)
+- **Title icon**: lucide icon `h-4 w-4 text-primary` (16px albastru primary)
+- **Icon choice**: IDENTIC cu icon-ul din sidebar — ex: Notes tab card folosește `MessageSquare` (la fel ca sidebar item "Note")
+
+**Verified identical cu**:
+- `CustomerIdentityCard.tsx:53` ("Date Client" + customer type icon)
+- `CustomerDealContextCard.tsx:18` ("Context Vânzare" + Target)
+- `CustomerStatusGdprCard.tsx:13` ("Status & GDPR" + Shield)
+- `NotesTab.tsx:62` ("Note" + MessageSquare)
+- `ActivityTab.tsx:316` ("Activitate" + History)
+- `SalesTab.tsx:70` ("Vânzări" + TrendingUp)
+- `DocumentsTab.tsx:494, 572` ("Documente" + FileText, "Fișiere încărcate" + Paperclip)
+- `InvoicesTab.tsx:77` ("Facturi" + Receipt)
+- `TasksTab.tsx:223` ("Sarcini" + ClipboardList)
+- `TestDriveTab.tsx:403` ("Test Drive-uri" + Car)
+- `ReservationsTab.tsx:315` ("Rezervări" + Lock)
+- `CustomerCommunicationTab.tsx:151` ("Comunicare" + Phone)
+
+**NU se schimbă niciun parametru** (nici radius, nici padding, nici title size). Dacă un clone viitor are nevoie de altceva, creează un nou pattern cu alt nume — nu hack-ui card-ul standard.
+
+**Gap între card-uri** în același tab: `gap-5` (20px) — aplicat via parent wrapper cu `flex flex-col gap-5`. Ex: DocumentsTab are 2 carduri stack-uite cu `gap-5` între ele.
+
+**Gap între columns Info tab** (left identity + right context/status): `gap-3` (12px) — **excepție deliberată** de la regula 20px, pentru densitate visual pe desktop. Vezi §2.2.7.1.
+
+#### 2.2.6 Sub-card list entry pattern (grey cards)
+
+Toate **entries** din liste (note, activity, tasks, test drives, reservations, sales, invoices, documents, communication logs) folosesc acest pattern:
+
+```tsx
+<div className="group bg-muted/30 rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer">
+  {/* content */}
+</div>
+```
+
+- **Background**: `bg-muted/30` — gri foarte subtil (30% opacity pe `--muted`)
+- **Border**: `border border-border/60` — 60% opacity (mai subtle decât main card)
+- **Radius**: `rounded-md` (6px — **nu** `rounded-xl` ca main card)
+- **Padding**: `p-3` (12px uniform — mai mic decât main card)
+- **Hover**: `hover:border-border hover:shadow-sm transition-all` — border devine 100% opacity + shadow subtle
+- **Cursor**: `cursor-pointer` dacă entry e clickable (navighează la detail)
+- **`group`**: pentru a declanșa hover states pe child elements (acțiuni care apar pe hover — vezi §2.2.17)
+
+**Distincție cu main card**: main card = `rounded-xl border bg-card p-5` (white, mare, mult padding). Sub-card = `rounded-md bg-muted/30 border border-border/60 p-3` (gri, mic, puțin padding). Contrastul vizual e deliberat — main card e "secțiunea", sub-card e "un item în secțiune".
+
+**Regula la clonare**: pentru orice listă de items dintr-un tab de detail page, folosește **exact** acest pattern. Dacă un item are nevoie de layout diferit (ex: task cu checkbox + multiple rânduri), conținutul intern variază dar wrapper-ul rămâne neschimbat.
+
+#### 2.2.7 Info tab (CustomerInfoTab)
+
+##### 2.2.7.1 Layout (left-right grid)
+
+```tsx
+// CustomerInfoTab.tsx:27
+<div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-3 items-start">
+  {/* Left column: identity card */}
+  <div className="flex flex-col gap-5">
+    <CustomerIdentityCard {...} />
+  </div>
+  {/* Right column: context + status/gdpr */}
+  <div className="flex flex-col gap-5">
+    <CustomerDealContextCard {...} />
+    <CustomerStatusGdprCard {...} />
+  </div>
+</div>
+```
+
+- **Mobile** (`grid-cols-1`): 1 coloană, identity card peste context/status
+- **Desktop** (`lg:grid-cols-[1fr_360px]`): 2 coloane — main (1fr = flex) + sidebar dreapta (**360px fix**)
+- **Gap între columns**: `gap-3` (12px) — NU 20px. Excepție deliberată pentru densitate pe desktop.
+- **Vertical gap intra-column**: `gap-5` (20px) — între card-urile din aceeași coloană (standard)
+- **Items alignment**: `items-start` — coloana mai scurtă nu se întinde să egalizeze înălțimea celei mai lungi
+
+**Regulă la clonare**: dacă noul modul are un "main card + right sidebar" layout, folosește exact `grid-cols-1 lg:grid-cols-[1fr_360px] gap-3 items-start`. 360px e suficient pentru 2 card-uri compacte cu status/context/meta.
+
+##### 2.2.7.2 CustomerIdentityCard (collapsible sections interne)
+
+Main card "Date Client" care conține 3 sub-secțiuni colapsabile (Contact, Identificare, Date Bancare).
+
+```tsx
+<div className="rounded-xl border border-border bg-card p-5">
+  <h3 className="text-sm font-semibold flex flex-wrap items-center gap-2">
+    <CustomerTypeIcon className="h-4 w-4 text-primary" />  {/* User | Building2 */}
+    Date Client
+    {missingFields.length > 0 && (
+      <span className="font-normal text-amber-600 dark:text-amber-400 basis-full sm:basis-auto">
+        — date lipsă: {missingFields.join(', ')}
+      </span>
+    )}
+  </h3>
+
+  {/* Toggle show/hide all sections */}
+  <button onClick={toggleDetails} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+    {detailsExpanded ? 'Ascunde' : 'Arată'}
+    <ChevronDown className={cn('h-3 w-3 transition-transform duration-200', detailsExpanded && 'rotate-180')} />
+  </button>
+
+  {/* Grid transition animation */}
+  <div
+    className="grid transition-[grid-template-rows] duration-200 ease-in-out"
+    style={{ gridTemplateRows: detailsExpanded ? '1fr' : '0fr' }}
+  >
+    <div className="overflow-hidden">
+      <FieldGrid bare collapsible title="Contact" storageKey={`crm:section_pf_contact:${customerId}`} defaultExpanded fields={contactFields} />
+      <FieldGrid bare collapsible title="Identificare" storageKey={`crm:section_pf_ident:${customerId}`} defaultExpanded fields={identFields} />
+      <FieldGrid bare collapsible title="Date Bancare" storageKey={`crm:section_pf_bank:${customerId}`} defaultExpanded={false} fields={bankFields} />
+    </div>
+  </div>
+</div>
+```
+
+- **Title header** are 2 elemente opționale:
+  - **Customer type icon** (`User` pentru PF, `Building2` pentru PJ) cu culoare primary
+  - **Missing fields warning** — inline în titlu, `text-amber-600 dark:text-amber-400 font-normal basis-full sm:basis-auto`. Pe mobile wrap pe rând nou (`basis-full`), pe desktop inline (`sm:basis-auto`)
+- **Toggle "Ascunde / Arată"**: `text-xs text-muted-foreground` în dreapta title-ului — colapsează TOATE sub-secțiunile deodată. Stare `detailsExpanded` persistată în `localStorage` cu key `crm:details_expanded:${customerId}`
+- **Animation**: CSS grid trick — `grid-template-rows: 1fr → 0fr` cu transition 200ms. Preferat față de `max-height` pentru că nu are magic number (scale-uiește la orice conținut)
+- **Sub-sections**: fiecare rendered via `<FieldGrid bare collapsible title="..." storageKey="..." />`:
+  - `bare` prop = fără wrapper card (pentru că e inline în parent card)
+  - `collapsible` prop = chevron pentru a colapsa individual această sub-secțiune
+  - `storageKey` per section — persistă colapsul per-entitate (ex: `crm:section_pf_contact:abc123`)
+  - `defaultExpanded` — Contact + Identificare default expanded, Date Bancare default collapsed
+  - `fields` — array de `{ label, value, copyable? }` pentru rendering
+
+**FieldGrid render** (inferred din usage):
+- Section header: chevron + section title `text-xs font-semibold uppercase tracking-wider text-muted-foreground`
+- Field list: 2-column grid
+- Each field: label `text-xs text-muted-foreground uppercase` pe un rând, value `text-sm` dedesubt
+- Copy button (pentru câmpuri marcate `copyable: true`) — `h-7 w-7` ghost icon cu `Copy h-3 w-3`
+
+##### 2.2.7.3 CustomerDealContextCard
+
+```tsx
+<div className="rounded-xl border border-border bg-card p-5">
+  <h3 className="text-sm font-semibold flex items-center gap-2">
+    <Target className="h-4 w-4 text-primary" />
+    Context Vânzare
+    <button className="ml-auto text-muted-foreground hover:text-foreground transition-colors">
+      <Pencil className="h-3.5 w-3.5" />
+    </button>
+  </h3>
+  {/* Editable text content sau placeholder "Adaugă context vânzare..." */}
+</div>
+```
+
+- **Edit button** inline în titlu (`ml-auto` push to right) — `Pencil h-3.5 w-3.5` ghost style, fără wrapper button
+- **Placeholder text** când gol: `Adaugă context vânzare...` (muted text + Pencil icon inline)
+- **Edit mode**: textarea replace content + save/cancel buttons (similar cu Note tab — vezi §2.2.8)
+
+##### 2.2.7.4 CustomerStatusGdprCard
+
+```tsx
+<div className="rounded-xl border border-border bg-card p-5">
+  <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
+    <Shield className="h-4 w-4 text-primary" />
+    Status & GDPR
+  </h3>
+  <div className="grid grid-cols-2 gap-x-4">
+    {/* 5 items, 2 columns */}
+    <div className="flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
+      <span className="text-xs text-muted-foreground uppercase tracking-wide">GDPR</span>
+      <Badge>Da / Nu</Badge>  {/* green/red */}
+    </div>
+    {/* ... */}
+  </div>
+</div>
+```
+
+- **Title**: `mb-4` (16px margin bottom — spațiu între titlu și grid)
+- **Grid**: `grid-cols-2 gap-x-4` (2 coloane, 16px gap orizontal, gap vertical implicit din item padding)
+- **Item wrapper**: `flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50`
+  - `gap-0.5` (2px) între label și value — label foarte aproape de value
+  - Padding `py-2.5 px-2` — click target suficient
+  - Hover: `hover:bg-muted/50` — subtle gri (vizual semnal că item-ul e interactiv dacă click-ul face ceva)
+- **Label**: `text-xs text-muted-foreground uppercase tracking-wide` (12px uppercase, muted)
+- **Value**: Badge component (verde/roșu pentru boolean) sau plain text `text-sm`
+
+**Items afișate**: GDPR, Marketing, UL. CONTACT (data), ADĂUGAT (data creation). Sursă Lead dacă există.
+
+#### 2.2.8 Notes tab
+
+```tsx
+<div className="rounded-xl border border-border bg-card p-5 space-y-4">
+  <div className="flex items-center justify-between">
+    <h3 className="text-sm font-semibold flex items-center gap-2">
+      <MessageSquare className="h-4 w-4 text-primary" />
+      Note
+    </h3>
+    <Button size="sm" className="h-8 text-sm" onClick={() => setShowForm(true)}>
+      <Plus className="h-3.5 w-3.5 mr-1" />
+      Notă
+    </Button>
+  </div>
+
+  {/* Add note form (visible when showForm=true) */}
+  {showForm && (
+    <div className="space-y-5">  {/* 20px gap between textarea and buttons */}
+      <Textarea
+        value={newNote}
+        onChange={(e) => setNewNote(e.target.value)}
+        className="bg-muted/30"
+        rows={3}
+        maxLength={2000}
+        placeholder="Scrie o notă..."
+      />
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-muted-foreground">{newNote.length}/2000</span>
+        <div className="flex gap-2">
+          <Button variant="ghost" size="xs" onClick={cancel}>Anulează</Button>
+          <Button size="xs" onClick={submit} disabled={!newNote.trim()}>Adaugă</Button>
+        </div>
+      </div>
+    </div>
+  )}
+
+  {/* Existing notes list */}
+  <div className="space-y-3">
+    {notes.map((note) => <NoteCard key={note.id} note={note} />)}
+  </div>
+</div>
+```
+
+**Add button**: `size="sm" className="h-8 text-sm"` → 32px tall, 14px font. `<Plus h-3.5 w-3.5 mr-1>` + "Notă" text.
+
+**Textarea**:
+- `className="bg-muted/30"` (gri subtle consistent cu celelalte input-uri din detail page)
+- `rows={3}` (~80px natural height)
+- `maxLength={2000}` cu counter live
+- Placeholder: `"Scrie o notă..."`
+
+**20px distance regulă**: `space-y-5` pe wrapper-ul formului → 20px între textarea și rândul de butoane. Acesta e distanța fixă cerută de user.
+
+**Character counter**: `text-xs text-muted-foreground` format `{n}/2000`
+
+**Action buttons**:
+- **Anulează**: `variant="ghost" size="xs"` — 32px tall (xs = h-8 în button.tsx), text-sm, fără background
+- **Adaugă**: `size="xs"` (default variant = primary) — same 32px
+- `disabled={!newNote.trim()}` — nu poți salva notă goală
+- **Gap între butoane**: `gap-2` (8px)
+
+**Note card (entry)** — pattern-ul sub-card din §2.2.6:
+```tsx
+<div className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-muted/30">
+  {/* Header: author + timestamp + hover actions */}
+  <div className="flex items-start justify-between">
+    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      <span className="font-medium text-foreground">{authorName}</span>
+      <span>·</span>
+      <span>{safeFormatDate(created_at, 'dd MMM yyyy, HH:mm')}</span>
+      {updated_at !== created_at && <span className="italic">(editat)</span>}
+    </div>
+    {/* Edit/Delete — hidden until hover */}
+    <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditing(note.id)}>
+        <Pencil className="h-3.5 w-3.5" />
+      </Button>
+      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => deleteNote(note.id)}>
+        <Trash2 className="h-3.5 w-3.5" />
+      </Button>
+    </div>
+  </div>
+  {/* Content */}
+  <p className="text-sm mt-1.5 whitespace-pre-line break-words">{note.content}</p>
+</div>
+```
+
+- **Wrapper padding**: `py-3 px-3` (12px uniform)
+- **Header row**: `flex items-start justify-between`
+- **Author + timestamp row**: `flex items-center gap-1.5 text-xs text-muted-foreground`
+  - Author name: `font-medium text-foreground` (negru, 500)
+  - Separator: `·` (dot middle)
+  - Timestamp: `dd MMM yyyy, HH:mm` format (ex: "11 apr 2026, 16:52")
+  - If edited: `italic` "(editat)" marker after timestamp
+- **Content**: `text-sm mt-1.5 whitespace-pre-line break-words` (14px, `pre-line` păstrează \n din user input, `break-words` nu sparge layout-ul pe text lung)
+
+**Hover reveal pattern pentru Edit/Delete**:
+- Wrapper parent are `group` class
+- Actions wrapper: `flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity`
+  - **Mobile**: `opacity-100` mereu (hover nu există → butoanele sunt vizibile)
+  - **Desktop ≥ sm**: `opacity-0` default + `group-hover:opacity-100` când user hover-ează pe card
+  - Transition smooth `transition-opacity`
+- **Icon buttons**: `h-7 w-7` (28×28 — mai mic decât butonul principal din header, pentru densitate)
+- **Delete**: `text-destructive hover:text-destructive` (roșu, rămâne roșu pe hover)
+
+**Edit mode** (când user click pe Pencil):
+- Note content este înlocuit cu un Textarea pre-populat cu conținutul curent
+- Action row: "Anulează" + "Salvează" (NU "Adaugă") — semantic corect pentru update
+- `maxLength={2000}` + counter, la fel ca add form
+- Gap 20px între textarea și buttons (`space-y-5`)
+
+**Empty state**:
+```tsx
+<div className="flex flex-col items-center justify-center py-12 text-center">
+  <MessageSquare className="h-12 w-12 text-muted-foreground/40" />
+  <p className="text-sm text-muted-foreground mt-3">Nicio notă pentru acest client.</p>
+</div>
+```
+- Large icon `h-12 w-12 text-muted-foreground/40` (faded)
+- Centered layout `py-12`
+- Message `text-sm text-muted-foreground`
+
+#### 2.2.9 Activity tab
+
+##### 2.2.9.1 Filter dropdown
+
+```tsx
+<Popover>
+  <PopoverTrigger asChild>
+    <Button variant="outline" size="sm" className="h-8 text-sm">
+      {activeFilters.length === 0 ? `Toate (${totalCount})` : `${activeFilters.length} filtre active`}
+      <ChevronDown className="h-3 w-3 ml-1.5" />
+    </Button>
+  </PopoverTrigger>
+  <PopoverContent className="w-[200px] p-0" align="end">
+    {availableTypes.map((type) => (
+      <button
+        key={type.key}
+        className="flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors"
+        onClick={() => toggleFilter(type.key)}
+      >
+        <Checkbox
+          checked={activeFilters.includes(type.key)}
+          className="h-3.5 w-3.5 pointer-events-none"
+        />
+        {type.label} ({type.count})
+      </button>
+    ))}
+  </PopoverContent>
+</Popover>
+```
+
+- **Trigger button**: `variant="outline" size="sm" className="h-8 text-sm"` → 32px tall, 14px font
+- **Label format**: `"Toate (N)"` când nici un filtru activ, `"X filtre active"` când user a selectat filtre
+- **Chevron**: `ChevronDown h-3 w-3 ml-1.5`
+- **Popover content**: `w-[200px] p-0 align="end"` (200px fix, align right)
+- **Filter items**: `flex items-center gap-2 w-full px-2.5 py-1.5 text-sm`
+  - Padding: `px-2.5 py-1.5` (10px/6px)
+  - Gap: `gap-2` (8px)
+  - Font: `text-sm` (14px)
+  - Hover: `hover:bg-muted`
+- **Checkbox**: `h-3.5 w-3.5 pointer-events-none` (14px, click e absorbit de parent button, nu de checkbox direct)
+- **Filter label**: include count per type în paranteze — "Note (3)", "Sarcini (5)", etc.
+
+**⚠️ Dynamic types discovery**: codul ar trebui să afișeze **doar** tipurile care au cel puțin 1 entry în log-ul curent. Verificare în `ActivityTab.tsx` + `useCustomerActivityLog.ts`:
+- Hook-ul fetchează întregul activity log
+- Component-ul grupează `Array.from(new Set(log.map((e) => e.entityType)))` ca să discovere tipurile existente
+- Filter dropdown-ul afișează doar acele tipuri + "Toate"
+- Dacă niciun entry nu există pentru un tip, tipul NU apare în filtru (previne confuzie "de ce e gol când filtrez pe test drive?")
+
+**Regula la clonare**: nu hardcoda lista de filter types — discover-o dinamic din data.
+
+##### 2.2.9.2 Entry grouping (by day)
+
+```tsx
+{groupedByDay.map((group) => (
+  <div key={group.date}>
+    {/* Day header */}
+    <div className="flex items-center gap-2 mb-2">
+      <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+        {formatDayLabel(group.date)}  {/* "Astăzi" / "Ieri" / "11 apr 2026" */}
+      </span>
+      <div className="flex-1 border-t border-border/40" />
+    </div>
+    {/* Entries */}
+    <div className="space-y-3">
+      {group.entries.map((entry) => <ActivityEntry key={entry.id} entry={entry} />)}
+    </div>
+  </div>
+))}
+```
+
+- **Day header row**: `flex items-center gap-2 mb-2`
+  - Label: `text-xs font-medium text-muted-foreground uppercase tracking-wider` (12px, 500, UPPERCASE, spaced)
+  - Divider: `flex-1 border-t border-border/40` — linie orizontală subtle care umple restul rândului
+- **Entry list per group**: `space-y-3` (12px între entries)
+- **Date label logic**: "Astăzi" pentru azi, "Ieri" pentru ieri, format `d MMM yyyy` pentru restul (ex: "11 apr 2026")
+
+##### 2.2.9.3 Entry card
+
+```tsx
+<div
+  className="flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-muted/30 transition-all cursor-pointer hover:border-border hover:shadow-sm"
+  onClick={() => navigate(entry.link)}
+>
+  {/* Icon circle */}
+  <div className={cn('h-7 w-7 rounded-full flex items-center justify-center shrink-0', config.bg)}>
+    <config.icon className="h-3.5 w-3.5 text-white" />
+  </div>
+  {/* Content */}
+  <div className="flex-1 min-w-0">
+    <p className="text-sm font-medium">{entry.title}</p>
+    <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
+      <Calendar className="h-3 w-3" />
+      <span>{safeFormatDate(entry.created_at, 'd MMM yyyy, HH:mm')}</span>
+      <span>·</span>
+      <span className="font-medium text-primary">{entry.userName}</span>
+    </div>
+  </div>
+  {/* Chevron (if clickable) */}
+  {entry.link && (
+    <ChevronRight className="h-4 w-4 text-muted-foreground/40 mt-1 shrink-0" />
+  )}
+</div>
+```
+
+- **Wrapper**: `flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-muted/30` (sub-card pattern din §2.2.6)
+- **Hover + click**: `cursor-pointer hover:border-border hover:shadow-sm transition-all` dacă entry are `link`
+- **Icon circle**: `h-7 w-7 rounded-full flex items-center justify-center shrink-0 {bg}` (28×28, cerc, culoare colorată per action type)
+- **Icon inside circle**: `h-3.5 w-3.5 text-white` (14px alb)
+- **Title**: `text-sm font-medium` (14px 500)
+- **Metadata row**: `flex items-center gap-1 text-xs text-muted-foreground mt-0.5`
+  - `Calendar h-3 w-3` icon
+  - Date full cu ora: `d MMM yyyy, HH:mm`
+  - Separator `·`
+  - User name: `font-medium text-primary` (albastru, evidențiat)
+- **Chevron trail**: `ChevronRight h-4 w-4 text-muted-foreground/40 mt-1 shrink-0` (faded, semnal de click-ability)
+
+**Icon mapping per action type** (din `ActivityTab.tsx`):
+- `note` created → `MessageSquare` icon, `bg-purple-500`
+- `task` created → `ClipboardList`, `bg-amber-500`
+- `contract` created → `FileText`, `bg-primary`
+- `test_drive` created → `Car`, `bg-blue-500` (notă: după icon swap, `Car` nu `CarFront`)
+- `sale` created → `TrendingUp`, `bg-green-500`
+- `customer` updated → `User`, `bg-emerald-500`
+- default (fallback) → `Clock`, `bg-muted-foreground`
+
+**Regulă la clonare**: când adaugi un nou action type, alege **o singură** pereche (icon, color) și aplic-o consistent pe: activity log entry + notification badge + any dashboard widget care reprezintă același action. Nu folosi icon-uri diferite pentru același action în locuri diferite.
+
+#### 2.2.10 Sales tab
+
+Main card: `rounded-xl border border-border bg-card p-5` + `TrendingUp` icon + "Vânzări" title.
+
+Add button: `size="xs"` + `<Plus h-3.5 w-3.5 mr-1>` + "Vânzare".
+
+**Sale entry** (sub-card pattern):
+```tsx
+<button className={cn(
+  'w-full text-left border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer bg-muted/30',
+  sale.status === 'lost' && 'opacity-60'
+)}>
+  {/* Row 1: Car + VIN + Date */}
+  <div className="flex items-center gap-2 mb-1.5">
+    <span className="text-sm font-medium">{sale.car.make} {sale.car.model}</span>
+    <span className="text-xs text-muted-foreground font-mono">{sale.car.vin}</span>
+    <span className="text-xs text-muted-foreground ml-auto">{safeFormatDate(sale.created_at, 'd MMM yyyy')}</span>
+  </div>
+  {/* Row 2: Badges + Price + Arrow */}
+  <div className="flex items-center gap-2">
+    <SaleStatusBadge status={sale.status} />
+    {sale.status !== 'lost' && <FinancialBadge type={sale.financing_type} />}
+    <span className="text-sm font-semibold ml-auto">{formatCurrency(sale.final_price)}</span>
+    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+  </div>
+</button>
+```
+
+- **Lost deal**: `opacity-60` pe wrapper
+- **VIN**: `font-mono` pentru readability (caractere alfanumerice uniform spaced)
+- **Date**: `ml-auto` push right
+- **Price**: `text-sm font-semibold` (14px 600)
+
+#### 2.2.11 Documents tab
+
+2 carduri separate cu `gap-5` (20px) între ele:
+
+##### 2.2.11.1 CRM Documents card
+
+```tsx
+<div className="rounded-xl border border-border bg-card p-5">
+  <div className="flex items-center justify-between">
+    <h3 className="text-sm font-semibold flex items-center gap-2">
+      <FileText className="h-4 w-4 text-primary" />
+      Documente
+    </h3>
+    <Button size="sm" className="h-8 text-sm" onClick={openDocumentDialog}>
+      <Plus className="h-3.5 w-3.5 mr-1" />
+      Document
+    </Button>
+  </div>
+
+  {/* Grouped by contract type (collapsible groups) */}
+  {groupedContracts.map((group) => (
+    <div key={group.type}>
+      <button className="w-full flex items-center justify-between py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors">
+        <span>{group.label} ({group.items.length})</span>
+        <ChevronDown className={cn('h-3 w-3 transition-transform duration-200', !group.expanded && '-rotate-90')} />
+      </button>
+      {group.expanded && (
+        <div className="space-y-0.5">
+          {group.items.map((contract) => <DocumentEntry key={contract.id} contract={contract} />)}
+        </div>
+      )}
+    </div>
+  ))}
+
+  {/* Empty state */}
+  {contracts.length === 0 && (
+    <p className="text-sm text-muted-foreground text-center py-8">
+      Niciun document. Documentele legate de vânzări vor apărea automat aici.
+    </p>
+  )}
+</div>
+```
+
+- **Collapsible groups**: chevron rotates, items in `space-y-0.5` (2px gap — dens)
+- **Group header**: `text-xs font-semibold uppercase tracking-wider` (12px, uppercase, spaced)
+
+**DocumentEntry**: sub-card pattern cu icon box + contract metadata
+```tsx
+<div className="bg-muted/30 rounded-md border border-border/60 p-3 hover:bg-muted/50 transition-colors group cursor-pointer">
+  {/* Icon box left */}
+  <div className="flex items-center gap-3">
+    <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center shrink-0">
+      <FileText className="h-4 w-4 text-muted-foreground" />
+    </div>
+    {/* Content flex-1 */}
+    <div className="flex-1 min-w-0">
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-sm font-medium font-mono">{contract.number}</span>
+        <Badge>{contract.type}</Badge>
+        <Badge>{contract.status}</Badge>
+      </div>
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
+        <Calendar className="h-3 w-3" />
+        <span>{safeFormatDate(contract.signed_at, 'd MMM yyyy')}</span>
+      </div>
+    </div>
+    {/* Actions (hover reveal) */}
+    <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+      <Button variant="ghost" size="icon" className="h-7 w-7"><Eye className="h-3.5 w-3.5" /></Button>
+      <Button variant="ghost" size="icon" className="h-7 w-7"><Download className="h-3.5 w-3.5" /></Button>
+      <Button variant="ghost" size="icon" className="h-7 w-7"><Pencil className="h-3.5 w-3.5" /></Button>
+    </div>
+  </div>
+</div>
+```
+
+- **Icon box**: `h-10 w-10 rounded-md bg-muted flex items-center justify-center` (40×40, gri subtil, icon centrat)
+- **Contract number**: `font-mono` pentru readability
+- **Actions on hover**: Eye (view), Download, Pencil (edit) — `h-7 w-7` ghost buttons
+
+##### 2.2.11.2 Uploaded files card + drag/drop zone
+
+```tsx
+<div className="rounded-xl border border-border bg-card p-5">
+  <h3 className="text-sm font-semibold flex items-center gap-2">
+    <Paperclip className="h-4 w-4 text-primary" />
+    Fișiere încărcate
+  </h3>
+
+  {/* Upload zone (always visible) */}
+  <div className="max-w-sm mx-auto mt-4">
+    <UploadZone onFilesSelected={handleUpload} />
+  </div>
+
+  {/* Uploaded files list (if any) */}
+  {files.length > 0 && (
+    <div className="space-y-2 mt-4">
+      {files.map((file) => <UploadedDocumentEntry key={file.id} file={file} />)}
+    </div>
+  )}
+</div>
+```
+
+**UploadZone** (full-width dashed drop zone):
+```tsx
+<div
+  className={cn(
+    'relative border-2 border-dashed rounded-xl bg-muted/30 py-8 px-6 text-center transition-all duration-200 cursor-pointer',
+    isDragActive
+      ? 'border-primary bg-primary/5 scale-[1.01]'
+      : 'border-muted-foreground/20 hover:border-primary/40 hover:bg-muted/30'
+  )}
+  onDragOver={handleDragOver}
+  onDrop={handleDrop}
+  onClick={openFilePicker}
+>
+  <div className="h-10 w-10 rounded-full bg-muted/60 flex items-center justify-center mx-auto">
+    <Upload className="h-5 w-5 text-muted-foreground" />
+  </div>
+  <p className="text-sm mt-3">
+    <span className="font-medium text-primary">Alege fișiere</span> sau trage aici
+  </p>
+  <p className="text-xs text-muted-foreground mt-1">
+    PDF, DOCX, XLSX, JPG, PNG · max 25MB
+  </p>
+</div>
+```
+
+- **Outer wrapper**: `relative border-2 border-dashed rounded-xl bg-muted/30 py-8 px-6 text-center`
+- **Border style**: `border-2 border-dashed` — dashed border pentru affordance drop zone
+- **Padding**: `py-8 px-6` (32px vertical, 24px horizontal — generous click target)
+- **Inactive state**: `border-muted-foreground/20 hover:border-primary/40 hover:bg-muted/30`
+- **Active drag state**: `border-primary bg-primary/5 scale-[1.01]` — highlight albastru + micro-scale (1%) pentru feedback
+- **Transition**: `transition-all duration-200`
+- **Icon circle**: `h-10 w-10 rounded-full bg-muted/60 flex items-center justify-center mx-auto`
+- **Icon**: `Upload h-5 w-5 text-muted-foreground` (20px)
+- **Text "Alege fișiere sau trage aici"**: `text-sm mt-3`, cu "Alege fișiere" evidențiat `font-medium text-primary`
+- **Subtitle**: `text-xs text-muted-foreground mt-1` — types + max size
+
+**UploadedDocumentEntry**: similar cu `DocumentEntry` din §2.2.11.1 dar cu:
+- Thumbnail `h-10 w-10` (dacă imagine) sau file type icon
+- Filename: `text-sm font-medium truncate`
+- Metadata: mime type + size + upload date, `flex items-center gap-1.5 text-xs text-muted-foreground`
+- Actions on hover: Download + Delete (`h-7 w-7` ghost)
+
+#### 2.2.12 Invoices tab
+
+Main card: `rounded-xl border border-border bg-card p-5` + `Receipt` icon + "Facturi".
+
+Add button: `size="xs"` + "Emite factură".
+
+**Invoice entry** (sub-card pattern):
+```tsx
+<button className="w-full text-left border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer bg-muted/30">
+  {/* Row 1: Invoice number + type + customer */}
+  <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+    <span className="text-sm font-medium font-mono">{invoice.number}</span>
+    <span className="text-xs text-muted-foreground">{invoice.type}</span>
+    <span className="text-xs text-muted-foreground">· {invoice.customerName}</span>
+  </div>
+  {/* Row 2: Sale link + Date + ANAF badge + Amount */}
+  <div className="flex items-center gap-2 flex-wrap">
+    {invoice.saleId && (
+      <a className="text-xs text-primary hover:underline" onClick={...}>
+        Vânzare #{invoice.saleId}
+      </a>
+    )}
+    <span className="text-xs text-muted-foreground">
+      {safeFormatDate(invoice.issued_at, 'd MMM yyyy')}
+    </span>
+    <span className="inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium">
+      {anafStatus}
+    </span>
+    <span className="text-sm font-semibold ml-auto">{formatCurrency(invoice.total)}</span>
+    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+  </div>
+</button>
+```
+
+- **Invoice number**: `font-mono`
+- **ANAF badge**: `inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium` — custom tiny badge (11px font), color dinamic per status
+
+#### 2.2.13 Tasks tab
+
+Main card: `rounded-xl border border-border bg-card p-5` + `ClipboardList` icon + "Sarcini".
+
+Add button: `size="xs"` + "Sarcină".
+
+**Grouped by priority / date**: task-uri active în top (grouped: expirate, azi, mâine, săptămâna asta, mai târziu), completed în bottom (collapsible).
+
+**Task card** (sub-card pattern):
+```tsx
+<div className="group bg-muted/30 rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer">
+  {/* Row 1: Checkbox circle + title */}
+  <div className="flex items-center gap-3">
+    <button
+      className="w-[18px] h-[18px] rounded-full border-2 border-muted-foreground/40 hover:border-primary hover:bg-primary/10 transition-colors flex-shrink-0"
+      onClick={toggleComplete}
+    />
+    <span className="text-sm font-medium truncate flex-1">{task.title}</span>
+    {/* Hover actions */}
+    <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+      <Button variant="ghost" size="icon" className="h-7 w-7"><Pencil className="h-3.5 w-3.5" /></Button>
+      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button>
+    </div>
+  </div>
+  {/* Row 2: Metadata */}
+  <div className="flex items-center gap-1 text-xs mt-1.5 ml-7">
+    <Calendar className="h-3 w-3" />
+    <span className={dueVariant === 'overdue' ? 'text-destructive font-medium' : 'text-muted-foreground'}>
+      {safeFormatDate(task.due_date, 'd MMM yyyy, HH:mm')}
+    </span>
+    <span className="text-muted-foreground">·</span>
+    <span className="text-xs text-muted-foreground">{task.type}</span>
+    {task.priority !== 'medium' && (
+      <>
+        <span className="text-muted-foreground">·</span>
+        <span className={cn('font-medium', priorityColors[task.priority])}>{task.priority}</span>
+      </>
+    )}
+    <span className="text-muted-foreground">·</span>
+    <span className="text-primary font-medium">{task.agent.name}</span>
+  </div>
+</div>
+```
+
+- **Checkbox circle**: custom design `w-[18px] h-[18px] rounded-full border-2 border-muted-foreground/40` — **NU** shadcn Checkbox. Click toggles complete state.
+- **Hover states**: `hover:border-primary hover:bg-primary/10` — border albastru + fill subtil
+- **Task title**: `text-sm font-medium truncate flex-1`
+- **Metadata row**: `flex items-center gap-1 text-xs mt-1.5 ml-7` — `ml-7` aliniază sub title, NU sub checkbox
+- **Overdue date**: `text-destructive font-medium` (roșu bold)
+- **Priority** (dacă nu `medium`): inline cu culoarea pattern-ului (low=gray, medium=yellow hidden, high=orange, urgent=red)
+- **Agent**: `text-primary font-medium`
+
+**Completed tasks section**: collapsible, default collapsed. Header:
+```tsx
+<button className="flex items-center gap-2 w-full mb-2" onClick={() => setShowCompleted(!showCompleted)}>
+  <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', !showCompleted && '-rotate-90')} />
+  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+    Finalizate ({completedCount})
+  </span>
+  <div className="flex-1 border-t border-border/40" />
+</button>
+```
+
+**Completed task card** identic structural cu active, dar checkbox circle e înlocuit cu:
+- **Checkmark circle** (completed): `bg-emerald-500 flex items-center justify-center` cu `<Check h-3 w-3 text-white>`
+- **X circle** (cancelled): `bg-gray-400` cu `<X h-3 w-3 text-white>`
+
+#### 2.2.14 Test Drive tab
+
+Main card: `rounded-xl border border-border bg-card p-5` + `Car` icon + "Test Drive-uri" (note: `Car` nu `CarFront` după icon swap).
+
+Add button: `size="xs"` + "Test Drive".
+
+**Grupare**: scheduled în top (non-collapsible), istoric (finalizate + anulate) în bottom (collapsible, default collapsed).
+
+**Test drive card** (sub-card pattern):
+```tsx
+<div className={cn(
+  'group border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 cursor-pointer bg-muted/30',
+  isViewOnly && 'opacity-50'
+)}>
+  {/* Row 1: Status circle + car label */}
+  <div className="flex items-center gap-3">
+    {/* Status circle */}
+    {status === 'scheduled' && (
+      <div className="w-[18px] h-[18px] rounded-full border-2 border-muted-foreground/40 flex-shrink-0" />
+    )}
+    {status === 'completed' && (
+      <div className="w-[18px] h-[18px] rounded-full bg-emerald-500 flex items-center justify-center flex-shrink-0">
+        <Check className="h-3 w-3 text-white" />
+      </div>
+    )}
+    {status === 'cancelled' && (
+      <div className="w-[18px] h-[18px] rounded-full bg-gray-400 flex items-center justify-center flex-shrink-0">
+        <X className="h-3 w-3 text-white" />
+      </div>
+    )}
+    <span className="text-sm font-medium truncate flex-1">{td.car.make} {td.car.model}</span>
+    {status !== 'scheduled' && <Badge className="text-xs px-1.5 py-0">{statusLabel}</Badge>}
+    {/* Hover actions */}
+    <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+      <Button variant="ghost" size="icon" className="h-7 w-7"><Pencil className="h-3.5 w-3.5" /></Button>
+      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button>
+    </div>
+  </div>
+  {/* Row 2: Metadata */}
+  <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1.5 ml-7">
+    <Calendar className="h-3 w-3" />
+    <span>{safeFormatDate(td.scheduled_at, 'd MMM yyyy, HH:mm')}</span>
+    <span>·</span>
+    <Clock className="h-3 w-3" />
+    <span>{formatDuration(td.duration)}</span>
+    {td.route && <><span>·</span><span>{td.route}</span></>}
+    {status === 'completed' && td.interest_level && (
+      <>
+        <span>·</span>
+        <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+          Interes: {td.interest_level}
+        </span>
+      </>
+    )}
+    {td.km_driven && <><span>·</span><span>{td.km_driven.toLocaleString('ro-RO')} km</span></>}
+    <span>·</span>
+    <span className="text-primary font-medium">{td.agent.name}</span>
+    {status === 'scheduled' && hasMissingChecklistItems && (
+      <>
+        <span>·</span>
+        <span className="text-red-500 font-medium">! Date lipsă</span>
+      </>
+    )}
+  </div>
+  {/* Row 3: Customer feedback (completed only) */}
+  {status === 'completed' && td.customer_feedback && (
+    <p className="text-xs text-muted-foreground italic mt-1 truncate ml-7">
+      "{td.customer_feedback}"
+    </p>
+  )}
+</div>
+```
+
+- **Status circles**: identice cu Tasks (18×18 custom circles, NU shadcn Checkbox)
+- **Status badge** (doar dacă nu scheduled): `text-xs px-1.5 py-0 pointer-events-none shrink-0 {statusClassName}` — tiny badge
+- **View-only state**: `opacity-50` pe wrapper
+- **Metadata**: include Duration, Route, Interest (emerald color), KM driven, Agent
+- **Checklist warning**: `text-red-500 font-medium "! Date lipsă"` inline dacă scheduled și missing items
+- **Customer feedback**: `text-xs text-muted-foreground italic mt-1 truncate ml-7` (pe row 3, aliniat sub title)
+
+#### 2.2.15 Reservations tab
+
+Main card: `rounded-xl border border-border bg-card p-5` + `Lock` icon + "Rezervări".
+
+Add button: `size="xs"` + "Rezervare".
+
+**Reservation card** (similar structural cu Test Drive, dar fără status circles — doar badges):
+```tsx
+<div className="group bg-muted/30 rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all cursor-pointer">
+  {/* Row 1: Car label + badge + hover actions */}
+  <div className="flex items-center gap-3">
+    <span className="text-sm font-medium truncate flex-1">{res.car.make} {res.car.model}</span>
+    {res.status !== 'active' && <Badge>{statusLabel}</Badge>}
+    <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+      <Button variant="ghost" size="icon" className="h-7 w-7"><Pencil className="h-3.5 w-3.5" /></Button>
+      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"><X className="h-3.5 w-3.5" /></Button>
+    </div>
+  </div>
+  {/* Row 2: Metadata */}
+  <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1.5">
+    <Calendar className="h-3 w-3" />
+    <span>{safeFormatDate(res.reserved_at, 'd MMM yyyy')}</span>
+    <span>·</span>
+    <span>{res.type === 'temporary' ? 'Temporară' : 'Cu avans'}</span>
+    <span>·</span>
+    <span className="text-primary font-medium">{res.agent.name}</span>
+    {res.type === 'deposit' && (
+      <>
+        <span>·</span>
+        <span>Avans: {formatCurrency(res.deposit_amount)}</span>
+      </>
+    )}
+  </div>
+</div>
+```
+
+- **Type**: "Temporară" (48h expirare) sau "Cu avans" (fără expirare, cu sumă)
+- **Deposit amount**: inline în metadata dacă type === 'deposit'
+
+**Collapsible istoric**: rezervări completed / cancelled / expired sub secțiune separată default collapsed.
+
+#### 2.2.16 Communication tab
+
+Main wrapper: `rounded-xl border border-border bg-card p-5 space-y-4`.
+
+**Header row**: title "Comunicare" + `Phone` icon + Add button "+ Log comunicare" (`size="sm" h-8 text-sm`) + **Filter button** (la fel ca Activity tab §2.2.9.1).
+
+**Communication log entry** (sub-card pattern):
+```tsx
+<div className="group border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md p-3 bg-muted/30 cursor-pointer">
+  {/* Row 1: Icons + subject */}
+  <div className="flex items-start gap-3">
+    <div className="flex items-center gap-1 shrink-0">
+      <ChannelIcon className="h-4 w-4 text-muted-foreground" />  {/* Phone / Mail / MessageSquare / Users */}
+      <DirectionIcon className={cn('h-3.5 w-3.5', directionColor)} />  {/* ArrowDownRight blue (inbound) / ArrowUpRight green (outbound) */}
+    </div>
+    <span className="text-sm font-medium truncate flex-1">{log.subject}</span>
+    <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+      <Button variant="ghost" size="icon" className="h-7 w-7"><Pencil className="h-3.5 w-3.5" /></Button>
+      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button>
+    </div>
+  </div>
+  {/* Row 2: Metadata (indented to align below subject, NOT icons) */}
+  <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1.5 ml-[42px]">
+    <Calendar className="h-3 w-3" />
+    <span>{safeFormatDate(log.started_at, 'd MMM yyyy, HH:mm')}</span>
+    {log.duration_min > 0 && (
+      <>
+        <span>·</span>
+        <Clock className="h-3 w-3" />
+        <span>{log.duration_min} min</span>
+      </>
+    )}
+    <span>·</span>
+    <span>{channelLabel}</span>
+    <span>·</span>
+    <span>{directionLabel}</span>
+    <span>·</span>
+    <span className="text-primary font-medium">{log.agent.name}</span>
+  </div>
+</div>
+```
+
+- **Icons row**: channel icon (Phone/Mail/etc.) + direction icon (inbound ↘ blue / outbound ↗ green) cu `gap-1`
+- **Metadata indent**: `ml-[42px]` — aliniat sub subject, NU sub icons (pentru că icons sunt 2 elemente, ~42px combined)
+- **Duration**: doar dacă > 0 (ex: meeting cu 45 min, apel telefonic cu duration)
+
+#### 2.2.17 Hover-reveal action buttons — pattern cross-tab
+
+Tuturor entries-urilor (note, activity, task, test drive, reservation, sale, invoice, document, communication log) le sunt atașate `Edit` + `Delete` buttons care apar **doar** la hover pe desktop:
+
+```tsx
+<div className="group ...">
+  {/* content */}
+  <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={edit}>
+      <Pencil className="h-3.5 w-3.5" />
+    </Button>
+    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={delete}>
+      <Trash2 className="h-3.5 w-3.5" />  {/* sau X pentru cancel reservation */}
+    </Button>
+  </div>
+</div>
+```
+
+**Reguli**:
+- **Parent card** are `group` class
+- **Actions wrapper** are `flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity`
+  - **Mobile** (<sm): butoanele sunt **vizibile permanent** (nu există hover pe touch devices)
+  - **Desktop** (≥sm): butoanele sunt `opacity-0` default, devin `opacity-100` când utilizatorul hover-ează pe parent
+- **Buttons**: `h-7 w-7` (28×28 — mai mic decât în header-ul detail page pentru că sunt secundare)
+- **Delete/Cancel**: `text-destructive hover:text-destructive` (roșu chiar și pe hover)
+- **Icons**: `h-3.5 w-3.5` (14px)
+- **Gap**: `gap-0.5` (2px — foarte dens, butoanele lipite)
+
+**⚠️ Regula la clonare**: folosește exact acest pattern. Nu arăta butoanele mereu pe desktop (clutter) și nu le ascunde pe mobile (user-ul n-are hover). Transition-ul smooth e obligatoriu.
+
+#### 2.2.18 Empty states
+
+Toate tab-urile au empty state uniform:
+
+```tsx
+<div className="flex flex-col items-center justify-center py-12 text-center">
+  <{TabIcon} className="h-12 w-12 text-muted-foreground/40" />
+  <p className="text-sm text-muted-foreground mt-3">
+    {emptyMessage}
+  </p>
+  {/* Optional CTA button */}
+</div>
+```
+
+- **Container**: `flex flex-col items-center justify-center py-12 text-center` (centered, 48px vertical padding)
+- **Icon**: **ACELAȘI icon** ca tab-ul + `h-12 w-12 text-muted-foreground/40` (48px, 40% opacity — faded)
+- **Message**: `text-sm text-muted-foreground mt-3` (14px muted, 12px top margin)
+
+**Mesaje standard**:
+- Notes: "Nicio notă pentru acest client."
+- Activity: "Nicio activitate înregistrată."
+- Sales: "Nicio vânzare."
+- Documents: "Niciun document. Documentele legate de vânzări vor apărea automat aici."
+- Invoices: "Nicio factură."
+- Tasks: "Nicio sarcină."
+- Test Drives: "Niciun test drive."
+- Reservations: "Nicio rezervare."
+- Communication: "Nicio comunicare înregistrată."
+
+#### 2.2.19 Collapsible sections — mechanism cross-component
+
+Pattern-ul de colaps e folosit în 3 locuri diferite, fiecare cu mechanism distinct:
+
+1. **Sidebar sections** (§2.2.3.7): `max-h-0 → max-h-60 + opacity`. `localStorage` cu `crm:customer_sidebar:${id}`
+2. **CustomerIdentityCard whole card** (§2.2.7.2): CSS grid `grid-template-rows: 0fr → 1fr`. `localStorage` cu `crm:details_expanded:${id}`
+3. **CustomerIdentityCard inner sections** (Contact, Identificare, Date Bancare): FieldGrid `collapsible` prop. `localStorage` cu `crm:section_pf_${sectionKey}:${id}`
+4. **Tasks completed section**, **Test Drive istoric**, **Reservations istoric**: grid template rows animation (`grid overflow-hidden transition-[grid-template-rows]`). **NU** persistă în localStorage (state local pe component, pierdut la navigation)
+5. **Documents tab groups by contract type**: simple show/hide via `expanded` state. Persist NU (ephemeral)
+
+**Reguli de alegere**:
+- **Grid template rows** animation — când conținutul e dinamic și nu cunoști dimensiunea (Tasks, Test Drives). Pro: scale perfect. Con: nu poate folosi `overflow: visible` pe copii.
+- **max-h + opacity** animation — când cunoști limita maximă (sidebar sections cu max 5-6 items). Pro: overflow: visible funcționează. Con: magic number `max-h-60` e hack.
+- **Display toggle** (simple show/hide) — când animation nu contează (Documents groups). Pro: simplu. Con: snap vizual.
+- **Persist în localStorage** — doar pentru sections pe care user-ul le configurează conștient (sidebar, CustomerIdentityCard). NU pentru state tranzițional (Tasks completed).
+
+**localStorage key naming convention**: `crm:{module}_{section}:${entityId}`. Exemple:
+- `crm:customer_sidebar:abc123` (sidebar per customer)
+- `crm:details_expanded:abc123` (whole Date Client card per customer)
+- `crm:section_pf_contact:abc123` (Contact sub-section per customer — PF-specific)
+- `crm:section_pj_rep:abc123` (Reprezentant sub-section per customer — PJ-specific)
+
+#### 2.2.20 Quick-add dialogs (Sarcini / Test Drive / Rezervări / Comunicare)
+
+Pentru cele 4 tab-uri care au buton "+ X" în header, click-ul deschide un **dialog** (nu navigate la altă pagină):
+- **Sarcini** → `TaskFormDialog.tsx`
+- **Test Drive** → `TestDriveAddDialog.tsx`
+- **Rezervări** → `ReserveCarDialog.tsx`
+- **Comunicare** → `LogCommunicationDialog.tsx`
+
+**Comportament standard (verificat parțial, audit complet la clonare)**:
+- Dialog wrapper: shadcn `<Dialog>` / `<AlertDialog>`
+- Title: "Sarcină nouă" / "Test Drive nou" / "Rezervare mașină" / "Log comunicare"
+- Description: short sub-title explicativ
+- Form: label + input per field
+- Footer: Anulează + Adaugă/Salvează buttons
+
+**⚠️ AUDIT DRIFT — FLAG pentru clonare**: la auditarea 2026-04-16, dialogurile de quick-add **pot** să folosească `h-9` pe inputs/selects în loc de `h-8` (noul standard 32px din §2.3.4). Verifică și migrează la `h-8` când atingi modulele respective. Audit detaliat pe fiecare dialog când e atins de sweep-ul de consistency.
+
+**Close confirm**: dacă dialog are `isDirty`, la close arată `AlertDialog` "Închizi formularul?" (vezi §2.3.9 pentru pattern). Dialog-urile din customer detail NU au încă acest guard consistent — flag pentru adăugare.
+
+**Regula la clonare**: folosește același pattern 3-layer ca Customer form (vezi §2.3) pentru orice dialog de quick-add cu 3+ câmpuri. Pentru dialog-uri simple cu 1-2 câmpuri, RHF inline e acceptabil.
+
+#### 2.2.21 Card distance verification (20px rule)
+
+Regulile de spacing verificate în cod:
+
+| Între | Distanță | Implementare |
+|---|---|---|
+| Header sticky → KPI grid | `pt-5` (20px) pe KPI wrapper | `DetailPageKPIs` / `CustomerDetailKPIs` ambele au `pt-5` |
+| KPI grid → tab content | `mb-5` (20px) pe KPI wrapper | Bottom margin pe KPI container |
+| Card 1 → Card 2 în același tab | `gap-5` (20px) pe parent flex | Ex: Documents tab `flex flex-col gap-5` între 2 carduri |
+| Info tab left column → right column | `gap-3` (12px) **EXCEPȚIE** | Desktop balance deliberat |
+| Info tab intra-column carduri | `gap-5` (20px) pe inner flex | Context Vânzare → Status & GDPR |
+| Note textarea → action buttons | `space-y-5` (20px) | NotesTab add form |
+| Sidebar section items | `space-y-1` (4px) | Dens între nav items |
+| Entries în listă (Activity, Tasks) | `space-y-3` (12px) | Gap între sub-cards |
+
+**Regula generală**: **20px** pentru spacing între secțiuni semantice (header/KPI/content, card-to-card, form-to-buttons). **12px** pentru spacing între items în listă (sub-cards din același set) sau grid columns. **4px** pentru items foarte dense (sidebar, badges).
+
+---
 
 ### 2.3 Form Page (Add/Edit)
 
