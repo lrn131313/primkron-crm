@@ -135,7 +135,7 @@ export function CarEquipmentTab({
                         <Input
                           type="text"
                           placeholder={`Caută în ${category.label.toLowerCase()}...`}
-                          className="h-9 text-sm pl-8"
+                          className="h-8 text-sm pl-8"
                           value={searchTerms[category.key] || ''}
                           onChange={(e) =>
                             setSearchTerms((prev) => ({ ...prev, [category.key]: e.target.value }))
@@ -155,7 +155,7 @@ export function CarEquipmentTab({
                                 value={getSelectValue(sel.label) || undefined}
                                 onValueChange={(value) => setSelectValue(sel.label, value)}
                               >
-                                <SelectTrigger className="h-9 text-sm">
+                                <SelectTrigger className="h-8 text-sm">
                                   <SelectValue placeholder="Selectează..." />
                                 </SelectTrigger>
                                 <SelectContent>

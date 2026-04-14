@@ -1,10 +1,8 @@
-import { Fragment } from 'react';
 import type { UseMutationResult } from '@tanstack/react-query';
-import { type UseFormReturn } from 'react-hook-form';
 import {
   BadgeCheck,
   Banknote,
-  Car,
+  Car as CarIcon,
   Check,
   ClipboardList,
   Cog,
@@ -27,6 +25,8 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { Fragment } from 'react';
+import type { UseFormReturn } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -44,13 +44,10 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import type { Car } from '@/hooks/useCars';
-import type { CarImage, PendingImage } from '@/hooks/useCarImages';
-import type { CarNote } from '@/hooks/useCarNotes';
+import { useAuth } from '@/hooks/useAuth';
 import {
-  type CarFormValues,
-  type TabValue,
   BODY_TYPES,
+  type CarFormValues,
   COLOR_TYPES,
   CONDITIONS,
   DOORS,
@@ -59,10 +56,13 @@ import {
   STATUSES,
   STEPS,
   TABS,
+  type TabValue,
   TRANSMISSIONS,
 } from '@/hooks/useCarForm';
+import type { CarImage, PendingImage } from '@/hooks/useCarImages';
+import type { CarNote } from '@/hooks/useCarNotes';
+import type { Car } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/hooks/useAuth';
 import { CarEquipmentTab } from './CarEquipmentTab';
 import { ImageGalleryUploader } from './ImageGalleryUploader';
 
@@ -193,7 +193,7 @@ export const CarFormContent = ({
       <TabsContent value="general" className="space-y-5 mt-4">
         <div className="space-y-4 rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <Car className="h-4 w-4 text-primary" />
+            <CarIcon className="h-4 w-4 text-primary" />
             Informații de Bază
           </p>
 
@@ -207,7 +207,7 @@ export const CarFormContent = ({
                   <Input
                     {...field}
                     placeholder="WVWZZZ3CZWE123456"
-                    className="h-9 text-sm uppercase"
+                    className="h-8 text-sm uppercase"
                     maxLength={17}
                   />
                 </FormControl>
@@ -225,14 +225,14 @@ export const CarFormContent = ({
                   <FormLabel>Număr Stoc *</FormLabel>
                   <div className="flex gap-2">
                     <FormControl>
-                      <Input {...field} placeholder="STK00001" className="h-9 text-sm" />
+                      <Input {...field} placeholder="STK00001" className="h-8 text-sm" />
                     </FormControl>
                     {!isEditMode && generateStock && (
                       <Button
                         type="button"
                         variant="outline"
                         size="icon"
-                        className="shrink-0 h-9 w-9"
+                        className="shrink-0 h-8 w-8"
                         title="Generează automat din setări"
                         disabled={generateStock.isPending}
                         onClick={async () => {
@@ -265,7 +265,7 @@ export const CarFormContent = ({
                   <FormLabel>Condiție *</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger className="h-9 text-sm">
+                      <SelectTrigger className="h-8 text-sm">
                         <SelectValue placeholder="Selectează" />
                       </SelectTrigger>
                     </FormControl>
@@ -309,7 +309,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Model *</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Golf" className="h-9 text-sm" />
+                    <Input {...field} placeholder="Golf" className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -325,7 +325,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>An *</FormLabel>
                   <FormControl>
-                    <Input {...field} type="number" min={1900} max={2030} className="h-9 text-sm" />
+                    <Input {...field} type="number" min={1900} max={2030} className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -340,7 +340,7 @@ export const CarFormContent = ({
                   <FormLabel>Status</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger className="h-9 text-sm">
+                      <SelectTrigger className="h-8 text-sm">
                         <SelectValue placeholder="Selectează" />
                       </SelectTrigger>
                     </FormControl>
@@ -365,7 +365,7 @@ export const CarFormContent = ({
               <FormItem>
                 <FormLabel>Versiune (Trim)</FormLabel>
                 <FormControl>
-                  <Input {...field} placeholder="R-Line, Sport, etc." className="h-9 text-sm" />
+                  <Input {...field} placeholder="R-Line, Sport, etc." className="h-8 text-sm" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -391,7 +391,7 @@ export const CarFormContent = ({
                   <FormLabel>Tip Caroserie</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value || ''}>
                     <FormControl>
-                      <SelectTrigger className="h-9 text-sm">
+                      <SelectTrigger className="h-8 text-sm">
                         <SelectValue placeholder="Selectează" />
                       </SelectTrigger>
                     </FormControl>
@@ -418,7 +418,7 @@ export const CarFormContent = ({
                     <Input
                       {...field}
                       placeholder="2.0 TDI, 1.5 TSI, etc."
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                     />
                   </FormControl>
                   <FormMessage />
@@ -439,7 +439,7 @@ export const CarFormContent = ({
                       {...field}
                       type="number"
                       min={0}
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                       value={field.value ?? ''}
                       onChange={(e) =>
                         field.onChange(e.target.value ? Number(e.target.value) : null)
@@ -462,7 +462,7 @@ export const CarFormContent = ({
                       {...field}
                       type="number"
                       min={0}
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                       value={field.value ?? ''}
                       onChange={(e) =>
                         field.onChange(e.target.value ? Number(e.target.value) : null)
@@ -484,7 +484,7 @@ export const CarFormContent = ({
                   <FormLabel>Transmisie</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value || ''}>
                     <FormControl>
-                      <SelectTrigger className="h-9 text-sm">
+                      <SelectTrigger className="h-8 text-sm">
                         <SelectValue placeholder="Selectează" />
                       </SelectTrigger>
                     </FormControl>
@@ -509,7 +509,7 @@ export const CarFormContent = ({
                   <FormLabel>Tracțiune</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value || ''}>
                     <FormControl>
-                      <SelectTrigger className="h-9 text-sm">
+                      <SelectTrigger className="h-8 text-sm">
                         <SelectValue placeholder="Selectează" />
                       </SelectTrigger>
                     </FormControl>
@@ -536,7 +536,7 @@ export const CarFormContent = ({
                   <FormLabel>Combustibil</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value || ''}>
                     <FormControl>
-                      <SelectTrigger className="h-9 text-sm">
+                      <SelectTrigger className="h-8 text-sm">
                         <SelectValue placeholder="Selectează" />
                       </SelectTrigger>
                     </FormControl>
@@ -560,7 +560,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Consum</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="5.5L/100km" className="h-9 text-sm" />
+                    <Input {...field} placeholder="5.5L/100km" className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -583,7 +583,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Serie Motor</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="BA11011" className="h-9 text-sm" />
+                    <Input {...field} placeholder="BA11011" className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -601,7 +601,7 @@ export const CarFormContent = ({
                       type="number"
                       min={0}
                       placeholder="2487"
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                       value={field.value ?? ''}
                       onChange={(e) =>
                         field.onChange(e.target.value ? Number(e.target.value) : null)
@@ -622,7 +622,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Norma Poluare</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Euro 6D" className="h-9 text-sm" />
+                    <Input {...field} placeholder="Euro 6D" className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -640,7 +640,7 @@ export const CarFormContent = ({
                       type="number"
                       min={0}
                       placeholder="g/km"
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                       value={field.value ?? ''}
                       onChange={(e) =>
                         field.onChange(e.target.value ? Number(e.target.value) : null)
@@ -672,7 +672,7 @@ export const CarFormContent = ({
                     value={field.value?.toString() || ''}
                   >
                     <FormControl>
-                      <SelectTrigger className="h-9 text-sm">
+                      <SelectTrigger className="h-8 text-sm">
                         <SelectValue placeholder="Selectează" />
                       </SelectTrigger>
                     </FormControl>
@@ -696,7 +696,7 @@ export const CarFormContent = ({
                   <FormLabel>Tip Culoare</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value || ''}>
                     <FormControl>
-                      <SelectTrigger className="h-9 text-sm">
+                      <SelectTrigger className="h-8 text-sm">
                         <SelectValue placeholder="Selectează" />
                       </SelectTrigger>
                     </FormControl>
@@ -722,7 +722,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Generație</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Mk7, F30, W205, etc." className="h-9 text-sm" />
+                    <Input {...field} placeholder="Mk7, F30, W205, etc." className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -739,7 +739,7 @@ export const CarFormContent = ({
                       type="date"
                       value={field.value || ''}
                       onChange={field.onChange}
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                     />
                   </FormControl>
                   <FormMessage />
@@ -752,7 +752,7 @@ export const CarFormContent = ({
             control={form.control}
             name="right_hand_drive"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-9 px-3 bg-background">
+              <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
                 <FormControl>
                   <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                 </FormControl>
@@ -782,7 +782,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Culoare Exterior</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Negru Metalic" className="h-9 text-sm" />
+                    <Input {...field} placeholder="Negru Metalic" className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -796,7 +796,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Culoare Interior</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Piele Neagră" className="h-9 text-sm" />
+                    <Input {...field} placeholder="Piele Neagră" className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -812,7 +812,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Țară Origine</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Germania" className="h-9 text-sm" />
+                    <Input {...field} placeholder="Germania" className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -826,7 +826,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Furnizor</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Nume furnizor" className="h-9 text-sm" />
+                    <Input {...field} placeholder="Nume furnizor" className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -841,7 +841,7 @@ export const CarFormContent = ({
               <FormItem>
                 <FormLabel>Cumpărător</FormLabel>
                 <FormControl>
-                  <Input {...field} placeholder="Nume cumpărător / firmă" className="h-9 text-sm" />
+                  <Input {...field} placeholder="Nume cumpărător / firmă" className="h-8 text-sm" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -864,7 +864,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Număr Factură</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="FA-2024-001" className="h-9 text-sm" />
+                    <Input {...field} placeholder="FA-2024-001" className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -882,7 +882,7 @@ export const CarFormContent = ({
                       type="date"
                       value={field.value || ''}
                       onChange={field.onChange}
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                     />
                   </FormControl>
                   <FormMessage />
@@ -898,7 +898,7 @@ export const CarFormContent = ({
               <FormItem>
                 <FormLabel>Locație Parcare</FormLabel>
                 <FormControl>
-                  <Input {...field} placeholder="A1, B2, etc." className="h-9 text-sm" />
+                  <Input {...field} placeholder="A1, B2, etc." className="h-8 text-sm" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -917,7 +917,7 @@ export const CarFormContent = ({
             control={form.control}
             name="registered_in_romania"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-9 px-3 bg-background">
+              <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
                 <FormControl>
                   <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                 </FormControl>
@@ -936,7 +936,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Seria CIV</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="T228977" className="h-9 text-sm" />
+                    <Input {...field} placeholder="T228977" className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -949,7 +949,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Nr. Înmatriculare</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="BV-99-ABC" className="h-9 text-sm" />
+                    <Input {...field} placeholder="BV-99-ABC" className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -965,7 +965,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Seria Certificat Autenticitate</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="ex: AA" className="h-9 text-sm" />
+                    <Input {...field} placeholder="ex: AA" className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -978,7 +978,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Nr. Certificat Autenticitate</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="ex: 123456" className="h-9 text-sm" />
+                    <Input {...field} placeholder="ex: 123456" className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -994,7 +994,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Nr. Chei</FormLabel>
                   <FormControl>
-                    <Input {...field} type="number" min={0} className="h-9 text-sm" />
+                    <Input {...field} type="number" min={0} className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -1012,7 +1012,7 @@ export const CarFormContent = ({
                       min={1}
                       max={99}
                       placeholder="5"
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                       value={field.value ?? ''}
                       onChange={(e) =>
                         field.onChange(e.target.value ? Number(e.target.value) : null)
@@ -1034,7 +1034,7 @@ export const CarFormContent = ({
                       type="date"
                       value={field.value || ''}
                       onChange={field.onChange}
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                     />
                   </FormControl>
                   <FormMessage />
@@ -1056,7 +1056,7 @@ export const CarFormContent = ({
               control={form.control}
               name="first_owner"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-9 px-3 bg-background">
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
@@ -1070,7 +1070,7 @@ export const CarFormContent = ({
               control={form.control}
               name="no_accident"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-9 px-3 bg-background">
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
@@ -1087,7 +1087,7 @@ export const CarFormContent = ({
               control={form.control}
               name="flood_damaged"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-9 px-3 bg-background">
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
@@ -1101,7 +1101,7 @@ export const CarFormContent = ({
               control={form.control}
               name="frame_damage"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-9 px-3 bg-background">
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
@@ -1136,7 +1136,7 @@ export const CarFormContent = ({
               control={form.control}
               name="service_book"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-9 px-3 bg-background">
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
@@ -1150,7 +1150,7 @@ export const CarFormContent = ({
               control={form.control}
               name="vintage_car"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-9 px-3 bg-background">
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
@@ -1166,7 +1166,7 @@ export const CarFormContent = ({
             control={form.control}
             name="tuning"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-9 px-3 bg-background">
+              <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
                 <FormControl>
                   <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                 </FormControl>
@@ -1197,7 +1197,7 @@ export const CarFormContent = ({
                       type="date"
                       value={field.value || ''}
                       onChange={field.onChange}
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                     />
                   </FormControl>
                   <FormMessage />
@@ -1209,7 +1209,7 @@ export const CarFormContent = ({
               name="inspection_passed"
               render={({ field }) => (
                 <FormItem>
-                  <div className="flex flex-row items-center space-x-3 rounded-md border px-3 h-9 bg-background">
+                  <div className="flex flex-row items-center space-x-3 rounded-md border px-3 h-8 bg-background">
                     <FormControl>
                       <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                     </FormControl>
@@ -1262,7 +1262,7 @@ export const CarFormContent = ({
                       type="date"
                       value={field.value || ''}
                       onChange={field.onChange}
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                     />
                   </FormControl>
                   <FormMessage />
@@ -1280,7 +1280,7 @@ export const CarFormContent = ({
                       type="number"
                       min={0}
                       placeholder="km"
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                       value={field.value ?? ''}
                       onChange={(e) =>
                         field.onChange(e.target.value ? Number(e.target.value) : null)
@@ -1312,7 +1312,7 @@ export const CarFormContent = ({
                       type="date"
                       value={field.value || ''}
                       onChange={field.onChange}
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                     />
                   </FormControl>
                   <FormMessage />
@@ -1326,7 +1326,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Nr. Certificat ITP</FormLabel>
                   <FormControl>
-                    <Input placeholder="ex: A-1234567" {...field} className="h-9 text-sm" />
+                    <Input placeholder="ex: A-1234567" {...field} className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -1353,7 +1353,7 @@ export const CarFormContent = ({
                       type="date"
                       value={field.value || ''}
                       onChange={field.onChange}
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                     />
                   </FormControl>
                   <FormMessage />
@@ -1367,7 +1367,7 @@ export const CarFormContent = ({
                 <FormItem>
                   <FormLabel>Asigurător</FormLabel>
                   <FormControl>
-                    <Input placeholder="ex: Euroins, Allianz" {...field} className="h-9 text-sm" />
+                    <Input placeholder="ex: Euroins, Allianz" {...field} className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -1382,7 +1382,7 @@ export const CarFormContent = ({
               <FormItem>
                 <FormLabel>Nr. Poliță RCA</FormLabel>
                 <FormControl>
-                  <Input placeholder="ex: RO/12/345678" {...field} className="h-9 text-sm" />
+                  <Input placeholder="ex: RO/12/345678" {...field} className="h-8 text-sm" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -1409,7 +1409,7 @@ export const CarFormContent = ({
                       {...field}
                       placeholder="87032290"
                       maxLength={8}
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                     />
                   </FormControl>
                   <FormMessage />
@@ -1426,7 +1426,7 @@ export const CarFormContent = ({
                     <Input
                       type="number"
                       placeholder="1500"
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                       value={field.value ?? ''}
                       onChange={(e) =>
                         field.onChange(e.target.value ? Number(e.target.value) : null)
@@ -1448,7 +1448,7 @@ export const CarFormContent = ({
                   <FormLabel>Mod Transport</FormLabel>
                   <Select value={field.value || ''} onValueChange={field.onChange}>
                     <FormControl>
-                      <SelectTrigger className="h-9 text-sm">
+                      <SelectTrigger className="h-8 text-sm">
                         <SelectValue placeholder="Selectează" />
                       </SelectTrigger>
                     </FormControl>
@@ -1475,7 +1475,7 @@ export const CarFormContent = ({
                   <FormLabel>Condiții Livrare</FormLabel>
                   <Select value={field.value || ''} onValueChange={field.onChange}>
                     <FormControl>
-                      <SelectTrigger className="h-9 text-sm">
+                      <SelectTrigger className="h-8 text-sm">
                         <SelectValue placeholder="Incoterms" />
                       </SelectTrigger>
                     </FormControl>
@@ -1507,7 +1507,7 @@ export const CarFormContent = ({
                 <FormLabel>Natura Tranzacției</FormLabel>
                 <Select value={field.value || ''} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger className="h-9 text-sm">
+                    <SelectTrigger className="h-8 text-sm">
                       <SelectValue placeholder="Selectează" />
                     </SelectTrigger>
                   </FormControl>
@@ -1554,7 +1554,7 @@ export const CarFormContent = ({
                         type="number"
                         min={0}
                         step={0.01}
-                        className="pr-14 h-9 text-sm"
+                        className="pr-14 h-8 text-sm"
                         value={field.value ?? ''}
                         onChange={(e) =>
                           field.onChange(e.target.value ? Number(e.target.value) : null)
@@ -1633,7 +1633,7 @@ export const CarFormContent = ({
                             {...field}
                             value={field.value || ''}
                             placeholder="ex: Polișare, Folie, etc."
-                            className="h-9 text-sm"
+                            className="h-8 text-sm"
                           />
                         </FormControl>
                         <FormMessage />
@@ -1653,7 +1653,7 @@ export const CarFormContent = ({
                               type="number"
                               min={0}
                               step={0.01}
-                              className="pr-14 h-9 text-sm"
+                              className="pr-14 h-8 text-sm"
                               value={field.value || ''}
                               onChange={(e) =>
                                 field.onChange(e.target.value === '' ? 0 : Number(e.target.value))
@@ -1716,7 +1716,7 @@ export const CarFormContent = ({
                             {...field}
                             value={field.value || ''}
                             placeholder="ex: Inscripționare, etc."
-                            className="h-9 text-sm"
+                            className="h-8 text-sm"
                           />
                         </FormControl>
                         <FormMessage />
@@ -1736,7 +1736,7 @@ export const CarFormContent = ({
                               type="number"
                               min={0}
                               step={0.01}
-                              className="pr-14 h-9 text-sm"
+                              className="pr-14 h-8 text-sm"
                               value={field.value || ''}
                               onChange={(e) =>
                                 field.onChange(e.target.value === '' ? 0 : Number(e.target.value))
@@ -1791,7 +1791,7 @@ export const CarFormContent = ({
                             {...field}
                             value={field.value || ''}
                             placeholder="ex: Altele"
-                            className="h-9 text-sm"
+                            className="h-8 text-sm"
                           />
                         </FormControl>
                         <FormMessage />
@@ -1811,7 +1811,7 @@ export const CarFormContent = ({
                               type="number"
                               min={0}
                               step={0.01}
-                              className="pr-14 h-9 text-sm"
+                              className="pr-14 h-8 text-sm"
                               value={field.value || ''}
                               onChange={(e) =>
                                 field.onChange(e.target.value === '' ? 0 : Number(e.target.value))
@@ -1876,7 +1876,7 @@ export const CarFormContent = ({
                       <Input
                         type="text"
                         readOnly
-                        className="bg-muted font-semibold pr-14 h-9 text-sm"
+                        className="bg-muted font-semibold pr-14 h-8 text-sm"
                         value={
                           (field.value || 0) > 0
                             ? new Intl.NumberFormat('ro-RO', {
@@ -1908,7 +1908,7 @@ export const CarFormContent = ({
                         type="number"
                         min={0}
                         step={0.01}
-                        className="border-primary/30 ring-1 ring-primary/20 font-semibold pr-14 h-9 text-sm"
+                        className="border-primary/30 ring-1 ring-primary/20 font-semibold pr-14 h-8 text-sm"
                         value={field.value || ''}
                         onChange={(e) =>
                           field.onChange(e.target.value === '' ? 0 : Number(e.target.value))
@@ -1938,7 +1938,7 @@ export const CarFormContent = ({
                       type="number"
                       min={0}
                       step={0.01}
-                      className="pr-14 h-9 text-sm"
+                      className="pr-14 h-8 text-sm"
                       value={field.value ?? ''}
                       onChange={(e) =>
                         field.onChange(e.target.value ? Number(e.target.value) : null)
@@ -1959,7 +1959,7 @@ export const CarFormContent = ({
               control={form.control}
               name="vat_deductible"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-9 px-3 bg-background">
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
@@ -1973,7 +1973,7 @@ export const CarFormContent = ({
               control={form.control}
               name="negotiable"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-9 px-3 bg-background">
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
@@ -1987,7 +1987,7 @@ export const CarFormContent = ({
               control={form.control}
               name="leasing_takeover"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-9 px-3 bg-background">
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
@@ -2001,7 +2001,7 @@ export const CarFormContent = ({
               control={form.control}
               name="tva_la_marja"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-9 px-3 bg-background">
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
@@ -2015,7 +2015,7 @@ export const CarFormContent = ({
               control={form.control}
               name="financing_available"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-9 px-3 bg-background">
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
@@ -2029,7 +2029,7 @@ export const CarFormContent = ({
               control={form.control}
               name="featured"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-9 px-3 bg-background">
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
@@ -2061,7 +2061,7 @@ export const CarFormContent = ({
                       type="number"
                       min={0}
                       placeholder="0"
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                       value={field.value ?? ''}
                       onChange={(e) =>
                         field.onChange(e.target.value ? Number(e.target.value) : null)
@@ -2083,7 +2083,7 @@ export const CarFormContent = ({
                       type="number"
                       min={0}
                       placeholder="0"
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                       value={field.value ?? ''}
                       onChange={(e) =>
                         field.onChange(e.target.value ? Number(e.target.value) : null)
@@ -2107,7 +2107,7 @@ export const CarFormContent = ({
                     type="date"
                     value={field.value || ''}
                     onChange={field.onChange}
-                    className="h-9 text-sm"
+                    className="h-8 text-sm"
                   />
                 </FormControl>
                 <FormMessage />
@@ -2179,7 +2179,7 @@ function CostField({
                 type="number"
                 min={0}
                 step={0.01}
-                className="pr-14 h-9 text-sm"
+                className="pr-14 h-8 text-sm"
                 value={(field.value as number) || ''}
                 onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))}
               />

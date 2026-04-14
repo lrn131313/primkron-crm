@@ -837,7 +837,7 @@ export const CarsFilters = ({
             onChange={(e) => handleYearFromChange(e.target.value)}
             min={1990}
             max={currentYear}
-            className="h-9 text-sm"
+            className="h-8 text-sm"
           />
           <Input
             type="number"
@@ -846,7 +846,7 @@ export const CarsFilters = ({
             onChange={(e) => handleYearToChange(e.target.value)}
             min={1990}
             max={currentYear}
-            className="h-9 text-sm"
+            className="h-8 text-sm"
           />
         </div>
       </div>
@@ -861,7 +861,7 @@ export const CarsFilters = ({
             value={priceMinValue}
             onChange={(e) => handlePriceMinChange(e.target.value)}
             min={0}
-            className="h-9 text-sm"
+            className="h-8 text-sm"
           />
           <Input
             type="number"
@@ -869,7 +869,7 @@ export const CarsFilters = ({
             value={priceMaxValue}
             onChange={(e) => handlePriceMaxChange(e.target.value)}
             min={0}
-            className="h-9 text-sm"
+            className="h-8 text-sm"
           />
         </div>
       </div>
@@ -1127,7 +1127,7 @@ export const CarsFilters = ({
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                       onClick={() => {
                         onBatchExport();
                         setMobileBatchOpen(false);
@@ -1141,7 +1141,7 @@ export const CarsFilters = ({
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-9 text-sm text-destructive hover:text-destructive"
+                      className="h-8 text-sm text-destructive hover:text-destructive"
                       onClick={() => {
                         onBatchDelete();
                         setMobileBatchOpen(false);
@@ -1158,7 +1158,7 @@ export const CarsFilters = ({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="w-full h-9 text-sm text-muted-foreground"
+                      className="w-full h-8 text-sm text-muted-foreground"
                       onClick={() => {
                         onClearSelection();
                         setMobileBatchOpen(false);

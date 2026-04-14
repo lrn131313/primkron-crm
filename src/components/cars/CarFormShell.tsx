@@ -1,7 +1,5 @@
-import { type ReactNode } from 'react';
 import { ArrowLeft, Save, X } from 'lucide-react';
-
-import { Button } from '@/components/ui/button';
+import type { ReactNode } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,8 +10,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import type { TabValue } from '@/hooks/useCarForm';
 import type { Car } from '@/hooks/useCars';
-import { type TabValue } from '@/hooks/useCarForm';
 
 interface CarFormShellProps {
   children: ReactNode;
@@ -49,7 +48,7 @@ export const CarFormShell = ({
   return (
     <div className="space-y-3">
       {/* ── PAGE HEADER (breadcrumbs) ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm min-h-9">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm min-h-8">
         <div className="flex items-center gap-2">
           <button
             type="button"
