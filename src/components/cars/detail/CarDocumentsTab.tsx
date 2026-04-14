@@ -404,7 +404,7 @@ function UploadZone({
     // biome-ignore lint/a11y/useKeyWithClickEvents: upload zone click
     <div
       className={cn(
-        'relative border-2 border-dashed rounded-xl bg-background py-8 px-6 text-center transition-all duration-200 cursor-pointer',
+        'relative border-2 border-dashed rounded-xl bg-muted/30 py-8 px-6 text-center transition-all duration-200 cursor-pointer',
         isDragOver
           ? 'border-primary bg-primary/5 scale-[1.01]'
           : 'border-muted-foreground/20 hover:border-primary/40 hover:bg-muted/30',
@@ -543,7 +543,7 @@ export function CarDocumentsTab({ car }: { car: Car }) {
           </h3>
           <Button size="xs" onClick={() => navigate(`/documente/generator?carId=${car.id}`)}>
             <Plus className="h-3.5 w-3.5 mr-1" />
-            Adaugă document
+            Document
           </Button>
         </div>
 

@@ -5,18 +5,6 @@ import type { Car } from '@/hooks/useCars';
 import { safeFormatDate } from '@/lib/utils';
 import { DetailRow } from './DetailRow';
 
-function formatNumber(value: number | null | undefined): string {
-  if (value === null || value === undefined) return '—';
-  return new Intl.NumberFormat('ro-RO').format(value);
-}
-
-function calculateDaysInInventory(invoiceDate: string | null): number | null {
-  if (!invoiceDate) return null;
-  const created = new Date(invoiceDate);
-  const now = new Date();
-  return Math.ceil(Math.abs(now.getTime() - created.getTime()) / (1000 * 60 * 60 * 24));
-}
-
 interface CarFinancialsTabProps {
   car: Car;
   onUpdateCar: (data: { id: string; [key: string]: unknown }) => Promise<unknown>;
@@ -25,103 +13,10 @@ interface CarFinancialsTabProps {
 export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
   const fmt = useCurrencyFormat();
 
-  const hasListPrice = car.list_price != null && car.list_price > 0;
-  const hasTotalCost = car.total_cost != null && car.total_cost > 0;
-  const potentialProfit = hasListPrice && hasTotalCost ? car.list_price! - car.total_cost! : null;
-  const profitMargin =
-    potentialProfit != null && hasTotalCost
-      ? ((potentialProfit / car.total_cost!) * 100).toFixed(1)
-      : null;
-  const missingMsg =
-    !hasListPrice && !hasTotalCost
-      ? 'Lipsă preț și cost'
-      : !hasListPrice
-        ? 'Lipsă preț vânzare'
-        : 'Lipsă cost total';
-  const daysInInventory = calculateDaysInInventory(car.invoice_date);
-  const daysColor =
-    daysInInventory == null
-      ? 'text-muted-foreground'
-      : daysInInventory <= 30
-        ? 'text-green-600'
-        : daysInInventory <= 60
-          ? 'text-yellow-600'
-          : daysInInventory <= 90
-            ? 'text-orange-500'
-            : 'text-destructive';
-  const profitPerDay =
-    potentialProfit != null && daysInInventory != null && daysInInventory > 0
-      ? potentialProfit / daysInInventory
-      : null;
-
   return (
-    <div className="space-y-5">
-      {/* Profit KPI Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="p-3 rounded-md border bg-muted/30 text-center">
-          <p className="text-xs text-muted-foreground">Cost Total</p>
-          <p className="text-base font-semibold mt-0.5">{fmt(car.total_cost)}</p>
-        </div>
-        <div className="p-3 rounded-md border bg-muted/30 text-center">
-          <p className="text-xs text-muted-foreground">Pret Vanzare</p>
-          <p className="text-base font-semibold mt-0.5">{fmt(car.list_price)}</p>
-        </div>
-        <div className="p-3 rounded-md border bg-muted/30 text-center">
-          <p className="text-xs text-muted-foreground">Profit Potential</p>
-          {potentialProfit != null ? (
-            <p
-              className={`text-base font-bold mt-0.5 ${potentialProfit >= 0 ? 'text-green-600' : 'text-destructive'}`}
-            >
-              {fmt(potentialProfit)}
-            </p>
-          ) : (
-            <>
-              <p className="text-base font-bold text-muted-foreground/60 mt-0.5">—</p>
-              <p className="text-[11px] text-muted-foreground -mt-1">{missingMsg}</p>
-            </>
-          )}
-        </div>
-        <div className="p-3 rounded-md border bg-muted/30 text-center">
-          <p className="text-xs text-muted-foreground">Marja</p>
-          {profitMargin ? (
-            <p
-              className={`text-base font-bold mt-0.5 ${potentialProfit != null && potentialProfit >= 0 ? 'text-green-600' : 'text-destructive'}`}
-            >
-              {profitMargin}%
-            </p>
-          ) : (
-            <>
-              <p className="text-base font-bold text-muted-foreground/60 mt-0.5">—</p>
-              <p className="text-[11px] text-muted-foreground -mt-1">{missingMsg}</p>
-            </>
-          )}
-        </div>
-        <div className="p-3 rounded-md border bg-muted/30 text-center">
-          <p className="text-xs text-muted-foreground">Zile Inventar</p>
-          <div className="flex items-center justify-center gap-1.5 mt-0.5">
-            <p className={`text-base font-bold ${daysColor}`}>
-              {daysInInventory != null ? daysInInventory : '—'}
-            </p>
-          </div>
-        </div>
-        <div className="p-3 rounded-md border bg-muted/30 text-center">
-          <p className="text-xs text-muted-foreground">Profit / zi</p>
-          {profitPerDay != null ? (
-            <p
-              className={`text-base font-semibold mt-0.5 ${profitPerDay >= 0 ? 'text-green-600' : 'text-destructive'}`}
-            >
-              {fmt(profitPerDay)}
-            </p>
-          ) : (
-            <>
-              <p className="text-base font-bold text-muted-foreground/60 mt-0.5">—</p>
-              <p className="text-[11px] text-muted-foreground -mt-1">{missingMsg}</p>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Cost Breakdown + Acquisition side by side */}
+    <div className="flex flex-col gap-5">
+      {/* Cost Breakdown + Acquisition side by side.
+          KPIs already shown in CarDetailKPIs top row — no second row here to avoid duplication. */}
       <div className="grid gap-3 md:grid-cols-2">
         {/* Cost Breakdown */}
         <div className="rounded-xl border border-border bg-card p-5">

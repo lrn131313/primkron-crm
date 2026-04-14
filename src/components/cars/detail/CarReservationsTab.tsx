@@ -341,7 +341,7 @@ export function CarReservationsTab({
           {onReserve && (
             <Button size="xs" onClick={onReserve}>
               <Plus className="h-3.5 w-3.5 mr-1" />
-              Rezervă
+              Rezervare
             </Button>
           )}
         </div>

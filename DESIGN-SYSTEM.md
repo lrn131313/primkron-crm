@@ -963,6 +963,39 @@ Când un main card are un buton de acțiune în header (ex: "+ Notă", "+ Sarcin
 - `size="sm"` fără override = drift (h-9, nu h-8)
 - Text redundant tip "Adaugă X" = drift (use just "X")
 
+##### 2.2.5.2 Canonical Romanian button labels (per tab)
+
+**LOCKED** — these are the exact labels used on Customer module (gold standard). Orice clonare **TREBUIE** să folosească același text pentru același scop, indiferent de modul (Customer / Cars / Service / etc.).
+
+| Tab / Scop | Label canonic | Anti-exemplu (drift) |
+|---|---|---|
+| Note tab (add note) | `Notă` | ~~`Adaugă notă`~~ |
+| Sarcini tab (add task) | `Sarcină` | ~~`Adaugă sarcină`~~ |
+| Test Drive tab (add TD) | `Test Drive` | ~~`Programează`~~, ~~`Adaugă test drive`~~ |
+| Rezervări tab (add reservation) | `Rezervare` | ~~`Rezervă`~~, ~~`Adaugă rezervare`~~ |
+| Vânzări tab (add sale) | `Vânzare` | ~~`Deal nou`~~, ~~`Adaugă vânzare`~~ |
+| Documente tab (add document) | `Document` | ~~`Adaugă document`~~, ~~`Generare document`~~ |
+| Facturi tab (add invoice) | `Factură` | ~~`Emite factură`~~, ~~`Adaugă factură`~~ |
+| Comunicare tab (add log) | `Log nou` | ~~`Adaugă comunicare`~~ |
+| Rezervare mașină (customer view) | `Rezervă` (în dialog footer) | — |
+| Formular footer submit edit | `Actualizează` | ~~`Salvează modificări`~~ |
+| Formular footer submit add | `Adaugă Client` / `Adaugă Mașină` | ~~`Salvează`~~ |
+| Formular footer advance | `Continuă` | ~~`Următorul pas`~~, ~~`Next`~~ |
+| Formular footer back | `Înapoi` | — |
+| Formular footer cancel | `Anulează` | ~~`Renunță`~~ |
+| Dialog confirm close (dirty) | `Continuă editarea` / `Închide fără salvare` | — |
+| Dialog delete confirm action | `Șterge` | — |
+
+**Regula**: **"Adaugă"** nu apare în butonul de add dintr-un card header. Titlul cardului ("Note", "Sarcini", "Vânzări") deja implică domeniul — butonul scrie doar ce adaugi (`Notă`, `Sarcină`, `Vânzare`). Excepție: footer form submit în add mode poate zice "Adaugă Client" / "Adaugă Mașină" pentru că nu e în card context.
+
+##### 2.2.5.3 NO double KPI row — regula anti-duplicat
+
+Un detail page are **o singură** rând de KPI-uri, afișat via `CustomerDetailKPIs` / `CarDetailKPIs` deasupra taburilor. Un tab individual **NU** trebuie să redeseneze același rând de KPI-uri în interior cu aceleași metrici.
+
+**Anti-exemplu** (fix-uit în Cars commit DP10): `CarFinancialsTab` avea un `grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6` cu 6 metrici (Cost Total, Preț Vânzare, Profit Potențial, Marjă, Zile Inventar, Profit/zi) — **duplicat** cu rândul top de 4 KPI-uri (Preț Vânzare, Cost Total, Marjă %, Zile în Stoc). Rezultat: 2 rânduri care arată aceleași valori în formate ușor diferite. **DELETED**.
+
+**Regula**: dacă o metrică nouă trebuie arătată în tab (ex: Profit / zi), adaug-o la `CarDetailKPIs` cu per-tab rotation (§2.2.4.2), **NU** dublul-rând local.
+
 **Gap între card-uri** în același tab: `gap-5` (20px) — aplicat via parent wrapper cu `flex flex-col gap-5`. Ex: DocumentsTab are 2 carduri stack-uite cu `gap-5` între ele.
 
 **Gap între columns Info tab** (left identity + right context/status): `gap-3` (12px) — **excepție deliberată** de la regula 20px, pentru densitate visual pe desktop. Vezi §2.2.7.1.

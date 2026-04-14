@@ -250,7 +250,7 @@ export function CarReserveDialog({
               </div>
             ) : (
               <div className="max-h-[40vh] overflow-y-auto">
-                <div className="divide-y divide-border/40">
+                <div>
                   {/* Option: General reservation (no customer) */}
                   <button
                     type="button"

@@ -83,7 +83,7 @@ export function CarSalesTab({ carId }: CarSalesTabProps) {
         </h3>
         <Button size="xs" onClick={() => navigate(`/vanzari/nou?carId=${carId}`)}>
           <Plus className="h-3.5 w-3.5 mr-1" />
-          Deal nou
+          Vânzare
         </Button>
       </div>
 
