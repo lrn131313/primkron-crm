@@ -930,7 +930,7 @@ Când un main card are un buton de acțiune în header (ex: "+ Notă", "+ Sarcin
       <Icon className="h-4 w-4 text-primary" />
       {Card Title}
     </h3>
-    <Button size="sm" className="h-8 text-sm" onClick={handleAdd}>
+    <Button size="xs" onClick={handleAdd}>
       <Plus className="h-3.5 w-3.5 mr-1" />
       {Acțiune}
     </Button>
@@ -940,8 +940,7 @@ Când un main card are un buton de acțiune în header (ex: "+ Notă", "+ Sarcin
 ```
 
 **Butonul**:
-- **Height**: `h-8` (32px) — **MANDATORY** override peste `size="sm"` default (h-9)
-- **Font size**: `text-sm` (14px) — **MANDATORY** override pentru a match form input typography
+- **Size**: `size="xs"` — MANDATORY. Per `button.tsx`: `xs = 'h-8 rounded-md px-2.5 text-sm'`. Aceasta dă automat h-8 (32px) + text-sm (14px) + px-2.5 compact (10px). **NU** folosi `size="sm" className="h-8 text-sm"` — sm e h-9 px-3, cu override pe h-8 ajunge h-8 px-3 (padding 12px în loc de 10px), aproape identic vizual dar incorect structural.
 - **Variant**: **default (primary)** — **NU** `variant="outline"`. Culoarea primary (bg-primary `#0F172A` navy dark per theme) semnalizează "primary action" pe card. Outline arată secundar și se pierde vizual.
 - **Icon**: `<Plus className="h-3.5 w-3.5 mr-1" />` (14px, left of text, 4px gap)
 - **Text**: scurt, în română, fără "Adaugă" redundant dacă titlul cardului implică acțiunea. Ex: pe cardul "Note" buton scrie doar "Notă" (nu "Adaugă notă"). Pe cardul "Sarcini" scrie doar "Sarcină". Pe cardul "Rezervări" scrie "Rezervare".
@@ -950,12 +949,19 @@ Când un main card are un buton de acțiune în header (ex: "+ Notă", "+ Sarcin
 - **Wrapper**: `flex items-center justify-between mb-4` — buton pushed dreapta, margin 16px sub header
 - **Alternativ** (când butonul e în colțul exterior fără wrapper explicit): titlu `flex items-center justify-between` și buton direct ca sibling al title span-ului
 
-**Verified on**:
-- `NotesTab.tsx:69` — "Notă" primary h-8
-- `CustomerCommunicationTab.tsx:158` — "Log nou" primary h-8
-- Cars: `CarNotesTab`, `CarTasksTab`, `CarTestDrivesTab`, `CarReservationsTab`, `CarInvoicesTab`, `CarDocumentsTab`, `CarSalesTab`, `CarServiceTab`, `CarEquipmentDetailTab` — migrate to primary variant în commits DP2 + DP8
+**Verified on (Customer — canonical)**:
+- `NotesTab.tsx:104` `size="xs"` — "Notă"
+- `TasksTab.tsx:231` `size="xs"` — "Sarcină"
+- `ReservationsTab.tsx:323` `size="xs"` — "Rezervare"
+- `TestDriveTab.tsx:410` `size="xs"` — "Test Drive"
+- `InvoicesTab.tsx:85` `size="xs"` — "Factură"
+- `SalesTab.tsx:78` `size="xs"` — "Vânzare"
 
-**Anti-pattern**: `variant="outline"` pe header add button = drift. Fix-ul e elimination variant prop (default = primary).
+**Anti-patterns**:
+- `variant="outline"` pe header add button = drift
+- `size="sm" className="h-8 text-sm"` = drift (use `size="xs"` which gives exact same without override)
+- `size="sm"` fără override = drift (h-9, nu h-8)
+- Text redundant tip "Adaugă X" = drift (use just "X")
 
 **Gap între card-uri** în același tab: `gap-5` (20px) — aplicat via parent wrapper cu `flex flex-col gap-5`. Ex: DocumentsTab are 2 carduri stack-uite cu `gap-5` între ele.
 

@@ -541,11 +541,7 @@ export function CarDocumentsTab({ car }: { car: Car }) {
             <FileText className="h-4 w-4 text-primary" />
             Documente
           </h3>
-          <Button
-            size="sm"
-            className="h-8 text-sm"
-            onClick={() => navigate(`/documente/generator?carId=${car.id}`)}
-          >
+          <Button size="xs" onClick={() => navigate(`/documente/generator?carId=${car.id}`)}>
             <Plus className="h-3.5 w-3.5 mr-1" />
             Adaugă document
           </Button>

@@ -280,8 +280,7 @@ export function CarServiceTab({ carId }: { carId: string }) {
             Service
           </h3>
           <Button
-            size="sm"
-            className="h-8 text-sm"
+            size="xs"
             onClick={() => {
               setEditingService(null);
               setIsServiceFormOpen(true);

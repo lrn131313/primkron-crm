@@ -230,15 +230,14 @@ export function CarTasksTab({ carId }: CarTasksTabProps) {
             Sarcini
           </h3>
           <Button
-            size="sm"
-            className="h-8 text-sm"
+            size="xs"
             onClick={() => {
               setEditingTask(null);
               setIsFormOpen(true);
             }}
           >
             <Plus className="h-3.5 w-3.5 mr-1" />
-            Adaugă sarcină
+            Sarcină
           </Button>
         </div>
 

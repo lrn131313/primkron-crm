@@ -103,11 +103,7 @@ export function CarInvoicesTab({ carId }: CarInvoicesTabProps) {
           <Receipt className="h-4 w-4 text-primary" />
           Facturi
         </h3>
-        <Button
-          size="sm"
-          className="h-8 text-sm"
-          onClick={() => navigate(`/facturi/nou?carId=${carId}`)}
-        >
+        <Button size="xs" onClick={() => navigate(`/facturi/nou?carId=${carId}`)}>
           <Plus className="h-3.5 w-3.5 mr-1" />
           Emite factură
         </Button>

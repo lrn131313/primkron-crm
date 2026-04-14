@@ -52,7 +52,7 @@ export function CarNotesTab({ carId }: { carId: string }) {
           <MessageSquare className="h-4 w-4 text-primary" />
           Note
         </h3>
-        <Button size="sm" className="h-8 text-sm" onClick={() => setNoteInputFocused(true)}>
+        <Button size="xs" onClick={() => setNoteInputFocused(true)}>
           <Plus className="h-3.5 w-3.5 mr-1" />
           Notă
         </Button>
