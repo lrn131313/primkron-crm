@@ -1,5 +1,5 @@
-import { ImageIcon, Loader2, Star, Upload, X } from 'lucide-react';
-import { useCallback, useRef } from 'react';
+import { ImageIcon, Loader2, Star, Trash2, Upload } from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { CarImage, PendingImage } from '@/hooks/useCarImages';
 import { cn } from '@/lib/utils';
@@ -18,6 +18,15 @@ interface ImageGalleryUploaderProps {
   disabled?: boolean;
 }
 
+/**
+ * Main-card uploader aligned with Customer DocumentsTab "Fișiere încărcate"
+ * pattern (§2.2.5 main card + §2.2.6 sub-card entries + grey dropzone).
+ *
+ * Structure:
+ *   [Main card: "Imagini" + ImageIcon]
+ *     ├─ Sub-card entries (one per image, with thumbnail + actions)
+ *     └─ Dashed grey upload dropzone
+ */
 export const ImageGalleryUploader = ({
   existingImages,
   pendingImages,
@@ -32,10 +41,14 @@ export const ImageGalleryUploader = ({
   disabled,
 }: ImageGalleryUploaderProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const dragCounter = useRef(0);
 
   const handleDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
       e.preventDefault();
+      dragCounter.current = 0;
+      setIsDragOver(false);
       const files = Array.from(e.dataTransfer.files).filter((file) =>
         file.type.startsWith('image/')
       );
@@ -46,17 +59,12 @@ export const ImageGalleryUploader = ({
     [onAddFiles]
   );
 
-  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-  }, []);
-
   const handleFileSelect = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = Array.from(e.target.files || []);
       if (files.length > 0) {
         onAddFiles(files);
       }
-      // Reset input
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -68,173 +76,127 @@ export const ImageGalleryUploader = ({
   const canAddMore = totalImages < maxImages;
 
   return (
-    <div className="space-y-4">
-      {/* Image Grid */}
-      {(existingImages.length > 0 || pendingImages.length > 0) && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
-              {totalImages} din {maxImages} imagini
-            </p>
-            {isUploading && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Se încarcă...
-              </div>
-            )}
-          </div>
+    <div className="rounded-xl border border-border bg-card p-5">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <ImageIcon className="h-4 w-4 text-primary" />
+          Imagini
+        </h3>
+        <span className="text-xs text-muted-foreground">
+          {totalImages} / {maxImages}
+        </span>
+      </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {/* Existing images */}
-            {existingImages.map((image) => (
-              <div
-                key={image.id}
-                className={cn(
-                  'relative group aspect-[4/3] rounded-lg overflow-hidden bg-muted border-2 transition-all',
-                  image.is_primary
-                    ? 'border-yellow-500 ring-2 ring-yellow-500/20'
-                    : 'border-transparent hover:border-primary/50'
-                )}
-              >
-                <img src={image.image_url} alt="" className="w-full h-full object-cover" />
-
-                {image.is_primary && (
-                  <div className="absolute top-1 left-1 bg-yellow-500 text-yellow-950 text-xs font-medium px-1.5 py-0.5 rounded flex items-center gap-1">
-                    <Star className="h-3 w-3 fill-current" />
-                    Cover
-                  </div>
-                )}
-
-                <div
-                  className={cn(
-                    'absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2',
-                    (disabled || isDeleting) && 'pointer-events-none'
-                  )}
-                >
-                  {!image.is_primary && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => onSetPrimaryExisting(image.id)}
-                      className="h-8"
-                    >
-                      <Star className="h-3 w-3 mr-1" />
-                      Cover
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => onDeleteExisting(image)}
-                    disabled={isDeleting}
-                    className="h-8"
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-
-            {/* Pending images */}
-            {pendingImages.map((image) => (
-              <div
-                key={image.id}
-                className={cn(
-                  'relative group aspect-[4/3] rounded-lg overflow-hidden bg-muted border-2 transition-all',
-                  image.isPrimary
-                    ? 'border-yellow-500 ring-2 ring-yellow-500/20'
-                    : 'border-transparent hover:border-primary/50'
-                )}
-              >
-                <img src={image.previewUrl} alt="" className="w-full h-full object-cover" />
-
-                {image.isPrimary && (
-                  <div className="absolute top-1 left-1 bg-yellow-500 text-yellow-950 text-xs font-medium px-1.5 py-0.5 rounded flex items-center gap-1">
-                    <Star className="h-3 w-3 fill-current" />
-                    Cover
-                  </div>
-                )}
-
-                <div
-                  className={cn(
-                    'absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2',
-                    (disabled || isUploading) && 'pointer-events-none'
-                  )}
-                >
-                  {!image.isPrimary && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => onSetPrimaryPending(image.id)}
-                      className="h-8"
-                    >
-                      <Star className="h-3 w-3 mr-1" />
-                      Cover
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => onRemovePending(image.id)}
-                    className="h-8"
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
-                </div>
-
-                <div className="absolute bottom-1 right-1 bg-blue-500 text-white text-xs px-1.5 py-0.5 rounded">
-                  Nou
-                </div>
-              </div>
-            ))}
-          </div>
+      {/* Uploaded images list (entries) */}
+      {totalImages > 0 && (
+        <div className="space-y-3 mb-4">
+          {existingImages.map((image, idx) => (
+            <ImageEntry
+              key={image.id}
+              thumbnailUrl={image.image_url}
+              label={`Imagine ${idx + 1}`}
+              isPrimary={!!image.is_primary}
+              isPending={false}
+              onSetPrimary={() => onSetPrimaryExisting(image.id)}
+              onDelete={() => onDeleteExisting(image)}
+              disabled={disabled || isDeleting}
+            />
+          ))}
+          {pendingImages.map((image) => (
+            <ImageEntry
+              key={image.id}
+              thumbnailUrl={image.previewUrl}
+              label={image.file.name}
+              isPrimary={image.isPrimary}
+              isPending
+              onSetPrimary={() => onSetPrimaryPending(image.id)}
+              onDelete={() => onRemovePending(image.id)}
+              disabled={disabled || isUploading}
+            />
+          ))}
         </div>
       )}
 
-      {/* Drop Zone */}
+      {/* Upload dropzone — grey, compact max-w-sm centered (matches Customer UploadZone) */}
       {canAddMore && (
-        <div
-          onDrop={handleDrop}
-          onDragOver={handleDragOver}
-          onClick={() => !disabled && fileInputRef.current?.click()}
-          className={cn(
-            'border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors',
-            'hover:border-primary hover:bg-primary/5',
-            disabled && 'opacity-50 cursor-not-allowed'
-          )}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={handleFileSelect}
-            className="hidden"
-            disabled={disabled}
-          />
-
-          <div className="flex flex-col items-center gap-2">
-            <div className="p-3 rounded-full bg-muted">
-              {totalImages === 0 ? (
-                <ImageIcon className="h-6 w-6 text-muted-foreground" />
-              ) : (
-                <Upload className="h-6 w-6 text-muted-foreground" />
-              )}
-            </div>
-            <div>
-              <p className="font-medium">
-                {totalImages === 0 ? 'Adaugă imagini' : 'Adaugă mai multe imagini'}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Trage și plasează sau click pentru a selecta
-              </p>
-            </div>
-            <p className="text-xs text-muted-foreground">JPG, PNG, WebP • Max 5MB per imagine</p>
-          </div>
+        <div className="max-w-sm mx-auto">
+          <button
+            type="button"
+            aria-label="Zona de upload imagini"
+            disabled={disabled || isUploading}
+            onClick={() => fileInputRef.current?.click()}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragOver(true);
+            }}
+            onDragEnter={(e) => {
+              e.preventDefault();
+              dragCounter.current++;
+              setIsDragOver(true);
+            }}
+            onDragLeave={() => {
+              dragCounter.current--;
+              if (dragCounter.current <= 0) {
+                dragCounter.current = 0;
+                setIsDragOver(false);
+              }
+            }}
+            onDrop={handleDrop}
+            className={cn(
+              'relative w-full border-2 border-dashed rounded-xl bg-muted/30 py-8 px-6 text-center transition-all duration-200 cursor-pointer',
+              isDragOver
+                ? 'border-primary bg-primary/5 scale-[1.01]'
+                : 'border-muted-foreground/20 hover:border-primary/40 hover:bg-muted/30',
+              isUploading && 'pointer-events-none opacity-60',
+              disabled && 'opacity-50 cursor-not-allowed'
+            )}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleFileSelect}
+              className="hidden"
+              disabled={disabled}
+            />
+            {isUploading ? (
+              <div className="flex flex-col items-center gap-2">
+                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Loader2 className="h-5 w-5 text-primary animate-spin" />
+                </div>
+                <p className="text-sm font-medium text-foreground">Se încarcă...</p>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-3">
+                <div
+                  className={cn(
+                    'h-10 w-10 rounded-full flex items-center justify-center transition-colors',
+                    isDragOver ? 'bg-primary/15' : 'bg-muted'
+                  )}
+                >
+                  <Upload
+                    className={cn(
+                      'h-5 w-5 transition-colors',
+                      isDragOver ? 'text-primary' : 'text-muted-foreground'
+                    )}
+                  />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    {totalImages === 0 ? 'Adaugă imagini' : 'Adaugă mai multe imagini'}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Trage și plasează sau click pentru a selecta
+                  </p>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  JPG, PNG, WebP · Max 5MB per imagine
+                </p>
+              </div>
+            )}
+          </button>
         </div>
       )}
 
@@ -246,3 +208,86 @@ export const ImageGalleryUploader = ({
     </div>
   );
 };
+
+// ─── Sub-card entry — one per image ─────────────────────────────────────────
+
+interface ImageEntryProps {
+  thumbnailUrl: string;
+  label: string;
+  isPrimary: boolean;
+  isPending: boolean;
+  onSetPrimary: () => void;
+  onDelete: () => void;
+  disabled?: boolean;
+}
+
+function ImageEntry({
+  thumbnailUrl,
+  label,
+  isPrimary,
+  isPending,
+  onSetPrimary,
+  onDelete,
+  disabled,
+}: ImageEntryProps) {
+  return (
+    <div
+      className={cn(
+        'bg-muted/30 rounded-md border border-border/60 p-3 hover:bg-muted/50 transition-colors group',
+        isPrimary && 'border-yellow-500/60 bg-yellow-50/50 dark:bg-yellow-950/20',
+        disabled && 'opacity-60'
+      )}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 flex items-center gap-3">
+          <img
+            src={thumbnailUrl}
+            alt={label}
+            className="h-10 w-10 rounded-md object-cover shrink-0 border border-border/50"
+          />
+          <div className="min-w-0">
+            <span className="text-sm font-medium truncate block" title={label}>
+              {label}
+            </span>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              {isPrimary && (
+                <>
+                  <Star className="h-3 w-3 fill-yellow-500 text-yellow-500" />
+                  <span className="text-yellow-600 dark:text-yellow-500 font-medium">Cover</span>
+                  {isPending && <span>·</span>}
+                </>
+              )}
+              {isPending && <span className="text-blue-600 dark:text-blue-400">Nou</span>}
+            </div>
+          </div>
+        </div>
+        <div className="shrink-0 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+          {!isPrimary && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              title="Setează ca imagine principală"
+              onClick={onSetPrimary}
+              disabled={disabled}
+            >
+              <Star className="h-4 w-4" />
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-destructive hover:text-destructive"
+            title="Șterge"
+            onClick={onDelete}
+            disabled={disabled}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

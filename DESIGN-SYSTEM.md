@@ -1710,6 +1710,36 @@ Add button: `size="xs"` + `<Plus h-3.5 w-3.5 mr-1>` + "Vânzare".
 - Metadata: mime type + size + upload date, `flex items-center gap-1.5 text-xs text-muted-foreground`
 - Actions on hover: Download + Delete (`h-7 w-7` ghost)
 
+##### 2.2.11.3 Upload section — pattern reusabil pentru orice modul (images, galleries, attachments)
+
+Acest pattern (main card cu icon + titlu + UploadZone grey + entries ca sub-cards) **NU** e specific DocumentsTab. Trebuie reutilizat IDENTIC pentru orice secțiune de upload din orice modul:
+
+- `ImageGalleryUploader.tsx` (Cars form, tabul Imagini) — imagini mașini cu "Cover" badge
+- Viitor: Test Drive photos, Service photos, Task attachments, Sale delivery photos, etc.
+
+**Reguli invariante la reuse**:
+1. **Main card wrapper**: `rounded-xl border border-border bg-card p-5` (§2.2.5)
+2. **Header**: `text-sm font-semibold flex items-center gap-2` + icon `h-4 w-4 text-primary` + titlu în română (ex: "Imagini", "Fișiere încărcate", "Atașamente")
+3. **Counter opțional în dreapta header-ului**: `text-xs text-muted-foreground` format `{n} / {max}` (ex: "3 / 10")
+4. **Entries list** (deasupra dropzone-ului dacă există): `space-y-3 mb-4` pe wrapper, fiecare entry e sub-card per §2.2.6 `bg-muted/30 rounded-md border border-border/60 p-3`
+5. **Dropzone**: `max-w-sm mx-auto` (centrat, compact 384px max) + clasele exacte din UploadZone (§2.2.11.2)
+6. **Entry cu thumbnail**: `h-10 w-10 rounded-md object-cover shrink-0 border border-border/50` pentru imagine preview
+7. **Actions hover-reveal**: `shrink-0 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity` cu butoane `h-7 w-7` ghost
+
+**Variație image-specific** (Cars ImageGalleryUploader):
+- **Primary / Cover badge**: border yellow + star icon
+  ```tsx
+  className={cn(
+    'bg-muted/30 rounded-md border border-border/60 p-3 hover:bg-muted/50 transition-colors group',
+    isPrimary && 'border-yellow-500/60 bg-yellow-50/50 dark:bg-yellow-950/20'
+  )}
+  ```
+  + inline label `<Star className="h-3 w-3 fill-yellow-500 text-yellow-500" />` + text `"Cover"` `text-yellow-600 dark:text-yellow-500 font-medium`
+- **Pending (new) badge**: `text-blue-600 dark:text-blue-400` + text `"Nou"`
+- **Set-as-primary action**: star icon `h-4 w-4` ghost button în row-ul de actions (alături de Delete), doar când `!isPrimary`
+
+**NU folosi** grid de thumbnails mari pentru upload — e un anti-pattern (greu de scanat când ai 10+ items, butoanele de action ocupă prea mult spațiu pe card mare). Entry-list e standardul.
+
 #### 2.2.12 Invoices tab
 
 Main card: `rounded-xl border border-border bg-card p-5` + `Receipt` icon + "Facturi".
