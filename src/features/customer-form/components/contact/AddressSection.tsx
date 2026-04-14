@@ -68,7 +68,7 @@ export const AddressSection = () => {
                 </PopoverTrigger>
                 <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
                   <Command>
-                    <CommandInput placeholder="Caută județ..." />
+                    <CommandInput placeholder="Caută județ..." className="h-9" />
                     <CommandList>
                       <CommandEmpty>Nu s-a găsit.</CommandEmpty>
                       <CommandGroup>
