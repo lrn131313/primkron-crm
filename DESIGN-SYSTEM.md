@@ -329,6 +329,50 @@ KPI set based on the active tab (config-driven per module).
 - **Edit mode:** pill-ul există dar **fără** "Schimbă tipul" (read-only)
 - **Click pe "Schimbă tipul"** → AlertDialog `"Schimbă tipul clientului?"` → pe confirm resetează formularul la typeStep `'select'`
 
+#### 2.3.1.2 Type Pre-Step Screen (ADD mode only)
+
+Înainte de formularul propriu-zis, utilizatorul vede un ecran "Ce tip de client adauigi?" cu 2 carduri mari (Persoană Fizică / Persoană Juridică). Este **doar pentru ADD mode** (`/clienti/nou`) — edit mode sare direct peste.
+
+**FSM**: `typeStep: 'select' | 'form'` (state în `CustomerFormPage.tsx`)
+- Initial: `defaultType ? 'form' : 'select'` (query param `?type=individual|business` skip-uie ecranul)
+- `handleTypeSelect(type)`:
+  1. `form.setValue('customer_type', type, { shouldDirty: false })`
+  2. `saveCustomerType(type)` → `localStorage.crm:last_customer_type`
+  3. Business → `setCuiPhase('cui')` (vezi §2.3.1.3)
+  4. Individual → `setCuiPhase('form')` (skip CUI lookup)
+  5. `setTypeStep('form')`
+  6. URL sync: `?type=X` (+ `?tab=contact` pentru individual)
+
+**Behavior rule (add mode bypass prevention):** când utilizatorul ajunge cu URL `?tab=marketing` fără să fi completat Contact, hook-ul `useCustomerFormTabs.getInitialTab()` detectează `!isEditMode && !customer && defaultTab !== 'contact'` și forțează `activeTab = 'contact'` + `onTabChangeExternal('contact')`. **Nu** poți sări validarea via URL.
+
+**UI card pattern** (2 mari carduri click-able):
+```
+┌────────────────────┐  ┌────────────────────┐
+│   ⊙  Icon h-6 w-6   │  │   🏢  Icon h-6 w-6  │
+│                    │  │                    │
+│  Persoană Fizică   │  │  Persoană Juridică │
+│  CNP, CI, date ...  │  │  CUI, reprezentant │
+└────────────────────┘  └────────────────────┘
+```
+- Layout: `grid grid-cols-1 sm:grid-cols-2 gap-4`
+- Card: `flex flex-col items-center justify-center gap-2 rounded-xl border p-8 cursor-pointer hover:border-primary hover:bg-muted/30 transition-all`
+- Icon circle: `rounded-full bg-muted p-4` + `Icon h-6 w-6`
+- Title: `text-base font-semibold`
+- Subtitle: `text-xs text-muted-foreground text-center`
+
+#### 2.3.1.3 CUI Lookup Sub-Phase (business + ADD mode only)
+
+După selectarea "Persoană Juridică" în add mode, înainte de formularul propriu-zis, există o sub-fază opțională de ANAF lookup. User poate fie să caute compania după CUI (auto-populate), fie să skip-uiasca și să completeze manual.
+
+**FSM**: `cuiPhase: 'cui' | 'form'`
+- După `handleTypeSelect('business')`: `cuiPhase = 'cui'`
+- Renderuri un mini-form cu: `<Input placeholder="CUI companie">` + 2 butoane: `Verifică` / `Completează manual`
+- `onCuiLookup()` → apelează RPC `find_customer_by_cui` → populează form fields → `cuiPhase = 'form'`
+- `onCuiManual()` → `cuiPhase = 'form'` direct, fără lookup
+- Edit mode: **NU** atinge această fază — `cuiPhase = 'form'` fix
+
+**Regula la clonare:** dacă noul modul are un lookup extern pre-form (ex: VIN pentru cars), replică exact structura `xPhase: 'lookup' | 'form'` — NU încerca să ascunzi faza sub un Dialog/Popover.
+
 #### 2.3.2 Stepper (multi-tab forms)
 
 ```tsx
@@ -368,7 +412,103 @@ KPI set based on the active tab (config-driven per module).
 - **Connecting line între steps:** `flex-1 h-px mt-4 mx-3`, `bg-primary` dacă pasul anterior e completat, `bg-border` altfel
 - **Gap circle → label:** `gap-1.5` (6px)
 - **Min width per step:** `min-w-[64px]`
-- **Mobile:** label-ul dispare (`hidden sm:inline`), doar cercurile + numerele rămân
+- **Mobile:** label-ul rămâne (nu dispare — la pattern-ul customer actual labels sunt vizibile; verifică alte forme dacă folosesc `hidden sm:inline`)
+
+**Wrapped in shadcn `<Tabs value={activeTab} onValueChange={onTabChange}>`** cu `className="flex w-full flex-col gap-5"`. Bodies sunt `<TabsContent value="...">` render-ate ca frați ai stepper-ului.
+
+##### 2.3.2.1 Click behavior pe stepper — REGULĂ IMPORTANTĂ
+
+**Fiecare pas este `<button type="button" onClick={() => onTabChange(step.value)}>`** — deci utilizatorul POATE să dea click direct pe orice pas pentru a sări la el. NU este decorativ.
+
+**Handler:** `useCustomerFormTabs.handleTabChange(tab)` — `src/features/customer-form/hooks/useCustomerFormTabs.ts:60-70`:
+
+```ts
+const handleTabChange = async (tab: string) => {
+  const target = tab as TabValue;
+  const targetIdx = TABS.indexOf(target);
+  const currentIdx = TABS.indexOf(activeTab);
+
+  // Validare DOAR când sari FORWARD și ești pe Contact (primul tab)
+  if (targetIdx > currentIdx && currentIdx === 0) {
+    if (!(await validateContactTab())) return;
+  }
+  setActiveTab(target);
+  onTabChangeExternal?.(target);
+};
+```
+
+**Regula de validare (asimetrică):**
+
+| Acțiune | Validare? |
+|---|---|
+| Click pe stepper: **Contact → Documente** | ✅ `validateContactTab()` — dacă pică, rămâne pe Contact |
+| Click pe stepper: **Contact → Marketing** (sar peste Documente) | ✅ `validateContactTab()` |
+| Click pe stepper: **Documente → Marketing** | ❌ fără validare (se presupune că Contact a fost deja validat) |
+| Click pe stepper: **Marketing → Documente** | ❌ fără validare (backward) |
+| Click pe stepper: **Documente → Contact** | ❌ fără validare (backward) |
+| Click pe stepper: **Marketing → Contact** | ❌ fără validare (backward) |
+| Buton "Continuă": Contact → Documente | ✅ `validateContactTab()` (în `handleContinue`) |
+| Buton "Continuă": Documente → Marketing | ❌ `handleContinue` face doar `setActiveTab('marketing')` |
+| Buton "Înapoi" | ❌ `handleBack` nu validează |
+
+**De ce:** validarea Contact tab-ului e gate-ul critic (câmpurile obligatorii pentru toți clienții). Celelalte tab-uri au doar câmpuri opționale — nu blochează utilizatorul. Regula e deliberată, **NU o schimba.**
+
+##### 2.3.2.2 URL linking — query-string based (NU hash)
+
+Spre deosebire de detail page (care folosește `location.hash`), form-ul folosește **query params** `?tab=X&type=Y` prin `useSearchParams` din react-router-dom.
+
+**Mecanism:**
+- Read: `const defaultTab = searchParams.get('tab') || undefined` în `CustomerFormPage.tsx`/`CustomerEditPage.tsx`
+- Write: `syncTabToUrl(tab)` callback pass-at ca `onTabChangeExternal` către `useCustomerFormTabs`. Hook-ul îl apelează pe orice `handleTabChange`/`handleContinue`/`handleBack`.
+- **`setSearchParams(..., { replace: true })`** — NU creează history entries (back button-ul browser-ului rămâne la ruta precedentă, nu navighează între tab-uri)
+
+**Params folosite:**
+- `?tab=contact|documente|marketing` — tab activ
+- `?type=individual|business` — skip-uiește type pre-step screen
+
+**Deep-link rules (implementate în `getInitialTab()`):**
+```ts
+const getInitialTab = (): TabValue => {
+  if (!defaultTab || !TABS.includes(defaultTab)) return 'contact';
+  if (isEditMode || customer) return defaultTab as TabValue;  // respect URL
+  return 'contact';  // ADD mode — force 'contact' to prevent validation bypass
+};
+```
+
+| Scenario | Comportament |
+|---|---|
+| `/clienti/nou` (no params) | typeStep = 'select' → user alege tip → typeStep = 'form', tab = contact |
+| `/clienti/nou?type=business` | Skip pre-step, cuiPhase = 'cui' |
+| `/clienti/nou?type=individual&tab=documente` | Skip pre-step, dar tab forțat la 'contact' (bypass prevention) |
+| `/clienti/:id/editare` (no tab) | tab = contact |
+| `/clienti/:id/editare?tab=marketing` | Tab = marketing (edit mode respect URL — DB drives data validity) |
+
+**Regula la clonare:** dacă modulul tău clone folosește `useXxxFormTabs` replică **exact** această logică — `{ replace: true }` pe setSearchParams + ADD-mode bypass protection.
+
+##### 2.3.2.3 Tab body lazy-loading
+
+`CustomerFormContent.tsx` încarcă **toate** body-urile de tab-uri ca `React.lazy`:
+
+```tsx
+const ContactTab = lazy(() => import('@/features/customer-form/components/ContactTab').then(m => ({ default: m.ContactTab })));
+const DocumenteTab = lazy(() => import('.../DocumenteTab').then(m => ({ default: m.DocumenteTab })));
+const MarketingTab = lazy(() => import('.../MarketingTab').then(m => ({ default: m.MarketingTab })));
+```
+
+Fiecare e wrapped în `<Suspense fallback={<TabFallback />}>`:
+```tsx
+const TabFallback = () => (
+  <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
+    Se încarcă...
+  </div>
+);
+```
+
+**De ce:** bundle orchestrator rămâne mic (~ shell + stepper), iar body-urile se fetch-uiesc on-demand la prima vizită pe tab. Când cloneză alt modul, **păstrează lazy-loading-ul** — NU importa direct tab-urile în ContentComponent.
+
+**Tabs behavior:** folosește shadcn `<Tabs>` din `ui/tabs.tsx`. Tab content e render-at întotdeauna (ascuns cu `data-[state=inactive]:hidden`) — NU se unmount-ează la switch (important: form state din RHF rămâne intact cross-tab).
+
+**⚠️ Dead code flag:** `src/components/customers/FormStepIndicator.tsx` există dar NU e importat nicăieri (stepper-ul e inline în `CustomerFormContent.tsx`). Candidat pentru ștergere la următoarea curățenie.
 
 #### 2.3.3 Form Card Wrapper — REGULA DE AUR
 
@@ -674,6 +814,109 @@ const confirmClose = () => {
 
 - `isDirty` se citește din `form.formState.isDirty` **explicit** în render (destructuring makes RHF's Proxy subscribe — altfel nu re-render-ează)
 - Clone-urile trebuie să respecte același pattern, altfel dirty tracking se strică silently
+
+#### 2.3.9.1 Schimbă Tipul Confirmation Dialog (ADD mode only)
+
+Declanșat de click pe butonul "Schimbă tipul" din type pill (vezi §2.3.1.1). Apare **doar dacă** formularul e `isDirty` — dacă e curat, schimbarea se face direct fără confirm.
+
+```tsx
+<AlertDialog open={showTypeChangeConfirm} onOpenChange={setShowTypeChangeConfirm}>
+  <AlertDialogContent>
+    <AlertDialogHeader>
+      <AlertDialogTitle>Schimbă tipul clientului?</AlertDialogTitle>
+      <AlertDialogDescription>
+        Datele introduse vor fi șterse. Această acțiune nu poate fi anulată.
+      </AlertDialogDescription>
+    </AlertDialogHeader>
+    <AlertDialogFooter>
+      <AlertDialogCancel>Anulează</AlertDialogCancel>
+      <AlertDialogAction
+        onClick={onConfirmTypeChange}
+        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+      >
+        Schimbă tipul
+      </AlertDialogAction>
+    </AlertDialogFooter>
+  </AlertDialogContent>
+</AlertDialog>
+```
+
+**Texte exacte:**
+- Title: `"Schimbă tipul clientului?"`
+- Description: `"Datele introduse vor fi șterse. Această acțiune nu poate fi anulată."`
+- Cancel: `"Anulează"`
+- Action: `"Schimbă tipul"` (**destructive red**)
+
+**Trigger flow** (în `CustomerFormPage.tsx`):
+```ts
+const handleRequestTypeChange = useCallback(() => {
+  if (hook.form.formState.isDirty) {
+    setShowTypeChangeConfirm(true);       // gate pe isDirty
+  } else {
+    handleConfirmTypeChange();             // curat → reset direct
+  }
+}, [hook.form.formState.isDirty]);
+
+const handleConfirmTypeChange = useCallback(() => {
+  hook.form.reset();                       // 1. clear RHF state
+  hook.savedCnpRef.current = '';           // 2. clear identity refs
+  hook.savedCuiRef.current = '';
+  setShowTypeChangeConfirm(false);         // 3. close dialog
+  setTypeStep('select');                   // 4. back to pre-step
+  setPreStepChoice(null);
+  hook.setCuiPhase('form');                // 5. reset CUI phase
+  hook.setCuiInput('');
+  hook.setCuiCheckStatus('idle');
+  setSearchParams(new URLSearchParams(), { replace: true });  // 6. clean URL
+}, [hook, setSearchParams]);
+```
+
+**Side effects ale reset-ului** (toate 6 obligatorii):
+1. RHF state reset la default values
+2. Saved CNP/CUI refs clear (pentru a permite re-validare duplicate)
+3. Dialog închis
+4. `typeStep = 'select'` — user vede din nou ecranul de alegere tip
+5. CUI lookup state complet reset
+6. URL params stripped (`?type=X&tab=Y` dispar)
+
+**Nu apare în EDIT mode** — type pill e read-only acolo (fără butonul "Schimbă tipul").
+
+#### 2.3.9.2 Duplicate Customer Submit Dialog
+
+Separat de inline duplicate warning (§2.3.11). Apare **la submit** când `find_duplicate_customers` RPC returnează match-uri peste threshold. Pausează submit-ul până utilizatorul rezolvă situația.
+
+**Component:** `src/components/customers/DuplicateCustomerDialog.tsx`
+**Props signature** (rendered în `CustomerFormShell.tsx:396-418`):
+```tsx
+<DuplicateCustomerDialog
+  open={showDuplicateConfirm}
+  onOpenChange={(open) => {
+    if (!open && duplicateResolveRef.current) {
+      duplicateResolveRef.current('cancel');
+      duplicateResolveRef.current = null;
+    }
+    setShowDuplicateConfirm(open);
+  }}
+  matches={duplicateMatches}
+  onCancel={() => duplicateResolveRef.current?.('cancel')}
+  onContinue={() => duplicateResolveRef.current?.('continue')}
+  onSelectExisting={(customerId) => duplicateResolveRef.current?.(customerId)}
+/>
+```
+
+**Flow (Promise-based gate via ref):**
+1. User apasă "Salvează" / "Adaugă Client" → `handleFormSubmit` rulează
+2. Înainte de insert, se apelează RPC `find_duplicate_customers` cu câmpurile critice
+3. Dacă returnează match-uri: `setShowDuplicateConfirm(true)` + se setează un Promise pe `duplicateResolveRef`
+4. User are 3 opțiuni (buttons în dialog):
+   - **`Anulează`** (default outline) → Promise resolves `'cancel'` → submit abortat, user rămâne pe formular
+   - **`Continuă oricum`** (destructive) → Promise resolves `'continue'` → submit trece mai departe
+   - **Click pe un match existent** → Promise resolves cu `customerId` → navigate(`/clienti/{id}`) via `onNavigateToDuplicate`
+5. După resolve, `duplicateResolveRef.current = null` (cleanup pentru următoarea submisie)
+
+**DE CE ref + Promise:** pattern clasic pentru "pause async function until user interacts with dialog". Submit-ul e o funcție async care `await`-ează promise-ul creat de ref — până utilizatorul alege, submit-ul stă pe loc, user poate edita formul în spate dacă închide dialogul cu Esc (cancel).
+
+**Regula la clonare:** păstrează exact acest pattern (ref + Promise resolver) pentru orice modul care are duplicate detection pe submit.
 
 #### 2.3.10 Hard-reload Guard (beforeunload)
 
