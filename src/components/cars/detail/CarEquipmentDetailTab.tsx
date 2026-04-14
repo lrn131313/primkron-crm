@@ -103,12 +103,7 @@ export function CarEquipmentDetailTab({ car, onUpdateCar }: CarEquipmentDetailTa
             Dotări
           </h3>
           {!showAddForm && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 text-sm"
-              onClick={() => setShowAddForm(true)}
-            >
+            <Button size="sm" className="h-8 text-sm" onClick={() => setShowAddForm(true)}>
               <Plus className="h-3.5 w-3.5 mr-1" />
               Adaugă
             </Button>

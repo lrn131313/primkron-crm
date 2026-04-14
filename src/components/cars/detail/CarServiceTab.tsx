@@ -280,7 +280,6 @@ export function CarServiceTab({ carId }: { carId: string }) {
             Service
           </h3>
           <Button
-            variant="outline"
             size="sm"
             className="h-8 text-sm"
             onClick={() => {

@@ -230,7 +230,6 @@ export function CarTasksTab({ carId }: CarTasksTabProps) {
             Sarcini
           </h3>
           <Button
-            variant="outline"
             size="sm"
             className="h-8 text-sm"
             onClick={() => {

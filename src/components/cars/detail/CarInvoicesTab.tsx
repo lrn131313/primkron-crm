@@ -104,7 +104,6 @@ export function CarInvoicesTab({ carId }: CarInvoicesTabProps) {
           Facturi
         </h3>
         <Button
-          variant="outline"
           size="sm"
           className="h-8 text-sm"
           onClick={() => navigate(`/facturi/nou?carId=${carId}`)}

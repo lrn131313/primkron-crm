@@ -919,6 +919,44 @@ Customer folosește un component dedicat `src/components/customers/CustomerDetai
 
 **NU se schimbă niciun parametru** (nici radius, nici padding, nici title size). Dacă un clone viitor are nevoie de altceva, creează un nou pattern cu alt nume — nu hack-ui card-ul standard.
 
+##### 2.2.5.1 Header add button — REGULA DE AUR
+
+Când un main card are un buton de acțiune în header (ex: "+ Notă", "+ Sarcină", "+ Rezervare", "+ Generare Document", "+ Adaugă service", "+ Programează", "+ Emite factură", "+ Dotări noi"), acesta folosește EXACT acest pattern:
+
+```tsx
+<div className="rounded-xl border border-border bg-card p-5">
+  <div className="flex items-center justify-between mb-4">
+    <h3 className="text-sm font-semibold flex items-center gap-2">
+      <Icon className="h-4 w-4 text-primary" />
+      {Card Title}
+    </h3>
+    <Button size="sm" className="h-8 text-sm" onClick={handleAdd}>
+      <Plus className="h-3.5 w-3.5 mr-1" />
+      {Acțiune}
+    </Button>
+  </div>
+  {/* content */}
+</div>
+```
+
+**Butonul**:
+- **Height**: `h-8` (32px) — **MANDATORY** override peste `size="sm"` default (h-9)
+- **Font size**: `text-sm` (14px) — **MANDATORY** override pentru a match form input typography
+- **Variant**: **default (primary)** — **NU** `variant="outline"`. Culoarea primary (bg-primary `#0F172A` navy dark per theme) semnalizează "primary action" pe card. Outline arată secundar și se pierde vizual.
+- **Icon**: `<Plus className="h-3.5 w-3.5 mr-1" />` (14px, left of text, 4px gap)
+- **Text**: scurt, în română, fără "Adaugă" redundant dacă titlul cardului implică acțiunea. Ex: pe cardul "Note" buton scrie doar "Notă" (nu "Adaugă notă"). Pe cardul "Sarcini" scrie doar "Sarcină". Pe cardul "Rezervări" scrie "Rezervare".
+
+**Layout header**:
+- **Wrapper**: `flex items-center justify-between mb-4` — buton pushed dreapta, margin 16px sub header
+- **Alternativ** (când butonul e în colțul exterior fără wrapper explicit): titlu `flex items-center justify-between` și buton direct ca sibling al title span-ului
+
+**Verified on**:
+- `NotesTab.tsx:69` — "Notă" primary h-8
+- `CustomerCommunicationTab.tsx:158` — "Log nou" primary h-8
+- Cars: `CarNotesTab`, `CarTasksTab`, `CarTestDrivesTab`, `CarReservationsTab`, `CarInvoicesTab`, `CarDocumentsTab`, `CarSalesTab`, `CarServiceTab`, `CarEquipmentDetailTab` — migrate to primary variant în commits DP2 + DP8
+
+**Anti-pattern**: `variant="outline"` pe header add button = drift. Fix-ul e elimination variant prop (default = primary).
+
 **Gap între card-uri** în același tab: `gap-5` (20px) — aplicat via parent wrapper cu `flex flex-col gap-5`. Ex: DocumentsTab are 2 carduri stack-uite cu `gap-5` între ele.
 
 **Gap între columns Info tab** (left identity + right context/status): `gap-3` (12px) — **excepție deliberată** de la regula 20px, pentru densitate visual pe desktop. Vezi §2.2.7.1.

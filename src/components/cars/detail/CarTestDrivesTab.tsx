@@ -409,7 +409,6 @@ export function CarTestDrivesTab({ carId, onAddTestDrive }: CarTestDrivesTabProp
             Test Drive-uri
           </h3>
           <Button
-            variant="outline"
             size="sm"
             className="h-8 text-sm"
             onClick={onAddTestDrive ?? (() => setAddOpen(true))}
