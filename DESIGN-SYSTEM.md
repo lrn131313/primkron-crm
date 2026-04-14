@@ -1049,6 +1049,440 @@ Sub `<FormMessage />` la câmpurile `phone`, `email`, `cnp`, `cui`, apare un war
 - Action buttons: `h-6 px-2`, icons `h-3 w-3 mr-1`
 - Delete: `text-destructive`
 
+#### 2.3.14 Submit Pipeline (end-to-end)
+
+Submit-ul **NU** e o singură funcție — e o pipeline de 4 etape pasate prin straturi de hooks. Cloning-ul trebuie să respecte exact ordinea pentru ca duplicate gate + activity log + navigate să funcționeze.
+
+**Layer 1 — Final tab button** apelează `form.handleSubmit(handleFormSubmit)` (RHF). Doar pe **ultimul tab** (Marketing); pe alte tab-uri butonul e "Continuă" și NU apelează handleSubmit (vezi §2.3.8).
+
+**Layer 2 — `handleFormSubmit` din `useCustomerFormSubmit.ts`:**
+```ts
+return useCallback(async (data: CustomerFormData) => {
+  const submitData = formValuesToInsert(data, customer);     // shape transform
+
+  const resolution = await checkDuplicates(data);             // gate
+  if (resolution === 'cancel') return;                        // user aborted
+  if (resolution !== 'continue') {
+    onNavigateToDuplicate?.(resolution);                      // resolution = customerId
+    return;
+  }
+
+  await onSubmit(submitData);                                 // delegate to parent
+}, [customer, onSubmit, checkDuplicates, onNavigateToDuplicate]);
+```
+
+3 branch-uri posibile pe rezoluția duplicate gate-ului:
+1. **`'cancel'`** → early return, user rămâne pe formular cu datele intacte
+2. **String customer ID** → user a ales un duplicat existent → `onNavigateToDuplicate(id)` → parent redirectează la `/clienti/{id}`
+3. **`'continue'`** → user a confirmat că vrea să creeze duplicat oricum → forward la `onSubmit(submitData)`
+
+**Layer 3 — `onSubmit` callback** din `CustomerFormPage.tsx` (add) sau `CustomerEditPage.tsx` (edit):
+```ts
+const handleSubmit = useCallback(async (data) => {
+  try {
+    const newCustomer = await addCustomer(data);     // mutation (useCustomers)
+    toast.success('Client adăugat cu succes!');
+
+    if (profile) {
+      void logActivity({                              // audit trail (fire-and-forget)
+        actionType: 'create',
+        entityType: 'customer',
+        entityId: newCustomer?.id,
+        customerId: newCustomer?.id,
+        description: `Client adăugat: ${customerName}`,
+      });
+    }
+
+    navigate(newCustomer?.id ? `/clienti/${newCustomer.id}` : '/clienti');
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Eroare la adăugarea clientului');
+    throw error;  // rethrow so RHF marks isSubmitting=false correctly
+  }
+}, [addCustomer, dealershipId, navigate, profile]);
+```
+
+**Layer 4 — Mutation** din `useCustomerMutations` (add / update / delete) — handles dual-cache sync (vezi `CUSTOMER-ARCHITECTURE.md` §6).
+
+**Regula la clonare:**
+- Hook-ul `useXxxFormSubmit` rămâne pure (no side effects) — primește `onSubmit` ca prop și-l apelează doar dacă duplicate gate trece
+- Parent page (Form/Edit) e responsabil de: mutation call, toast success/error, activity log, navigate
+- **Nu** muta toast/navigate în submit hook — se sparge testabilitatea și separarea responsabilităților
+
+#### 2.3.15 Edit Mode Loading & Form Reset
+
+Edit mode are un **race condition subtil** între fetch customer și form mount. Soluția stă în `useCustomerFormState.ts`:
+
+```ts
+useEffect(() => {
+  if (customer) {
+    form.reset(customerToFormValues(customer));  // populate from DB
+    onAfterReset?.();
+  } else {
+    if (isEditMode) return;                       // don't blank during loading
+    form.reset({                                  // ADD mode fallback
+      ...EMPTY_FORM_VALUES,
+      customer_type: defaultType || getSavedCustomerType(),
+    });
+    onAfterReset?.();
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [customer, form, defaultType]);
+```
+
+**3 scenarii:**
+1. **ADD mount** → `customer = null`, `isEditMode = false` → reset la `EMPTY_FORM_VALUES` + `customer_type` din `defaultType` sau `localStorage` (`getSavedCustomerType`)
+2. **EDIT mount, customer încă nu e încărcat** → `customer = null`, `isEditMode = true` → **early return** (nu blankuiește formul; user vede skeleton de la parent până vine customer-ul)
+3. **EDIT, customer arrives** → `customer = {...}`, `isEditMode = true` → `form.reset(customerToFormValues(customer))` + cleanup hooks via `onAfterReset` (folosit la reset pe state-uri externe, ex: CUI/duplicate refs)
+
+**`onAfterReset` callback** — opțional, apelat după fiecare `form.reset` ca să se cureațe state-ul orchestratorului care nu trăiește în RHF (saved CNP refs, CUI lookup status, etc.).
+
+**Critic la clonare:** dacă omitezi `if (isEditMode) return`, formul se blank-uiește pe primul render, apoi se reumple când customer-ul ajunge → user vede flash de câmpuri goale. Inacceptabil.
+
+#### 2.3.16 Mappers Layer (DB ↔ Form Shape)
+
+3 fișiere pure în `src/features/customer-form/mappers/`. Toate sunt **funcții pure** — fără React, fără Supabase, fără globals. Unit-testable izolat (există teste vitest).
+
+##### customerToFormValues.ts
+
+DB row → shape RHF așteaptă. Pure projection. Nullable DB fields → string gol (RHF preferă controlled inputs); date timestamps → `YYYY-MM-DD` string via `toDateInput()` helper care strip-uiește time portion.
+
+```ts
+const toDateInput = (value: string | null | undefined): string => (value || '').split('T')[0];
+
+export function customerToFormValues(customer: Customer): CustomerFormData {
+  return {
+    customer_type: customer.customer_type as 'individual' | 'business',
+    first_name: customer.first_name || '',
+    cnp: (customer.customer_type === 'individual' ? customer.cnp : '') || '',  // type-gated
+    cui: (customer.customer_type === 'business' ? customer.cui : '') || '',    // type-gated
+    id_issue_date: toDateInput(customer.id_issue_date),
+    // … (every schema field)
+    notes: '',  // notes nu se persistă pe customer — câmp doar pentru add flow
+  };
+}
+```
+
+**Type-gated fields:** CNP / CUI sunt populate **doar** dacă tipul curent al customer-ului matchează (PF citește CNP, PJ citește CUI). Asta evită leak-uri când admin-ul vede un customer.
+
+##### formValuesToInsert.ts
+
+Form data → DB insert payload. **NU** un simplu `{...data}` — face 2 lucruri critice:
+
+1. **Normalizare**: trim string-uri, `phone.replace(/\s/g, '')`, `representative_id_series.toUpperCase()`, etc.
+2. **Type-switch nullification** — când user schimbă tipul mid-edit (sau backend-ul primește un PF care a fost cândva PJ), TOATE câmpurile celuilalt tip sunt explicit `null` în payload, nu lăsate cu valori vechi.
+
+```ts
+function applyIndividualFields(payload, data) {
+  return {
+    ...payload,
+    first_name: data.first_name || null,
+    cnp: data.cnp || null,
+    // ── PJ-only fields explicit nulled ──
+    cui: null,
+    company_name: null,
+    legal_form: null,
+    representative_first_name: null,
+    representative_cnp: null,
+    representative_id_series: null,
+    // … etc
+  };
+}
+
+function applyBusinessFields(payload, data) {
+  return {
+    ...payload,
+    company_name: data.company_name || null,
+    cui: data.cui || null,
+    representative_*: data.representative_*,
+    // ── PF-only fields explicit nulled ──
+    id_series: null,
+    id_number: null,
+    id_issued_by: null,
+    id_issue_date: null,
+    id_expiry_date: null,
+  };
+}
+
+export function formValuesToInsert(data, existingCustomer) {
+  const base = baseInsert(data, existingCustomer);
+  return data.customer_type === 'individual'
+    ? applyIndividualFields(base, data)
+    : applyBusinessFields(base, data);
+}
+```
+
+**Consent date stamping:** `gdpr_consent_date` și `marketing_consent_date` se setează la `new Date().toISOString()` **doar dacă** consimțământul e acum activ ȘI nu există deja un timestamp pe customer (preserve original consent moment).
+
+##### emptyValues.ts
+
+`EMPTY_FORM_VALUES` constant cu **fiecare câmp** din schema explicit setat la default. RHF înregistrează controllers eagerly pe baza acestei structure. Critic: dacă un câmp lipsește aici, RHF îl tratează ca uncontrolled → bug-uri silentioase.
+
+**Excepție:** `buget: undefined` (nu `0`) — input numeric renderează gol în loc de "0".
+
+#### 2.3.17 CnpField Special Component
+
+`src/features/customer-form/components/fields/CnpField.tsx` — input self-contained care **nu** e doar `<Input>`. Folosit în 2 locuri (PF — `PfCnpCard`, PJ — `PjRepresentativeCard`).
+
+**Capabilities:**
+1. **Self-validation** — derivă status (`idle | valid | invalid`) din `useMemo` peste valoarea watched. NU trăiește în context, NU expune state public.
+2. **Status icon** — `<Check h-3.5 w-3.5 text-green-600>` lângă label când valid, `<X h-3.5 w-3.5 text-red-500>` când invalid.
+3. **Character counter** — `{N}/13` în dreapta label-ului, verde când completat (13/13).
+4. **Derived birth date side effect** — când CNP-ul valida cu success, parsează data nașterii și o scrie automat în câmpul `birthDateName` (sibling field). Când CNP devine invalid, șterge data nașterii. Această logică elimină nevoia ca user să bage data nașterii separat.
+5. **Optional `onCnpBlur` callback** — pentru duplicate field check (PF îl wire-uie, PJ îl lasă undefined).
+6. **`children` slot** — pentru DuplicateFieldWarning sau alte elemente sub input.
+
+**API:**
+```ts
+interface CnpFieldProps {
+  name: Path<CustomerFormData>;            // RHF path: "cnp" or "representative_cnp"
+  birthDateName: Path<CustomerFormData>;   // "birth_date" or "representative_birth_date"
+  label: string;                           // ex: "CNP" sau "CNP Reprezentant"
+  onCnpBlur?: (value: string) => void;     // duplicate check trigger
+  children?: ReactNode;                    // slot under input
+}
+```
+
+**Usage:**
+```tsx
+<CnpField
+  name="cnp"
+  birthDateName="birth_date"
+  label="CNP"
+  onCnpBlur={(val) => onDuplicateFieldBlur?.('cnp', val)}
+>
+  <DuplicateFieldWarning warning={...} isChecking={...} onNavigate={...} />
+</CnpField>
+```
+
+**Regula la clonare:** dacă noul modul are un câmp ID similar (ex: VIN pentru cars cu validare custom), creează component echivalent self-contained — NU înghesui logica în secțiunea de form.
+
+#### 2.3.18 syncContactFromRepresentative (PJ-specific)
+
+PJ form are checkbox-ul "Aceeași cu reprezentantul legal" în `PjContactPersonCard`. Când e bifat, câmpurile `first_name`, `last_name`, `contact_phone`, `contact_email` se sincronizează automat din datele reprezentantului + firmei.
+
+**Implementarea** stă în `useCustomerFormState.ts`:
+```ts
+const syncContactFromRepresentative = useCallback((force?: boolean) => {
+  if (!force && !form.getValues('contact_same_as_representative')) return;
+  form.setValue('first_name', form.getValues('representative_first_name') || '', { shouldDirty: true });
+  form.setValue('last_name', form.getValues('representative_last_name') || '', { shouldDirty: true });
+  form.setValue('contact_phone', form.getValues('phone') || '', { shouldDirty: true });
+  form.setValue('contact_email', form.getValues('email') || '', { shouldDirty: true });
+}, [form]);
+```
+
+**Trigger points:**
+1. **Pe checkbox toggle on** → `force=true` (bypass checkbox check, sync immediate)
+2. **Pe `representative_first_name` / `representative_last_name` onChange** în `PjCompanySection.tsx` — re-sync dacă checkbox-ul e activ
+3. **Pe `email` / `phone` (firmă) onChange** — re-sync dacă checkbox-ul e activ
+
+**De ce explicit, NU `useEffect`:** un `useEffect([repFirstName, ...])` ar declanșa în loc de pe edit individual, ar intra în conflict cu reset effect-ul (form.reset triggerează effect-ul cu valori vechi, suprascrie ce abia a setat). Apelarea explicită din `onChange` evită race condition-ul.
+
+**Regula la clonare:** orice câmp sincronizat cu altul trebuie să aibă pattern explicit (`onChange → setValue`) — niciodată reactiv prin effect.
+
+#### 2.3.19 useDuplicateFieldCheck — Blur-time check (debounced)
+
+`src/hooks/useDuplicateFieldCheck.ts` — verifică duplicate la blur pe 4 câmpuri: `phone`, `email`, `cnp`, `cui`. Diferit de submit-time check (§2.3.9.2): rulează **inline** sub fiecare câmp, fără să blocheze user-ul.
+
+**Configurație:**
+- **Debounce**: 600ms după blur
+- **Min lengths** pentru a evita noise pe input parțial: `phone=7`, `email=5`, `cnp=13`, `cui=4`
+- **Sub min length** → `warning = null` (clear inline warning anterior)
+- **Cache** via TanStack Query 60s `staleTime` — switch-uire înapoi/înainte între câmpuri nu re-hituiește RPC-ul
+
+**API:**
+```ts
+const dupCheck = useDuplicateFieldCheck({ customerType, excludeId });
+// dupCheck.warnings: Record<field, FieldDuplicateWarning | null>
+// dupCheck.checking: Record<field, boolean>  (loading state pentru fiecare câmp)
+// dupCheck.checkField(field, value): trigger check
+// dupCheck.clearWarnings(): clear all (folosit pe form reset)
+```
+
+**Wire-up:** parent (`CustomerFormPage`) creează hook-ul, expose-uiește `checkField` ca `onDuplicateFieldBlur` în context, secțiunile apelează din `onBlur` de pe Input. Rezultatele se afișează prin `<DuplicateFieldWarning>` (vezi §2.3.11).
+
+**Submit-time vs blur-time** — distinct și complementare:
+- **Blur-time** (`useDuplicateFieldCheck`) — non-blocking warning galben sub câmp, helper UX pentru user să vadă early dacă duplicatul există
+- **Submit-time** (`useCustomerDuplicates`) — blocking gate, dialog Promise-based, oprește submit-ul până rezolvat
+
+#### 2.3.20 CUI Lookup (ANAF) — Full Flow
+
+`src/features/customer-form/hooks/useCuiLookup.ts` — pre-fază business (ADD only). Detalii care lipseau din §2.3.1.3:
+
+**3-second debounce** pe lookup-uri valide (previne spam pe edge function):
+```ts
+const now = Date.now();
+if (now - lastCuiLookupRef.current < 3000) return false;
+lastCuiLookupRef.current = now;
+```
+
+**Format check înainte de RPC** — `validateCuiFormat()` rulează local; CUI invalid setează `cuiCheckStatus = 'invalid'` și **NU** consumă cooldown-ul (user poate retry imediat după typo).
+
+**TanStack Query cache** 5 minute pe `['cui-lookup', cuiValue]` — flip între tipuri de client și înapoi nu re-hituiește edge function.
+
+**Edge function:** `supabase.functions.invoke('lookup-cui', { body: { cui } })` → ANAF proxy. Returnează `AnafLookupResponse` cu 11 câmpuri (company_name, cui, reg_commerce, vat_payer, address, city, county, postal_code, phone, email).
+
+**County matching** — case-insensitive lookup în `ROMANIAN_COUNTIES` constant; dacă găsește match, setează valoarea normalizată (cu diacritice).
+
+**Phone gate** — `data.phone` se setează doar dacă `length >= 10` (filtrează numere parțiale ANAF).
+
+**Result branches:**
+- **`!data.found`** → `cuiCheckStatus = 'invalid'`, return false → user vede mesaj "CUI invalid sau firma negăsită în ANAF"
+- **`data.found`** → setează cuiCheckStatus='valid', populează 11 câmpuri, return true → orchestrator avansează la `cuiPhase='form'` + `activeTab='contact'`
+
+**Regula la clonare:** orice modul care face external lookup trebuie să combine:
+1. Format validation locală înainte de RPC
+2. Cooldown pe lookup-uri valide (debounce client-side)
+3. TanStack Query cache pentru rezultatele edge function (evită hit-uri repetate)
+4. Gate pentru date parțiale/invalide din response (ex: phone length check)
+
+#### 2.3.21 Form Error Boundary
+
+`src/features/customer-form/components/CustomerFormErrorBoundary.tsx` — error boundary specifică formularului, NU error boundary global de App.
+
+**Wraps:** întreg shell-ul + form + tabs.
+
+**De ce specific** — un crash în form layer 3 (de ex: render error într-o secțiune) ar trebui să arate fallback dedicat ("Formularul a întâmpinat o eroare. Te rugăm să reîncerci."), nu să escaleze la error boundary global care duce user-ul afară din pagină. Form state e prețios — nu vrei să-l pierzi pentru un crash în UI.
+
+**Regula la clonare:** orice form 3-layer trebuie wrapped într-un error boundary la layer 1 (shell), nu la layer 3.
+
+#### 2.3.22 LocalStorage Persistence — Saved Customer Type
+
+`src/features/customer-form/schema.ts` exportă 2 helper-e:
+
+```ts
+const LAST_CUSTOMER_TYPE_KEY = 'crm:last_customer_type';
+
+export function getSavedCustomerType(): 'individual' | 'business' {
+  try {
+    const saved = localStorage.getItem(LAST_CUSTOMER_TYPE_KEY);
+    return saved === 'business' ? 'business' : 'individual';
+  } catch {
+    return 'individual';  // fallback dacă localStorage e blocat
+  }
+}
+
+export function saveCustomerType(type: 'individual' | 'business'): void {
+  try {
+    localStorage.setItem(LAST_CUSTOMER_TYPE_KEY, type);
+  } catch {
+    /* ignore storage errors — incognito mode, etc. */
+  }
+}
+```
+
+**Wire-up:**
+- `useCustomerFormState` citește `getSavedCustomerType()` ca default pentru `customer_type` în ADD mode (când nu există `defaultType` din URL)
+- `CustomerFormPage.handleTypeSelect()` apelează `saveCustomerType(type)` când user alege tipul în pre-step
+
+**UX:** un dealer care procesează în general PJ va vedea "Persoană Juridică" pre-selectat data viitoare. Mic detaliu, mare diferență la 50 clienți/zi.
+
+**Regula la clonare:** orice form cu pre-step trebuie să persiste alegerea în localStorage cu fallback safe (try/catch — incognito, Safari ITP, etc.).
+
+#### 2.3.23 NavigateToCustomer Context
+
+`src/features/customer-form/context/NavigateToCustomerContext.tsx` — context care expose-uiește un singur callback: `onNavigate(customerId: string)`.
+
+**De ce un context separat** și nu prop drilling: `DuplicateFieldWarning` e render-at adânc în 4-5 secțiuni de form (PfIdentitySection, PjCompanySection, PfCnpCard, PjRepresentativeCard), iar callback-ul de navigate ar trebui pasat prin toate. Context-ul evită prop drilling-ul.
+
+**Provider** mounted în `CustomerFormPage.tsx`/`CustomerEditPage.tsx`:
+```tsx
+<NavigateToCustomerProvider value={onNavigateToDuplicate}>
+  <CustomerFormProvider value={contextValue}>
+    {/* form tree */}
+  </CustomerFormProvider>
+</NavigateToCustomerProvider>
+```
+
+**Hook**: `useNavigateToCustomer()` returnează callback-ul. `DuplicateFieldWarning` îl apelează când user click pe "Vezi client".
+
+**Regula la clonare:** orice component care necesită navigate către o entitate adâncă în formul tău (ex: navigate la deal existent în CarForm) trebuie să folosească context, nu prop drilling.
+
+#### 2.3.24 Toast Messages (sonner)
+
+Strings exacte folosite în customer form (Romanian):
+
+| Trigger | Toast |
+|---|---|
+| Add success | `toast.success('Client adăugat cu succes!')` |
+| Edit success | `toast.success('Client actualizat cu succes!')` |
+| Add error | `toast.error('Eroare la adăugarea clientului')` (sau message din `error.message` dacă există) |
+| Edit error | `toast.error('Eroare la actualizarea clientului')` |
+| Duplicate check failed | `toast.error('Verificarea duplicatelor a eșuat. Continuăm cu salvarea.')` (non-blocking — submit continuă) |
+| Batch delete (din list) | `toast.success('${N} clienți șterși')` / `toast.error('${N} clienți nu au putut fi șterși')` |
+
+**Pattern general** la nivel de modul: `'{Entitate} {acțiune} cu succes!'` la success, `'Eroare la {acțiunea}'` la error. Vezi `DESIGN-SYSTEM.md §15` pentru tabel cross-module.
+
+**Loading text pe buton** (NU toast): `"Se salvează..."` (vezi §2.3.7 footer buttons).
+
+**Regula la clonare:** mereu apelează `toast.success` / `toast.error` din **parent page** (CustomerFormPage), NU din hook-ul submit. Hook-urile rămân pure, fără side effects de UI.
+
+#### 2.3.25 Form Context Split (Instance + UI)
+
+Detaliu de performanță critic, deja menționat în `CUSTOMER-ARCHITECTURE.md` §4.3 dar repet pentru cloning quick reference.
+
+**2 contexte separate** în `CustomerFormContext.tsx`:
+
+```tsx
+const CustomerFormInstanceContext = createContext<CustomerFormInstanceValue | null>(null);
+const CustomerFormUiContext = createContext<CustomerFormUiValue | null>(null);
+
+export function CustomerFormProvider({ value, children }) {
+  // Split value into 2 memoized subsets:
+  const instanceValue = useMemo(() => ({
+    form: value.form,                          // RHF instance — stable
+    customer: value.customer,                  // current customer — stable
+    isSubmitting: value.isSubmitting,
+    syncContactFromRepresentative: value.syncContactFromRepresentative,
+    handleFormSubmit: value.handleFormSubmit,
+  }), [value.form, value.customer, value.isSubmitting, ...]);
+
+  const uiValue = useMemo(() => ({
+    activeTab: value.activeTab,                // changes on tab click
+    setActiveTab: value.setActiveTab,
+    handleTabChange: value.handleTabChange,
+    countyOpen: value.countyOpen,              // changes on popover toggle
+    setCountyOpen: value.setCountyOpen,
+    cuiPhase: value.cuiPhase,
+    cuiInput: value.cuiInput,
+    showCloseConfirm: value.showCloseConfirm,
+    showDuplicateConfirm: value.showDuplicateConfirm,
+    typeStep: value.typeStep,
+    onDuplicateFieldBlur: value.onDuplicateFieldBlur,
+    duplicateFieldWarnings: value.duplicateFieldWarnings,
+    // … 20+ properties total
+  }), [value.activeTab, value.countyOpen, ...]);
+
+  return (
+    <CustomerFormInstanceContext.Provider value={instanceValue}>
+      <CustomerFormUiContext.Provider value={uiValue}>
+        {children}
+      </CustomerFormUiContext.Provider>
+    </CustomerFormInstanceContext.Provider>
+  );
+}
+
+export const useCustomerFormInstance = () => useContext(CustomerFormInstanceContext)!;
+export const useCustomerFormUi = () => useContext(CustomerFormUiContext)!;
+```
+
+**De ce 2 contexte:**
+- **Instance** = stable across user interactions (form RHF instance, customer, isSubmitting). Re-renderează doar pe submit start/end.
+- **UI** = volatile (activeTab, popovers, CUI lookup state, dialogs, type pre-step). Re-renderează pe orice click.
+
+**Consumer pattern:**
+```tsx
+// Section component care afișează inputs (heavy):
+const { form } = useCustomerFormInstance();   // subscribe doar la instance — NU re-renderează pe popover toggle
+
+// Component care toggle-ază county popover (light):
+const { countyOpen, setCountyOpen } = useCustomerFormUi();
+```
+
+**Fără split** = un singur context pentru tot → toate cele 13 secțiuni de form (~30 inputs total) se re-renderează pe orice popover open/close. Inacceptabil.
+
+**Regula la clonare:** orice form cu >10 fields și ≥3 sub-state-uri UI volatile (popover, dialog, FSM) trebuie să folosească context split. Sub 10 fields, single context e fine.
+
 ---
 
 ## 3. Component Patterns
