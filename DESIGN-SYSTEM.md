@@ -1035,13 +1035,176 @@ Sub `<FormMessage />` la câmpurile `phone`, `email`, `cnp`, `cui`, apare un war
 
 #### 2.3.12 Responsive
 
-- **Grid layouts:** `grid-cols-1 sm:grid-cols-N` — pe mobile TOT e 1 coloană
-- **Data estimată cumpărare** (VehicleInterestSection): parte dintr-un `grid-cols-1 sm:grid-cols-2` → 1 col mobile, 2 col desktop
-- **Stepper labels:** `hidden sm:inline` — pe mobile doar cercurile + numerele
-- **Anulează button text:** `hidden sm:inline` — pe mobile doar iconița X
-- **Breadcrumbs strip:** `flex flex-col sm:flex-row` — stack vertical pe mobile, inline pe desktop
-- **Type pill + "Schimbă tipul":** rămâne vizibilă pe toate dimensiunile (user-intent critical)
-- **Form max-width:** `max-w-3xl` rămâne identică pe toate breakpoint-urile (pe mobile, `mx-auto` + viewport-padding de la părinte)
+Pattern complet pentru responsive în customer form. Mobile-first approach: defaultul Tailwind e mobil (zero prefix), iar `sm:`/`md:`/`lg:` adaugă reguli pe desktop.
+
+##### 2.3.12.1 Breakpoint scale
+
+Customer form folosește exclusiv `sm:` (640px) ca breakpoint. NU folosește `md:` sau `lg:` în secțiunile de form. Decizie deliberată: formularul are 2 stări — mobile (1 col stack) vs tablet+/desktop (multi-col grid). Fără stări intermediare.
+
+| Prefix | Width | Use |
+|---|---|---|
+| (default) | < 640px | Mobile: stack vertical, 1 coloană, butoane icon-only |
+| `sm:` | ≥ 640px | Tablet + Desktop: grid 2/3/4 cols, butoane cu text |
+| `md:` | ≥ 768px | **NU folosit** în customer form |
+| `lg:` | ≥ 1024px | **NU folosit** în customer form (folosit în list page pentru table vs cards switch) |
+
+##### 2.3.12.2 Page wrapper behavior
+
+```tsx
+<div className="max-w-3xl mx-auto pb-6">  {/* CustomerFormShell:294 */}
+  <div className="flex flex-col gap-5">
+    {/* tot conținutul */}
+  </div>
+</div>
+```
+
+- **`max-w-3xl`** (768px) pe toate breakpoint-urile — pe mobile < 768px, formul ocupă **toată lățimea disponibilă** (mx-auto fără efect)
+- **Padding viewport-side** vine de la **layout parent** (App shell), nu de la form. Form-ul însuși NU are `px-*` responsive
+- **`pb-6`** (24px) constant sub footer buttons
+
+##### 2.3.12.3 Header strip (breadcrumbs + type pill)
+
+```tsx
+<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
+  {/* breadcrumbs left */}
+  {/* type pill right */}
+</div>
+```
+
+- **Mobile** (`flex-col`): breadcrumbs stack DEASUPRA pill-ului, gap 8px între ele
+- **Desktop** (`sm:flex-row sm:items-center sm:justify-between`): inline pe același rând, breadcrumbs stânga, pill dreapta
+- Type pill `w-fit` (nu `w-full`) — pe mobile nu se întinde pe toată lățimea, rămâne compact
+- "Schimbă tipul" link rămâne vizibil pe toate dimensiunile (NU se ascunde pe mobile)
+
+##### 2.3.12.4 Type pre-step screen (ADD mode)
+
+```tsx
+<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  {/* Persoană Fizică card */}
+  {/* Persoană Juridică card */}
+</div>
+```
+
+- Mobile: 2 carduri stack vertical (1 col)
+- Desktop: side-by-side (2 col), gap 12px
+
+##### 2.3.12.5 Stepper
+
+⚠️ **Customer form stepper-ul are labels MEREU VIZIBILE pe toate dimensiunile.** Codul:
+```tsx
+<p className={cn('text-xs transition-colors text-center', isActive ? '...' : '...')}>
+  {step.label}
+</p>
+```
+NU există wrap `<span className="hidden sm:inline">`. Cele 3 labels (Contact / Documente / Marketing) rămân sub cerculeț pe orice viewport.
+
+**De ce:** doar 3 pași cu labels scurte (6-9 caractere). Pe mobile la 320px viewport, 3 pași × ~64px min-width = 192px — încape ușor. Connecting line `flex-1` + `mx-3` umple restul.
+
+**Regulă pentru clonare:** dacă noul modul are >4 pași SAU labels lungi (>10 caractere), aplică `<span className="hidden sm:inline">{step.label}</span>` ca să eviți wrap pe mobile. Customer e excepție prin scurtimea labels-urilor.
+
+##### 2.3.12.6 Form section grids (cele mai importante)
+
+Toate secțiunile folosesc același pattern: `grid grid-cols-1 sm:grid-cols-{N} gap-4`.
+
+| Pattern | Folosit pentru | Exemplu file |
+|---|---|---|
+| `grid-cols-1 sm:grid-cols-2` | Perechi (Prenume+Nume, Email+Telefon Secundar, Oraș+Județ, Sursă+Status, Model+Buget, Tip+Date estimate, Bancă+IBAN, Serie+Număr CI, etc.) | majoritatea secțiunilor |
+| `grid-cols-1 sm:grid-cols-3` | Email/Telefon/Telefon Secundar; Emis de/Data emiterii/Data expirării | `PfIdentitySection`, `PjCompanySection`, `PfIdentityCard`, `PjRepresentativeCard` |
+| `grid-cols-1 sm:grid-cols-4` | Stradă/Nr — Stradă span `sm:col-span-3`, Nr span 1 | `AddressSection` |
+| `grid-cols-2 sm:grid-cols-4` ⚠️ | **EXCEPȚIE** — Bloc/Scară/Etaj/Apartament — câmpuri foarte scurte care merită 2 cols pe mobile | `AddressSection:131` |
+
+**Excepția `grid-cols-2 sm:grid-cols-4`:** câmpurile Bloc/Scară/Etaj/Apartament au valori de 1-3 caractere ("A1", "1", "3", "12"). A le pune 1-per-row pe mobile risipește spațiu vertical. Ele sunt singura excepție de la regula "mobile = 1 col". Aplică același raționament în alte module pentru câmpuri foarte scurte (ex: Cod Marfă, Stoc Min, Stoc Max).
+
+##### 2.3.12.7 Anulează button (icon-only mobile)
+
+```tsx
+<Button type="button" variant="outline" size="sm" onClick={onClose} aria-label="Anulează">
+  <X className="h-4 w-4 sm:mr-2" />
+  <span className="hidden sm:inline">Anulează</span>
+</Button>
+```
+
+- **Icon `<X>`**: vizibil mereu, `sm:mr-2` (margin-right 8px doar pe desktop, lipit pe mobile)
+- **Text "Anulează"**: `hidden sm:inline` — invizibil pe mobile, vizibil de la sm+
+- **Aria-label "Anulează"**: mereu prezent pentru screen readers (esențial pe mobile când textul vizual lipsește)
+
+**Pattern reusabil cross-module:** orice acțiune secundară din footer poate folosi același trick — icon-only mobile + icon+text desktop. NU aplica pe acțiunea primară (Continuă/Salvează) — primary action TREBUIE să rămână cu text pe toate viewport-urile.
+
+##### 2.3.12.8 Footer buttons (NU stack pe mobile)
+
+Footer-ul folosește `flex justify-between` indiferent de viewport — Înapoi stânga, restul dreapta. Butoanele **NU** se stack-ează pe mobile.
+
+**De ce:** "Anulează" devine icon-only pe mobile (~32px wide) iar "Continuă"/"Adaugă Client" rămâne cu text. Total ~150px footer buttons + ~80px Înapoi = 230px. Încape pe orice viewport ≥320px.
+
+**Riscul:** dacă într-un alt modul ai 4+ butoane în footer (ex: Înapoi + Anulează + Salvează ca draft + Salvează final + Trimite), pe mobile poate să nu mai încapă. Soluția pentru acel caz e `flex flex-col sm:flex-row` cu `gap-2` pe mobile. Customer NU are această situație.
+
+##### 2.3.12.9 DatePicker overflow protection
+
+```tsx
+<FormItem className="min-w-0 overflow-hidden">
+  <FormLabel>Data Naștere</FormLabel>
+  <FormControl>
+    <DatePicker className="h-8" ... />
+  </FormControl>
+  <FormMessage />
+</FormItem>
+```
+
+DatePicker trigger button afișează data formatată în română: "15 septembrie 2024" (~150px text + icon + clear X = ~200px). În grid-cell `sm:grid-cols-3` la viewport 768px, fiecare cell are ~240px → încape la limită. Sub 768px, FormItem `min-w-0 overflow-hidden` previne ca textul să rupă gridul.
+
+**Regulă:** orice FormItem care conține un `<DatePicker>` MUSAI să aibă `min-w-0 overflow-hidden`. Fără asta, layout-ul se sparge la rezoluții intermediare (640-768px) când coloanele sunt deja înguste dar textul datei e long.
+
+##### 2.3.12.10 Type pill, status, secondary actions — rămân vizibile peste tot
+
+Elementele orientate spre acțiune (type pill cu Schimbă tipul, status badge, Anulează icon) **NU** se ascund pe mobile. Doar **textele auxiliare** (label-uri sub icon, breadcrumbs separator, button text) se ajustează.
+
+**Principiu:** ascunde text complementar, niciodată affordance funcțional. Pe mobile, user trebuie să poată face TOTul ce poate face pe desktop — doar interfața se compactează.
+
+##### 2.3.12.11 Touch target tradeoff (32px vs 40px recommended)
+
+⚠️ **Customer form folosește `h-8` (32px) pe inputs și butoane mici** (eye, dropdown, batch bar). Ghidul de accesibilitate WCAG / Apple HIG recomandă minim **40px**. 32px e sub recomandare.
+
+**Decizie de design**: customer form (și restul CRM) este **desktop-first** pentru workflow-ul dealer-ului. Mobile-ul e folosit ocazional pentru lookup rapid, NU pentru data entry intensiv. Pentru tap targets, distanța vizuală dintre inputs (`gap-4` = 16px între inputs verticale, `gap-3` = 12px între butoane orizontale) compensează partial.
+
+**Excepții care RĂMÂN la 40px+** (touch-friendly):
+- Mobile FAB batch bar (list page) — `h-14 w-14` (56px) — singurul element specific mobile-only
+- "Filtre" trigger pe mobile sheet — `h-8` în cod actual, dar full-width `flex-1`, deci tap target wide chiar dacă e doar 32 înălțime
+
+Dacă apare feedback că pe mobile inputs sunt greu de țintit, options:
+1. Bump form inputs la `h-10` (40px) doar pe mobile via `h-10 sm:h-8` — sparge consistența vizuală
+2. Adaugă `py-3` extra pe mobile via `py-3 sm:py-1.5` — mărește hit area fără să crească height vizual
+3. Acceptă tradeoff-ul (current state)
+
+##### 2.3.12.12 ⚠️ iOS Safari font-size zoom (REGRESSION potențial)
+
+**Problemă cunoscută:** form inputs sunt acum `text-sm` (14px) **pe toate viewport-urile** (override explicit pe `<Input className="h-8 text-sm">`). Apple Safari pe iOS aplică o euristică de zoom-in automat când user-ul focus-ează un input cu font-size < 16px (intent: să facă inputul lizibil).
+
+**Înainte de standardul 32px:** shadcn Input default era `text-base md:text-sm` → 16px pe mobile, 14px desktop. Mobile **NU** se zoom-uia.
+**Acum:** override explicit `text-sm` peste tot → mobile 14px → **iOS Safari va zoom-in** la focus.
+
+**Status testing:** funcționalitate nu se sparge — user poate completa formul. Doar UX-ul e suboptim (zoom-in automat care apoi rezetează la blur).
+
+**Soluții posibile** (în ordine preferință):
+1. **Accept** — zoom-in/out e o nuisance minoră pentru workflow rar pe mobile. Status actual.
+2. **Revert la responsive font-size**: `className="h-8 text-base sm:text-sm"` — 16px mobile, 14px sm+. Inconsistent vizual între breakpoints, dar previne zoom.
+3. **Viewport meta `maximum-scale=1`** în `index.html` — blochează zoom global, **anti-pattern WCAG**, NU recomandat.
+4. **Mărește input height la `h-10` pe mobile + păstrează `text-base`**: `h-10 text-base sm:h-8 sm:text-sm` — nice solution dar sparge consistența vizuală cu desktop.
+
+**Recomandare**: dacă user-ii dealer-ului folosesc majoritar desktop, **acceptă** statusul actual. Dacă apar plângeri, opțiunea 2.
+
+##### 2.3.12.13 Hidden elements pattern reference
+
+Cele 5 utilizări de `hidden sm:inline` sau `lg:hidden` în customer form:
+
+| Element | Pattern | Locație |
+|---|---|---|
+| Anulează text | `hidden sm:inline` | `CustomerFormShell.tsx:316` |
+| Sidebar mobile (alt feature) | `lg:hidden` | n/a în form |
+| Badge filter count | `text-xs` (nu hidden) | n/a în form |
+
+În customer form, doar **un singur** element folosește `hidden sm:inline`: textul "Anulează" pe footer button. Restul este "show on all sizes" cu layout schimbat via `flex-col sm:flex-row` sau grid `grid-cols-1 sm:grid-cols-N`.
+
+**Regula la clonare:** preferă schimbarea de **layout** (grid/flex direction) în loc de **show/hide** elements. Show/hide ascunde funcționalitate vizibilă; layout reorganizează aceleași elemente pentru a se potrivi cu spațiul.
 
 #### 2.3.13 Note card (în cadrul card-urilor pentru note/comentarii inline)
 
