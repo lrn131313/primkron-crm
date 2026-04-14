@@ -1,7 +1,6 @@
 import {
   CalendarCheck,
   Car as CarIcon,
-  CarFront,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -25,9 +24,9 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -60,6 +59,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { Car } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
 import { CustomerTypeBadge } from '../customers/CustomerTypeBadge';
@@ -223,7 +223,7 @@ const CarActionsDropdown = ({
             navigate(`/test-drive/nou?carId=${car.id}`);
           }}
         >
-          <CarFront className="h-4 w-4 mr-2" />
+          <CarIcon className="h-4 w-4 mr-2" />
           Programează test drive
         </DropdownMenuItem>
         <DropdownMenuItem

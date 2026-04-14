@@ -2,6 +2,7 @@ import {
   BarChart3,
   Calendar,
   Car,
+  CarFront,
   ClipboardList,
   CreditCard,
   FileText,
@@ -41,7 +42,7 @@ interface SearchResult {
 
 const PAGES = [
   { label: 'Dashboard', href: '/', icon: LayoutDashboard },
-  { label: 'Inventar', href: '/masini', icon: Car },
+  { label: 'Inventar', href: '/masini', icon: CarFront },
   { label: 'Clienți', href: '/clienti', icon: Users },
   { label: 'Documente', href: '/documente', icon: FileText },
   { label: 'Test Drive-uri', href: '/test-drive', icon: Route },

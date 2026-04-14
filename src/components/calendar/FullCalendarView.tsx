@@ -18,7 +18,6 @@ import { ro } from 'date-fns/locale';
 import {
   ArrowRight,
   Car,
-  CarFront,
   CheckSquare,
   Clock,
   DollarSign,
@@ -75,7 +74,7 @@ const DEFAULT_DURATION_MINUTES: Record<CalendarEventType, number> = {
 
 // Icons per event type
 const TYPE_ICONS: Record<CalendarEventType, React.ElementType> = {
-  test_drive: CarFront,
+  test_drive: Car,
   service: Wrench,
   sale: DollarSign,
   task: CheckSquare,

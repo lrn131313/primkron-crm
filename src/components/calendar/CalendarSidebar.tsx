@@ -1,6 +1,6 @@
 import { format, isBefore, startOfDay } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { BarChart3, CarFront, CheckSquare, DollarSign, Plus, Wrench } from 'lucide-react';
+import { BarChart3, Car, CheckSquare, DollarSign, Plus, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -26,7 +26,7 @@ interface CalendarSidebarProps {
 }
 
 const TYPE_ICONS: Record<CalendarEventType, React.ElementType> = {
-  test_drive: CarFront,
+  test_drive: Car,
   service: Wrench,
   sale: DollarSign,
   task: CheckSquare,

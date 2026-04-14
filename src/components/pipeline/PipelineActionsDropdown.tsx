@@ -1,5 +1,5 @@
 import {
-  CarFront,
+  Car,
   CheckSquare,
   Eye,
   FileText,
@@ -82,7 +82,7 @@ export function PipelineActionsDropdown({
               );
             }}
           >
-            <CarFront className="h-4 w-4 mr-2" />
+            <Car className="h-4 w-4 mr-2" />
             Programează test drive
           </DropdownMenuItem>
         )}

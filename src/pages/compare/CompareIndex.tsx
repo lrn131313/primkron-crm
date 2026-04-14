@@ -1,5 +1,4 @@
 import {
-  CarFront,
   Car as CarIcon,
   Check,
   ChevronsUpDown,
@@ -274,7 +273,7 @@ const CompareIndex = () => {
               <span className="text-muted-foreground">—</span>
               <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-xs">
                 <Link to={`/test-drive?carId=${car.id}`}>
-                  <CarFront className="h-3 w-3 mr-1" />
+                  <CarIcon className="h-3 w-3 mr-1" />
                   Test Drive
                 </Link>
               </Button>

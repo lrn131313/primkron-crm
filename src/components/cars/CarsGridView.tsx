@@ -1,7 +1,6 @@
 import {
   CalendarCheck,
   Car as CarIcon,
-  CarFront,
   Check,
   Copy,
   Eye,
@@ -21,7 +20,6 @@ import {
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,6 +34,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { Car } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
 import { CarStatusBadge } from './CarStatusBadge';
@@ -274,7 +273,7 @@ export const CarsGridView = ({
                           navigate(`/test-drive/nou?carId=${car.id}`);
                         }}
                       >
-                        <CarFront className="h-4 w-4 mr-2" />
+                        <CarIcon className="h-4 w-4 mr-2" />
                         Programează test drive
                       </DropdownMenuItem>
                       <DropdownMenuItem
