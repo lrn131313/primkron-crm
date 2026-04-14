@@ -32,6 +32,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { CarMakeCombobox } from '@/components/ui/car-make-combobox';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
@@ -732,14 +733,14 @@ export const CarFormContent = ({
               control={form.control}
               name="first_registration_date"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="min-w-0 overflow-hidden">
                   <FormLabel>Prima Înmatriculare</FormLabel>
                   <FormControl>
-                    <Input
-                      type="date"
-                      value={field.value || ''}
-                      onChange={field.onChange}
-                      className="h-8 text-sm"
+                    <DatePicker
+                      value={field.value ?? undefined}
+                      onChange={(date) => field.onChange(date || null)}
+                      placeholder="Selectează data"
+                      className="h-8"
                     />
                   </FormControl>
                   <FormMessage />
@@ -875,14 +876,14 @@ export const CarFormContent = ({
               control={form.control}
               name="invoice_date"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="min-w-0 overflow-hidden">
                   <FormLabel>Data Factură</FormLabel>
                   <FormControl>
-                    <Input
-                      type="date"
-                      value={field.value || ''}
-                      onChange={field.onChange}
-                      className="h-8 text-sm"
+                    <DatePicker
+                      value={field.value ?? undefined}
+                      onChange={(date) => field.onChange(date || null)}
+                      placeholder="Selectează data"
+                      className="h-8"
                     />
                   </FormControl>
                   <FormMessage />
@@ -1027,14 +1028,14 @@ export const CarFormContent = ({
               control={form.control}
               name="fabrication_date"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="min-w-0 overflow-hidden">
                   <FormLabel>Data Fabricației</FormLabel>
                   <FormControl>
-                    <Input
-                      type="date"
-                      value={field.value || ''}
-                      onChange={field.onChange}
-                      className="h-8 text-sm"
+                    <DatePicker
+                      value={field.value ?? undefined}
+                      onChange={(date) => field.onChange(date || null)}
+                      placeholder="Selectează data"
+                      className="h-8"
                     />
                   </FormControl>
                   <FormMessage />
@@ -1190,14 +1191,14 @@ export const CarFormContent = ({
               control={form.control}
               name="inspection_date"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="min-w-0 overflow-hidden">
                   <FormLabel>Data Inspecție</FormLabel>
                   <FormControl>
-                    <Input
-                      type="date"
-                      value={field.value || ''}
-                      onChange={field.onChange}
-                      className="h-8 text-sm"
+                    <DatePicker
+                      value={field.value ?? undefined}
+                      onChange={(date) => field.onChange(date || null)}
+                      placeholder="Selectează data"
+                      className="h-8"
                     />
                   </FormControl>
                   <FormMessage />
@@ -1255,14 +1256,14 @@ export const CarFormContent = ({
               control={form.control}
               name="warranty_date"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="min-w-0 overflow-hidden">
                   <FormLabel>Data Expirare Garanție</FormLabel>
                   <FormControl>
-                    <Input
-                      type="date"
-                      value={field.value || ''}
-                      onChange={field.onChange}
-                      className="h-8 text-sm"
+                    <DatePicker
+                      value={field.value ?? undefined}
+                      onChange={(date) => field.onChange(date || null)}
+                      placeholder="Selectează data"
+                      className="h-8"
                     />
                   </FormControl>
                   <FormMessage />
@@ -1305,14 +1306,14 @@ export const CarFormContent = ({
               control={form.control}
               name="itp_expiry_date"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="min-w-0 overflow-hidden">
                   <FormLabel>Data Expirare ITP</FormLabel>
                   <FormControl>
-                    <Input
-                      type="date"
-                      value={field.value || ''}
-                      onChange={field.onChange}
-                      className="h-8 text-sm"
+                    <DatePicker
+                      value={field.value ?? undefined}
+                      onChange={(date) => field.onChange(date || null)}
+                      placeholder="Selectează data"
+                      className="h-8"
                     />
                   </FormControl>
                   <FormMessage />
@@ -1346,14 +1347,14 @@ export const CarFormContent = ({
               control={form.control}
               name="rca_expiry_date"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="min-w-0 overflow-hidden">
                   <FormLabel>Data Expirare RCA</FormLabel>
                   <FormControl>
-                    <Input
-                      type="date"
-                      value={field.value || ''}
-                      onChange={field.onChange}
-                      className="h-8 text-sm"
+                    <DatePicker
+                      value={field.value ?? undefined}
+                      onChange={(date) => field.onChange(date || null)}
+                      placeholder="Selectează data"
+                      className="h-8"
                     />
                   </FormControl>
                   <FormMessage />
@@ -2100,14 +2101,14 @@ export const CarFormContent = ({
             control={form.control}
             name="featured_until"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="min-w-0 overflow-hidden">
                 <FormLabel>Promovat Până La</FormLabel>
                 <FormControl>
-                  <Input
-                    type="date"
-                    value={field.value || ''}
-                    onChange={field.onChange}
-                    className="h-8 text-sm"
+                  <DatePicker
+                    value={field.value ?? undefined}
+                    onChange={(date) => field.onChange(date || null)}
+                    placeholder="Selectează data"
+                    className="h-8"
                   />
                 </FormControl>
                 <FormMessage />
