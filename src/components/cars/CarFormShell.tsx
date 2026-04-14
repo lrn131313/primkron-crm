@@ -46,9 +46,9 @@ export const CarFormShell = ({
   onConfirmClose,
 }: CarFormShellProps) => {
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-5">
       {/* ── PAGE HEADER (breadcrumbs) ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm min-h-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
         <div className="flex items-center gap-2">
           <button
             type="button"
