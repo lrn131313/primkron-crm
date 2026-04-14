@@ -2,6 +2,7 @@ import { Car } from 'lucide-react';
 import { useWatch } from 'react-hook-form';
 
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
@@ -32,7 +33,7 @@ export const VehicleInterestSection = () => {
             <FormItem>
               <FormLabel>Model interes</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="ex: Dacia Duster 2024" />
+                <Input {...field} className="h-8 text-sm" placeholder="ex: Dacia Duster 2024" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -47,7 +48,7 @@ export const VehicleInterestSection = () => {
               <FormControl>
                 <Input
                   type="number"
-                  className="h-9 text-sm"
+                  className="h-8 text-sm"
                   placeholder="ex: 15000"
                   value={field.value ?? ''}
                   onChange={(e) =>
@@ -69,7 +70,7 @@ export const VehicleInterestSection = () => {
               <FormLabel>Tip finanțare</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="Selectează..." />
                   </SelectTrigger>
                 </FormControl>
@@ -88,10 +89,15 @@ export const VehicleInterestSection = () => {
           control={form.control}
           name="data_estimata_cumparare"
           render={({ field }) => (
-            <FormItem>
+            <FormItem className="min-w-0 overflow-hidden">
               <FormLabel>Data estimată cumpărare</FormLabel>
               <FormControl>
-                <Input {...field} type="date" className="h-9 text-sm" />
+                <DatePicker
+                  value={field.value}
+                  onChange={field.onChange}
+                  placeholder="Selectează data"
+                  className="h-8"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -106,7 +112,7 @@ export const VehicleInterestSection = () => {
             <FormItem>
               <FormLabel>Competitor</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="alt dealer/ofertă" />
+                <Input {...field} className="h-8 text-sm" placeholder="alt dealer/ofertă" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -119,7 +125,7 @@ export const VehicleInterestSection = () => {
             <FormItem>
               <FormLabel className="text-transparent select-none">Trade-in</FormLabel>
               <label
-                className={`flex items-center gap-3 rounded-md border h-9 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
               >
                 <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                 <span className="text-sm leading-none">Clientul are vehicul de dat la schimb</span>

@@ -29,7 +29,7 @@ export const LeadSection = () => {
               <FormLabel>Sursă Lead</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="Selectează sursa" />
                   </SelectTrigger>
                 </FormControl>
@@ -53,7 +53,7 @@ export const LeadSection = () => {
               <FormLabel>Status Lead</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="Selectează status" />
                   </SelectTrigger>
                 </FormControl>

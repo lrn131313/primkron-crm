@@ -38,7 +38,7 @@ export const PjCompanySection = () => {
           <FormItem>
             <FormLabel>Denumire Firmă *</FormLabel>
             <FormControl>
-              <Input {...field} className="h-9 text-sm" placeholder="Auto Service SRL" />
+              <Input {...field} className="h-8 text-sm" placeholder="Auto Service SRL" />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -53,7 +53,7 @@ export const PjCompanySection = () => {
               <FormLabel>Formă Juridică</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="Selectează" />
                   </SelectTrigger>
                 </FormControl>
@@ -78,7 +78,7 @@ export const PjCompanySection = () => {
               <FormControl>
                 <Input
                   {...field}
-                  className="h-9 text-sm"
+                  className="h-8 text-sm"
                   placeholder="RO12345678"
                   autoComplete="off"
                   onBlur={(e) => {
@@ -107,7 +107,7 @@ export const PjCompanySection = () => {
               <FormControl>
                 <Input
                   {...field}
-                  className="h-9 text-sm"
+                  className="h-8 text-sm"
                   type="email"
                   placeholder="office@firma.ro"
                   onChange={(e) => {
@@ -138,7 +138,7 @@ export const PjCompanySection = () => {
               <FormControl>
                 <Input
                   {...field}
-                  className="h-9 text-sm"
+                  className="h-8 text-sm"
                   placeholder="0740123456"
                   onChange={(e) => {
                     field.onChange(e);
@@ -166,7 +166,7 @@ export const PjCompanySection = () => {
             <FormItem>
               <FormLabel>Telefon Secundar</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="0740..." />
+                <Input {...field} className="h-8 text-sm" placeholder="0740..." />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -180,7 +180,7 @@ export const PjCompanySection = () => {
           <FormItem>
             <FormLabel>Nr. Reg. Comerțului</FormLabel>
             <FormControl>
-              <Input {...field} className="h-9 text-sm" placeholder="J40/1234/2026" />
+              <Input {...field} className="h-8 text-sm" placeholder="J40/1234/2026" />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -190,7 +190,7 @@ export const PjCompanySection = () => {
         control={form.control}
         name="vat_payer"
         render={({ field }) => (
-          <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border border-border/60 h-9 px-3 bg-background">
+          <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border border-border/60 h-8 px-3 bg-background">
             <FormControl>
               <Checkbox checked={field.value} onCheckedChange={field.onChange} />
             </FormControl>

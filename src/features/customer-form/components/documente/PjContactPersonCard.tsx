@@ -1,4 +1,4 @@
-import { Phone } from 'lucide-react';
+import { AlertTriangle, Phone } from 'lucide-react';
 
 import { Checkbox } from '@/components/ui/checkbox';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -20,7 +20,7 @@ export const PjContactPersonCard = () => {
         render={({ field }) => (
           <FormItem>
             <label
-              className={`flex items-center gap-3 rounded-md border h-9 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+              className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
             >
               <Checkbox
                 checked={field.value}
@@ -35,21 +35,7 @@ export const PjContactPersonCard = () => {
             </label>
             {field.value && (
               <p className="text-xs text-amber-600 dark:text-amber-400 mt-1.5 flex items-center gap-1">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="12"
-                  height="12"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
-                  <path d="M12 9v4" />
-                  <path d="M12 17h.01" />
-                </svg>
+                <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
                 Câmpurile de contact se sincronizează automat cu reprezentantul legal și datele
                 firmei.
               </p>
@@ -65,7 +51,7 @@ export const PjContactPersonCard = () => {
             <FormItem>
               <FormLabel>Prenume</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="Alexandru" />
+                <Input {...field} className="h-8 text-sm" placeholder="Alexandru" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -78,7 +64,7 @@ export const PjContactPersonCard = () => {
             <FormItem>
               <FormLabel>Nume</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="Marin" />
+                <Input {...field} className="h-8 text-sm" placeholder="Marin" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -93,7 +79,7 @@ export const PjContactPersonCard = () => {
             <FormItem>
               <FormLabel>Telefon Contact</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="0740123456" />
+                <Input {...field} className="h-8 text-sm" placeholder="0740123456" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -108,7 +94,7 @@ export const PjContactPersonCard = () => {
               <FormControl>
                 <Input
                   {...field}
-                  className="h-9 text-sm"
+                  className="h-8 text-sm"
                   type="email"
                   placeholder="contact@firma.ro"
                 />

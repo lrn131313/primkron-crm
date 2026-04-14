@@ -66,7 +66,7 @@ export const CnpField = ({ name, birthDateName, label, onCnpBlur, children }: Cn
           <FormControl>
             <Input
               {...field}
-              className="h-9 text-sm"
+              className="h-8 text-sm"
               placeholder="1850612123456"
               maxLength={13}
               onChange={(e) => {

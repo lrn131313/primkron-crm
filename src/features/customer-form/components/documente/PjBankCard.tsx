@@ -21,7 +21,7 @@ export const PjBankCard = () => {
             <FormItem>
               <FormLabel>Bancă</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="BCR" />
+                <Input {...field} className="h-8 text-sm" placeholder="BCR" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -34,7 +34,7 @@ export const PjBankCard = () => {
             <FormItem>
               <FormLabel>IBAN firmă</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="RO49AAAA1B31007593840000" />
+                <Input {...field} className="h-8 text-sm" placeholder="RO49AAAA1B31007593840000" />
               </FormControl>
               <FormMessage />
             </FormItem>

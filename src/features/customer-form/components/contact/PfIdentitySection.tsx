@@ -29,7 +29,7 @@ export const PfIdentitySection = () => {
             <FormItem>
               <FormLabel>Prenume *</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="Ion" />
+                <Input {...field} className="h-8 text-sm" placeholder="Ion" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -42,7 +42,7 @@ export const PfIdentitySection = () => {
             <FormItem>
               <FormLabel>Nume *</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="Popescu" />
+                <Input {...field} className="h-8 text-sm" placeholder="Popescu" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -59,7 +59,7 @@ export const PfIdentitySection = () => {
               <FormControl>
                 <Input
                   {...field}
-                  className="h-9 text-sm"
+                  className="h-8 text-sm"
                   type="email"
                   placeholder="ion@email.com"
                   onBlur={(e) => {
@@ -86,7 +86,7 @@ export const PfIdentitySection = () => {
               <FormControl>
                 <Input
                   {...field}
-                  className="h-9 text-sm"
+                  className="h-8 text-sm"
                   placeholder="0740123456"
                   onBlur={(e) => {
                     field.onBlur();
@@ -110,7 +110,7 @@ export const PfIdentitySection = () => {
             <FormItem>
               <FormLabel>Telefon Secundar</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="0740..." />
+                <Input {...field} className="h-8 text-sm" placeholder="0740..." />
               </FormControl>
               <FormMessage />
             </FormItem>

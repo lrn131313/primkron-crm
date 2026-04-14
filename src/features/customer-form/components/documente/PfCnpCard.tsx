@@ -45,6 +45,7 @@ export const PfCnpCard = () => {
                 value={field.value}
                 onChange={field.onChange}
                 placeholder="Selectează data"
+                className="h-8"
               />
             </FormControl>
             <FormMessage />

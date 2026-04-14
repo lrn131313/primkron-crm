@@ -92,7 +92,7 @@ export const CustomerFormShell = ({ children }: CustomerFormShellProps) => {
         </div>
         {/* Type pill — ADD mode */}
         {typeStep === 'form' && isAddMode && (
-          <div className="w-fit flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3 h-9 text-sm">
+          <div className="w-fit flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3 h-8 text-sm">
             {customerType === 'individual' ? (
               <User2 className="h-3 w-3 text-muted-foreground shrink-0" />
             ) : (
@@ -117,7 +117,7 @@ export const CustomerFormShell = ({ children }: CustomerFormShellProps) => {
         )}
         {/* Type pill — EDIT mode (read-only) */}
         {customer && (
-          <div className="w-fit flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3 h-9 text-sm">
+          <div className="w-fit flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3 h-8 text-sm">
             {customerType === 'individual' ? (
               <User2 className="h-3 w-3 text-muted-foreground shrink-0" />
             ) : (
@@ -229,8 +229,8 @@ export const CustomerFormShell = ({ children }: CustomerFormShellProps) => {
                     }
                   }}
                   disabled={cuiCheckStatus === 'loading'}
-                  className="h-9 flex-1 bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
-                  autoFocus
+                  className="h-8 flex-1 bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
+                  ref={(el) => el?.focus()}
                 />
                 {cuiInput && (
                   <button

@@ -25,7 +25,7 @@ export const PjRepresentativeCard = () => {
               <FormControl>
                 <Input
                   {...field}
-                  className="h-9 text-sm"
+                  className="h-8 text-sm"
                   placeholder="Ion"
                   onChange={(e) => {
                     field.onChange(e);
@@ -46,7 +46,7 @@ export const PjRepresentativeCard = () => {
               <FormControl>
                 <Input
                   {...field}
-                  className="h-9 text-sm"
+                  className="h-8 text-sm"
                   placeholder="Popescu"
                   onChange={(e) => {
                     field.onChange(e);
@@ -66,7 +66,7 @@ export const PjRepresentativeCard = () => {
           <FormItem>
             <FormLabel>Funcție</FormLabel>
             <FormControl>
-              <Input {...field} className="h-9 text-sm" placeholder="Administrator" />
+              <Input {...field} className="h-8 text-sm" placeholder="Administrator" />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -88,6 +88,7 @@ export const PjRepresentativeCard = () => {
                 value={field.value}
                 onChange={field.onChange}
                 placeholder="Selectează data"
+                className="h-8"
               />
             </FormControl>
             <FormMessage />
@@ -104,7 +105,7 @@ export const PjRepresentativeCard = () => {
               <FormControl>
                 <Input
                   {...field}
-                  className="h-9 text-sm"
+                  className="h-8 text-sm"
                   placeholder="BV"
                   maxLength={2}
                   onChange={(e) => field.onChange(e.target.value.toUpperCase())}
@@ -123,7 +124,7 @@ export const PjRepresentativeCard = () => {
               <FormControl>
                 <Input
                   {...field}
-                  className="h-9 text-sm"
+                  className="h-8 text-sm"
                   placeholder="123456"
                   maxLength={6}
                   onChange={(e) => field.onChange(e.target.value.replace(/\D/g, ''))}
@@ -142,7 +143,7 @@ export const PjRepresentativeCard = () => {
             <FormItem>
               <FormLabel>Emis de</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="ex: SPCLEP Brașov" />
+                <Input {...field} className="h-8 text-sm" placeholder="ex: SPCLEP Brașov" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -152,10 +153,15 @@ export const PjRepresentativeCard = () => {
           control={form.control}
           name="representative_id_issue_date"
           render={({ field }) => (
-            <FormItem>
+            <FormItem className="min-w-0 overflow-hidden">
               <FormLabel>Data emiterii</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" type="date" />
+                <DatePicker
+                  value={field.value}
+                  onChange={field.onChange}
+                  placeholder="Selectează data"
+                  className="h-8"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -165,10 +171,15 @@ export const PjRepresentativeCard = () => {
           control={form.control}
           name="representative_id_expiry_date"
           render={({ field }) => (
-            <FormItem>
+            <FormItem className="min-w-0 overflow-hidden">
               <FormLabel>Data expirării</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" type="date" />
+                <DatePicker
+                  value={field.value}
+                  onChange={field.onChange}
+                  placeholder="Selectează data"
+                  className="h-8"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -182,7 +193,7 @@ export const PjRepresentativeCard = () => {
           <FormItem>
             <FormLabel>Nr. Permis Auto Reprezentant</FormLabel>
             <FormControl>
-              <Input {...field} className="h-9 text-sm" placeholder="B-123456" />
+              <Input {...field} className="h-8 text-sm" placeholder="B-123456" />
             </FormControl>
             <FormMessage />
           </FormItem>

@@ -37,7 +37,7 @@ export const AddressSection = () => {
             <FormItem>
               <FormLabel>Oraș *</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="Cluj-Napoca" />
+                <Input {...field} className="h-8 text-sm" placeholder="Cluj-Napoca" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -57,7 +57,7 @@ export const AddressSection = () => {
                       variant="outline"
                       role="combobox"
                       className={cn(
-                        'w-full h-9 text-sm justify-between font-normal',
+                        'w-full h-8 text-sm justify-between font-normal',
                         !field.value && 'text-muted-foreground'
                       )}
                     >
@@ -68,7 +68,7 @@ export const AddressSection = () => {
                 </PopoverTrigger>
                 <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
                   <Command>
-                    <CommandInput placeholder="Caută județ..." className="h-9" />
+                    <CommandInput placeholder="Caută județ..." className="h-8" />
                     <CommandList>
                       <CommandEmpty>Nu s-a găsit.</CommandEmpty>
                       <CommandGroup>
@@ -108,7 +108,7 @@ export const AddressSection = () => {
             <FormItem className="sm:col-span-3">
               <FormLabel>Stradă</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="Str. Mihai Eminescu" />
+                <Input {...field} className="h-8 text-sm" placeholder="Str. Mihai Eminescu" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -121,7 +121,7 @@ export const AddressSection = () => {
             <FormItem>
               <FormLabel>Nr.</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="12" />
+                <Input {...field} className="h-8 text-sm" placeholder="12" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -136,7 +136,7 @@ export const AddressSection = () => {
             <FormItem>
               <FormLabel>Bloc</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="A1" />
+                <Input {...field} className="h-8 text-sm" placeholder="A1" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -149,7 +149,7 @@ export const AddressSection = () => {
             <FormItem>
               <FormLabel>Scară</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="1" />
+                <Input {...field} className="h-8 text-sm" placeholder="1" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -162,7 +162,7 @@ export const AddressSection = () => {
             <FormItem>
               <FormLabel>Etaj</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="3" />
+                <Input {...field} className="h-8 text-sm" placeholder="3" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -175,7 +175,7 @@ export const AddressSection = () => {
             <FormItem>
               <FormLabel>Apartament</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="12" />
+                <Input {...field} className="h-8 text-sm" placeholder="12" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -190,7 +190,7 @@ export const AddressSection = () => {
             <FormItem>
               <FormLabel>Cod Poștal</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="400001" />
+                <Input {...field} className="h-8 text-sm" placeholder="400001" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -203,7 +203,7 @@ export const AddressSection = () => {
             <FormItem>
               <FormLabel>Țară</FormLabel>
               <FormControl>
-                <Input {...field} className="h-9 text-sm" placeholder="Romania" />
+                <Input {...field} className="h-8 text-sm" placeholder="Romania" />
               </FormControl>
               <FormMessage />
             </FormItem>

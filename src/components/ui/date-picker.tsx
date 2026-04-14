@@ -20,6 +20,8 @@ interface DatePickerProps {
   onChange: (date: string) => void;
   placeholder?: string;
   disabled?: boolean;
+  /** Optional override for the trigger button — e.g. `"h-8"` to match form-page 32px inputs */
+  className?: string;
 }
 
 const MONTHS = [
@@ -52,6 +54,7 @@ export function DatePicker({
   onChange,
   placeholder = 'Selectează data',
   disabled = false,
+  className,
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false);
   const dateValue = value ? parseDateSafe(value) : undefined;
@@ -104,7 +107,8 @@ export function DatePicker({
           disabled={disabled}
           className={cn(
             'w-full justify-start text-left font-normal',
-            !value && 'text-muted-foreground'
+            !value && 'text-muted-foreground',
+            className
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
