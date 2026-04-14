@@ -260,30 +260,490 @@ KPI set based on the active tab (config-driven per module).
 
 ### 2.3 Form Page (Add/Edit)
 
-**Back button:** `variant="default" size="sm"` (NU ghost ca pe detail!)
-**Header:** `text-xl font-bold` + `text-sm text-muted-foreground`
-**Container:** `max-w-3xl mx-auto space-y-6` — FĂRĂ Card/bg alb
-**Form:** `space-y-6`, tab content `space-y-4 mt-4`
+**Gold standard:** `CustomerFormPage.tsx` (add), `CustomerEditPage.tsx` (edit), shell în `CustomerFormShell.tsx`, content în `CustomerFormContent.tsx`, secțiunile în `src/features/customer-form/components/`.
 
-**Tabbed form:** TabsList `grid w-full grid-cols-{N}` (NU flex ca pe detail)
-**Grids:** `grid-cols-2 gap-4` perechi, `grid-cols-2 sm:grid-cols-4 gap-4` adresă
+**Ordinea obligatorie a secțiunilor:**
+1. Breadcrumbs strip (back + trail + optional type pill în dreapta)
+2. Stepper (doar când form are ≥2 tabs)
+3. Form cards (unul per logical section)
+4. Footer buttons (Înapoi la stânga; Anulează + [Actualizează] + [Continuă/Salvează] la dreapta)
 
-**FormItem:** `space-y-2` intern
-- Label: `text-sm font-medium leading-none` — required marker: `*` la sfârșit
-- Input: shadcn default height (`h-9`), FormControl wrapper
-- Description: `text-sm text-muted-foreground`
-- Error: `text-sm font-medium text-destructive` (FormMessage)
-- Label pe eroare: auto `text-destructive`
+**Shell wrapper:**
+```tsx
+<div className="max-w-3xl mx-auto pb-6">
+  <div className="flex flex-col gap-5">
+    {/* breadcrumbs → stepper → cards → footer */}
+  </div>
+</div>
+```
+- **Max width:** `max-w-3xl` (768px) — locked. NU schimba.
+- **Gap între TOATE secțiunile:** `gap-5` (20px) — breadcrumbs → stepper → fiecare card → footer (un singur `gap-5` pe wrapper, NU `space-y-*` pe copii)
+- **Padding bottom:** `pb-6` (24px) — sub footer buttons
 
-**Checkbox item:** `flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4 bg-background`
-**Combobox:** PopoverContent `w-[--radix-popover-trigger-width] p-0`, Command pattern
-**Search input prefix:** icon `absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground`, input `pl-9`
-**Section separator:** `text-xs font-medium text-muted-foreground pt-2 border-t`
-**Nav footer:** `flex justify-between pt-4 border-t`, buttons dreapta `flex gap-3`
-**Submit loading:** "Se salvează..." + `Loader2 animate-spin`
-**Validation:** Zod + react-hook-form, validare per tab cu `form.trigger(fields)`
+#### 2.3.1 Breadcrumbs Strip
 
-**Note card:** `rounded-md border p-3 space-y-2`, action buttons `h-6 px-2`, icons `h-3 w-3 mr-1`, delete `text-destructive`
+```tsx
+<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
+  <div className="flex items-center gap-2 text-muted-foreground">
+    <button className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors p-1 pr-2 rounded-md hover:bg-muted/50">
+      <ArrowLeft className="h-4 w-4" />
+      <span>Clienți</span>
+    </button>
+    <span className="text-muted-foreground/50">/</span>
+    <span className="font-semibold text-foreground">Adaugă Client Nou</span>
+    {/* Edit mode: <span className="text-muted-foreground">{customerName}</span> + separator + Editează */}
+  </div>
+  {/* Type pill — vezi §2.3.1.1 */}
+</div>
+```
+
+- **Font size întregul strip:** `text-sm` (14px) — moștenit de toți copiii
+- **Back button** = element **custom** (NU `<Button>`), `p-1 pr-2 rounded-md` ~28px rendered height
+- Back icon: `ArrowLeft h-4 w-4` (16px)
+- **"Clienți" link:** `text-muted-foreground` → hover `text-foreground`
+- **Separator `/`:** `text-muted-foreground/50` (muted 50%)
+- **Current page label:** `font-semibold text-foreground` (negru, 14px, 600)
+- **Edit mode** inserează numele clientului între separatoare: `← Clienți / {nume} / Editează`
+- **Mobile:** `flex-col` (stack vertical), gap `gap-2`
+
+#### 2.3.1.1 Type Pill (dreapta sus, add & edit)
+
+```tsx
+<div className="w-fit flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3 h-9 text-sm">
+  <User2 className="h-3 w-3 text-muted-foreground" />
+  <span className="text-muted-foreground font-medium">Persoană Fizică</span>
+  {/* ADD mode only: */}
+  <span className="w-px h-4 bg-border mx-0.5" />
+  <button className="text-primary hover:text-primary/80 transition-colors font-medium">
+    Schimbă tipul
+  </button>
+</div>
+```
+
+- **Height:** `h-9` (36px)
+- **Background:** `bg-muted/40`
+- **Border:** `border-border/60`
+- **Icon:** `User2` (individual) / `Building2` (business) — `h-3 w-3 text-muted-foreground`
+- **"Schimbă tipul" button** = link-style, NU `<Button>`. `text-primary hover:text-primary/80 font-medium`
+- **Separator intern:** `span.w-px.h-4.bg-border.mx-0.5`
+- **Edit mode:** pill-ul există dar **fără** "Schimbă tipul" (read-only)
+- **Click pe "Schimbă tipul"** → AlertDialog `"Schimbă tipul clientului?"` → pe confirm resetează formularul la typeStep `'select'`
+
+#### 2.3.2 Stepper (multi-tab forms)
+
+```tsx
+<div className="flex items-start justify-between">
+  {steps.map((step, idx) => (
+    <>
+      <button className="flex flex-col items-center gap-1.5 min-w-[64px]">
+        <div className={cn(
+          'w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-200',
+          isActive && 'bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2 ring-offset-background',
+          isCompleted && 'bg-primary text-primary-foreground',
+          isPending && 'bg-muted text-muted-foreground'
+        )}>
+          {isCompleted ? <Check className="h-3.5 w-3.5" /> : idx + 1}
+        </div>
+        <p className={cn(
+          'text-xs',
+          isActive ? 'text-foreground font-semibold' : 'text-muted-foreground font-medium'
+        )}>
+          <span className="hidden sm:inline">{step.label}</span>
+        </p>
+      </button>
+      {idx < steps.length - 1 && (
+        <div className={cn('flex-1 h-px mt-4 mx-3', isCompleted ? 'bg-primary' : 'bg-border')} />
+      )}
+    </>
+  ))}
+</div>
+```
+
+- **Circle:** `w-8 h-8 rounded-full` (32×32px)
+  - **Active:** `bg-primary text-primary-foreground` + ring (`ring-2 ring-primary ring-offset-2 ring-offset-background`)
+  - **Completed:** `bg-primary text-primary-foreground` + `<Check h-3.5 w-3.5>` (14px)
+  - **Pending:** `bg-muted text-muted-foreground`
+- **Circle content:** număr pasului (`text-sm font-semibold`) sau check icon dacă e completat
+- **Label sub circle:** `text-xs` (**12px — NU 14px**), active `text-foreground font-semibold`, altfel `text-muted-foreground font-medium`
+- **Connecting line între steps:** `flex-1 h-px mt-4 mx-3`, `bg-primary` dacă pasul anterior e completat, `bg-border` altfel
+- **Gap circle → label:** `gap-1.5` (6px)
+- **Min width per step:** `min-w-[64px]`
+- **Mobile:** label-ul dispare (`hidden sm:inline`), doar cercurile + numerele rămân
+
+#### 2.3.3 Form Card Wrapper — REGULA DE AUR
+
+**Toate** cardurile secțiuni din toate formularele folosesc IDENTIC acest pattern:
+
+```tsx
+<div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+  <h3 className="text-sm font-semibold flex items-center gap-2">
+    <Icon className="h-4 w-4 text-primary" />
+    {Card Title}
+  </h3>
+  {/* fields */}
+</div>
+```
+
+- **Layout:** `flex flex-col gap-4` — vertical stack, 16px între title și câmpuri
+- **Radius:** `rounded-xl` (12px)
+- **Border:** `border border-border`
+- **Background:** `bg-card` (alb)
+- **Padding:** `p-5` (20px uniform)
+- **Title:** `h3.text-sm.font-semibold` (14px/600) + `flex items-center gap-2`
+- **Title icon:** lucide icon (`User2`, `MapPin`, `Target`, `Car`, `ShieldCheck`, `Megaphone`, etc.), `h-4 w-4 text-primary` (16px)
+
+**Verified zero drift across 13 secțiuni** (Persoană Fizică, Adresă, Lead, Interes Vehicul, Protecția Datelor, Date Identificare, Carte Identitate, Bancă+Permis, Reprezentant Legal, Persoană Contact, Bancă PJ, Preferințe Marketing + orice viitoare).
+
+**Distanța între carduri** = `gap-5` moștenit din shell wrapper (20px) — NU adăuga `mt-*` / `mb-*` pe card.
+
+#### 2.3.4 Form Fields (Input / Label / Error)
+
+**FormItem structure:**
+```tsx
+<FormItem>
+  <FormLabel>Prenume *</FormLabel>
+  <FormControl>
+    <Input {...field} className="h-9 text-sm" placeholder="Ion" />
+  </FormControl>
+  <FormMessage />
+  {/* optional: <DuplicateFieldWarning /> */}
+</FormItem>
+```
+
+- **FormItem:** default spacing `space-y-2` (8px label → input)
+- **FormLabel:** `text-sm font-medium leading-none` (14px/500). Required = `*` hardcodat în text
+- **Input override:** `className="h-9 text-sm"` **obligatoriu** pe orice `<Input>` din formular (default shadcn Input e `h-10 text-base md:text-sm` — prea mare)
+- **Input default colors:** `rounded-md border border-input bg-background px-3 py-2`, placeholder `placeholder:text-muted-foreground` (gri subtil), text tipar default `text-foreground` (negru)
+- **FormMessage (error):** `text-sm font-medium text-destructive` (14px roșu #EF4444)
+- **Error state on label:** `FormLabel` adaugă automat `text-destructive` când câmpul are eroare → întreg labelul (asterisc inclusiv) devine roșu
+
+**Grid layouts standard:**
+- **2 coloane:** `grid grid-cols-1 sm:grid-cols-2 gap-4` — perechi (Prenume+Nume, Email+Telefon, Oraș+Județ, Sursă+Status, Model+Buget, etc.)
+- **3 coloane:** `grid grid-cols-1 sm:grid-cols-3 gap-4` — Email/Telefon/Telefon Secundar
+- **4 coloane:** `grid grid-cols-1 sm:grid-cols-4 gap-4` — Bloc/Scară/Etaj/Apartament; Stradă span `sm:col-span-3`, Nr span 1
+- **Mobile:** toate devin 1 coloană (`grid-cols-1`)
+
+#### 2.3.5 Combobox cu Search Intern (pattern Județ)
+
+Pentru dropdown-uri cu listă lungă care au nevoie de search intern — gold standard: dropdown-ul Județ din `AddressSection.tsx`.
+
+```tsx
+<Popover open={open} onOpenChange={setOpen}>
+  <PopoverTrigger asChild>
+    <Button type="button" variant="outline" role="combobox" className={cn(
+      'w-full h-9 text-sm justify-between font-normal',
+      !field.value && 'text-muted-foreground'
+    )}>
+      {field.value || 'Selectează județ'}
+      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+    </Button>
+  </PopoverTrigger>
+  <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+    <Command>
+      <CommandInput placeholder="Caută județ..." className="h-9" />
+      <CommandList>
+        <CommandEmpty>Nu s-a găsit.</CommandEmpty>
+        <CommandGroup>
+          {items.map((item) => (
+            <CommandItem key={item} value={item} onSelect={...}>
+              <Check className={cn('mr-2 h-4 w-4', selected ? 'opacity-100' : 'opacity-0')} />
+              {item}
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      </CommandList>
+    </Command>
+  </PopoverContent>
+</Popover>
+```
+
+- **Trigger button:** `variant="outline" w-full h-9 text-sm font-normal justify-between`
+- **Chevron:** `ChevronsUpDown ml-2 h-4 w-4 shrink-0 opacity-50`
+- **Placeholder text (gol):** label prestabilit + `text-muted-foreground`
+- **PopoverContent:** `w-[--radix-popover-trigger-width] p-0` (same width as trigger)
+- **⚠️ CommandInput OVERRIDE OBLIGATORIU:** `className="h-9"` — default shadcn `command.tsx` folosește `h-11` (44px) care e potrivit pentru command palette (Ctrl+K) dar **NU** în context form. Fără override, search-ul din dropdown e 44px și sparge consistența form-ului.
+- **CommandItem selected indicator:** `<Check className="mr-2 h-4 w-4 opacity-100|opacity-0">` (vizibil/invizibil, nu condițional rendering — păstrează layout)
+
+**NU confunda** cu `<Select>` (shadcn nativ) folosit pentru liste scurte (Tip Client, Sursă Lead, Status, Tip Finanțare) — acelea rămân `<Select>` standard cu `h-9 text-sm`, fără search intern.
+
+#### 2.3.6 Checkbox Patterns — 3 VARIANTE
+
+**Varianta A — Compact inline (single-row, fără disclaimer):**
+Pattern pentru checkbox simplu cu o propoziție scurtă. Ex: `VehicleInterestSection` — "Clientul are vehicul de dat la schimb".
+
+```tsx
+<label className={cn(
+  'flex items-center gap-3 rounded-md border h-9 px-3 cursor-pointer transition-all',
+  field.value
+    ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60'
+    : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'
+)}>
+  <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+  <span className="text-sm leading-none">Clientul are vehicul de dat la schimb</span>
+</label>
+```
+
+- **Wrapper:** `<label>` (NU div) — click oriunde toggle
+- **Height:** `h-9` (36px)
+- **Padding:** `px-3`
+- **Gap:** `gap-3` între checkbox și text
+- **Text:** `text-sm leading-none`
+- **Border togglat:** unchecked `border-border/60 bg-card`, checked `border-foreground/80 bg-card shadow-sm`, hover `border-border bg-muted/20`
+
+**Varianta B — Extended block cu disclaimer:**
+Pattern pentru checkbox-uri de consimțământ/acord care au un titlu și un text explicativ. Ex: `GdprSection` — Consimțământ prelucrare date; `MarketingTab` — Accept comunicări de marketing.
+
+```tsx
+<label className={cn(
+  'block rounded-md border p-4 cursor-pointer transition-all',
+  field.value
+    ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60'
+    : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'
+)}>
+  <div className="flex items-start space-x-3">
+    <Checkbox checked={field.value} onCheckedChange={field.onChange} className="mt-0.5" />
+    <div className="space-y-1">
+      <span className="text-sm font-medium leading-tight">Accept comunicări de marketing</span>
+      <p className="text-xs text-muted-foreground leading-relaxed">
+        Clientul acceptă să primească comunicări promoționale și oferte comerciale.
+      </p>
+    </div>
+  </div>
+</label>
+```
+
+- **Wrapper:** `block rounded-md border p-4` (NU `h-9` — înălțime naturală din conținut)
+- **Padding:** `p-4` (16px uniform)
+- **Checkbox aliniament:** `mt-0.5` pentru a compensa baseline-ul textului
+- **Inner gap:** `space-x-3` (12px checkbox → text)
+- **Title:** `text-sm font-medium leading-tight` (14px/500)
+- **Disclaimer:** `text-xs text-muted-foreground leading-relaxed` (12px muted)
+- **Same border toggle** ca Varianta A
+
+**Varianta C — Inline sub-item list (sub un parent consent):**
+Pattern pentru lista de sub-opțiuni afișată **condițional** sub un parent checkbox bifat. Ex: `MarketingTab` — canalele (Email/SMS/Telefon) apar doar dacă `marketing_consent === true`.
+
+```tsx
+{parentChecked && (
+  <FormItem className="ml-7 space-y-2">
+    <p className="text-xs text-muted-foreground font-medium">Canale acceptate:</p>
+    {options.map((opt) => (
+      <label key={opt.value} className="flex items-center gap-2 cursor-pointer">
+        <Checkbox checked={...} onCheckedChange={...} />
+        <span className="text-sm">{opt.label}</span>
+      </label>
+    ))}
+  </FormItem>
+)}
+```
+
+- **Wrapper:** `ml-7` indentat sub parent, `space-y-2` între items
+- **Sub-label header:** `text-xs text-muted-foreground font-medium`
+- **Item wrapper:** `label.flex.items-center.gap-2.cursor-pointer` — **fără border, fără background, fără padding** (plain inline)
+- **Item text:** `text-sm`
+- **NU** folosi Varianta A/B pentru sub-items — ar crea zgomot vizual
+
+#### 2.3.7 Footer Buttons
+
+```tsx
+<div className="flex justify-between">
+  {/* Stânga: Înapoi (doar când nu ești pe primul tab) */}
+  <div>
+    {activeTab !== firstTab && (
+      <Button type="button" variant="outline" size="sm" onClick={onBack}>
+        Înapoi
+      </Button>
+    )}
+  </div>
+
+  {/* Dreapta: Anulează + (Actualizează edit-mode) + (Continuă/Salvează) */}
+  <div className="flex gap-3">
+    <Button type="button" variant="outline" size="sm" onClick={onClose} aria-label="Anulează">
+      <X className="h-4 w-4 sm:mr-2" />
+      <span className="hidden sm:inline">Anulează</span>
+    </Button>
+
+    {/* EDIT mode only, non-final tab */}
+    {customer && activeTab !== lastTab && (
+      <Button type="submit" size="sm" disabled={isSubmitting}>
+        <Save className="h-4 w-4 mr-2" />
+        {isSubmitting ? 'Se salvează...' : 'Actualizează'}
+      </Button>
+    )}
+
+    {/* Non-final tab → Continuă (advance only, NU submit) */}
+    {activeTab !== lastTab && (
+      <Button type="button" size="sm" onClick={onContinue}>
+        Continuă
+      </Button>
+    )}
+
+    {/* Final tab → Salvează / Adaugă Client (submit) */}
+    {activeTab === lastTab && (
+      <Button type="submit" size="sm" disabled={isSubmitting}>
+        {isSubmitting ? 'Se salvează...' : customer ? 'Salvează' : 'Adaugă Client'}
+      </Button>
+    )}
+  </div>
+</div>
+```
+
+- **Layout:** `flex justify-between` — Înapoi stânga, restul dreapta
+- **Right group gap:** `gap-3` (12px)
+- **Toate butoanele:** `size="sm"` (`h-9 px-3` = 36px × 12px padding)
+- **Anulează:** `variant="outline"` + `<X h-4 w-4 sm:mr-2>` + text `hidden sm:inline` (responsive: icon-only pe mobile, icon+text pe ≥sm)
+- **Actualizează (edit + non-final):** `variant="default"` + `<Save h-4 w-4 mr-2>` + text "Actualizează" → submit actualizare fără a avansa tab
+- **Continuă:** `variant="default"` (primary) fără icon → advance la tab următor
+- **Salvează / Adaugă Client (final tab):** `variant="default"` → submit final
+- **Înapoi:** `variant="outline"` fără icon → previous tab
+- **Spacing față de ultimul card:** `gap-5` moștenit din shell (20px)
+
+#### 2.3.8 Continue Button Flow — REGULĂ LOCKED (istorica)
+
+**⚠️ ATENȚIE LA CLONARE:** `Continuă` TREBUIE să **doar avanseze la tab-ul următor** — NU să apeleze `form.handleSubmit`. A fost un bug istoric în trecut unde Continuă salva clientul și închidea formularul. **NU regresa.**
+
+Implementarea corectă trăiește în `src/features/customer-form/hooks/useCustomerFormTabs.ts`:
+
+```ts
+const handleContinue = async () => {
+  if (activeTab === 'contact') {
+    if (await validateContactTab()) {   // form.trigger(contactFields) — NU handleSubmit
+      setActiveTab('documente');
+      onTabChangeExternal?.('documente');
+    }
+  } else if (activeTab === 'documente') {
+    setActiveTab('marketing');
+    onTabChangeExternal?.('marketing');
+  }
+};
+```
+
+- `validateContactTab` apelează `form.trigger(['first_name', 'last_name', ...])` — validează DOAR câmpurile din tab-ul curent
+- Dacă validarea trece → `setActiveTab(next)` + notify external
+- Dacă pică → rămâne pe tab curent, erorile apar inline pe câmpuri
+- **NU se apelează `form.handleSubmit` nicăieri în Continuă** — asta e regula
+
+Pe ultimul tab (Marketing), butonul devine "Salvează"/"Adaugă Client" și **acela** apelează `form.handleSubmit(handleFormSubmit)`. NU confunda cele două handlere.
+
+#### 2.3.9 Close Confirmation Dialog
+
+```tsx
+<AlertDialog open={showCloseConfirm} onOpenChange={setShowCloseConfirm}>
+  <AlertDialogContent>
+    <AlertDialogHeader>
+      <AlertDialogTitle>Închizi formularul?</AlertDialogTitle>
+      <AlertDialogDescription>
+        Datele introduse nu au fost salvate și vor fi pierdute.
+      </AlertDialogDescription>
+    </AlertDialogHeader>
+    <AlertDialogFooter>
+      <AlertDialogCancel>Continuă editarea</AlertDialogCancel>
+      <AlertDialogAction
+        onClick={onConfirmClose}
+        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+      >
+        Închide fără salvare
+      </AlertDialogAction>
+    </AlertDialogFooter>
+  </AlertDialogContent>
+</AlertDialog>
+```
+
+**Texte exacte (Romanian):**
+- Title: `"Închizi formularul?"`
+- Description: `"Datele introduse nu au fost salvate și vor fi pierdute."`
+- Cancel: `"Continuă editarea"` (neutral styling)
+- Action: `"Închide fără salvare"` (**destructive red** via `bg-destructive text-destructive-foreground hover:bg-destructive/90`)
+
+**Trigger mechanism** (în `useCustomerFormState.ts`):
+```ts
+const handleOpenChange = (newOpen: boolean) => {
+  if (!newOpen && isDirty) {
+    setShowCloseConfirm(true);   // show confirm, don't close
+  } else if (!newOpen) {
+    onClose();                    // clean close — no dirty state
+  }
+};
+
+const confirmClose = () => {
+  setShowCloseConfirm(false);
+  form.reset();
+  onClose();
+};
+```
+
+- `isDirty` se citește din `form.formState.isDirty` **explicit** în render (destructuring makes RHF's Proxy subscribe — altfel nu re-render-ează)
+- Clone-urile trebuie să respecte același pattern, altfel dirty tracking se strică silently
+
+#### 2.3.10 Hard-reload Guard (beforeunload)
+
+`useCustomerFormState.ts` înregistrează un listener pentru a bloca reload/navigation browser-level când formul e dirty:
+
+```ts
+useEffect(() => {
+  const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+    if (isDirty) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  };
+  window.addEventListener('beforeunload', handleBeforeUnload);
+  return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+}, [isDirty]);
+```
+
+- **Event:** `beforeunload` (browser refresh, tab close, external navigation)
+- **Condiție:** `if (isDirty)` — nu deranjează utilizatorul dacă formul e curat
+- **Cleanup pe unmount** — listener-ul nu persistă după ce utilizatorul părăsește forma
+- **Re-bind dependency:** `[isDirty]` — se reatașează când flag-ul se schimbă
+
+**Regulă pentru clonare:** orice formular cu 3-layer pattern trebuie să includă acest guard în layer-ul de state (hooks/`useXxxFormState.ts`).
+
+#### 2.3.11 Duplicate Field Warning (inline)
+
+Sub `<FormMessage />` la câmpurile `phone`, `email`, `cnp`, `cui`, apare un warning inline când duplicate detection RPC găsește match-uri.
+
+**Component:** `src/components/customers/DuplicateFieldWarning.tsx`
+**Trigger:** `onDuplicateFieldBlur(field, value)` din `CustomerFormUi` context → `useCustomerDuplicates` RPC → rezultatele populează `duplicateFieldWarnings[field]`
+
+**Styling:**
+```tsx
+<div className="flex items-start gap-1.5 mt-1 text-xs text-yellow-600 dark:text-yellow-500">
+  <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+  <div className="space-y-0.5">
+    <div>
+      <span>Există deja: </span>
+      <strong>{matchName}</strong>
+      <a className="text-primary hover:underline">Vezi client <ExternalLink className="h-3 w-3" /></a>
+    </div>
+    {/* Dacă mai sunt match-uri: buton "+N alții" / "+N altul" cu ChevronDown h-3 w-3 */}
+  </div>
+</div>
+```
+
+- **Color:** `text-yellow-600 dark:text-yellow-500` (galben warning — NU roșu, asta e diferită de `text-destructive`)
+- **Icon:** `AlertTriangle h-3.5 w-3.5` (14px) + `mt-0.5` pentru aliniere baseline
+- **Font:** `text-xs` (12px)
+- **Match strong:** `<strong>` pentru numele duplicatului
+- **Link "Vezi client":** `text-primary hover:underline` + `ExternalLink h-3 w-3`
+- **Expand toggle "+N alții/altul":** `text-yellow-700 dark:text-yellow-400 hover:underline` + `ChevronDown h-3 w-3`
+- **Loading state:** `<Loader2 className="h-3 w-3 animate-spin" />` + text "Se verifică..." `text-xs text-muted-foreground`
+
+#### 2.3.12 Responsive
+
+- **Grid layouts:** `grid-cols-1 sm:grid-cols-N` — pe mobile TOT e 1 coloană
+- **Data estimată cumpărare** (VehicleInterestSection): parte dintr-un `grid-cols-1 sm:grid-cols-2` → 1 col mobile, 2 col desktop
+- **Stepper labels:** `hidden sm:inline` — pe mobile doar cercurile + numerele
+- **Anulează button text:** `hidden sm:inline` — pe mobile doar iconița X
+- **Breadcrumbs strip:** `flex flex-col sm:flex-row` — stack vertical pe mobile, inline pe desktop
+- **Type pill + "Schimbă tipul":** rămâne vizibilă pe toate dimensiunile (user-intent critical)
+- **Form max-width:** `max-w-3xl` rămâne identică pe toate breakpoint-urile (pe mobile, `mx-auto` + viewport-padding de la părinte)
+
+#### 2.3.13 Note card (în cadrul card-urilor pentru note/comentarii inline)
+
+**Standard:** `rounded-md border p-3 space-y-2`
+- Action buttons: `h-6 px-2`, icons `h-3 w-3 mr-1`
+- Delete: `text-destructive`
 
 ---
 
