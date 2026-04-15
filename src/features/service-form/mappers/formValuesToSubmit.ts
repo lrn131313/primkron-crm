@@ -1,0 +1,49 @@
+import type { PendingPhoto } from '@/components/service/ServicePhotoUpload';
+import type { ServiceOrderInsert } from '@/hooks/useServiceOrders';
+import type { ServiceFormValues } from '../schema';
+
+export interface ServiceFormSubmitData extends ServiceOrderInsert {
+  pendingPhotos: PendingPhoto[];
+}
+
+export function formValuesToSubmit(
+  data: ServiceFormValues,
+  pendingPhotos: PendingPhoto[]
+): ServiceFormSubmitData {
+  return {
+    car_id: data.car_id,
+    mechanic_text: data.mechanic_text || null,
+    status: data.status,
+    priority: data.priority,
+    reception_date: data.reception_date,
+    estimated_completion: data.estimated_completion || null,
+    km_at_reception: data.km_at_reception,
+    internal_notes: data.internal_notes || null,
+    currency: data.currency,
+    exchange_rate: data.exchange_rate,
+    items: data.items
+      .filter((item) => item.description.trim())
+      .map((item, i) => ({
+        ...(item.id ? { id: item.id } : {}),
+        description: item.description,
+        item_type: item.item_type,
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+        total_price: item.quantity * item.unit_price,
+        sort_order: i,
+      })),
+    parts: data.parts
+      .filter((part) => part.part_name.trim())
+      .map((part, i) => ({
+        ...(part.id ? { id: part.id } : {}),
+        part_name: part.part_name,
+        part_number: part.part_number,
+        quantity: part.quantity,
+        unit_price: part.unit_price,
+        total_price: part.quantity * part.unit_price,
+        supplier: part.supplier,
+        sort_order: i,
+      })),
+    pendingPhotos,
+  };
+}
