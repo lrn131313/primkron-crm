@@ -146,7 +146,7 @@ export function ServiceInfoDetailTab({
       {/* Car + Order Details */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div className="rounded-xl border border-border bg-card p-5 relative">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-4 h-8">
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <Car className="h-4 w-4 text-primary" /> Mașină
             </h3>
@@ -222,9 +222,11 @@ export function ServiceInfoDetailTab({
         </div>
 
         <div className="rounded-xl border border-border bg-card p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <FileText className="h-4 w-4 text-primary" />
-            <h3 className="text-sm font-semibold">Detalii Comandă</h3>
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <FileText className="h-4 w-4 text-primary" />
+              Detalii Comandă
+            </h3>
           </div>
           <div className="space-y-0">
             <DetailRow
@@ -271,9 +273,11 @@ export function ServiceInfoDetailTab({
 
       {/* Financial Summary */}
       <div className="rounded-xl border border-border bg-card p-5">
-        <div className="flex items-center gap-2 mb-4">
-          <Banknote className="h-4 w-4 text-primary" />
-          <h3 className="text-sm font-semibold">Sumar Financiar</h3>
+        <div className="flex items-center justify-between mb-4 h-8">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <Banknote className="h-4 w-4 text-primary" />
+            Sumar Financiar
+          </h3>
         </div>
         <div className="space-y-0">
           <div className="flex justify-between text-sm py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
@@ -295,7 +299,7 @@ export function ServiceInfoDetailTab({
       {/* Customer card — shown only when the service order is linked to a test-drive incident */}
       {order.customer && incidentLink && (
         <div className="rounded-xl border border-border bg-card p-5">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-4 h-8">
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <UserIcon className="h-4 w-4 text-primary" /> Client
             </h3>

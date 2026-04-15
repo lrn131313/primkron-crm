@@ -946,8 +946,39 @@ Când un main card are un buton de acțiune în header (ex: "+ Notă", "+ Sarcin
 - **Text**: scurt, în română, fără "Adaugă" redundant dacă titlul cardului implică acțiunea. Ex: pe cardul "Note" buton scrie doar "Notă" (nu "Adaugă notă"). Pe cardul "Sarcini" scrie doar "Sarcină". Pe cardul "Rezervări" scrie "Rezervare".
 
 **Layout header**:
-- **Wrapper**: `flex items-center justify-between mb-4` — buton pushed dreapta, margin 16px sub header
-- **Alternativ** (când butonul e în colțul exterior fără wrapper explicit): titlu `flex items-center justify-between` și buton direct ca sibling al title span-ului
+- **Wrapper**: `flex items-center justify-between mb-4 h-8` — buton pushed dreapta, margin 16px sub header, **height locked la 32px** (vezi §2.2.5.1.1 pentru regula completă)
+- **Alternativ** (când butonul e în colțul exterior fără wrapper explicit): titlu `flex items-center justify-between h-8` și buton direct ca sibling al title span-ului
+
+##### 2.2.5.1.1 REGULA DE AUR — `h-8` pe ORICE card header, chiar fără buton
+
+**Header row-ul unui main card este ÎNTOTDEAUNA `h-8` (32px)**, indiferent dacă conține un buton de acțiune sau nu. Scopul: toate tab-urile detail page aliniază vertical titlul cardului în același punct, așa că trecerea între tab-uri nu "sare".
+
+```tsx
+// CORECT — cu buton
+<div className="flex items-center justify-between mb-4 h-8">
+  <h3 className="text-sm font-semibold flex items-center gap-2">
+    <Icon className="h-4 w-4 text-primary" />
+    Title
+  </h3>
+  <Button size="xs">...</Button>
+</div>
+
+// CORECT — fără buton (tot h-8 + justify-between ca să rezerve spațiul)
+<div className="flex items-center justify-between mb-4 h-8">
+  <h3 className="text-sm font-semibold flex items-center gap-2">
+    <Icon className="h-4 w-4 text-primary" />
+    Title
+  </h3>
+</div>
+```
+
+**De ce `justify-between` și când nu există buton?** Pentru că unele clonări adaugă butoane mai târziu; păstrarea structurii constante scade frecarea la extensie și menține layout-ul vizual coerent.
+
+**Verified on (Customer — canonical)**:
+- `ActivityTab.tsx:318` — `flex items-center justify-between mb-4 h-8` fără sibling button (doar `<h3>` înăuntru)
+
+**Anti-pattern (drift)**:
+- `<div className="flex items-center gap-2 mb-4"><Icon /><h3>Title</h3></div>` — colapsează la înălțimea conținutului (20px cu icon h-4), provoacă salt vizual față de tab-uri care au buton (32px). Flagat pe Service detail page 2026-04-15; reparat în `fix(service): activity tab h-8`.
 
 **Verified on (Customer — canonical)**:
 - `NotesTab.tsx:104` `size="xs"` — "Notă"

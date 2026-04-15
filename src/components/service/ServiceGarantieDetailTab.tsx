@@ -50,9 +50,11 @@ export function ServiceGarantieDetailTab({ order }: ServiceGarantieDetailTabProp
     <div className="space-y-5">
       {(carWarrantyDate || carWarrantyKm) && (
         <div className="rounded-xl border border-border bg-card p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <Car className="h-4 w-4 text-primary" />
-            <h3 className="text-sm font-semibold">Garanție vehicul</h3>
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <Car className="h-4 w-4 text-primary" />
+              Garanție vehicul
+            </h3>
           </div>
           <div className="flex items-center gap-2 mb-4">
             {isCarWarrantyActive ? (
@@ -117,9 +119,11 @@ export function ServiceGarantieDetailTab({ order }: ServiceGarantieDetailTabProp
 
       {serviceWarrantyDate && (
         <div className="rounded-xl border border-border bg-card p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <ShieldCheck className="h-4 w-4 text-primary" />
-            <h3 className="text-sm font-semibold">Garanție lucrare</h3>
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-primary" />
+              Garanție lucrare
+            </h3>
           </div>
           <div className="flex items-center gap-2 mb-4">
             {isServiceWarrantyActive ? (

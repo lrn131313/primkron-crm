@@ -51,7 +51,7 @@ export function ServiceNotesDetailTab({ serviceOrderId }: ServiceNotesDetailTabP
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <MessageSquare className="h-4 w-4 text-primary" />
           Note
