@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { AlertCircle, ExternalLink, FileText, StickyNote, User as UserIcon } from 'lucide-react';
+import { AlertCircle, ExternalLink, FileText, User as UserIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { type FieldDef, FieldGrid } from '@/components/customers/FieldGrid';
 import { Button } from '@/components/ui/button';
@@ -242,19 +242,6 @@ export function ServiceInfoDetailTab({
             storageKey={`crm:section_service_client:${order.id}`}
             fields={getClientFields(order, customerName)}
           />
-        )}
-
-        {order.internal_notes && (
-          <>
-            <Separator className="my-3" />
-            <div className="flex items-start gap-2 px-3.5">
-              <StickyNote className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground mb-0.5">Note interne</p>
-                <p className="text-sm whitespace-pre-line break-words">{order.internal_notes}</p>
-              </div>
-            </div>
-          </>
         )}
 
         {/* Link to client detail — shown only when order has a customer_id (non-incident orders too) */}
