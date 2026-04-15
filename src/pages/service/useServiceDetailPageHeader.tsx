@@ -10,7 +10,6 @@ import {
   Info,
   MessageSquare,
   Plus,
-  Receipt,
   Shield,
   Target,
   Trash2,
@@ -87,7 +86,6 @@ export function useServiceDetailPageHeader({
       items: [
         { id: 'garantie', label: 'Garanție', Icon: Shield },
         { id: 'documente', label: 'Documente', Icon: FileText },
-        { id: 'facturare', label: 'Facturi', Icon: Receipt },
       ],
     },
     {

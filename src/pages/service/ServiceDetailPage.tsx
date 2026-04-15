@@ -13,7 +13,6 @@ import {
 } from '@/components/detail-pages';
 import { ServiceActivityDetailTab } from '@/components/service/ServiceActivityDetailTab';
 import { ServiceDocumenteDetailTab } from '@/components/service/ServiceDocumenteDetailTab';
-import { ServiceFacturareDetailTab } from '@/components/service/ServiceFacturareDetailTab';
 import { ServiceGarantieDetailTab } from '@/components/service/ServiceGarantieDetailTab';
 import { ServiceInfoDetailTab } from '@/components/service/ServiceInfoDetailTab';
 import { ServiceLucrariDetailTab } from '@/components/service/ServiceLucrariDetailTab';
@@ -61,16 +60,7 @@ const formatCurrency = (value: number, currency: string = 'RON') =>
 
 /* ─── Tab config ─── */
 
-const VALID_TABS = [
-  'info',
-  'note',
-  'activitate',
-  'lucrari',
-  'garantie',
-  'documente',
-  'facturare',
-  'fotografii',
-];
+const VALID_TABS = ['info', 'note', 'activitate', 'lucrari', 'garantie', 'documente', 'fotografii'];
 
 /* ═══════════════════════════════════════════════════
    ServiceDetailPage — L-frame layout (shared components)
@@ -265,10 +255,6 @@ export default function ServiceDetailPage() {
           content: (
             <ServiceDocumenteDetailTab serviceOrderId={order.id} customerId={order.customer_id} />
           ),
-        },
-        {
-          id: 'facturare',
-          content: <ServiceFacturareDetailTab />,
         },
         {
           id: 'fotografii',
