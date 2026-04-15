@@ -1,9 +1,19 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { useState, useMemo } from 'react';
+import {
+  Calendar,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ClipboardList,
+  Loader2,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,21 +24,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {
-  Calendar,
-  ClipboardList,
-  Plus,
-  Pencil,
-  Trash2,
-  ChevronRight,
-  ChevronDown,
-  Check,
-  Loader2,
-} from 'lucide-react';
-import { useTasks, TASK_TYPES, formatAssigneeNames } from '@/hooks/useTasks';
-import type { TaskWithRelations } from '@/hooks/useTasks';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
+import type { TaskWithRelations } from '@/hooks/useTasks';
+import { formatAssigneeNames, TASK_TYPES, useTasks } from '@/hooks/useTasks';
 import { formatTaskDueDate } from '@/lib/utils';
 
 interface TasksTabProps {
@@ -222,7 +222,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
     <div className="px-4 pb-4">
       <div className="rounded-xl border border-border bg-card p-5">
         {/* Header */}
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-4 h-8">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <ClipboardList className="h-4 w-4 text-primary" />
             Sarcini
@@ -311,7 +311,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
                   <div className="min-h-0 overflow-hidden">
                     <div className="space-y-3 mt-3">
                       {completedTasks.map((task) => {
-                        const priority =
+                        const _priority =
                           PRIORITY_STYLES[task.priority || 'medium'] || PRIORITY_STYLES.medium;
                         const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
                         const agentName =

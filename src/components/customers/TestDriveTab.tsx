@@ -2,18 +2,14 @@ import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
   Calendar,
-  CalendarClock,
   Car,
   Check,
   ChevronDown,
   ChevronRight,
   Clock,
-  MapPin,
   Pencil,
   Plus,
   Trash2,
-  User,
-  X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -391,7 +387,7 @@ export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
     return { scheduled: s, finished: f };
   }, [testDrives]);
 
-  const scheduledCount = scheduled.length;
+  const _scheduledCount = scheduled.length;
   const totalCount = testDrives.length;
 
   const handleComplete = (td: TestDriveWithRelations) => {
@@ -402,7 +398,7 @@ export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
     <>
       <div className="rounded-xl border border-border bg-card p-5">
         {/* Header */}
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-4 h-8">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <Car className="h-4 w-4 text-primary" />
             Test Drive-uri

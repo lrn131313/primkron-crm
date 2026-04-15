@@ -86,6 +86,8 @@ function getCarFields(order: ServiceOrderWithRelations): FieldDef[] {
     {
       label: 'Model',
       value: `${order.car.make} ${order.car.model}${order.car.year ? ` (${order.car.year})` : ''}`,
+      href: `/masini/${order.car.id}`,
+      hrefTarget: '_blank',
     },
     { label: 'Specificații', value: specs || null },
     { label: 'VIN', value: order.car.vin, copyable: true },
@@ -200,17 +202,6 @@ export function ServiceInfoDetailTab({
             <FileText className="h-4 w-4 text-primary" />
             Date comandă
           </h3>
-          {order.car && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6"
-              onClick={() => window.open(`/masini/${order.car?.id}`, '_blank')}
-              aria-label="Deschide detalii mașină"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Button>
-          )}
         </div>
 
         <FieldGrid

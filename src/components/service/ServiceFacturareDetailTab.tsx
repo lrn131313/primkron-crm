@@ -1,6 +1,6 @@
 import { Receipt } from 'lucide-react';
 
-export function ServiceFacturiDetailTab() {
+export function ServiceFacturareDetailTab() {
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center justify-between mb-4 h-8">

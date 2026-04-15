@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Copy } from 'lucide-react';
+import { Check, ChevronDown, Copy, ExternalLink } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -9,6 +9,10 @@ export interface FieldDef {
   copyable?: boolean;
   /** Render value as a clickable link: 'email' for mailto, 'phone' for tel */
   linkType?: 'email' | 'phone';
+  /** Render value as a clickable link to an internal or external URL. Overrides linkType. */
+  href?: string;
+  /** When href is set, whether to open in a new tab (default: false — internal nav) */
+  hrefTarget?: '_blank' | '_self';
 }
 
 interface FieldGridProps {
@@ -137,7 +141,7 @@ const FieldCell = ({
   field: FieldDef;
   onCopy: (label: string, value: string) => void;
 }) => {
-  const { label, value, copyable = false, linkType } = field;
+  const { label, value, copyable = false, linkType, href, hrefTarget } = field;
   const isEmpty = value == null || value === '';
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(null);
@@ -162,11 +166,27 @@ const FieldCell = ({
       return <span className="text-muted-foreground/50">—</span>;
     }
 
-    if (linkType) {
-      const href = linkType === 'email' ? `mailto:${value}` : `tel:${value}`;
+    if (href) {
+      const isExternal = hrefTarget === '_blank';
       return (
         <a
           href={href}
+          target={hrefTarget}
+          rel={isExternal ? 'noopener noreferrer' : undefined}
+          className="text-sm font-medium truncate text-primary hover:text-primary/80 hover:underline transition-colors inline-flex items-center gap-1"
+          title={value!}
+        >
+          {value}
+          {isExternal && <ExternalLink className="h-3 w-3 shrink-0 opacity-60" />}
+        </a>
+      );
+    }
+
+    if (linkType) {
+      const linkHref = linkType === 'email' ? `mailto:${value}` : `tel:${value}`;
+      return (
+        <a
+          href={linkHref}
           className="text-sm font-medium truncate text-primary hover:text-primary/80 hover:underline transition-colors"
           title={value!}
         >

@@ -561,7 +561,7 @@ export const useUpdateContract = () => {
           description: isSigned
             ? `Contract semnat: ${data.contract_number}`
             : statusLabel
-              ? `Status schimbat → ${statusLabel}: ${data.contract_number}`
+              ? `Contract status: ${statusLabel}`
               : `Document actualizat: ${data.contract_number}`,
         });
       }

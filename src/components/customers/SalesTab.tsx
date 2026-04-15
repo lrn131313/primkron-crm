@@ -1,12 +1,11 @@
-import { ChevronRight, Plus, TrendingUp } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-
+import { ChevronRight, Plus, TrendingUp } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -69,15 +68,12 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-primary" />
           Vânzări
         </h3>
-        <Button
-          size="xs"
-          onClick={() => navigate(`/vanzari/nou?customerId=${customerId}`)}
-        >
+        <Button size="xs" onClick={() => navigate(`/vanzari/nou?customerId=${customerId}`)}>
           <Plus className="h-3.5 w-3.5 mr-1" />
           Vânzare
         </Button>

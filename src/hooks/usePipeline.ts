@@ -429,7 +429,6 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       if (profile) {
         const oldStage = data.prevStage || 'necunoscut';
         const newStage = data.stage || 'necunoscut';
-        const oldLabel = PIPELINE_STAGES.find((s) => s.value === oldStage)?.label || oldStage;
         const newLabel = PIPELINE_STAGES.find((s) => s.value === newStage)?.label || newStage;
         await logActivity({
           actionType: 'deal_stage_changed',
@@ -437,7 +436,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
           entityId: data.id,
           customerId: data.customer_id || undefined,
           carId: data.car_id || undefined,
-          description: `Deal: ${oldLabel} → ${newLabel}`,
+          description: `Lead status: ${newLabel}`,
           metadata: { old_stage: oldStage, new_stage: newStage },
         });
       }

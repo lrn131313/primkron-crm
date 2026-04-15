@@ -238,6 +238,63 @@ Array-ul `VALID_TABS` din pagina de detaliu MUST reflecta aceeași ordine: `['in
 
 Label-ul pentru tab-ul/cardul de facturi e **întotdeauna "Facturi"** în sidebar + header. "Facturare" NU se folosește ca label user-facing (rută internă / slug poate folosi `facturare`). Confirmat pe Customer (`InvoicesTab.tsx`), Cars, Service.
 
+#### 2.2.0.3 Activity log descriptions — fără `→`, doar status nou
+
+**Regula globală pentru `logActivity({ description })` pe status changes**: nu folosi săgeată (`→`) cu old + new value. Scrie doar **`<Modul> status: <label nou>`**, cu label-ul în Română din constanta de statusuri a modulului.
+
+```ts
+// ❌ WRONG
+description: `Service: status → ${variables.status}`                    // serviciu raw english
+description: `Deal: ${oldLabel} → ${newLabel}`                           // arrow pattern
+description: `Status: ${CAR_STATUS_LABELS[prev]} → ${CAR_STATUS_LABELS[new]}`
+description: `Status schimbat → ${statusLabel}: ${contract_number}`
+
+// ✅ RIGHT
+description: `Service status: ${SERVICE_STATUSES.find(s => s.value === newStatus)?.label}`
+description: `Lead status: ${newLabel}`
+description: `Inventar status: ${CAR_STATUS_LABELS[newStatus]}`
+description: `Contract status: ${statusLabel}`
+```
+
+**De ce:** old value apare oricum în `metadata` pentru audit. Descrierea e citită de user în feed — trebuie să fie scurtă, cu label în Română, fără jargon DB. Confirmed fix 2026-04-15 pe Service/Cars/Pipeline/Contracts.
+
+#### 2.2.0.4 Activity entry layout — canonical
+
+Fiecare intrare în feed-ul Activitate (Customer, Service, Cars, Pipeline, etc.) folosește EXACT această structură:
+
+```tsx
+<div className="flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-muted/30">
+  <div className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 ${bg}`}>
+    <Icon className="h-3.5 w-3.5 text-white" />
+  </div>
+  <div className="flex-1 min-w-0">
+    <p className="text-sm font-medium">{description}</p>
+    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap text-xs text-muted-foreground">
+      <span className="flex items-center gap-1">
+        <Calendar className="h-3 w-3" />
+        {safeFormatDate(created_at, 'd MMM yyyy, HH:mm')}
+      </span>
+      {user_name && (
+        <>
+          <span className="text-muted-foreground/40">•</span>
+          <span className="font-medium text-primary">{user_name}</span>
+        </>
+      )}
+    </div>
+  </div>
+</div>
+```
+
+**Grupare pe relative-time buckets** (NU pe date absolute ca "06 APR 2026"):
+- `Ultimele 7 zile`
+- `Ultimele 14 zile`
+- `Ultimele 30 zile`
+- `Mai vechi`
+
+**Anti-pattern (drift)**: timestamp right-aligned într-o coloană separată, metadata row care arată doar user-ul fără data/ora, grupuri cu date absolute (DD MMM YYYY) în loc de bucket-uri relative. Flagat pe ServiceActivityDetailTab 2026-04-15, reparat să match exact Customer `ActivityTab.tsx`.
+
+**Canonical reference**: `src/components/customers/ActivityTab.tsx:200` (ActivityEntry) + `src/components/customers/ActivityTab.tsx:167` (groupByDay relative buckets).
+
 #### 2.2.1 Shell — DetailPageLayout
 
 ```tsx

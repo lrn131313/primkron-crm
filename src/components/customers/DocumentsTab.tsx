@@ -493,7 +493,7 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
     <div className="flex flex-col gap-5">
       <div className="rounded-xl border border-border bg-card p-5">
         {/* Header */}
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-4 h-8">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <FileText className="h-4 w-4 text-primary" />
             Documente
@@ -570,7 +570,7 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
 
       {/* Separate card: Fișiere încărcate + Upload zone */}
       <div className="rounded-xl border border-border bg-card p-5">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-4 h-8">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <Paperclip className="h-4 w-4 text-primary" />
             Fișiere încărcate

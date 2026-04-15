@@ -1,5 +1,16 @@
+import { startOfDay, subDays } from 'date-fns';
 import type { LucideIcon } from 'lucide-react';
-import { Activity, History, Loader2, Pencil, Plus, Trash2, Wrench } from 'lucide-react';
+import {
+  Activity,
+  Calendar,
+  History,
+  Loader2,
+  MessageSquare,
+  Pencil,
+  Plus,
+  Trash2,
+  Wrench,
+} from 'lucide-react';
 import { useMemo } from 'react';
 import type { ServiceActivityLogEntry } from '@/hooks/useServiceActivityLog';
 import { safeFormatDate } from '@/lib/utils';
@@ -19,6 +30,7 @@ const ACTION_CONFIG: Record<string, ActionConfig> = {
   service_updated: { icon: Pencil, bg: 'bg-blue-500' },
   service_status_changed: { icon: Wrench, bg: 'bg-indigo-500' },
   service_deleted: { icon: Trash2, bg: 'bg-red-500' },
+  note_created: { icon: MessageSquare, bg: 'bg-purple-500' },
 };
 
 const DEFAULT_ACTION: ActionConfig = { icon: Activity, bg: 'bg-muted-foreground' };
@@ -28,17 +40,67 @@ function getActionConfig(actionType: string | null | undefined): ActionConfig {
   return ACTION_CONFIG[actionType] || DEFAULT_ACTION;
 }
 
+function groupByRelativeTime(entries: ServiceActivityLogEntry[]) {
+  const now = new Date();
+  const today = startOfDay(now);
+  const weekAgo = subDays(today, 7);
+  const twoWeeksAgo = subDays(today, 14);
+  const monthAgo = subDays(today, 30);
+
+  const groups: {
+    week: ServiceActivityLogEntry[];
+    twoWeeks: ServiceActivityLogEntry[];
+    month: ServiceActivityLogEntry[];
+    older: ServiceActivityLogEntry[];
+  } = { week: [], twoWeeks: [], month: [], older: [] };
+
+  for (const entry of entries) {
+    const d = new Date(entry.created_at || '');
+    if (Number.isNaN(d.getTime())) continue;
+    if (d >= weekAgo) groups.week.push(entry);
+    else if (d >= twoWeeksAgo) groups.twoWeeks.push(entry);
+    else if (d >= monthAgo) groups.month.push(entry);
+    else groups.older.push(entry);
+  }
+
+  return [
+    { label: 'Ultimele 7 zile', entries: groups.week },
+    { label: 'Ultimele 14 zile', entries: groups.twoWeeks },
+    { label: 'Ultimele 30 zile', entries: groups.month },
+    { label: 'Mai vechi', entries: groups.older },
+  ].filter((g) => g.entries.length > 0);
+}
+
+function ServiceActivityEntry({ entry }: { entry: ServiceActivityLogEntry }) {
+  const { icon: Icon, bg } = getActionConfig(entry.action_type);
+  return (
+    <div className="flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-muted/30 transition-all">
+      <div className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 ${bg}`}>
+        <Icon className="h-3.5 w-3.5 text-white" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium">
+          {entry.description || entry.action_type || 'Activitate'}
+        </p>
+        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap text-xs text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <Calendar className="h-3 w-3" />
+            {safeFormatDate(entry.created_at, 'd MMM yyyy, HH:mm')}
+          </span>
+          {entry.user_name && (
+            <>
+              <span className="text-muted-foreground/40">•</span>
+              <span className="font-medium text-primary">{entry.user_name}</span>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ServiceActivityDetailTab({ entries, isLoading }: ServiceActivityDetailTabProps) {
-  const groupedEntries = useMemo(() => {
-    return entries.reduce<Record<string, ServiceActivityLogEntry[]>>((groups, entry) => {
-      const key = entry.created_at
-        ? safeFormatDate(entry.created_at, 'dd MMM yyyy') || 'Fără dată'
-        : 'Fără dată';
-      groups[key] = groups[key] || [];
-      groups[key].push(entry);
-      return groups;
-    }, {});
-  }, [entries]);
+  const groups = useMemo(() => groupByRelativeTime(entries), [entries]);
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 space-y-4">
@@ -61,39 +123,19 @@ export function ServiceActivityDetailTab({ entries, isLoading }: ServiceActivity
           </p>
         </div>
       ) : (
-        <div className="space-y-5">
-          {Object.entries(groupedEntries).map(([day, dayEntries]) => (
-            <div key={day} className="space-y-2">
-              <h4 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                {day}
-              </h4>
-              <div className="space-y-2">
-                {dayEntries.map((entry) => {
-                  const { icon: Icon, bg } = getActionConfig(entry.action_type);
-                  return (
-                    <div
-                      key={entry.id}
-                      className="flex items-start gap-3 rounded-md border border-border/60 bg-muted/30 px-3 py-2.5"
-                    >
-                      <div
-                        className={`h-7 w-7 shrink-0 rounded-full flex items-center justify-center ${bg}`}
-                      >
-                        <Icon className="h-3.5 w-3.5 text-white" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium">
-                          {entry.description || entry.action_type || 'Activitate'}
-                        </p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {entry.user_name || 'Sistem'}
-                        </p>
-                      </div>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {safeFormatDate(entry.created_at, 'HH:mm') || '—'}
-                      </span>
-                    </div>
-                  );
-                })}
+        <div className="space-y-4">
+          {groups.map((group) => (
+            <div key={group.label}>
+              <div className="flex items-center gap-2 mb-2">
+                <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  {group.label}
+                </h4>
+                <div className="flex-1 border-t border-border/40" />
+              </div>
+              <div className="space-y-3">
+                {group.entries.map((entry) => (
+                  <ServiceActivityEntry key={entry.id} entry={entry} />
+                ))}
               </div>
             </div>
           ))}

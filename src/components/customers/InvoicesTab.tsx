@@ -1,7 +1,7 @@
-import { ChevronRight, Plus, Receipt } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
+import { ChevronRight, Plus, Receipt } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -76,15 +76,12 @@ export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Receipt className="h-4 w-4 text-primary" />
           Facturi
         </h3>
-        <Button
-          size="xs"
-          onClick={() => navigate(`/facturi/nou?customerId=${customerId}`)}
-        >
+        <Button size="xs" onClick={() => navigate(`/facturi/nou?customerId=${customerId}`)}>
           <Plus className="h-3.5 w-3.5 mr-1" />
           Emite factură
         </Button>
@@ -139,23 +136,17 @@ export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
                 {/* Line 2: Sale link + date + ANAF badge + amount + arrow */}
                 <div className="flex items-center gap-2 flex-wrap">
                   {inv.sale_id && (
-                    <span
-                      className="text-xs text-primary hover:underline cursor-pointer"
+                    <a
+                      href={`/vanzari/${inv.sale_id}`}
+                      className="text-xs text-primary hover:underline"
                       onClick={(e) => {
+                        e.preventDefault();
                         e.stopPropagation();
                         navigate(`/vanzari/${inv.sale_id}`);
                       }}
-                      role="link"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.stopPropagation();
-                          navigate(`/vanzari/${inv.sale_id}`);
-                        }
-                      }}
                     >
                       Vânzare
-                    </span>
+                    </a>
                   )}
                   <span className="text-xs text-muted-foreground">
                     {inv.issue_date
@@ -168,9 +159,7 @@ export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
                     {anafInfo.label}
                   </span>
                   <div className="ml-auto flex items-center gap-2">
-                    <span className="text-sm font-semibold">
-                      {fmt(inv.total_with_vat || 0)}
-                    </span>
+                    <span className="text-sm font-semibold">{fmt(inv.total_with_vat || 0)}</span>
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   </div>
                 </div>

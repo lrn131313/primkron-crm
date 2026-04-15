@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
-import type {
-  ServiceItemInsert,
-  ServiceOrderInsert,
-  ServiceOrderStatus,
-  ServicePartInsert,
+import {
+  SERVICE_STATUSES,
+  type ServiceItemInsert,
+  type ServiceOrderInsert,
+  type ServiceOrderStatus,
+  type ServicePartInsert,
 } from '@/hooks/useServiceOrders';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
@@ -235,13 +236,15 @@ export function useServiceMutations() {
 
       await invalidateRelated(order?.customer_id, order?.car_id);
       if (profile) {
+        const statusLabel =
+          SERVICE_STATUSES.find((s) => s.value === variables.status)?.label || variables.status;
         await logActivity({
           actionType: 'service_status_changed',
           entityType: 'service_orders',
           entityId: variables.id,
           customerId: order?.customer_id || undefined,
           carId: order?.car_id || undefined,
-          description: `Service: status → ${variables.status}`,
+          description: `Service status: ${statusLabel}`,
         });
       }
     },

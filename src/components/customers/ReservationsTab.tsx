@@ -1,7 +1,6 @@
-import { Calendar, Car, ChevronDown, ChevronRight, Pencil, Plus, Lock, Trash2 } from 'lucide-react';
+import { Calendar, Car, ChevronDown, ChevronRight, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { memo, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { safeFormatDate } from '@/lib/utils';
 import { ReservationEditDialog } from '@/components/customers/ReservationEditDialog';
 import { ReservationViewDialog } from '@/components/customers/ReservationViewDialog';
 import {
@@ -23,6 +22,7 @@ import {
   useCarReservationMutations,
   useCarReservations,
 } from '@/hooks/useCarReservations';
+import { safeFormatDate } from '@/lib/utils';
 
 // --- Props ---
 
@@ -290,7 +290,7 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
     [pastReservations]
   );
 
-  const activeCount = activeReservations.length;
+  const _activeCount = activeReservations.length;
   const totalCount = activeReservations.length + pastReservations.length;
 
   const handleCancel = async () => {
@@ -314,7 +314,7 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
     <>
       <div className="rounded-xl border border-border bg-card p-5">
         {/* Header */}
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-4 h-8">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <Lock className="h-4 w-4 text-primary" />
             Rezervări
