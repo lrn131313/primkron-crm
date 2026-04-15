@@ -2,11 +2,7 @@ import { Cog, Plus, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import type { UseServiceFormResult } from '@/hooks/useServiceForm';
-
-interface ServicePartsTabProps {
-  form: UseServiceFormResult;
-}
+import { useServiceFormInstance } from '@/features/service-form/context/ServiceFormContext';
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('ro-RO', {
@@ -14,36 +10,39 @@ const formatCurrency = (value: number) =>
     maximumFractionDigits: 2,
   }).format(value);
 
-export function ServicePartsTab({ form }: ServicePartsTabProps) {
-  const parts = form.form.watch('parts');
+export function ServicePartsTab() {
+  const { form, partFields, partsSubtotal } = useServiceFormInstance();
+  const parts = form.watch('parts');
 
   const handleRemove = (index: number) => {
-    if (form.partFields.fields.length <= 1) {
-      form.form.setValue(
-        `parts.0`,
+    if (partFields.fields.length <= 1) {
+      form.setValue(
+        'parts.0',
         { part_name: '', part_number: null, quantity: 1, unit_price: 0, supplier: null },
         { shouldDirty: true }
       );
       return;
     }
-    form.partFields.remove(index);
+    partFields.remove(index);
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-      <p className="text-sm font-semibold text-foreground flex items-center gap-2">
-        <Cog className="h-4 w-4 text-primary" />
-        Piese
-      </p>
+    <div className="rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between mb-4 h-8">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <Cog className="h-4 w-4 text-primary" />
+          Piese
+        </h3>
+      </div>
 
       <div className="space-y-3">
-        {form.partFields.fields.map((field, index) => (
+        {partFields.fields.map((field, index) => (
           <div key={field._rhf_id} className="space-y-2 rounded-md border border-border/60 p-3">
             <div className="flex items-center gap-2">
               <Input
                 className="flex-1 h-8 text-sm"
                 placeholder="Denumire piesă"
-                {...form.form.register(`parts.${index}.part_name`)}
+                {...form.register(`parts.${index}.part_name`)}
               />
               <Button
                 type="button"
@@ -62,7 +61,7 @@ export function ServicePartsTab({ form }: ServicePartsTabProps) {
                 placeholder="Cant."
                 value={parts[index]?.quantity ?? ''}
                 onChange={(e) =>
-                  form.form.setValue(`parts.${index}.quantity`, Number(e.target.value) || 0, {
+                  form.setValue(`parts.${index}.quantity`, Number(e.target.value) || 0, {
                     shouldDirty: true,
                   })
                 }
@@ -73,7 +72,7 @@ export function ServicePartsTab({ form }: ServicePartsTabProps) {
                 placeholder="Preț unit."
                 value={parts[index]?.unit_price ?? ''}
                 onChange={(e) =>
-                  form.form.setValue(`parts.${index}.unit_price`, Number(e.target.value) || 0, {
+                  form.setValue(`parts.${index}.unit_price`, Number(e.target.value) || 0, {
                     shouldDirty: true,
                   })
                 }
@@ -93,7 +92,7 @@ export function ServicePartsTab({ form }: ServicePartsTabProps) {
         size="sm"
         className="h-8 text-sm"
         onClick={() =>
-          form.partFields.append({
+          partFields.append({
             part_name: '',
             part_number: null,
             quantity: 1,
@@ -107,7 +106,7 @@ export function ServicePartsTab({ form }: ServicePartsTabProps) {
       </Button>
 
       <div className="text-right text-sm font-semibold pt-2 border-t">
-        Subtotal Piese: {formatCurrency(form.partsSubtotal)} RON
+        Subtotal Piese: {formatCurrency(partsSubtotal)} RON
       </div>
     </div>
   );

@@ -1,8 +1,9 @@
-import type { ServiceOrderInsert, ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
-import type { PendingPhoto } from '@/components/service/ServicePhotoUpload';
 import { ServiceFormContent } from '@/components/service/ServiceFormContent';
 import { ServiceFormShell } from '@/components/service/ServiceFormShell';
+import type { PendingPhoto } from '@/components/service/ServicePhotoUpload';
+import { ServiceFormProvider } from '@/features/service-form/context/ServiceFormContext';
 import { useServiceForm } from '@/hooks/useServiceForm';
+import type { ServiceOrderInsert, ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
 
 interface ServiceFormDialogProps {
   open: boolean;
@@ -38,23 +39,10 @@ export function ServiceFormDialog({
   });
 
   return (
-    <ServiceFormShell
-      order={order}
-      activeTab={form.activeTab}
-      isSubmitting={isSubmitting}
-      canSubmit={form.canSubmit}
-      mode={mode}
-      open={open}
-      onOpenChange={onOpenChange}
-      onClose={form.handleCloseAttempt}
-      onContinue={form.handleContinue}
-      onBack={form.handleBack}
-      onSubmit={form.onFormSubmit}
-      showCloseConfirm={form.showCloseConfirm}
-      setShowCloseConfirm={form.setShowCloseConfirm}
-      onConfirmClose={form.confirmClose}
-    >
-      <ServiceFormContent form={form} />
-    </ServiceFormShell>
+    <ServiceFormProvider value={{ ...form, isSubmitting }}>
+      <ServiceFormShell mode={mode} open={open} onOpenChange={onOpenChange}>
+        <ServiceFormContent />
+      </ServiceFormShell>
+    </ServiceFormProvider>
   );
 }

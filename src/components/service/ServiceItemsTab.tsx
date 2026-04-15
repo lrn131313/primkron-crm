@@ -9,12 +9,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { UseServiceFormResult } from '@/hooks/useServiceForm';
+import { useServiceFormInstance } from '@/features/service-form/context/ServiceFormContext';
 import { SERVICE_ITEM_TYPES } from '@/hooks/useServiceOrders';
-
-interface ServiceItemsTabProps {
-  form: UseServiceFormResult;
-}
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('ro-RO', {
@@ -22,36 +18,39 @@ const formatCurrency = (value: number) =>
     maximumFractionDigits: 2,
   }).format(value);
 
-export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
-  const items = form.form.watch('items');
+export function ServiceItemsTab() {
+  const { form, itemFields, laborSubtotal } = useServiceFormInstance();
+  const items = form.watch('items');
 
   const handleRemove = (index: number) => {
-    if (form.itemFields.fields.length <= 1) {
-      form.form.setValue(
-        `items.0`,
+    if (itemFields.fields.length <= 1) {
+      form.setValue(
+        'items.0',
         { item_type: 'labor', description: '', quantity: 1, unit_price: 0 },
         { shouldDirty: true }
       );
       return;
     }
-    form.itemFields.remove(index);
+    itemFields.remove(index);
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-      <p className="text-sm font-semibold text-foreground flex items-center gap-2">
-        <Wrench className="h-4 w-4 text-primary" />
-        Lucrări
-      </p>
+    <div className="rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between mb-4 h-8">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <Wrench className="h-4 w-4 text-primary" />
+          Lucrări
+        </h3>
+      </div>
 
       <div className="space-y-3">
-        {form.itemFields.fields.map((field, index) => (
+        {itemFields.fields.map((field, index) => (
           <div key={field._rhf_id} className="space-y-2 rounded-md border border-border/60 p-3">
             <div className="flex items-center gap-2">
               <Input
                 className="flex-1 h-8 text-sm"
                 placeholder="Descriere lucrare"
-                {...form.form.register(`items.${index}.description`)}
+                {...form.register(`items.${index}.description`)}
               />
               <Button
                 type="button"
@@ -67,7 +66,7 @@ export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
               <Select
                 value={items[index]?.item_type || 'labor'}
                 onValueChange={(value) =>
-                  form.form.setValue(`items.${index}.item_type`, value, { shouldDirty: true })
+                  form.setValue(`items.${index}.item_type`, value, { shouldDirty: true })
                 }
               >
                 <SelectTrigger className="w-[120px] h-8 text-sm">
@@ -87,7 +86,7 @@ export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
                 placeholder="Cant."
                 value={items[index]?.quantity ?? ''}
                 onChange={(e) =>
-                  form.form.setValue(`items.${index}.quantity`, Number(e.target.value) || 0, {
+                  form.setValue(`items.${index}.quantity`, Number(e.target.value) || 0, {
                     shouldDirty: true,
                   })
                 }
@@ -98,7 +97,7 @@ export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
                 placeholder="Preț unit."
                 value={items[index]?.unit_price ?? ''}
                 onChange={(e) =>
-                  form.form.setValue(`items.${index}.unit_price`, Number(e.target.value) || 0, {
+                  form.setValue(`items.${index}.unit_price`, Number(e.target.value) || 0, {
                     shouldDirty: true,
                   })
                 }
@@ -118,7 +117,7 @@ export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
         size="sm"
         className="h-8 text-sm"
         onClick={() =>
-          form.itemFields.append({
+          itemFields.append({
             item_type: 'labor',
             description: '',
             quantity: 1,
@@ -131,7 +130,7 @@ export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
       </Button>
 
       <div className="text-right text-sm font-semibold pt-2 border-t">
-        Subtotal Manoperă: {formatCurrency(form.laborSubtotal)} RON
+        Subtotal Manoperă: {formatCurrency(laborSubtotal)} RON
       </div>
     </div>
   );

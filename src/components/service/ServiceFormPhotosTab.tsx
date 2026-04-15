@@ -1,30 +1,27 @@
 import { Camera } from 'lucide-react';
 
-import type { PendingPhoto } from '@/components/service/ServicePhotoUpload';
 import { ServicePhotoUpload } from '@/components/service/ServicePhotoUpload';
-import { type ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
+import {
+  useServiceFormInstance,
+  useServiceFormUi,
+} from '@/features/service-form/context/ServiceFormContext';
 
-interface ServiceFormPhotosTabProps {
-  order: ServiceOrderWithRelations | null;
-  pendingPhotos: PendingPhoto[];
-  onPendingChange: (photos: PendingPhoto[]) => void;
-}
+export function ServiceFormPhotosTab() {
+  const { order } = useServiceFormInstance();
+  const { pendingPhotos, setPendingPhotos } = useServiceFormUi();
 
-export function ServiceFormPhotosTab({
-  order,
-  pendingPhotos,
-  onPendingChange,
-}: ServiceFormPhotosTabProps) {
   return (
-    <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-      <p className="text-sm font-semibold text-foreground flex items-center gap-2">
-        <Camera className="h-4 w-4 text-primary" />
-        Fotografii
-      </p>
+    <div className="rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between mb-4 h-8">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <Camera className="h-4 w-4 text-primary" />
+          Fotografii
+        </h3>
+      </div>
       <ServicePhotoUpload
         serviceOrderId={order?.id || null}
         pendingPhotos={pendingPhotos}
-        onPendingChange={onPendingChange}
+        onPendingChange={setPendingPhotos}
       />
     </div>
   );

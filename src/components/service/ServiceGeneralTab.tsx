@@ -1,6 +1,4 @@
-import { format } from 'date-fns';
-import { ro } from 'date-fns/locale';
-import { Check, ChevronsUpDown, ClipboardList, Pencil, Trash2, Wrench } from 'lucide-react';
+import { Check, ChevronsUpDown, ClipboardList } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -22,15 +20,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import type { UseServiceFormResult } from '@/hooks/useServiceForm';
+import {
+  useServiceFormInstance,
+  useServiceFormUi,
+} from '@/features/service-form/context/ServiceFormContext';
 import { cn } from '@/lib/utils';
 
-interface ServiceGeneralTabProps {
-  form: UseServiceFormResult;
-}
-
-export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
+export function ServiceGeneralTab() {
+  const { form, cars, isCarLocked } = useServiceFormInstance();
+  const { carSearchOpen, setCarSearchOpen } = useServiceFormUi();
   const statusOptions = [
     { value: 'scheduled', label: 'Programat' },
     { value: 'in_service', label: 'În Service' },
@@ -44,14 +42,13 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
     { value: 'high', label: 'Ridicată' },
   ] as const;
 
-  const carId = form.form.watch('car_id');
-  const status = form.form.watch('status');
-  const priority = form.form.watch('priority');
-  const receptionDate = form.form.watch('reception_date');
-  const estimatedCompletion = form.form.watch('estimated_completion') ?? '';
-  const kmAtReception = form.form.watch('km_at_reception')?.toString() ?? '';
-  const mechanicText = form.form.watch('mechanic_text') ?? '';
-  const internalNotes = form.form.watch('internal_notes') ?? '';
+  const carId = form.watch('car_id');
+  const status = form.watch('status');
+  const priority = form.watch('priority');
+  const receptionDate = form.watch('reception_date');
+  const estimatedCompletion = form.watch('estimated_completion') ?? '';
+  const kmAtReception = form.watch('km_at_reception')?.toString() ?? '';
+  const mechanicText = form.watch('mechanic_text') ?? '';
 
   return (
     <div className="rounded-xl border border-border bg-card p-5">
@@ -64,21 +61,18 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
       <div className="flex flex-col gap-4">
         <div className="space-y-2">
           <Label className="text-sm">Mașină *</Label>
-          <Popover
-            open={!form.isCarLocked && form.carSearchOpen}
-            onOpenChange={form.setCarSearchOpen}
-          >
+          <Popover open={!isCarLocked && carSearchOpen} onOpenChange={setCarSearchOpen}>
             <PopoverTrigger asChild>
               <Button
                 variant="outline"
                 role="combobox"
-                aria-expanded={form.carSearchOpen}
-                disabled={form.isCarLocked}
+                aria-expanded={carSearchOpen}
+                disabled={isCarLocked}
                 className="w-full justify-between font-normal h-8 text-sm"
               >
                 {carId
                   ? (() => {
-                      const car = form.cars.find((item) => item.id === carId);
+                      const car = cars.find((item) => item.id === carId);
                       return car
                         ? `${car.make} ${car.model} ${car.year ? `(${car.year})` : ''}`
                         : 'Selectează mașina';
@@ -93,15 +87,15 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
                 <CommandList>
                   <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
                   <CommandGroup>
-                    {form.cars.map((car) => {
+                    {cars.map((car) => {
                       const carLabel = `${car.make} ${car.model} ${car.year ? `(${car.year})` : ''}`;
                       return (
                         <CommandItem
                           key={car.id}
                           value={`${carLabel} ${car.id}`}
                           onSelect={() => {
-                            form.form.setValue('car_id', car.id, { shouldDirty: true });
-                            form.setCarSearchOpen(false);
+                            form.setValue('car_id', car.id, { shouldDirty: true });
+                            setCarSearchOpen(false);
                           }}
                         >
                           <Check
@@ -119,8 +113,8 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
               </Command>
             </PopoverContent>
           </Popover>
-          {form.form.formState.errors.car_id && (
-            <p className="text-destructive text-xs">{form.form.formState.errors.car_id.message}</p>
+          {form.formState.errors.car_id && (
+            <p className="text-destructive text-xs">{form.formState.errors.car_id.message}</p>
           )}
         </div>
 
@@ -130,7 +124,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
             <Select
               value={status}
               onValueChange={(v: string) =>
-                form.form.setValue(
+                form.setValue(
                   'status',
                   v as 'scheduled' | 'in_service' | 'completed' | 'cancelled',
                   { shouldDirty: true }
@@ -154,7 +148,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
             <Select
               value={priority}
               onValueChange={(v: string) =>
-                form.form.setValue('priority', v as 'low' | 'normal' | 'high', {
+                form.setValue('priority', v as 'low' | 'normal' | 'high', {
                   shouldDirty: true,
                 })
               }
@@ -178,7 +172,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
           <DateTimePicker
             value={receptionDate ? new Date(receptionDate) : undefined}
             onChange={(date) =>
-              form.form.setValue('reception_date', date ? date.toISOString() : '', {
+              form.setValue('reception_date', date ? date.toISOString() : '', {
                 shouldDirty: true,
               })
             }
@@ -188,9 +182,9 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
             maxMinute={0}
             className="h-8 text-sm"
           />
-          {form.form.formState.errors.reception_date && (
+          {form.formState.errors.reception_date && (
             <p className="text-destructive text-xs">
-              {form.form.formState.errors.reception_date.message}
+              {form.formState.errors.reception_date.message}
             </p>
           )}
         </div>
@@ -200,7 +194,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
           <DateTimePicker
             value={estimatedCompletion ? new Date(estimatedCompletion) : undefined}
             onChange={(date) =>
-              form.form.setValue('estimated_completion', date ? date.toISOString() : null, {
+              form.setValue('estimated_completion', date ? date.toISOString() : null, {
                 shouldDirty: true,
               })
             }
@@ -218,7 +212,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
               placeholder="ex: 125000"
               value={kmAtReception}
               onChange={(e) =>
-                form.form.setValue(
+                form.setValue(
                   'km_at_reception',
                   e.target.value === '' ? null : Number(e.target.value),
                   { shouldDirty: true }
@@ -233,7 +227,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
               placeholder="ex: Service Auto Popescu"
               value={mechanicText}
               onChange={(e) =>
-                form.form.setValue('mechanic_text', e.target.value || null, { shouldDirty: true })
+                form.setValue('mechanic_text', e.target.value || null, { shouldDirty: true })
               }
             />
           </div>

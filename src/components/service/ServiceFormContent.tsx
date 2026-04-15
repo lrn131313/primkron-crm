@@ -1,26 +1,25 @@
-import { Fragment } from 'react';
 import { Check } from 'lucide-react';
+import { Fragment } from 'react';
 
-import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { cn } from '@/lib/utils';
-import { SERVICE_FORM_STEPS, type UseServiceFormResult } from '@/hooks/useServiceForm';
 import { ServiceFormPhotosTab } from '@/components/service/ServiceFormPhotosTab';
 import { ServiceGeneralTab } from '@/components/service/ServiceGeneralTab';
 import { ServiceItemsTab } from '@/components/service/ServiceItemsTab';
 import { ServicePartsTab } from '@/components/service/ServicePartsTab';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { useServiceFormUi } from '@/features/service-form/context/ServiceFormContext';
+import { SERVICE_FORM_STEPS } from '@/hooks/useServiceForm';
+import { cn } from '@/lib/utils';
 
-interface ServiceFormContentProps {
-  form: UseServiceFormResult;
-}
+export function ServiceFormContent() {
+  const { activeTab, handleTabChange } = useServiceFormUi();
 
-export function ServiceFormContent({ form }: ServiceFormContentProps) {
   const currentIdx = Math.max(
     0,
-    SERVICE_FORM_STEPS.findIndex((item) => item.value === form.activeTab)
+    SERVICE_FORM_STEPS.findIndex((item) => item.value === activeTab)
   );
 
   return (
-    <Tabs value={form.activeTab} onValueChange={form.handleTabChange} className="w-full">
+    <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
       <div className="flex items-start justify-between mb-2 overflow-x-auto pt-1 pb-2 -mt-1 scrollbar-primary">
         {SERVICE_FORM_STEPS.map((step, idx) => {
           const isCompleted = idx < currentIdx;
@@ -29,7 +28,7 @@ export function ServiceFormContent({ form }: ServiceFormContentProps) {
             <Fragment key={step.value}>
               <button
                 type="button"
-                onClick={() => form.handleTabChange(step.value)}
+                onClick={() => handleTabChange(step.value)}
                 className="flex flex-col items-center gap-1.5 min-w-[64px]"
               >
                 <div
@@ -65,24 +64,20 @@ export function ServiceFormContent({ form }: ServiceFormContentProps) {
         })}
       </div>
 
-      <TabsContent value="general" className="space-y-5 mt-4">
-        <ServiceGeneralTab form={form} />
+      <TabsContent value="general" className="flex flex-col gap-5 mt-4">
+        <ServiceGeneralTab />
       </TabsContent>
 
-      <TabsContent value="lucrari" className="space-y-5 mt-4">
-        <ServiceItemsTab form={form} />
+      <TabsContent value="lucrari" className="flex flex-col gap-5 mt-4">
+        <ServiceItemsTab />
       </TabsContent>
 
-      <TabsContent value="piese" className="space-y-5 mt-4">
-        <ServicePartsTab form={form} />
+      <TabsContent value="piese" className="flex flex-col gap-5 mt-4">
+        <ServicePartsTab />
       </TabsContent>
 
-      <TabsContent value="fotografii" className="space-y-5 mt-4">
-        <ServiceFormPhotosTab
-          order={form.order}
-          pendingPhotos={form.pendingPhotos}
-          onPendingChange={form.setPendingPhotos}
-        />
+      <TabsContent value="fotografii" className="flex flex-col gap-5 mt-4">
+        <ServiceFormPhotosTab />
       </TabsContent>
     </Tabs>
   );
