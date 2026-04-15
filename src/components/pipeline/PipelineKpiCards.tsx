@@ -18,7 +18,7 @@ export const PipelineKpiCards = () => {
       }
 
       const baseFilter = (q: ReturnType<typeof supabase.from>) =>
-        q.eq('dealership_id', dealershipId);
+        q.eq('dealership_id', dealershipId).is('deleted_at', null);
 
       const [totalRes, newRes, activeRes, wonRes, lostRes] = await Promise.all([
         baseFilter(supabase.from('sales_pipeline').select('*', { count: 'exact', head: true })),

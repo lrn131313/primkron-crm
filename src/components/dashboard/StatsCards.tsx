@@ -148,6 +148,7 @@ export const StatsCards = () => {
           .from('sales_pipeline')
           .select('expected_price')
           .eq('dealership_id', dealershipId)
+          .is('deleted_at', null)
           .not('stage', 'in', CLOSED_DEAL_STAGES),
         supabase
           .from('sales')

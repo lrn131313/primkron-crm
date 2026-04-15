@@ -27,7 +27,6 @@ import {
   CommandSeparator,
 } from '@/components/ui/command';
 import { Modal, ModalContent, ModalTitle } from '@/components/ui/modal';
-import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -326,6 +325,7 @@ export function GlobalSearch() {
                 'id, deal_name, stage, expected_price, customer:customers!sales_pipeline_customer_id_fkey(first_name, last_name)'
               )
               .eq('dealership_id', dealershipId)
+              .is('deleted_at', null)
               .ilike('deal_name', ilikeTerm)
               .limit(5);
 
@@ -472,6 +472,7 @@ export function GlobalSearch() {
   return (
     <>
       <button
+        type="button"
         onClick={() => setOpen(true)}
         className="hidden md:flex items-center gap-2 rounded-md border border-input bg-background px-2.5 h-8 text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors w-56 lg:w-72"
       >
@@ -484,6 +485,7 @@ export function GlobalSearch() {
 
       {/* Mobile: just icon */}
       <button
+        type="button"
         onClick={() => setOpen(true)}
         className="md:hidden flex items-center justify-center h-7 w-7 rounded-md hover:bg-accent transition-colors"
         aria-label="Caută"

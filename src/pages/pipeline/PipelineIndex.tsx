@@ -1,8 +1,7 @@
 import { LayoutGrid, List, Plus } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { DealDetailsSheet } from '@/components/pipeline/DealDetailsSheet';
 import { PipelineFilters } from '@/components/pipeline/PipelineFilters';
 import { PipelineKanban } from '@/components/pipeline/PipelineKanban';
 import { PipelineKpiCards } from '@/components/pipeline/PipelineKpiCards';
@@ -19,6 +18,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   DEAL_PRIORITIES,
   LEAD_SOURCES,
@@ -28,7 +28,6 @@ import {
   usePipeline,
 } from '@/hooks/usePipeline';
 import { exportToCSV } from '@/lib/csvExport';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 type ViewMode = 'kanban' | 'list';
 
@@ -39,19 +38,12 @@ const PipelineIndex = () => {
     return stored === 'list' ? 'list' : 'kanban';
   });
   const [filters, setFilters] = useState<PipelineFiltersType>({ showClosed: true });
-  const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [deleteConfirmDeal, setDeleteConfirmDeal] = useState<PipelineDeal | null>(null);
   const [selectedDealIds, setSelectedDealIds] = useState<Set<string>>(new Set());
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
 
   const { deals, isLoading, error, updateStage, deleteDeal } = usePipeline(filters);
-
-  const selectedDeal = useMemo(
-    () => deals.find((deal) => deal.id === selectedDealId) || null,
-    [deals, selectedDealId]
-  );
 
   useEffect(() => {
     localStorage.setItem('pipeline-view-mode', viewMode);
@@ -62,10 +54,12 @@ const PipelineIndex = () => {
     setSelectedDealIds(new Set());
   }, []);
 
-  const handleDealClick = useCallback((deal: PipelineDeal) => {
-    setSelectedDealId(deal.id);
-    setIsDetailsOpen(true);
-  }, []);
+  const handleDealClick = useCallback(
+    (deal: PipelineDeal) => {
+      navigate(`/pipeline/oportunitati/${deal.id}`);
+    },
+    [navigate]
+  );
 
   const handleAddDeal = useCallback(
     (_stage?: string) => {
@@ -76,7 +70,6 @@ const PipelineIndex = () => {
 
   const handleEditDeal = useCallback(
     (deal: PipelineDeal) => {
-      setIsDetailsOpen(false);
       navigate(`/pipeline/oportunitati/${deal.id}/editare`);
     },
     [navigate]
@@ -93,7 +86,6 @@ const PipelineIndex = () => {
       await deleteDeal.mutateAsync(deleteConfirmDeal.id);
     } finally {
       setDeleteConfirmDeal(null);
-      setIsDetailsOpen(false);
     }
   }, [deleteConfirmDeal, deleteDeal]);
 
@@ -281,22 +273,13 @@ const PipelineIndex = () => {
         />
       )}
 
-      <DealDetailsSheet
-        deal={selectedDeal}
-        open={isDetailsOpen}
-        onOpenChange={setIsDetailsOpen}
-        onEdit={handleEditDeal}
-        onDelete={handleDeleteDeal}
-        onUpdateStage={handleUpdateStage}
-      />
-
       <AlertDialog open={!!deleteConfirmDeal} onOpenChange={() => setDeleteConfirmDeal(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
             <AlertDialogDescription>
               Sigur doriți să ștergeți lead-ul <strong>{deleteConfirmDeal?.deal_name}</strong>?
-              Această acțiune nu poate fi anulată.
+              Lead-ul va fi mutat în arhivă și nu va mai apărea în liste.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -19,6 +19,7 @@ interface PipelineDealCardProps {
 
 export const PipelineDealCard = ({
   deal,
+  onClick,
   onDragStart,
   isDragging,
   stagnationThresholds,
@@ -94,7 +95,7 @@ export const PipelineDealCard = ({
       )}
       draggable
       onDragStart={(e) => onDragStart(e, deal.id)}
-      onClick={() => navigate(`/pipeline/oportunitati/${deal.id}`)}
+      onClick={onClick ?? (() => navigate(`/pipeline/oportunitati/${deal.id}`))}
     >
       <CardContent className="p-4 space-y-2.5">
         {/* Row 1: Customer name */}

@@ -62,6 +62,7 @@ export interface PipelineDeal {
   follow_up_date: string | null;
   created_at: string | null;
   updated_at: string | null;
+  deleted_at: string | null;
   customer: {
     id: string;
     first_name: string | null;
@@ -112,7 +113,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
     error,
   } = useQuery({
     placeholderData: keepPreviousData,
-    queryKey: ['pipeline', dealershipId, filters],
+    queryKey: [...queryKeys.pipeline, dealershipId, filters],
     queryFn: async () => {
       if (!dealershipId) return [];
 
@@ -126,6 +127,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
           sale:sales!sales_pipeline_deal_id_fkey(id)
         `)
         .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
         .is('customer.deleted_at', null)
         .order('updated_at', { ascending: false, nullsFirst: false });
 
@@ -171,7 +173,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
             .replace(/[\u0300-\u036f]/g, '')
             .toLowerCase();
         const term = normalize(filters.search.trim());
-        result = result.filter((d: any) => {
+        result = result.filter((d) => {
           const fields = [
             d.deal_name,
             d.customer?.first_name,
@@ -253,6 +255,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
         .from('sales_pipeline')
         .select('stage, closed_date, updated_at')
         .eq('id', id)
+        .is('deleted_at', null)
         .single();
 
       const lockUpdatedAt = passedUpdatedAt || currentDeal?.updated_at;
@@ -280,7 +283,8 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
         .from('sales_pipeline')
         .update(dealData)
         .eq('id', id)
-        .eq('dealership_id', dealershipId);
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null);
 
       if (lockUpdatedAt) {
         query = query.eq('updated_at', lockUpdatedAt);
@@ -336,6 +340,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
         .from('sales_pipeline')
         .select('stage, customer_id, car_id, updated_at')
         .eq('id', id)
+        .is('deleted_at', null)
         .single();
 
       const lockUpdatedAt = passedUpdatedAt || prevDeal?.updated_at;
@@ -394,10 +399,8 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
         updateData.closed_date = new Date().toISOString().split('T')[0];
       } else {
         updateData.closed_date = null;
-        // Clear loss_reason and loss_details when reopening from 'pierdut'
         if (prevDeal?.stage === 'pierdut') {
           updateData.loss_reason = null;
-          updateData.loss_details = null;
         }
       }
 
@@ -405,7 +408,8 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
         .from('sales_pipeline')
         .update(updateData)
         .eq('id', id)
-        .eq('dealership_id', dealershipId);
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null);
 
       if (lockUpdatedAt) {
         query = query.eq('updated_at', lockUpdatedAt);
@@ -458,15 +462,20 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
         .select('deal_name, customer_id, car_id')
         .eq('id', id)
         .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
         .maybeSingle();
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('sales_pipeline')
-        .delete()
+        .update({ deleted_at: new Date().toISOString() })
         .eq('id', id)
-        .eq('dealership_id', dealershipId);
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
+        .select('id')
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error('Lead-ul nu a fost găsit sau a fost deja șters.');
       return {
         id,
         dealName: dealData?.deal_name,

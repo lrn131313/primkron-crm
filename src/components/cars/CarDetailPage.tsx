@@ -240,6 +240,7 @@ export function CarDetailPage({
           'id, deal_name, stage, expected_price, created_at, customer:customers!customer_id(first_name, last_name, company_name, customer_type)'
         )
         .eq('car_id', car.id)
+        .is('deleted_at', null)
         .not('stage', 'in', '("castigat","pierdut")')
         .order('created_at', { ascending: false });
       if (error) throw error;

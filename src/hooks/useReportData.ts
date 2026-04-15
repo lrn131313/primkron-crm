@@ -171,6 +171,7 @@ const usePipelineDeals = () => {
         .from('sales_pipeline')
         .select('*')
         .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
         .limit(10000);
       if (error) throw error;
       return data;

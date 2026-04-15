@@ -4499,6 +4499,7 @@ export type Database = {
           closed_date: string | null;
           created_at: string | null;
           customer_id: string;
+          deleted_at: string | null;
           deal_name: string;
           dealership_id: string;
           expected_price: number | null;
@@ -4520,6 +4521,7 @@ export type Database = {
           closed_date?: string | null;
           created_at?: string | null;
           customer_id: string;
+          deleted_at?: string | null;
           deal_name: string;
           dealership_id: string;
           expected_price?: number | null;
@@ -4541,6 +4543,7 @@ export type Database = {
           closed_date?: string | null;
           created_at?: string | null;
           customer_id?: string;
+          deleted_at?: string | null;
           deal_name?: string;
           dealership_id?: string;
           expected_price?: number | null;

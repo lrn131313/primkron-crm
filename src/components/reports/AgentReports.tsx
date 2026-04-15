@@ -1,7 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, ArrowUpDown, Download, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useQuery } from '@tanstack/react-query';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -16,10 +16,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { type ReportFilters, useProfiles, useSalesReport } from '@/hooks/useReportData';
 import { supabase } from '@/integrations/supabase/client';
-import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { currencyVal, exportToCSV } from '@/lib/csvExport';
 import { safeFormatDate } from '@/lib/utils';
 
@@ -141,6 +141,7 @@ export const AgentReports = ({ filters, exportSlotRef }: AgentReportsProps) => {
           'id, assigned_to, stage, expected_price, deal_name, probability_percentage, follow_up_date, created_at, closed_date, car_id'
         )
         .eq('dealership_id', dealershipId!)
+        .is('deleted_at', null)
         .limit(10000);
       return (data || []) as PipelineDeal[];
     },
