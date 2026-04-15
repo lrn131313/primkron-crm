@@ -754,7 +754,7 @@ export function useUpdateTestDriveStatus() {
           entityType: 'test_drive',
           entityId: variables.id,
           customerId: data?.customer_id || undefined,
-          description: `Status schimbat la „${label}"`,
+          description: `Test drive status: ${label}`,
           metadata: { new_status: variables.status },
         });
       }

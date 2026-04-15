@@ -42,19 +42,19 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
-import { LogCommunicationDialog } from '@/components/customers/LogCommunicationDialog';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
+import { LogCommunicationDialog } from '@/components/customers/LogCommunicationDialog';
 import {
   ActivityFeed,
-  DetailPageLayout,
   DetailPageHeader,
-  useDetailPageTabs,
-  type SidebarSection,
-  type StatusOption,
+  DetailPageLayout,
   type HeaderAction,
   type KPICardConfig,
   kpiColors,
+  type SidebarSection,
+  type StatusOption,
+  useDetailPageTabs,
 } from '@/components/detail-pages';
 import { AddPaymentDialog } from '@/components/sales/AddPaymentDialog';
 import { EtransportCard } from '@/components/sales/EtransportCard';
@@ -62,6 +62,7 @@ import {
   PaymentActionButtons,
   PaymentViewEditDialog,
 } from '@/components/sales/PaymentViewEditDialog';
+import { SaleNotesTab } from '@/components/sales/SaleNotesTab';
 import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
 import {
@@ -81,6 +82,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import {
   CHANNEL_LABELS,
@@ -88,16 +90,14 @@ import {
   useCommunicationLogs,
 } from '@/hooks/useCommunicationLogs';
 import { CONTRACT_STATUSES, getContractTypeInfo } from '@/hooks/useContracts';
+import { useSaleNotes } from '@/hooks/useSaleNotes';
 import { PAYMENT_METHODS, useSalePayments } from '@/hooks/useSalePayments';
-import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { SALE_STATUSES, type SaleWithRelations, useDeleteSaleMutation } from '@/hooks/useSales';
+import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { TASK_PRIORITIES, TASK_TYPES, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
-import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { logActivity } from '@/lib/activityLogger';
 import { translateDbError } from '@/lib/translateDbError';
-import { useSaleNotes } from '@/hooks/useSaleNotes';
-import { SaleNotesTab } from '@/components/sales/SaleNotesTab';
 import { cn, safeFormatDate } from '@/lib/utils';
 
 /* ── constants ── */
@@ -373,7 +373,6 @@ export default function SaleDetailPage() {
       return newStatus;
     },
     onSuccess: async (newStatus) => {
-      const oldLabel = SALE_STATUSES.find((s) => s.value === sale?.status)?.label || sale?.status;
       const newLabel = SALE_STATUSES.find((s) => s.value === newStatus)?.label || newStatus;
       if (profile) {
         await logActivity({
@@ -382,7 +381,7 @@ export default function SaleDetailPage() {
           entityId: id,
           customerId: sale?.customer?.id,
           carId: sale?.car?.id,
-          description: `Status vânzare schimbat: ${oldLabel} → ${newLabel}`,
+          description: `Vânzare status: ${newLabel}`,
           metadata: { sale_id: id, old_status: sale?.status, new_status: newStatus },
         });
       }
@@ -392,7 +391,12 @@ export default function SaleDetailPage() {
           action: {
             label: 'Generează',
             onClick: () => {
-              if (id) generateProcesVerbal.mutate({ entityType: 'sale', entityId: id, documentType: 'proces_verbal' });
+              if (id)
+                generateProcesVerbal.mutate({
+                  entityType: 'sale',
+                  entityId: id,
+                  documentType: 'proces_verbal',
+                });
             },
           },
         });
@@ -539,7 +543,12 @@ export default function SaleDetailPage() {
       label: 'Generează Proces Verbal',
       icon: Printer,
       onClick: () => {
-        if (id) generateProcesVerbal.mutate({ entityType: 'sale', entityId: id, documentType: 'proces_verbal' });
+        if (id)
+          generateProcesVerbal.mutate({
+            entityType: 'sale',
+            entityId: id,
+            documentType: 'proces_verbal',
+          });
       },
       disabled: generateProcesVerbal.isPending,
       visibleStatuses: ['delivered', 'ready'],
@@ -568,7 +577,7 @@ export default function SaleDetailPage() {
       {sale.customer.phone && (
         <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
           <a
-            href={`tel:${sale.customer.phone.replace(/[^0-9+\-]/g, '')}`}
+            href={`tel:${sale.customer.phone.replace(/[^0-9+-]/g, '')}`}
             aria-label="Sună clientul"
           >
             <Phone className="h-4 w-4" />
@@ -1389,7 +1398,12 @@ export default function SaleDetailPage() {
                       className="w-full gap-1.5"
                       disabled={generateProcesVerbal.isPending}
                       onClick={() => {
-                        if (id) generateProcesVerbal.mutate({ entityType: 'sale', entityId: id, documentType: 'proces_verbal' });
+                        if (id)
+                          generateProcesVerbal.mutate({
+                            entityType: 'sale',
+                            entityId: id,
+                            documentType: 'proces_verbal',
+                          });
                       }}
                     >
                       {generateProcesVerbal.isPending ? (

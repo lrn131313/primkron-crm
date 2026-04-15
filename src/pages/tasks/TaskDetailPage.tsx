@@ -318,13 +318,15 @@ export default function TaskDetailPage() {
       }
 
       if (profile) {
+        const newLabel = TASK_STATUSES.find((s) => s.value === newStatus)?.label || newStatus;
         logActivity({
           actionType: newStatus === 'completed' ? 'task_completed' : 'task_updated',
           entityType: 'tasks',
           entityId: task.id,
           customerId: task.related_customer_id || undefined,
           carId: task.related_car_id || undefined,
-          description: `Status schimbat: ${oldStatus} → ${newStatus}`,
+          description: `Sarcină status: ${newLabel}`,
+          metadata: { old_status: oldStatus, new_status: newStatus },
         });
       }
 
