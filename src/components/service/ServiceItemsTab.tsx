@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
 import { useServiceFormInstance } from '@/features/service-form/context/ServiceFormContext';
 import { SERVICE_ITEM_TYPES } from '@/hooks/useServiceOrders';
 
@@ -41,11 +42,28 @@ export function ServiceItemsTab() {
           <Wrench className="h-4 w-4 text-primary" />
           Lucrări
         </h3>
+        <Button
+          type="button"
+          size="sm"
+          className="h-8 text-sm"
+          onClick={() =>
+            itemFields.append({
+              item_type: 'labor',
+              description: '',
+              quantity: 1,
+              unit_price: 0,
+            })
+          }
+        >
+          <Plus className="h-3.5 w-3.5 mr-1" />
+          Lucrare
+        </Button>
       </div>
 
-      <div className="space-y-3">
+      <div className="flex flex-col gap-4">
         {itemFields.fields.map((field, index) => (
-          <div key={field._rhf_id} className="space-y-2 rounded-md border border-border/60 p-3">
+          <div key={field._rhf_id} className="flex flex-col gap-2">
+            {index > 0 && <Separator className="mb-2" />}
             <div className="flex items-center gap-2">
               <Input
                 className="flex-1 h-8 text-sm"
@@ -111,25 +129,7 @@ export function ServiceItemsTab() {
         ))}
       </div>
 
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="h-8 text-sm"
-        onClick={() =>
-          itemFields.append({
-            item_type: 'labor',
-            description: '',
-            quantity: 1,
-            unit_price: 0,
-          })
-        }
-      >
-        <Plus className="h-3.5 w-3.5 mr-1" />
-        Adaugă Lucrare
-      </Button>
-
-      <div className="text-right text-sm font-semibold pt-2 border-t">
+      <div className="mt-4 pt-3 border-t text-right text-sm font-semibold">
         Subtotal Manoperă: {formatCurrency(laborSubtotal)} RON
       </div>
     </div>
