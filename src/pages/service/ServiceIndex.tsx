@@ -2,7 +2,6 @@ import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ServiceDetailsSheet } from '@/components/service/ServiceDetailsSheet';
 import { ServiceFilters as ServiceFiltersComponent } from '@/components/service/ServiceFilters';
 import { ServiceKPICards } from '@/components/service/ServiceKPICards';
 import { ServiceList } from '@/components/service/ServiceList';
@@ -29,8 +28,6 @@ import {
 const ServiceIndex = () => {
   const navigate = useNavigate();
   const [filters, setFilters] = useState<ServiceFilters>({});
-  const [detailsOrder, setDetailsOrder] = useState<ServiceOrderWithRelations | null>(null);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [deleteOrderId, setDeleteOrderId] = useState<string | null>(null);
   const [selectedServiceIds, setSelectedServiceIds] = useState<Set<string>>(new Set());
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
@@ -62,22 +59,10 @@ const ServiceIndex = () => {
     navigate(`/service/${order.id}`);
   };
 
-  const handleEditFromDetails = () => {
-    if (detailsOrder) {
-      navigate(`/service/${detailsOrder.id}/editare`);
-    }
-  };
-
   // ---- Status change ----
   const handleStatusChange = async (orderId: string, status: string) => {
     try {
       await updateStatus.mutateAsync({ id: orderId, status: status as ServiceOrderStatus });
-      // Update local state for immediate feedback in details sheet
-      if (detailsOrder?.id === orderId) {
-        setDetailsOrder((prev) =>
-          prev ? { ...prev, status: status as ServiceOrderStatus } : null
-        );
-      }
     } catch {
       // toast is shown by mutation onError
     }
@@ -88,22 +73,11 @@ const ServiceIndex = () => {
     setDeleteOrderId(orderId);
   };
 
-  const handleDeleteFromDetails = () => {
-    if (detailsOrder) {
-      setIsDetailsOpen(false);
-      setTimeout(() => {
-        setDeleteOrderId(detailsOrder.id);
-      }, 350);
-    }
-  };
-
   const confirmDelete = async () => {
     if (deleteOrderId) {
       try {
         await deleteOrder.mutateAsync(deleteOrderId);
         setDeleteOrderId(null);
-        setIsDetailsOpen(false);
-        setDetailsOrder(null);
       } catch {
         setDeleteOrderId(null);
         // toast is shown by mutation onError
@@ -262,16 +236,6 @@ const ServiceIndex = () => {
         onBatchStatusChange={handleBatchStatusChange}
         onBatchDelete={() => setShowBatchDeleteConfirm(true)}
         onClearSelection={() => setSelectedServiceIds(new Set())}
-      />
-
-      {/* Details Sheet */}
-      <ServiceDetailsSheet
-        order={detailsOrder}
-        open={isDetailsOpen}
-        onOpenChange={setIsDetailsOpen}
-        onEdit={handleEditFromDetails}
-        onDelete={handleDeleteFromDetails}
-        onStatusChange={(status) => detailsOrder && handleStatusChange(detailsOrder.id, status)}
       />
 
       {/* Delete Confirmation */}
