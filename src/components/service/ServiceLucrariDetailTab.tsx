@@ -54,24 +54,32 @@ export function ServiceLucrariDetailTab({
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
-                  <TableHead>Descriere</TableHead>
-                  <TableHead className="w-[100px]">Tip</TableHead>
-                  <TableHead className="w-[70px] text-right">Cant.</TableHead>
-                  <TableHead className="w-[100px] text-right">Preț unit.</TableHead>
-                  <TableHead className="w-[110px] text-right">Total</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Descriere</TableHead>
+                  <TableHead className="w-[100px] text-xs uppercase tracking-wider">Tip</TableHead>
+                  <TableHead className="w-[70px] text-right text-xs uppercase tracking-wider">
+                    Cant.
+                  </TableHead>
+                  <TableHead className="w-[100px] text-right text-xs uppercase tracking-wider">
+                    Preț unit.
+                  </TableHead>
+                  <TableHead className="w-[110px] text-right text-xs uppercase tracking-wider">
+                    Total
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {order.service_items?.map((item) => (
                   <TableRow key={item.id}>
-                    <TableCell className="font-medium">{item.description}</TableCell>
-                    <TableCell className="text-muted-foreground text-sm">
+                    <TableCell className="text-xs font-medium">{item.description}</TableCell>
+                    <TableCell className="text-muted-foreground text-xs">
                       {SERVICE_ITEM_TYPES.find((t) => t.value === item.item_type)?.label ||
                         item.item_type}
                     </TableCell>
-                    <TableCell className="text-right">{item.quantity}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(item.unit_price)}</TableCell>
-                    <TableCell className="text-right font-medium">
+                    <TableCell className="text-right text-xs">{item.quantity}</TableCell>
+                    <TableCell className="text-right text-xs">
+                      {formatCurrency(item.unit_price)}
+                    </TableCell>
+                    <TableCell className="text-right text-xs font-medium">
                       {formatCurrency(item.total_price)}
                     </TableCell>
                   </TableRow>
@@ -107,19 +115,27 @@ export function ServiceLucrariDetailTab({
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
-                  <TableHead>Denumire</TableHead>
-                  <TableHead className="w-[70px] text-right">Cant.</TableHead>
-                  <TableHead className="w-[100px] text-right">Preț unit.</TableHead>
-                  <TableHead className="w-[110px] text-right">Total</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Denumire</TableHead>
+                  <TableHead className="w-[70px] text-right text-xs uppercase tracking-wider">
+                    Cant.
+                  </TableHead>
+                  <TableHead className="w-[100px] text-right text-xs uppercase tracking-wider">
+                    Preț unit.
+                  </TableHead>
+                  <TableHead className="w-[110px] text-right text-xs uppercase tracking-wider">
+                    Total
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {order.service_parts?.map((part) => (
                   <TableRow key={part.id}>
-                    <TableCell className="font-medium">{part.part_name}</TableCell>
-                    <TableCell className="text-right">{part.quantity}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(part.unit_price)}</TableCell>
-                    <TableCell className="text-right font-medium">
+                    <TableCell className="text-xs font-medium">{part.part_name}</TableCell>
+                    <TableCell className="text-right text-xs">{part.quantity}</TableCell>
+                    <TableCell className="text-right text-xs">
+                      {formatCurrency(part.unit_price)}
+                    </TableCell>
+                    <TableCell className="text-right text-xs font-medium">
                       {formatCurrency(part.total_price)}
                     </TableCell>
                   </TableRow>

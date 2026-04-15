@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { logActivity } from '@/lib/activityLogger';
 import { useAuth } from './useAuth';
-import { queryKeys } from '@/lib/queryKeys';
 
 export interface ServiceNote {
   id: string;
@@ -90,8 +90,26 @@ export function useServiceNotes(serviceOrderId: string | null) {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['service-notes', serviceOrderId] });
     },
-    onSuccess: () => {
+    onSuccess: async (newNote) => {
       toast.success('Notă adăugată');
+      if (profile && serviceOrderId) {
+        const preview =
+          newNote.content.length > 40 ? `${newNote.content.slice(0, 40)}...` : newNote.content;
+        const { data: order } = await supabase
+          .from('service_orders')
+          .select('customer_id, car_id')
+          .eq('id', serviceOrderId)
+          .maybeSingle();
+        await logActivity({
+          actionType: 'note_created',
+          entityType: 'service_orders',
+          entityId: serviceOrderId,
+          customerId: order?.customer_id || undefined,
+          carId: order?.car_id || undefined,
+          description: `Notă adăugată: ${preview}`,
+        });
+        queryClient.invalidateQueries({ queryKey: ['service-activity-log', serviceOrderId] });
+      }
     },
   });
 
@@ -125,8 +143,24 @@ export function useServiceNotes(serviceOrderId: string | null) {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['service-notes', serviceOrderId] });
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success('Notă actualizată');
+      if (profile && serviceOrderId) {
+        const { data: order } = await supabase
+          .from('service_orders')
+          .select('customer_id, car_id')
+          .eq('id', serviceOrderId)
+          .maybeSingle();
+        await logActivity({
+          actionType: 'note_updated',
+          entityType: 'service_orders',
+          entityId: serviceOrderId,
+          customerId: order?.customer_id || undefined,
+          carId: order?.car_id || undefined,
+          description: 'Notă editată',
+        });
+        queryClient.invalidateQueries({ queryKey: ['service-activity-log', serviceOrderId] });
+      }
     },
   });
 
@@ -158,8 +192,24 @@ export function useServiceNotes(serviceOrderId: string | null) {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['service-notes', serviceOrderId] });
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success('Notă ștearsă');
+      if (profile && serviceOrderId) {
+        const { data: order } = await supabase
+          .from('service_orders')
+          .select('customer_id, car_id')
+          .eq('id', serviceOrderId)
+          .maybeSingle();
+        await logActivity({
+          actionType: 'note_deleted',
+          entityType: 'service_orders',
+          entityId: serviceOrderId,
+          customerId: order?.customer_id || undefined,
+          carId: order?.car_id || undefined,
+          description: 'Notă ștearsă',
+        });
+        queryClient.invalidateQueries({ queryKey: ['service-activity-log', serviceOrderId] });
+      }
     },
   });
 

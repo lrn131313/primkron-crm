@@ -31,6 +31,8 @@ const ACTION_CONFIG: Record<string, ActionConfig> = {
   service_status_changed: { icon: Wrench, bg: 'bg-indigo-500' },
   service_deleted: { icon: Trash2, bg: 'bg-red-500' },
   note_created: { icon: MessageSquare, bg: 'bg-purple-500' },
+  note_updated: { icon: Pencil, bg: 'bg-purple-500' },
+  note_deleted: { icon: Trash2, bg: 'bg-purple-500' },
 };
 
 const DEFAULT_ACTION: ActionConfig = { icon: Activity, bg: 'bg-muted-foreground' };
