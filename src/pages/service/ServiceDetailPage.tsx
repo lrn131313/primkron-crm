@@ -11,7 +11,6 @@ import {
   FileText,
   Loader2,
   MessageSquare,
-  Package,
   Pencil,
   Plus,
   Receipt,
@@ -31,6 +30,7 @@ import {
   useDetailPageTabs,
 } from '@/components/detail-pages';
 import { ServiceInfoDetailTab } from '@/components/service/ServiceInfoDetailTab';
+import { ServiceLucrariDetailTab } from '@/components/service/ServiceLucrariDetailTab';
 import { ServicePhotosTab } from '@/components/service/ServicePhotosTab';
 import {
   AlertDialog,
@@ -46,20 +46,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
 import { useServiceDetailsStats } from '@/hooks/useServiceDetailsStats';
 import { useServiceNotes } from '@/hooks/useServiceNotes';
 import {
-  SERVICE_ITEM_TYPES,
   type ServiceOrderStatus,
   useServiceOrderById,
   useServiceOrders,
@@ -299,120 +290,12 @@ export default function ServiceDetailPage() {
         {
           id: 'lucrari',
           content: (
-            <div className="space-y-5">
-              {/* Lucrări */}
-              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-semibold flex items-center gap-2">
-                    <Wrench className="h-4 w-4 text-primary" /> Lucrări ({itemCount})
-                  </h3>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8 text-sm"
-                    onClick={() => navigate(`/service/${order.id}/editare?tab=lucrari`)}
-                  >
-                    <Plus className="h-4 w-4 mr-1" /> Adaugă
-                  </Button>
-                </div>
-                {itemCount > 0 ? (
-                  <div className="rounded-md border overflow-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
-                          <TableHead>Descriere</TableHead>
-                          <TableHead className="w-[100px]">Tip</TableHead>
-                          <TableHead className="w-[70px] text-right">Cant.</TableHead>
-                          <TableHead className="w-[100px] text-right">Preț unit.</TableHead>
-                          <TableHead className="w-[110px] text-right">Total</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {order.service_items?.map((item) => (
-                          <TableRow key={item.id}>
-                            <TableCell className="font-medium">{item.description}</TableCell>
-                            <TableCell className="text-muted-foreground text-sm">
-                              {SERVICE_ITEM_TYPES.find((t) => t.value === item.item_type)?.label ||
-                                item.item_type}
-                            </TableCell>
-                            <TableCell className="text-right">{item.quantity}</TableCell>
-                            <TableCell className="text-right">
-                              {formatCurrency(item.unit_price)}
-                            </TableCell>
-                            <TableCell className="text-right font-medium">
-                              {formatCurrency(item.total_price)}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground text-center py-6">
-                    Nicio lucrare adăugată.
-                  </p>
-                )}
-                <div className="flex justify-end pt-3 text-sm font-semibold">
-                  Subtotal Manoperă: {formatCurrency(order.labor_total || 0)}
-                </div>
-              </div>
-
-              {/* Piese */}
-              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-semibold flex items-center gap-2">
-                    <Package className="h-4 w-4 text-primary" /> Piese ({partCount})
-                  </h3>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8 text-sm"
-                    onClick={() => navigate(`/service/${order.id}/editare?tab=piese`)}
-                  >
-                    <Plus className="h-4 w-4 mr-1" /> Adaugă
-                  </Button>
-                </div>
-                {partCount > 0 ? (
-                  <div className="rounded-md border overflow-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
-                          <TableHead>Denumire</TableHead>
-                          <TableHead className="w-[70px] text-right">Cant.</TableHead>
-                          <TableHead className="w-[100px] text-right">Preț unit.</TableHead>
-                          <TableHead className="w-[110px] text-right">Total</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {order.service_parts?.map((part) => (
-                          <TableRow key={part.id}>
-                            <TableCell className="font-medium">{part.part_name}</TableCell>
-                            <TableCell className="text-right">{part.quantity}</TableCell>
-                            <TableCell className="text-right">
-                              {formatCurrency(part.unit_price)}
-                            </TableCell>
-                            <TableCell className="text-right font-medium">
-                              {formatCurrency(part.total_price)}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground text-center py-6">
-                    Nicio piesă adăugată.
-                  </p>
-                )}
-                <div className="flex justify-end pt-3 text-sm font-semibold">
-                  Subtotal Piese: {formatCurrency(order.parts_total || 0)}
-                </div>
-              </div>
-
-              <div className="flex justify-end text-lg font-bold border-t pt-3">
-                Total: {formatCurrency(computedTotal || 0)}
-              </div>
-            </div>
+            <ServiceLucrariDetailTab
+              order={order}
+              itemCount={itemCount}
+              partCount={partCount}
+              computedTotal={computedTotal}
+            />
           ),
         },
         {
