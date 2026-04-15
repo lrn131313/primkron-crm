@@ -57,11 +57,6 @@ export interface ServiceFormInstanceValue {
  * instance context on top.
  */
 export interface ServiceFormUiValue {
-  // ── Pre-step (car select) ──
-  preStep: 'select' | 'form';
-  onCarSelectContinue: () => void;
-  onRequestCarChange: () => void;
-
   // ── Tabs ──
   activeTab: ServiceFormTabValue;
   setActiveTab: (tab: ServiceFormTabValue) => void;
@@ -147,9 +142,6 @@ export function ServiceFormProvider({
 
   const uiValue = useMemo<ServiceFormUiValue>(
     () => ({
-      preStep: value.preStep,
-      onCarSelectContinue: value.onCarSelectContinue,
-      onRequestCarChange: value.onRequestCarChange,
       activeTab: value.activeTab,
       setActiveTab: value.setActiveTab,
       handleTabChange: value.handleTabChange,
@@ -171,9 +163,6 @@ export function ServiceFormProvider({
       confirmClose: value.confirmClose,
     }),
     [
-      value.preStep,
-      value.onCarSelectContinue,
-      value.onRequestCarChange,
       value.activeTab,
       value.setActiveTab,
       value.handleTabChange,

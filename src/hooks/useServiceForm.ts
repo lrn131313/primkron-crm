@@ -50,13 +50,8 @@ export interface UseServiceFormParams {
   onTabChangeExternal?: (tab: string) => void;
 }
 
-export type ServiceFormPreStep = 'select' | 'form';
-
 export interface UseServiceFormResult {
   form: UseFormReturn<ServiceFormValues>;
-  preStep: ServiceFormPreStep;
-  onCarSelectContinue: () => void;
-  onRequestCarChange: () => void;
   itemFields: {
     fields: Array<ServiceFormValues['items'][number] & { _rhf_id: string }>;
     append: (value: ServiceFormValues['items'][number]) => void;
@@ -133,10 +128,6 @@ export function useServiceForm({
   const [carSearchOpen, setCarSearchOpen] = useState(false);
   const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
-  // Pre-step: EDIT mode + fixedCarId skip the car-select screen.
-  const [preStep, setPreStep] = useState<ServiceFormPreStep>(() =>
-    order || fixedCarId ? 'form' : 'select'
-  );
 
   // Notes (mutations, not form state)
   const {
@@ -184,7 +175,6 @@ export function useServiceForm({
     }
 
     setActiveTabState(isValidServiceTab(defaultTab) ? defaultTab : 'general');
-    setPreStep(order || fixedCarId ? 'form' : 'select');
     setCarSearchOpen(false);
     setNewNote('');
     setEditingNoteId(null);
@@ -282,17 +272,6 @@ export function useServiceForm({
     }
   }, [activeTab, onTabChangeExternal]);
 
-  // ── Pre-step (car-select screen) ───────────────────────────────────
-  const onCarSelectContinue = useCallback(() => {
-    if (!form.getValues('car_id')) return;
-    setPreStep('form');
-  }, [form]);
-
-  const onRequestCarChange = useCallback(() => {
-    if (order) return; // edit mode: car is locked to the order
-    setPreStep('select');
-  }, [order]);
-
   // ── Close handling ─────────────────────────────────────────────────
   const handleCloseAttempt = useCallback(() => {
     if (isDirty && !order) {
@@ -327,9 +306,6 @@ export function useServiceForm({
 
   return {
     form,
-    preStep,
-    onCarSelectContinue,
-    onRequestCarChange,
     itemFields: { fields: itemFields.fields, append: itemFields.append, remove: itemFields.remove },
     partFields: { fields: partFields.fields, append: partFields.append, remove: partFields.remove },
     laborSubtotal,

@@ -1,4 +1,4 @@
-import { ArrowLeft, Car, Check, ChevronsUpDown, Save, X } from 'lucide-react';
+import { ArrowLeft, Save, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
   AlertDialog,
@@ -12,27 +12,17 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/command';
-import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   useServiceFormInstance,
   useServiceFormUi,
 } from '@/features/service-form/context/ServiceFormContext';
 import { SERVICE_FORM_TABS } from '@/hooks/useServiceForm';
-import { cn } from '@/lib/utils';
 
 interface ServiceFormShellProps {
   children: ReactNode;
@@ -42,9 +32,8 @@ interface ServiceFormShellProps {
 }
 
 /**
- * Outer layout for the service form page: breadcrumbs, car pill,
- * car-select pre-step, and the form/action container. All state is
- * read from <ServiceFormProvider>.
+ * Outer layout for the service form page: breadcrumbs + form action
+ * container. All state is read from <ServiceFormProvider>.
  */
 export function ServiceFormShell({
   children,
@@ -52,12 +41,8 @@ export function ServiceFormShell({
   open = true,
   onOpenChange,
 }: ServiceFormShellProps) {
-  const { form, order, cars, isSubmitting, canSubmit, onFormSubmit, isCarLocked } =
-    useServiceFormInstance();
+  const { order, isSubmitting, canSubmit, onFormSubmit } = useServiceFormInstance();
   const {
-    preStep,
-    onCarSelectContinue,
-    onRequestCarChange,
     activeTab,
     handleContinue: onContinue,
     handleBack: onBack,
@@ -65,19 +50,11 @@ export function ServiceFormShell({
     showCloseConfirm,
     setShowCloseConfirm,
     confirmClose: onConfirmClose,
-    carSearchOpen,
-    setCarSearchOpen,
   } = useServiceFormUi();
 
   const isEditMode = !!order;
   const isFirstTab = activeTab === SERVICE_FORM_TABS[0];
   const isLastTab = activeTab === SERVICE_FORM_TABS[SERVICE_FORM_TABS.length - 1];
-
-  const carId = form.watch('car_id');
-  const selectedCar = cars.find((c) => c.id === carId);
-  const carLabel = selectedCar
-    ? `${selectedCar.make} ${selectedCar.model}${selectedCar.year ? ` (${selectedCar.year})` : ''}`
-    : null;
 
   const formBody = (
     <form onSubmit={onFormSubmit} className="flex flex-col gap-5">
@@ -116,77 +93,9 @@ export function ServiceFormShell({
     </form>
   );
 
-  // Car-select pre-step (ADD mode, no fixedCarId)
-  const carSelectStep = (
-    <div className="pt-6 pb-10 min-h-[50vh] flex items-start justify-center">
-      <div className="w-full max-w-lg space-y-8">
-        <div className="text-center space-y-2">
-          <h2 className="text-xl font-semibold text-foreground">Pentru ce mașină?</h2>
-          <p className="text-sm text-muted-foreground">
-            Selectează mașina pentru care creezi comanda de service.
-          </p>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-5 space-y-4">
-          <Popover open={carSearchOpen} onOpenChange={setCarSearchOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                role="combobox"
-                aria-expanded={carSearchOpen}
-                className="w-full justify-between font-normal h-8 text-sm"
-              >
-                {carLabel || 'Selectează mașina'}
-                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-              <Command>
-                <CommandInput placeholder="Caută mașina..." />
-                <CommandList>
-                  <CommandEmpty>Nicio mașină găsită.</CommandEmpty>
-                  <CommandGroup>
-                    {cars.map((car) => {
-                      const label = `${car.make} ${car.model}${car.year ? ` (${car.year})` : ''}`;
-                      return (
-                        <CommandItem
-                          key={car.id}
-                          value={`${label} ${car.id}`}
-                          onSelect={() => {
-                            form.setValue('car_id', car.id, { shouldDirty: true });
-                            setCarSearchOpen(false);
-                          }}
-                        >
-                          <Check
-                            className={cn(
-                              'mr-2 h-4 w-4',
-                              carId === car.id ? 'opacity-100' : 'opacity-0'
-                            )}
-                          />
-                          {label}
-                        </CommandItem>
-                      );
-                    })}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
-          <Button
-            type="button"
-            className="w-full h-9 text-sm"
-            disabled={!carId}
-            onClick={onCarSelectContinue}
-          >
-            Continuă
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-
   const pageContent = (
     <div className="flex flex-col gap-5">
-      {/* ── PAGE HEADER (breadcrumbs + car pill) ── */}
+      {/* ── PAGE HEADER (breadcrumbs) ── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
         <div className="flex items-center gap-2">
           <button
@@ -211,36 +120,11 @@ export function ServiceFormShell({
             <span className="font-semibold text-foreground">Adaugă Comandă Nouă</span>
           )}
         </div>
-        {/* Car pill — visible in form step once a car is picked */}
-        {preStep === 'form' && carLabel && (
-          <div className="w-fit flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3 h-8 text-sm">
-            <Car className="h-3 w-3 text-muted-foreground shrink-0" />
-            <span className="text-muted-foreground font-medium truncate max-w-[260px]">
-              {carLabel}
-            </span>
-            {!isEditMode && !isCarLocked && (
-              <>
-                <span className="w-px h-4 bg-border mx-0.5" />
-                <button
-                  type="button"
-                  onClick={onRequestCarChange}
-                  className="text-primary hover:text-primary/80 transition-colors font-medium"
-                >
-                  Schimbă mașina
-                </button>
-              </>
-            )}
-          </div>
-        )}
       </div>
 
-      {preStep === 'select' ? (
-        carSelectStep
-      ) : (
-        <div className="pb-6">
-          <div className="max-w-3xl mx-auto">{formBody}</div>
-        </div>
-      )}
+      <div className="pb-6">
+        <div className="max-w-3xl mx-auto">{formBody}</div>
+      </div>
     </div>
   );
 
@@ -267,7 +151,7 @@ export function ServiceFormShell({
                   : 'Completează datele comenzii de service.'}
               </DialogDescription>
             </DialogHeader>
-            {preStep === 'select' ? carSelectStep : formBody}
+            {formBody}
           </DialogContent>
         </Dialog>
       )}
