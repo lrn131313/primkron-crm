@@ -5,13 +5,13 @@ import { Boxes, CalendarCheck, CreditCard, Loader2, Pencil, Wrench } from 'lucid
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
-  ActivityFeed,
   DetailPageHeader,
   DetailPageLayout,
   type KPICardConfig,
   kpiColors,
   useDetailPageTabs,
 } from '@/components/detail-pages';
+import { ServiceActivityDetailTab } from '@/components/service/ServiceActivityDetailTab';
 import { ServiceDocumenteDetailTab } from '@/components/service/ServiceDocumenteDetailTab';
 import { ServiceFacturareDetailTab } from '@/components/service/ServiceFacturareDetailTab';
 import { ServiceGarantieDetailTab } from '@/components/service/ServiceGarantieDetailTab';
@@ -29,6 +29,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { useServiceActivityLog } from '@/hooks/useServiceActivityLog';
 import { useServiceDetailsStats } from '@/hooks/useServiceDetailsStats';
 import { useServiceNotes } from '@/hooks/useServiceNotes';
 import {
@@ -86,27 +87,7 @@ export default function ServiceDetailPage() {
 
   const { notes: serviceNotes } = useServiceNotes(id || null);
 
-  // Activity log for this service order
-  const {
-    data: activityLogs = [],
-    isLoading: activityLoading,
-    error: activityError,
-  } = useQuery({
-    queryKey: ['activity-log', 'service_order', id],
-    queryFn: async () => {
-      if (!id) return [];
-      const { data, error } = await supabase
-        .from('activity_log')
-        .select('*')
-        .eq('entity_type', 'service_order')
-        .eq('entity_id', id)
-        .order('created_at', { ascending: false })
-        .limit(50);
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!id,
-  });
+  const { data: activityLogs = [], isLoading: activityLoading } = useServiceActivityLog(id);
 
   // Check if the car has an active sale
   const { data: linkedSale } = useQuery({
@@ -277,14 +258,7 @@ export default function ServiceDetailPage() {
         },
         {
           id: 'activitate',
-          content: (
-            <ActivityFeed
-              entries={activityLogs}
-              isLoading={activityLoading}
-              error={activityError}
-              hideFilters
-            />
-          ),
+          content: <ServiceActivityDetailTab entries={activityLogs} isLoading={activityLoading} />,
         },
         {
           id: 'documente',
