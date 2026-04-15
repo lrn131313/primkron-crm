@@ -18,7 +18,7 @@ import { ServiceGarantieDetailTab } from '@/components/service/ServiceGarantieDe
 import { ServiceInfoDetailTab } from '@/components/service/ServiceInfoDetailTab';
 import { ServiceLucrariDetailTab } from '@/components/service/ServiceLucrariDetailTab';
 import { ServiceNotesDetailTab } from '@/components/service/ServiceNotesDetailTab';
-import { ServicePhotosTab } from '@/components/service/ServicePhotosTab';
+import { ServicePhotosDetailTab } from '@/components/service/ServicePhotosDetailTab';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -296,7 +296,7 @@ export default function ServiceDetailPage() {
         },
         {
           id: 'fotografii',
-          content: <ServicePhotosTab serviceOrderId={order.id} />,
+          content: <ServicePhotosDetailTab serviceOrderId={order.id} />,
         },
       ]
     : [];
