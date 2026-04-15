@@ -1,15 +1,14 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { toast } from 'sonner';
 import {
   type ServerFilter,
   type ServerPaginatedResult,
   useServerPaginatedQuery,
 } from '@/hooks/useServerPaginatedQuery';
+import { useServiceMutations } from '@/hooks/useServiceMutations';
 import { supabase } from '@/integrations/supabase/client';
-import { logActivity } from '@/lib/activityLogger';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from './useAuth';
 
 // ============================================================================
 // TYPES
@@ -193,9 +192,9 @@ export interface ServiceFilters {
 // ============================================================================
 
 export function useServiceOrders(filters: ServiceFilters = {}) {
-  const { profile, role } = useAuth();
-  const queryClient = useQueryClient();
+  const { profile } = useAuth();
   const dealershipId = profile?.dealership_id;
+  const mutations = useServiceMutations();
 
   // ---- FETCH ORDERS ----
   const {
@@ -298,306 +297,12 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
     [orders]
   );
 
-  // ---- ADD ORDER ----
-  const addOrder = useMutation({
-    mutationFn: async (input: ServiceOrderInsert) => {
-      if (!dealershipId || !profile?.id) throw new Error('Nu sunteți autentificat');
-
-      const { items, parts, ...orderData } = input;
-
-      // Sanitize empty date strings to null (Postgres rejects "")
-      if (orderData.reception_date === '') orderData.reception_date = new Date().toISOString();
-      if (orderData.estimated_completion === '') orderData.estimated_completion = null;
-
-      // Insert order
-      const { data: order, error: orderError } = await supabase
-        .from('service_orders')
-        .insert({
-          ...orderData,
-          dealership_id: dealershipId,
-          created_by: profile.id,
-          order_number: '', // trigger generates this
-        })
-        .select()
-        .single();
-
-      if (orderError) throw orderError;
-
-      // Insert items
-      if (items && items.length > 0) {
-        const { error: itemsError } = await supabase.from('service_items').insert(
-          items.map((item, idx) => ({
-            service_order_id: order.id,
-            description: item.description,
-            item_type: item.item_type || 'labor',
-            quantity: item.quantity || 1,
-            unit_price: item.unit_price || 0,
-            total_price: (item.quantity || 1) * (item.unit_price || 0),
-            sort_order: item.sort_order ?? idx,
-          }))
-        );
-        if (itemsError) throw itemsError;
-      }
-
-      // Insert parts
-      if (parts && parts.length > 0) {
-        const { error: partsError } = await supabase.from('service_parts').insert(
-          parts.map((part, idx) => ({
-            service_order_id: order.id,
-            part_name: part.part_name,
-            part_number: part.part_number || null,
-            quantity: part.quantity || 1,
-            unit_price: part.unit_price || 0,
-            total_price: (part.quantity || 1) * (part.unit_price || 0),
-            supplier: part.supplier || null,
-            sort_order: part.sort_order ?? idx,
-          }))
-        );
-        if (partsError) throw partsError;
-      }
-
-      return order;
-    },
-    onSuccess: async (order) => {
-      queryClient.invalidateQueries({ queryKey: ['service_orders'], exact: false });
-      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
-      toast.success('Comanda de service a fost creată.');
-      if (profile) {
-        await logActivity({
-          actionType: 'service_created',
-          entityType: 'service_orders',
-          entityId: order.id,
-          customerId: order.customer_id || undefined,
-          carId: order.car_id || undefined,
-          description: `Comandă service creată: ${order.order_number}`,
-        });
-        // Also insert note into service_notes table so it appears in the Notițe tab
-        if (order.internal_notes?.trim()) {
-          try {
-            await supabase.from('service_notes').insert({
-              service_order_id: order.id,
-              dealership_id: dealershipId,
-              created_by: profile.id,
-              content: order.internal_notes.trim(),
-            });
-            queryClient.invalidateQueries({ queryKey: ['service-notes', order.id] });
-          } catch (e) {
-            console.error('Failed to insert service note:', e);
-          }
-        }
-      }
-      if (order.customer_id) {
-        queryClient.invalidateQueries({ queryKey: ['customer-activity-log', order.customer_id] });
-      }
-      if (order.car_id) {
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', order.car_id] });
-      }
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut crea comanda.');
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
-    },
-  });
-
-  // ---- UPDATE ORDER ----
-  const updateOrder = useMutation({
-    mutationFn: async ({
-      id,
-      items,
-      parts,
-      ...updates
-    }: Partial<ServiceOrderInsert> & {
-      id: string;
-      items?: ServiceItemInsert[];
-      parts?: ServicePartInsert[];
-    }) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-
-      const { error: updateError } = await supabase
-        .from('service_orders')
-        .update(updates)
-        .eq('id', id)
-        .eq('dealership_id', dealershipId);
-
-      if (updateError) throw updateError;
-
-      // Replace items if provided
-      if (items !== undefined) {
-        await supabase.from('service_items').delete().eq('service_order_id', id);
-        if (items.length > 0) {
-          const { error: itemsError } = await supabase.from('service_items').insert(
-            items.map((item, idx) => ({
-              service_order_id: id,
-              description: item.description,
-              item_type: item.item_type || 'labor',
-              quantity: item.quantity || 1,
-              unit_price: item.unit_price || 0,
-              total_price: (item.quantity || 1) * (item.unit_price || 0),
-              sort_order: item.sort_order ?? idx,
-            }))
-          );
-          if (itemsError) throw itemsError;
-        }
-      }
-
-      // Replace parts if provided
-      if (parts !== undefined) {
-        await supabase.from('service_parts').delete().eq('service_order_id', id);
-        if (parts.length > 0) {
-          const { error: partsError } = await supabase.from('service_parts').insert(
-            parts.map((part, idx) => ({
-              service_order_id: id,
-              part_name: part.part_name,
-              part_number: part.part_number || null,
-              quantity: part.quantity || 1,
-              unit_price: part.unit_price || 0,
-              total_price: (part.quantity || 1) * (part.unit_price || 0),
-              supplier: part.supplier || null,
-              sort_order: part.sort_order ?? idx,
-            }))
-          );
-          if (partsError) throw partsError;
-        }
-      }
-    },
-    onSuccess: async (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
-      queryClient.invalidateQueries({ queryKey: ['service_order', variables.id] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
-      toast.success('Comanda a fost actualizată.');
-      // Find the order in cache to get customer_id
-      const order = orders.find((o) => o.id === variables.id);
-      if (profile && order) {
-        await logActivity({
-          actionType: 'service_updated',
-          entityType: 'service_orders',
-          entityId: variables.id,
-          customerId: order.customer_id || undefined,
-          carId: order.car_id || undefined,
-          description: `Comandă service actualizată: ${order.order_number}`,
-        });
-        if (order.customer_id) {
-          queryClient.invalidateQueries({ queryKey: ['customer-activity-log', order.customer_id] });
-        }
-        if (order.car_id) {
-          queryClient.invalidateQueries({ queryKey: ['car-activity-log', order.car_id] });
-        }
-      }
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut actualiza comanda.');
-    },
-  });
-
-  // ---- UPDATE STATUS ----
-  const updateStatus = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: ServiceOrderStatus }) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-
-      const updates: { status: ServiceOrderStatus; completed_at?: string } = { status };
-      if (status === 'completed') {
-        updates.completed_at = new Date().toISOString();
-      }
-
-      const { error } = await supabase
-        .from('service_orders')
-        .update(updates)
-        .eq('id', id)
-        .eq('dealership_id', dealershipId);
-
-      if (error) throw error;
-    },
-    onSuccess: async (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
-      queryClient.invalidateQueries({ queryKey: ['service_order', variables.id] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
-      // Toast is shown by DetailPageHeader — no duplicate here
-      const order = orders.find((o) => o.id === variables.id);
-      if (profile) {
-        await logActivity({
-          actionType: 'service_status_changed',
-          entityType: 'service_orders',
-          entityId: variables.id,
-          customerId: order?.customer_id || undefined,
-          carId: order?.car_id || undefined,
-          description: `Service: status → ${variables.status}`,
-        });
-        if (order?.customer_id) {
-          queryClient.invalidateQueries({ queryKey: ['customer-activity-log', order.customer_id] });
-        }
-        if (order?.car_id) {
-          queryClient.invalidateQueries({ queryKey: ['car-activity-log', order.car_id] });
-        }
-      }
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut actualiza statusul.');
-    },
-  });
-
-  // ---- DELETE ORDER ----
-  const deleteOrder = useMutation({
-    mutationFn: async (id: string) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-
-      // Fetch order info before deletion for the activity log
-      const { data: orderData } = await supabase
-        .from('service_orders')
-        .select('order_number, customer_id, car_id')
-        .eq('id', id)
-        .single();
-
-      const { error } = await supabase
-        .from('service_orders')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', id)
-        .eq('dealership_id', dealershipId);
-
-      if (error) throw error;
-      return {
-        id,
-        orderNumber: orderData?.order_number,
-        customerId: orderData?.customer_id,
-        carId: orderData?.car_id,
-      };
-    },
-    onSuccess: async (result) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
-      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
-      toast.success('Comanda a fost ștearsă.');
-      if (profile && result) {
-        await logActivity({
-          actionType: 'service_deleted',
-          entityType: 'service_orders',
-          entityId: result.id,
-          customerId: result.customerId || undefined,
-          carId: result.carId || undefined,
-          description: `Comandă service ștearsă: ${result.orderNumber || ''}`,
-        });
-      }
-      if (result?.customerId) {
-        queryClient.invalidateQueries({ queryKey: ['customer-activity-log', result.customerId] });
-      }
-      if (result?.carId) {
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', result.carId] });
-      }
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut șterge comanda.');
-    },
-  });
-
   return {
     orders,
     isLoading,
     error,
     kpis,
-    addOrder,
-    updateOrder,
-    updateStatus,
-    deleteOrder,
+    ...mutations,
   };
 }
 
@@ -617,17 +322,18 @@ const SERVICE_ORDER_SELECT = `
 
 export interface UseServiceOrdersPaginatedResult
   extends ServerPaginatedResult<ServiceOrderWithRelations> {
-  updateOrder: ReturnType<typeof useServiceOrders>['updateOrder'];
-  updateStatus: ReturnType<typeof useServiceOrders>['updateStatus'];
-  deleteOrder: ReturnType<typeof useServiceOrders>['deleteOrder'];
+  addOrder: ReturnType<typeof useServiceMutations>['addOrder'];
+  updateOrder: ReturnType<typeof useServiceMutations>['updateOrder'];
+  updateStatus: ReturnType<typeof useServiceMutations>['updateStatus'];
+  deleteOrder: ReturnType<typeof useServiceMutations>['deleteOrder'];
 }
 
 export function useServiceOrdersPaginated(
   filters: ServiceFilters = {}
 ): UseServiceOrdersPaginatedResult {
   const { profile } = useAuth();
-  const queryClient = useQueryClient();
   const dealershipId = profile?.dealership_id;
+  const mutations = useServiceMutations();
 
   const serverFilters = useMemo<ServerFilter[]>(() => {
     const result: ServerFilter[] = [];
@@ -665,131 +371,9 @@ export function useServiceOrdersPaginated(
     queryKeyPrefix: queryKeys.serviceOrders,
   });
 
-  // --- Mutations (forwarded from useServiceOrders) ---
-  // We instantiate minimal mutations here to avoid a circular dependency
-
-  const updateOrder = useMutation({
-    mutationFn: async ({
-      id,
-      items,
-      parts,
-      ...updates
-    }: Partial<ServiceOrderInsert> & {
-      id: string;
-      items?: ServiceItemInsert[];
-      parts?: ServicePartInsert[];
-    }) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-
-      const { error: updateError } = await supabase
-        .from('service_orders')
-        .update(updates)
-        .eq('id', id)
-        .eq('dealership_id', dealershipId);
-
-      if (updateError) throw updateError;
-
-      if (items !== undefined) {
-        await supabase.from('service_items').delete().eq('service_order_id', id);
-        if (items.length > 0) {
-          const { error: itemsError } = await supabase.from('service_items').insert(
-            items.map((item, idx) => ({
-              service_order_id: id,
-              description: item.description,
-              item_type: item.item_type || 'labor',
-              quantity: item.quantity || 1,
-              unit_price: item.unit_price || 0,
-              total_price: (item.quantity || 1) * (item.unit_price || 0),
-              sort_order: item.sort_order ?? idx,
-            }))
-          );
-          if (itemsError) throw itemsError;
-        }
-      }
-
-      if (parts !== undefined) {
-        await supabase.from('service_parts').delete().eq('service_order_id', id);
-        if (parts.length > 0) {
-          const { error: partsError } = await supabase.from('service_parts').insert(
-            parts.map((part, idx) => ({
-              service_order_id: id,
-              part_name: part.part_name,
-              part_number: part.part_number || null,
-              quantity: part.quantity || 1,
-              unit_price: part.unit_price || 0,
-              total_price: (part.quantity || 1) * (part.unit_price || 0),
-              supplier: part.supplier || null,
-              sort_order: part.sort_order ?? idx,
-            }))
-          );
-          if (partsError) throw partsError;
-        }
-      }
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
-      queryClient.invalidateQueries({ queryKey: ['service_order', variables.id] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
-      toast.success('Comanda a fost actualizată.');
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut actualiza comanda.');
-    },
-  });
-
-  const updateStatus = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: ServiceOrderStatus }) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-
-      const updates: { status: ServiceOrderStatus; completed_at?: string } = { status };
-      if (status === 'completed') {
-        updates.completed_at = new Date().toISOString();
-      }
-
-      const { error } = await supabase
-        .from('service_orders')
-        .update(updates)
-        .eq('id', id)
-        .eq('dealership_id', dealershipId);
-
-      if (error) throw error;
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
-      queryClient.invalidateQueries({ queryKey: ['service_order', variables.id] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
-      toast.success('Statusul a fost actualizat.');
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut actualiza statusul.');
-    },
-  });
-
-  const deleteOrder = useMutation({
-    mutationFn: async (id: string) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-      const { error } = await supabase
-        .from('service_orders')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', id)
-        .eq('dealership_id', dealershipId);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
-      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
-      toast.success('Comanda a fost ștearsă.');
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut șterge comanda.');
-    },
-  });
-
   return {
     ...paginated,
-    updateOrder,
-    updateStatus,
-    deleteOrder,
+    ...mutations,
   };
 }
 
