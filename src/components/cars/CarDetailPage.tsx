@@ -77,9 +77,9 @@ interface CarDetailPageProps {
 
 const VALID_TABS = [
   'info',
-  'echipament',
   'note',
   'activitate',
+  'echipament',
   'financiar',
   'vanzari',
   'documente',
@@ -154,9 +154,9 @@ export function CarDetailPage({
         label: 'General',
         items: [
           { id: 'info', label: 'Info', Icon: Info },
-          { id: 'echipament', label: 'Dotări', Icon: ListChecks },
           { id: 'note', label: 'Note', Icon: MessageSquare, count: carNotes?.length || undefined },
           { id: 'activitate', label: 'Activitate', Icon: History },
+          { id: 'echipament', label: 'Dotări', Icon: ListChecks },
         ],
       },
       {

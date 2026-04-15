@@ -76,9 +76,9 @@ export function useServiceDetailPageHeader({
       label: 'General',
       items: [
         { id: 'info', label: 'Info', Icon: Info },
-        { id: 'lucrari', label: 'Lucrări', Icon: Wrench, count: workCount || undefined },
         { id: 'note', label: 'Note', Icon: MessageSquare, count: notesCount || undefined },
         { id: 'activitate', label: 'Activitate', Icon: History },
+        { id: 'lucrari', label: 'Lucrări', Icon: Wrench, count: workCount || undefined },
       ],
     },
     {
@@ -87,7 +87,7 @@ export function useServiceDetailPageHeader({
       items: [
         { id: 'garantie', label: 'Garanție', Icon: Shield },
         { id: 'documente', label: 'Documente', Icon: FileText },
-        { id: 'facturare', label: 'Facturare', Icon: Receipt },
+        { id: 'facturare', label: 'Facturi', Icon: Receipt },
       ],
     },
     {

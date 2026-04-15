@@ -63,10 +63,10 @@ const formatCurrency = (value: number, currency: string = 'RON') =>
 
 const VALID_TABS = [
   'info',
-  'lucrari',
-  'garantie',
   'note',
   'activitate',
+  'lucrari',
+  'garantie',
   'documente',
   'facturare',
   'fotografii',

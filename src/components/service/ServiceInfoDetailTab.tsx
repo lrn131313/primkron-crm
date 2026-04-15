@@ -96,28 +96,33 @@ export function ServiceInfoDetailTab({
         .join(' · ')
     : null;
 
+  const subtitleHasContent = (customerName && incidentLink) || order.mechanic_text;
+
   return (
-    <div className="space-y-5">
-      {/* Subtitle (customer + mechanic) */}
-      <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-        {customerName && incidentLink && (
-          <button
-            type="button"
-            className="flex items-center gap-1.5 hover:text-foreground transition-colors text-left"
-            onClick={() => order.customer_id && navigate(`/clienti/${order.customer_id}`)}
-          >
-            <UserIcon className="h-3.5 w-3.5 shrink-0" />
-            <span className="hover:underline">{customerName}</span>
-            {order.customer?.phone && <span className="text-xs">({order.customer.phone})</span>}
-          </button>
-        )}
-        {order.mechanic_text && (
-          <span className="flex items-center gap-1.5">
-            <Wrench className="h-3.5 w-3.5 shrink-0" />
-            {order.mechanic_text}
-          </span>
-        )}
-      </div>
+    <div className="flex flex-col gap-5">
+      {/* Subtitle (customer + mechanic) — rendered only when there is content so it
+          doesn't leave a phantom 20px gap between KPI and the cards below */}
+      {subtitleHasContent && (
+        <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+          {customerName && incidentLink && (
+            <button
+              type="button"
+              className="flex items-center gap-1.5 hover:text-foreground transition-colors text-left"
+              onClick={() => order.customer_id && navigate(`/clienti/${order.customer_id}`)}
+            >
+              <UserIcon className="h-3.5 w-3.5 shrink-0" />
+              <span className="hover:underline">{customerName}</span>
+              {order.customer?.phone && <span className="text-xs">({order.customer.phone})</span>}
+            </button>
+          )}
+          {order.mechanic_text && (
+            <span className="flex items-center gap-1.5">
+              <Wrench className="h-3.5 w-3.5 shrink-0" />
+              {order.mechanic_text}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Test drive incident banner */}
       {incidentLink && (
@@ -143,189 +148,199 @@ export function ServiceInfoDetailTab({
         </div>
       )}
 
-      {/* Car + Order Details */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <div className="rounded-xl border border-border bg-card p-5 relative">
-          <div className="flex items-center justify-between mb-4 h-8">
-            <h3 className="text-sm font-semibold flex items-center gap-2">
-              <Car className="h-4 w-4 text-primary" /> Mașină
-            </h3>
-            {order.car && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6"
-                onClick={() => window.open(`/masini/${order.car?.id}`, '_blank')}
-                aria-label="Deschide detalii mașină"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-              </Button>
-            )}
-          </div>
-          <div className="space-y-2">
-            <div className="flex items-start gap-3">
-              {order.car?.primary_image_url ? (
-                <img
-                  src={order.car.primary_image_url}
-                  alt={displayCarLabel}
-                  className="w-16 h-12 rounded-md object-cover shrink-0 border"
-                />
-              ) : (
-                <div className="w-16 h-12 rounded-md bg-muted flex items-center justify-center shrink-0 border">
-                  <Car className="h-5 w-5 text-muted-foreground" />
-                </div>
+      {/* Main content 1fr + 360px sidebar — mirrors Customer InfoTab §2.2 */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-3 items-start">
+        {/* LEFT — main content */}
+        <div className="flex flex-col gap-5">
+          <div className="rounded-xl border border-border bg-card p-5">
+            <div className="flex items-center justify-between mb-4 h-8">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
+                <FileText className="h-4 w-4 text-primary" />
+                Detalii Comandă
+              </h3>
+            </div>
+            <div className="space-y-0">
+              <DetailRow
+                label="Dată recepție"
+                value={safeFormat(order.reception_date, 'dd MMMM yyyy, HH:mm')}
+              />
+              <DetailRow
+                label="Estimare finalizare"
+                value={safeFormat(order.estimated_completion, 'dd MMMM yyyy')}
+              />
+              <DetailRow
+                label="Finalizat la"
+                value={safeFormat(order.completed_at, 'dd MMMM yyyy, HH:mm')}
+              />
+              <Separator className="my-2" />
+              <DetailRow
+                label="Prioritate"
+                value={
+                  SERVICE_PRIORITIES.find((p) => p.value === order.priority)?.label ||
+                  order.priority
+                }
+              />
+              <DetailRow label="Mecanic / Service" value={order.mechanic_text || EMPTY} />
+              <DetailRow label="Monedă" value={order.currency || 'RON'} />
+              {order.exchange_rate && order.exchange_rate > 0 && (
+                <DetailRow label="Curs" value={order.exchange_rate.toString()} />
               )}
-              <div className="min-w-0">
-                <a
-                  href={`/masini/${order.car?.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-sm hover:underline"
-                >
-                  {displayCarLabel}
-                </a>
-                {carSpecs && <p className="text-xs text-muted-foreground mt-0.5">{carSpecs}</p>}
+              {order.internal_notes && (
+                <>
+                  <Separator className="my-2" />
+                  <div className="flex items-start gap-2 py-1.5">
+                    <StickyNote className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-muted-foreground mb-0.5">
+                        Note interne
+                      </p>
+                      <p className="text-sm whitespace-pre-line break-words">
+                        {order.internal_notes}
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-5">
+            <div className="flex items-center justify-between mb-4 h-8">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
+                <Banknote className="h-4 w-4 text-primary" />
+                Sumar Financiar
+              </h3>
+            </div>
+            <div className="space-y-0">
+              <div className="flex justify-between text-sm py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
+                <span className="text-muted-foreground">Manoperă ({itemCount} lucrări)</span>
+                <span className="font-medium">{formatCurrency(order.labor_total || 0)}</span>
+              </div>
+              <div className="flex justify-between text-sm py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
+                <span className="text-muted-foreground">Piese ({partCount} piese)</span>
+                <span className="font-medium">{formatCurrency(order.parts_total || 0)}</span>
+              </div>
+              <Separator className="my-1" />
+              <div className="flex justify-between text-base font-bold py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
+                <span>Total</span>
+                <span>{formatCurrency(computedTotal || 0)}</span>
               </div>
             </div>
-            <div className="space-y-1.5 pt-1">
-              {order.car?.stock_number && (
-                <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                  <Hash className="h-3.5 w-3.5 shrink-0" /> Stoc: {order.car.stock_number}
-                </p>
-              )}
-              {order.car?.vin && <VinCopyField vin={order.car.vin} />}
-              {order.car?.registration_number && (
-                <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                  <FileText className="h-3.5 w-3.5 shrink-0" /> {order.car.registration_number}
-                </p>
-              )}
-              {order.km_at_reception != null && (
-                <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                  <Gauge className="h-3.5 w-3.5 shrink-0" />{' '}
-                  {order.km_at_reception.toLocaleString('ro-RO')} km la recepție
-                </p>
-              )}
-              {order.car?.mileage != null && !order.km_at_reception && (
-                <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                  <Gauge className="h-3.5 w-3.5 shrink-0" />{' '}
-                  {order.car.mileage.toLocaleString('ro-RO')} km
-                </p>
-              )}
-              {order.car?.list_price != null && (
-                <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                  <CreditCard className="h-3.5 w-3.5 shrink-0" />{' '}
-                  {order.car.list_price.toLocaleString('ro-RO')} €
-                </p>
+          </div>
+        </div>
+
+        {/* RIGHT SIDEBAR — Mașină + conditional Client */}
+        <div className="flex flex-col gap-5">
+          <div className="rounded-xl border border-border bg-card p-5">
+            <div className="flex items-center justify-between mb-4 h-8">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
+                <Car className="h-4 w-4 text-primary" />
+                Mașină
+              </h3>
+              {order.car && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6"
+                  onClick={() => window.open(`/masini/${order.car?.id}`, '_blank')}
+                  aria-label="Deschide detalii mașină"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </Button>
               )}
             </div>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-5">
-          <div className="flex items-center justify-between mb-4 h-8">
-            <h3 className="text-sm font-semibold flex items-center gap-2">
-              <FileText className="h-4 w-4 text-primary" />
-              Detalii Comandă
-            </h3>
-          </div>
-          <div className="space-y-0">
-            <DetailRow
-              label="Dată recepție"
-              value={safeFormat(order.reception_date, 'dd MMMM yyyy, HH:mm')}
-            />
-            <DetailRow
-              label="Estimare finalizare"
-              value={safeFormat(order.estimated_completion, 'dd MMMM yyyy')}
-            />
-            <DetailRow
-              label="Finalizat la"
-              value={safeFormat(order.completed_at, 'dd MMMM yyyy, HH:mm')}
-            />
-            <Separator className="my-2" />
-            <DetailRow
-              label="Prioritate"
-              value={
-                SERVICE_PRIORITIES.find((p) => p.value === order.priority)?.label || order.priority
-              }
-            />
-            <DetailRow label="Mecanic / Service" value={order.mechanic_text || EMPTY} />
-            <DetailRow label="Monedă" value={order.currency || 'RON'} />
-            {order.exchange_rate && order.exchange_rate > 0 && (
-              <DetailRow label="Curs" value={order.exchange_rate.toString()} />
-            )}
-            {order.internal_notes && (
-              <>
-                <Separator className="my-2" />
-                <div className="flex items-start gap-2 py-1.5">
-                  <StickyNote className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-muted-foreground mb-0.5">Note interne</p>
-                    <p className="text-sm whitespace-pre-line break-words">
-                      {order.internal_notes}
-                    </p>
+            <div className="space-y-2">
+              <div className="flex items-start gap-3">
+                {order.car?.primary_image_url ? (
+                  <img
+                    src={order.car.primary_image_url}
+                    alt={displayCarLabel}
+                    className="w-16 h-12 rounded-md object-cover shrink-0 border"
+                  />
+                ) : (
+                  <div className="w-16 h-12 rounded-md bg-muted flex items-center justify-center shrink-0 border">
+                    <Car className="h-5 w-5 text-muted-foreground" />
                   </div>
+                )}
+                <div className="min-w-0">
+                  <a
+                    href={`/masini/${order.car?.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-sm hover:underline"
+                  >
+                    {displayCarLabel}
+                  </a>
+                  {carSpecs && <p className="text-xs text-muted-foreground mt-0.5">{carSpecs}</p>}
                 </div>
-              </>
-            )}
+              </div>
+              <div className="space-y-1.5 pt-1">
+                {order.car?.stock_number && (
+                  <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                    <Hash className="h-3.5 w-3.5 shrink-0" /> Stoc: {order.car.stock_number}
+                  </p>
+                )}
+                {order.car?.vin && <VinCopyField vin={order.car.vin} />}
+                {order.car?.registration_number && (
+                  <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                    <FileText className="h-3.5 w-3.5 shrink-0" /> {order.car.registration_number}
+                  </p>
+                )}
+                {order.km_at_reception != null && (
+                  <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                    <Gauge className="h-3.5 w-3.5 shrink-0" />{' '}
+                    {order.km_at_reception.toLocaleString('ro-RO')} km la recepție
+                  </p>
+                )}
+                {order.car?.mileage != null && !order.km_at_reception && (
+                  <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                    <Gauge className="h-3.5 w-3.5 shrink-0" />{' '}
+                    {order.car.mileage.toLocaleString('ro-RO')} km
+                  </p>
+                )}
+                {order.car?.list_price != null && (
+                  <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                    <CreditCard className="h-3.5 w-3.5 shrink-0" />{' '}
+                    {order.car.list_price.toLocaleString('ro-RO')} €
+                  </p>
+                )}
+              </div>
+            </div>
           </div>
+
+          {/* Customer card — shown only when the service order is linked to a test-drive incident */}
+          {order.customer && incidentLink && (
+            <div className="rounded-xl border border-border bg-card p-5">
+              <div className="flex items-center justify-between mb-4 h-8">
+                <h3 className="text-sm font-semibold flex items-center gap-2">
+                  <UserIcon className="h-4 w-4 text-primary" />
+                  Client
+                </h3>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6"
+                  onClick={() => navigate(`/clienti/${order.customer?.id}`)}
+                  aria-label="Deschide detalii client"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+              <div className="space-y-1.5">
+                <p className="font-semibold text-sm">{customerName}</p>
+                {order.customer.phone && (
+                  <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                    <Phone className="h-3 w-3 shrink-0" />
+                    <a href={`tel:${order.customer.phone}`} className="hover:underline">
+                      {order.customer.phone}
+                    </a>
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
-
-      {/* Financial Summary */}
-      <div className="rounded-xl border border-border bg-card p-5">
-        <div className="flex items-center justify-between mb-4 h-8">
-          <h3 className="text-sm font-semibold flex items-center gap-2">
-            <Banknote className="h-4 w-4 text-primary" />
-            Sumar Financiar
-          </h3>
-        </div>
-        <div className="space-y-0">
-          <div className="flex justify-between text-sm py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
-            <span className="text-muted-foreground">Manoperă ({itemCount} lucrări)</span>
-            <span className="font-medium">{formatCurrency(order.labor_total || 0)}</span>
-          </div>
-          <div className="flex justify-between text-sm py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
-            <span className="text-muted-foreground">Piese ({partCount} piese)</span>
-            <span className="font-medium">{formatCurrency(order.parts_total || 0)}</span>
-          </div>
-          <Separator className="my-1" />
-          <div className="flex justify-between text-base font-bold py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
-            <span>Total</span>
-            <span>{formatCurrency(computedTotal || 0)}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Customer card — shown only when the service order is linked to a test-drive incident */}
-      {order.customer && incidentLink && (
-        <div className="rounded-xl border border-border bg-card p-5">
-          <div className="flex items-center justify-between mb-4 h-8">
-            <h3 className="text-sm font-semibold flex items-center gap-2">
-              <UserIcon className="h-4 w-4 text-primary" /> Client
-            </h3>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6"
-              onClick={() => navigate(`/clienti/${order.customer?.id}`)}
-              aria-label="Deschide detalii client"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-          <div className="space-y-1.5">
-            <p className="font-semibold text-sm">{customerName}</p>
-            {order.customer.phone && (
-              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                <Phone className="h-3 w-3 shrink-0" />
-                <a href={`tel:${order.customer.phone}`} className="hover:underline">
-                  {order.customer.phone}
-                </a>
-              </p>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Dates */}
       <div className="flex items-center gap-4 text-xs text-muted-foreground">
