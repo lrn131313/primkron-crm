@@ -6886,6 +6886,50 @@ export type Database = {
         Args: { p_email: string; p_user_id: string }
         Returns: string
       }
+      create_service_order_atomic: {
+        Args: {
+          p_created_by?: string
+          p_dealership_id?: string
+          p_items?: Json
+          p_order: Json
+          p_parts?: Json
+        }
+        Returns: {
+          branch_id: string | null
+          car_id: string
+          client_request: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          customer_id: string | null
+          dealership_id: string
+          deleted_at: string | null
+          estimated_completion: string | null
+          exchange_rate: number | null
+          id: string
+          internal_notes: string | null
+          km_at_reception: number | null
+          labor_total: number
+          mechanic_id: string | null
+          mechanic_text: string | null
+          order_number: string
+          parts_total: number
+          priority: string
+          reception_date: string
+          status: string
+          title: string | null
+          total_amount: number
+          updated_at: string
+          warranty_until: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "service_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       create_storno_invoice: {
         Args: {
           p_issue_date: string
@@ -7355,6 +7399,44 @@ export type Database = {
           p_reservation_id: string
         }
         Returns: undefined
+      }
+      update_service_order_atomic: {
+        Args: { p_id: string; p_items?: Json; p_parts?: Json; p_updates: Json }
+        Returns: {
+          branch_id: string | null
+          car_id: string
+          client_request: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          customer_id: string | null
+          dealership_id: string
+          deleted_at: string | null
+          estimated_completion: string | null
+          exchange_rate: number | null
+          id: string
+          internal_notes: string | null
+          km_at_reception: number | null
+          labor_total: number
+          mechanic_id: string | null
+          mechanic_text: string | null
+          order_number: string
+          parts_total: number
+          priority: string
+          reception_date: string
+          status: string
+          title: string | null
+          total_amount: number
+          updated_at: string
+          warranty_until: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "service_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       update_task_assignees: {
         Args: { p_assignee_ids: string[]; p_task_id: string }

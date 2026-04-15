@@ -70,6 +70,11 @@ export function useServiceMutations() {
     carId?: string | null,
     orderId?: string | null
   ) {
+    // Broad `['service_orders']` prefix is intentional: catches the flat
+    // list, the paginated infinite cache, the KPI-counts query
+    // (`[...serviceOrders, 'kpi-counts', dealershipId]`), and any other
+    // derived caches that share the prefix. Narrowing it would leave
+    // kpi-counts stale after every mutation.
     const invalidations: Promise<unknown>[] = [
       queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders }),
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents }),
@@ -171,66 +176,25 @@ export function useServiceMutations() {
   }
 
   // ---- ADD ----
+  // Parent + items + parts are inserted in one transaction via the
+  // create_service_order_atomic RPC. If a child insert fails, the parent
+  // rolls back — no orphan service_orders row.
   const addOrder = useMutation({
     mutationFn: async (input: ServiceOrderInsert) => {
       if (!dealershipId || !profile?.id) throw new Error('Nu sunteți autentificat');
 
       const { items, parts, ...orderData } = input;
-      if (orderData.reception_date === '') orderData.reception_date = new Date().toISOString();
-      if (orderData.estimated_completion === '') orderData.estimated_completion = null;
 
-      const { data: order, error: orderError } = await supabase
-        .from('service_orders')
-        .insert({
-          ...orderData,
-          dealership_id: dealershipId,
-          created_by: profile.id,
-          order_number: '',
-        })
-        .select()
-        .single();
-      if (orderError) throw orderError;
-
-      if (items && items.length > 0) {
-        const { error: itemsError } = await supabase.from('service_items').insert(
-          items.map((item: ServiceItemInsert, idx: number) => {
-            const quantity = item.quantity ?? 1;
-            const unitPrice = item.unit_price ?? 0;
-            return {
-              service_order_id: order.id,
-              description: item.description,
-              item_type: item.item_type ?? 'labor',
-              quantity,
-              unit_price: unitPrice,
-              total_price: quantity * unitPrice,
-              sort_order: item.sort_order ?? idx,
-            };
-          })
-        );
-        if (itemsError) throw itemsError;
-      }
-
-      if (parts && parts.length > 0) {
-        const { error: partsError } = await supabase.from('service_parts').insert(
-          parts.map((part: ServicePartInsert, idx: number) => {
-            const quantity = part.quantity ?? 1;
-            const unitPrice = part.unit_price ?? 0;
-            return {
-              service_order_id: order.id,
-              part_name: part.part_name,
-              part_number: part.part_number ?? null,
-              quantity,
-              unit_price: unitPrice,
-              total_price: quantity * unitPrice,
-              supplier: part.supplier ?? null,
-              sort_order: part.sort_order ?? idx,
-            };
-          })
-        );
-        if (partsError) throw partsError;
-      }
-
-      return order;
+      const { data: order, error } = await supabase.rpc('create_service_order_atomic', {
+        p_order: orderData as unknown as Record<string, unknown>,
+        p_items: (items ?? []) as unknown as Record<string, unknown>[],
+        p_parts: (parts ?? []) as unknown as Record<string, unknown>[],
+        p_dealership_id: dealershipId,
+        p_created_by: profile.id,
+      });
+      if (error) throw error;
+      if (!order) throw new Error('RPC create_service_order_atomic a returnat un rând gol');
+      return order as ServiceOrderWithRelations;
     },
     onSuccess: async (order) => {
       toast.success('Comanda de service a fost creată.');
@@ -303,6 +267,8 @@ export function useServiceMutations() {
 
   // ---- UPDATE ----
   const updateOrder = useMutation({
+    // Single-transaction update via update_service_order_atomic. Items and
+    // parts are full replacements when passed (undefined = leave alone).
     mutationFn: async ({
       id,
       items,
@@ -315,61 +281,15 @@ export function useServiceMutations() {
     }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      const { data: updatedOrder, error: updateError } = await supabase
-        .from('service_orders')
-        .update(updates)
-        .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .select('order_number, customer_id, car_id')
-        .maybeSingle();
-      if (updateError) throw updateError;
-
-      if (items !== undefined) {
-        await supabase.from('service_items').delete().eq('service_order_id', id);
-        if (items.length > 0) {
-          const { error: itemsError } = await supabase.from('service_items').insert(
-            items.map((item, idx) => {
-              const quantity = item.quantity ?? 1;
-              const unitPrice = item.unit_price ?? 0;
-              return {
-                service_order_id: id,
-                description: item.description,
-                item_type: item.item_type ?? 'labor',
-                quantity,
-                unit_price: unitPrice,
-                total_price: quantity * unitPrice,
-                sort_order: item.sort_order ?? idx,
-              };
-            })
-          );
-          if (itemsError) throw itemsError;
-        }
-      }
-
-      if (parts !== undefined) {
-        await supabase.from('service_parts').delete().eq('service_order_id', id);
-        if (parts.length > 0) {
-          const { error: partsError } = await supabase.from('service_parts').insert(
-            parts.map((part, idx) => {
-              const quantity = part.quantity ?? 1;
-              const unitPrice = part.unit_price ?? 0;
-              return {
-                service_order_id: id,
-                part_name: part.part_name,
-                part_number: part.part_number ?? null,
-                quantity,
-                unit_price: unitPrice,
-                total_price: quantity * unitPrice,
-                supplier: part.supplier ?? null,
-                sort_order: part.sort_order ?? idx,
-              };
-            })
-          );
-          if (partsError) throw partsError;
-        }
-      }
-
-      return { id, order: updatedOrder };
+      const { data: updatedOrder, error } = await supabase.rpc('update_service_order_atomic', {
+        p_id: id,
+        p_updates: updates as unknown as Record<string, unknown>,
+        p_items: items === undefined ? null : (items as unknown as Record<string, unknown>[]),
+        p_parts: parts === undefined ? null : (parts as unknown as Record<string, unknown>[]),
+      });
+      if (error) throw error;
+      if (!updatedOrder) throw new Error('RPC update_service_order_atomic a returnat un rând gol');
+      return { id, order: updatedOrder as ServiceOrderWithRelations };
     },
     onMutate: async ({ id, items: _i, parts: _p, ...updates }): Promise<UpdateContext> => {
       if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [] };
