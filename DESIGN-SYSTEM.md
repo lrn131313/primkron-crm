@@ -214,6 +214,30 @@ Culoarea trigger-ului se schimbă dinamic cu o funcție `statusTriggerClass(stat
 
 **Full spec (architectural):** `docs/superpowers/specs/2026-04-04-detail-page-cloning-design.md`. Secțiunea curentă acoperă UI values + behaviors, nu arhitectura.
 
+#### 2.2.0.1 REGULA DE AUR — Sidebar tab order
+
+**Fiecare modul începe secțiunea General a sidebar-ului cu triada `Info → Note → Activitate`, în ordinea asta, înainte de orice tab specific modulului**. Spec user 2026-04-15: "în general, urmatoarea ordine de taburi: info, note, activitate, alte taburi relevante pt modulele respective".
+
+```tsx
+// Canonical (Customer, Service, Cars):
+{
+  key: 'general',
+  label: 'General',
+  items: [
+    { id: 'info', label: 'Info', Icon: Info },
+    { id: 'note', label: 'Note', Icon: MessageSquare, count },
+    { id: 'activitate', label: 'Activitate', Icon: History },
+    // ...module-specific tabs urmează aici
+  ],
+},
+```
+
+Array-ul `VALID_TABS` din pagina de detaliu MUST reflecta aceeași ordine: `['info', 'note', 'activitate', ...]` înainte de orice altceva.
+
+#### 2.2.0.2 Canonical Romanian labels — `Facturi`, nu `Facturare`
+
+Label-ul pentru tab-ul/cardul de facturi e **întotdeauna "Facturi"** în sidebar + header. "Facturare" NU se folosește ca label user-facing (rută internă / slug poate folosi `facturare`). Confirmat pe Customer (`InvoicesTab.tsx`), Cars, Service.
+
 #### 2.2.1 Shell — DetailPageLayout
 
 ```tsx
@@ -979,6 +1003,66 @@ Când un main card are un buton de acțiune în header (ex: "+ Notă", "+ Sarcin
 
 **Anti-pattern (drift)**:
 - `<div className="flex items-center gap-2 mb-4"><Icon /><h3>Title</h3></div>` — colapsează la înălțimea conținutului (20px cu icon h-4), provoacă salt vizual față de tab-uri care au buton (32px). Flagat pe Service detail page 2026-04-15; reparat în `fix(service): activity tab h-8`.
+
+##### 2.2.5.1.2 REGULA DE AUR — Info tab layout: `[1fr_360px] gap-3`
+
+**Orice Info tab** (tab-ul care deschide detail page) folosește **exact** grid-ul ăsta la cel mai exterior nivel:
+
+```tsx
+<div className="flex flex-col gap-5">
+  {/* subtitle condițional (NU div gol!) + alerts + ... */}
+  <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-3 items-start">
+    <div className="flex flex-col gap-5">
+      {/* LEFT — main content cards (Detalii, Sumar Financiar, etc.) */}
+    </div>
+    <div className="flex flex-col gap-5">
+      {/* RIGHT SIDEBAR — 360px fixed (Status/Context/Aux cards) */}
+    </div>
+  </div>
+  {/* dates line, etc. */}
+</div>
+```
+
+**Parametrii (NU schimba)**:
+- `gap-3` (12px) între coloane — **NU** `gap-5` (20px)
+- `lg:grid-cols-[1fr_360px]` — sidebar fix 360px dreapta, main fills left
+- `items-start` — top-align ca sidebar-ul să nu se întindă
+- `flex flex-col gap-5` în fiecare coloană — 20px între carduri stacked
+- Outer wrapper `flex flex-col gap-5` (NU `space-y-5` — vezi §2.2.5.1.3)
+
+**Canonical reference**: `src/components/customers/CustomerInfoTab.tsx:27`
+
+**Anti-pattern (drift)**:
+- `grid grid-cols-1 sm:grid-cols-2 gap-5` — coloane 50/50 în loc de `[1fr_360px]`, gap 20px în loc de 12px. Sparge visual parity cu Customer. Flagat pe ServiceInfoDetailTab 2026-04-15, reparat în `style(service,cars): tab order + info layout parity`.
+
+##### 2.2.5.1.3 REGULA DE AUR — Zero phantom siblings în `space-y`/`gap`
+
+**Niciodată nu renda un `<div>` gol ca sibling într-un părinte cu `space-y-*` sau `gap-*`.** Un div gol consumă un slot de spacing și creează gap phantom (ex: 20px) chiar dacă conținutul lui e toată goală.
+
+```tsx
+// ❌ WRONG — wrapper div-ul subtitle e mereu renderat, chiar dacă nu are conținut
+<div className="flex flex-col gap-5">
+  <div className="flex flex-col gap-1">
+    {hasCustomer && <CustomerRow />}
+    {hasMechanic && <MechanicRow />}
+  </div>
+  {/* 20px gap phantom aici când ambele sunt false */}
+  <FirstCard />
+</div>
+
+// ✅ RIGHT — wrapper condițional pe "există conținut"
+<div className="flex flex-col gap-5">
+  {(hasCustomer || hasMechanic) && (
+    <div className="flex flex-col gap-1">
+      {hasCustomer && <CustomerRow />}
+      {hasMechanic && <MechanicRow />}
+    </div>
+  )}
+  <FirstCard />
+</div>
+```
+
+**Precedent drift fix**: ServiceInfoDetailTab subtitle row creea 20px gap phantom între KPI și prima card când comanda nu avea nici incident back-link nici mechanic_text. Fixat 2026-04-15.
 
 **Verified on (Customer — canonical)**:
 - `NotesTab.tsx:104` `size="xs"` — "Notă"
