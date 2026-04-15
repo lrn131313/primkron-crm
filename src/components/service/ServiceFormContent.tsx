@@ -19,8 +19,8 @@ export function ServiceFormContent() {
   );
 
   return (
-    <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-      <div className="flex items-start justify-between mb-2 overflow-x-auto pt-1 pb-2 -mt-1 scrollbar-primary">
+    <Tabs value={activeTab} onValueChange={handleTabChange} className="flex w-full flex-col gap-5">
+      <div className="flex items-start justify-between">
         {SERVICE_FORM_STEPS.map((step, idx) => {
           const isCompleted = idx < currentIdx;
           const isActive = idx === currentIdx;
@@ -64,19 +64,28 @@ export function ServiceFormContent() {
         })}
       </div>
 
-      <TabsContent value="general" className="flex flex-col gap-5 mt-4">
+      <TabsContent
+        value="general"
+        className="mt-0 flex flex-col gap-5 data-[state=inactive]:hidden"
+      >
         <ServiceGeneralTab />
       </TabsContent>
 
-      <TabsContent value="lucrari" className="flex flex-col gap-5 mt-4">
+      <TabsContent
+        value="lucrari"
+        className="mt-0 flex flex-col gap-5 data-[state=inactive]:hidden"
+      >
         <ServiceItemsTab />
       </TabsContent>
 
-      <TabsContent value="piese" className="flex flex-col gap-5 mt-4">
+      <TabsContent value="piese" className="mt-0 flex flex-col gap-5 data-[state=inactive]:hidden">
         <ServicePartsTab />
       </TabsContent>
 
-      <TabsContent value="fotografii" className="flex flex-col gap-5 mt-4">
+      <TabsContent
+        value="fotografii"
+        className="mt-0 flex flex-col gap-5 data-[state=inactive]:hidden"
+      >
         <ServiceFormPhotosTab />
       </TabsContent>
     </Tabs>
