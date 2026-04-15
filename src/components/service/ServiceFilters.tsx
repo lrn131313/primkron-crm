@@ -403,7 +403,7 @@ export function ServiceFilters({
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                       onClick={() => {
                         onBatchExport();
                         setMobileBatchOpen(false);
@@ -417,7 +417,7 @@ export function ServiceFilters({
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-9 text-sm text-destructive hover:text-destructive"
+                      className="h-8 text-sm text-destructive hover:text-destructive"
                       onClick={() => {
                         onBatchDelete();
                         setMobileBatchOpen(false);
@@ -433,7 +433,7 @@ export function ServiceFilters({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="w-full h-9 text-sm text-muted-foreground"
+                      className="w-full h-8 text-sm text-muted-foreground"
                       onClick={() => {
                         onClearSelection();
                         setMobileBatchOpen(false);
