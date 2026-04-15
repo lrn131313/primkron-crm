@@ -1,0 +1,1 @@
+../../.claude/skills/clone-crud-module/SKILL.md

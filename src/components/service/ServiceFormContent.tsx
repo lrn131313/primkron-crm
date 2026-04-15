@@ -1,11 +1,11 @@
 import { Check } from 'lucide-react';
 import { Fragment } from 'react';
 
-import { ServiceFormPhotosTab } from '@/components/service/ServiceFormPhotosTab';
-import { ServiceGeneralTab } from '@/components/service/ServiceGeneralTab';
-import { ServiceItemsTab } from '@/components/service/ServiceItemsTab';
-import { ServicePartsTab } from '@/components/service/ServicePartsTab';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { ServiceFormPhotosTab } from '@/features/service-form/components/ServiceFormPhotosTab';
+import { ServiceGeneralTab } from '@/features/service-form/components/ServiceGeneralTab';
+import { ServiceItemsTab } from '@/features/service-form/components/ServiceItemsTab';
+import { ServicePartsTab } from '@/features/service-form/components/ServicePartsTab';
 import { useServiceFormUi } from '@/features/service-form/context/ServiceFormContext';
 import { SERVICE_FORM_STEPS } from '@/hooks/useServiceForm';
 import { cn } from '@/lib/utils';
