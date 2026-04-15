@@ -30,17 +30,24 @@ export function useServiceMutations() {
     carId?: string | null,
     orderId?: string | null
   ) {
-    queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
-    queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+    const invalidations: Promise<unknown>[] = [
+      queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents }),
+    ];
     if (orderId) {
-      queryClient.invalidateQueries({ queryKey: ['service-activity-log', orderId] });
+      invalidations.push(
+        queryClient.invalidateQueries({ queryKey: ['service-activity-log', orderId] })
+      );
     }
     if (customerId) {
-      queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
+      invalidations.push(
+        queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] })
+      );
     }
     if (carId) {
-      queryClient.invalidateQueries({ queryKey: ['car-activity-log', carId] });
+      invalidations.push(queryClient.invalidateQueries({ queryKey: ['car-activity-log', carId] }));
     }
+    await Promise.all(invalidations);
   }
 
   // ---- ADD ----
@@ -66,31 +73,39 @@ export function useServiceMutations() {
 
       if (items && items.length > 0) {
         const { error: itemsError } = await supabase.from('service_items').insert(
-          items.map((item: ServiceItemInsert, idx: number) => ({
-            service_order_id: order.id,
-            description: item.description,
-            item_type: item.item_type || 'labor',
-            quantity: item.quantity || 1,
-            unit_price: item.unit_price || 0,
-            total_price: (item.quantity || 1) * (item.unit_price || 0),
-            sort_order: item.sort_order ?? idx,
-          }))
+          items.map((item: ServiceItemInsert, idx: number) => {
+            const quantity = item.quantity ?? 1;
+            const unitPrice = item.unit_price ?? 0;
+            return {
+              service_order_id: order.id,
+              description: item.description,
+              item_type: item.item_type ?? 'labor',
+              quantity,
+              unit_price: unitPrice,
+              total_price: quantity * unitPrice,
+              sort_order: item.sort_order ?? idx,
+            };
+          })
         );
         if (itemsError) throw itemsError;
       }
 
       if (parts && parts.length > 0) {
         const { error: partsError } = await supabase.from('service_parts').insert(
-          parts.map((part: ServicePartInsert, idx: number) => ({
-            service_order_id: order.id,
-            part_name: part.part_name,
-            part_number: part.part_number || null,
-            quantity: part.quantity || 1,
-            unit_price: part.unit_price || 0,
-            total_price: (part.quantity || 1) * (part.unit_price || 0),
-            supplier: part.supplier || null,
-            sort_order: part.sort_order ?? idx,
-          }))
+          parts.map((part: ServicePartInsert, idx: number) => {
+            const quantity = part.quantity ?? 1;
+            const unitPrice = part.unit_price ?? 0;
+            return {
+              service_order_id: order.id,
+              part_name: part.part_name,
+              part_number: part.part_number ?? null,
+              quantity,
+              unit_price: unitPrice,
+              total_price: quantity * unitPrice,
+              supplier: part.supplier ?? null,
+              sort_order: part.sort_order ?? idx,
+            };
+          })
         );
         if (partsError) throw partsError;
       }
@@ -99,7 +114,6 @@ export function useServiceMutations() {
     },
     onSuccess: async (order) => {
       toast.success('Comanda de service a fost creată.');
-      await invalidateRelated(order.customer_id, order.car_id, order.id);
       if (profile) {
         await logActivity({
           actionType: 'service_created',
@@ -120,9 +134,11 @@ export function useServiceMutations() {
             queryClient.invalidateQueries({ queryKey: ['service-notes', order.id] });
           } catch (e) {
             console.error('Failed to insert service note:', e);
+            toast.warning('Comanda a fost creată, dar nota internă nu a putut fi salvată.');
           }
         }
       }
+      await invalidateRelated(order.customer_id, order.car_id, order.id);
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut crea comanda.');
@@ -154,15 +170,19 @@ export function useServiceMutations() {
         await supabase.from('service_items').delete().eq('service_order_id', id);
         if (items.length > 0) {
           const { error: itemsError } = await supabase.from('service_items').insert(
-            items.map((item, idx) => ({
-              service_order_id: id,
-              description: item.description,
-              item_type: item.item_type || 'labor',
-              quantity: item.quantity || 1,
-              unit_price: item.unit_price || 0,
-              total_price: (item.quantity || 1) * (item.unit_price || 0),
-              sort_order: item.sort_order ?? idx,
-            }))
+            items.map((item, idx) => {
+              const quantity = item.quantity ?? 1;
+              const unitPrice = item.unit_price ?? 0;
+              return {
+                service_order_id: id,
+                description: item.description,
+                item_type: item.item_type ?? 'labor',
+                quantity,
+                unit_price: unitPrice,
+                total_price: quantity * unitPrice,
+                sort_order: item.sort_order ?? idx,
+              };
+            })
           );
           if (itemsError) throw itemsError;
         }
@@ -172,16 +192,20 @@ export function useServiceMutations() {
         await supabase.from('service_parts').delete().eq('service_order_id', id);
         if (parts.length > 0) {
           const { error: partsError } = await supabase.from('service_parts').insert(
-            parts.map((part, idx) => ({
-              service_order_id: id,
-              part_name: part.part_name,
-              part_number: part.part_number || null,
-              quantity: part.quantity || 1,
-              unit_price: part.unit_price || 0,
-              total_price: (part.quantity || 1) * (part.unit_price || 0),
-              supplier: part.supplier || null,
-              sort_order: part.sort_order ?? idx,
-            }))
+            parts.map((part, idx) => {
+              const quantity = part.quantity ?? 1;
+              const unitPrice = part.unit_price ?? 0;
+              return {
+                service_order_id: id,
+                part_name: part.part_name,
+                part_number: part.part_number ?? null,
+                quantity,
+                unit_price: unitPrice,
+                total_price: quantity * unitPrice,
+                supplier: part.supplier ?? null,
+                sort_order: part.sort_order ?? idx,
+              };
+            })
           );
           if (partsError) throw partsError;
         }
@@ -221,10 +245,12 @@ export function useServiceMutations() {
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: ServiceOrderStatus }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
-      const updates: { status: ServiceOrderStatus; completed_at?: string } = { status };
-      if (status === 'completed') {
-        updates.completed_at = new Date().toISOString();
-      }
+      // Setting completed_at to null on non-completed transitions avoids
+      // a stale timestamp when an order is reopened.
+      const updates: { status: ServiceOrderStatus; completed_at: string | null } = {
+        status,
+        completed_at: status === 'completed' ? new Date().toISOString() : null,
+      };
       const { error } = await supabase
         .from('service_orders')
         .update(updates)
@@ -287,7 +313,6 @@ export function useServiceMutations() {
     },
     onSuccess: async (result) => {
       toast.success('Comanda a fost ștearsă.');
-      await invalidateRelated(result.customerId, result.carId);
       if (profile) {
         await logActivity({
           actionType: 'service_deleted',
@@ -298,6 +323,7 @@ export function useServiceMutations() {
           description: `Comandă service ștearsă: ${result.orderNumber || ''}`,
         });
       }
+      await invalidateRelated(result.customerId, result.carId, result.id);
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut șterge comanda.');
