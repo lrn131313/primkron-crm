@@ -25,9 +25,16 @@ export function useServiceMutations() {
   const queryClient = useQueryClient();
   const dealershipId = profile?.dealership_id;
 
-  async function invalidateRelated(customerId?: string | null, carId?: string | null) {
+  async function invalidateRelated(
+    customerId?: string | null,
+    carId?: string | null,
+    orderId?: string | null
+  ) {
     queryClient.invalidateQueries({ queryKey: queryKeys.serviceOrders });
     queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+    if (orderId) {
+      queryClient.invalidateQueries({ queryKey: ['service-activity-log', orderId] });
+    }
     if (customerId) {
       queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
     }
@@ -92,7 +99,7 @@ export function useServiceMutations() {
     },
     onSuccess: async (order) => {
       toast.success('Comanda de service a fost creată.');
-      await invalidateRelated(order.customer_id, order.car_id);
+      await invalidateRelated(order.customer_id, order.car_id, order.id);
       if (profile) {
         await logActivity({
           actionType: 'service_created',
@@ -193,7 +200,6 @@ export function useServiceMutations() {
         .eq('id', variables.id)
         .maybeSingle();
 
-      await invalidateRelated(order?.customer_id, order?.car_id);
       if (profile && order) {
         await logActivity({
           actionType: 'service_updated',
@@ -204,6 +210,7 @@ export function useServiceMutations() {
           description: `Comandă service actualizată: ${order.order_number}`,
         });
       }
+      await invalidateRelated(order?.customer_id, order?.car_id, variables.id);
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut actualiza comanda.');
@@ -234,7 +241,6 @@ export function useServiceMutations() {
         .eq('id', variables.id)
         .maybeSingle();
 
-      await invalidateRelated(order?.customer_id, order?.car_id);
       if (profile) {
         const statusLabel =
           SERVICE_STATUSES.find((s) => s.value === variables.status)?.label || variables.status;
@@ -247,6 +253,7 @@ export function useServiceMutations() {
           description: `Service status: ${statusLabel}`,
         });
       }
+      await invalidateRelated(order?.customer_id, order?.car_id, variables.id);
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut actualiza statusul.');

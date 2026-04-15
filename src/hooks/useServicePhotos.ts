@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from './useAuth';
 
 export interface ServicePhoto {
   id: string;
@@ -14,6 +14,8 @@ export interface ServicePhoto {
   description: string | null;
   sort_order: number;
   created_at: string;
+  file_name: string | null;
+  file_size: number | null;
   // Computed client-side
   url?: string;
 }
@@ -101,6 +103,8 @@ export function useServicePhotos(serviceOrderId: string | null) {
           storage_path: storagePath,
           description: description || null,
           sort_order: nextSortOrder,
+          file_name: file.name,
+          file_size: file.size,
         })
         .select('*')
         .single();
@@ -127,6 +131,8 @@ export function useServicePhotos(serviceOrderId: string | null) {
           description: description || null,
           sort_order: old.filter((p) => p.photo_type === photoType).length,
           created_at: new Date().toISOString(),
+          file_name: file.name,
+          file_size: file.size,
           url: objectUrl,
         },
       ]);

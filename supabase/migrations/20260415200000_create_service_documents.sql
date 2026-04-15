@@ -24,18 +24,21 @@ CREATE INDEX IF NOT EXISTS idx_service_documents_dealership
 
 ALTER TABLE public.service_documents ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view own dealership service documents" ON public.service_documents;
 CREATE POLICY "Users can view own dealership service documents"
   ON public.service_documents FOR SELECT
   USING (
     dealership_id = (SELECT profiles.dealership_id FROM public.profiles WHERE profiles.id = auth.uid())
   );
 
+DROP POLICY IF EXISTS "Users can insert service documents for own dealership" ON public.service_documents;
 CREATE POLICY "Users can insert service documents for own dealership"
   ON public.service_documents FOR INSERT
   WITH CHECK (
     dealership_id = (SELECT profiles.dealership_id FROM public.profiles WHERE profiles.id = auth.uid())
   );
 
+DROP POLICY IF EXISTS "Users can update own dealership service documents" ON public.service_documents;
 CREATE POLICY "Users can update own dealership service documents"
   ON public.service_documents FOR UPDATE
   USING (
@@ -45,6 +48,7 @@ CREATE POLICY "Users can update own dealership service documents"
     dealership_id = (SELECT profiles.dealership_id FROM public.profiles WHERE profiles.id = auth.uid())
   );
 
+DROP POLICY IF EXISTS "Users can delete own dealership service documents" ON public.service_documents;
 CREATE POLICY "Users can delete own dealership service documents"
   ON public.service_documents FOR DELETE
   USING (
@@ -57,6 +61,7 @@ VALUES ('service-files', 'service-files', true)
 ON CONFLICT (id) DO NOTHING;
 
 -- Storage policies: dealership-scoped by path prefix (first folder = dealership_id)
+DROP POLICY IF EXISTS "service-files dealership read" ON storage.objects;
 CREATE POLICY "service-files dealership read"
   ON storage.objects FOR SELECT
   USING (
@@ -66,6 +71,7 @@ CREATE POLICY "service-files dealership read"
     )
   );
 
+DROP POLICY IF EXISTS "service-files dealership insert" ON storage.objects;
 CREATE POLICY "service-files dealership insert"
   ON storage.objects FOR INSERT
   WITH CHECK (
@@ -75,6 +81,7 @@ CREATE POLICY "service-files dealership insert"
     )
   );
 
+DROP POLICY IF EXISTS "service-files dealership delete" ON storage.objects;
 CREATE POLICY "service-files dealership delete"
   ON storage.objects FOR DELETE
   USING (

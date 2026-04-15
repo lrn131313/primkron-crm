@@ -262,7 +262,9 @@ export default function ServiceDetailPage() {
         },
         {
           id: 'documente',
-          content: <ServiceDocumenteDetailTab serviceOrderId={order.id} />,
+          content: (
+            <ServiceDocumenteDetailTab serviceOrderId={order.id} customerId={order.customer_id} />
+          ),
         },
         {
           id: 'facturare',

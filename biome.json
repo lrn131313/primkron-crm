@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!!**/dist", "!!**/.vite", "!!**/coverage", "!!**/*.css", "!!tests"]
+    "includes": [
+      "**",
+      "!!**/dist",
+      "!!**/.vite",
+      "!!**/coverage",
+      "!!**/*.css",
+      "!!tests",
+      "!!src/integrations/supabase/types.ts"
+    ]
   },
   "formatter": {
     "enabled": true,

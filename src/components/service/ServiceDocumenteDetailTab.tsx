@@ -11,6 +11,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,6 +20,7 @@ import { cn } from '@/lib/utils';
 
 interface ServiceDocumenteDetailTabProps {
   serviceOrderId: string;
+  customerId?: string | null;
 }
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
@@ -247,7 +249,11 @@ function UploadZone({
   );
 }
 
-export function ServiceDocumenteDetailTab({ serviceOrderId }: ServiceDocumenteDetailTabProps) {
+export function ServiceDocumenteDetailTab({
+  serviceOrderId,
+  customerId,
+}: ServiceDocumenteDetailTabProps) {
+  const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { documents, isLoading, uploadDocument, deleteDocument } =
     useServiceDocuments(serviceOrderId);
@@ -295,7 +301,17 @@ export function ServiceDocumenteDetailTab({ serviceOrderId }: ServiceDocumenteDe
             <FileText className="h-4 w-4 text-primary" />
             Documente
           </h3>
-          <Button size="xs" disabled>
+          <Button
+            size="sm"
+            className="h-8 text-sm"
+            onClick={() =>
+              navigate(
+                customerId
+                  ? `/documente/generator?customerId=${customerId}`
+                  : '/documente/generator'
+              )
+            }
+          >
             <Plus className="h-3.5 w-3.5 mr-1" />
             Document
           </Button>

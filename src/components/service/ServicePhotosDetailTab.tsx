@@ -1,8 +1,7 @@
-import { Camera, Check, Loader2, Pencil, Trash2, Upload } from 'lucide-react';
+import { Calendar, Camera, Download, Loader2, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type ServicePhoto, useServicePhotos } from '@/hooks/useServicePhotos';
 import { cn } from '@/lib/utils';
@@ -40,12 +39,20 @@ function formatDate(dateStr: string | null): string {
   });
 }
 
-export function ServicePhotosDetailTab({ serviceOrderId }: ServicePhotosDetailTabProps) {
-  const { photos, isLoading, uploadPhoto, updatePhoto, deletePhoto } =
-    useServicePhotos(serviceOrderId);
+function formatFileSize(bytes: number | null): string {
+  if (!bytes) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
-  const [editingPhotoId, setEditingPhotoId] = useState<string | null>(null);
-  const [editingDescription, setEditingDescription] = useState('');
+function basename(path: string): string {
+  const idx = path.lastIndexOf('/');
+  return idx >= 0 ? path.slice(idx + 1) : path;
+}
+
+export function ServicePhotosDetailTab({ serviceOrderId }: ServicePhotosDetailTabProps) {
+  const { photos, isLoading, uploadPhoto, deletePhoto } = useServicePhotos(serviceOrderId);
 
   const beforePhotos = photos.filter((p) => p.photo_type === 'before');
   const afterPhotos = photos.filter((p) => p.photo_type === 'after');
@@ -60,19 +67,6 @@ export function ServicePhotosDetailTab({ serviceOrderId }: ServicePhotosDetailTa
     }
   };
 
-  const startEditing = (photoId: string, currentDescription: string | null) => {
-    setEditingPhotoId(photoId);
-    setEditingDescription(currentDescription || '');
-  };
-
-  const saveDescription = () => {
-    if (!editingPhotoId) return;
-    const photoId = editingPhotoId;
-    setEditingPhotoId(null);
-    updatePhoto.mutate({ photoId, description: editingDescription.trim() });
-    setEditingDescription('');
-  };
-
   const handleDelete = (photoId: string) => {
     if (!window.confirm('Sigur vrei să ștergi această fotografie?')) return;
     deletePhoto.mutate(photoId);
@@ -82,40 +76,19 @@ export function ServicePhotosDetailTab({ serviceOrderId }: ServicePhotosDetailTa
     <div className="flex flex-col gap-5">
       <PhotoSection
         title="Înainte"
-        emptyLabel="înainte"
         photoType="before"
         photos={beforePhotos}
         isLoading={isLoading}
         isUploading={uploadPhoto.isPending}
-        editingPhotoId={editingPhotoId}
-        editingDescription={editingDescription}
-        onEditingDescriptionChange={setEditingDescription}
-        onStartEdit={startEditing}
-        onSaveEdit={saveDescription}
-        onCancelEdit={() => {
-          setEditingPhotoId(null);
-          setEditingDescription('');
-        }}
         onDelete={handleDelete}
         onUpload={handleUpload}
       />
-
       <PhotoSection
         title="După"
-        emptyLabel="după"
         photoType="after"
         photos={afterPhotos}
         isLoading={isLoading}
         isUploading={uploadPhoto.isPending}
-        editingPhotoId={editingPhotoId}
-        editingDescription={editingDescription}
-        onEditingDescriptionChange={setEditingDescription}
-        onStartEdit={startEditing}
-        onSaveEdit={saveDescription}
-        onCancelEdit={() => {
-          setEditingPhotoId(null);
-          setEditingDescription('');
-        }}
         onDelete={handleDelete}
         onUpload={handleUpload}
       />
@@ -125,34 +98,20 @@ export function ServicePhotosDetailTab({ serviceOrderId }: ServicePhotosDetailTa
 
 interface PhotoSectionProps {
   title: string;
-  emptyLabel: string;
   photoType: PhotoType;
   photos: ServicePhoto[];
   isLoading: boolean;
   isUploading: boolean;
-  editingPhotoId: string | null;
-  editingDescription: string;
-  onEditingDescriptionChange: (value: string) => void;
-  onStartEdit: (photoId: string, description: string | null) => void;
-  onSaveEdit: () => void;
-  onCancelEdit: () => void;
   onDelete: (photoId: string) => void;
   onUpload: (files: File[], photoType: PhotoType) => void;
 }
 
 function PhotoSection({
   title,
-  emptyLabel,
   photoType,
   photos,
   isLoading,
   isUploading,
-  editingPhotoId,
-  editingDescription,
-  onEditingDescriptionChange,
-  onStartEdit,
-  onSaveEdit,
-  onCancelEdit,
   onDelete,
   onUpload,
 }: PhotoSectionProps) {
@@ -168,30 +127,13 @@ function PhotoSection({
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <Skeleton className="aspect-video w-full rounded-md" />
-          <Skeleton className="aspect-video w-full rounded-md" />
-          <Skeleton className="aspect-video w-full rounded-md" />
+        <div className="space-y-3 mb-4">
+          <Skeleton className="h-16 w-full rounded-md" />
         </div>
-      ) : photos.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 text-center">
-          <Camera className="mb-3 h-12 w-12 text-muted-foreground/40" />
-          <p className="text-sm text-muted-foreground">Nicio fotografie {emptyLabel}.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
+      ) : photos.length === 0 ? null : (
+        <div className="space-y-3 mb-4">
           {photos.map((photo) => (
-            <PhotoCard
-              key={photo.id}
-              photo={photo}
-              isEditing={editingPhotoId === photo.id}
-              editingDescription={editingDescription}
-              onEditingDescriptionChange={onEditingDescriptionChange}
-              onStartEdit={() => onStartEdit(photo.id, photo.description)}
-              onSaveEdit={onSaveEdit}
-              onCancelEdit={onCancelEdit}
-              onDelete={() => onDelete(photo.id)}
-            />
+            <PhotoRow key={photo.id} photo={photo} onDelete={() => onDelete(photo.id)} />
           ))}
         </div>
       )}
@@ -215,101 +157,61 @@ function PhotoSection({
   );
 }
 
-interface PhotoCardProps {
-  photo: ServicePhoto;
-  isEditing: boolean;
-  editingDescription: string;
-  onEditingDescriptionChange: (value: string) => void;
-  onStartEdit: () => void;
-  onSaveEdit: () => void;
-  onCancelEdit: () => void;
-  onDelete: () => void;
-}
-
-function PhotoCard({
-  photo,
-  isEditing,
-  editingDescription,
-  onEditingDescriptionChange,
-  onStartEdit,
-  onSaveEdit,
-  onCancelEdit,
-  onDelete,
-}: PhotoCardProps) {
+function PhotoRow({ photo, onDelete }: { photo: ServicePhoto; onDelete: () => void }) {
+  const displayName = photo.file_name || basename(photo.storage_path) || 'Fotografie';
   return (
-    <div className="group rounded-md border border-border/60 bg-muted/30 overflow-hidden hover:border-border hover:shadow-sm transition-all">
-      {photo.url ? (
-        <a
-          href={photo.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block"
-          aria-label="Deschide fotografia în tab nou"
-        >
-          <img
-            src={photo.url}
-            alt={photo.description || 'Fotografie service'}
-            className="w-full aspect-video object-cover"
-          />
-        </a>
-      ) : (
-        <div className="w-full aspect-video bg-muted animate-pulse" />
-      )}
-      <div className="p-3">
-        {isEditing ? (
-          <div className="flex gap-1.5 items-center">
-            <Input
-              value={editingDescription}
-              onChange={(e) => onEditingDescriptionChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  onSaveEdit();
-                } else if (e.key === 'Escape') {
-                  onCancelEdit();
-                }
-              }}
-              placeholder="Adaugă descriere..."
-              className="h-8 text-sm flex-1"
-              autoFocus
+    <div
+      className="bg-muted/30 rounded-md border border-border/60 p-3 hover:bg-muted/50 transition-colors group cursor-pointer"
+      onClick={() => photo.url && window.open(photo.url, '_blank', 'noopener,noreferrer')}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 flex items-center gap-3">
+          {photo.url ? (
+            <img
+              src={photo.url}
+              alt={displayName}
+              className="h-10 w-10 rounded-md object-cover shrink-0 border border-border/50"
             />
-            <Button
-              size="icon"
-              className="h-8 w-8 shrink-0"
-              onClick={onSaveEdit}
-              aria-label="Salvează descrierea"
-            >
-              <Check className="h-4 w-4" />
-            </Button>
+          ) : (
+            <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center shrink-0">
+              <Camera className="h-5 w-5 text-muted-foreground" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <span className="text-sm font-medium truncate block">{displayName}</span>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              {photo.file_size ? <span>{formatFileSize(photo.file_size)}</span> : null}
+              {photo.file_size ? <span>·</span> : null}
+              <Calendar className="h-3 w-3" />
+              <span>{formatDate(photo.created_at)}</span>
+            </div>
           </div>
-        ) : (
-          <p className={cn('text-sm truncate', !photo.description && 'text-muted-foreground')}>
-            {photo.description || 'Fără descriere'}
-          </p>
-        )}
-        <div className="flex items-center justify-between mt-2">
-          <span className="text-xs text-muted-foreground">{formatDate(photo.created_at)}</span>
-          <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7"
-              onClick={onStartEdit}
-              disabled={isEditing}
-              aria-label="Editează descrierea"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-destructive hover:text-destructive"
-              onClick={onDelete}
-              aria-label="Șterge fotografia"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
-          </div>
+        </div>
+        <div className="shrink-0 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            title="Descarcă"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (photo.url) window.open(photo.url, '_blank', 'noopener,noreferrer');
+            }}
+          >
+            <Download className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-destructive hover:text-destructive"
+            title="Șterge"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete();
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
         </div>
       </div>
     </div>
