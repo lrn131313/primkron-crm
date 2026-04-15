@@ -55,12 +55,10 @@
 | **Vertical** | Padding intern card formular | `p-5` | 20px |
 | **Orizontal** | Între carduri în grid (KPI, dashboard cards) | `gap-3` | 12px |
 
-**Reguli OBLIGATORII — aplică PESTE TOT (pagini, formulare, dialoguri, popover, sidebar):**
-- **Vertical (sus-jos)**: mereu `20px` (`space-y-5`) — între orice secțiuni, blocuri, carduri
-- **Orizontal (stânga-dreapta)**: mereu `12px` (`gap-3`) — între carduri în grid/row
-- Card formular pattern: `rounded-xl border-border/40 bg-gradient-to-b from-muted/30 p-5`
-- **Inclusiv pagini noi** — orice pagină/componentă creată trebuie să respecte aceste valori
-- **Inclusiv popup/dialog/popover** — aceleași reguli de spacing
+**Regulă de scope — valorile din tabelul de mai sus se aplică PESTE TOT, fără excepții:**
+- **Inclusiv pagini noi** — orice pagină/componentă creată trebuie să respecte tabelul
+- **Inclusiv popup/dialog/popover/sidebar** — aceleași valori
+- Pattern pentru card formular: vezi `rounded-xl` în **§1.2 Border Radius** (nu restatement aici — single source of truth)
 
 ### Font Sizes
 
@@ -763,7 +761,7 @@ Sub `lg` breakpoint (1024px), sidebar-ul desktop dispare (`hidden lg:flex`) și 
   - `border-b` — separator orizontal față de main content
   - `px-3 py-2` — padding modest
 - **Trigger button** (shows active tab name):
-  - **Height**: `h-9` (36px) — ⚠️ **diferit de standardul h-8 din form**, istoric probabil. NU a fost migrat încă. Pentru clonare: poți lăsa h-9 sau migrate la h-8.
+  - **Height**: `h-9` (36px) — **excepție istorică intenționată** pentru mobile nav trigger. NU confunda cu INV-18 (`h-8` pe form inputs): acest buton nu e un form input, ci un selector de tab pe mobile. Nu porta valoarea `h-9` la niciun `<Input>` de formular — acolo regula rămâne strict `h-8`.
   - Width: `w-full` (umple tot viewport-ul minus padding)
   - Background: `bg-muted/30 hover:bg-muted/50`
   - Border: `border border-border/60 rounded-md`
@@ -1580,6 +1578,12 @@ Main card "Date Client" care conține 3 sub-secțiuni colapsabile (Contact, Iden
 - Message `text-sm text-muted-foreground`
 
 #### 2.2.9 Activity tab
+
+**⚠️ REGULĂ DE AUR — `activity_log.entity_type` match exact (plural):** orice query care filtrează `activity_log` după `entity_type` **trebuie** să folosească stringul exact pe care îl scriu mutations-urile — în practică toate modulele folosesc pluralul tabelei (`service_orders`, `customers`, `cars`, `sales_pipeline`, `tasks`, `contracts`). Singular sau abreviat = tab-ul Activitate permanent gol, fără nicio eroare sau warning. `tsc` și vitest NU prind bug-ul. Verifică întotdeauna cu:
+```sql
+SELECT DISTINCT entity_type FROM activity_log WHERE entity_type ILIKE '%module%';
+```
+**Precedent**: Service Activity tab a fost silent empty luni de zile pentru că query-ul filtra `service_order` (singular) în timp ce mutations scriu `service_orders` (plural). Prins doar prin per-tab live browser verify.
 
 ##### 2.2.9.1 Filter dropdown — hardcoded list + server-side filter + dynamic visibility
 

@@ -746,6 +746,40 @@ function isInfinitePages(value: unknown): value is InfiniteData<PageShape> {
 
 **Consumers must NEVER duplicate mutation logic locally.** Always use `useCustomerMutations` via `useCustomers` / `useCustomersPaginated`. Rollback on error uses snapshots captured in `onMutate`.
 
+### 6.2 `logActivity` must run BEFORE `invalidateQueries` — ordering is load-bearing
+
+In every mutation's `onSuccess`, the sequence is:
+
+```ts
+onSuccess: async (order, variables) => {
+  // 1. Optimistic splice into caches (if needed)
+  // 2. Write the activity log row FIRST
+  if (profile) {
+    await logActivity({
+      actionType: 'service_updated',
+      entityType: 'service_orders',
+      entityId: variables.id,
+      // ...
+      description: `Comandă service actualizată: ${order.order_number}`,
+    });
+  }
+  // 3. THEN invalidate the relevant caches (which triggers refetch)
+  await invalidateRelated(order.customer_id, order.car_id, variables.id);
+},
+```
+
+**Why the order matters.** `invalidateRelated` invalidates the Activity tab's query (`['service-activity-log', orderId]` / `['customer-activity-log', customerId]` / etc.). That triggers an immediate refetch. If `logActivity` runs AFTER `invalidate`, the refetch races the insert: the tab refreshes with the OLD rows (no new entry), and the user sees the Activity tab "lag" by 200–500ms until the next invalidation cycle catches up. Rearranging to `logActivity → invalidate` guarantees the refetch reads the row the user just triggered.
+
+**Anti-pattern** (what to NOT do):
+```ts
+await invalidateRelated(...);   // ❌ refetch fires without the new row
+await logActivity(...);         // row written after refetch completed
+```
+
+**Precedent**: Service mutations 2026-04-15 — status updates needed a manual page refresh to surface on the Activity tab because the ordering was inverted. Fixed in commit `f8ddbde` after review-all audit caught it.
+
+**Applies to**: every `useXxxMutations` hook (Service, Customer, Car, Sale, Deal, Task, Contract, etc.). No exceptions — if you're writing to `activity_log` inside a mutation's `onSuccess`, the write MUST come before any `invalidateQueries` that touches the activity log cache.
+
 **When cloning to another module:** start by copying `useCustomerMutations` structure verbatim, then adjust:
 - Table name (`.from('customers')` → `.from('cars')`)
 - Type imports (`Customer` → `Car`)
