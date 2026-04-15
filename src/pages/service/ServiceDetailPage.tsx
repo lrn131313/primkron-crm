@@ -7,7 +7,6 @@ import {
   Boxes,
   Calendar,
   CalendarCheck,
-  Camera,
   Car,
   Check,
   Copy,
@@ -15,10 +14,7 @@ import {
   ExternalLink,
   FileText,
   Gauge,
-  HandCoins,
   Hash,
-  History,
-  Info,
   Loader2,
   MessageSquare,
   Package,
@@ -29,26 +25,22 @@ import {
   Shield,
   ShieldCheck,
   StickyNote,
-  Target,
   Trash2,
   User as UserIcon,
   Wrench,
   X,
 } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
 import {
   ActivityFeed,
-  DetailPageLayout,
   DetailPageHeader,
-  useDetailPageTabs,
-  kpiColors,
-  type SidebarSection,
-  type StatusOption,
-  type HeaderAction,
+  DetailPageLayout,
   type KPICardConfig,
+  kpiColors,
+  useDetailPageTabs,
 } from '@/components/detail-pages';
 import { ServicePhotosTab } from '@/components/service/ServicePhotosTab';
 import { ServiceStatusBadge } from '@/components/service/ServiceStatusBadge';
@@ -76,16 +68,17 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
+import { useServiceDetailsStats } from '@/hooks/useServiceDetailsStats';
 import { useServiceNotes } from '@/hooks/useServiceNotes';
 import {
   SERVICE_ITEM_TYPES,
   SERVICE_PRIORITIES,
-  SERVICE_STATUSES,
   type ServiceOrderStatus,
   useServiceOrderById,
   useServiceOrders,
 } from '@/hooks/useServiceOrders';
 import { supabase } from '@/integrations/supabase/client';
+import { useServiceDetailPageHeader } from './useServiceDetailPageHeader';
 
 /* ─── Helpers ─── */
 
@@ -156,15 +149,6 @@ const VALID_TABS = [
   'facturare',
   'fotografii',
 ];
-
-/* ─── Status trigger colors ─── */
-
-const statusTriggerColors: Record<string, string> = {
-  blue: 'bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-200',
-  orange: 'bg-orange-100 text-orange-700 border-orange-200 hover:bg-orange-200',
-  green: 'bg-green-100 text-green-700 border-green-200 hover:bg-green-200',
-  red: 'bg-red-100 text-red-700 border-red-200 hover:bg-red-200',
-};
 
 /* ═══════════════════════════════════════════════════
    ServiceDetailPage — L-frame layout (shared components)
@@ -256,10 +240,11 @@ export default function ServiceDetailPage() {
     }
   };
 
-  /* ─── Derived values (only when order exists) ─── */
-  const carLabel = order?.car
-    ? `${order.car.make} ${order.car.model}${order.car.year ? ` (${order.car.year})` : ''}`
-    : EMPTY;
+  /* ─── Derived stats (memoized) ─── */
+  const { itemCount, partCount, computedTotal, isOverdue, customerName, carLabel } =
+    useServiceDetailsStats({ order, notesCount: serviceNotes.length });
+
+  const displayCarLabel = carLabel ?? EMPTY;
   const carSpecs = order?.car
     ? [
         order.car.engine,
@@ -270,150 +255,27 @@ export default function ServiceDetailPage() {
         .filter(Boolean)
         .join(' · ')
     : null;
-  const itemCount = order?.service_items?.length || 0;
-  const partCount = order?.service_parts?.length || 0;
 
-  const computedTotal = order
-    ? (order.total_amount ?? 0) > 0
-      ? order.total_amount
-      : (order.labor_total || 0) + (order.parts_total || 0)
-    : 0;
-
-  const isOverdue = useMemo(() => {
-    if (!order?.estimated_completion || ['completed', 'cancelled'].includes(order.status))
-      return false;
-    const est = new Date(order.estimated_completion);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    est.setHours(0, 0, 0, 0);
-    return est < today;
-  }, [order?.estimated_completion, order?.status]);
-
-  const customerName = order?.customer
-    ? order.customer.customer_type === 'business'
-      ? order.customer.company_name
-      : `${order.customer.first_name || ''} ${order.customer.last_name || ''}`.trim()
-    : null;
-
-  /* ─── Sidebar sections ─── */
-  const SIDEBAR_SECTIONS: SidebarSection[] = [
-    {
-      key: 'general',
-      label: 'General',
-      items: [
-        { id: 'info', label: 'Info', Icon: Info },
-        {
-          id: 'note',
-          label: 'Note',
-          Icon: MessageSquare,
-          count: serviceNotes.length || undefined,
-        },
-        { id: 'activitate', label: 'Activitate', Icon: History },
-        {
-          id: 'lucrari',
-          label: 'Lucrări',
-          Icon: Wrench,
-          count: itemCount + partCount || undefined,
-        },
-        { id: 'garantie', label: 'Garanție', Icon: Shield },
-      ],
-    },
-    {
-      key: 'financiar',
-      label: 'Financiar',
-      items: [
-        { id: 'documente', label: 'Documente', Icon: FileText },
-        { id: 'facturare', label: 'Facturare', Icon: Receipt },
-      ],
-    },
-    {
-      key: 'media',
-      label: 'Media',
-      items: [{ id: 'fotografii', label: 'Fotografii', Icon: Camera }],
-    },
-  ];
-
-  /* ─── Status options for DetailPageHeader ─── */
-  const statusOptions: StatusOption[] = SERVICE_STATUSES.map((s) => ({
-    value: s.value,
-    label: s.label,
-    triggerClass: statusTriggerColors[s.color] || statusTriggerColors.blue,
-  }));
-
-  /* ─── Secondary actions for DetailPageHeader ─── */
-  const secondaryActions: HeaderAction[] = [
-    {
-      label: 'Adaugă Lucrare',
-      icon: Wrench,
-      onClick: () => order && navigate(`/service/${order.id}/editare?tab=lucrari`),
-    },
-    {
-      label: 'Adaugă Piesă',
-      icon: Plus,
-      onClick: () => order && navigate(`/service/${order.id}/editare?tab=piese`),
-    },
-    ...(order && !linkedSale && order.car_id && order.status !== 'cancelled'
-      ? [
-          {
-            label: 'Adaugă la pipeline',
-            icon: Target,
-            onClick: () =>
-              navigate(
-                `/pipeline/oportunitati/nou?car_id=${order.car_id}${order.customer_id ? `&customer_id=${order.customer_id}` : ''}`
-              ),
-          },
-        ]
-      : []),
-    {
-      label: 'Șterge comanda',
-      icon: Trash2,
-      onClick: () => setDeleteOpen(true),
-      destructive: true,
-    },
-  ];
-
-  /* ─── Extra controls removed — global currency toggle in header ─── */
-
-  /* ─── Header identity slot ─── */
-  const headerIdentity = order ? (
-    <>
-      <h1 className="text-xl font-bold truncate">{order.order_number}</h1>
-    </>
-  ) : null;
-
-  /* ─── Contextual alerts ─── */
-  const headerAlerts = order ? (
-    <>
-      {isOverdue && (
-        <div className="flex items-center gap-2 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/30 rounded-md px-3 py-1.5 border border-red-200 dark:border-red-800">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>
-            Termen depășit — estimare finalizare:{' '}
-            {safeFormat(order.estimated_completion, 'dd MMM yyyy')}
-          </span>
-        </div>
-      )}
-
-      {linkedSale && (
-        <div className="flex items-center justify-between gap-2 text-sm text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 rounded-md px-3 py-1.5 border border-emerald-200 dark:border-emerald-800">
-          <span className="flex items-center gap-2">
-            <HandCoins className="h-4 w-4 shrink-0" />
-            Această mașină face parte dintr-o vânzare
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-100 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 px-2"
-            onClick={() => navigate(`/vanzari/${linkedSale.id}`)}
-          >
-            Vezi vânzarea
-            <ExternalLink className="h-3.5 w-3.5 ml-1" />
-          </Button>
-        </div>
-      )}
-
-    </>
-  ) : null;
+  /* ─── Header orchestration (sidebar, status, actions, identity, alerts) ─── */
+  const { sidebarSections, statusOptions, secondaryActions, headerIdentity, headerAlerts } =
+    useServiceDetailPageHeader({
+      order,
+      notesCount: serviceNotes.length,
+      workCount: itemCount + partCount,
+      isOverdue,
+      hasLinkedSale: !!linkedSale,
+      linkedSaleId: linkedSale?.id ?? null,
+      onViewLinkedSale: () => linkedSale && navigate(`/vanzari/${linkedSale.id}`),
+      onAddItemClick: () => order && navigate(`/service/${order.id}/editare?tab=lucrari`),
+      onAddPartClick: () => order && navigate(`/service/${order.id}/editare?tab=piese`),
+      onAddToPipelineClick: () => {
+        if (!order) return;
+        navigate(
+          `/pipeline/oportunitati/nou?car_id=${order.car_id}${order.customer_id ? `&customer_id=${order.customer_id}` : ''}`
+        );
+      },
+      onDeleteClick: () => setDeleteOpen(true),
+    });
 
   /* ─── KPI configs (config-driven, per tab) ─── */
   const kpiConfigs: Record<string, KPICardConfig[]> = order
@@ -536,7 +398,7 @@ export default function ServiceDetailPage() {
                       {order.car?.primary_image_url ? (
                         <img
                           src={order.car.primary_image_url}
-                          alt={carLabel}
+                          alt={displayCarLabel}
                           className="w-16 h-12 rounded-md object-cover shrink-0 border"
                         />
                       ) : (
@@ -551,7 +413,7 @@ export default function ServiceDetailPage() {
                           rel="noopener noreferrer"
                           className="font-semibold text-sm hover:underline"
                         >
-                          {carLabel}
+                          {displayCarLabel}
                         </a>
                         {carSpecs && (
                           <p className="text-xs text-muted-foreground mt-0.5">{carSpecs}</p>
@@ -1250,7 +1112,7 @@ export default function ServiceDetailPage() {
             alerts={headerAlerts}
           />
         }
-        sidebarSections={SIDEBAR_SECTIONS}
+        sidebarSections={sidebarSections}
         sidebarStorageKey="service-nav-collapsed"
         activeTab={activeTab}
         onTabChange={changeTab}
