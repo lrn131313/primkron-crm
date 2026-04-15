@@ -1,4 +1,4 @@
-import { Check, ChevronsUpDown, ClipboardList } from 'lucide-react';
+import { Check, ChevronsUpDown, ClipboardList, RefreshCw } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -43,6 +43,7 @@ export function ServiceGeneralTab() {
   ] as const;
 
   const carId = form.watch('car_id');
+  const selectedCar = cars.find((c) => c.id === carId) ?? null;
   const status = form.watch('status');
   const priority = form.watch('priority');
   const receptionDate = form.watch('reception_date');
@@ -199,19 +200,40 @@ export function ServiceGeneralTab() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label className="text-sm">KM Intrare</Label>
-          <Input
-            type="number"
-            className="h-8 text-sm"
-            placeholder="ex: 125000"
-            value={kmAtReception}
-            onChange={(e) =>
-              form.setValue(
-                'km_at_reception',
-                e.target.value === '' ? null : Number(e.target.value),
-                { shouldDirty: true }
-              )
-            }
-          />
+          <div className="flex gap-2">
+            <Input
+              type="number"
+              className="h-8 text-sm"
+              placeholder="ex: 125000"
+              value={kmAtReception}
+              onChange={(e) =>
+                form.setValue(
+                  'km_at_reception',
+                  e.target.value === '' ? null : Number(e.target.value),
+                  { shouldDirty: true }
+                )
+              }
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 px-2 shrink-0"
+              disabled={!selectedCar || selectedCar.mileage == null}
+              title={
+                selectedCar?.mileage != null
+                  ? `Sincronizează cu KM mașinii (${selectedCar.mileage})`
+                  : 'Selectează o mașină cu KM înregistrat'
+              }
+              onClick={() => {
+                if (selectedCar?.mileage != null) {
+                  form.setValue('km_at_reception', selectedCar.mileage, { shouldDirty: true });
+                }
+              }}
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+            </Button>
+          </div>
         </div>
         <div className="space-y-2">
           <Label className="text-sm">Mecanic / Service</Label>

@@ -12,6 +12,7 @@ export interface ServiceCarOption {
   model: string;
   year: number | null;
   registration_number: string | null;
+  mileage: number | null;
 }
 
 /**

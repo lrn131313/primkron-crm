@@ -38,6 +38,7 @@ export interface ServiceCarOption {
   model: string;
   year: number | null;
   registration_number: string | null;
+  mileage: number | null;
 }
 
 export interface UseServiceFormParams {
@@ -158,7 +159,7 @@ export function useServiceForm({
     queryFn: async () => {
       const { data } = await supabase
         .from('cars')
-        .select('id, make, model, year, registration_number')
+        .select('id, make, model, year, registration_number, mileage')
         .eq('dealership_id', profile?.dealership_id!)
         .order('make');
       return (data || []) as ServiceCarOption[];
@@ -166,15 +167,25 @@ export function useServiceForm({
     enabled: !!profile?.dealership_id && open,
   });
 
-  // ── form.reset — ONLY when entity identity changes ────────────────
+  // ── Form + UI hydration — fires on first open and when the underlying
+  // order identity actually changes. MUST NOT depend on defaultTab/activeTab:
+  // the page wrapper syncs the active tab back to the URL on every click,
+  // and if this effect re-ran, form.reset() would wipe pendingPhotos + all
+  // in-progress user input on every tab switch.
   const orderIdRef = useRef<string | undefined>();
+  const hydratedRef = useRef(false);
   useEffect(() => {
     if (!open) {
+      hydratedRef.current = false;
       orderIdRef.current = undefined;
       return;
     }
 
-    setActiveTabState(isValidServiceTab(defaultTab) ? defaultTab : 'general');
+    const currentOrderId = order?.id;
+    if (hydratedRef.current && currentOrderId === orderIdRef.current) return;
+    hydratedRef.current = true;
+    orderIdRef.current = currentOrderId;
+
     setCarSearchOpen(false);
     setNewNote('');
     setEditingNoteId(null);
@@ -184,10 +195,6 @@ export function useServiceForm({
     pendingPhotosRef.current = [];
     setPendingPhotos([]);
 
-    const currentOrderId = order?.id;
-    if (currentOrderId === orderIdRef.current && currentOrderId !== undefined) return;
-    orderIdRef.current = currentOrderId;
-
     if (order) {
       form.reset(serviceOrderToFormValues(order));
     } else {
@@ -196,14 +203,23 @@ export function useServiceForm({
         car_id: fixedCarId || '',
       });
     }
-  }, [open, order, form, fixedCarId, defaultTab]);
+  }, [open, order, form, fixedCarId]);
 
-  // Sync defaultTab → URL on first open
+  // ── Seed activeTab from ?tab=... on first open only ───────────────
+  const tabSeededRef = useRef(false);
   useEffect(() => {
-    if (!open) return;
-    if (isValidServiceTab(defaultTab)) return;
-    onTabChangeExternal?.(activeTab);
-  }, [open, activeTab, defaultTab, onTabChangeExternal]);
+    if (!open) {
+      tabSeededRef.current = false;
+      return;
+    }
+    if (tabSeededRef.current) return;
+    tabSeededRef.current = true;
+    if (isValidServiceTab(defaultTab)) {
+      setActiveTabState(defaultTab);
+    } else {
+      onTabChangeExternal?.(activeTab);
+    }
+  }, [open, defaultTab, activeTab, onTabChangeExternal]);
 
   // ── Dirty tracking + beforeunload ──────────────────────────────────
   const isDirty = form.formState.isDirty || pendingPhotos.length > 0;

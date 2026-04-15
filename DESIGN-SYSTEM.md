@@ -3369,7 +3369,9 @@ const TabFallback = () => (
 
 **De ce:** bundle orchestrator rămâne mic (~ shell + stepper), iar body-urile se fetch-uiesc on-demand la prima vizită pe tab. Când cloneză alt modul, **păstrează lazy-loading-ul** — NU importa direct tab-urile în ContentComponent.
 
-**Tabs behavior:** folosește shadcn `<Tabs>` din `ui/tabs.tsx`. Tab content e render-at întotdeauna (ascuns cu `data-[state=inactive]:hidden`) — NU se unmount-ează la switch (important: form state din RHF rămâne intact cross-tab).
+**Tabs behavior:** folosește shadcn `<Tabs>` din `ui/tabs.tsx`. La switch Radix **unmount-ează** TabsContent-ul inactiv (default, fără `forceMount`). Asta e OK pentru că `useForm` trăiește în orchestrator hook-ul părinte (`useCustomerForm` / `useServiceForm` / etc.) — **RHF-ul reține state-ul intern chiar dacă inputurile se unmount-ează**. Regulă strictă: **ORICE formular multi-tab trebuie să aibă `useForm` invocat în hook-ul părinte, NU într-o componentă de tab**. Altfel state-ul se pierde la switch. Pentru state non-RHF (de ex. `pendingPhotos`), ține-l tot în orchestrator — nu în tab.
+
+**⚠️ Anti-pattern `form.reset` în effect cu `defaultTab` în deps:** dacă pagina sincronizează tab-ul activ cu URL (`?tab=...`), atunci orice effect care face `form.reset()` și depinde de `defaultTab` va rula pe FIECARE click de tab, ștergând tot ce a introdus utilizatorul. Vezi §2.3.26 pentru pattern-ul corect.
 
 **⚠️ Dead code flag:** `src/components/customers/FormStepIndicator.tsx` există dar NU e importat nicăieri (stepper-ul e inline în `CustomerFormContent.tsx`). Candidat pentru ștergere la următoarea curățenie.
 
@@ -3419,6 +3421,7 @@ const TabFallback = () => (
 - **FormLabel:** `text-sm font-medium leading-none` (14px/500). Required = `*` hardcodat în text
 - **Input override:** `className="h-8 text-sm"` **obligatoriu** pe orice `<Input>` din formular (default shadcn Input e `h-10 text-base md:text-sm` — prea mare)
 - **Input default colors:** `rounded-md border border-input bg-background px-3 py-2`, placeholder `placeholder:text-muted-foreground` (gri subtil), text tipar default `text-foreground` (negru)
+- **`type="number"` blochează `e`/`E`/`+`/`-`** la keydown + sanitizează paste. Regula e aplicată în `src/components/ui/input.tsx` — **NU** o re-implementa per formular. Motiv: browserele acceptă scientific notation (`1e3` → 1000 în DB) și numere negative, dar niciun câmp numeric din CRM nu le folosește. Dacă vreodată apare un câmp cu adevărat signed/scientific, adaugă un prop opt-in (`allowNumberChars`), nu ocoli regula cu un input custom.
 - **FormMessage (error):** `text-sm font-medium text-destructive` (14px roșu #EF4444)
 - **Error state on label:** `FormLabel` adaugă automat `text-destructive` când câmpul are eroare → întreg labelul (asterisc inclusiv) devine roșu
 
@@ -4537,6 +4540,60 @@ const { countyOpen, setCountyOpen } = useCustomerFormUi();
 **Fără split** = un singur context pentru tot → toate cele 13 secțiuni de form (~30 inputs total) se re-renderează pe orice popover open/close. Inacceptabil.
 
 **Regula la clonare:** orice form cu >10 fields și ≥3 sub-state-uri UI volatile (popover, dialog, FSM) trebuie să folosească context split. Sub 10 fields, single context e fine.
+
+#### 2.3.26 Tab-switch state persistence — REGULA DE AUR
+
+**Problema:** multi-tab form-urile (Customer, Service, Car, Deal) sync-uiesc tab-ul activ cu URL (`?tab=...`) prin `onTabChangeExternal`. Asta înseamnă că la fiecare click de tab, searchParams se schimbă → `defaultTab` prop-ul se schimbă → effect-urile care îl au în deps se re-execută. Dacă effect-ul face `form.reset()` sau clear-uri de state UI (ex. `setPendingPhotos([])`), utilizatorul pierde tot ce a introdus.
+
+**Regula:** init-effect-ul orchestratorului (cel care hydratează form-ul din `order`/`customer`/etc.) **NU trebuie să depindă de `defaultTab` sau `activeTab`**. Folosește un `hydratedRef` pentru a rula hydrata exact o dată per sesiune de open + o dată per schimbare de entity identity.
+
+**Pattern canonic** (din `useServiceForm.ts`):
+```ts
+const orderIdRef = useRef<string | undefined>();
+const hydratedRef = useRef(false);
+
+useEffect(() => {
+  if (!open) {
+    hydratedRef.current = false;
+    orderIdRef.current = undefined;
+    return;
+  }
+
+  const currentOrderId = order?.id;
+  // Run hydration on FIRST open + on order-identity change. NOT on tab clicks.
+  if (hydratedRef.current && currentOrderId === orderIdRef.current) return;
+  hydratedRef.current = true;
+  orderIdRef.current = currentOrderId;
+
+  // ── Reset UI state (popover, photos, note editor) ──
+  setCarSearchOpen(false);
+  setNewNote('');
+  pendingPhotosRef.current.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+  setPendingPhotos([]);
+
+  // ── Reset form values ──
+  if (order) form.reset(serviceOrderToFormValues(order));
+  else form.reset({ ...EMPTY_SERVICE_FORM_VALUES });
+}, [open, order, form /* NO defaultTab HERE */]);
+
+// Seed activeTab from URL separately, ONCE per open:
+const tabSeededRef = useRef(false);
+useEffect(() => {
+  if (!open) { tabSeededRef.current = false; return; }
+  if (tabSeededRef.current) return;
+  tabSeededRef.current = true;
+  if (isValidTab(defaultTab)) setActiveTabState(defaultTab);
+}, [open, defaultTab]);
+```
+
+**Anti-patterns care triggerează bugul:**
+- `useEffect(() => { form.reset(...) }, [defaultTab, ...])` — reset pe fiecare tab click.
+- `if (currentId === idRef.current && currentId !== undefined) return` — pentru entity NEW (ambele undefined) guard-ul pică, form.reset() rulează pe fiecare re-render.
+- `setPendingPhotos([])` / `URL.revokeObjectURL(...)` executate inainte de guard-ul de identity.
+
+**Checklist pe clonare:** deschide `/module/nou`, completează un câmp pe tab 1, sari pe tab 2, revino pe tab 1 — câmpul **trebuie** să fie intact. Same thing cu photos pe tab Fotografii. Dacă se pierde, bug-ul e mai sus.
+
+**Precedent (2026-04-15):** `useServiceForm` cu `defaultTab` în deps + `form.reset()` inline șterga tot pe fiecare click. Bug-ul nu era vizibil în `tsc` / vitest; doar browser live verify l-a prins. Fix în commit care a adăugat `hydratedRef` + a scos `defaultTab` din dep array.
 
 ---
 
