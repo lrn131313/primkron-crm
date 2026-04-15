@@ -4624,6 +4624,63 @@ export type Database = {
           },
         ];
       };
+      service_documents: {
+        Row: {
+          created_at: string;
+          dealership_id: string;
+          deleted_at: string | null;
+          description: string | null;
+          file_name: string;
+          file_size: number | null;
+          file_type: string | null;
+          file_url: string;
+          id: string;
+          service_order_id: string;
+          uploaded_by: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          dealership_id: string;
+          deleted_at?: string | null;
+          description?: string | null;
+          file_name: string;
+          file_size?: number | null;
+          file_type?: string | null;
+          file_url: string;
+          id?: string;
+          service_order_id: string;
+          uploaded_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          dealership_id?: string;
+          deleted_at?: string | null;
+          description?: string | null;
+          file_name?: string;
+          file_size?: number | null;
+          file_type?: string | null;
+          file_url?: string;
+          id?: string;
+          service_order_id?: string;
+          uploaded_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'service_documents_service_order_id_fkey';
+            columns: ['service_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'service_orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'service_documents_dealership_id_fkey';
+            columns: ['dealership_id'];
+            isOneToOne: false;
+            referencedRelation: 'dealerships';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       service_items: {
         Row: {
           created_at: string;
