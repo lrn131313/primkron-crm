@@ -1,8 +1,7 @@
-import { ImagePlus, Trash2, X } from 'lucide-react';
+import { Calendar, Camera, Download, ImagePlus, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { type ServicePhoto, useServicePhotos } from '@/hooks/useServicePhotos';
 
 // ============================================================================
@@ -30,6 +29,27 @@ interface ServicePhotoUploadProps {
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_TYPES = 'image/jpeg,image/png,image/webp';
 const ACCEPTED_REGEX = /^image\/(jpeg|png|webp)$/;
+
+function formatDate(dateStr: string | null | undefined): string {
+  if (!dateStr) return '';
+  return new Date(dateStr).toLocaleDateString('ro-RO', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
+function formatFileSize(bytes: number | null | undefined): string {
+  if (!bytes) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function basename(path: string): string {
+  const idx = path.lastIndexOf('/');
+  return idx >= 0 ? path.slice(idx + 1) : path;
+}
 
 /** Validate multiple files, return only valid ones. Aggregates toast errors. */
 function validateFiles(files: File[]): File[] {
@@ -59,6 +79,122 @@ function validateFiles(files: File[]): File[] {
 }
 
 // ============================================================================
+// ROW: existing photo (persisted)
+// ============================================================================
+
+function ExistingPhotoRow({
+  photo,
+  onDelete,
+}: {
+  photo: ServicePhoto;
+  onDelete: (photoId: string) => void;
+}) {
+  const displayName = photo.file_name || basename(photo.storage_path) || 'Fotografie';
+  return (
+    <div
+      className="bg-muted/30 rounded-md border border-border/60 p-3 hover:bg-muted/50 transition-colors group cursor-pointer"
+      onClick={() => photo.url && window.open(photo.url, '_blank', 'noopener,noreferrer')}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 flex items-center gap-3">
+          {photo.url ? (
+            <img
+              src={photo.url}
+              alt={displayName}
+              className="h-10 w-10 rounded-md object-cover shrink-0 border border-border/50"
+            />
+          ) : (
+            <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center shrink-0">
+              <Camera className="h-5 w-5 text-muted-foreground" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <span className="text-sm font-medium truncate block">{displayName}</span>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              {photo.file_size ? <span>{formatFileSize(photo.file_size)}</span> : null}
+              {photo.file_size ? <span>·</span> : null}
+              <Calendar className="h-3 w-3" />
+              <span>{formatDate(photo.created_at)}</span>
+            </div>
+          </div>
+        </div>
+        <div className="shrink-0 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            title="Descarcă"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (photo.url) window.open(photo.url, '_blank', 'noopener,noreferrer');
+            }}
+          >
+            <Download className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-destructive hover:text-destructive"
+            title="Șterge"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(photo.id);
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// ROW: pending photo (local, pre-upload)
+// ============================================================================
+
+function PendingPhotoRow({
+  photo,
+  onRemove,
+}: {
+  photo: PendingPhoto;
+  onRemove: (pendingId: string) => void;
+}) {
+  return (
+    <div className="bg-muted/30 rounded-md border border-border/60 p-3 hover:bg-muted/50 transition-colors group">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 flex items-center gap-3">
+          <img
+            src={photo.previewUrl}
+            alt={photo.file.name}
+            className="h-10 w-10 rounded-md object-cover shrink-0 border border-border/50"
+          />
+          <div className="min-w-0">
+            <span className="text-sm font-medium truncate block">{photo.file.name}</span>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span>{formatFileSize(photo.file.size)}</span>
+              <span>·</span>
+              <span className="text-primary font-medium">Nouă</span>
+            </div>
+          </div>
+        </div>
+        <div className="shrink-0 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-destructive hover:text-destructive"
+            title="Elimină"
+            onClick={() => onRemove(photo.id)}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
 // PHOTO SECTION (before / after)
 // ============================================================================
 
@@ -70,7 +206,6 @@ function PhotoSection({
   onAddFiles,
   onDeleteExisting,
   onRemovePending,
-  onUpdateExistingDescription,
 }: {
   label: string;
   existingPhotos: ServicePhoto[];
@@ -79,7 +214,6 @@ function PhotoSection({
   onAddFiles: (files: File[], type: 'before' | 'after') => void;
   onDeleteExisting: (photoId: string) => void;
   onRemovePending: (pendingId: string) => void;
-  onUpdateExistingDescription: (photoId: string, description: string) => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dropZoneRef = useRef<HTMLDivElement>(null);
@@ -103,7 +237,6 @@ function PhotoSection({
   const handleDragLeave = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    // If relatedTarget is null (left browser) or outside dropzone → stop dragging
     if (
       !e.relatedTarget ||
       !(e.relatedTarget instanceof Node) ||
@@ -157,7 +290,7 @@ function PhotoSection({
 
   return (
     <div
-      className="space-y-2"
+      className="flex flex-col gap-3"
       ref={dropZoneRef}
       tabIndex={-1}
       onDragOver={handleDragOver}
@@ -167,91 +300,12 @@ function PhotoSection({
       <span className="text-sm font-medium">{label}</span>
 
       {hasPhotos && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {/* Existing photos (from DB — only when editing) */}
+        <div className="flex flex-col gap-3">
           {existingPhotos.map((photo) => (
-            <div key={photo.id} className="rounded-md border overflow-hidden group">
-              <div className="relative aspect-video">
-                {photo.url ? (
-                  <img
-                    src={photo.url}
-                    alt={photo.description || 'Fotografie service'}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-muted animate-pulse" />
-                )}
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 rounded-md bg-white/90 text-destructive hover:bg-white hover:text-destructive"
-                    onClick={() => onDeleteExisting(photo.id)}
-                    aria-label="Șterge fotografia"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-              <Input
-                type="text"
-                defaultValue={photo.description || ''}
-                placeholder="Adaugă descriere..."
-                className="text-xs border-0 border-t rounded-none px-2 py-1 h-7 focus-visible:ring-0 focus-visible:ring-offset-0"
-                aria-label="Descriere fotografie"
-                onBlur={(e) => {
-                  const newDesc = e.target.value.trim();
-                  if (newDesc !== (photo.description || '')) {
-                    onUpdateExistingDescription(photo.id, newDesc);
-                  }
-                }}
-                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-              />
-            </div>
+            <ExistingPhotoRow key={photo.id} photo={photo} onDelete={onDeleteExisting} />
           ))}
-
-          {/* Pending photos (local — not yet uploaded) */}
           {pendingPhotos.map((photo) => (
-            <div key={photo.id} className="rounded-md border overflow-hidden group relative">
-              <div className="relative aspect-video">
-                <img
-                  src={photo.previewUrl}
-                  alt={photo.description || 'Fotografie nouă'}
-                  className="w-full h-full object-cover"
-                />
-                {/* "New" badge */}
-                <span className="absolute top-1 left-1 bg-primary text-primary-foreground text-[10px] font-medium px-1.5 py-0.5 rounded">
-                  Nouă
-                </span>
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 rounded-md bg-white/90 text-destructive hover:bg-white hover:text-destructive"
-                    onClick={() => onRemovePending(photo.id)}
-                    aria-label="Elimină fotografia"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-              {/* Uncontrolled input — saves on blur, avoids per-keystroke re-render */}
-              <Input
-                type="text"
-                defaultValue={photo.description}
-                placeholder="Adaugă descriere..."
-                className="text-xs border-0 border-t rounded-none px-2 py-1 h-7 focus-visible:ring-0 focus-visible:ring-offset-0"
-                aria-label="Descriere fotografie"
-                onBlur={(e) => {
-                  // Store description in pending photo data attribute for form submit
-                  const newDesc = e.target.value.trim();
-                  photo.description = newDesc;
-                }}
-                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-              />
-            </div>
+            <PendingPhotoRow key={photo.id} photo={photo} onRemove={onRemovePending} />
           ))}
         </div>
       )}
@@ -290,12 +344,11 @@ export function ServicePhotoUpload({
   pendingPhotos,
   onPendingChange,
 }: ServicePhotoUploadProps) {
-  const { photos, isLoading, updatePhoto, deletePhoto } = useServicePhotos(serviceOrderId);
+  const { photos, isLoading, deletePhoto } = useServicePhotos(serviceOrderId);
   const prevPendingRef = useRef<PendingPhoto[]>([]);
 
-  // Cleanup objectURLs for removed pending photos (handles parent clearing state)
+  // Cleanup objectURLs for removed pending photos
   useEffect(() => {
-    const _prevIds = new Set(prevPendingRef.current.map((p) => p.id));
     const currIds = new Set(pendingPhotos.map((p) => p.id));
     for (const prev of prevPendingRef.current) {
       if (!currIds.has(prev.id)) {
@@ -312,14 +365,13 @@ export function ServicePhotoUpload({
     };
   }, []);
 
-  // Loading skeleton only when editing and fetching existing photos
   if (serviceOrderId && isLoading) {
     return (
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         <div className="h-6 w-32 rounded-md bg-muted animate-pulse" />
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div className="aspect-video rounded-md bg-muted animate-pulse" />
-          <div className="aspect-video rounded-md bg-muted animate-pulse" />
+        <div className="flex flex-col gap-3">
+          <div className="h-16 rounded-md bg-muted animate-pulse" />
+          <div className="h-16 rounded-md bg-muted animate-pulse" />
         </div>
       </div>
     );
@@ -330,7 +382,6 @@ export function ServicePhotoUpload({
   const pendingBefore = pendingPhotos.filter((p) => p.photoType === 'before');
   const pendingAfter = pendingPhotos.filter((p) => p.photoType === 'after');
 
-  // ─── Add files (local pending) ───
   const handleAddFiles = (files: File[], photoType: 'before' | 'after') => {
     const newPending: PendingPhoto[] = files.map((file) => ({
       id: crypto.randomUUID(),
@@ -345,23 +396,16 @@ export function ServicePhotoUpload({
     }
   };
 
-  // ─── Remove pending (local) ───
   const handleRemovePending = (pendingId: string) => {
     onPendingChange(pendingPhotos.filter((p) => p.id !== pendingId));
-    // objectURL cleanup handled by the useEffect above
   };
 
-  // ─── Existing photo actions (only available when editing) ───
   const handleDeleteExisting = (photoId: string) => {
     deletePhoto.mutate(photoId);
   };
 
-  const handleUpdateExistingDescription = (photoId: string, description: string) => {
-    updatePhoto.mutate({ photoId, description });
-  };
-
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-5">
       <PhotoSection
         label="Fotografii Înainte"
         existingPhotos={existingBefore}
@@ -370,7 +414,6 @@ export function ServicePhotoUpload({
         onAddFiles={handleAddFiles}
         onDeleteExisting={handleDeleteExisting}
         onRemovePending={handleRemovePending}
-        onUpdateExistingDescription={handleUpdateExistingDescription}
       />
 
       <PhotoSection
@@ -381,7 +424,6 @@ export function ServicePhotoUpload({
         onAddFiles={handleAddFiles}
         onDeleteExisting={handleDeleteExisting}
         onRemovePending={handleRemovePending}
-        onUpdateExistingDescription={handleUpdateExistingDescription}
       />
     </div>
   );
