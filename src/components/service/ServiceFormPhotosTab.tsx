@@ -16,7 +16,7 @@ export function ServiceFormPhotosTab({
   onPendingChange,
 }: ServiceFormPhotosTabProps) {
   return (
-    <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="space-y-4 rounded-xl border border-border bg-card p-5">
       <p className="text-sm font-semibold text-foreground flex items-center gap-2">
         <Camera className="h-4 w-4 text-primary" />
         Fotografii

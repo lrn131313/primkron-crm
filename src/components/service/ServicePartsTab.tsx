@@ -30,7 +30,7 @@ export function ServicePartsTab({ form }: ServicePartsTabProps) {
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="space-y-4 rounded-xl border border-border bg-card p-5">
       <p className="text-sm font-semibold text-foreground flex items-center gap-2">
         <Cog className="h-4 w-4 text-primary" />
         Piese
@@ -41,7 +41,7 @@ export function ServicePartsTab({ form }: ServicePartsTabProps) {
           <div key={field._rhf_id} className="space-y-2 rounded-md border border-border/60 p-3">
             <div className="flex items-center gap-2">
               <Input
-                className="flex-1 h-9 text-sm"
+                className="flex-1 h-8 text-sm"
                 placeholder="Denumire piesă"
                 {...form.form.register(`parts.${index}.part_name`)}
               />
@@ -58,7 +58,7 @@ export function ServicePartsTab({ form }: ServicePartsTabProps) {
             <div className="flex items-center gap-2">
               <Input
                 type="number"
-                className="w-16 h-9 text-sm text-center"
+                className="w-16 h-8 text-sm text-center"
                 placeholder="Cant."
                 value={parts[index]?.quantity ?? ''}
                 onChange={(e) =>
@@ -69,7 +69,7 @@ export function ServicePartsTab({ form }: ServicePartsTabProps) {
               />
               <Input
                 type="number"
-                className="w-28 h-9 text-sm"
+                className="w-28 h-8 text-sm"
                 placeholder="Preț unit."
                 value={parts[index]?.unit_price ?? ''}
                 onChange={(e) =>
@@ -91,7 +91,7 @@ export function ServicePartsTab({ form }: ServicePartsTabProps) {
         type="button"
         variant="outline"
         size="sm"
-        className="h-9 text-sm"
+        className="h-8 text-sm"
         onClick={() =>
           form.partFields.append({
             part_name: '',

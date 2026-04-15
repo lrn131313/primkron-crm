@@ -23,8 +23,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { cn } from '@/lib/utils';
 import type { UseServiceFormResult } from '@/hooks/useServiceForm';
+import { cn } from '@/lib/utils';
 
 interface ServiceGeneralTabProps {
   form: UseServiceFormResult;
@@ -54,7 +54,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
   const internalNotes = form.form.watch('internal_notes') ?? '';
 
   return (
-    <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="space-y-4 rounded-xl border border-border bg-card p-5">
       <p className="text-sm font-semibold text-foreground flex items-center gap-2">
         <ClipboardList className="h-4 w-4 text-primary" />
         Informații comandă
@@ -72,7 +72,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
               role="combobox"
               aria-expanded={form.carSearchOpen}
               disabled={form.isCarLocked}
-              className="w-full justify-between font-normal h-9 text-sm"
+              className="w-full justify-between font-normal h-8 text-sm"
             >
               {carId
                 ? (() => {
@@ -135,7 +135,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
               )
             }
           >
-            <SelectTrigger className="h-9 text-sm">
+            <SelectTrigger className="h-8 text-sm">
               <SelectValue placeholder="Selectează status" />
             </SelectTrigger>
             <SelectContent>
@@ -155,7 +155,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
               form.form.setValue('priority', v as 'low' | 'normal' | 'high', { shouldDirty: true })
             }
           >
-            <SelectTrigger className="h-9 text-sm">
+            <SelectTrigger className="h-8 text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -182,7 +182,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
           minHour={6}
           maxHour={22}
           maxMinute={0}
-          className="h-9 text-sm"
+          className="h-8 text-sm"
         />
         {form.form.formState.errors.reception_date && (
           <p className="text-destructive text-xs">
@@ -201,7 +201,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
             })
           }
           placeholder="Selectează data estimată"
-          className="h-9 text-sm"
+          className="h-8 text-sm"
         />
       </div>
 
@@ -210,7 +210,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
           <Label className="text-sm">KM Intrare</Label>
           <Input
             type="number"
-            className="h-9 text-sm"
+            className="h-8 text-sm"
             placeholder="ex: 125000"
             value={kmAtReception}
             onChange={(e) =>
@@ -225,7 +225,7 @@ export function ServiceGeneralTab({ form }: ServiceGeneralTabProps) {
         <div className="space-y-2">
           <Label className="text-sm">Mecanic / Service</Label>
           <Input
-            className="h-9 text-sm"
+            className="h-8 text-sm"
             placeholder="ex: Service Auto Popescu"
             value={mechanicText}
             onChange={(e) =>

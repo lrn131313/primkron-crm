@@ -38,7 +38,7 @@ export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="space-y-4 rounded-xl border border-border bg-card p-5">
       <p className="text-sm font-semibold text-foreground flex items-center gap-2">
         <Wrench className="h-4 w-4 text-primary" />
         Lucrări
@@ -49,7 +49,7 @@ export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
           <div key={field._rhf_id} className="space-y-2 rounded-md border border-border/60 p-3">
             <div className="flex items-center gap-2">
               <Input
-                className="flex-1 h-9 text-sm"
+                className="flex-1 h-8 text-sm"
                 placeholder="Descriere lucrare"
                 {...form.form.register(`items.${index}.description`)}
               />
@@ -70,7 +70,7 @@ export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
                   form.form.setValue(`items.${index}.item_type`, value, { shouldDirty: true })
                 }
               >
-                <SelectTrigger className="w-[120px] h-9 text-sm">
+                <SelectTrigger className="w-[120px] h-8 text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -83,7 +83,7 @@ export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
               </Select>
               <Input
                 type="number"
-                className="w-16 h-9 text-sm text-center"
+                className="w-16 h-8 text-sm text-center"
                 placeholder="Cant."
                 value={items[index]?.quantity ?? ''}
                 onChange={(e) =>
@@ -94,7 +94,7 @@ export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
               />
               <Input
                 type="number"
-                className="w-28 h-9 text-sm"
+                className="w-28 h-8 text-sm"
                 placeholder="Preț unit."
                 value={items[index]?.unit_price ?? ''}
                 onChange={(e) =>
@@ -116,7 +116,7 @@ export function ServiceItemsTab({ form }: ServiceItemsTabProps) {
         type="button"
         variant="outline"
         size="sm"
-        className="h-9 text-sm"
+        className="h-8 text-sm"
         onClick={() =>
           form.itemFields.append({
             item_type: 'labor',
