@@ -1,7 +1,5 @@
-import { type ReactNode } from 'react';
 import { ArrowLeft, Save, X } from 'lucide-react';
-
-import { Button } from '@/components/ui/button';
+import type { ReactNode } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -19,8 +18,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { SERVICE_FORM_TABS, type ServiceFormTabValue } from '@/hooks/useServiceForm';
 import type { ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
-import { type ServiceFormTabValue } from '@/hooks/useServiceForm';
 
 interface ServiceFormShellProps {
   children: ReactNode;
@@ -58,15 +57,17 @@ export function ServiceFormShell({
   onConfirmClose,
 }: ServiceFormShellProps) {
   const isEditMode = !!order;
+  const isFirstTab = activeTab === SERVICE_FORM_TABS[0];
+  const isLastTab = activeTab === SERVICE_FORM_TABS[SERVICE_FORM_TABS.length - 1];
 
   const content = (
     <>
-      <form onSubmit={onSubmit} className="space-y-6">
+      <form onSubmit={onSubmit} className="flex flex-col gap-5">
         {children}
 
-        <div className="flex justify-between pt-4 border-t">
+        <div className="flex justify-between">
           <div>
-            {activeTab !== 'general' && (
+            {!isFirstTab && (
               <Button type="button" variant="outline" size="sm" onClick={onBack}>
                 Înapoi
               </Button>
@@ -83,27 +84,30 @@ export function ServiceFormShell({
               <X className="h-4 w-4 sm:mr-2" />
               <span className="hidden sm:inline">Anulează</span>
             </Button>
-            {activeTab === 'fotografii' ? (
-              <Button type="submit" size="sm" disabled={isSubmitting || !canSubmit}>
+            {isEditMode && !isLastTab && (
+              <Button
+                type="submit"
+                variant="default"
+                size="sm"
+                disabled={isSubmitting || !canSubmit}
+              >
+                <Save className="h-4 w-4 mr-2" />
+                {isSubmitting ? 'Se salvează...' : 'Actualizează'}
+              </Button>
+            )}
+            {isLastTab ? (
+              <Button
+                key="submit-btn"
+                type="submit"
+                size="sm"
+                disabled={isSubmitting || !canSubmit}
+              >
                 {isSubmitting ? 'Se salvează...' : isEditMode ? 'Salvează' : 'Adaugă Comandă'}
               </Button>
             ) : (
-              <>
-                {isEditMode && (
-                  <Button
-                    type="submit"
-                    variant="default"
-                    size="sm"
-                    disabled={isSubmitting || !canSubmit}
-                  >
-                    <Save className="h-4 w-4 mr-2" />
-                    {isSubmitting ? 'Se salvează...' : 'Actualizează'}
-                  </Button>
-                )}
-                <Button type="button" size="sm" onClick={onContinue}>
-                  Continuă
-                </Button>
-              </>
+              <Button key="continue-btn" type="button" size="sm" onClick={onContinue}>
+                Continuă
+              </Button>
             )}
           </div>
         </div>
