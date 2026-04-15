@@ -19,12 +19,19 @@ const nullableNumber = z.preprocess(
   z.number().nullable().default(null)
 );
 
+// Price fields start empty (null) so the user sees an empty input,
+// not a prefilled `0` they have to delete first.
+const nullablePrice = z.preprocess(
+  (val) => (val === '' || val === null || val === undefined ? null : Number(val)),
+  z.number().min(0).nullable().default(null)
+);
+
 const serviceItemSchema = z.object({
   id: z.string().optional(),
   item_type: z.string().default('labor'),
   description: z.string().default(''),
   quantity: z.coerce.number().min(0).default(1),
-  unit_price: z.coerce.number().min(0).default(0),
+  unit_price: nullablePrice,
   sort_order: z.number().optional().nullable(),
 });
 
@@ -33,7 +40,7 @@ const servicePartSchema = z.object({
   part_name: z.string().default(''),
   part_number: z.string().nullable().default(null),
   quantity: z.coerce.number().min(0).default(1),
-  unit_price: z.coerce.number().min(0).default(0),
+  unit_price: nullablePrice,
   supplier: z.string().nullable().default(null),
   sort_order: z.number().optional().nullable(),
 });

@@ -11,47 +11,32 @@ const formatCurrency = (value: number) =>
     maximumFractionDigits: 2,
   }).format(value);
 
+const emptyPart = {
+  part_name: '',
+  part_number: null,
+  quantity: 1,
+  unit_price: null,
+  supplier: null,
+};
+
 export function ServicePartsTab() {
   const { form, partFields, partsSubtotal } = useServiceFormInstance();
   const parts = form.watch('parts');
 
   const handleRemove = (index: number) => {
     if (partFields.fields.length <= 1) {
-      form.setValue(
-        'parts.0',
-        { part_name: '', part_number: null, quantity: 1, unit_price: 0, supplier: null },
-        { shouldDirty: true }
-      );
+      form.setValue('parts.0', emptyPart, { shouldDirty: true });
       return;
     }
     partFields.remove(index);
   };
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <div className="flex items-center justify-between mb-4 h-8">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
-          <Cog className="h-4 w-4 text-primary" />
-          Piese
-        </h3>
-        <Button
-          type="button"
-          size="sm"
-          className="h-8 text-sm"
-          onClick={() =>
-            partFields.append({
-              part_name: '',
-              part_number: null,
-              quantity: 1,
-              unit_price: 0,
-              supplier: null,
-            })
-          }
-        >
-          <Plus className="h-3.5 w-3.5 mr-1" />
-          Piesă
-        </Button>
-      </div>
+    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+      <h3 className="text-sm font-semibold flex items-center gap-2">
+        <Cog className="h-4 w-4 text-primary" />
+        Piese
+      </h3>
 
       <div className="flex flex-col gap-4">
         {partFields.fields.map((field, index) => (
@@ -91,9 +76,11 @@ export function ServicePartsTab() {
                 placeholder="Preț unit."
                 value={parts[index]?.unit_price ?? ''}
                 onChange={(e) =>
-                  form.setValue(`parts.${index}.unit_price`, Number(e.target.value) || 0, {
-                    shouldDirty: true,
-                  })
+                  form.setValue(
+                    `parts.${index}.unit_price`,
+                    e.target.value === '' ? null : Number(e.target.value),
+                    { shouldDirty: true }
+                  )
                 }
               />
               <span className="ml-auto text-sm font-medium shrink-0">
@@ -105,7 +92,17 @@ export function ServicePartsTab() {
         ))}
       </div>
 
-      <div className="mt-4 pt-3 border-t text-right text-sm font-semibold">
+      <Button
+        type="button"
+        size="sm"
+        className="h-8 text-sm self-start"
+        onClick={() => partFields.append(emptyPart)}
+      >
+        <Plus className="h-3.5 w-3.5 mr-1" />
+        Piesă
+      </Button>
+
+      <div className="pt-3 border-t text-right text-sm font-semibold">
         Subtotal Piese: {formatCurrency(partsSubtotal)} RON
       </div>
     </div>

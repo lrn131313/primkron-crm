@@ -23,27 +23,33 @@ export function formValuesToSubmit(
     exchange_rate: data.exchange_rate,
     items: data.items
       .filter((item) => item.description.trim())
-      .map((item, i) => ({
-        ...(item.id ? { id: item.id } : {}),
-        description: item.description,
-        item_type: item.item_type,
-        quantity: item.quantity,
-        unit_price: item.unit_price,
-        total_price: item.quantity * item.unit_price,
-        sort_order: i,
-      })),
+      .map((item, i) => {
+        const unitPrice = item.unit_price ?? 0;
+        return {
+          ...(item.id ? { id: item.id } : {}),
+          description: item.description,
+          item_type: item.item_type,
+          quantity: item.quantity,
+          unit_price: unitPrice,
+          total_price: item.quantity * unitPrice,
+          sort_order: i,
+        };
+      }),
     parts: data.parts
       .filter((part) => part.part_name.trim())
-      .map((part, i) => ({
-        ...(part.id ? { id: part.id } : {}),
-        part_name: part.part_name,
-        part_number: part.part_number,
-        quantity: part.quantity,
-        unit_price: part.unit_price,
-        total_price: part.quantity * part.unit_price,
-        supplier: part.supplier,
-        sort_order: i,
-      })),
+      .map((part, i) => {
+        const unitPrice = part.unit_price ?? 0;
+        return {
+          ...(part.id ? { id: part.id } : {}),
+          part_name: part.part_name,
+          part_number: part.part_number,
+          quantity: part.quantity,
+          unit_price: unitPrice,
+          total_price: part.quantity * unitPrice,
+          supplier: part.supplier,
+          sort_order: i,
+        };
+      }),
     pendingPhotos,
   };
 }

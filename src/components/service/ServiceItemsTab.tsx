@@ -19,46 +19,31 @@ const formatCurrency = (value: number) =>
     maximumFractionDigits: 2,
   }).format(value);
 
+const emptyItem = {
+  item_type: 'labor',
+  description: '',
+  quantity: 1,
+  unit_price: null,
+};
+
 export function ServiceItemsTab() {
   const { form, itemFields, laborSubtotal } = useServiceFormInstance();
   const items = form.watch('items');
 
   const handleRemove = (index: number) => {
     if (itemFields.fields.length <= 1) {
-      form.setValue(
-        'items.0',
-        { item_type: 'labor', description: '', quantity: 1, unit_price: 0 },
-        { shouldDirty: true }
-      );
+      form.setValue('items.0', emptyItem, { shouldDirty: true });
       return;
     }
     itemFields.remove(index);
   };
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <div className="flex items-center justify-between mb-4 h-8">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
-          <Wrench className="h-4 w-4 text-primary" />
-          Lucrări
-        </h3>
-        <Button
-          type="button"
-          size="sm"
-          className="h-8 text-sm"
-          onClick={() =>
-            itemFields.append({
-              item_type: 'labor',
-              description: '',
-              quantity: 1,
-              unit_price: 0,
-            })
-          }
-        >
-          <Plus className="h-3.5 w-3.5 mr-1" />
-          Lucrare
-        </Button>
-      </div>
+    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+      <h3 className="text-sm font-semibold flex items-center gap-2">
+        <Wrench className="h-4 w-4 text-primary" />
+        Lucrări
+      </h3>
 
       <div className="flex flex-col gap-4">
         {itemFields.fields.map((field, index) => (
@@ -115,9 +100,11 @@ export function ServiceItemsTab() {
                 placeholder="Preț unit."
                 value={items[index]?.unit_price ?? ''}
                 onChange={(e) =>
-                  form.setValue(`items.${index}.unit_price`, Number(e.target.value) || 0, {
-                    shouldDirty: true,
-                  })
+                  form.setValue(
+                    `items.${index}.unit_price`,
+                    e.target.value === '' ? null : Number(e.target.value),
+                    { shouldDirty: true }
+                  )
                 }
               />
               <span className="ml-auto text-sm font-medium shrink-0">
@@ -129,7 +116,17 @@ export function ServiceItemsTab() {
         ))}
       </div>
 
-      <div className="mt-4 pt-3 border-t text-right text-sm font-semibold">
+      <Button
+        type="button"
+        size="sm"
+        className="h-8 text-sm self-start"
+        onClick={() => itemFields.append(emptyItem)}
+      >
+        <Plus className="h-3.5 w-3.5 mr-1" />
+        Lucrare
+      </Button>
+
+      <div className="pt-3 border-t text-right text-sm font-semibold">
         Subtotal Manoperă: {formatCurrency(laborSubtotal)} RON
       </div>
     </div>

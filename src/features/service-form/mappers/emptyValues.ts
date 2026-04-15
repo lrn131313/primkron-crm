@@ -11,6 +11,6 @@ export const EMPTY_SERVICE_FORM_VALUES: ServiceFormValues = {
   internal_notes: null,
   currency: 'RON',
   exchange_rate: null,
-  items: [{ item_type: 'labor', description: '', quantity: 1, unit_price: 0 }],
-  parts: [{ part_name: '', part_number: null, quantity: 1, unit_price: 0, supplier: null }],
+  items: [{ item_type: 'labor', description: '', quantity: 1, unit_price: null }],
+  parts: [{ part_name: '', part_number: null, quantity: 1, unit_price: null, supplier: null }],
 };
