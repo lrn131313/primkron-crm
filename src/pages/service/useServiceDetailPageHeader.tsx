@@ -76,16 +76,16 @@ export function useServiceDetailPageHeader({
       label: 'General',
       items: [
         { id: 'info', label: 'Info', Icon: Info },
+        { id: 'lucrari', label: 'Lucrări', Icon: Wrench, count: workCount || undefined },
         { id: 'note', label: 'Note', Icon: MessageSquare, count: notesCount || undefined },
         { id: 'activitate', label: 'Activitate', Icon: History },
-        { id: 'lucrari', label: 'Lucrări', Icon: Wrench, count: workCount || undefined },
-        { id: 'garantie', label: 'Garanție', Icon: Shield },
       ],
     },
     {
       key: 'financiar',
       label: 'Financiar',
       items: [
+        { id: 'garantie', label: 'Garanție', Icon: Shield },
         { id: 'documente', label: 'Documente', Icon: FileText },
         { id: 'facturare', label: 'Facturare', Icon: Receipt },
       ],

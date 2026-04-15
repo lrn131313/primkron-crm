@@ -3,37 +3,25 @@ import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
   AlertCircle,
-  Banknote,
   Boxes,
-  Calendar,
   CalendarCheck,
   Car,
   Check,
-  Copy,
   CreditCard,
-  ExternalLink,
   FileText,
-  Gauge,
-  Hash,
   Loader2,
   MessageSquare,
   Package,
   Pencil,
-  Phone,
   Plus,
   Receipt,
   Shield,
   ShieldCheck,
-  StickyNote,
   Trash2,
-  User as UserIcon,
   Wrench,
-  X,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { toast } from 'sonner';
-import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
 import {
   ActivityFeed,
   DetailPageHeader,
@@ -42,8 +30,8 @@ import {
   kpiColors,
   useDetailPageTabs,
 } from '@/components/detail-pages';
+import { ServiceInfoDetailTab } from '@/components/service/ServiceInfoDetailTab';
 import { ServicePhotosTab } from '@/components/service/ServicePhotosTab';
-import { ServiceStatusBadge } from '@/components/service/ServiceStatusBadge';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -72,7 +60,6 @@ import { useServiceDetailsStats } from '@/hooks/useServiceDetailsStats';
 import { useServiceNotes } from '@/hooks/useServiceNotes';
 import {
   SERVICE_ITEM_TYPES,
-  SERVICE_PRIORITIES,
   type ServiceOrderStatus,
   useServiceOrderById,
   useServiceOrders,
@@ -98,44 +85,6 @@ const formatCurrency = (value: number, currency: string = 'RON') =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value);
-
-const priorityBadge = (priority: string) => {
-  const info = SERVICE_PRIORITIES.find((p) => p.value === priority);
-  if (!info) return null;
-  const colorMap: Record<string, string> = {
-    gray: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:border-gray-800',
-    blue: 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
-    orange:
-      'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800',
-  };
-  return (
-    <Badge variant="outline" className={`rounded-md text-xs ${colorMap[info.color] || ''}`}>
-      {info.label}
-    </Badge>
-  );
-};
-
-const transmissionLabel = (t: string | null) => {
-  if (!t) return null;
-  if (t.toLowerCase().includes('auto')) return 'Automată';
-  if (t.toLowerCase().includes('manual')) return 'Manuală';
-  return t;
-};
-
-const fuelLabel = (f: string | null) => {
-  if (!f) return null;
-  const map: Record<string, string> = {
-    diesel: 'Diesel',
-    petrol: 'Benzină',
-    gasoline: 'Benzină',
-    electric: 'Electric',
-    hybrid: 'Hibrid',
-    'plug-in hybrid': 'Plug-in Hibrid',
-    lpg: 'GPL',
-    cng: 'CNG',
-  };
-  return map[f.toLowerCase()] || f;
-};
 
 /* ─── Tab config ─── */
 
@@ -244,18 +193,6 @@ export default function ServiceDetailPage() {
   const { itemCount, partCount, computedTotal, isOverdue, customerName, carLabel } =
     useServiceDetailsStats({ order, notesCount: serviceNotes.length });
 
-  const displayCarLabel = carLabel ?? EMPTY;
-  const carSpecs = order?.car
-    ? [
-        order.car.engine,
-        order.car.horsepower ? `${order.car.horsepower} CP` : null,
-        transmissionLabel(order.car.transmission),
-        fuelLabel(order.car.fuel_type),
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : null;
-
   /* ─── Header orchestration (sidebar, status, actions, identity, alerts) ─── */
   const { sidebarSections, statusOptions, secondaryActions, headerIdentity, headerAlerts } =
     useServiceDetailPageHeader({
@@ -349,224 +286,14 @@ export default function ServiceDetailPage() {
         {
           id: 'info',
           content: (
-            <div className="space-y-5">
-              {/* Header subtitle info */}
-              <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-                {customerName && (
-                  <button
-                    type="button"
-                    className="flex items-center gap-1.5 hover:text-foreground transition-colors text-left"
-                    onClick={() => order.customer_id && navigate(`/clienti/${order.customer_id}`)}
-                  >
-                    <UserIcon className="h-3.5 w-3.5 shrink-0" />
-                    <span className="hover:underline">{customerName}</span>
-                    {order.customer?.phone && (
-                      <span className="text-xs">({order.customer.phone})</span>
-                    )}
-                  </button>
-                )}
-                {order.mechanic_text && (
-                  <span className="flex items-center gap-1.5">
-                    <Wrench className="h-3.5 w-3.5 shrink-0" />
-                    {order.mechanic_text}
-                  </span>
-                )}
-              </div>
-
-              {/* Car + Order Details */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                {/* Car Card */}
-                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 relative">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-semibold flex items-center gap-2">
-                      <Car className="h-4 w-4 text-primary" /> Mașină
-                    </h3>
-                    {order.car && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6"
-                        onClick={() => window.open(`/masini/${order.car?.id}`, '_blank')}
-                        aria-label="Deschide detalii mașină"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex items-start gap-3">
-                      {order.car?.primary_image_url ? (
-                        <img
-                          src={order.car.primary_image_url}
-                          alt={displayCarLabel}
-                          className="w-16 h-12 rounded-md object-cover shrink-0 border"
-                        />
-                      ) : (
-                        <div className="w-16 h-12 rounded-md bg-muted flex items-center justify-center shrink-0 border">
-                          <Car className="h-5 w-5 text-muted-foreground" />
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <a
-                          href={`/masini/${order.car?.id}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-semibold text-sm hover:underline"
-                        >
-                          {displayCarLabel}
-                        </a>
-                        {carSpecs && (
-                          <p className="text-xs text-muted-foreground mt-0.5">{carSpecs}</p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="space-y-1.5 pt-1">
-                      {order.car?.stock_number && (
-                        <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                          <Hash className="h-3.5 w-3.5 shrink-0" /> Stoc: {order.car.stock_number}
-                        </p>
-                      )}
-                      {order.car?.vin && <VinCopyField vin={order.car.vin} />}
-                      {order.car?.registration_number && (
-                        <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                          <FileText className="h-3.5 w-3.5 shrink-0" />{' '}
-                          {order.car.registration_number}
-                        </p>
-                      )}
-                      {order.km_at_reception != null && (
-                        <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                          <Gauge className="h-3.5 w-3.5 shrink-0" />{' '}
-                          {order.km_at_reception.toLocaleString('ro-RO')} km la recepție
-                        </p>
-                      )}
-                      {order.car?.mileage != null && !order.km_at_reception && (
-                        <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                          <Gauge className="h-3.5 w-3.5 shrink-0" />{' '}
-                          {order.car.mileage.toLocaleString('ro-RO')} km
-                        </p>
-                      )}
-                      {order.car?.list_price != null && (
-                        <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                          <CreditCard className="h-3.5 w-3.5 shrink-0" />{' '}
-                          {order.car.list_price.toLocaleString('ro-RO')} €
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Order Details Card */}
-                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                  <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-primary" /> Detalii Comandă
-                  </h3>
-                  <div className="space-y-0">
-                    <DetailRow
-                      label="Dată recepție"
-                      value={safeFormat(order.reception_date, 'dd MMMM yyyy, HH:mm')}
-                    />
-                    <DetailRow
-                      label="Estimare finalizare"
-                      value={safeFormat(order.estimated_completion, 'dd MMMM yyyy')}
-                    />
-                    <DetailRow
-                      label="Finalizat la"
-                      value={safeFormat(order.completed_at, 'dd MMMM yyyy, HH:mm')}
-                    />
-                    <Separator className="my-2" />
-                    <DetailRow
-                      label="Prioritate"
-                      value={
-                        SERVICE_PRIORITIES.find((p) => p.value === order.priority)?.label ||
-                        order.priority
-                      }
-                    />
-                    <DetailRow label="Mecanic / Service" value={order.mechanic_text || EMPTY} />
-                    <DetailRow label="Monedă" value={order.currency || 'RON'} />
-                    {order.exchange_rate && order.exchange_rate > 0 && (
-                      <DetailRow label="Curs" value={order.exchange_rate.toString()} />
-                    )}
-                    {order.internal_notes && (
-                      <>
-                        <Separator className="my-2" />
-                        <div className="flex items-start gap-2 py-1.5">
-                          <StickyNote className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-                          <div className="min-w-0">
-                            <p className="text-xs font-medium text-muted-foreground mb-0.5">
-                              Note interne
-                            </p>
-                            <p className="text-sm whitespace-pre-line break-words">
-                              {order.internal_notes}
-                            </p>
-                          </div>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Financial Summary */}
-              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                  <Banknote className="h-4 w-4 text-primary" /> Sumar Financiar
-                </h3>
-                <div className="space-y-0">
-                  <div className="flex justify-between text-sm py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
-                    <span className="text-muted-foreground">Manoperă ({itemCount} lucrări)</span>
-                    <span className="font-medium">{formatCurrency(order.labor_total || 0)}</span>
-                  </div>
-                  <div className="flex justify-between text-sm py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
-                    <span className="text-muted-foreground">Piese ({partCount} piese)</span>
-                    <span className="font-medium">{formatCurrency(order.parts_total || 0)}</span>
-                  </div>
-                  <Separator className="my-1" />
-                  <div className="flex justify-between text-base font-bold py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
-                    <span>Total</span>
-                    <span>{formatCurrency(computedTotal || 0)}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Customer Card */}
-              {order.customer && (
-                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-semibold flex items-center gap-2">
-                      <UserIcon className="h-4 w-4 text-primary" /> Client
-                    </h3>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6"
-                      onClick={() => navigate(`/clienti/${order.customer?.id}`)}
-                      aria-label="Deschide detalii client"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                  <div className="space-y-1.5">
-                    <p className="font-semibold text-sm">{customerName}</p>
-                    {order.customer.phone && (
-                      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                        <Phone className="h-3 w-3 shrink-0" />
-                        <a href={`tel:${order.customer.phone}`} className="hover:underline">
-                          {order.customer.phone}
-                        </a>
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Dates */}
-              <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                <span>Adăugat: {safeFormat(order.created_at, 'dd MMM yyyy')}</span>
-                {order.updated_at && order.updated_at !== order.created_at && (
-                  <span>Ultima modificare: {safeFormat(order.updated_at, 'dd MMM yyyy')}</span>
-                )}
-              </div>
-            </div>
+            <ServiceInfoDetailTab
+              order={order}
+              itemCount={itemCount}
+              partCount={partCount}
+              computedTotal={computedTotal}
+              customerName={customerName}
+              carLabel={carLabel}
+            />
           ),
         },
         {
@@ -756,7 +483,7 @@ export default function ServiceDetailPage() {
                         <div>
                           <span className="text-muted-foreground">Expiră la:</span>
                           <p className="font-medium">
-                            {safeFormat(order.car!.warranty_date, 'dd MMMM yyyy')}
+                            {safeFormat(order.car?.warranty_date, 'dd MMMM yyyy')}
                           </p>
                         </div>
                       )}
@@ -1176,54 +903,5 @@ export default function ServiceDetailPage() {
         </AlertDialogContent>
       </AlertDialog>
     </>
-  );
-}
-
-/* ─── Helper component ─── */
-function DetailRow({
-  label,
-  value,
-  bold,
-}: {
-  label: string;
-  value: string | null | undefined;
-  bold?: boolean;
-}) {
-  return (
-    <div className="flex items-center justify-between py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className={`text-sm font-medium text-right max-w-[60%] ${bold ? 'text-base' : ''}`}>
-        {value || EMPTY}
-      </span>
-    </div>
-  );
-}
-
-function VinCopyField({ vin }: { vin: string }) {
-  const [copied, setCopied] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout>>();
-  return (
-    <button
-      type="button"
-      className="text-sm text-muted-foreground inline-flex items-center gap-1.5 font-mono cursor-pointer rounded-md hover:bg-muted/50 transition-colors"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(vin);
-          setCopied(true);
-          toast.success('VIN copiat');
-          clearTimeout(timeoutRef.current);
-          timeoutRef.current = setTimeout(() => setCopied(false), 2000);
-        } catch {
-          toast.error('Nu s-a putut copia VIN-ul');
-        }
-      }}
-    >
-      <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> {vin}
-      {copied ? (
-        <Check className="h-3.5 w-3.5 text-green-600 ml-1" />
-      ) : (
-        <Copy className="h-3.5 w-3.5 ml-1 hover:text-foreground" />
-      )}
-    </button>
   );
 }
