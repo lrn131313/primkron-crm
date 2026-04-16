@@ -293,42 +293,59 @@ Fiecare intrare în feed-ul Activitate (Customer, Service, Cars, Pipeline, etc.)
 
 **Canonical reference**: `src/components/customers/ActivityTab.tsx:200` (ActivityEntry) + `src/components/customers/ActivityTab.tsx:167` (groupByDay relative buckets).
 
-#### 2.2.0.5 Detail page — Info tab = ONE single card
+#### 2.2.0.5 Detail page — Info tab = ONE single card (CATCHALL for related entities) [INV-31]
 
-**Regula**: primul tab (Info) al fiecărei pagini de detaliu trebuie să fie **UN singur card principal** folosind pattern-ul `rounded-xl border border-border bg-card p-5`. Toate câmpurile (detalii, asignare, status, date) curg împreună în acest card, unul sub altul, prin `DetailRow`/`FieldGrid`. Nu splitezi în grid 2-coloane de carduri peer-to-peer.
+**Regula**: primul tab (Info) al fiecărei pagini de detaliu este **UN singur card principal** folosind pattern-ul `rounded-xl border border-border bg-card p-5`. Toate câmpurile — **inclusiv datele entităților relaționate (Client, Mașină, Context Vânzare, etc.)** — curg ca `DetailRow` instances **INSIDE this same card**, optional grupate prin section label-uri uppercase subtle.
 
-Cardurile relaționate (Client, Mașină, Context Vânzare, Status & GDPR) se renderizează ca **carduri SEPARATE dedesubt** sau într-o sidebar secundară (vezi `CustomerInfoTab.tsx:27` pattern-ul 1fr_360px), niciodată ca peer de cardul principal.
+**NU splitezi** datele unei entități relaționate într-un card sibling separat (peer card). Cardul Info e catchall-ul: tot ce e inline data despre record trăiește aici.
 
 ```tsx
-// ✅ RIGHT — canonical
+// ✅ RIGHT — catchall pattern (INV-31)
 <div className="space-y-3">
   <div className="rounded-xl border border-border bg-card p-5">
-    {/* Single header — INV card-header rule */}
     <div className="flex items-center justify-between mb-4 h-8">
       <h3 className="text-sm font-semibold flex items-center gap-2">
         <Icon className="h-4 w-4 text-primary" /> Detalii X
       </h3>
     </div>
+
+    {/* Primary section — core record fields */}
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-4">
-      {/* ALL DetailRows flow here — stacked pattern per §2.2.0.7c */}
+      <DetailRow … /> <DetailRow … />
     </div>
+
+    {/* Related entity A (e.g. Client) — same card, subtle section label */}
+    {customer && (
+      <>
+        <div className="mt-3 mb-1 px-2 text-xs font-bold uppercase tracking-wide text-foreground/80">
+          Client
+        </div>
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-4">
+          <DetailRow label="Client" href={`/clienti/${customer.id}`} value={name} />
+          <DetailRow label="Telefon" copyable value={phone} />
+          …
+        </div>
+      </>
+    )}
+
+    {/* Related entity B (e.g. Mașină) */}
+    {car && (<> … </>)}
   </div>
-  {(hasRelatedA || hasRelatedB) && (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-      {hasRelatedA && <RelatedCardA />}
-      {hasRelatedB && <RelatedCardB />}
-    </div>
-  )}
 </div>
 
-// ❌ WRONG — două carduri peer în grid (drift Task 2026-04-16)
-<div className="grid gap-3 md:grid-cols-2">
+// ❌ WRONG — related entities as peer sibling cards (drift Task 2026-04-16)
+<div className="space-y-3">
   <div className="rounded-xl … bg-card p-5">Detalii</div>
-  <div className="rounded-xl … bg-card p-5">Asignare</div>
+  <div className="grid md:grid-cols-2 gap-3">
+    <CustomerCard />  {/* peer card — violates INV-31 */}
+    <CarCard />       {/* peer card — violates INV-31 */}
+  </div>
 </div>
 ```
 
-**Canonical reference**: `CustomerIdentityCard.tsx:52-81` (single card structure), `CustomerInfoTab.tsx:24-49` (main + sidebar layout), `TaskInfoDetailTab.tsx:145` (post-fix single card).
+**Linking & copy semantics**: `DetailRow` supports optional `href` (wraps value in a React Router `<Link>`, opens new tab by default) + optional `copyable` (shows hover copy button via shared `CopyButton`). VIN/stock/phone/email preserve clickable/copyable affordances from the old sub-cards.
+
+**Canonical reference**: `src/components/tasks/TaskInfoDetailTab.tsx` (post-fix 2026-04-16 — Client + Mașină folded in as DetailRows with SectionLabel), Customer: `CustomerIdentityCard.tsx:52-81` + `FieldGrid.tsx` sections.
 
 #### 2.2.0.6 Detail page — KPI strip spacing
 
@@ -416,6 +433,28 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
 O singură coloană pe ecrane mici, 2 coloane pe `xl` — identic cu `FieldGrid` intern `grid grid-cols-1 xl:grid-cols-2 mt-1`.
 
 **Canonical reference**: `src/components/customers/FieldGrid.tsx:137-232` (`FieldCell`), `src/components/tasks/TaskInfoDetailTab.tsx:209` (post-fix Task).
+
+#### 2.2.0.7d Detail page — Activity entry background = bg-muted/30 [INV-32]
+
+Fiecare rând (entry) din feed-ul Activity folosește **`bg-muted/30`** ca bază + **`hover:bg-muted/50`** la hover. Niciodată transparent, niciodată `bg-background`, niciodată `bg-card`. Regula e identică cu Note input + Note entries (INV-27) și upload dropzone (INV-28) — același registru vizual de "soft grey" pentru conținut tabular în cardurile de detail.
+
+```tsx
+// ✅ RIGHT — ActivityFeed ActivityEntry (post-fix 2026-04-16)
+<div
+  className={`flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-muted/30 hover:bg-muted/50 transition-all ${
+    hasLink ? 'cursor-pointer hover:border-border hover:shadow-sm' : ''
+  }`}
+>
+  {/* icon + description + meta */}
+</div>
+
+// ❌ WRONG — bg-background (drift până la 2026-04-16)
+<div className="… bg-background …" />
+```
+
+**Scope**: aplicabil tuturor feed-urilor Activity — shared `ActivityFeed` (Tasks/Sales/TestDrives/Invoices/Contracts) + module-specific wrappers (Customer `ActivityTab`). Cardul container păstrează `bg-card` (INV-29); doar entry rows migrează la `bg-muted/30`.
+
+**Canonical reference**: `src/components/detail-pages/ActivityFeed.tsx:237` (`ActivityEntry`), Customer: `src/components/customers/ActivityTab.tsx` entry renderer.
 
 #### 2.2.0.8 Form pages — multi-section stacked cards pattern
 
