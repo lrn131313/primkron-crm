@@ -100,7 +100,7 @@ export function TasksListMobile({
                             <SelectItem
                               key={status.value}
                               value={status.value}
-                              className="px-3 py-1 text-xs"
+                              className="text-xs py-1 pl-6"
                             >
                               {status.label}
                             </SelectItem>

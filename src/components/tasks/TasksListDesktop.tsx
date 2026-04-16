@@ -1,4 +1,4 @@
-import { CheckCircle2, Download, Eye, RefreshCw, Trash2, X } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -20,6 +20,7 @@ import { normalizeTaskStatus, TASK_STATUSES, type TaskWithRelations } from '@/ho
 import { cn } from '@/lib/utils';
 import { TaskRowDropdown } from './TaskRowDropdown';
 import { TaskStatusBadge } from './TaskStatusBadge';
+import { TasksBatchBar } from './TasksBatchBar';
 import {
   formatDueDate,
   getAssigneeLabel,
@@ -93,67 +94,16 @@ export function TasksListDesktop({
               />
             </TableHead>
             {someSelected || allPageSelected ? (
-              <>
-                <TableHead colSpan={8}>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium whitespace-nowrap">
-                      {selectedIds.size} selectați
-                    </span>
-                    {onBatchComplete && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 gap-1 px-2 text-xs"
-                        onClick={onBatchComplete}
-                      >
-                        <CheckCircle2 className="h-3 w-3" />
-                        Finalizează
-                      </Button>
-                    )}
-                    {onBatchReassign && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 gap-1 px-2 text-xs"
-                        onClick={onBatchReassign}
-                      >
-                        <RefreshCw className="h-3 w-3" />
-                        Reasignează
-                      </Button>
-                    )}
-                    {onBatchExport && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 gap-1 px-2 text-xs"
-                        onClick={onBatchExport}
-                      >
-                        <Download className="h-3 w-3" />
-                        Export
-                      </Button>
-                    )}
-                    {onBatchDelete && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 gap-1 px-2 text-xs text-destructive hover:text-destructive"
-                        onClick={onBatchDelete}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                        Șterge
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 w-7 px-0"
-                      onClick={onClearSelection}
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </TableHead>
-              </>
+              <TableHead colSpan={8}>
+                <TasksBatchBar
+                  selectedCount={selectedIds.size}
+                  onClearSelection={onClearSelection}
+                  onBatchComplete={onBatchComplete}
+                  onBatchReassign={onBatchReassign}
+                  onBatchDelete={onBatchDelete}
+                  onBatchExport={onBatchExport}
+                />
+              </TableHead>
             ) : (
               <>
                 <TableHead className="text-xs uppercase tracking-wider">Titlu</TableHead>
@@ -181,8 +131,7 @@ export function TasksListDesktop({
                 key={task.id}
                 className={cn(
                   'h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30',
-                  selectedIds.has(task.id) && 'bg-primary/5',
-                  false
+                  selectedIds.has(task.id) && 'bg-primary/5'
                 )}
               >
                 <TableCell className="pl-4">
@@ -192,12 +141,13 @@ export function TasksListDesktop({
                   />
                 </TableCell>
                 <TableCell className="text-xs font-medium truncate">
-                  <span
-                    className="cursor-pointer hover:underline"
+                  <button
+                    type="button"
                     onClick={() => onViewDetails(task)}
+                    className="text-left hover:underline focus-visible:outline-none focus-visible:underline"
                   >
                     {task.title}
-                  </span>
+                  </button>
                 </TableCell>
                 <TableCell className="text-xs text-muted-foreground truncate">
                   {getTaskTypeLabel(task.task_type)}
@@ -235,7 +185,7 @@ export function TasksListDesktop({
                           <SelectItem
                             key={status.value}
                             value={status.value}
-                            className="px-3 py-1 text-xs"
+                            className="text-xs py-1 pl-6"
                           >
                             {status.label}
                           </SelectItem>
