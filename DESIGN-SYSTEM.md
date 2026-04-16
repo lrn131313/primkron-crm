@@ -347,6 +347,42 @@ Fiecare intrare în feed-ul Activitate (Customer, Service, Cars, Pipeline, etc.)
 
 **Canonical reference**: `src/components/tasks/TaskInfoDetailTab.tsx` (post-fix 2026-04-16 — Client + Mașină folded in as DetailRows with SectionLabel), Customer: `CustomerIdentityCard.tsx:52-81` + `FieldGrid.tsx` sections.
 
+##### 2.2.0.5a Internal section pattern (collapsible FieldGrid bare) [INV-33]
+
+**Regula**: fiecare secțiune internă a cardului Info (DETALII / CLIENT / MAȘINĂ / CONTACT / IDENTIFICARE / DATE BANCARE etc.) folosește **exact** pattern-ul `FieldGrid` bare de la Customer: un bloc cu `py-5 px-3.5 first:pt-0 last:pb-0 border-b border-border last:border-b-0`, header clicabil uppercase + ChevronDown cu rotire, și grid intern 2-col. Secțiunile sunt delimitate prin **divider** (border-b), **nu** prin whitespace suplimentar sau carduri peer.
+
+```tsx
+// ✅ RIGHT — internal section (INV-33)
+<div className="py-5 px-3.5 first:pt-0 last:pb-0 border-b border-border last:border-b-0">
+  <button
+    type="button"
+    onClick={toggle}
+    aria-expanded={expanded}
+    className="flex items-center gap-1.5 py-1 cursor-pointer"
+  >
+    <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
+      {sectionTitle}
+    </span>
+    <ChevronDown className={cn(
+      'h-3.5 w-3.5 text-muted-foreground transition-transform duration-200',
+      expanded && 'rotate-180'
+    )} />
+  </button>
+  {expanded && (
+    <div className="grid grid-cols-1 xl:grid-cols-2 mt-1">
+      {/* DetailRow / FieldCell instances */}
+    </div>
+  )}
+</div>
+
+// ❌ WRONG — plain SectionLabel helper (no chevron, no divider, no collapse)
+<div className="mt-3 mb-1 px-2 text-xs font-bold uppercase tracking-wide">Client</div>
+```
+
+**Notă padding outer**: cardul principal rămâne `p-5`; `first:pt-0` pe prima secțiune previne dublarea padding-ului cu header-ul cardului. `last:pb-0` pe ultima secțiune lasă `p-5`-ul cardului să închidă bottom-ul curat.
+
+**Canonical reference**: `src/components/customers/FieldGrid.tsx` (bare variant), `src/components/customers/CustomerIdentityCard.tsx:82-274` (CONTACT / IDENTIFICARE / DATE BANCARE sections), `src/components/tasks/TaskInfoDetailTab.tsx` (Section helper — post-fix 2026-04-16).
+
 #### 2.2.0.6 Detail page — KPI strip spacing
 
 KPI-ul standard (`DetailPageKPIs` sau `CustomerDetailKPIs`) folosește **`px-4 pt-5 mb-5`** pe wrapper-ul grid (20px top, 20px bottom). Nu suprascrie prin `kpiClassName` decât dacă chiar ai nevoie; default-ul e deja ținta.

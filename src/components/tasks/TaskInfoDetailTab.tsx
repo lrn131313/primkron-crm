@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Check, Copy, ExternalLink, Info } from 'lucide-react';
+import { Check, ChevronDown, Copy, ExternalLink, Info } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -124,6 +124,8 @@ const eurFormatter = new Intl.NumberFormat('ro-RO', {
   minimumFractionDigits: 0,
 });
 
+type SectionKey = 'detalii' | 'client' | 'masina';
+
 export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
   const taskTypeLabels: Record<string, string> = {
     contact: 'Contact',
@@ -142,9 +144,16 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
         .join(' · ')
     : '';
 
+  const [expanded, setExpanded] = useState<Record<SectionKey, boolean>>({
+    detalii: true,
+    client: true,
+    masina: true,
+  });
+  const toggle = (key: SectionKey) => setExpanded((prev) => ({ ...prev, [key]: !prev[key] }));
+
   return (
     <div className="space-y-3">
-      {/* Single consolidated info card — INV-31 catchall: Client + Mașină live INSIDE this card */}
+      {/* Single consolidated info card — INV-31 catchall + INV-33 FieldGrid bare sections */}
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between mb-4 h-8">
           <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -157,7 +166,9 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
             <p className="text-sm whitespace-pre-line break-words">{task.description}</p>
           </div>
         )}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-4">
+
+        {/* Section: DETALII */}
+        <Section title="Detalii" expanded={expanded.detalii} onToggle={() => toggle('detalii')}>
           <DetailRow label="Tip task">
             {taskTypeLabels[task.task_type || ''] || task.task_type || EMPTY}
           </DetailRow>
@@ -187,67 +198,61 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
               {safeFormat(task.completed_at, 'dd MMMM yyyy, HH:mm')}
             </DetailRow>
           )}
-        </div>
+        </Section>
 
         {customer && (
-          <>
-            <SectionLabel>Client</SectionLabel>
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-4">
+          <Section title="Client" expanded={expanded.client} onToggle={() => toggle('client')}>
+            <DetailRow
+              label="Client"
+              href={`/clienti/${customer.id}`}
+              value={customerDisplayName(customer)}
+            />
+            <DetailRow
+              label="Telefon"
+              href={customer.phone ? `tel:${customer.phone}` : undefined}
+              external={false}
+              copyable={!!customer.phone}
+              value={customer.phone || EMPTY}
+            />
+            {customer.email && (
               <DetailRow
-                label="Client"
-                href={`/clienti/${customer.id}`}
-                value={customerDisplayName(customer)}
-              />
-              <DetailRow
-                label="Telefon"
-                href={customer.phone ? `tel:${customer.phone}` : undefined}
+                label="Email"
+                href={`mailto:${customer.email}`}
                 external={false}
-                copyable={!!customer.phone}
-                value={customer.phone || EMPTY}
+                copyable
+                value={customer.email}
               />
-              {customer.email && (
-                <DetailRow
-                  label="Email"
-                  href={`mailto:${customer.email}`}
-                  external={false}
-                  copyable
-                  value={customer.email}
-                />
-              )}
-              {(customer.city || customer.county) && (
-                <DetailRow
-                  label="Oraș"
-                  value={[customer.city, customer.county].filter(Boolean).join(', ')}
-                />
-              )}
-            </div>
-          </>
+            )}
+            {(customer.city || customer.county) && (
+              <DetailRow
+                label="Oraș"
+                value={[customer.city, customer.county].filter(Boolean).join(', ')}
+              />
+            )}
+          </Section>
         )}
 
         {car && (
-          <>
-            <SectionLabel>Mașină</SectionLabel>
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-4">
-              <DetailRow
-                label="Mașină"
-                href={`/masini/${car.id}`}
-                value={`${car.make} ${car.model}${car.year ? ` (${car.year})` : ''}`}
-              />
-              {car.stock_number && <DetailRow label="Stoc" value={car.stock_number} copyable />}
-              {car.vin && (
-                <DetailRow label="VIN">
-                  <CopyableText value={car.vin} className="font-mono" toastLabel="VIN" />
-                </DetailRow>
-              )}
-              {motorization && <DetailRow label="Motorizare" value={motorization} />}
-              {car.mileage != null && (
-                <DetailRow label="KM" value={`${car.mileage.toLocaleString('ro-RO')} km`} />
-              )}
-              {car.list_price != null && (
-                <DetailRow label="Preț" value={eurFormatter.format(car.list_price)} />
-              )}
-            </div>
-          </>
+          <Section title="Mașină" expanded={expanded.masina} onToggle={() => toggle('masina')}>
+            <DetailRow
+              label="Mașină"
+              href={`/masini/${car.id}`}
+              value={`${car.make} ${car.model}${car.year ? ` (${car.year})` : ''}`}
+            />
+            {car.stock_number && <DetailRow label="Stoc" value={car.stock_number} copyable />}
+            {car.vin && (
+              <DetailRow label="VIN">
+                <CopyableText value={car.vin} className="font-mono" toastLabel="VIN" />
+              </DetailRow>
+            )}
+            {motorization && <DetailRow label="Motorizare" value={motorization} />}
+            {car.mileage != null && (
+              <DetailRow label="KM" value={`${car.mileage.toLocaleString('ro-RO')} km`} />
+            )}
+            {car.list_price != null && (
+              <DetailRow label="Preț" value={eurFormatter.format(car.list_price)} />
+            )}
+          </Section>
         )}
       </div>
     </div>
@@ -258,10 +263,47 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
 // Sub-components
 // ---------------------------------------------------------------------------
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
+/**
+ * Collapsible section — mirrors Customer's FieldGrid bare pattern (INV-33).
+ * See src/components/customers/FieldGrid.tsx (bare variant) for canonical DOM.
+ */
+function Section({
+  title,
+  expanded,
+  onToggle,
+  children,
+}: {
+  title: string;
+  expanded: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="mt-3 mb-1 px-2 text-xs font-bold uppercase tracking-wide text-foreground/80">
-      {children}
+    <div className="py-5 px-3.5 first:pt-0 last:pb-0 border-b border-border last:border-b-0">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        className="flex items-center gap-1.5 py-1 cursor-pointer"
+      >
+        <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
+          {title}
+        </span>
+        <ChevronDown
+          className={cn(
+            'h-3.5 w-3.5 text-muted-foreground transition-transform duration-200',
+            expanded && 'rotate-180'
+          )}
+        />
+      </button>
+      <div
+        className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
+        style={{ gridTemplateRows: expanded ? '1fr' : '0fr' }}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="grid grid-cols-1 xl:grid-cols-2 mt-1">{children}</div>
+        </div>
+      </div>
     </div>
   );
 }
