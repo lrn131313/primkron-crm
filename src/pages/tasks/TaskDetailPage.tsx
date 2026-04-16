@@ -82,7 +82,6 @@ const TASK_ACTION_FILTER_OPTIONS = [
   { value: 'status', label: 'Status', matches: ['status_changed', 'completed'] },
   { value: 'assignment', label: 'Asignare', matches: ['assigned'] },
   { value: 'created', label: 'Creare', matches: ['created'] },
-  { value: 'comments', label: 'Comentarii', matches: ['comment_added'] },
   { value: 'attachments', label: 'Atașamente', matches: ['attachment_added'] },
   {
     value: 'notes',
