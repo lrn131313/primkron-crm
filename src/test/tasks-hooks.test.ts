@@ -127,6 +127,11 @@ describe('useTasks — pure exports', () => {
       expect(result).toEqual([]);
     });
 
+    it('passes through overdue as-is when pending is absent', () => {
+      const result = expandTaskStatusesForQuery(['overdue']);
+      expect(result).toEqual(['overdue']);
+    });
+
     it('preserves other statuses alongside pending', () => {
       const result = expandTaskStatusesForQuery(['pending', 'completed']);
       expect(result).toContain('pending');
