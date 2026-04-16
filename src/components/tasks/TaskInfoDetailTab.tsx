@@ -23,6 +23,7 @@ import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge';
 import { TaskStatusBadge } from '@/components/tasks/TaskStatusBadge';
 import { Button } from '@/components/ui/button';
 import { formatAssigneeNames } from '@/hooks/useTasks';
+import { cn } from '@/lib/utils';
 
 // ---------------------------------------------------------------------------
 // Types (mirror the select shape in TaskDetailPage query)
@@ -152,12 +153,12 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
             Detalii Task
           </h3>
         </div>
-        <div className="space-y-0">
-          {task.description && (
-            <div className="pb-2 mb-2 border-b">
-              <p className="text-sm whitespace-pre-line break-words">{task.description}</p>
-            </div>
-          )}
+        {task.description && (
+          <div className="pb-2 mb-2 border-b">
+            <p className="text-sm whitespace-pre-line break-words">{task.description}</p>
+          </div>
+        )}
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-4">
           <DetailRow label="Tip task">
             {taskTypeLabels[task.task_type || ''] || task.task_type || EMPTY}
           </DetailRow>
@@ -207,10 +208,16 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
 // ---------------------------------------------------------------------------
 
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+  const isEmpty = children == null || children === '' || children === '—';
   return (
-    <div className="flex items-center justify-between py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="text-sm font-medium text-right max-w-[60%]">{children}</span>
+    <div
+      className={cn(
+        'group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors',
+        !isEmpty && 'hover:bg-muted/50'
+      )}
+    >
+      <span className="text-xs text-muted-foreground uppercase tracking-wide">{label}</span>
+      <div className="text-sm font-medium">{children ?? '—'}</div>
     </div>
   );
 }
