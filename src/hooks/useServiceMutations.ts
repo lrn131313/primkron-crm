@@ -366,7 +366,7 @@ export function useServiceMutations() {
           entityId: result.id,
           customerId: result.order?.customer_id || undefined,
           carId: result.order?.car_id || undefined,
-          description: `Service status: ${statusLabel}`,
+          description: `Serviciu actualizat: ${statusLabel}`,
         });
       }
       await invalidateRelated(result.order?.customer_id, result.order?.car_id, result.id);
