@@ -1,5 +1,6 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type ServerFilter, useServerPaginatedQuery } from '@/hooks/useServerPaginatedQuery';
 import { useTaskMutations } from '@/hooks/useTaskMutations';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
@@ -219,13 +220,6 @@ export function expandTaskStatusesForQuery(statuses: string[]): string[] {
   return Array.from(new Set([...statuses, 'overdue']));
 }
 
-/** Diacritic-insensitive normalization for search */
-const normalizeSearch = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-
 export function useTasks(filters: TasksFilters = {}) {
   const { profile, role } = useAuth();
   const isOwner = role === 'owner';
@@ -425,17 +419,8 @@ export function useTasks(filters: TasksFilters = {}) {
 }
 
 // ============================================================================
-// SERVER-PAGINATED HOOK (offset-based, reuses same query logic)
+// SERVER-PAGINATED HOOK (keyset pagination via useServerPaginatedQuery)
 // ============================================================================
-
-const TASKS_PAGE_SIZE = 25;
-
-interface TaskPage {
-  rows: TaskWithRelations[];
-  hasMore: boolean;
-  offset: number;
-  totalCount: number | null;
-}
 
 export type UseTasksPaginatedResult = {
   data: TaskWithRelations[];
@@ -465,211 +450,176 @@ export function useTasksPaginated(filters: TasksFilters = {}): UseTasksPaginated
     staleTime: 5 * 60 * 1000,
   });
 
+  // Debounce search input — server applies it via ILIKE on title/description.
   const [debouncedSearch, setDebouncedSearch] = useState(filters.search || '');
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(filters.search || ''), 300);
     return () => clearTimeout(timer);
   }, [filters.search]);
 
-  const { search: _search, ...serverFilters } = filters;
+  // Agent on /tasks: !inner join filters parent rows by assignee server-side.
+  // Owner with assignedTo filter: same !inner trick for server-side filtering.
+  const isAgentFiltered =
+    role === 'agent' && !!profile?.id && !filters.customerId && !filters.carId;
+  const hasAssignedToFilter =
+    !isAgentFiltered && !!filters.assignedTo && filters.assignedTo.length > 0;
+  const needsInnerJoin = isAgentFiltered || hasAssignedToFilter;
 
-  const infiniteQuery = useInfiniteQuery<TaskPage, Error>({
-    queryKey: ['tasks', 'paginated', profile?.dealership_id, profile?.id, role, serverFilters],
-    staleTime: 5 * 60 * 1000,
+  const selectStr = needsInnerJoin
+    ? `
+        *,
+        task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
+        my_assignment:task_assignees!inner(user_id),
+        assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
+        creator:profiles!tasks_created_by_fkey(id, full_name),
+        customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
+        car:cars(id, make, model, stock_number, deleted_at)
+      `
+    : `
+        *,
+        task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
+        assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
+        creator:profiles!tasks_created_by_fkey(id, full_name),
+        customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
+        car:cars(id, make, model, stock_number, deleted_at)
+      `;
 
-    queryFn: async ({ pageParam }) => {
-      const offset = (pageParam as number) ?? 0;
-      const isFirstPage = offset === 0;
+  // Build server-side filters from the TasksFilters object.
+  const serverFilters = useMemo<ServerFilter[]>(() => {
+    const result: ServerFilter[] = [];
 
-      if (!profile?.dealership_id) {
-        return { rows: [], hasMore: false, offset: 0, totalCount: 0 };
+    // Inner-join filter via my_assignment alias (server-side assignee filtering)
+    if (isAgentFiltered && profile?.id) {
+      result.push({ column: 'my_assignment.user_id', op: 'eq', value: profile.id });
+    } else if (hasAssignedToFilter && filters.assignedTo) {
+      result.push({ column: 'my_assignment.user_id', op: 'in', value: filters.assignedTo });
+    }
+
+    // Status — "overdue" is a pseudo-status (active tasks with past due_date)
+    if (filters.status && filters.status.length > 0) {
+      const realStatuses = filters.status.filter((s) => s !== 'overdue');
+      const includesOverdue = filters.status.includes('overdue');
+
+      if (includesOverdue && realStatuses.length === 0) {
+        // Only overdue — active statuses + past due_date
+        result.push({
+          column: 'status',
+          op: 'in',
+          value: expandTaskStatusesForQuery(['pending', 'in_progress']),
+        });
+        const todayStart = new Date();
+        todayStart.setHours(0, 0, 0, 0);
+        // `lt` on a timestamp implicitly excludes NULLs in Postgres,
+        // so no separate IS NOT NULL filter is required.
+        result.push({ column: 'due_date', op: 'lt', value: todayStart.toISOString() });
+      } else {
+        // Overdue + real statuses OR only real statuses — apply the union.
+        result.push({
+          column: 'status',
+          op: 'in',
+          value: expandTaskStatusesForQuery(realStatuses),
+        });
       }
+    }
+    // Default (no status filter): show ALL statuses — like Customer
 
-      const isAgentFiltered =
-        role === 'agent' && !!profile.id && !filters.customerId && !filters.carId;
-      const hasAssignedToFilter =
-        !isAgentFiltered && filters.assignedTo && filters.assignedTo.length > 0;
-      const needsInnerJoin = isAgentFiltered || hasAssignedToFilter;
+    if (filters.priority && filters.priority.length > 0) {
+      result.push({ column: 'priority', op: 'in', value: filters.priority });
+    }
+    if (filters.taskType && filters.taskType.length > 0) {
+      result.push({ column: 'task_type', op: 'in', value: filters.taskType });
+    }
+    if (filters.customerId) {
+      result.push({ column: 'related_customer_id', op: 'eq', value: filters.customerId });
+    }
+    if (filters.carId) {
+      result.push({ column: 'related_car_id', op: 'eq', value: filters.carId });
+    }
+    if (filters.agentOnly) {
+      result.push({ column: 'related_customer_id', op: 'is', value: null });
+      result.push({ column: 'related_car_id', op: 'is', value: null });
+    }
+    if (filters.dueDateFrom && !Number.isNaN(Date.parse(filters.dueDateFrom))) {
+      result.push({
+        column: 'due_date',
+        op: 'gte',
+        value: new Date(filters.dueDateFrom).toISOString(),
+      });
+    }
+    if (filters.dueDateTo && !Number.isNaN(Date.parse(filters.dueDateTo))) {
+      const endOfDay = new Date(filters.dueDateTo);
+      endOfDay.setHours(23, 59, 59, 999);
+      result.push({ column: 'due_date', op: 'lte', value: endOfDay.toISOString() });
+    }
 
-      const selectStr = needsInnerJoin
-        ? `
-            *,
-            task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
-            my_assignment:task_assignees!inner(user_id),
-            assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
-            creator:profiles!tasks_created_by_fkey(id, full_name),
-            customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
-            car:cars(id, make, model, stock_number, deleted_at)
-          `
-        : `
-            *,
-            task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
-            assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
-            creator:profiles!tasks_created_by_fkey(id, full_name),
-            customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
-            car:cars(id, make, model, stock_number, deleted_at)
-          `;
+    return result;
+  }, [
+    isAgentFiltered,
+    hasAssignedToFilter,
+    profile?.id,
+    filters.assignedTo,
+    filters.status,
+    filters.priority,
+    filters.taskType,
+    filters.customerId,
+    filters.carId,
+    filters.agentOnly,
+    filters.dueDateFrom,
+    filters.dueDateTo,
+  ]);
 
-      let query = supabase
-        .from('tasks')
-        .select(selectStr, isFirstPage ? { count: 'exact', head: false } : undefined)
-        .eq('dealership_id', profile.dealership_id);
-
-      if (isAgentFiltered) {
-        query = query.eq('my_assignment.user_id', profile.id);
-      } else if (hasAssignedToFilter) {
-        query = query.in('my_assignment.user_id', filters.assignedTo!);
-      }
-
-      if (filters.status && filters.status.length > 0) {
-        // "overdue" is a pseudo-status: due_date < today + active statuses only
-        const realStatuses = filters.status.filter((s) => s !== 'overdue');
-        const includesOverdue = filters.status.includes('overdue');
-
-        if (includesOverdue && realStatuses.length === 0) {
-          // Only overdue selected — restrict to active tasks with past due_date
-          query = query.in('status', expandTaskStatusesForQuery(['pending', 'in_progress']));
-          const todayStart = new Date();
-          todayStart.setHours(0, 0, 0, 0);
-          query = query.lt('due_date', todayStart.toISOString()).not('due_date', 'is', null);
-        } else if (includesOverdue && realStatuses.length > 0) {
-          // Overdue + real statuses — show real statuses + overdue active tasks
-          // For simplicity: apply real status filter, overdue acts as inclusive
-          query = query.in('status', expandTaskStatusesForQuery(realStatuses));
-        } else {
-          // Only real statuses (no overdue)
-          query = query.in('status', expandTaskStatusesForQuery(realStatuses));
-        }
-      }
-      // Default (no status filter): show ALL statuses — like Customer
-
-      if (filters.priority && filters.priority.length > 0) {
-        query = query.in('priority', filters.priority);
-      }
-      if (filters.taskType && filters.taskType.length > 0) {
-        query = query.in('task_type', filters.taskType);
-      }
-      if (filters.customerId) {
-        query = query.eq('related_customer_id', filters.customerId);
-      }
-      if (filters.carId) {
-        query = query.eq('related_car_id', filters.carId);
-      }
-      if (filters.agentOnly) {
-        query = query.is('related_customer_id', null).is('related_car_id', null);
-      }
-      if (filters.dueDateFrom && !Number.isNaN(Date.parse(filters.dueDateFrom))) {
-        query = query.gte('due_date', new Date(filters.dueDateFrom).toISOString());
-      }
-      if (filters.dueDateTo && !Number.isNaN(Date.parse(filters.dueDateTo))) {
-        const endOfDay = new Date(filters.dueDateTo);
-        endOfDay.setHours(23, 59, 59, 999);
-        query = query.lte('due_date', endOfDay.toISOString());
-      }
-
-      query = query
-        .order('updated_at', { ascending: false, nullsFirst: false })
-        .range(offset, offset + TASKS_PAGE_SIZE);
-
-      const { data, error, count } = await query;
-      if (error) throw error;
-
-      // Clean soft-deleted relations
-      const cleaned = (
-        data as (TaskWithRelations & {
+  // Post-fetch: null out soft-deleted joined records + attach permissions.
+  const transform = useCallback(
+    (rows: Record<string, unknown>[]): TaskWithRelations[] => {
+      const profileId = profile?.id || '';
+      return (
+        rows as (TaskWithRelations & {
           customer: { deleted_at?: string | null } | null;
           car: { deleted_at?: string | null } | null;
         })[]
       ).map((task) => {
-        const cleaned_task = { ...task };
-        if (
-          cleaned_task.customer &&
-          (cleaned_task.customer as { deleted_at?: string | null }).deleted_at
-        ) {
-          cleaned_task.customer = null;
+        const cleaned = { ...task };
+        if (cleaned.customer && (cleaned.customer as { deleted_at?: string | null }).deleted_at) {
+          cleaned.customer = null;
         }
-        if (cleaned_task.car && (cleaned_task.car as { deleted_at?: string | null }).deleted_at) {
-          cleaned_task.car = null;
+        if (cleaned.car && (cleaned.car as { deleted_at?: string | null }).deleted_at) {
+          cleaned.car = null;
         }
-        return cleaned_task;
-      }) as TaskWithRelations[];
-
-      const hasMore = cleaned.length > TASKS_PAGE_SIZE;
-      const pageRows = hasMore ? cleaned.slice(0, TASKS_PAGE_SIZE) : cleaned;
-
-      return {
-        rows: pageRows,
-        hasMore,
-        offset: offset + pageRows.length,
-        totalCount: isFirstPage ? (count ?? null) : null,
-      };
+        return {
+          ...cleaned,
+          permissions: computeTaskPermissions(cleaned, profileId, isOwner, ownerIds),
+        };
+      });
     },
+    [profile?.id, isOwner, ownerIds]
+  );
 
-    initialPageParam: 0,
-
-    getNextPageParam: (lastPage): number | null => {
-      if (!lastPage.hasMore) return null;
-      return lastPage.offset;
-    },
-
-    enabled: !!profile?.dealership_id,
+  const paginated = useServerPaginatedQuery<TaskWithRelations>({
+    table: 'tasks',
+    select: selectStr,
+    dealershipId: profile?.dealership_id,
+    filters: serverFilters,
+    search: debouncedSearch,
+    searchColumns: ['title', 'description'],
+    // No searchVectorColumn — tasks table has no FTS tsvector yet.
+    sortColumn: 'updated_at',
+    sortDirection: 'desc',
+    pageSize: 25,
+    queryKeyPrefix: queryKeys.tasks,
+    queryKeyExtra: [profile?.id, role, needsInnerJoin],
+    transform,
+    // softDelete: false — tasks use hard DELETE, not soft.
   });
 
-  // Flatten + attach permissions
-  const rawData = useMemo(() => {
-    if (!infiniteQuery.data?.pages) return [];
-    return infiniteQuery.data.pages.flatMap((page) => page.rows);
-  }, [infiniteQuery.data]);
-
-  const data = useMemo(() => {
-    const profileId = profile?.id || '';
-
-    // Apply client-side search
-    let filtered = rawData;
-    if (debouncedSearch?.trim()) {
-      const term = normalizeSearch(debouncedSearch.trim());
-      filtered = filtered.filter((t) => {
-        const fields = [t.title, t.description].filter(Boolean) as string[];
-        return fields.some((f) => normalizeSearch(f).includes(term));
-      });
-    }
-
-    return filtered.map((task) => ({
-      ...task,
-      permissions: computeTaskPermissions(task, profileId, isOwner, ownerIds),
-    }));
-  }, [rawData, debouncedSearch, profile?.id, isOwner, ownerIds]);
-
-  const totalCount = useMemo(() => {
-    const firstPage = infiniteQuery.data?.pages?.[0];
-    return firstPage?.totalCount ?? null;
-  }, [infiniteQuery.data]);
-
-  const hasMore = useMemo(() => {
-    const pages = infiniteQuery.data?.pages;
-    if (!pages || pages.length === 0) return false;
-    return pages[pages.length - 1].hasMore;
-  }, [infiniteQuery.data]);
-
-  const loadMore = useCallback(() => {
-    if (infiniteQuery.hasNextPage && !infiniteQuery.isFetchingNextPage) {
-      infiniteQuery.fetchNextPage();
-    }
-  }, [infiniteQuery]);
-
-  const refetch = useCallback(() => {
-    infiniteQuery.refetch();
-  }, [infiniteQuery]);
-
   return {
-    data,
-    isLoading: infiniteQuery.isLoading,
-    isFetchingNextPage: infiniteQuery.isFetchingNextPage,
-    hasMore,
-    loadMore,
-    refetch,
-    totalCount,
-    error: infiniteQuery.error,
+    data: paginated.data,
+    isLoading: paginated.isLoading,
+    isFetchingNextPage: paginated.isFetchingNextPage,
+    hasMore: paginated.hasMore,
+    loadMore: paginated.loadMore,
+    refetch: paginated.refetch,
+    totalCount: paginated.totalCount,
+    error: paginated.error,
     ...mutations,
   };
 }
