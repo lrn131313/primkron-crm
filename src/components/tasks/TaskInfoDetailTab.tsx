@@ -1,27 +1,11 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import {
-  Building2,
-  Car,
-  Check,
-  Copy,
-  CreditCard,
-  ExternalLink,
-  FileText,
-  Gauge,
-  Hash,
-  Mail,
-  MapPin,
-  Phone,
-  ShieldCheck,
-  User,
-} from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Check, Copy, ExternalLink, FileText } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge';
 import { TaskStatusBadge } from '@/components/tasks/TaskStatusBadge';
-import { Button } from '@/components/ui/button';
 import { formatAssigneeNames } from '@/hooks/useTasks';
 import { cn } from '@/lib/utils';
 
@@ -134,6 +118,12 @@ interface TaskInfoDetailTabProps {
   isOverdue: boolean;
 }
 
+const eurFormatter = new Intl.NumberFormat('ro-RO', {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 0,
+});
+
 export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
   const taskTypeLabels: Record<string, string> = {
     contact: 'Contact',
@@ -143,9 +133,18 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
   };
   const recurrence = recurrenceLabel(task.recurrence_type, task.recurrence_interval);
 
+  const customer = task.customer;
+  const car = task.car;
+
+  const motorization = car
+    ? [car.horsepower ? `${car.horsepower} CP` : null, car.fuel_type, car.transmission]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+
   return (
     <div className="space-y-3">
-      {/* Single consolidated info card — mirror Customer "Date Client" pattern */}
+      {/* Single consolidated info card — INV-31 catchall: Client + Mașină live INSIDE this card */}
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between mb-4 h-8">
           <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -189,16 +188,68 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
             </DetailRow>
           )}
         </div>
-      </div>
 
-      {(task.customer || task.car) && (
-        <div
-          className={`grid grid-cols-1 ${task.customer && task.car ? 'md:grid-cols-2' : ''} gap-3`}
-        >
-          {task.customer && <CustomerCard customer={task.customer} />}
-          {task.car && <CarCard car={task.car} />}
-        </div>
-      )}
+        {customer && (
+          <>
+            <SectionLabel>Client</SectionLabel>
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-4">
+              <DetailRow
+                label="Client"
+                href={`/clienti/${customer.id}`}
+                value={customerDisplayName(customer)}
+              />
+              <DetailRow
+                label="Telefon"
+                href={customer.phone ? `tel:${customer.phone}` : undefined}
+                external={false}
+                copyable={!!customer.phone}
+                value={customer.phone || EMPTY}
+              />
+              {customer.email && (
+                <DetailRow
+                  label="Email"
+                  href={`mailto:${customer.email}`}
+                  external={false}
+                  copyable
+                  value={customer.email}
+                />
+              )}
+              {(customer.city || customer.county) && (
+                <DetailRow
+                  label="Oraș"
+                  value={[customer.city, customer.county].filter(Boolean).join(', ')}
+                />
+              )}
+            </div>
+          </>
+        )}
+
+        {car && (
+          <>
+            <SectionLabel>Mașină</SectionLabel>
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-4">
+              <DetailRow
+                label="Mașină"
+                href={`/masini/${car.id}`}
+                value={`${car.make} ${car.model}${car.year ? ` (${car.year})` : ''}`}
+              />
+              {car.stock_number && <DetailRow label="Stoc" value={car.stock_number} copyable />}
+              {car.vin && (
+                <DetailRow label="VIN">
+                  <CopyableText value={car.vin} className="font-mono" toastLabel="VIN" />
+                </DetailRow>
+              )}
+              {motorization && <DetailRow label="Motorizare" value={motorization} />}
+              {car.mileage != null && (
+                <DetailRow label="KM" value={`${car.mileage.toLocaleString('ro-RO')} km`} />
+              )}
+              {car.list_price != null && (
+                <DetailRow label="Preț" value={eurFormatter.format(car.list_price)} />
+              )}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -207,8 +258,58 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
 // Sub-components
 // ---------------------------------------------------------------------------
 
-function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
-  const isEmpty = children == null || children === '' || children === '—';
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mt-3 mb-1 px-2 text-xs font-bold uppercase tracking-wide text-foreground/80">
+      {children}
+    </div>
+  );
+}
+
+interface DetailRowProps {
+  label: string;
+  children?: React.ReactNode;
+  value?: string;
+  href?: string;
+  /** When true (default for href), opens in new tab. */
+  external?: boolean;
+  copyable?: boolean;
+}
+
+function DetailRow({
+  label,
+  children,
+  value,
+  href,
+  external = true,
+  copyable = false,
+}: DetailRowProps) {
+  const isEmpty =
+    children == null && (value == null || value === '' || value === EMPTY)
+      ? true
+      : children === '' || children === EMPTY;
+
+  let content: React.ReactNode = children;
+  if (content == null) {
+    if (href && value && value !== EMPTY) {
+      const isExternal = external;
+      content = (
+        <Link
+          to={href}
+          target={isExternal ? '_blank' : undefined}
+          rel={isExternal ? 'noopener noreferrer' : undefined}
+          className="text-sm font-medium text-primary hover:text-primary/80 hover:underline transition-colors inline-flex items-center gap-1"
+          title={value}
+        >
+          <span className="truncate">{value}</span>
+          {isExternal && <ExternalLink className="h-3 w-3 shrink-0 opacity-60" />}
+        </Link>
+      );
+    } else {
+      content = value ?? EMPTY;
+    }
+  }
+
   return (
     <div
       className={cn(
@@ -217,165 +318,66 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
       )}
     >
       <span className="text-xs text-muted-foreground uppercase tracking-wide">{label}</span>
-      <div className="text-sm font-medium">{children ?? '—'}</div>
-    </div>
-  );
-}
-
-function CustomerCard({ customer }: { customer: TaskDetailCustomer }) {
-  return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <div className="flex items-center justify-between mb-3 h-8">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
-          {customer.customer_type === 'business' ? (
-            <Building2 className="h-4 w-4 text-primary" />
-          ) : (
-            <User className="h-4 w-4 text-primary" />
-          )}
-          Client
-        </h3>
-        <Link to={`/clienti/${customer.id}`} target="_blank" rel="noopener noreferrer">
-          <Button variant="ghost" size="icon" className="h-6 w-6" tabIndex={-1}>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </Button>
-        </Link>
-      </div>
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <Link
-            to={`/clienti/${customer.id}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold text-sm hover:underline"
-          >
-            {customerDisplayName(customer)}
-          </Link>
-        </div>
-        {customer.phone && (
-          <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-            <Phone className="h-3.5 w-3.5 shrink-0" />
-            <a href={`tel:${customer.phone}`} className="hover:underline">
-              {customer.phone}
-            </a>
-          </p>
-        )}
-        {customer.email && (
-          <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-            <Mail className="h-3.5 w-3.5 shrink-0" />
-            <a href={`mailto:${customer.email}`} className="hover:underline truncate">
-              {customer.email}
-            </a>
-          </p>
-        )}
-        {customer.city && (
-          <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-            <MapPin className="h-3.5 w-3.5 shrink-0" />
-            {customer.city}
-            {customer.county ? `, ${customer.county}` : ''}
-          </p>
+      <div className="flex items-center gap-1.5">
+        <div className="text-sm font-medium min-w-0 flex-1">{content}</div>
+        {!isEmpty && copyable && value && value !== EMPTY && (
+          <CopyButton value={value} toastLabel={label} />
         )}
       </div>
     </div>
   );
 }
 
-function VinCopy({ vin }: { vin: string }) {
+function CopyButton({ value, toastLabel }: { value: string; toastLabel: string }) {
   const [copied, setCopied] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout>>();
-  return (
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    []
+  );
+  const onClick = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      toast.success(`${toastLabel} copiat`);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error(`Nu s-a putut copia ${toastLabel}`);
+    }
+  };
+  return copied ? (
+    <Check className="h-3.5 w-3.5 shrink-0 text-green-600 dark:text-green-400" />
+  ) : (
     <button
       type="button"
-      className="text-sm text-muted-foreground inline-flex items-center gap-1.5 font-mono cursor-pointer rounded-md hover:bg-muted/50 transition-colors"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(vin);
-          setCopied(true);
-          toast.success('VIN copiat');
-          clearTimeout(timeoutRef.current);
-          timeoutRef.current = setTimeout(() => setCopied(false), 2000);
-        } catch {
-          toast.error('Nu s-a putut copia VIN-ul');
-        }
-      }}
+      onClick={onClick}
+      aria-label={`Copiază ${toastLabel}`}
+      className="shrink-0 text-muted-foreground/0 group-hover:text-muted-foreground transition-colors hover:text-foreground"
     >
-      <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> {vin}
-      {copied ? (
-        <Check className="h-3.5 w-3.5 text-green-600 ml-1" />
-      ) : (
-        <Copy className="h-3.5 w-3.5 ml-1 hover:text-foreground" />
-      )}
+      <Copy className="h-3.5 w-3.5" />
     </button>
   );
 }
 
-function CarCard({ car }: { car: TaskDetailCar }) {
+function CopyableText({
+  value,
+  className,
+  toastLabel,
+}: {
+  value: string;
+  className?: string;
+  toastLabel: string;
+}) {
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <div className="flex items-center justify-between mb-3 h-8">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
-          <Car className="h-4 w-4 text-primary" /> Mașină
-        </h3>
-        <Link to={`/masini/${car.id}`} target="_blank" rel="noopener noreferrer">
-          <Button variant="ghost" size="icon" className="h-6 w-6" tabIndex={-1}>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </Button>
-        </Link>
-      </div>
-      <div className="space-y-2">
-        <div className="flex items-start gap-3">
-          {car.primary_image_url ? (
-            <img
-              src={car.primary_image_url}
-              alt={`${car.make} ${car.model}`}
-              className="w-16 h-12 rounded-md object-cover shrink-0 border"
-            />
-          ) : (
-            <div className="w-16 h-12 rounded-md bg-muted flex items-center justify-center shrink-0 border">
-              <Car className="h-5 w-5 text-muted-foreground" />
-            </div>
-          )}
-          <div className="min-w-0">
-            <Link
-              to={`/masini/${car.id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-sm hover:underline"
-            >
-              {car.make} {car.model} {car.year ? `(${car.year})` : ''}
-            </Link>
-            {(car.horsepower || car.transmission || car.fuel_type) && (
-              <p className="text-sm text-muted-foreground mt-0.5">
-                {[car.horsepower ? `${car.horsepower} CP` : null, car.transmission, car.fuel_type]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="space-y-1.5 pt-1">
-          {car.stock_number && (
-            <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-              <Hash className="h-3.5 w-3.5 shrink-0" /> Stoc: {car.stock_number}
-            </p>
-          )}
-          {car.vin && <VinCopy vin={car.vin} />}
-          {car.mileage != null && (
-            <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-              <Gauge className="h-3.5 w-3.5 shrink-0" /> {car.mileage.toLocaleString('ro-RO')} km
-            </p>
-          )}
-          {car.list_price != null && (
-            <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-              <CreditCard className="h-3.5 w-3.5 shrink-0" />{' '}
-              {new Intl.NumberFormat('ro-RO', {
-                style: 'currency',
-                currency: 'EUR',
-                minimumFractionDigits: 0,
-              }).format(car.list_price)}
-            </p>
-          )}
-        </div>
-      </div>
+    <div className="flex items-center gap-1.5">
+      <span className={cn('truncate', className)} title={value}>
+        {value}
+      </span>
+      <CopyButton value={value} toastLabel={toastLabel} />
     </div>
   );
 }
