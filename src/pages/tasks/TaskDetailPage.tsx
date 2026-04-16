@@ -408,8 +408,7 @@ export default function TaskDetailPage() {
               <AlertDialogTitle>Șterge task-ul</AlertDialogTitle>
               <AlertDialogDescription>
                 Ești sigur că vrei să ștergi task-ul <strong>{task.title}</strong>? Acțiunea nu
-                poate fi anulată. Toate comentariile, atașamentele și istoricul asociat vor fi
-                șterse.
+                poate fi anulată. Toate atașamentele și istoricul asociat vor fi șterse.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
