@@ -10,6 +10,7 @@ import {
   Image,
   Loader2,
   Paperclip,
+  Plus,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -164,7 +165,7 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
   return (
     <div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-3">
       {/* Header */}
-      <div className="flex items-center justify-between h-8">
+      <div className="flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Paperclip className="h-4 w-4 text-primary" />
           Atașamente
@@ -175,18 +176,17 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
           )}
         </h3>
         <Button
-          variant="outline"
           size="sm"
-          className="h-8 text-sm gap-1.5 rounded-md"
+          className="h-8 text-sm"
           onClick={() => fileInputRef.current?.click()}
           disabled={uploadAttachment.isPending}
         >
           {uploadAttachment.isPending ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
           ) : (
-            <Upload className="h-3.5 w-3.5" />
+            <Plus className="h-3.5 w-3.5 mr-1" />
           )}
-          {uploadAttachment.isPending ? 'Se încarcă...' : 'Încarcă'}
+          {uploadAttachment.isPending ? 'Se încarcă...' : 'Atașament'}
         </Button>
         <input
           ref={fileInputRef}
