@@ -234,7 +234,7 @@ function ActivityEntry({
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: accessible via role+tabIndex+onKeyDown
     <div
-      className={`flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-background transition-all ${
+      className={`flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-muted/30 hover:bg-muted/50 transition-all ${
         hasLink ? 'cursor-pointer hover:border-border hover:shadow-sm' : ''
       }`}
       role={hasLink ? 'button' : undefined}
