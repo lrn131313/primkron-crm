@@ -2,9 +2,9 @@ import {
   CheckCircle2,
   History,
   Info,
+  MessageSquare,
   Paperclip,
   Pencil,
-  StickyNote,
   Trash2,
   UserPlus,
 } from 'lucide-react';
@@ -76,7 +76,7 @@ export function useTaskDetailPageHeader(
       label: 'General',
       items: [
         { id: 'info', label: 'Info', Icon: Info },
-        { id: 'note', label: 'Note', Icon: StickyNote, count: notesCount || undefined },
+        { id: 'note', label: 'Note', Icon: MessageSquare, count: notesCount || undefined },
         { id: 'activitate', label: 'Activitate', Icon: History },
       ],
     },
