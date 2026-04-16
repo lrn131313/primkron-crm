@@ -28,7 +28,7 @@ export function TaskFormContent({
 }: TaskFormContentProps) {
   return (
     <Tabs value={activeTab} onValueChange={onTabChange} className="flex w-full flex-col gap-5">
-      <div className="flex items-start justify-between overflow-x-auto scrollbar-primary">
+      <div className="flex items-start justify-between">
         {TASK_FORM_STEPS.map((step, idx) => {
           const currentIdx = TASK_FORM_STEPS.findIndex((item) => item.value === activeTab);
           const isCompleted = idx < currentIdx;
@@ -59,18 +59,12 @@ export function TaskFormContent({
                   )}
                 >
                   {step.label}
-                  {step.sublabel && (
-                    <>
-                      <br />
-                      <span className="text-[10px]">{step.sublabel}</span>
-                    </>
-                  )}
                 </p>
               </button>
               {idx < TASK_FORM_STEPS.length - 1 && (
                 <div
                   className={cn(
-                    'flex-1 h-px mt-4 mx-3 min-w-[24px] transition-colors duration-300',
+                    'flex-1 h-px mt-4 mx-3 transition-colors duration-300',
                     idx < currentIdx ? 'bg-primary' : 'bg-border'
                   )}
                 />
