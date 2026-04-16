@@ -1,6 +1,5 @@
 import {
   CheckCircle2,
-  ClipboardList,
   GitBranch,
   History,
   Info,
@@ -83,7 +82,6 @@ export function useTaskDetailPageHeader(
         { id: 'info', label: 'Info', Icon: Info },
         { id: 'note', label: 'Note', Icon: StickyNote, count: notesCount || undefined },
         { id: 'activitate', label: 'Activitate', Icon: History },
-        { id: 'istoric', label: 'Istoric', Icon: ClipboardList },
       ],
     },
     {
