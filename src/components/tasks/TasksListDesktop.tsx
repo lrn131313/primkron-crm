@@ -182,7 +182,7 @@ export function TasksListDesktop({
                 className={cn(
                   'h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30',
                   selectedIds.has(task.id) && 'bg-primary/5',
-                  dueInfo.isOverdue && !isCompleted && 'bg-destructive/5'
+                  false
                 )}
               >
                 <TableCell className="pl-4">

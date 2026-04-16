@@ -56,11 +56,7 @@ export function TasksListMobile({
         return (
           <Card
             key={task.id}
-            className={cn(
-              'p-4',
-              selectedIds.has(task.id) && 'ring-2 ring-primary',
-              dueInfo.isOverdue && !isCompleted && 'border-destructive/50 bg-destructive/5'
-            )}
+            className={cn('p-4', selectedIds.has(task.id) && 'ring-2 ring-primary', false)}
           >
             <div className="flex items-start gap-3">
               <Checkbox

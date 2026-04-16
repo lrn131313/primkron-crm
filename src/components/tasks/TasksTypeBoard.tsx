@@ -145,7 +145,7 @@ export function TasksTypeBoard({ tasks, isLoading, onViewDetails, onEdit }: Task
                         key={task.id}
                         className={cn(
                           'group rounded-md overflow-hidden border bg-card hover:border-[#FF4500]/40 transition-colors cursor-pointer',
-                          dueInfo.isOverdue && !isCompleted && 'border-destructive/40'
+                          false
                         )}
                         onClick={() => onViewDetails(task)}
                       >
@@ -279,7 +279,7 @@ export function TasksTypeBoard({ tasks, isLoading, onViewDetails, onEdit }: Task
                           key={task.id}
                           className={cn(
                             'group rounded-md overflow-hidden border bg-card hover:border-[#FF4500]/40 transition-colors cursor-pointer',
-                            dueInfo.isOverdue && !isCompleted && 'border-destructive/40'
+                            false
                           )}
                           onClick={() => onViewDetails(task)}
                         >
@@ -417,7 +417,7 @@ export function TasksTypeBoard({ tasks, isLoading, onViewDetails, onEdit }: Task
                           key={task.id}
                           className={cn(
                             'group rounded-md overflow-hidden border bg-card hover:border-[#FF4500]/40 transition-colors cursor-pointer',
-                            dueInfo.isOverdue && !isCompleted && 'border-destructive/40'
+                            false
                           )}
                           onClick={() => onViewDetails(task)}
                         >
