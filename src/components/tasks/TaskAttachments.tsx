@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useTaskAttachments } from '@/hooks/useTaskAttachments';
 import { supabase } from '@/integrations/supabase/client';
+import { cn } from '@/lib/utils';
 
 interface TaskAttachmentsProps {
   taskId: string;
@@ -86,6 +87,7 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
   } = useTaskAttachments(taskId);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const dragCounter = useRef(0);
 
   const handleFiles = useCallback(
     (files: FileList | null) => {
@@ -101,6 +103,7 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
+      dragCounter.current = 0;
       setIsDragging(false);
       handleFiles(e.dataTransfer.files);
     },
@@ -112,9 +115,18 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
     setIsDragging(true);
   }, []);
 
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
+  const handleDragEnter = useCallback((e: React.DragEvent) => {
     e.preventDefault();
-    setIsDragging(false);
+    dragCounter.current++;
+    setIsDragging(true);
+  }, []);
+
+  const handleDragLeave = useCallback(() => {
+    dragCounter.current--;
+    if (dragCounter.current <= 0) {
+      dragCounter.current = 0;
+      setIsDragging(false);
+    }
   }, []);
 
   // Paste handler (Ctrl+V)
@@ -201,127 +213,132 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
         />
       </div>
 
-      {/* Content area with drag support */}
-      <div onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave}>
-        {/* Drag overlay */}
-        {isDragging && (
-          <div className="flex flex-col items-center justify-center py-8 rounded-xl border-2 border-dashed border-primary bg-primary/5 dark:bg-primary/10">
-            <div className="h-10 w-10 rounded-full bg-primary/15 flex items-center justify-center mb-3">
-              <Upload className="h-5 w-5 text-primary" />
-            </div>
-            <p className="text-sm font-medium text-primary">Eliberează pentru a încărca</p>
-          </div>
+      {/* Unified upload zone — always visible */}
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label="Zona de upload fișiere"
+        onClick={() => fileInputRef.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInputRef.current?.click();
+          }
+        }}
+        onDragOver={handleDragOver}
+        onDragEnter={handleDragEnter}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={cn(
+          'relative border-2 border-dashed rounded-xl bg-muted/30 py-8 px-6 text-center transition-all duration-200 cursor-pointer',
+          isDragging
+            ? 'border-primary bg-primary/5 scale-[1.01]'
+            : 'border-muted-foreground/20 hover:border-primary/40 hover:bg-muted/30',
+          uploadAttachment.isPending && 'pointer-events-none opacity-60'
         )}
-
-        {/* Empty state / Upload zone */}
-        {!isDragging && attachments.length === 0 && (
+      >
+        <div className="flex flex-col items-center gap-3">
           <div
-            role="button"
-            tabIndex={0}
-            aria-label="Zona de upload fișiere"
-            className="relative border-2 border-dashed rounded-xl bg-background py-8 px-6 text-center transition-all duration-200 cursor-pointer border-muted-foreground/20 hover:border-primary/40 hover:bg-muted/30"
-            onClick={() => fileInputRef.current?.click()}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                fileInputRef.current?.click();
-              }
-            }}
+            className={cn(
+              'h-10 w-10 rounded-full flex items-center justify-center transition-colors',
+              isDragging ? 'bg-primary/15' : 'bg-muted'
+            )}
           >
-            <div className="flex flex-col items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
-                <Upload className="h-5 w-5 text-muted-foreground" />
-              </div>
-              <div>
-                <p className="text-sm text-foreground">
-                  <span className="font-medium text-primary">Alege fișiere</span> sau trage aici
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Max 10MB · JPG, PNG, PDF, Word, Excel, CSV
-                </p>
-              </div>
-            </div>
+            <Upload
+              className={cn(
+                'h-5 w-5 transition-colors',
+                isDragging ? 'text-primary' : 'text-muted-foreground'
+              )}
+            />
           </div>
-        )}
+          <div>
+            <p className="text-sm text-foreground">
+              <span className="font-medium text-primary">Alege fișiere</span> sau trage aici
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              PDF, DOCX, XLSX, JPG, PNG · max 10MB
+            </p>
+          </div>
+        </div>
+      </div>
 
-        {/* Attachment list */}
-        {!isDragging && attachments.length > 0 && (
-          <div className="rounded-md border divide-y divide-border">
-            {attachments.map((attachment) => {
-              const isImage = attachment.file_type.startsWith('image/');
-              const IconComponent = getFileIcon(attachment.file_type);
-              return (
-                <div
-                  key={attachment.id}
-                  className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50 transition-colors"
-                >
-                  {/* Thumbnail or icon */}
-                  {isImage ? (
-                    <ImageThumbnail storagePath={attachment.storage_path} />
-                  ) : (
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted/80 text-muted-foreground dark:bg-muted">
-                      <IconComponent className="h-4 w-4" />
-                    </div>
-                  )}
-
-                  {/* File info */}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{attachment.file_name}</p>
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <span>{formatFileSize(attachment.file_size)}</span>
-                      <span className="opacity-40">·</span>
-                      <span className="truncate">
-                        {attachment.uploader?.full_name ?? 'Necunoscut'}
-                      </span>
-                      <span className="opacity-40">·</span>
-                      <span className="shrink-0">
-                        {formatDistanceToNow(new Date(attachment.created_at), {
-                          addSuffix: true,
-                          locale: ro,
-                        })}
-                      </span>
-                    </div>
+      {/* Attachment list */}
+      {attachments.length > 0 && (
+        <div className="rounded-md border divide-y divide-border">
+          {attachments.map((attachment) => {
+            const isImage = attachment.file_type.startsWith('image/');
+            const IconComponent = getFileIcon(attachment.file_type);
+            return (
+              <div
+                key={attachment.id}
+                className="group flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50 transition-colors"
+              >
+                {/* Thumbnail or icon */}
+                {isImage ? (
+                  <ImageThumbnail storagePath={attachment.storage_path} />
+                ) : (
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted/80 text-muted-foreground dark:bg-muted">
+                    <IconComponent className="h-4 w-4" />
                   </div>
+                )}
 
-                  {/* Actions — always visible */}
-                  <div className="flex items-center gap-1 shrink-0">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 rounded-md text-muted-foreground hover:text-foreground"
-                      onClick={() => viewAttachment(attachment)}
-                      title="Vizualizează"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 rounded-md text-muted-foreground hover:text-foreground"
-                      onClick={() => downloadAttachment(attachment)}
-                      title="Descarcă"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                    </Button>
-                    {attachment.uploaded_by === profile?.id && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 rounded-md text-muted-foreground hover:text-destructive"
-                        onClick={() => deleteAttachment.mutate(attachment)}
-                        disabled={deleteAttachment.isPending}
-                        title="Șterge"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
+                {/* File info */}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{attachment.file_name}</p>
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span>{formatFileSize(attachment.file_size)}</span>
+                    <span className="opacity-40">·</span>
+                    <span className="truncate">
+                      {attachment.uploader?.full_name ?? 'Necunoscut'}
+                    </span>
+                    <span className="opacity-40">·</span>
+                    <span className="shrink-0">
+                      {formatDistanceToNow(new Date(attachment.created_at), {
+                        addSuffix: true,
+                        locale: ro,
+                      })}
+                    </span>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+
+                {/* Actions — hover-reveal */}
+                <div className="flex items-center gap-1 shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 rounded-md text-muted-foreground hover:text-foreground"
+                    onClick={() => viewAttachment(attachment)}
+                    title="Vizualizează"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 rounded-md text-muted-foreground hover:text-foreground"
+                    onClick={() => downloadAttachment(attachment)}
+                    title="Descarcă"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </Button>
+                  {attachment.uploaded_by === profile?.id && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 rounded-md text-muted-foreground hover:text-destructive"
+                      onClick={() => deleteAttachment.mutate(attachment)}
+                      disabled={deleteAttachment.isPending}
+                      title="Șterge"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Upload progress indicator */}
       {uploadAttachment.isPending && (
