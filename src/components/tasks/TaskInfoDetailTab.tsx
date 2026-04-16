@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Check, Copy, ExternalLink, FileText } from 'lucide-react';
+import { Check, Copy, ExternalLink, Info } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -148,7 +148,7 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between mb-4 h-8">
           <h3 className="text-sm font-semibold flex items-center gap-2">
-            <FileText className="h-4 w-4 text-primary" />
+            <Info className="h-4 w-4 text-primary" />
             Detalii Task
           </h3>
         </div>
