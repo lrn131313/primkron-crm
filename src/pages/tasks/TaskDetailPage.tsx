@@ -2,12 +2,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   CheckCircle2,
+  ClipboardList,
   Clock,
   FileText,
-  History,
   Loader2,
   MessageSquare,
   Pencil,
+  StickyNote,
+  Trash2,
   User,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -61,26 +63,27 @@ const VALID_TABS = ['info', 'note', 'activitate', 'atasamente'];
 // Task action config for ActivityFeed
 // ---------------------------------------------------------------------------
 
-// Only action_types actually emitted into task_history: created, status_changed,
-// completed, assigned, updated. Notes live in activity_log; attachments + deletes
-// have no emitter / cascade-delete, so they're not mapped here.
-const TASK_ACTION_CONFIG: Record<string, { icon: typeof History; bg: string }> = {
+// Action-based icon mapping for Task activity feed. `status_changed` uses the
+// Customer "tasks" entity icon (ClipboardList + amber) for cross-module parity
+// with Customer's activity tab, where task events show with the same visual.
+// INV-42: Task status changes must render with ClipboardList + amber.
+const TASK_ACTION_CONFIG: Record<string, { icon: typeof ClipboardList; bg: string }> = {
   created: { icon: FileText, bg: 'bg-emerald-500' },
-  status_changed: { icon: History, bg: 'bg-blue-500' },
+  status_changed: { icon: ClipboardList, bg: 'bg-amber-500' },
   completed: { icon: CheckCircle2, bg: 'bg-green-500' },
   assigned: { icon: User, bg: 'bg-purple-500' },
   updated: { icon: Pencil, bg: 'bg-amber-500' },
+  note_created: { icon: StickyNote, bg: 'bg-purple-500' },
+  note_updated: { icon: Pencil, bg: 'bg-purple-500' },
+  note_deleted: { icon: Trash2, bg: 'bg-red-500' },
 };
 
-// Action-based filter options for ActivityFeed (Customer-style Popover multi-select).
-// Only action_types actually emitted into task_history are listed — notes live in
-// activity_log (separate feed), attachment_added has no emitter, and `deleted` rows
-// cascade-delete with the task.
 const TASK_ACTION_FILTER_OPTIONS = [
   { value: 'status', label: 'Status', matches: ['status_changed', 'completed'] },
   { value: 'assignment', label: 'Asignare', matches: ['assigned'] },
   { value: 'created', label: 'Creare', matches: ['created'] },
   { value: 'edits', label: 'Modificări', matches: ['updated'] },
+  { value: 'notes', label: 'Note', matches: ['note_created', 'note_updated', 'note_deleted'] },
 ];
 
 // ---------------------------------------------------------------------------
@@ -231,10 +234,9 @@ export default function TaskDetailPage() {
 
       queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
       queryClient.invalidateQueries({ queryKey: ['activity-log'] });
+      // INV-40: invalidate task history so Activity tab refreshes live (no setTimeout).
+      queryClient.invalidateQueries({ queryKey: queryKeys.taskHistory(id) });
       await queryClient.refetchQueries({ queryKey: queryKeys.task(id!) });
-      setTimeout(() => {
-        queryClient.refetchQueries({ queryKey: queryKeys.taskHistory(id) });
-      }, 300);
     } catch (err: unknown) {
       if (snapshot) queryClient.setQueryData(queryKeys.task(id!), snapshot);
       toast.error(err instanceof Error ? err.message : 'Nu s-a putut actualiza statusul.');
