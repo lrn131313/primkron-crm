@@ -1,16 +1,6 @@
-import {
-  CheckCircle2,
-  History,
-  Info,
-  MessageSquare,
-  Paperclip,
-  Pencil,
-  Trash2,
-  UserPlus,
-} from 'lucide-react';
+import { CheckCircle2, History, Info, MessageSquare, Paperclip, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { HeaderAction, SidebarSection, StatusOption } from '@/components/detail-pages';
-import { Badge } from '@/components/ui/badge';
 import { normalizeTaskStatus, TASK_STATUSES } from '@/hooks/useTasks';
 
 // ── Status trigger colors (same palette as Customer) ─────────────────────
@@ -115,12 +105,6 @@ export function useTaskDetailPageHeader(
         ]
       : []),
     {
-      label: 'Reatribuie',
-      icon: UserPlus,
-      onClick: onNavigateEdit,
-      disabled: !perms.canEdit,
-    },
-    {
       label: 'Șterge',
       icon: Trash2,
       onClick: onDelete,
@@ -129,16 +113,9 @@ export function useTaskDetailPageHeader(
     },
   ];
 
-  // ── Header identity (title + overdue badge)
+  // ── Header identity (title only — overdue is surfaced via Scadență row + Zile rămase KPI)
   const headerIdentity: ReactNode = task ? (
-    <>
-      <h1 className="text-xl font-bold truncate">{task.title}</h1>
-      {isOverdue && (
-        <Badge variant="destructive" className="rounded-md text-[10px] shrink-0">
-          Depășit
-        </Badge>
-      )}
-    </>
+    <h1 className="text-xl font-bold truncate">{task.title}</h1>
   ) : null;
 
   return {
