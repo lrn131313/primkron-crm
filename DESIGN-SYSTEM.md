@@ -470,14 +470,16 @@ O singură coloană pe ecrane mici, 2 coloane pe `xl` — identic cu `FieldGrid`
 
 **Canonical reference**: `src/components/customers/FieldGrid.tsx:137-232` (`FieldCell`), `src/components/tasks/TaskInfoDetailTab.tsx:209` (post-fix Task).
 
-#### 2.2.0.7d Detail page — Activity entry background = bg-muted/30 [INV-32]
+#### 2.2.0.7d Detail page — Activity entry background = bg-muted/50 [INV-32]
 
-Fiecare rând (entry) din feed-ul Activity folosește **`bg-muted/30`** ca bază + **`hover:bg-muted/50`** la hover. Niciodată transparent, niciodată `bg-background`, niciodată `bg-card`. Regula e identică cu Note input + Note entries (INV-27) și upload dropzone (INV-28) — același registru vizual de "soft grey" pentru conținut tabular în cardurile de detail.
+Fiecare rând (entry) din feed-ul Activity folosește **`bg-muted/50`** ca bază + **`hover:bg-muted/70`** la hover. Niciodată transparent, niciodată `bg-background`, niciodată `bg-card`.
+
+**Deviație deliberată de la INV-27/28 (`bg-muted/30`)**: rândurile Activity au mai mult text + icon circle colorat + eventual timestamp/link afordance, toate într-o listă densă. La `/30`, în light mode, rândurile se pierd vizual și feed-ul pare "transparent" — verificat direct în browser (2026-04-16). `/50` ridică contrastul suficient cât zebra vizuală să apară fără a concura cu hover state-ul. Regula `/30` rămâne canonică pentru INV-27 (Note entries — mai puțin text) și INV-28 (dropzone — fundal static).
 
 ```tsx
 // ✅ RIGHT — ActivityFeed ActivityEntry (post-fix 2026-04-16)
 <div
-  className={`flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-muted/30 hover:bg-muted/50 transition-all ${
+  className={`flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-muted/50 hover:bg-muted/70 transition-all ${
     hasLink ? 'cursor-pointer hover:border-border hover:shadow-sm' : ''
   }`}
 >
@@ -488,7 +490,7 @@ Fiecare rând (entry) din feed-ul Activity folosește **`bg-muted/30`** ca bază
 <div className="… bg-background …" />
 ```
 
-**Scope**: aplicabil tuturor feed-urilor Activity — shared `ActivityFeed` (Tasks/Sales/TestDrives/Invoices/Contracts) + module-specific wrappers (Customer `ActivityTab`). Cardul container păstrează `bg-card` (INV-29); doar entry rows migrează la `bg-muted/30`.
+**Scope**: aplicabil tuturor feed-urilor Activity — shared `ActivityFeed` (Tasks/Sales/TestDrives/Invoices/Contracts) + module-specific wrappers (Customer `ActivityTab`). Cardul container păstrează `bg-card` (INV-29); doar entry rows migrează la `bg-muted/50`.
 
 **Canonical reference**: `src/components/detail-pages/ActivityFeed.tsx:237` (`ActivityEntry`), Customer: `src/components/customers/ActivityTab.tsx` entry renderer.
 

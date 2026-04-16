@@ -6,9 +6,6 @@ import { TasksFilters as TasksFiltersComponent } from '@/components/tasks/TasksF
 import { TasksKpiCards } from '@/components/tasks/TasksKpiCards';
 import { TasksList } from '@/components/tasks/TasksList';
 import { TasksTypeBoard } from '@/components/tasks/TasksTypeBoard';
-// TaskFormDialog removed — using full-page TaskFormPage instead
-// TaskDetailsSheet removed — using full-page TaskDetailPage instead
-import { TaskTemplatesDialog } from '@/components/tasks/TaskTemplatesDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,7 +34,6 @@ import {
   type TaskWithRelations,
   useTasksPaginated,
 } from '@/hooks/useTasks';
-import type { TaskTemplate } from '@/hooks/useTaskTemplates';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { exportToCSV } from '@/lib/csvExport';
 import { cn } from '@/lib/utils';
@@ -54,16 +50,12 @@ const TasksIndex = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkReassignOpen, setBulkReassignOpen] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
-  const [templatesOpen, setTemplatesOpen] = useState(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
 
   const {
     data: tasks,
     isLoading,
-    isFetchingNextPage,
-    hasMore,
-    loadMore,
     error,
     updateTask,
     deleteTask,
@@ -76,12 +68,6 @@ const TasksIndex = () => {
   useEffect(() => {
     localStorage.setItem('tasks-view-mode', viewMode);
   }, [viewMode]);
-
-  useEffect(() => {
-    if (hasMore && !isFetchingNextPage) {
-      void loadMore();
-    }
-  }, [hasMore, isFetchingNextPage, loadMore]);
 
   // Redirect ?taskId= deep links to dedicated detail page
   useEffect(() => {
@@ -182,20 +168,6 @@ const TasksIndex = () => {
     await bulkReassign.mutateAsync({ ids, assignedTo });
     setSelectedIds(new Set());
     setBulkReassignOpen(false);
-  };
-
-  const handleSelectTemplate = (template: TaskTemplate) => {
-    setTemplatesOpen(false);
-    // Navigate to form with template data via URL search params
-    const params = new URLSearchParams();
-    params.set('tpl_title', template.title);
-    if (template.description) params.set('tpl_desc', template.description);
-    if (template.task_type) params.set('tpl_type', template.task_type);
-    if (template.priority) params.set('tpl_priority', template.priority);
-    if (template.recurrence_type) params.set('tpl_rec', template.recurrence_type);
-    if (template.recurrence_interval)
-      params.set('tpl_interval', String(template.recurrence_interval));
-    navigate(`/sarcini/nou?${params.toString()}`);
   };
 
   // === Export CSV ===
@@ -391,13 +363,6 @@ const TasksIndex = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {/* Templates Dialog */}
-      <TaskTemplatesDialog
-        open={templatesOpen}
-        onOpenChange={setTemplatesOpen}
-        onSelectTemplate={handleSelectTemplate}
-      />
 
       {/* Bulk Reassign Dialog */}
       <AlertDialog open={bulkReassignOpen} onOpenChange={setBulkReassignOpen}>

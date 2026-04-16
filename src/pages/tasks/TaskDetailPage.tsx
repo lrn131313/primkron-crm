@@ -77,18 +77,15 @@ const TASK_ACTION_CONFIG: Record<string, { icon: typeof History; bg: string }> =
   deleted: { icon: Trash2, bg: 'bg-red-500' },
 };
 
-// Action-based filter options for ActivityFeed (Customer-style Popover multi-select)
+// Action-based filter options for ActivityFeed (Customer-style Popover multi-select).
+// Only action_types actually emitted into task_history are listed — notes live in
+// activity_log (separate feed), attachment_added has no emitter, and `deleted` rows
+// cascade-delete with the task.
 const TASK_ACTION_FILTER_OPTIONS = [
   { value: 'status', label: 'Status', matches: ['status_changed', 'completed'] },
   { value: 'assignment', label: 'Asignare', matches: ['assigned'] },
   { value: 'created', label: 'Creare', matches: ['created'] },
-  { value: 'attachments', label: 'Atașamente', matches: ['attachment_added'] },
-  {
-    value: 'notes',
-    label: 'Note',
-    matches: ['note_created', 'note_updated', 'note_deleted'],
-  },
-  { value: 'deleted', label: 'Ștergeri', matches: ['deleted'] },
+  { value: 'edits', label: 'Modificări', matches: ['updated'] },
 ];
 
 // ---------------------------------------------------------------------------
