@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from './useAuth';
 
 export interface TaskAttachment {
   id: string;
@@ -26,7 +26,7 @@ export function useTaskAttachments(taskId: string | null) {
   const queryClient = useQueryClient();
 
   const { data: attachments = [], isLoading } = useQuery({
-    queryKey: ['task-attachments', taskId],
+    queryKey: queryKeys.taskAttachments(taskId ?? undefined),
     queryFn: async () => {
       if (!taskId) return [];
       const { data, error } = await supabase
@@ -81,7 +81,7 @@ export function useTaskAttachments(taskId: string | null) {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['task-attachments', taskId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.taskAttachments(taskId ?? undefined) });
       toast.success('Fișierul a fost încărcat.');
     },
     onError: (error: any) => {
@@ -98,7 +98,7 @@ export function useTaskAttachments(taskId: string | null) {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['task-attachments', taskId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.taskAttachments(taskId ?? undefined) });
       toast.success('Fișierul a fost șters.');
     },
     onError: () => {

@@ -53,6 +53,7 @@ import {
 } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { queryKeys } from '@/lib/queryKeys';
 import { useTaskDetailPageHeader } from '@/pages/tasks/useTaskDetailPageHeader';
 
 const EMPTY = '—';
@@ -113,7 +114,7 @@ export default function TaskDetailPage() {
     isLoading,
     error,
   } = useQuery({
-    queryKey: ['task', id],
+    queryKey: queryKeys.task(id!),
     queryFn: async () => {
       if (!id) return null;
       const { data, error } = await supabase
@@ -196,7 +197,7 @@ export default function TaskDetailPage() {
   const handleStatusChange = async (newStatus: string) => {
     if (!task || isStatusChanging) return;
     const oldStatus = task.status;
-    const snapshot = queryClient.getQueryData(['task', id]);
+    const snapshot = queryClient.getQueryData(queryKeys.task(id!));
     setIsStatusChanging(true);
 
     const now = new Date().toISOString();
@@ -204,8 +205,9 @@ export default function TaskDetailPage() {
     if (newStatus === 'completed') updates.completed_at = now;
     else updates.completed_at = null;
 
-    queryClient.setQueryData(['task', id], (old: Record<string, unknown> | null | undefined) =>
-      old ? { ...old, ...updates } : old
+    queryClient.setQueryData(
+      queryKeys.task(id!),
+      (old: Record<string, unknown> | null | undefined) => (old ? { ...old, ...updates } : old)
     );
 
     try {
@@ -235,14 +237,14 @@ export default function TaskDetailPage() {
         });
       }
 
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
       queryClient.invalidateQueries({ queryKey: ['activity-log'] });
-      await queryClient.refetchQueries({ queryKey: ['task', id] });
+      await queryClient.refetchQueries({ queryKey: queryKeys.task(id!) });
       setTimeout(() => {
-        queryClient.refetchQueries({ queryKey: ['task-history', id] });
+        queryClient.refetchQueries({ queryKey: queryKeys.taskHistory(id) });
       }, 300);
     } catch (err: unknown) {
-      if (snapshot) queryClient.setQueryData(['task', id], snapshot);
+      if (snapshot) queryClient.setQueryData(queryKeys.task(id!), snapshot);
       toast.error(err instanceof Error ? err.message : 'Nu s-a putut actualiza statusul.');
     } finally {
       setIsStatusChanging(false);
@@ -255,7 +257,7 @@ export default function TaskDetailPage() {
     try {
       const { error } = await supabase.from('tasks').delete().eq('id', task.id);
       if (error) throw error;
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
       setDeleteOpen(false);
       toast.success('Task-ul a fost șters.');
       navigate('/sarcini');

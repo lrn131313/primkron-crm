@@ -99,7 +99,7 @@ export function useTaskNotes(taskId: string | null) {
           entityId: taskId,
           description: `Notă adăugată: ${preview}`,
         });
-        queryClient.invalidateQueries({ queryKey: ['task-history', taskId] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.taskHistory(taskId ?? undefined) });
       }
     },
   });
@@ -145,7 +145,7 @@ export function useTaskNotes(taskId: string | null) {
           entityId: taskId,
           description: 'Notă editată',
         });
-        queryClient.invalidateQueries({ queryKey: ['task-history', taskId] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.taskHistory(taskId ?? undefined) });
       }
     },
   });
@@ -189,7 +189,7 @@ export function useTaskNotes(taskId: string | null) {
           entityId: taskId,
           description: 'Notă ștearsă',
         });
-        queryClient.invalidateQueries({ queryKey: ['task-history', taskId] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.taskHistory(taskId ?? undefined) });
       }
     },
   });
