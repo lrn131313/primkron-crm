@@ -25,7 +25,6 @@ import {
   useDetailPageTabs,
 } from '@/components/detail-pages';
 import { TaskAttachments } from '@/components/tasks/TaskAttachments';
-import { TaskComments } from '@/components/tasks/TaskComments';
 import { TaskDependencies } from '@/components/tasks/TaskDependencies';
 import { type TaskDetailData, TaskInfoDetailTab } from '@/components/tasks/TaskInfoDetailTab';
 import { TaskNotesTab } from '@/components/tasks/TaskNotesTab';
@@ -40,7 +39,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useAuth } from '@/hooks/useAuth';
-import { useTaskComments } from '@/hooks/useTaskComments';
 import { useTaskDetailsStats } from '@/hooks/useTaskDetailsStats';
 import { useTaskHistory } from '@/hooks/useTaskHistory';
 import { useTaskNotes } from '@/hooks/useTaskNotes';
@@ -61,7 +59,7 @@ const EMPTY = '—';
 // Valid tabs — INV-1: Info → Note → Activitate → {module tabs}
 // ---------------------------------------------------------------------------
 
-const VALID_TABS = ['info', 'note', 'activitate', 'comentarii', 'atasamente', 'dependente'];
+const VALID_TABS = ['info', 'note', 'activitate', 'atasamente', 'dependente'];
 
 // ---------------------------------------------------------------------------
 // Task action config for ActivityFeed
@@ -142,7 +140,6 @@ export default function TaskDetailPage() {
       })),
     [taskHistory]
   );
-  const { comments } = useTaskComments(id ?? null);
   const { notes: taskNotes } = useTaskNotes(id ?? null);
 
   const { data: ownerIds = new Set<string>() } = useQuery({
@@ -180,7 +177,6 @@ export default function TaskDetailPage() {
       ? { due_date: task.due_date, status: task.status, completed_at: task.completed_at }
       : null,
     taskNotes,
-    commentsCount: comments.length,
   });
 
   // ─── Handlers ───────────────────────────────────────────────────────
@@ -270,7 +266,6 @@ export default function TaskDetailPage() {
       isOverdue,
       perms,
       notesCount: taskNotes.length,
-      commentsCount: comments.length,
       attachmentsCount,
       isStatusChanging,
       onStatusChange: handleStatusChange,
@@ -397,7 +392,6 @@ export default function TaskDetailPage() {
               />
             ),
           },
-          { id: 'comentarii', content: task ? <TaskComments taskId={task.id} /> : null },
           { id: 'atasamente', content: task ? <TaskAttachments taskId={task.id} /> : null },
           { id: 'dependente', content: task ? <TaskDependencies taskId={task.id} /> : null },
         ]}

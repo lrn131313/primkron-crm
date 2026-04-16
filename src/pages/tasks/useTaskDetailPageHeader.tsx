@@ -3,7 +3,6 @@ import {
   GitBranch,
   History,
   Info,
-  MessageSquare,
   Paperclip,
   Pencil,
   StickyNote,
@@ -37,7 +36,6 @@ export interface UseTaskDetailPageHeaderInput {
   perms: { canEdit: boolean; canComplete: boolean; canDelete: boolean };
   // counts for sidebar badges
   notesCount: number;
-  commentsCount: number;
   attachmentsCount: number;
   // handlers
   isStatusChanging: boolean;
@@ -63,7 +61,6 @@ export function useTaskDetailPageHeader(
     isOverdue,
     perms,
     notesCount,
-    commentsCount,
     attachmentsCount,
     isStatusChanging,
     onStatusChange,
@@ -88,12 +85,6 @@ export function useTaskDetailPageHeader(
       key: 'interactiuni',
       label: 'Interacțiuni',
       items: [
-        {
-          id: 'comentarii',
-          label: 'Comentarii',
-          Icon: MessageSquare,
-          count: commentsCount || undefined,
-        },
         {
           id: 'atasamente',
           label: 'Atașamente',

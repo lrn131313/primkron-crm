@@ -1,3 +1,4 @@
+Initialising login role...
 export type Json =
   | string
   | number
@@ -11,6 +12,31 @@ export type Database = {
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "14.1"
+  }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
   public: {
     Tables: {
@@ -5399,79 +5425,6 @@ export type Database = {
           },
         ]
       }
-      task_comments: {
-        Row: {
-          author_id: string
-          content: string
-          created_at: string | null
-          dealership_id: string
-          id: string
-          task_id: string
-          updated_at: string | null
-        }
-        Insert: {
-          author_id: string
-          content: string
-          created_at?: string | null
-          dealership_id: string
-          id?: string
-          task_id: string
-          updated_at?: string | null
-        }
-        Update: {
-          author_id?: string
-          content?: string
-          created_at?: string | null
-          dealership_id?: string
-          id?: string
-          task_id?: string
-          updated_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "task_comments_author_id_fkey"
-            columns: ["author_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "task_comments_author_id_fkey"
-            columns: ["author_id"]
-            isOneToOne: false
-            referencedRelation: "user_task_workload"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "task_comments_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "dealerships"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "task_comments_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_dealers_overview"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "task_comments_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_pending_approvals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "task_comments_task_id_fkey"
-            columns: ["task_id"]
-            isOneToOne: false
-            referencedRelation: "tasks"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       task_dependencies: {
         Row: {
           created_at: string | null
@@ -7655,6 +7608,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       app_role: ["saas_admin", "owner", "agent"],
@@ -7740,3 +7696,5 @@ export const Constants = {
     },
   },
 } as const
+A new version of Supabase CLI is available: v2.90.0 (currently installed v2.82.0)
+We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli

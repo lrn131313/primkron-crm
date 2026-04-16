@@ -7,19 +7,17 @@ export interface UseTaskDetailsStatsInput {
   taskId: string | undefined;
   task: { due_date: string | null; status: string | null; completed_at: string | null } | null;
   taskNotes: TaskNote[];
-  commentsCount: number;
 }
 
 export interface TaskDetailsStats {
   isOverdue: boolean;
   daysRemaining: number | null;
   notesCount: number;
-  commentsCount: number;
   attachmentsCount: number;
 }
 
 export function useTaskDetailsStats(input: UseTaskDetailsStatsInput): TaskDetailsStats {
-  const { taskId, task, taskNotes, commentsCount } = input;
+  const { taskId, task, taskNotes } = input;
 
   const isOverdue = useMemo(() => {
     if (!task?.due_date || ['completed', 'cancelled'].includes(task.status || '')) return false;
@@ -58,7 +56,6 @@ export function useTaskDetailsStats(input: UseTaskDetailsStatsInput): TaskDetail
     isOverdue,
     daysRemaining,
     notesCount: taskNotes.length,
-    commentsCount,
     attachmentsCount,
   };
 }
