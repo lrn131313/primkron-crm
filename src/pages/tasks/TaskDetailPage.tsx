@@ -77,6 +77,21 @@ const TASK_ACTION_CONFIG: Record<string, { icon: typeof History; bg: string }> =
   deleted: { icon: Trash2, bg: 'bg-red-500' },
 };
 
+// Action-based filter options for ActivityFeed (Customer-style Popover multi-select)
+const TASK_ACTION_FILTER_OPTIONS = [
+  { value: 'status', label: 'Status', matches: ['status_changed', 'completed'] },
+  { value: 'assignment', label: 'Asignare', matches: ['assigned'] },
+  { value: 'created', label: 'Creare', matches: ['created'] },
+  { value: 'comments', label: 'Comentarii', matches: ['comment_added'] },
+  { value: 'attachments', label: 'Atașamente', matches: ['attachment_added'] },
+  {
+    value: 'notes',
+    label: 'Note',
+    matches: ['note_created', 'note_updated', 'note_deleted'],
+  },
+  { value: 'deleted', label: 'Ștergeri', matches: ['deleted'] },
+];
+
 // ---------------------------------------------------------------------------
 // Main Component
 // ---------------------------------------------------------------------------
@@ -372,7 +387,6 @@ export default function TaskDetailPage() {
         activeTab={activeTab}
         onTabChange={changeTab}
         kpiConfigs={kpiConfigs}
-        kpiClassName="pt-2 mb-4"
         tabs={[
           {
             id: 'info',
@@ -389,6 +403,7 @@ export default function TaskDetailPage() {
                 isLoading={taskHistoryLoading}
                 hideFilters
                 actionConfig={TASK_ACTION_CONFIG}
+                actionFilterOptions={TASK_ACTION_FILTER_OPTIONS}
               />
             ),
           },

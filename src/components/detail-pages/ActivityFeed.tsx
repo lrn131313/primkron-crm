@@ -1,10 +1,12 @@
 import { startOfDay, subDays } from 'date-fns';
+import type { LucideIcon } from 'lucide-react';
 import {
   Activity,
   AlertCircle,
   Calendar,
   Car,
   ChevronRight,
+  ChevronsUpDown,
   ClipboardList,
   CreditCard,
   DollarSign,
@@ -16,13 +18,15 @@ import {
   StickyNote,
   Users,
   Wrench,
+  X,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
-import { safeFormatDate } from '@/lib/utils';
+import { cn, safeFormatDate } from '@/lib/utils';
 
 // --- Types ---
 
@@ -50,6 +54,15 @@ interface FilterDef {
   match: (entityType: string) => boolean;
 }
 
+/** Action-based filter option — used when entries share entity_type but vary by action_type
+ * (e.g., Task activity feed with completed/assigned/note_created/etc.) */
+export interface ActionFilterOption {
+  value: string;
+  label: string;
+  /** action_type values that match this filter */
+  matches: string[];
+}
+
 interface ActivityFeedProps {
   entries: ActivityFeedEntry[];
   isLoading: boolean;
@@ -60,6 +73,8 @@ interface ActivityFeedProps {
   actionConfig?: Record<string, { icon: LucideIcon; bg: string }>;
   /** Hide filter pills — useful when all entries are the same entity type */
   hideFilters?: boolean;
+  /** When provided, renders a Popover multi-select filter over action_type (Customer pattern) */
+  actionFilterOptions?: ActionFilterOption[];
 }
 
 // --- Constants ---
@@ -267,15 +282,49 @@ export function ActivityFeed({
   onLoadMore,
   actionConfig,
   hideFilters,
+  actionFilterOptions,
 }: ActivityFeedProps) {
   const [filter, setFilter] = useState('all');
+  const [selectedActions, setSelectedActions] = useState<string[]>([]);
+  const [actionFilterOpen, setActionFilterOpen] = useState(false);
 
   const activeFilter = ENTITY_FILTERS.find((f) => f.value === filter) || ENTITY_FILTERS[0];
 
-  const filtered = useMemo(
-    () => entries.filter((e) => activeFilter.match(e.entity_type || '')),
-    [entries, activeFilter]
-  );
+  // Action-based filtering (when actionFilterOptions is provided)
+  const activeActionTypes = useMemo(() => {
+    if (!actionFilterOptions || selectedActions.length === 0) return null;
+    const types = new Set<string>();
+    for (const key of selectedActions) {
+      const opt = actionFilterOptions.find((o) => o.value === key);
+      if (opt) for (const t of opt.matches) types.add(t);
+    }
+    return types;
+  }, [actionFilterOptions, selectedActions]);
+
+  const filtered = useMemo(() => {
+    let out = entries.filter((e) => activeFilter.match(e.entity_type || ''));
+    if (activeActionTypes) {
+      out = out.filter((e) => activeActionTypes.has(e.action_type));
+    }
+    return out;
+  }, [entries, activeFilter, activeActionTypes]);
+
+  // Action filter counts (total entries per option)
+  const actionFilterCounts = useMemo(() => {
+    if (!actionFilterOptions) return {} as Record<string, number>;
+    const counts: Record<string, number> = {};
+    for (const opt of actionFilterOptions) {
+      const set = new Set(opt.matches);
+      counts[opt.value] = entries.filter((e) => set.has(e.action_type)).length;
+    }
+    return counts;
+  }, [entries, actionFilterOptions]);
+
+  const toggleAction = (value: string) => {
+    setSelectedActions((prev) =>
+      prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]
+    );
+  };
 
   const groups = useMemo(() => groupByDay(filtered), [filtered]);
 
@@ -309,6 +358,75 @@ export function ActivityFeed({
           Activitate
         </h3>
       </div>
+
+      {/* Action-based filter dropdown (multi-select Popover) — Customer pattern */}
+      {actionFilterOptions && actionFilterOptions.length > 0 && (
+        <div className="flex items-center gap-2 mb-4">
+          <Popover open={actionFilterOpen} onOpenChange={setActionFilterOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                role="combobox"
+                className={cn(
+                  'h-8 text-sm justify-between font-normal',
+                  selectedActions.length > 0 && 'border-primary/50'
+                )}
+              >
+                {selectedActions.length === 0
+                  ? `Toate (${entries.length})`
+                  : `${selectedActions.length} filtre active`}
+                <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[220px] p-0" align="start">
+              <div className="p-1">
+                {actionFilterOptions
+                  .filter((opt) => (actionFilterCounts[opt.value] || 0) > 0)
+                  .map((opt) => {
+                    const count = actionFilterCounts[opt.value] || 0;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        className="flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors rounded-sm"
+                        onClick={() => toggleAction(opt.value)}
+                      >
+                        <Checkbox
+                          checked={selectedActions.includes(opt.value)}
+                          className="h-3.5 w-3.5 pointer-events-none"
+                        />
+                        <span className="flex-1 text-left">{opt.label}</span>
+                        <span className="text-xs text-muted-foreground">{count}</span>
+                      </button>
+                    );
+                  })}
+                {selectedActions.length > 0 && (
+                  <button
+                    type="button"
+                    className="flex items-center gap-1 w-full px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors rounded-sm"
+                    onClick={() => setSelectedActions([])}
+                  >
+                    <X className="h-3 w-3" />
+                    Resetează
+                  </button>
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
+          {selectedActions.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-sm h-8"
+              onClick={() => setSelectedActions([])}
+            >
+              <X className="h-3 w-3 mr-1" />
+              Resetează
+            </Button>
+          )}
+        </div>
+      )}
 
       {/* Filter pills — only show when multiple entity types exist */}
       {showFilters && (

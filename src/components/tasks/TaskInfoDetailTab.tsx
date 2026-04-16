@@ -144,61 +144,49 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 md:grid-cols-2">
-        {/* Task Details */}
-        <div className="rounded-xl border border-border bg-card p-5">
-          <h3 className="text-sm font-semibold flex items-center gap-2 mb-4 h-8">
-            <FileText className="h-4 w-4 text-primary" /> Detalii Task
+      {/* Single consolidated info card — mirror Customer "Date Client" pattern */}
+      <div className="rounded-xl border border-border bg-card p-5">
+        <div className="flex items-center justify-between mb-4 h-8">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <FileText className="h-4 w-4 text-primary" />
+            Detalii Task
           </h3>
-          <div className="space-y-0">
-            {task.description && (
-              <div className="pb-2 mb-2 border-b">
-                <p className="text-sm whitespace-pre-line break-words">{task.description}</p>
-              </div>
-            )}
-            <DetailRow label="Tip task">
-              {taskTypeLabels[task.task_type || ''] || task.task_type || EMPTY}
-            </DetailRow>
-            <DetailRow label="Prioritate">
-              <TaskPriorityBadge priority={task.priority} className="text-sm" />
-            </DetailRow>
-            <DetailRow label="Scadență">
-              <span className={isOverdue ? 'text-red-700 dark:text-red-400' : ''}>
-                {safeFormat(task.due_date, 'dd MMMM yyyy, HH:mm')}
-              </span>
-            </DetailRow>
-            {recurrence && <DetailRow label="Recurență">{recurrence}</DetailRow>}
-            <DetailRow label="Creat de">{task.creator?.full_name || EMPTY}</DetailRow>
-            <DetailRow label="Data creării">
-              {safeFormat(task.created_at, 'dd MMM yyyy, HH:mm')}
-            </DetailRow>
-            {task.completed_at && (
-              <DetailRow label="Finalizat la">
-                {safeFormat(task.completed_at, 'dd MMMM yyyy, HH:mm')}
-              </DetailRow>
-            )}
-          </div>
         </div>
-
-        {/* Assignment */}
-        <div className="rounded-xl border border-border bg-card p-5">
-          <h3 className="text-sm font-semibold flex items-center gap-2 mb-4 h-8">
-            <User className="h-4 w-4 text-primary" /> Asignare
-          </h3>
-          <div className="space-y-0">
-            <DetailRow label="Responsabili">
-              {task.task_assignees?.length > 0
-                ? formatAssigneeNames(task.task_assignees, 5)
-                : task.assigned_profile?.full_name || EMPTY}
+        <div className="space-y-0">
+          {task.description && (
+            <div className="pb-2 mb-2 border-b">
+              <p className="text-sm whitespace-pre-line break-words">{task.description}</p>
+            </div>
+          )}
+          <DetailRow label="Tip task">
+            {taskTypeLabels[task.task_type || ''] || task.task_type || EMPTY}
+          </DetailRow>
+          <DetailRow label="Prioritate">
+            <TaskPriorityBadge priority={task.priority} className="text-sm" />
+          </DetailRow>
+          <DetailRow label="Status">
+            <TaskStatusBadge status={task.status} className="text-sm" />
+          </DetailRow>
+          <DetailRow label="Scadență">
+            <span className={isOverdue ? 'text-red-700 dark:text-red-400' : ''}>
+              {safeFormat(task.due_date, 'dd MMMM yyyy, HH:mm')}
+            </span>
+          </DetailRow>
+          {recurrence && <DetailRow label="Recurență">{recurrence}</DetailRow>}
+          <DetailRow label="Responsabili">
+            {task.task_assignees?.length > 0
+              ? formatAssigneeNames(task.task_assignees, 5)
+              : task.assigned_profile?.full_name || EMPTY}
+          </DetailRow>
+          <DetailRow label="Creat de">{task.creator?.full_name || EMPTY}</DetailRow>
+          <DetailRow label="Data creării">
+            {safeFormat(task.created_at, 'dd MMM yyyy, HH:mm')}
+          </DetailRow>
+          {task.completed_at && (
+            <DetailRow label="Finalizat la">
+              {safeFormat(task.completed_at, 'dd MMMM yyyy, HH:mm')}
             </DetailRow>
-            <DetailRow label="Creat de">{task.creator?.full_name || EMPTY}</DetailRow>
-            <DetailRow label="Status">
-              <TaskStatusBadge status={task.status} className="text-sm" />
-            </DetailRow>
-            <DetailRow label="Creat la">
-              {safeFormat(task.created_at, 'dd MMM yyyy, HH:mm')}
-            </DetailRow>
-          </div>
+          )}
         </div>
       </div>
 
