@@ -4,8 +4,6 @@ import { Check, ChevronDown, Copy, ExternalLink, Info } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge';
-import { TaskStatusBadge } from '@/components/tasks/TaskStatusBadge';
 import { formatAssigneeNames } from '@/hooks/useTasks';
 import { cn } from '@/lib/utils';
 
@@ -157,12 +155,6 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
         <Section title="Detalii" expanded={expanded.detalii} onToggle={() => toggle('detalii')}>
           <DetailRow label="Tip task">
             {taskTypeLabels[task.task_type || ''] || task.task_type || EMPTY}
-          </DetailRow>
-          <DetailRow label="Prioritate">
-            <TaskPriorityBadge priority={task.priority} className="text-sm" />
-          </DetailRow>
-          <DetailRow label="Status">
-            <TaskStatusBadge status={task.status} className="text-sm" />
           </DetailRow>
           <DetailRow label="Scadență">
             <span className={isOverdue ? 'text-red-700 dark:text-red-400' : ''}>
