@@ -7,7 +7,6 @@ import { TASK_FORM_STEPS, type TaskFormTabValue } from '@/hooks/useTaskForm';
 import { cn } from '@/lib/utils';
 import { TaskFormDetailsTab } from './TaskFormDetailsTab';
 import type { TaskFormValues } from './TaskFormFields';
-import { TaskFormRecurrenceTab } from './TaskFormRecurrenceTab';
 import { TaskFormRelationsTab } from './TaskFormRelationsTab';
 
 interface TaskFormContentProps {
@@ -98,13 +97,6 @@ export function TaskFormContent({
           fixedCarId={fixedCarId}
           alwaysIncludeCarId={alwaysIncludeCarId}
         />
-      </TabsContent>
-
-      <TabsContent
-        value="recurenta"
-        className="mt-0 flex flex-col gap-5 data-[state=inactive]:hidden"
-      >
-        <TaskFormRecurrenceTab form={form} />
       </TabsContent>
     </Tabs>
   );

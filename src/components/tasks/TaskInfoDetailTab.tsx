@@ -84,18 +84,6 @@ const safeFormat = (dateStr: string | null | undefined, fmt: string): string => 
   return format(d, fmt, { locale: ro });
 };
 
-const recurrenceLabel = (type: string | null | undefined, interval: number | null | undefined) => {
-  if (!type || type === 'none') return null;
-  const labels: Record<string, string> = {
-    daily: 'Zilnic',
-    weekly: 'Săptămânal',
-    monthly: 'Lunar',
-  };
-  let text = labels[type] || type;
-  if (interval && interval > 1) text += ` (la fiecare ${interval})`;
-  return text;
-};
-
 const customerDisplayName = (
   customer: {
     first_name: string | null;
@@ -133,8 +121,6 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
     delivery: 'Livrare',
     other: 'Altele',
   };
-  const recurrence = recurrenceLabel(task.recurrence_type, task.recurrence_interval);
-
   const customer = task.customer;
   const car = task.car;
 
@@ -183,7 +169,6 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
               {safeFormat(task.due_date, 'dd MMMM yyyy, HH:mm')}
             </span>
           </DetailRow>
-          {recurrence && <DetailRow label="Recurență">{recurrence}</DetailRow>}
           <DetailRow label="Responsabili">
             {task.task_assignees?.length > 0
               ? formatAssigneeNames(task.task_assignees, 5)

@@ -3,13 +3,12 @@ import { useNavigate } from 'react-router-dom';
 
 import { useTaskFormState, useTaskFormSubmit, useTaskFormTabs } from '@/features/task-form/hooks';
 
-export const TASK_FORM_TABS = ['detalii', 'legaturi', 'recurenta'] as const;
+export const TASK_FORM_TABS = ['detalii', 'legaturi'] as const;
 export type TaskFormTabValue = (typeof TASK_FORM_TABS)[number];
 
 export const TASK_FORM_STEPS = [
-  { value: 'detalii', label: 'Detalii', sublabel: 'și asignare' },
-  { value: 'legaturi', label: 'Legături', sublabel: 'client și mașină' },
-  { value: 'recurenta', label: 'Recurență', sublabel: 'opțional' },
+  { value: 'detalii', label: 'Detalii' },
+  { value: 'legaturi', label: 'Legături' },
 ] as const;
 
 /**

@@ -19,9 +19,6 @@ function getTaskFormTabWithFirstError(
   if (errors.related_customer_id || errors.related_car_id) {
     return 'legaturi';
   }
-  if (errors.recurrence_type || errors.recurrence_interval || errors.recurrence_end_date) {
-    return 'recurenta';
-  }
   return null;
 }
 
