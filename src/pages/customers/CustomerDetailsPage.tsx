@@ -112,8 +112,6 @@ const CustomerDetailsPage = () => {
   const { data: contracts = [] } = useContracts({ customerId: id });
   const { data: allTestDrives = [] } = useAllTestDrives({ customerId: id });
   const { tasks, addTask, updateTask, deleteTask } = useTasks({
-    status: ['pending', 'completed', 'cancelled'],
-    showCompleted: true,
     customerId: id,
   });
   const { cars: allCars } = useCars();

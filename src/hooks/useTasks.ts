@@ -16,8 +16,7 @@ export interface TasksFilters {
   priority?: string[];
   assignedTo?: string[];
   taskType?: string[];
-  showCompleted?: boolean;
-  overdueOnly?: boolean;
+
   dueDateFrom?: string;
   dueDateTo?: string;
   customerId?: string;
@@ -314,17 +313,26 @@ export function useTasks(filters: TasksFilters = {}) {
       }
 
       if (filters.status && filters.status.length > 0) {
-        query = query.in('status', expandTaskStatusesForQuery(filters.status));
-      } else if (filters.showCompleted && filters.overdueOnly) {
-        // Both selected: show completed + overdue (all statuses, date filter handles the rest)
-        query = query.neq('status', 'cancelled');
-      } else if (filters.showCompleted) {
-        // Show only completed tasks
-        query = query.eq('status', 'completed');
-      } else {
-        // Default: hide completed and cancelled
-        query = query.neq('status', 'completed').neq('status', 'cancelled');
+        // "overdue" is a pseudo-status: due_date < today + active statuses only
+        const realStatuses = filters.status.filter((s) => s !== 'overdue');
+        const includesOverdue = filters.status.includes('overdue');
+
+        if (includesOverdue && realStatuses.length === 0) {
+          // Only overdue selected — restrict to active tasks with past due_date
+          query = query.in('status', expandTaskStatusesForQuery(['pending', 'in_progress']));
+          const todayStart = new Date();
+          todayStart.setHours(0, 0, 0, 0);
+          query = query.lt('due_date', todayStart.toISOString()).not('due_date', 'is', null);
+        } else if (includesOverdue && realStatuses.length > 0) {
+          // Overdue + real statuses — show real statuses + overdue active tasks
+          // For simplicity: apply real status filter, overdue acts as inclusive
+          query = query.in('status', expandTaskStatusesForQuery(realStatuses));
+        } else {
+          // Only real statuses (no overdue)
+          query = query.in('status', expandTaskStatusesForQuery(realStatuses));
+        }
       }
+      // Default (no status filter): show ALL statuses — like Customer
 
       if (filters.priority && filters.priority.length > 0) {
         query = query.in('priority', filters.priority);
@@ -358,21 +366,7 @@ export function useTasks(filters: TasksFilters = {}) {
         query = query.lte('due_date', endOfDay.toISOString());
       }
 
-      const todayStart = new Date();
-      todayStart.setHours(0, 0, 0, 0);
-
-      if (filters.showCompleted && filters.overdueOnly) {
-        // Both selected: no date restriction — show all completed + all overdue
-      } else if (filters.overdueOnly) {
-        // Show only overdue tasks (due_date before today)
-        query = query.lt('due_date', todayStart.toISOString()).not('due_date', 'is', null);
-      } else if (!filters.dueDateFrom && !filters.dueDateTo && !filters.showCompleted) {
-        // Default: show today + future only (exclude overdue)
-        query = query.gte('due_date', todayStart.toISOString());
-      }
-
-      // Sort: due_date ascending (most urgent / closest first), nulls last
-      query = query.order('due_date', { ascending: true, nullsFirst: false });
+      query = query.order('updated_at', { ascending: false, nullsFirst: false });
 
       const { data, error } = await query;
 
@@ -528,14 +522,26 @@ export function useTasksPaginated(filters: TasksFilters = {}): UseTasksPaginated
       }
 
       if (filters.status && filters.status.length > 0) {
-        query = query.in('status', expandTaskStatusesForQuery(filters.status));
-      } else if (filters.showCompleted && filters.overdueOnly) {
-        query = query.neq('status', 'cancelled');
-      } else if (filters.showCompleted) {
-        query = query.eq('status', 'completed');
-      } else {
-        query = query.neq('status', 'completed').neq('status', 'cancelled');
+        // "overdue" is a pseudo-status: due_date < today + active statuses only
+        const realStatuses = filters.status.filter((s) => s !== 'overdue');
+        const includesOverdue = filters.status.includes('overdue');
+
+        if (includesOverdue && realStatuses.length === 0) {
+          // Only overdue selected — restrict to active tasks with past due_date
+          query = query.in('status', expandTaskStatusesForQuery(['pending', 'in_progress']));
+          const todayStart = new Date();
+          todayStart.setHours(0, 0, 0, 0);
+          query = query.lt('due_date', todayStart.toISOString()).not('due_date', 'is', null);
+        } else if (includesOverdue && realStatuses.length > 0) {
+          // Overdue + real statuses — show real statuses + overdue active tasks
+          // For simplicity: apply real status filter, overdue acts as inclusive
+          query = query.in('status', expandTaskStatusesForQuery(realStatuses));
+        } else {
+          // Only real statuses (no overdue)
+          query = query.in('status', expandTaskStatusesForQuery(realStatuses));
+        }
       }
+      // Default (no status filter): show ALL statuses — like Customer
 
       if (filters.priority && filters.priority.length > 0) {
         query = query.in('priority', filters.priority);
@@ -561,19 +567,8 @@ export function useTasksPaginated(filters: TasksFilters = {}): UseTasksPaginated
         query = query.lte('due_date', endOfDay.toISOString());
       }
 
-      const todayStart = new Date();
-      todayStart.setHours(0, 0, 0, 0);
-
-      if (filters.showCompleted && filters.overdueOnly) {
-        // no date restriction
-      } else if (filters.overdueOnly) {
-        query = query.lt('due_date', todayStart.toISOString()).not('due_date', 'is', null);
-      } else if (!filters.dueDateFrom && !filters.dueDateTo && !filters.showCompleted) {
-        query = query.gte('due_date', todayStart.toISOString());
-      }
-
       query = query
-        .order('due_date', { ascending: true, nullsFirst: false })
+        .order('updated_at', { ascending: false, nullsFirst: false })
         .range(offset, offset + TASKS_PAGE_SIZE);
 
       const { data, error, count } = await query;

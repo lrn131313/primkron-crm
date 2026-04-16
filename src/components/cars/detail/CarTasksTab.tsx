@@ -147,7 +147,7 @@ export function CarTasksTab({ carId }: CarTasksTabProps) {
     updateTask,
     completeTask,
     deleteTask,
-  } = useTasks({ status: ['pending', 'completed', 'cancelled'], showCompleted: true });
+  } = useTasks({ carId });
 
   const carTasks = useMemo(
     () => allTasks.filter((t) => t.related_car_id === carId),

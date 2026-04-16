@@ -148,7 +148,7 @@ export function TasksTab({ customerId, enabled }: TasksTabProps) {
     updateTask,
     completeTask,
     deleteTask,
-  } = useTasks({ customerId, status: ['pending', 'completed', 'cancelled'], showCompleted: true });
+  } = useTasks({ customerId });
 
   // Dialog state
   const [isFormOpen, setIsFormOpen] = useState(false);

@@ -121,8 +121,6 @@ export function CarDetailPage({
   const { activeReservations: carActiveReservations } = useCarReservationsByCar(car.id);
   const { tasks: carTasks = [] } = useTasks({
     carId: car.id,
-    status: ['pending', 'completed', 'cancelled'],
-    showCompleted: true,
   });
   const { orders: serviceOrders = [] } = useServiceOrders({ carId: car.id });
 

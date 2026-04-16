@@ -70,8 +70,6 @@ const DealDetailPage = () => {
   } = useTasks({
     customerId: deal?.customer_id || EMPTY_UUID,
     carId: deal?.car_id || undefined,
-    status: ['pending', 'completed', 'cancelled'],
-    showCompleted: true,
   });
 
   const {
