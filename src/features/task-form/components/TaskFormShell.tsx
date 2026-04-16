@@ -48,8 +48,8 @@ export function TaskFormShell({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* ── PAGE HEADER (breadcrumbs) ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
+      {/* ── PAGE HEADER (breadcrumbs) — min-h-8 to match Customer's natural 32px height even without a right-side pill ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm min-h-8">
         <div className="flex items-center gap-2">
           <button
             type="button"
