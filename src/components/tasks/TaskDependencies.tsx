@@ -226,7 +226,7 @@ function AddDependencyButton({
               placeholder="Caută task..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-8 h-9 text-sm"
+              className="pl-8 h-8 text-sm"
               autoFocus={!('ontouchstart' in window || navigator.maxTouchPoints > 0)}
             />
           </div>

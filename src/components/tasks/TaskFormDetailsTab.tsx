@@ -40,11 +40,11 @@ export function TaskFormDetailsTab({ form }: TaskFormDetailsTabProps) {
   const [assigneesOpen, setAssigneesOpen] = useState(false);
 
   return (
-    <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
-      <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+      <h3 className="text-sm font-semibold flex items-center gap-2">
         <ClipboardList className="h-4 w-4 text-primary" />
         Detalii task
-      </p>
+      </h3>
 
       <FormField
         control={form.control}
@@ -56,7 +56,7 @@ export function TaskFormDetailsTab({ form }: TaskFormDetailsTabProps) {
               <Input
                 {...field}
                 placeholder="Ex: Sună clientul pentru follow-up"
-                className="h-9 text-sm"
+                className="h-8 text-sm"
               />
             </FormControl>
             <FormMessage />
@@ -92,7 +92,7 @@ export function TaskFormDetailsTab({ form }: TaskFormDetailsTabProps) {
               <FormLabel className="text-sm">Status</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="Selectează" />
                   </SelectTrigger>
                 </FormControl>
@@ -117,7 +117,7 @@ export function TaskFormDetailsTab({ form }: TaskFormDetailsTabProps) {
               <FormLabel className="text-sm">Prioritate</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="Selectează" />
                   </SelectTrigger>
                 </FormControl>
@@ -142,7 +142,7 @@ export function TaskFormDetailsTab({ form }: TaskFormDetailsTabProps) {
               <FormLabel className="text-sm">Tip Task</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="Selectează" />
                   </SelectTrigger>
                 </FormControl>
@@ -175,7 +175,7 @@ export function TaskFormDetailsTab({ form }: TaskFormDetailsTabProps) {
                   minHour={6}
                   maxHour={22}
                   maxMinute={0}
-                  className="h-9"
+                  className="h-8"
                 />
               </FormControl>
               <FormMessage />
@@ -211,7 +211,7 @@ export function TaskFormDetailsTab({ form }: TaskFormDetailsTabProps) {
                         variant="outline"
                         role="combobox"
                         className={cn(
-                          'h-9 w-full justify-between px-3 text-sm font-normal',
+                          'h-8 w-full justify-between px-3 text-sm font-normal',
                           field.value.length === 0 && 'text-muted-foreground'
                         )}
                       >

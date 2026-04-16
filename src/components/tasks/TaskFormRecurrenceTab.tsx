@@ -29,11 +29,11 @@ export function TaskFormRecurrenceTab({ form }: TaskFormRecurrenceTabProps) {
   const recurrenceType = form.watch('recurrence_type');
 
   return (
-    <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
-      <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+      <h3 className="text-sm font-semibold flex items-center gap-2">
         <Repeat className="h-4 w-4 text-primary" />
         Recurență
-      </p>
+      </h3>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <FormField
@@ -44,7 +44,7 @@ export function TaskFormRecurrenceTab({ form }: TaskFormRecurrenceTabProps) {
               <FormLabel className="text-sm">Frecvență</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="Selectează" />
                   </SelectTrigger>
                 </FormControl>
@@ -71,7 +71,7 @@ export function TaskFormRecurrenceTab({ form }: TaskFormRecurrenceTabProps) {
                 <Input
                   type="number"
                   min={1}
-                  className="h-9 text-sm"
+                  className="h-8 text-sm"
                   value={field.value ?? 1}
                   onChange={(event) => field.onChange(Number(event.target.value) || 1)}
                 />
@@ -92,7 +92,7 @@ export function TaskFormRecurrenceTab({ form }: TaskFormRecurrenceTabProps) {
                   value={field.value || undefined}
                   onChange={(date) => field.onChange(date || null)}
                   placeholder="Selectează data"
-                  className="h-9"
+                  className="h-8"
                 />
               </FormControl>
               <FormMessage />

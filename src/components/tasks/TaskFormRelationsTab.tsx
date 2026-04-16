@@ -21,11 +21,11 @@ export function TaskFormRelationsTab({
   fixedCarId,
 }: TaskFormRelationsTabProps) {
   return (
-    <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
-      <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+      <h3 className="text-sm font-semibold flex items-center gap-2">
         <Link2 className="h-4 w-4 text-primary" />
         Legături
-      </p>
+      </h3>
 
       <div className="space-y-3">
         <FormField

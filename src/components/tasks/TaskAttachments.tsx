@@ -162,7 +162,7 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
   }
 
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 flex flex-col gap-3">
+    <div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-3">
       {/* Header */}
       <div className="flex items-center justify-between h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
