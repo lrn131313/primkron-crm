@@ -63,3 +63,6 @@ dealership-companion.env.example
 .env.local
 .gitnexus
 AGENTS.md
+
+# Responsive smoke test screenshots
+tests/smoke/screenshots/
