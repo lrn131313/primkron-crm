@@ -199,7 +199,7 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
         }}
       />
 
-      {/* Unified upload zone — always visible */}
+      {/* Unified upload zone — always visible, constrained width like Customer */}
       <div
         role="button"
         tabIndex={0}
@@ -216,7 +216,7 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
-          'relative border-2 border-dashed rounded-xl bg-muted/30 py-6 px-4 text-center transition-all duration-200 cursor-pointer',
+          'relative max-w-sm mx-auto border-2 border-dashed rounded-xl bg-muted/30 py-6 px-4 text-center transition-all duration-200 cursor-pointer',
           isDragging
             ? 'border-primary bg-primary/5 scale-[1.01]'
             : 'border-muted-foreground/20 hover:border-primary/40 hover:bg-muted/30',
