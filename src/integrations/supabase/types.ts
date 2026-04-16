@@ -1,4 +1,3 @@
-Initialising login role...
 export type Json =
   | string
   | number
@@ -12,31 +11,6 @@ export type Database = {
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "14.1"
-  }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
   }
   public: {
     Tables: {
@@ -5425,66 +5399,6 @@ export type Database = {
           },
         ]
       }
-      task_dependencies: {
-        Row: {
-          created_at: string | null
-          dealership_id: string
-          depends_on_id: string
-          id: string
-          task_id: string
-        }
-        Insert: {
-          created_at?: string | null
-          dealership_id: string
-          depends_on_id: string
-          id?: string
-          task_id: string
-        }
-        Update: {
-          created_at?: string | null
-          dealership_id?: string
-          depends_on_id?: string
-          id?: string
-          task_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "task_dependencies_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "dealerships"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "task_dependencies_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_dealers_overview"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "task_dependencies_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_pending_approvals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "task_dependencies_depends_on_id_fkey"
-            columns: ["depends_on_id"]
-            isOneToOne: false
-            referencedRelation: "tasks"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "task_dependencies_task_id_fkey"
-            columns: ["task_id"]
-            isOneToOne: false
-            referencedRelation: "tasks"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       task_history: {
         Row: {
           action: string
@@ -7608,9 +7522,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       app_role: ["saas_admin", "owner", "agent"],

@@ -1,6 +1,5 @@
 import {
   CheckCircle2,
-  GitBranch,
   History,
   Info,
   Paperclip,
@@ -91,7 +90,6 @@ export function useTaskDetailPageHeader(
           Icon: Paperclip,
           count: attachmentsCount || undefined,
         },
-        { id: 'dependente', label: 'Dependențe', Icon: GitBranch },
       ],
     },
   ];

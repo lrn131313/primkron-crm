@@ -25,7 +25,6 @@ import {
   useDetailPageTabs,
 } from '@/components/detail-pages';
 import { TaskAttachments } from '@/components/tasks/TaskAttachments';
-import { TaskDependencies } from '@/components/tasks/TaskDependencies';
 import { type TaskDetailData, TaskInfoDetailTab } from '@/components/tasks/TaskInfoDetailTab';
 import { TaskNotesTab } from '@/components/tasks/TaskNotesTab';
 import {
@@ -59,7 +58,7 @@ const EMPTY = '—';
 // Valid tabs — INV-1: Info → Note → Activitate → {module tabs}
 // ---------------------------------------------------------------------------
 
-const VALID_TABS = ['info', 'note', 'activitate', 'atasamente', 'dependente'];
+const VALID_TABS = ['info', 'note', 'activitate', 'atasamente'];
 
 // ---------------------------------------------------------------------------
 // Task action config for ActivityFeed
@@ -393,7 +392,6 @@ export default function TaskDetailPage() {
             ),
           },
           { id: 'atasamente', content: task ? <TaskAttachments taskId={task.id} /> : null },
-          { id: 'dependente', content: task ? <TaskDependencies taskId={task.id} /> : null },
         ]}
       />
 
