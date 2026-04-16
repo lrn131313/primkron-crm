@@ -1,7 +1,6 @@
 import { formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
-  ClipboardPaste,
   Download,
   Eye,
   File,
@@ -10,7 +9,6 @@ import {
   Image,
   Loader2,
   Paperclip,
-  Plus,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -187,31 +185,19 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
             </Badge>
           )}
         </h3>
-        <Button
-          size="sm"
-          className="h-8 text-sm"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={uploadAttachment.isPending}
-        >
-          {uploadAttachment.isPending ? (
-            <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
-          ) : (
-            <Plus className="h-3.5 w-3.5 mr-1" />
-          )}
-          {uploadAttachment.isPending ? 'Se încarcă...' : 'Atașament'}
-        </Button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept={ACCEPTED_TYPES}
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            handleFiles(e.target.files);
-            e.target.value = '';
-          }}
-        />
       </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={ACCEPTED_TYPES}
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          handleFiles(e.target.files);
+          e.target.value = '';
+        }}
+      />
 
       {/* Unified upload zone — always visible */}
       <div
@@ -230,23 +216,23 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
-          'relative border-2 border-dashed rounded-xl bg-muted/30 py-8 px-6 text-center transition-all duration-200 cursor-pointer',
+          'relative border-2 border-dashed rounded-xl bg-muted/30 py-6 px-4 text-center transition-all duration-200 cursor-pointer',
           isDragging
             ? 'border-primary bg-primary/5 scale-[1.01]'
             : 'border-muted-foreground/20 hover:border-primary/40 hover:bg-muted/30',
           uploadAttachment.isPending && 'pointer-events-none opacity-60'
         )}
       >
-        <div className="flex flex-col items-center gap-3">
+        <div className="flex flex-col items-center gap-2">
           <div
             className={cn(
-              'h-10 w-10 rounded-full flex items-center justify-center transition-colors',
+              'h-9 w-9 rounded-full flex items-center justify-center transition-colors',
               isDragging ? 'bg-primary/15' : 'bg-muted'
             )}
           >
             <Upload
               className={cn(
-                'h-5 w-5 transition-colors',
+                'h-4 w-4 transition-colors',
                 isDragging ? 'text-primary' : 'text-muted-foreground'
               )}
             />
