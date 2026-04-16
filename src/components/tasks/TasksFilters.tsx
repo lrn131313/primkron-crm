@@ -4,8 +4,6 @@ import {
   CheckCircle2,
   ChevronsUpDown,
   Download,
-  Eye,
-  EyeOff,
   Search,
   SlidersHorizontal,
   Trash2,
@@ -13,7 +11,7 @@ import {
   UserCog,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState, createPortal } from 'react';
+import { createPortal, useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -211,6 +209,13 @@ export function TasksFilters({
   onClearSelection,
 }: TasksFiltersProps) {
   const { members } = useTeamMembers();
+
+  // Extend TASK_STATUSES with pseudo-status "Restante" for filter UI
+  const STATUS_FILTER_OPTIONS = [
+    ...TASK_STATUSES,
+    { value: 'overdue' as const, label: 'Restante', color: 'orange' as const },
+  ];
+
   const [searchValue, setSearchValue] = useState(filters.search || '');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileBatchOpen, setMobileBatchOpen] = useState(false);
@@ -220,7 +225,6 @@ export function TasksFilters({
   const [statusOpen, setStatusOpen] = useState(false);
   const [priorityOpen, setPriorityOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
-  const [viewOpen, setViewOpen] = useState(false);
 
   // Keep a ref to the latest filters to avoid stale closures in debounce
   const filtersRef = useRef(filters);
@@ -256,8 +260,6 @@ export function TasksFilters({
     onFiltersChange({ ...filters, agentOnly: !filters.agentOnly });
   };
 
-  const hasViewFilter = !!filters.showCompleted || !!filters.overdueOnly;
-
   const hasActiveFilters = !!(
     filters.search ||
     selectedPriorities.length > 0 ||
@@ -266,8 +268,7 @@ export function TasksFilters({
     filters.dueDateFrom ||
     filters.dueDateTo ||
     selectedStatuses.length > 0 ||
-    filters.agentOnly ||
-    hasViewFilter
+    filters.agentOnly
   );
 
   const activeFilterCount = [
@@ -277,7 +278,6 @@ export function TasksFilters({
     selectedTypes.length > 0,
     hasDateFilter,
     filters.agentOnly,
-    hasViewFilter,
   ].filter(Boolean).length;
 
   const clearFilters = () => {
@@ -287,14 +287,6 @@ export function TasksFilters({
 
   const clearDateRange = () => {
     onFiltersChange({ ...filters, dueDateFrom: undefined, dueDateTo: undefined });
-  };
-
-  const toggleHideCompleted = () => {
-    onFiltersChange({ ...filters, showCompleted: !filters.showCompleted });
-  };
-
-  const toggleOverdueOnly = () => {
-    onFiltersChange({ ...filters, overdueOnly: !filters.overdueOnly });
   };
 
   // Multi-select toggle helpers
@@ -323,7 +315,7 @@ export function TasksFilters({
         open={statusOpen}
         onOpenChange={setStatusOpen}
         selected={selectedStatuses}
-        options={TASK_STATUSES}
+        options={STATUS_FILTER_OPTIONS}
         placeholder="Status"
         onToggle={(v) => toggleArrayFilter('status', v)}
         onReset={() => onFiltersChange({ ...filters, status: undefined })}
@@ -358,73 +350,6 @@ export function TasksFilters({
         onToggle={(v) => toggleArrayFilter('assignedTo', v)}
         onReset={() => onFiltersChange({ ...filters, assignedTo: undefined })}
       />
-
-      {/* Vizualizare dropdown — finalizate + restante */}
-      <Popover open={viewOpen} onOpenChange={setViewOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            role="combobox"
-            className={cn(
-              'sm:w-[130px] justify-between font-normal text-sm h-8',
-              hasViewFilter && 'border-primary/50'
-            )}
-          >
-            <span className="truncate">
-              {filters.overdueOnly && !!filters.showCompleted
-                ? '2 selectate'
-                : filters.overdueOnly
-                  ? 'Restante'
-                  : !!filters.showCompleted
-                    ? 'Finalizate'
-                    : 'Vizualizare'}
-            </span>
-            <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-[180px] p-0" align="start">
-          <div className="flex flex-col">
-            <button
-              type="button"
-              className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
-              onClick={() => onFiltersChange({ ...filters, showCompleted: !filters.showCompleted })}
-            >
-              <Checkbox
-                checked={!!filters.showCompleted}
-                className="pointer-events-none h-3.5 w-3.5"
-              />
-              Finalizate
-            </button>
-            <button
-              type="button"
-              className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
-              onClick={toggleOverdueOnly}
-            >
-              <Checkbox
-                checked={!!filters.overdueOnly}
-                className="pointer-events-none h-3.5 w-3.5"
-              />
-              Restante
-            </button>
-            {(!!filters.showCompleted || filters.overdueOnly) && (
-              <>
-                <div className="border-t" />
-                <button
-                  type="button"
-                  className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                  onClick={() => {
-                    onFiltersChange({ ...filters, showCompleted: false, overdueOnly: false });
-                    setViewOpen(false);
-                  }}
-                >
-                  <X className="h-3 w-3" /> Resetează
-                </button>
-              </>
-            )}
-          </div>
-        </PopoverContent>
-      </Popover>
 
       {/* Date Range — single button with popover */}
       <Popover>
@@ -493,7 +418,7 @@ export function TasksFilters({
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-muted-foreground">Status</label>
         <div className="flex flex-col rounded-md border">
-          {TASK_STATUSES.map((status) => (
+          {STATUS_FILTER_OPTIONS.map((status) => (
             <button
               key={status.value}
               type="button"
@@ -599,29 +524,6 @@ export function TasksFilters({
             <X className="h-3 w-3 mr-1" /> Șterge perioadă
           </Button>
         )}
-      </div>
-
-      {/* Vizualizare — finalizate + restante */}
-      <div className="space-y-1.5">
-        <label className="text-sm font-medium text-muted-foreground">Vizualizare</label>
-        <div className="flex flex-col rounded-md border">
-          <button
-            type="button"
-            className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-            onClick={() => onFiltersChange({ ...filters, showCompleted: !filters.showCompleted })}
-          >
-            <Checkbox checked={!!filters.showCompleted} className="pointer-events-none" />
-            Finalizate
-          </button>
-          <button
-            type="button"
-            className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-            onClick={toggleOverdueOnly}
-          >
-            <Checkbox checked={!!filters.overdueOnly} className="pointer-events-none" />
-            Restante
-          </button>
-        </div>
       </div>
     </>
   );
