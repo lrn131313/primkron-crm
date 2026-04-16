@@ -361,6 +361,45 @@ Pattern-ul UI al Popover-ului (Checkbox + label + count + "Resetează") e identi
 
 **Canonical reference**: `ActivityFeed.tsx` (`actionFilterOptions` prop) + `ActivityTab.tsx:327` (entity-based pattern).
 
+#### 2.2.0.8 Form pages — multi-section stacked cards pattern
+
+Fiecare tab/step al unui form multi-step **trebuie** să randeze **mai multe carduri de secțiune** stivuite vertical cu `gap-5`, **nu** un singur card mare cu toate câmpurile. Un step monolitic = pattern-mismatch.
+
+**Regulile**:
+- Fiecare secțiune este o componentă self-contained: `<div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">` + `<h3 className="text-sm font-semibold flex items-center gap-2">` cu icon lucide + label (Romanian).
+- Tab-ul (TabsContent) stivuiește secțiunile cu: `className="mt-0 data-[state=active]:flex data-[state=active]:flex-col data-[state=active]:gap-5"` (variant Customer) **sau** `className="mt-0 flex flex-col gap-5 data-[state=inactive]:hidden"` (variant Task — echivalent pentru stacking, alege unul consistent pe modul).
+- Fișier per secțiune, sub `features/<module>-form/components/sections/` (ex: `TaskFormBasicsSection.tsx`, `TaskFormAttributesSection.tsx`, `TaskFormSchedulingSection.tsx`).
+- Excepție: un step cu un singur concept atomic (ex: Recurență) poate rămâne o singură secțiune — dar ESTE încă un card cu același wrapper, nu un catch-all.
+
+**Exemplu canonic (Customer)**:
+
+```tsx
+// src/features/customer-form/components/ContactTab.tsx
+<TabsContent
+  value="contact"
+  className="mt-0 data-[state=active]:flex data-[state=active]:flex-col data-[state=active]:gap-5"
+>
+  <PfIdentitySection />     {/* card 1 */}
+  <AddressSection />        {/* card 2 */}
+  <LeadSection />           {/* card 3 */}
+  <VehicleInterestSection />{/* card 4 */}
+  <GdprSection />           {/* card 5 */}
+</TabsContent>
+```
+
+**Exemplu canonic (Task — step Detalii)**:
+
+```tsx
+// src/features/task-form/components/TaskFormDetailsTab.tsx
+<>
+  <TaskFormBasicsSection form={form} />      {/* Titlu + Descriere */}
+  <TaskFormAttributesSection form={form} />  {/* Status + Prioritate + Tip */}
+  <TaskFormSchedulingSection form={form} />  {/* Data + Agent */}
+</>
+```
+
+**Canonical reference**: `src/pages/customers/...` → `src/features/customer-form/components/ContactTab.tsx` + sections în `.../components/contact/*Section.tsx`; mirror Task: `src/features/task-form/components/sections/*Section.tsx`.
+
 #### 2.2.1 Shell — DetailPageLayout
 
 ```tsx
