@@ -1,9 +1,8 @@
-import { Kanban, LayoutGrid, List, Plus } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LayoutGrid, List, Plus } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { TasksFilters as TasksFiltersComponent } from '@/components/tasks/TasksFilters';
-import { TasksKanban } from '@/components/tasks/TasksKanban';
 import { TasksKpiCards } from '@/components/tasks/TasksKpiCards';
 import { TasksList } from '@/components/tasks/TasksList';
 import { TasksTypeBoard } from '@/components/tasks/TasksTypeBoard';
@@ -43,7 +42,7 @@ import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { exportToCSV } from '@/lib/csvExport';
 import { cn } from '@/lib/utils';
 
-type ViewMode = 'list' | 'kanban' | 'typeboard';
+type ViewMode = 'list' | 'typeboard';
 
 const TasksIndex = () => {
   const navigate = useNavigate();
@@ -59,15 +58,6 @@ const TasksIndex = () => {
 
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const kanbanFilters = useMemo(() => {
-    if (viewMode !== 'kanban') return filters;
-    return {
-      ...filters,
-      status: ['pending', 'completed', 'cancelled'] as TasksFilters['status'],
-      showCompleted: true,
-    };
-  }, [viewMode, filters]);
-
   const {
     data: tasks,
     isLoading,
@@ -81,17 +71,17 @@ const TasksIndex = () => {
     bulkComplete,
     bulkDelete,
     bulkReassign,
-  } = useTasksPaginated(kanbanFilters);
+  } = useTasksPaginated(filters);
 
   useEffect(() => {
     localStorage.setItem('tasks-view-mode', viewMode);
   }, [viewMode]);
 
   useEffect(() => {
-    if (viewMode === 'list' && hasMore && !isFetchingNextPage) {
+    if (hasMore && !isFetchingNextPage) {
       void loadMore();
     }
-  }, [viewMode, hasMore, isFetchingNextPage, loadMore]);
+  }, [hasMore, isFetchingNextPage, loadMore]);
 
   // Redirect ?taskId= deep links to dedicated detail page
   useEffect(() => {
@@ -118,8 +108,7 @@ const TasksIndex = () => {
 
     setFilters((prev) => ({
       ...prev,
-      status: undefined,
-      overdueOnly: true,
+      status: ['overdue'],
     }));
   }, [searchParams]);
   const { members } = useTeamMembers();
@@ -163,7 +152,7 @@ const TasksIndex = () => {
     updateTask.mutate({ id: taskId, due_date: baseDate.toISOString() });
   };
 
-  const handleKanbanStatusChange = async (taskId: string, newStatus: string) => {
+  const handleStatusChange = async (taskId: string, newStatus: string) => {
     const updates: { status: string; completed_at: string | null } = {
       status: newStatus,
       completed_at: null,
@@ -288,18 +277,6 @@ const TasksIndex = () => {
               <List className="h-4 w-4" />
             </Button>
             <Button
-              variant={viewMode === 'kanban' ? 'default' : 'ghost'}
-              size="icon"
-              className={cn(
-                'h-8 w-8 rounded-none border-x',
-                viewMode !== 'kanban' && 'text-muted-foreground'
-              )}
-              onClick={() => setViewMode('kanban')}
-              title="Kanban (status)"
-            >
-              <Kanban className="h-4 w-4" />
-            </Button>
-            <Button
               variant={viewMode === 'typeboard' ? 'default' : 'ghost'}
               size="icon"
               className={cn(
@@ -335,7 +312,7 @@ const TasksIndex = () => {
         onClearSelection={() => setSelectedIds(new Set())}
       />
 
-      {/* View: List, Kanban, or Type Board */}
+      {/* View: List or Type Board */}
       {viewMode === 'list' ? (
         <TasksList
           tasks={tasks}
@@ -346,7 +323,7 @@ const TasksIndex = () => {
           onEdit={handleOpenForm}
           onComplete={handleCompleteTask}
           onDelete={handleDeleteTask}
-          onStatusChange={handleKanbanStatusChange}
+          onStatusChange={handleStatusChange}
           onSnooze={handleSnooze}
           onAdd={() => handleOpenForm()}
           onBatchComplete={handleBulkComplete}
@@ -354,14 +331,6 @@ const TasksIndex = () => {
           onBatchDelete={() => setBulkDeleteOpen(true)}
           onBatchExport={handleExportCSV}
           onClearSelection={() => setSelectedIds(new Set())}
-        />
-      ) : viewMode === 'kanban' ? (
-        <TasksKanban
-          tasks={tasks}
-          isLoading={isLoading}
-          onViewDetails={handleViewDetails}
-          onEdit={handleOpenForm}
-          onStatusChange={handleKanbanStatusChange}
         />
       ) : (
         <TasksTypeBoard
