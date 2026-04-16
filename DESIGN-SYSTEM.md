@@ -964,6 +964,8 @@ Icon-urile din sidebar-ul customer sunt **standard** și trebuie folosite identi
 
 **⚠️ CRITIC pentru `test-drive`**: după commit `5edb19f` + `d703d47`, iconița pentru test drive e `Car` (NU `CarFront`). CarFront e pentru "Inventar" / cars listing. Dacă vezi `CarFront` pe un item `test-drive` într-un modul, e drift — corectează-l.
 
+**⚠️ CRITIC pentru `note` — se aplică și la KPI și la card header, NU doar la sidebar [INV-25]**: oriunde apare "Note" pe detail page — sidebar, KPI strip, card header — se folosește `MessageSquare`. Niciodată `StickyNote`, `FileText`, sau altceva. După ce ai corectat sidebar, grep fișierul `XxxDetailPage.tsx` pentru `StickyNote` și `icon: StickyNote` — orice match în `kpiConfigs` e drift. Precedent: Tasks round-7 (commit `7b7108b`) — KPI-ul `Note` afișa `StickyNote` deși sidebar-ul fusese corectat cu runde în urmă (commit `9c7b197`). Regula trebuie aplicată ca "ALL Note affordances = MessageSquare", nu doar "sidebar Note = MessageSquare".
+
 **Section grouping** — Customer folosește:
 - **GENERAL**: `info`, `note`, `activitate`
 - **FINANCIAR**: `vanzari`, `documente`, `facturi`
@@ -2155,28 +2157,45 @@ Add button: `size="xs"` + `<Plus h-3.5 w-3.5 mr-1>` + "Vânzare".
 - **Contract number**: `font-mono` pentru readability
 - **Actions on hover**: Eye (view), Download, Pencil (edit) — `h-7 w-7` ghost buttons
 
-##### 2.2.11.2 Uploaded files card + drag/drop zone
+##### 2.2.11.2 Uploaded files card + drag/drop zone [INV-34]
+
+**CRITICAL — outer card MUST be a plain block, NOT `flex flex-col`.** In a flex-column parent, `align-items: stretch` (default) + `mx-auto` on a child behave differently than in a block context — the dropzone ends up narrower than `max-w-sm` intends. Customer gold standard uses a block card; any module replicating the upload pattern must do the same.
 
 ```tsx
-<div className="rounded-xl border border-border bg-card p-5">
-  <h3 className="text-sm font-semibold flex items-center gap-2">
-    <Paperclip className="h-4 w-4 text-primary" />
-    Fișiere încărcate
-  </h3>
-
-  {/* Upload zone (always visible) */}
-  <div className="max-w-sm mx-auto mt-4">
-    <UploadZone onFilesSelected={handleUpload} />
+{/* ✅ CORRECT — block outer, wrapped dropzone */}
+<div className="rounded-xl border border-border bg-card p-5">   {/* NO `flex flex-col` */}
+  <div className="flex items-center justify-between mb-4 h-8">
+    <h3 className="text-sm font-semibold flex items-center gap-2">
+      <Paperclip className="h-4 w-4 text-primary" />
+      Fișiere încărcate
+    </h3>
   </div>
 
-  {/* Uploaded files list (if any) */}
+  {/* Uploaded files list (if any) — above the dropzone */}
   {files.length > 0 && (
-    <div className="space-y-2 mt-4">
+    <div className="space-y-2">
       {files.map((file) => <UploadedDocumentEntry key={file.id} file={file} />)}
     </div>
   )}
+
+  {/* Upload zone — always visible, wrapped in max-w-sm mx-auto */}
+  <div className="max-w-sm mx-auto mt-4">
+    <UploadZone onFilesSelected={handleUpload} />
+  </div>
 </div>
 ```
+
+```tsx
+{/* ❌ WRONG — flex-col outer + max-w-sm directly on dropzone */}
+<div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-3">
+  <div className="… header …">…</div>
+  <div className="relative max-w-sm mx-auto border-2 border-dashed …">  {/* renders narrower than intended */}
+    {/* dropzone content */}
+  </div>
+</div>
+```
+
+**Precedent**: Task Atașamente had the wrong shape for 5+ iterations (rounds 2-7 of 2026-04-16 parity push) before the root cause was identified — `flex flex-col` on the outer card. The dropzone was reading `~250px` wide instead of `384px` (`max-w-sm`). Fixed in commit `300b8e1` by removing `flex flex-col gap-3` and wrapping the dropzone in a dedicated `<div className="max-w-sm mx-auto mt-4">` wrapper, matching `src/components/customers/DocumentsTab.tsx:571-602`.
 
 **UploadZone** (full-width dashed drop zone):
 ```tsx
