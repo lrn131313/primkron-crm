@@ -293,6 +293,74 @@ Fiecare intrare în feed-ul Activitate (Customer, Service, Cars, Pipeline, etc.)
 
 **Canonical reference**: `src/components/customers/ActivityTab.tsx:200` (ActivityEntry) + `src/components/customers/ActivityTab.tsx:167` (groupByDay relative buckets).
 
+#### 2.2.0.5 Detail page — Info tab = ONE single card
+
+**Regula**: primul tab (Info) al fiecărei pagini de detaliu trebuie să fie **UN singur card principal** folosind pattern-ul `rounded-xl border border-border bg-card p-5`. Toate câmpurile (detalii, asignare, status, date) curg împreună în acest card, unul sub altul, prin `DetailRow`/`FieldGrid`. Nu splitezi în grid 2-coloane de carduri peer-to-peer.
+
+Cardurile relaționate (Client, Mașină, Context Vânzare, Status & GDPR) se renderizează ca **carduri SEPARATE dedesubt** sau într-o sidebar secundară (vezi `CustomerInfoTab.tsx:27` pattern-ul 1fr_360px), niciodată ca peer de cardul principal.
+
+```tsx
+// ✅ RIGHT — canonical
+<div className="space-y-3">
+  <div className="rounded-xl border border-border bg-card p-5">
+    {/* Single header — INV card-header rule */}
+    <div className="flex items-center justify-between mb-4 h-8">
+      <h3 className="text-sm font-semibold flex items-center gap-2">
+        <Icon className="h-4 w-4 text-primary" /> Detalii X
+      </h3>
+    </div>
+    <div className="space-y-0">
+      {/* ALL DetailRows flow here together */}
+    </div>
+  </div>
+  {(hasRelatedA || hasRelatedB) && (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      {hasRelatedA && <RelatedCardA />}
+      {hasRelatedB && <RelatedCardB />}
+    </div>
+  )}
+</div>
+
+// ❌ WRONG — două carduri peer în grid (drift Task 2026-04-16)
+<div className="grid gap-3 md:grid-cols-2">
+  <div className="rounded-xl … bg-card p-5">Detalii</div>
+  <div className="rounded-xl … bg-card p-5">Asignare</div>
+</div>
+```
+
+**Canonical reference**: `CustomerIdentityCard.tsx:52-81` (single card structure), `CustomerInfoTab.tsx:24-49` (main + sidebar layout), `TaskInfoDetailTab.tsx:145` (post-fix single card).
+
+#### 2.2.0.6 Detail page — KPI strip spacing
+
+KPI-ul standard (`DetailPageKPIs` sau `CustomerDetailKPIs`) folosește **`px-4 pt-5 mb-5`** pe wrapper-ul grid (20px top, 20px bottom). Nu suprascrie prin `kpiClassName` decât dacă chiar ai nevoie; default-ul e deja ținta.
+
+Spațierea KPI → primă secțiune de tab content e deci ~20px pe orice modul. Drift flagat pe Task (`pt-2 mb-4` = 16px) → reparat 2026-04-16 prin eliminarea override-ului.
+
+**Canonical reference**: `DetailPageKPIs.tsx:42` + `CustomerDetailKPIs.tsx:332` (`grid gap-3 grid-cols-2 sm:grid-cols-4 px-4 pt-5 mb-5`).
+
+#### 2.2.0.7 Detail page — Activity tab filter dropdown (mandatory)
+
+Tab-ul Activitate al oricărei pagini de detaliu **trebuie să expună filtre** ca Popover multi-select ("Toate (N)" trigger cu chevron). Nu pasa `hideFilters` singur pe `ActivityFeed` într-un context de detail page — ori afișezi filtre entity-based (cross-module feed, ex: Customer), ori filtre action-based (single-module feed, ex: Task via `actionFilterOptions`).
+
+```tsx
+// Customer — filter entity-based (multiple entity_types în feed)
+<ActivityTab customerId={id} enabled={activeTab === 'activitate'} />
+// ^ renderizează intern Popover multi-select peste ENTITY_FILTERS
+
+// Task — filter action-based (toate entries sunt entity_type='tasks', filtrăm pe action_type)
+<ActivityFeed
+  entries={taskActivityEntries}
+  isLoading={loading}
+  hideFilters                        // suppress entity pills (uniform entity_type)
+  actionConfig={TASK_ACTION_CONFIG}
+  actionFilterOptions={TASK_ACTION_FILTER_OPTIONS}  // Popover multi-select over action_type
+/>
+```
+
+Pattern-ul UI al Popover-ului (Checkbox + label + count + "Resetează") e identic cu Customer `ActivityTab.tsx:327-388`. Entries map la icon + culoare prin `actionConfig` (module-specific) sau `ENTITY_CONFIG` (default).
+
+**Canonical reference**: `ActivityFeed.tsx` (`actionFilterOptions` prop) + `ActivityTab.tsx:327` (entity-based pattern).
+
 #### 2.2.1 Shell — DetailPageLayout
 
 ```tsx
