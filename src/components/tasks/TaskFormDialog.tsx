@@ -21,9 +21,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
+import {
+  TaskFormFields,
+  type TaskFormValues,
+  taskFormSchema,
+} from '@/features/task-form/components/TaskFormFields';
 import { useAuth } from '@/hooks/useAuth';
 import { normalizeTaskStatus, type TaskWithRelations } from '@/hooks/useTasks';
-import { TaskFormFields, taskFormSchema, type TaskFormValues } from './TaskFormFields';
 
 interface TaskFormDialogProps {
   open: boolean;
@@ -43,7 +47,7 @@ interface TaskFormDialogProps {
   fixedCarId?: string | null;
 }
 
-export { type TaskFormValues };
+export type { TaskFormValues };
 
 function buildDefaultValues(
   task: TaskWithRelations | null | undefined,

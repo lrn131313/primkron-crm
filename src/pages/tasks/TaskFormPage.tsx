@@ -1,8 +1,8 @@
 import { Loader2 } from 'lucide-react';
-import { Form } from '@/components/ui/form';
 import { ErrorCard } from '@/components/ui/error-card';
-import { TaskFormContent } from '@/components/tasks/TaskFormContent';
-import { TaskFormShell } from '@/components/tasks/TaskFormShell';
+import { Form } from '@/components/ui/form';
+import { TaskFormContent } from '@/features/task-form/components/TaskFormContent';
+import { TaskFormShell } from '@/features/task-form/components/TaskFormShell';
 import { useTaskForm } from '@/hooks/useTaskForm';
 
 const TaskFormPage = () => {
