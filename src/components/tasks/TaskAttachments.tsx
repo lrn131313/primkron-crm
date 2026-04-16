@@ -173,7 +173,7 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
   }
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-3">
+    <div className="rounded-xl border border-border bg-card p-5">
       {/* Header */}
       <div className="flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -199,51 +199,53 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
         }}
       />
 
-      {/* Unified upload zone — always visible, constrained width like Customer */}
-      <div
-        role="button"
-        tabIndex={0}
-        aria-label="Zona de upload fișiere"
-        onClick={() => fileInputRef.current?.click()}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            fileInputRef.current?.click();
-          }
-        }}
-        onDragOver={handleDragOver}
-        onDragEnter={handleDragEnter}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        className={cn(
-          'relative max-w-sm mx-auto border-2 border-dashed rounded-xl bg-muted/30 py-8 px-6 text-center transition-all duration-200 cursor-pointer',
-          isDragging
-            ? 'border-primary bg-primary/5 scale-[1.01]'
-            : 'border-muted-foreground/20 hover:border-primary/40 hover:bg-muted/30',
-          uploadAttachment.isPending && 'pointer-events-none opacity-60'
-        )}
-      >
-        <div className="flex flex-col items-center gap-3">
-          <div
-            className={cn(
-              'h-10 w-10 rounded-full flex items-center justify-center transition-colors',
-              isDragging ? 'bg-primary/15' : 'bg-muted'
-            )}
-          >
-            <Upload
+      {/* Unified upload zone — always visible, Customer-parity wrapper (max-w-sm centered) */}
+      <div className="max-w-sm mx-auto mt-4">
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label="Zona de upload fișiere"
+          onClick={() => fileInputRef.current?.click()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              fileInputRef.current?.click();
+            }
+          }}
+          onDragOver={handleDragOver}
+          onDragEnter={handleDragEnter}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className={cn(
+            'relative border-2 border-dashed rounded-xl bg-muted/30 py-8 px-6 text-center transition-all duration-200 cursor-pointer',
+            isDragging
+              ? 'border-primary bg-primary/5 scale-[1.01]'
+              : 'border-muted-foreground/20 hover:border-primary/40 hover:bg-muted/30',
+            uploadAttachment.isPending && 'pointer-events-none opacity-60'
+          )}
+        >
+          <div className="flex flex-col items-center gap-3">
+            <div
               className={cn(
-                'h-5 w-5 transition-colors',
-                isDragging ? 'text-primary' : 'text-muted-foreground'
+                'h-10 w-10 rounded-full flex items-center justify-center transition-colors',
+                isDragging ? 'bg-primary/15' : 'bg-muted'
               )}
-            />
-          </div>
-          <div>
-            <p className="text-sm text-foreground">
-              <span className="font-medium text-primary">Alege fișiere</span> sau trage aici
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              PDF, DOCX, XLSX, JPG, PNG · max 10MB
-            </p>
+            >
+              <Upload
+                className={cn(
+                  'h-5 w-5 transition-colors',
+                  isDragging ? 'text-primary' : 'text-muted-foreground'
+                )}
+              />
+            </div>
+            <div>
+              <p className="text-sm text-foreground">
+                <span className="font-medium text-primary">Alege fișiere</span> sau trage aici
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                PDF, DOCX, XLSX, JPG, PNG · max 10MB
+              </p>
+            </div>
           </div>
         </div>
       </div>
