@@ -143,8 +143,8 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
   const recurrence = recurrenceLabel(task.recurrence_type, task.recurrence_interval);
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-5 md:grid-cols-2">
+    <div className="space-y-3">
+      <div className="grid gap-3 md:grid-cols-2">
         {/* Task Details */}
         <div className="rounded-xl border border-border bg-card p-5">
           <h3 className="text-sm font-semibold flex items-center gap-2 mb-4 h-8">
@@ -204,7 +204,7 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
 
       {(task.customer || task.car) && (
         <div
-          className={`grid grid-cols-1 ${task.customer && task.car ? 'md:grid-cols-2' : ''} gap-5`}
+          className={`grid grid-cols-1 ${task.customer && task.car ? 'md:grid-cols-2' : ''} gap-3`}
         >
           {task.customer && <CustomerCard customer={task.customer} />}
           {task.car && <CarCard car={task.car} />}

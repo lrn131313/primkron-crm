@@ -2,15 +2,15 @@
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorCard } from '@/components/ui/error-card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { DetailPageKPIs, type KPICardConfig } from './DetailPageKPIs';
 import {
   DetailPageDesktopSidebar,
   DetailPageMobileNav,
   type SidebarSection,
 } from './DetailPageSidebar';
-import { DetailPageKPIs, type KPICardConfig } from './DetailPageKPIs';
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -45,6 +45,9 @@ interface DetailPageLayoutProps {
   /** KPI configs keyed by tab. Pass empty object to hide KPIs. */
   kpiConfigs: Record<string, KPICardConfig[]>;
 
+  /** Optional className override forwarded to DetailPageKPIs (merged via cn/twMerge). */
+  kpiClassName?: string;
+
   /** Alternative: render a custom KPI component instead of config-driven KPIs.
    *  When provided, `kpiConfigs` is ignored. */
   kpiSlot?: ReactNode;
@@ -66,6 +69,7 @@ export function DetailPageLayout({
   activeTab,
   onTabChange,
   kpiConfigs,
+  kpiClassName,
   kpiSlot,
   tabs,
 }: DetailPageLayoutProps) {
@@ -154,7 +158,11 @@ export function DetailPageLayout({
             {kpiSlot
               ? kpiSlot
               : Object.keys(kpiConfigs).length > 0 && (
-                  <DetailPageKPIs activeTab={activeTab} configs={kpiConfigs} />
+                  <DetailPageKPIs
+                    activeTab={activeTab}
+                    configs={kpiConfigs}
+                    className={kpiClassName}
+                  />
                 )}
 
             {/* Tab content */}

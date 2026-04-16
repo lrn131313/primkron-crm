@@ -372,6 +372,7 @@ export default function TaskDetailPage() {
         activeTab={activeTab}
         onTabChange={changeTab}
         kpiConfigs={kpiConfigs}
+        kpiClassName="pt-2 mb-4"
         tabs={[
           {
             id: 'info',

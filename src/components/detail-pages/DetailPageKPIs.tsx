@@ -1,6 +1,7 @@
 // src/components/detail-pages/DetailPageKPIs.tsx
 import type { LucideIcon } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -16,6 +17,7 @@ export interface KPICardConfig {
 interface DetailPageKPIsProps {
   activeTab: string;
   configs: Record<string, KPICardConfig[]>;
+  className?: string;
 }
 
 // ── Color presets (shared across modules) ──────────────────────────
@@ -32,12 +34,12 @@ export const kpiColors = {
 
 // ── Component ──────────────────────────────────────────────────────
 
-export function DetailPageKPIs({ activeTab, configs }: DetailPageKPIsProps) {
+export function DetailPageKPIs({ activeTab, configs, className }: DetailPageKPIsProps) {
   const kpis = configs[activeTab] ?? configs.default ?? Object.values(configs)[0];
   if (!kpis || kpis.length === 0) return null;
 
   return (
-    <div className="grid gap-3 grid-cols-2 sm:grid-cols-4 px-4 pt-5 mb-5">
+    <div className={cn('grid gap-3 grid-cols-2 sm:grid-cols-4 px-4 pt-5 mb-5', className)}>
       {kpis.map((kpi) => {
         const Icon = kpi.icon;
         const isClickable = !!kpi.onClick;
