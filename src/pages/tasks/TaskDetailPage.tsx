@@ -345,7 +345,7 @@ export default function TaskDetailPage() {
       {
         label: 'Note',
         value: String(taskNotes.length),
-        icon: StickyNote,
+        icon: MessageSquare,
         iconBg: kpiColors.purple.bg,
         iconColor: kpiColors.purple.text,
         onClick: () => changeTab('note'),
