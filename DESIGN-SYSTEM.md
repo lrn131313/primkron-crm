@@ -309,8 +309,8 @@ Cardurile relaționate (Client, Mașină, Context Vânzare, Status & GDPR) se re
         <Icon className="h-4 w-4 text-primary" /> Detalii X
       </h3>
     </div>
-    <div className="space-y-0">
-      {/* ALL DetailRows flow here together */}
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-4">
+      {/* ALL DetailRows flow here — stacked pattern per §2.2.0.7c */}
     </div>
   </div>
   {(hasRelatedA || hasRelatedB) && (
@@ -360,6 +360,62 @@ Tab-ul Activitate al oricărei pagini de detaliu **trebuie să expună filtre** 
 Pattern-ul UI al Popover-ului (Checkbox + label + count + "Resetează") e identic cu Customer `ActivityTab.tsx:327-388`. Entries map la icon + culoare prin `actionConfig` (module-specific) sau `ENTITY_CONFIG` (default).
 
 **Canonical reference**: `ActivityFeed.tsx` (`actionFilterOptions` prop) + `ActivityTab.tsx:327` (entity-based pattern).
+
+#### 2.2.0.7b Detail page — Activity card background = bg-card (never gradient)
+
+Activity cards (fie via `ActivityFeed`, fie via un wrapper module-specific precum `ActivityTab` la Customer) folosesc **`bg-card`** — identic cu toate celelalte carduri de detail. **Niciodată** gradient, semi-transparent, sau `bg-muted/*`. Drift istoric: `ActivityFeed` a avut `bg-gradient-to-b from-muted/30 to-transparent` — reparat 2026-04-16 (INV-29).
+
+```tsx
+// ✅ RIGHT
+<div className="rounded-xl border border-border bg-card p-5">
+  {/* Activity header + filters + entries */}
+</div>
+
+// ❌ WRONG — gradient/transparent drift
+<div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+```
+
+**Canonical reference**: `ActivityFeed.tsx:353`, `ActivityTab.tsx` (Customer).
+
+#### 2.2.0.7c Detail page — field row stacked pattern (label above, value below)
+
+Rândurile de câmp în cardurile de detail folosesc pattern-ul **STACKED**: label uppercase mic/muted **deasupra**, valoare **dedesubt**. **Nu** label-stânga / value-dreapta `flex items-center justify-between` — acel pattern e pentru header-e de card, nu pentru rânduri de date.
+
+```tsx
+// ✅ RIGHT — stacked pattern (Customer FieldCell canonical)
+function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+  const isEmpty = children == null || children === '' || children === '—';
+  return (
+    <div
+      className={cn(
+        'group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors',
+        !isEmpty && 'hover:bg-muted/50'
+      )}
+    >
+      <span className="text-xs text-muted-foreground uppercase tracking-wide">{label}</span>
+      <div className="text-sm font-medium">{children ?? '—'}</div>
+    </div>
+  );
+}
+
+// ❌ WRONG — inline label-left/value-right (drift Task 2026-04-16)
+<div className="flex items-center justify-between py-1.5 …">
+  <span className="text-sm text-muted-foreground">{label}</span>
+  <span className="text-sm font-medium text-right max-w-[60%]">{children}</span>
+</div>
+```
+
+**Rândurile sunt aranjate într-un grid 2-coloane**, nu un stack plat `space-y-*`:
+
+```tsx
+<div className="grid grid-cols-1 xl:grid-cols-2 gap-x-4">
+  <DetailRow … /> <DetailRow … /> …
+</div>
+```
+
+O singură coloană pe ecrane mici, 2 coloane pe `xl` — identic cu `FieldGrid` intern `grid grid-cols-1 xl:grid-cols-2 mt-1`.
+
+**Canonical reference**: `src/components/customers/FieldGrid.tsx:137-232` (`FieldCell`), `src/components/tasks/TaskInfoDetailTab.tsx:209` (post-fix Task).
 
 #### 2.2.0.8 Form pages — multi-section stacked cards pattern
 
