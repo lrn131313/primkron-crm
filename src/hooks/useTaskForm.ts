@@ -1,10 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCallback, useEffect, useState } from 'react';
-import { useForm, type FieldErrors } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { type FieldErrors, useForm } from 'react-hook-form';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
-import { taskFormSchema, type TaskFormValues } from '@/components/tasks/TaskFormFields';
+import { type TaskFormValues, taskFormSchema } from '@/features/task-form/schema';
 import { useAuth } from '@/hooks/useAuth';
 import { normalizeTaskStatus, useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
@@ -185,10 +185,22 @@ export function useTaskForm() {
     searchParams.get('customer') || '',
   ].join('|');
 
+  const hydratedRef = useRef(false);
+  const taskIdRef = useRef<string | undefined>(undefined);
+
   useEffect(() => {
+    // Edit mode: wait for task data
     if (isEditMode && !task) return;
+
+    // Guard: if already hydrated for the same entity, skip
+    const currentId = isEditMode ? id : 'new';
+    if (hydratedRef.current && currentId === taskIdRef.current) return;
+
+    hydratedRef.current = true;
+    taskIdRef.current = currentId;
+
     form.reset(buildDefaultValues(profile?.id, searchParams, task ?? null));
-  }, [form, isEditMode, profile?.id, searchSignature, task]);
+  }, [form, id, isEditMode, profile?.id, searchSignature, task]);
 
   const syncTabToUrl = useCallback(
     (tab: TaskFormTabValue) => {

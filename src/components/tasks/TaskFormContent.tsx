@@ -1,16 +1,14 @@
-import { Fragment } from 'react';
 import { Check } from 'lucide-react';
-
+import { Fragment } from 'react';
+import type { UseFormReturn } from 'react-hook-form';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { cn } from '@/lib/utils';
 
 import { TASK_FORM_STEPS, type TaskFormTabValue } from '@/hooks/useTaskForm';
-
+import { cn } from '@/lib/utils';
 import { TaskFormDetailsTab } from './TaskFormDetailsTab';
+import type { TaskFormValues } from './TaskFormFields';
 import { TaskFormRecurrenceTab } from './TaskFormRecurrenceTab';
 import { TaskFormRelationsTab } from './TaskFormRelationsTab';
-import { type TaskFormValues } from './TaskFormFields';
-import type { UseFormReturn } from 'react-hook-form';
 
 interface TaskFormContentProps {
   form: UseFormReturn<TaskFormValues>;
@@ -30,8 +28,8 @@ export function TaskFormContent({
   alwaysIncludeCarId,
 }: TaskFormContentProps) {
   return (
-    <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
-      <div className="flex items-start justify-between mb-2 overflow-x-auto pt-1 pb-2 -mt-1 scrollbar-primary">
+    <Tabs value={activeTab} onValueChange={onTabChange} className="flex w-full flex-col gap-5">
+      <div className="flex items-start justify-between overflow-x-auto scrollbar-primary">
         {TASK_FORM_STEPS.map((step, idx) => {
           const currentIdx = TASK_FORM_STEPS.findIndex((item) => item.value === activeTab);
           const isCompleted = idx < currentIdx;
@@ -83,11 +81,17 @@ export function TaskFormContent({
         })}
       </div>
 
-      <TabsContent value="detalii" className="space-y-5 mt-4">
+      <TabsContent
+        value="detalii"
+        className="mt-0 flex flex-col gap-5 data-[state=inactive]:hidden"
+      >
         <TaskFormDetailsTab form={form} />
       </TabsContent>
 
-      <TabsContent value="legaturi" className="space-y-5 mt-4">
+      <TabsContent
+        value="legaturi"
+        className="mt-0 flex flex-col gap-5 data-[state=inactive]:hidden"
+      >
         <TaskFormRelationsTab
           form={form}
           fixedCustomerId={fixedCustomerId}
@@ -96,7 +100,10 @@ export function TaskFormContent({
         />
       </TabsContent>
 
-      <TabsContent value="recurenta" className="space-y-5 mt-4">
+      <TabsContent
+        value="recurenta"
+        className="mt-0 flex flex-col gap-5 data-[state=inactive]:hidden"
+      >
         <TaskFormRecurrenceTab form={form} />
       </TabsContent>
     </Tabs>

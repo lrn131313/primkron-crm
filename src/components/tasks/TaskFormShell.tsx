@@ -1,5 +1,5 @@
-import { type ReactNode } from 'react';
 import { ArrowLeft, Loader2, Save, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import {
   AlertDialog,
@@ -81,11 +81,11 @@ export function TaskFormShell({
               event.preventDefault();
               onSubmit();
             }}
-            className="space-y-6"
+            className="flex flex-col gap-5"
           >
             {children}
 
-            <div className="flex justify-between pt-4 border-t">
+            <div className="flex justify-between">
               <div>
                 {activeTab !== TASK_FORM_TABS[0] && (
                   <Button type="button" variant="outline" size="sm" onClick={onBack}>

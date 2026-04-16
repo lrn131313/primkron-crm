@@ -1,7 +1,6 @@
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
-import { z } from 'zod';
 import { CarCombobox } from '@/components/cars/CarCombobox';
 import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
 import { Button } from '@/components/ui/button';
@@ -32,22 +31,7 @@ import { TASK_PRIORITIES, TASK_STATUSES, TASK_TYPES } from '@/hooks/useTasks';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
-export const taskFormSchema = z.object({
-  title: z.string().min(1, 'Titlul este obligatoriu'),
-  description: z.string().optional(),
-  status: z.string().default('pending'),
-  priority: z.string().default('medium'),
-  task_type: z.string().default('other'),
-  due_date: z.date().optional().nullable(),
-  assigned_to: z.array(z.string()).min(1, 'Selectează cel puțin un agent'),
-  related_customer_id: z.string().optional().nullable(),
-  related_car_id: z.string().optional().nullable(),
-  recurrence_type: z.string().default('none'),
-  recurrence_interval: z.number().min(1).default(1),
-  recurrence_end_date: z.date().optional().nullable(),
-});
-
-export type TaskFormValues = z.infer<typeof taskFormSchema>;
+export { type TaskFormValues, taskFormSchema } from '@/features/task-form/schema';
 
 interface TaskFormFieldsProps {
   form: UseFormReturn<TaskFormValues>;
@@ -110,7 +94,13 @@ export function TaskFormFields({
       />
 
       {/* Status + Prioritate — 2 cols on desktop */}
-      <div className={compact ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
+      <div
+        className={
+          compact
+            ? 'grid grid-cols-1 sm:grid-cols-2 gap-3'
+            : 'grid grid-cols-1 sm:grid-cols-2 gap-4'
+        }
+      >
         {/* Status */}
         <FormField
           control={form.control}
@@ -165,7 +155,13 @@ export function TaskFormFields({
       </div>
 
       {/* Tip + Agent — 2 cols on desktop */}
-      <div className={compact ? 'grid grid-cols-1 sm:grid-cols-2 gap-3 items-end' : 'grid grid-cols-1 sm:grid-cols-2 gap-4 items-end'}>
+      <div
+        className={
+          compact
+            ? 'grid grid-cols-1 sm:grid-cols-2 gap-3 items-end'
+            : 'grid grid-cols-1 sm:grid-cols-2 gap-4 items-end'
+        }
+      >
         {/* Tip Task */}
         <FormField
           control={form.control}
@@ -290,7 +286,11 @@ export function TaskFormFields({
         )}
       />
 
-      <div className={compact && !fixedCustomerId ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'space-y-3'}>
+      <div
+        className={
+          compact && !fixedCustomerId ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'space-y-3'
+        }
+      >
         {/* Related Customer - Combobox (hidden when customer is fixed) */}
         {!fixedCustomerId && (
           <FormField
