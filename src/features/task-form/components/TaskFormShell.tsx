@@ -75,51 +75,55 @@ export function TaskFormShell({
         </div>
       </div>
 
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSubmit();
-        }}
-        className="flex flex-col gap-5"
-      >
-        {children}
+      <div className="pb-6">
+        <div className="max-w-3xl mx-auto">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              onSubmit();
+            }}
+            className="flex flex-col gap-5"
+          >
+            {children}
 
-        <div className="flex justify-between">
-          <div>
-            {activeTab !== TASK_FORM_TABS[0] && (
-              <Button type="button" variant="outline" size="sm" onClick={onBack}>
-                Înapoi
-              </Button>
-            )}
-          </div>
-          <div className="flex gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onClose}
-              aria-label="Anulează"
-            >
-              <X className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Anulează</span>
-            </Button>
-            {isLastTab ? (
-              <Button type="submit" size="sm" disabled={isSubmitting}>
-                {isSubmitting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="mr-2 h-4 w-4" />
+            <div className="flex justify-between">
+              <div>
+                {activeTab !== TASK_FORM_TABS[0] && (
+                  <Button type="button" variant="outline" size="sm" onClick={onBack}>
+                    Înapoi
+                  </Button>
                 )}
-                {isSubmitting ? 'Se salvează...' : isEditMode ? 'Salvează' : 'Adaugă Task'}
-              </Button>
-            ) : (
-              <Button type="button" size="sm" onClick={onContinue}>
-                Continuă
-              </Button>
-            )}
-          </div>
+              </div>
+              <div className="flex gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onClose}
+                  aria-label="Anulează"
+                >
+                  <X className="h-4 w-4 sm:mr-2" />
+                  <span className="hidden sm:inline">Anulează</span>
+                </Button>
+                {isLastTab ? (
+                  <Button type="submit" size="sm" disabled={isSubmitting}>
+                    {isSubmitting ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Save className="mr-2 h-4 w-4" />
+                    )}
+                    {isSubmitting ? 'Se salvează...' : isEditMode ? 'Salvează' : 'Adaugă Task'}
+                  </Button>
+                ) : (
+                  <Button type="button" size="sm" onClick={onContinue}>
+                    Continuă
+                  </Button>
+                )}
+              </div>
+            </div>
+          </form>
         </div>
-      </form>
+      </div>
 
       <AlertDialog open={showCloseConfirm} onOpenChange={setShowCloseConfirm}>
         <AlertDialogContent>
