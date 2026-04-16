@@ -297,7 +297,7 @@ const TasksIndex = () => {
       </div>
 
       {/* KPI Cards */}
-      <TasksKpiCards tasks={tasks} />
+      <TasksKpiCards />
 
       {/* Filters (includes Export CSV + Batch Actions) */}
       <TasksFiltersComponent
