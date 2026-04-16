@@ -15,7 +15,6 @@ import {
   Gauge,
   Hash,
   History,
-  Info,
   Loader2,
   Mail,
   MapPin,
@@ -27,26 +26,22 @@ import {
   StickyNote,
   Trash2,
   User,
-  UserPlus,
 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
-import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import {
   ActivityFeed,
   DetailPageHeader,
   DetailPageLayout,
-  type HeaderAction,
   type KPICardConfig,
   kpiColors,
-  type SidebarSection,
-  type StatusOption,
   useDetailPageTabs,
 } from '@/components/detail-pages';
 import { TaskAttachments } from '@/components/tasks/TaskAttachments';
 import { TaskComments } from '@/components/tasks/TaskComments';
+import { TaskDependencies } from '@/components/tasks/TaskDependencies';
+import TaskHistory from '@/components/tasks/TaskHistory';
 import { TaskNotesTab } from '@/components/tasks/TaskNotesTab';
 import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge';
 import { TaskStatusBadge } from '@/components/tasks/TaskStatusBadge';
@@ -60,11 +55,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
 import { useTaskComments } from '@/hooks/useTaskComments';
+import { useTaskDetailsStats } from '@/hooks/useTaskDetailsStats';
 import { useTaskHistory } from '@/hooks/useTaskHistory';
 import { useTaskNotes } from '@/hooks/useTaskNotes';
 import {
@@ -77,6 +72,7 @@ import {
 } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { useTaskDetailPageHeader } from '@/pages/tasks/useTaskDetailPageHeader';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -117,27 +113,18 @@ const customerDisplayName = (
 };
 
 // ---------------------------------------------------------------------------
-// Status options for DetailPageHeader
+// Valid tabs — INV-1: Info → Note → Activitate → {module tabs}
 // ---------------------------------------------------------------------------
 
-const STATUS_TRIGGER_CLASSES: Record<string, string> = {
-  gray: 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200',
-  blue: 'bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-200',
-  green: 'bg-green-100 text-green-700 border-green-200 hover:bg-green-200',
-  red: 'bg-red-100 text-red-700 border-red-200 hover:bg-red-200',
-};
-
-const TASK_STATUS_OPTIONS: StatusOption[] = TASK_STATUSES.map((s) => ({
-  value: s.value,
-  label: s.label,
-  triggerClass: STATUS_TRIGGER_CLASSES[s.color] ?? STATUS_TRIGGER_CLASSES.gray,
-}));
-
-// ---------------------------------------------------------------------------
-// Valid tabs
-// ---------------------------------------------------------------------------
-
-const VALID_TABS = ['info', 'note', 'activitate', 'atasamente'];
+const VALID_TABS = [
+  'info',
+  'note',
+  'activitate',
+  'istoric',
+  'comentarii',
+  'atasamente',
+  'dependente',
+];
 
 // ---------------------------------------------------------------------------
 // Task action config for ActivityFeed
@@ -252,38 +239,14 @@ export default function TaskDetailPage() {
     );
   }, [task, profile?.id, isOwner, ownerIds]);
 
-  // Overdue is COMPUTED, not a settable status
-  const isOverdue = useMemo(() => {
-    if (!task?.due_date || ['completed', 'cancelled'].includes(task.status || '')) return false;
-    const due = new Date(task.due_date);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    due.setHours(0, 0, 0, 0);
-    return due < today;
-  }, [task?.due_date, task?.status]);
-
-  const daysRemaining = useMemo(() => {
-    if (!task?.due_date) return null;
-    if (['completed', 'cancelled'].includes(task.status || '')) return null;
-    const due = new Date(task.due_date);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    due.setHours(0, 0, 0, 0);
-    return Math.ceil((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-  }, [task?.due_date, task?.status]);
-
-  const { data: attachmentsCount = 0 } = useQuery({
-    queryKey: ['task-attachments-count', id],
-    queryFn: async () => {
-      if (!id) return 0;
-      const { count, error } = await supabase
-        .from('task_attachments')
-        .select('id', { count: 'exact', head: true })
-        .eq('task_id', id);
-      if (error) return 0;
-      return count ?? 0;
-    },
-    enabled: !!id,
+  // ── Derived stats (extracted hook) ──
+  const { isOverdue, daysRemaining, attachmentsCount } = useTaskDetailsStats({
+    taskId: id,
+    task: task
+      ? { due_date: task.due_date, status: task.status, completed_at: task.completed_at }
+      : null,
+    taskNotes,
+    commentsCount: comments.length,
   });
 
   // ─── Handlers ───────────────────────────────────────────────────────
@@ -391,28 +354,22 @@ export default function TaskDetailPage() {
   const taskTypeInfo = task ? TASK_TYPES.find((t) => t.value === task.task_type) : undefined;
   const recurrence = task ? recurrenceLabel(task.recurrence_type, task.recurrence_interval) : null;
 
-  const statusOptions = perms.canEdit
-    ? TASK_STATUS_OPTIONS
-    : TASK_STATUS_OPTIONS.filter((s) => s.value === 'completed' || s.value === 'cancelled');
+  // ── Extracted header hook (sidebar, status options, actions, identity) ──
+  const { sidebarSections, statusOptions, secondaryActions, headerIdentity } =
+    useTaskDetailPageHeader({
+      task: task ? { id: task.id, title: task.title, status: task.status } : null,
+      isOverdue,
+      perms,
+      notesCount: taskNotes.length,
+      commentsCount: comments.length,
+      attachmentsCount,
+      isStatusChanging,
+      onStatusChange: handleStatusChange,
+      onNavigateEdit: () => navigate(`/sarcini/${id}/editare`),
+      onDelete: () => setDeleteOpen(true),
+    });
 
-  const sidebarSections: SidebarSection[] = [
-    {
-      key: 'general',
-      label: 'General',
-      items: [
-        { id: 'info', label: 'Info', Icon: Info },
-        { id: 'note', label: 'Note', Icon: MessageSquare, count: taskNotes.length || undefined },
-        { id: 'activitate', label: 'Activitate', Icon: History },
-        {
-          id: 'atasamente',
-          label: 'Atașamente',
-          Icon: Paperclip,
-          count: attachmentsCount || undefined,
-        },
-      ],
-    },
-  ];
-
+  // ── KPI cards ──
   const daysLabel = (() => {
     if (daysRemaining === null) return EMPTY;
     if (daysRemaining === 0) return 'Azi';
@@ -479,51 +436,13 @@ export default function TaskDetailPage() {
     ],
   };
 
-  const showPrimary =
-    task && !['completed', 'cancelled'].includes(task.status || '') && perms.canComplete;
-
-  const secondaryActions: HeaderAction[] = [
-    ...(showPrimary
-      ? [
-          {
-            label: 'Finalizează',
-            icon: CheckCircle2,
-            onClick: () => handleStatusChange('completed'),
-            disabled: isStatusChanging,
-          },
-        ]
-      : []),
-    {
-      label: 'Reatribuie',
-      icon: UserPlus,
-      onClick: () => navigate(`/sarcini/${id}/editare`),
-      disabled: !perms.canEdit,
-    },
-    {
-      label: 'Șterge',
-      icon: Trash2,
-      onClick: () => setDeleteOpen(true),
-      destructive: true,
-      disabled: !perms.canDelete,
-    },
-  ];
-
   // ─── RENDER ─────────────────────────────────────────────────────────
 
   const header = task ? (
     <DetailPageHeader
       backTo="/sarcini"
       backLabel="Înapoi la sarcini"
-      identity={
-        <>
-          <h1 className="text-xl font-bold truncate">{task.title}</h1>
-          {isOverdue && (
-            <Badge variant="destructive" className="rounded-md text-[10px] shrink-0">
-              Depășit
-            </Badge>
-          )}
-        </>
-      }
+      identity={headerIdentity}
       status={normalizedStatus}
       statusOptions={statusOptions}
       onStatusChange={handleStatusChange}
@@ -573,7 +492,6 @@ export default function TaskDetailPage() {
               />
             ) : null,
           },
-          { id: 'atasamente', content: task ? <TaskAttachments taskId={task.id} /> : null },
           { id: 'note', content: task ? <TaskNotesTab taskId={task.id} /> : null },
           {
             id: 'activitate',
@@ -586,6 +504,10 @@ export default function TaskDetailPage() {
               />
             ),
           },
+          { id: 'istoric', content: task ? <TaskHistory taskId={task.id} /> : null },
+          { id: 'comentarii', content: task ? <TaskComments taskId={task.id} /> : null },
+          { id: 'atasamente', content: task ? <TaskAttachments taskId={task.id} /> : null },
+          { id: 'dependente', content: task ? <TaskDependencies taskId={task.id} /> : null },
         ]}
       />
 
