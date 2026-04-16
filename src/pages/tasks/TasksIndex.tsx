@@ -49,6 +49,7 @@ const TasksIndex = () => {
   const [deleteTaskId, setDeleteTaskId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkReassignOpen, setBulkReassignOpen] = useState(false);
+  const [bulkReassignTarget, setBulkReassignTarget] = useState<string>('');
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -84,18 +85,20 @@ const TasksIndex = () => {
     }
   }, [navigate, searchParams, setSearchParams]);
 
+  // URL owns the 'overdue' slot in status filter. Sync on every searchParams change
+  // so navigating away from ?scope=overdue clears the pseudo-status (instead of
+  // leaving the list filtered with no visible URL hint).
   useEffect(() => {
     const scope = searchParams.get('scope');
-    if (scope !== 'overdue') return;
-
-    const yesterday = new Date();
-    yesterday.setHours(0, 0, 0, 0);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    setFilters((prev) => ({
-      ...prev,
-      status: ['overdue'],
-    }));
+    if (scope === 'overdue') {
+      setFilters((prev) => ({ ...prev, status: ['overdue'] }));
+      return;
+    }
+    setFilters((prev) => {
+      if (!prev.status?.includes('overdue')) return prev;
+      const filtered = prev.status.filter((s) => s !== 'overdue');
+      return { ...prev, status: filtered.length > 0 ? filtered : undefined };
+    });
   }, [searchParams]);
   const { members } = useTeamMembers();
 
@@ -168,6 +171,7 @@ const TasksIndex = () => {
     await bulkReassign.mutateAsync({ ids, assignedTo });
     setSelectedIds(new Set());
     setBulkReassignOpen(false);
+    setBulkReassignTarget('');
   };
 
   // === Export CSV ===
@@ -365,18 +369,24 @@ const TasksIndex = () => {
       </AlertDialog>
 
       {/* Bulk Reassign Dialog */}
-      <AlertDialog open={bulkReassignOpen} onOpenChange={setBulkReassignOpen}>
+      <AlertDialog
+        open={bulkReassignOpen}
+        onOpenChange={(open) => {
+          setBulkReassignOpen(open);
+          if (!open) setBulkReassignTarget('');
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Reasigneaza {selectedIds.size} task-uri</AlertDialogTitle>
+            <AlertDialogTitle>Reasignează {selectedIds.size} task-uri</AlertDialogTitle>
             <AlertDialogDescription>
-              Selecteaza agentul caruia vrei sa-i asignezi task-urile selectate.
+              Selectează agentul căruia vrei să-i asignezi task-urile selectate.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="py-4">
-            <Select onValueChange={(value) => handleBulkReassign(value)}>
+            <Select value={bulkReassignTarget} onValueChange={setBulkReassignTarget}>
               <SelectTrigger>
-                <SelectValue placeholder="Selecteaza agent" />
+                <SelectValue placeholder="Selectează agent" />
               </SelectTrigger>
               <SelectContent>
                 {members.map((member) => (
@@ -396,7 +406,16 @@ const TasksIndex = () => {
             </Select>
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel>Anuleaza</AlertDialogCancel>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                if (bulkReassignTarget) handleBulkReassign(bulkReassignTarget);
+              }}
+              disabled={!bulkReassignTarget || bulkReassign.isPending}
+            >
+              {bulkReassign.isPending ? 'Se reasignează...' : 'Reasignează'}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -7,10 +7,7 @@ import {
   History,
   Loader2,
   MessageSquare,
-  Paperclip,
   Pencil,
-  StickyNote,
-  Trash2,
   User,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -64,17 +61,15 @@ const VALID_TABS = ['info', 'note', 'activitate', 'atasamente'];
 // Task action config for ActivityFeed
 // ---------------------------------------------------------------------------
 
+// Only action_types actually emitted into task_history: created, status_changed,
+// completed, assigned, updated. Notes live in activity_log; attachments + deletes
+// have no emitter / cascade-delete, so they're not mapped here.
 const TASK_ACTION_CONFIG: Record<string, { icon: typeof History; bg: string }> = {
-  completed: { icon: CheckCircle2, bg: 'bg-green-500' },
-  status_changed: { icon: History, bg: 'bg-blue-500' },
-  assigned: { icon: User, bg: 'bg-purple-500' },
   created: { icon: FileText, bg: 'bg-emerald-500' },
-  comment_added: { icon: MessageSquare, bg: 'bg-amber-500' },
-  attachment_added: { icon: Paperclip, bg: 'bg-cyan-500' },
-  note_created: { icon: StickyNote, bg: 'bg-amber-500' },
-  note_updated: { icon: Pencil, bg: 'bg-amber-500' },
-  note_deleted: { icon: Trash2, bg: 'bg-red-500' },
-  deleted: { icon: Trash2, bg: 'bg-red-500' },
+  status_changed: { icon: History, bg: 'bg-blue-500' },
+  completed: { icon: CheckCircle2, bg: 'bg-green-500' },
+  assigned: { icon: User, bg: 'bg-purple-500' },
+  updated: { icon: Pencil, bg: 'bg-amber-500' },
 };
 
 // Action-based filter options for ActivityFeed (Customer-style Popover multi-select).
