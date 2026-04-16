@@ -216,23 +216,23 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
-          'relative max-w-sm mx-auto border-2 border-dashed rounded-xl bg-muted/30 py-6 px-4 text-center transition-all duration-200 cursor-pointer',
+          'relative max-w-sm mx-auto border-2 border-dashed rounded-xl bg-muted/30 py-8 px-6 text-center transition-all duration-200 cursor-pointer',
           isDragging
             ? 'border-primary bg-primary/5 scale-[1.01]'
             : 'border-muted-foreground/20 hover:border-primary/40 hover:bg-muted/30',
           uploadAttachment.isPending && 'pointer-events-none opacity-60'
         )}
       >
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-3">
           <div
             className={cn(
-              'h-9 w-9 rounded-full flex items-center justify-center transition-colors',
+              'h-10 w-10 rounded-full flex items-center justify-center transition-colors',
               isDragging ? 'bg-primary/15' : 'bg-muted'
             )}
           >
             <Upload
               className={cn(
-                'h-4 w-4 transition-colors',
+                'h-5 w-5 transition-colors',
                 isDragging ? 'text-primary' : 'text-muted-foreground'
               )}
             />
