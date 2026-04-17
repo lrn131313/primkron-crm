@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import carImagePlaceholder from '@/assets/placeholders/car-image-placeholder.svg';
 import { FieldGrid } from '@/components/customers/FieldGrid';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { Car } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';
@@ -457,6 +457,10 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
       {/* Lightbox */}
       <Dialog open={!!lightboxImage} onOpenChange={() => setLightboxImage(null)}>
         <DialogContent className="max-w-3xl p-0 bg-transparent border-none shadow-none [&>button]:text-white [&>button]:bg-black/50 [&>button]:rounded-full [&>button]:h-8 [&>button]:w-8">
+          <DialogTitle className="sr-only">
+            {car.make} {car.model}
+          </DialogTitle>
+          <DialogDescription className="sr-only">Imagine mașină mărită</DialogDescription>
           {lightboxImage && (
             <img
               src={lightboxImage}
