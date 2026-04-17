@@ -149,7 +149,7 @@ export const CarFormContent = ({
               <button
                 type="button"
                 onClick={() => onTabChange(step.value)}
-                className="flex flex-col items-center gap-1.5 min-w-[64px]"
+                className="flex flex-col items-center gap-1.5 sm:min-w-[64px]"
               >
                 <div
                   className={cn(
@@ -164,7 +164,7 @@ export const CarFormContent = ({
                 </div>
                 <p
                   className={cn(
-                    'text-xs transition-colors text-center',
+                    'hidden sm:block text-xs transition-colors text-center',
                     isActive ? 'text-foreground font-semibold' : 'text-muted-foreground font-medium'
                   )}
                 >
@@ -174,7 +174,7 @@ export const CarFormContent = ({
               {idx < STEPS.length - 1 && (
                 <div
                   className={cn(
-                    'flex-1 h-px mt-4 mx-3 transition-colors duration-300',
+                    'flex-1 h-px mt-4 mx-1 sm:mx-3 transition-colors duration-300',
                     stepIdx < currentIdx ? 'bg-primary' : 'bg-border'
                   )}
                 />
