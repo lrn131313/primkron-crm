@@ -918,13 +918,13 @@ export const CarFormContent = ({
             control={form.control}
             name="registered_in_romania"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
-                <FormControl>
+              <FormItem>
+                <label
+                  className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                >
                   <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                </FormControl>
-                <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                  Înmatriculat în România
-                </FormLabel>
+                  <span className="text-sm leading-none">Înmatriculat în România</span>
+                </label>
               </FormItem>
             )}
           />
@@ -1057,13 +1057,13 @@ export const CarFormContent = ({
               control={form.control}
               name="first_owner"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
-                  <FormControl>
+                <FormItem>
+                  <label
+                    className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                  >
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                  <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                    Primul proprietar (de nou)
-                  </FormLabel>
+                    <span className="text-sm leading-none">Primul proprietar (de nou)</span>
+                  </label>
                 </FormItem>
               )}
             />
@@ -1071,13 +1071,13 @@ export const CarFormContent = ({
               control={form.control}
               name="no_accident"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
-                  <FormControl>
+                <FormItem>
+                  <label
+                    className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                  >
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                  <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                    Fără accident în istoric
-                  </FormLabel>
+                    <span className="text-sm leading-none">Fără accident în istoric</span>
+                  </label>
                 </FormItem>
               )}
             />
@@ -1088,13 +1088,13 @@ export const CarFormContent = ({
               control={form.control}
               name="flood_damaged"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
-                  <FormControl>
+                <FormItem>
+                  <label
+                    className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                  >
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                  <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                    Daune inundație
-                  </FormLabel>
+                    <span className="text-sm leading-none">Daune inundație</span>
+                  </label>
                 </FormItem>
               )}
             />
@@ -1102,13 +1102,13 @@ export const CarFormContent = ({
               control={form.control}
               name="frame_damage"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
-                  <FormControl>
+                <FormItem>
+                  <label
+                    className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                  >
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                  <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                    Daune șasiu / cadru
-                  </FormLabel>
+                    <span className="text-sm leading-none">Daune șasiu / cadru</span>
+                  </label>
                 </FormItem>
               )}
             />
@@ -1137,13 +1137,13 @@ export const CarFormContent = ({
               control={form.control}
               name="service_book"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
-                  <FormControl>
+                <FormItem>
+                  <label
+                    className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                  >
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                  <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                    Carte de service
-                  </FormLabel>
+                    <span className="text-sm leading-none">Carte de service</span>
+                  </label>
                 </FormItem>
               )}
             />
@@ -1151,13 +1151,13 @@ export const CarFormContent = ({
               control={form.control}
               name="vintage_car"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
-                  <FormControl>
+                <FormItem>
+                  <label
+                    className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                  >
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                  <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                    Mașină de epocă
-                  </FormLabel>
+                    <span className="text-sm leading-none">Mașină de epocă</span>
+                  </label>
                 </FormItem>
               )}
             />
@@ -1167,13 +1167,13 @@ export const CarFormContent = ({
             control={form.control}
             name="tuning"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
-                <FormControl>
+              <FormItem>
+                <label
+                  className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                >
                   <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                </FormControl>
-                <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                  Tuning
-                </FormLabel>
+                  <span className="text-sm leading-none">Tuning</span>
+                </label>
               </FormItem>
             )}
           />
@@ -1959,13 +1959,13 @@ export const CarFormContent = ({
               control={form.control}
               name="vat_deductible"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
-                  <FormControl>
+                <FormItem>
+                  <label
+                    className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                  >
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                  <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                    TVA Deductibil
-                  </FormLabel>
+                    <span className="text-sm leading-none">TVA Deductibil</span>
+                  </label>
                 </FormItem>
               )}
             />
@@ -1973,13 +1973,13 @@ export const CarFormContent = ({
               control={form.control}
               name="negotiable"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
-                  <FormControl>
+                <FormItem>
+                  <label
+                    className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                  >
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                  <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                    Negociabil
-                  </FormLabel>
+                    <span className="text-sm leading-none">Negociabil</span>
+                  </label>
                 </FormItem>
               )}
             />
@@ -1987,13 +1987,13 @@ export const CarFormContent = ({
               control={form.control}
               name="leasing_takeover"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
-                  <FormControl>
+                <FormItem>
+                  <label
+                    className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                  >
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                  <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                    Predare leasing
-                  </FormLabel>
+                    <span className="text-sm leading-none">Predare leasing</span>
+                  </label>
                 </FormItem>
               )}
             />
@@ -2001,13 +2001,13 @@ export const CarFormContent = ({
               control={form.control}
               name="tva_la_marja"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
-                  <FormControl>
+                <FormItem>
+                  <label
+                    className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                  >
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                  <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                    TVA la marjă
-                  </FormLabel>
+                    <span className="text-sm leading-none">TVA la marjă</span>
+                  </label>
                 </FormItem>
               )}
             />
@@ -2015,13 +2015,13 @@ export const CarFormContent = ({
               control={form.control}
               name="financing_available"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
-                  <FormControl>
+                <FormItem>
+                  <label
+                    className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                  >
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                  <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                    Finanțare disponibilă
-                  </FormLabel>
+                    <span className="text-sm leading-none">Finanțare disponibilă</span>
+                  </label>
                 </FormItem>
               )}
             />
@@ -2029,13 +2029,13 @@ export const CarFormContent = ({
               control={form.control}
               name="featured"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
-                  <FormControl>
+                <FormItem>
+                  <label
+                    className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                  >
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                  <FormLabel className="font-medium leading-none cursor-pointer select-none">
-                    Mașină promovată
-                  </FormLabel>
+                    <span className="text-sm leading-none">Mașină promovată</span>
+                  </label>
                 </FormItem>
               )}
             />

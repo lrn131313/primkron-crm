@@ -190,13 +190,13 @@ export const PjCompanySection = () => {
         control={form.control}
         name="vat_payer"
         render={({ field }) => (
-          <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border border-border/60 h-8 px-3 bg-background">
-            <FormControl>
+          <FormItem>
+            <label
+              className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+            >
               <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-            </FormControl>
-            <FormLabel className="font-medium leading-none cursor-pointer select-none text-sm">
-              Plătitor TVA
-            </FormLabel>
+              <span className="text-sm leading-none">Plătitor TVA</span>
+            </label>
           </FormItem>
         )}
       />
