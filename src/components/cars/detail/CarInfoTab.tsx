@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { differenceInDays } from 'date-fns';
-import { ChevronDown, DollarSign, Info, Shield, StickyNote, X } from 'lucide-react';
+import { ChevronDown, DollarSign, Info, MessageSquare, Shield, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import carImagePlaceholder from '@/assets/placeholders/car-image-placeholder.svg';
@@ -435,7 +435,7 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
         {hasNotes && (
           <div className="rounded-xl border border-border bg-card p-5">
             <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
-              <StickyNote className="h-4 w-4 text-primary" />
+              <MessageSquare className="h-4 w-4 text-primary" />
               Note
             </h3>
             <div className="space-y-3">

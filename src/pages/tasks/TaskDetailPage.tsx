@@ -8,7 +8,6 @@ import {
   Loader2,
   MessageSquare,
   Pencil,
-  StickyNote,
   Trash2,
   User,
 } from 'lucide-react';
@@ -73,7 +72,7 @@ const TASK_ACTION_CONFIG: Record<string, { icon: typeof ClipboardList; bg: strin
   completed: { icon: CheckCircle2, bg: 'bg-green-500' },
   assigned: { icon: User, bg: 'bg-purple-500' },
   updated: { icon: Pencil, bg: 'bg-amber-500' },
-  note_created: { icon: StickyNote, bg: 'bg-purple-500' },
+  note_created: { icon: MessageSquare, bg: 'bg-purple-500' },
   note_updated: { icon: Pencil, bg: 'bg-purple-500' },
   note_deleted: { icon: Trash2, bg: 'bg-red-500' },
 };

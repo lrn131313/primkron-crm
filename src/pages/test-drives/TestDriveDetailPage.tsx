@@ -19,15 +19,14 @@ import {
   History,
   Info,
   Loader2,
+  Mail,
   MapPin,
   MessageSquare,
   Pencil,
   Phone,
   Plus,
-  Mail,
   RefreshCw,
   ShieldCheck,
-  StickyNote,
   ThumbsDown,
   ThumbsUp,
   Trash2,
@@ -42,16 +41,15 @@ import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import { CustomerStatusBadge } from '@/components/customers/LeadStatusBadge';
 import {
   ActivityFeed,
-  DetailPageLayout,
   DetailPageHeader,
-  useDetailPageTabs,
+  DetailPageLayout,
+  type HeaderAction,
+  type KPICardConfig,
   kpiColors,
   type SidebarSection,
   type StatusOption,
-  type HeaderAction,
-  type KPICardConfig,
+  useDetailPageTabs,
 } from '@/components/detail-pages';
-import { useTestDriveActivity } from '@/hooks/useTestDriveExtras';
 import { TestDriveChecklistCard } from '@/components/test-drives/TestDriveChecklist';
 import { TestDriveDocumentsCard } from '@/components/test-drives/TestDriveDocuments';
 import { TestDriveIncidentTab } from '@/components/test-drives/TestDriveIncidentTab';
@@ -96,7 +94,11 @@ import {
   useUpdateTestDriveStatus,
 } from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
-import { parseChecklist, useLogTestDriveActivity } from '@/hooks/useTestDriveExtras';
+import {
+  parseChecklist,
+  useLogTestDriveActivity,
+  useTestDriveActivity,
+} from '@/hooks/useTestDriveExtras';
 import { useTestDriveIncident } from '@/hooks/useTestDriveIncident';
 import { type TestDriveNote, useTestDriveNotes } from '@/hooks/useTestDriveNotes';
 import { supabase } from '@/integrations/supabase/client';
@@ -438,7 +440,7 @@ export default function TestDriveDetailPage() {
 
   const extraControls = td?.customer?.phone ? (
     <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-      <a href={`tel:${td.customer.phone.replace(/[^0-9+\-]/g, '')}`} aria-label="Sună clientul">
+      <a href={`tel:${td.customer.phone.replace(/[^0-9+-]/g, '')}`} aria-label="Sună clientul">
         <Phone className="h-4 w-4" />
       </a>
     </Button>
@@ -872,7 +874,7 @@ export default function TestDriveDetailPage() {
                   ) : internalNotes.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-12 text-center">
                       <div className="rounded-full bg-muted p-3">
-                        <StickyNote className="h-8 w-8 text-muted-foreground" />
+                        <MessageSquare className="h-8 w-8 text-muted-foreground" />
                       </div>
                       <p className="mt-3 text-sm text-muted-foreground">Nicio notă adăugată.</p>
                     </div>

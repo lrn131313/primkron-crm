@@ -1,4 +1,4 @@
-import { CalendarClock, Euro, Pencil, Percent, StickyNote, Timer } from 'lucide-react';
+import { CalendarClock, Euro, MessageSquare, Pencil, Percent, Timer } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -176,7 +176,7 @@ const DealDetailPage = () => {
           {
             label: 'Note',
             value: String(notesCount),
-            icon: StickyNote,
+            icon: MessageSquare,
             iconBg: kpiColors.blue.bg,
             iconColor: kpiColors.blue.text,
           },
@@ -220,7 +220,7 @@ const DealDetailPage = () => {
           {
             label: 'Note',
             value: String(notesCount),
-            icon: StickyNote,
+            icon: MessageSquare,
             iconBg: kpiColors.blue.bg,
             iconColor: kpiColors.blue.text,
           },

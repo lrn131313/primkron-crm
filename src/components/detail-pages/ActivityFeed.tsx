@@ -15,7 +15,6 @@ import {
   History,
   MessageSquare,
   Route,
-  StickyNote,
   Users,
   Wrench,
   X,
@@ -86,7 +85,7 @@ const ENTITY_CONFIG: Record<string, EntityConfig> = {
     label: 'Sarcini',
     route: (id) => `/sarcini/${id}`,
   },
-  notes: { icon: StickyNote, bg: 'bg-purple-500', label: 'Note', route: undefined },
+  notes: { icon: MessageSquare, bg: 'bg-purple-500', label: 'Note', route: undefined },
   contracts: {
     icon: FileText,
     bg: 'bg-primary',
