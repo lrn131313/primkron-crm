@@ -184,16 +184,13 @@ export const ImageGalleryUploader = ({
                   />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-foreground">
-                    {totalImages === 0 ? 'Adaugă imagini' : 'Adaugă mai multe imagini'}
+                  <p className="text-sm text-foreground">
+                    <span className="font-medium text-primary">Alege imagini</span> sau trage aici
                   </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Trage și plasează sau click pentru a selecta
+                  <p className="text-xs text-muted-foreground mt-1">
+                    JPG, PNG, WebP · Max 5MB per imagine
                   </p>
                 </div>
-                <p className="text-[11px] text-muted-foreground">
-                  JPG, PNG, WebP · Max 5MB per imagine
-                </p>
               </div>
             )}
           </button>
@@ -234,7 +231,7 @@ function ImageEntry({
     <div
       className={cn(
         'bg-muted/30 rounded-md border border-border/60 p-3 hover:bg-muted/50 transition-colors group',
-        isPrimary && 'border-yellow-500/60 bg-yellow-50/50 dark:bg-yellow-950/20',
+        isPrimary && 'border-yellow-500/60',
         disabled && 'opacity-60'
       )}
     >

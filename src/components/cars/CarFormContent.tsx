@@ -138,7 +138,7 @@ export const CarFormContent = ({
   return (
     <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
       {/* Step Indicator */}
-      <div className="flex items-start justify-between mb-2 overflow-x-auto pt-1 pb-2 -mt-1 scrollbar-primary">
+      <div className="flex items-start justify-between">
         {STEPS.map((step, idx) => {
           const stepIdx = TABS.indexOf(step.value);
           const currentIdx = TABS.indexOf(activeTab);
@@ -169,18 +169,12 @@ export const CarFormContent = ({
                   )}
                 >
                   {step.label}
-                  {step.sublabel && (
-                    <>
-                      <br />
-                      <span className="text-[10px]">{step.sublabel}</span>
-                    </>
-                  )}
                 </p>
               </button>
               {idx < STEPS.length - 1 && (
                 <div
                   className={cn(
-                    'flex-1 h-px mt-4 mx-3 min-w-[24px] transition-colors duration-300',
+                    'flex-1 h-px mt-4 mx-3 transition-colors duration-300',
                     stepIdx < currentIdx ? 'bg-primary' : 'bg-border'
                   )}
                 />
@@ -191,7 +185,10 @@ export const CarFormContent = ({
       </div>
 
       {/* ═══ Tab 1: Basic Info ═══ */}
-      <TabsContent value="general" className="space-y-5 mt-4">
+      <TabsContent
+        value="general"
+        className="flex flex-col gap-5 mt-0 data-[state=inactive]:hidden"
+      >
         <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <CarIcon className="h-4 w-4 text-primary" />
@@ -376,7 +373,7 @@ export const CarFormContent = ({
       </TabsContent>
 
       {/* ═══ Tab 2: Technical Specs ═══ */}
-      <TabsContent value="tehnic" className="space-y-5 mt-4">
+      <TabsContent value="tehnic" className="flex flex-col gap-5 mt-0 data-[state=inactive]:hidden">
         <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Cog className="h-4 w-4 text-primary" />
@@ -753,11 +750,11 @@ export const CarFormContent = ({
             control={form.control}
             name="right_hand_drive"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border h-8 px-3 bg-background">
+              <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border border-border/60 h-8 px-3 bg-background">
                 <FormControl>
                   <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                 </FormControl>
-                <FormLabel className="font-medium leading-none cursor-pointer select-none">
+                <FormLabel className="font-medium leading-none cursor-pointer select-none text-sm">
                   Volan pe dreapta
                 </FormLabel>
               </FormItem>
@@ -767,7 +764,10 @@ export const CarFormContent = ({
       </TabsContent>
 
       {/* ═══ Tab 3: Details ═══ */}
-      <TabsContent value="detalii" className="space-y-5 mt-4">
+      <TabsContent
+        value="detalii"
+        className="flex flex-col gap-5 mt-0 data-[state=inactive]:hidden"
+      >
         {/* Culori & Origine */}
         <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -1533,7 +1533,7 @@ export const CarFormContent = ({
       </TabsContent>
 
       {/* ═══ Tab 4: Pricing & Costs ═══ */}
-      <TabsContent value="pret" className="space-y-5 mt-4">
+      <TabsContent value="pret" className="flex flex-col gap-5 mt-0 data-[state=inactive]:hidden">
         {/* Preț Achiziție */}
         <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -2118,7 +2118,10 @@ export const CarFormContent = ({
       </TabsContent>
 
       {/* ═══ Tab 5: Equipment ═══ */}
-      <TabsContent value="echipament" className="space-y-5 mt-4">
+      <TabsContent
+        value="echipament"
+        className="flex flex-col gap-5 mt-0 data-[state=inactive]:hidden"
+      >
         <CarEquipmentTab
           selectedFeatures={selectedEquipment}
           customFeatures={customFeaturesText}
@@ -2128,7 +2131,10 @@ export const CarFormContent = ({
       </TabsContent>
 
       {/* ═══ Tab 6: Images ═══ */}
-      <TabsContent value="imagini" className="space-y-5 mt-4">
+      <TabsContent
+        value="imagini"
+        className="flex flex-col gap-5 mt-0 data-[state=inactive]:hidden"
+      >
         <ImageGalleryUploader
           existingImages={imageProps.existingImages}
           pendingImages={imageProps.pendingImages}

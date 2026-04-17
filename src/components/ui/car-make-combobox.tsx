@@ -124,7 +124,7 @@ export function CarMakeCombobox({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between font-normal"
+          className="h-8 w-full justify-between font-normal text-sm"
           disabled={disabled}
         >
           {value || placeholder}
@@ -133,7 +133,12 @@ export function CarMakeCombobox({
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
         <Command shouldFilter={false}>
-          <CommandInput placeholder="Caută marca..." value={search} onValueChange={setSearch} />
+          <CommandInput
+            placeholder="Caută marca..."
+            value={search}
+            onValueChange={setSearch}
+            className="h-8 py-0 text-sm"
+          />
           <CommandList>
             <CommandEmpty>Nu s-a găsit nicio marcă.</CommandEmpty>
             <CommandGroup>
