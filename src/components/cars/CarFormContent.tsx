@@ -136,7 +136,7 @@ export const CarFormContent = ({
   const { profile } = useAuth();
 
   return (
-    <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
+    <Tabs value={activeTab} onValueChange={onTabChange} className="flex w-full flex-col gap-5">
       {/* Step Indicator */}
       <div className="flex items-start justify-between">
         {STEPS.map((step, idx) => {

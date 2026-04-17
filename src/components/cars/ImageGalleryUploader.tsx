@@ -1,4 +1,4 @@
-import { ImageIcon, Loader2, Star, Trash2, Upload } from 'lucide-react';
+import { Calendar, ImageIcon, Loader2, Star, Trash2, Upload } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { CarImage, PendingImage } from '@/hooks/useCarImages';
@@ -97,7 +97,8 @@ export const ImageGalleryUploader = ({
               thumbnailUrl={image.image_url}
               label={`Imagine ${idx + 1}`}
               isPrimary={!!image.is_primary}
-              isPending={false}
+              fileSize={null}
+              createdAt={image.created_at}
               onSetPrimary={() => onSetPrimaryExisting(image.id)}
               onDelete={() => onDeleteExisting(image)}
               disabled={disabled || isDeleting}
@@ -109,7 +110,8 @@ export const ImageGalleryUploader = ({
               thumbnailUrl={image.previewUrl}
               label={image.file.name}
               isPrimary={image.isPrimary}
-              isPending
+              fileSize={image.file.size}
+              createdAt={new Date().toISOString()}
               onSetPrimary={() => onSetPrimaryPending(image.id)}
               onDelete={() => onRemovePending(image.id)}
               disabled={disabled || isUploading}
@@ -212,21 +214,41 @@ interface ImageEntryProps {
   thumbnailUrl: string;
   label: string;
   isPrimary: boolean;
-  isPending: boolean;
+  fileSize: number | null;
+  createdAt: string | null;
   onSetPrimary: () => void;
   onDelete: () => void;
   disabled?: boolean;
+}
+
+function formatFileSize(bytes: number | null): string {
+  if (!bytes) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatDate(dateStr: string | null): string {
+  if (!dateStr) return '';
+  return new Date(dateStr).toLocaleDateString('ro-RO', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 }
 
 function ImageEntry({
   thumbnailUrl,
   label,
   isPrimary,
-  isPending,
+  fileSize,
+  createdAt,
   onSetPrimary,
   onDelete,
   disabled,
 }: ImageEntryProps) {
+  const sizeLabel = formatFileSize(fileSize);
+  const dateLabel = formatDate(createdAt);
   return (
     <div
       className={cn(
@@ -251,10 +273,21 @@ function ImageEntry({
                 <>
                   <Star className="h-3 w-3 fill-yellow-500 text-yellow-500" />
                   <span className="text-yellow-600 dark:text-yellow-500 font-medium">Cover</span>
-                  {isPending && <span>·</span>}
+                  <span>·</span>
                 </>
               )}
-              {isPending && <span className="text-blue-600 dark:text-blue-400">Nou</span>}
+              {sizeLabel && (
+                <>
+                  <span>{sizeLabel}</span>
+                  <span>·</span>
+                </>
+              )}
+              {dateLabel && (
+                <>
+                  <Calendar className="h-3 w-3" />
+                  <span>{dateLabel}</span>
+                </>
+              )}
             </div>
           </div>
         </div>
