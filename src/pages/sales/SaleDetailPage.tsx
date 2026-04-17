@@ -381,7 +381,7 @@ export default function SaleDetailPage() {
           entityId: id,
           customerId: sale?.customer?.id,
           carId: sale?.car?.id,
-          description: `Vânzare status: ${newLabel}`,
+          description: `Vânzare actualizată: ${newLabel}`,
           metadata: { sale_id: id, old_status: sale?.status, new_status: newStatus },
         });
       }
