@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 
@@ -86,19 +85,11 @@ export function useCarNotes(carId: string | null) {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.carNotes(carId) });
     },
-    onSuccess: async (newNote) => {
+    onSuccess: () => {
       toast.success('Notă adăugată');
-      if (profile && carId) {
-        const preview =
-          newNote.content.length > 40 ? `${newNote.content.slice(0, 40)}...` : newNote.content;
-        await logActivity({
-          actionType: 'note_created',
-          entityType: 'cars',
-          entityId: carId,
-          carId,
-          description: `Observație adăugată: ${preview}`,
-        });
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', carId] });
+      // Activity entry written by the log_car_note_event trigger (INV-41).
+      if (carId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(carId) });
       }
     },
   });
@@ -133,17 +124,11 @@ export function useCarNotes(carId: string | null) {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.carNotes(carId) });
     },
-    onSuccess: async () => {
+    onSuccess: () => {
       toast.success('Notă actualizată');
-      if (profile && carId) {
-        await logActivity({
-          actionType: 'note_updated',
-          entityType: 'cars',
-          entityId: carId,
-          carId,
-          description: 'Observație editată',
-        });
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', carId] });
+      // Activity entry written by the log_car_note_event trigger (INV-41).
+      if (carId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(carId) });
       }
     },
   });
@@ -176,17 +161,11 @@ export function useCarNotes(carId: string | null) {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.carNotes(carId) });
     },
-    onSuccess: async () => {
+    onSuccess: () => {
       toast.success('Notă ștearsă');
-      if (profile && carId) {
-        await logActivity({
-          actionType: 'note_deleted',
-          entityType: 'cars',
-          entityId: carId,
-          carId,
-          description: 'Observație ștearsă',
-        });
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', carId] });
+      // Activity entry written by the log_car_note_event trigger (INV-41).
+      if (carId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(carId) });
       }
     },
   });

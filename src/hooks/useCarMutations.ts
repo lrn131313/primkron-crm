@@ -353,7 +353,7 @@ export const useCarMutations = () => {
             entityId: car.id,
             carId: car.id,
             customerId: customerId || undefined,
-            description: `Inventar status: ${CAR_STATUS_LABELS[car.status] || car.status}`,
+            description: `Mașină actualizată: ${CAR_STATUS_LABELS[car.status] || car.status}`,
             metadata: { old_status: prevStatus, new_status: car.status },
           });
           if (customerId) {
