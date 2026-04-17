@@ -41,7 +41,7 @@ export function FormStepper({ steps, activeStep, onStepChange }: FormStepperProp
       {/* ── MOBILE: dropdown + progress bar ── */}
       <div className="sm:hidden flex flex-col gap-2">
         <Select value={activeStep} onValueChange={onStepChange}>
-          <SelectTrigger className="h-10 text-sm">
+          <SelectTrigger className="h-9 text-sm">
             <SelectValue>
               <span className="font-medium">
                 <span className="text-muted-foreground">

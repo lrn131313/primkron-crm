@@ -539,7 +539,7 @@ const CarsIndex = () => {
               <LayoutGrid className="h-4 w-4" />
             </ToggleGroupItem>
           </ToggleGroup>
-          <Button size="sm" className="w-full sm:w-auto" onClick={handleAddCar}>
+          <Button size="sm" className="flex-1 sm:flex-initial" onClick={handleAddCar}>
             <Plus className="h-4 w-4 mr-2" />
             Adaugă mașină
           </Button>

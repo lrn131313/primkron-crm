@@ -242,7 +242,7 @@ const TasksIndex = () => {
         </div>
         <div className="flex items-center gap-2">
           {/* View Toggle */}
-          <div className="flex items-center border rounded-md">
+          <div className="flex items-center border rounded-md shrink-0">
             <Button
               variant={viewMode === 'list' ? 'default' : 'ghost'}
               size="icon"
@@ -268,7 +268,7 @@ const TasksIndex = () => {
               <LayoutGrid className="h-4 w-4" />
             </Button>
           </div>
-          <Button size="sm" onClick={() => handleOpenForm()}>
+          <Button size="sm" className="flex-1 sm:flex-initial" onClick={() => handleOpenForm()}>
             <Plus className="mr-2 h-4 w-4" />
             Adaugă Task
           </Button>
