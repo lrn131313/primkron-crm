@@ -93,7 +93,7 @@ export const useCarById = (id?: string) => {
 
   const carQuery = useQuery({
     queryKey: queryKeys.car(id!),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const { data, error } = await supabase
         .from('cars')
         .select(
@@ -102,6 +102,7 @@ export const useCarById = (id?: string) => {
         .eq('id', id!)
         .eq('dealership_id', dealershipId!)
         .is('deleted_at', null)
+        .abortSignal(signal)
         .single();
 
       if (error) throw error;
@@ -127,7 +128,7 @@ export const useCars = (filters: CarsFilters = {}) => {
     placeholderData: keepPreviousData,
     queryKey: [...queryKeys.cars, dealershipId, branchId, filters],
     staleTime: 5 * 60 * 1000,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!dealershipId) return [];
 
       let query = supabase
@@ -137,6 +138,7 @@ export const useCars = (filters: CarsFilters = {}) => {
         )
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
+        .abortSignal(signal)
         .order('updated_at', { ascending: false, nullsFirst: false });
 
       // Branch filtering (opt-in: only when a specific branch is selected)
@@ -284,7 +286,7 @@ export const useCarSearch = (
     ],
     staleTime: 60 * 1000,
     enabled: (options.enabled ?? true) && !!dealershipId,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!dealershipId) return [] as Car[];
 
       const selectCols = withReserved
@@ -296,6 +298,7 @@ export const useCarSearch = (
         .select(selectCols)
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
+        .abortSignal(signal)
         .order('updated_at', { ascending: false, nullsFirst: false })
         .limit(30);
 

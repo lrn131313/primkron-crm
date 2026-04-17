@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
 import { translateDbError } from '@/lib/translateDbError';
@@ -63,14 +63,15 @@ export interface CarReservationByCar {
 export function useCarReservationsByCar(carId?: string) {
   const query = useQuery({
     queryKey: queryKeys.carReservationsByCar(carId),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!carId) return [];
       const { data, error } = await supabase
         .from('car_reservations')
         .select(
           '*, customer:customers(id, first_name, last_name, company_name, customer_type, phone, email), agent:profiles!car_reservations_reserved_by_profiles_fkey(id, full_name)'
         )
-        .eq('car_id', carId);
+        .eq('car_id', carId)
+        .abortSignal(signal);
       if (error) throw error;
       return (data || []) as CarReservationByCar[];
     },
@@ -253,7 +254,7 @@ export function useCarReservationMutations() {
 export function useCarReservations(customerId?: string) {
   const query = useQuery({
     queryKey: queryKeys.carReservationsByCustomer(customerId),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!customerId) return [];
       const { data, error } = await supabase
         .from('car_reservations')
@@ -261,6 +262,7 @@ export function useCarReservations(customerId?: string) {
           '*, car:cars(id, make, model, year, stock_number, vin, list_price), agent:profiles!car_reservations_reserved_by_profiles_fkey(id, full_name)'
         )
         .eq('customer_id', customerId)
+        .abortSignal(signal)
         .order('reserved_at', { ascending: false });
       if (error) throw error;
       return (data || []) as CarReservation[];

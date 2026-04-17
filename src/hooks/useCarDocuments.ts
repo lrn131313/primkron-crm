@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
-import { validateFileMagicBytes } from '@/lib/fileValidation';
 import { supabase } from '@/integrations/supabase/client';
+import { validateFileMagicBytes } from '@/lib/fileValidation';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface CarDocument {
   id: string;
@@ -27,13 +28,14 @@ export function useCarDocuments(carId: string, options?: { enabled?: boolean }) 
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ['car-documents', carId],
-    queryFn: async () => {
+    queryKey: queryKeys.carDocuments(carId),
+    queryFn: async ({ signal }) => {
       const { data, error } = await supabase
         .from('car_documents')
         .select('*')
         .eq('car_id', carId)
         .is('deleted_at', null)
+        .abortSignal(signal)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return (data || []) as CarDocument[];
@@ -74,7 +76,7 @@ export function useCarDocuments(carId: string, options?: { enabled?: boolean }) 
     },
     onSuccess: () => {
       toast.success('Document încărcat cu succes.');
-      queryClient.invalidateQueries({ queryKey: ['car-documents', carId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carDocuments(carId) });
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Nu s-a putut încărca documentul.');
@@ -101,7 +103,7 @@ export function useCarDocuments(carId: string, options?: { enabled?: boolean }) 
     },
     onSuccess: () => {
       toast.success('Document șters.');
-      queryClient.invalidateQueries({ queryKey: ['car-documents', carId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carDocuments(carId) });
     },
     onError: () => {
       toast.error('Nu s-a putut șterge documentul.');

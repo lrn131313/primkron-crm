@@ -30,13 +30,14 @@ export const useCarImages = ({ carId, dealershipId }: UseCarImagesOptions) => {
   // Fetch existing images for a car
   const imagesQuery = useQuery({
     queryKey: queryKeys.carImages(carId),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!carId) return [];
 
       const { data, error } = await supabase
         .from('car_images')
         .select('*')
         .eq('car_id', carId)
+        .abortSignal(signal)
         .order('display_order', { ascending: true });
 
       if (error) throw error;

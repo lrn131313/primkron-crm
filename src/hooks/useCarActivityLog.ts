@@ -49,7 +49,7 @@ export function useCarActivityLog(
 
   return useQuery({
     queryKey: [...queryKeys.carActivityLog(carId), limit, entityTypes],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!carId) return { items: [] as ActivityLogEntry[], hasMore: false };
 
       let query = supabase
@@ -58,6 +58,7 @@ export function useCarActivityLog(
           'id, action_type, entity_type, entity_id, description, user_name, created_at, metadata'
         )
         .eq('car_id', carId)
+        .abortSignal(signal)
         .order('created_at', { ascending: false })
         .limit(limit + 1);
 

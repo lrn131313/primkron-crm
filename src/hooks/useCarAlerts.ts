@@ -62,7 +62,7 @@ export function useCarAlerts() {
 
   const { data: cars, isLoading } = useQuery({
     queryKey: queryKeys.carAlerts(dealershipId),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const thirtyDaysFromNow = new Date();
       thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
       const cutoff = thirtyDaysFromNow.toISOString().split('T')[0];
@@ -74,6 +74,7 @@ export function useCarAlerts() {
         .neq('status', 'sold')
         .is('deleted_at', null)
         .or(`itp_expiry_date.lte.${cutoff},rca_expiry_date.lte.${cutoff}`)
+        .abortSignal(signal)
         .order('itp_expiry_date', { ascending: true });
 
       if (error) throw error;

@@ -1,19 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 export function useCarShare(carId: string | undefined) {
   const queryClient = useQueryClient();
 
   // Get existing shares for this car
   const sharesQuery = useQuery({
-    queryKey: ['car-shares', carId],
-    queryFn: async () => {
+    queryKey: queryKeys.carShares(carId),
+    queryFn: async ({ signal }) => {
       const { data, error } = await supabase
         .from('car_shares')
         .select('*')
         .eq('car_id', carId!)
         .eq('is_active', true)
+        .abortSignal(signal)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data;
@@ -51,7 +53,7 @@ export function useCarShare(carId: string | undefined) {
       return data.token;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['car-shares', carId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carShares(carId) });
     },
   });
 
@@ -65,7 +67,7 @@ export function useCarShare(carId: string | undefined) {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['car-shares', carId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carShares(carId) });
       toast.success('Link dezactivat');
     },
   });

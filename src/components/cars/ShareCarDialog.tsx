@@ -25,6 +25,7 @@ import { useAuth } from '@/hooks/useAuth';
 import type { Car } from '@/hooks/useCars';
 import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 interface ShareCarDialogProps {
   car: Car;
@@ -68,7 +69,7 @@ export function ShareCarDialog({ car, open, onOpenChange }: ShareCarDialogProps)
   const [expiration, setExpiration] = useState<string>('none');
   const pdfGenerator = useServerPdfGenerate();
 
-  const shareQueryKey = ['car-shares', car.id];
+  const shareQueryKey = queryKeys.carShares(car.id);
 
   // Fetch existing shares
   const { data: shares = [], isLoading } = useQuery({

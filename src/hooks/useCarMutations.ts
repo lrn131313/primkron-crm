@@ -27,6 +27,14 @@ function isInfinitePages(value: unknown): value is InfiniteData<PageShape> {
   return !!first && Array.isArray(first.rows);
 }
 
+type FlatSnapshot = Array<[readonly unknown[], Car]>;
+type PageSnapshot = Array<[readonly unknown[], Car]>;
+
+interface MutationContext {
+  prevRows: FlatSnapshot;
+  prevPages: PageSnapshot;
+}
+
 const CAR_STATUS_LABELS: Record<string, string> = {
   available: 'Disponibil',
   reserved: 'Rezervat',
@@ -165,8 +173,9 @@ export const useCarMutations = () => {
         .eq('dealership_id', dealershipId);
 
       // Optimistic locking: only update if row hasn't changed since loaded.
-      // NOTE: We do NOT apply onMutate optimistic UI patches because they
-      // would flicker when this lock rejects concurrent edits.
+      // onMutate applies an optimistic patch; if this lock rejects the write,
+      // onError restores the per-row snapshot (brief flicker in the conflict
+      // path is acceptable — the toast explains the rejection).
       if (lockUpdatedAt) {
         query = query.eq('updated_at', lockUpdatedAt);
       }
@@ -181,6 +190,57 @@ export const useCarMutations = () => {
         throw error;
       }
       return { car: data, prevStatus: prevCar?.status, prevSoldTo: prevCar?.sold_to };
+    },
+    onMutate: async ({ id, ...updates }): Promise<MutationContext> => {
+      if (!dealershipId) {
+        return { prevRows: [], prevPages: [] };
+      }
+      const flatKey = [...queryKeys.cars, dealershipId];
+      const paginatedKey = [...queryKeys.cars, 'paginated', dealershipId];
+      await queryClient.cancelQueries({ queryKey: flatKey });
+      await queryClient.cancelQueries({ queryKey: paginatedKey });
+
+      const prevRows: FlatSnapshot = [];
+      const prevPages: PageSnapshot = [];
+
+      for (const [key, value] of queryClient.getQueriesData<Car[]>({ queryKey: flatKey })) {
+        if (!Array.isArray(value)) continue;
+        const row = value.find((c) => c.id === id);
+        if (row) prevRows.push([key, row]);
+      }
+      for (const [key, value] of queryClient.getQueriesData({ queryKey: paginatedKey })) {
+        if (!isInfinitePages(value)) continue;
+        for (const page of value.pages) {
+          const row = page.rows.find((c) => c.id === id);
+          if (row) prevPages.push([key, row]);
+        }
+      }
+
+      // Strip lock key + generated column from the optimistic patch so we
+      // don't show stale updated_at or clobber server-computed total_cost.
+      const {
+        updated_at: _lockKey,
+        total_cost: _generated,
+        ...safePatch
+      } = updates as Record<string, unknown>;
+
+      queryClient.setQueriesData<Car[]>({ queryKey: flatKey }, (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.map((c) => (c.id === id ? ({ ...c, ...safePatch } as Car) : c));
+      });
+
+      queryClient.setQueriesData<InfiniteData<PageShape>>({ queryKey: paginatedKey }, (old) => {
+        if (!isInfinitePages(old)) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page) => ({
+            ...page,
+            rows: page.rows.map((c) => (c.id === id ? ({ ...c, ...safePatch } as Car) : c)),
+          })),
+        };
+      });
+
+      return { prevRows, prevPages };
     },
     onSuccess: async (result) => {
       if (!result?.car) {
@@ -315,7 +375,30 @@ export const useCarMutations = () => {
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(car.id) });
     },
-    onError: (error) => {
+    onError: (error, _vars, context) => {
+      const ctx = context as MutationContext | undefined;
+      if (ctx?.prevRows) {
+        for (const [key, prevRow] of ctx.prevRows) {
+          queryClient.setQueryData<Car[]>(key, (old) => {
+            if (!Array.isArray(old)) return old;
+            return old.map((c) => (c.id === prevRow.id ? prevRow : c));
+          });
+        }
+      }
+      if (ctx?.prevPages) {
+        for (const [key, prevRow] of ctx.prevPages) {
+          queryClient.setQueryData<InfiniteData<PageShape>>(key, (old) => {
+            if (!isInfinitePages(old)) return old;
+            return {
+              ...old,
+              pages: old.pages.map((page) => ({
+                ...page,
+                rows: page.rows.map((c) => (c.id === prevRow.id ? prevRow : c)),
+              })),
+            };
+          });
+        }
+      }
       toast.error(error.message || 'Eroare la operația pe mașină.');
     },
   });
@@ -332,6 +415,57 @@ export const useCarMutations = () => {
 
       if (error) throw error;
       return carId;
+    },
+    onMutate: async (carId): Promise<MutationContext> => {
+      if (!dealershipId) {
+        return { prevRows: [], prevPages: [] };
+      }
+      const flatKey = [...queryKeys.cars, dealershipId];
+      const paginatedKey = [...queryKeys.cars, 'paginated', dealershipId];
+      await queryClient.cancelQueries({ queryKey: flatKey });
+      await queryClient.cancelQueries({ queryKey: paginatedKey });
+
+      const prevRows: FlatSnapshot = [];
+      const prevPages: PageSnapshot = [];
+
+      // Snapshot the row from every cache that holds it, then drop it
+      // optimistically so list views update instantly. On error, rollback
+      // restores the row to the same caches (position approximate — a
+      // refetch will re-sort anyway).
+      for (const [key, value] of queryClient.getQueriesData<Car[]>({ queryKey: flatKey })) {
+        if (!Array.isArray(value)) continue;
+        const row = value.find((c) => c.id === carId);
+        if (row) prevRows.push([key, row]);
+      }
+      for (const [key, value] of queryClient.getQueriesData({ queryKey: paginatedKey })) {
+        if (!isInfinitePages(value)) continue;
+        for (const page of value.pages) {
+          const row = page.rows.find((c) => c.id === carId);
+          if (row) prevPages.push([key, row]);
+        }
+      }
+
+      queryClient.setQueriesData<Car[]>({ queryKey: flatKey }, (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.filter((c) => c.id !== carId);
+      });
+
+      queryClient.setQueriesData<InfiniteData<PageShape>>({ queryKey: paginatedKey }, (old) => {
+        if (!isInfinitePages(old)) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page) => ({
+            ...page,
+            rows: page.rows.filter((c) => c.id !== carId),
+            totalCount:
+              typeof page.totalCount === 'number'
+                ? Math.max(0, page.totalCount - 1)
+                : page.totalCount,
+          })),
+        };
+      });
+
+      return { prevRows, prevPages };
     },
     onSuccess: (carId) => {
       // Drop the soft-deleted row from both cache shapes so list views
@@ -364,7 +498,44 @@ export const useCarMutations = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
     },
-    onError: (error) => {
+    onError: (error, _vars, context) => {
+      const ctx = context as MutationContext | undefined;
+      if (ctx?.prevRows) {
+        for (const [key, prevRow] of ctx.prevRows) {
+          queryClient.setQueryData<Car[]>(key, (old) => {
+            if (!Array.isArray(old)) return old;
+            // Re-insert the row if it was filtered out; otherwise leave it.
+            return old.some((c) => c.id === prevRow.id) ? old : [prevRow, ...old];
+          });
+        }
+      }
+      if (ctx?.prevPages) {
+        const restored = new Set<string>();
+        for (const [key, prevRow] of ctx.prevPages) {
+          const slot = `${JSON.stringify(key)}::${prevRow.id}`;
+          if (restored.has(slot)) continue;
+          restored.add(slot);
+          queryClient.setQueryData<InfiniteData<PageShape>>(key, (old) => {
+            if (!isInfinitePages(old) || old.pages.length === 0) return old;
+            if (old.pages.some((p) => p.rows.some((c) => c.id === prevRow.id))) return old;
+            const [firstPage, ...rest] = old.pages;
+            return {
+              ...old,
+              pages: [
+                {
+                  ...firstPage,
+                  rows: [prevRow, ...firstPage.rows],
+                  totalCount:
+                    typeof firstPage.totalCount === 'number'
+                      ? firstPage.totalCount + 1
+                      : firstPage.totalCount,
+                },
+                ...rest,
+              ],
+            };
+          });
+        }
+      }
       toast.error(error.message || 'Eroare la operația pe mașină.');
     },
   });
