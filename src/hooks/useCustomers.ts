@@ -126,7 +126,7 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
     placeholderData: keepPreviousData,
     queryKey: [...queryKeys.customers, dealershipId, filters],
     staleTime: 5 * 60 * 1000,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!dealershipId) return [];
 
       let query = supabase
@@ -134,6 +134,7 @@ export const useCustomers = (filters: CustomersFilters = {}) => {
         .select('*, active_deal:sales_pipeline(id, stage, deal_name)')
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
+        .abortSignal(signal)
         .order('updated_at', { ascending: false, nullsFirst: false });
 
       // Fetch single customer by ID
@@ -235,7 +236,7 @@ export const useCustomerSearch = (term: string, options: { enabled?: boolean } =
     queryKey: [...queryKeys.customers, 'search', dealershipId, trimmed],
     staleTime: 60 * 1000,
     enabled: (options.enabled ?? true) && !!dealershipId,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!dealershipId) return [] as Customer[];
 
       let query = supabase
@@ -245,6 +246,7 @@ export const useCustomerSearch = (term: string, options: { enabled?: boolean } =
         )
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
+        .abortSignal(signal)
         .order('updated_at', { ascending: false, nullsFirst: false })
         .limit(30);
 
@@ -295,13 +297,14 @@ export const useCustomerById = (id?: string) => {
     queryKey: [...queryKeys.customers, 'by-id', dealershipId, id],
     staleTime: 5 * 60 * 1000,
     enabled: !!id && !!dealershipId,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const { data, error } = await supabase
         .from('customers')
         .select('*')
         .eq('id', id!)
         .eq('dealership_id', dealershipId!)
         .is('deleted_at', null)
+        .abortSignal(signal)
         .maybeSingle();
 
       if (error) throw error;

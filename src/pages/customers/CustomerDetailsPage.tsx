@@ -319,7 +319,7 @@ const CustomerDetailsPage = () => {
                   entityType: 'customer',
                   entityId: customer!.id,
                   customerId: customer!.id,
-                  description: `Client status: ${toLabel}`,
+                  description: `Client actualizat: ${toLabel}`,
                   metadata: { field: 'lead_status', from: previousStatus, to: value },
                 });
               } catch {

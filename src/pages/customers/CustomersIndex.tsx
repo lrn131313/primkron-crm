@@ -87,6 +87,9 @@ const CustomersIndex = () => {
   const {
     data: customers,
     isLoading,
+    hasMore,
+    loadMore,
+    isFetchingNextPage,
     updateCustomer,
     deleteCustomer,
     isDeleting,
@@ -247,6 +250,9 @@ const CustomersIndex = () => {
       <CustomersList
         customers={customers}
         isLoading={isLoading}
+        hasMore={hasMore}
+        onLoadMore={loadMore}
+        isFetchingNextPage={isFetchingNextPage}
         onView={handleViewCustomer}
         onEdit={handleEditClick}
         onDelete={handleDeleteClick}
