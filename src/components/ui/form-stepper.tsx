@@ -40,7 +40,7 @@ export function FormStepper({ steps, activeStep, onStepChange }: FormStepperProp
   return (
     <div
       ref={containerRef}
-      className="flex items-start justify-between overflow-x-auto sm:overflow-visible scrollbar-none"
+      className="flex items-start justify-between overflow-x-auto sm:overflow-visible scrollbar-primary pb-2 -mb-2"
     >
       {steps.map((step, idx) => {
         const isCompleted = idx < currentIdx;
