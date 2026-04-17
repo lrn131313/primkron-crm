@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { type InfiniteData, skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   CheckCircle2,
@@ -111,25 +111,26 @@ export default function TaskDetailPage() {
     isLoading,
     error,
   } = useQuery({
-    queryKey: queryKeys.task(id!),
-    queryFn: async () => {
-      if (!id) return null;
-      const { data, error } = await supabase
-        .from('tasks')
-        .select(`
-          *,
-          task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
-          assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
-          creator:profiles!tasks_created_by_fkey(id, full_name),
-          customer:customers!related_customer_id(id, first_name, last_name, company_name, customer_type, phone, email, city, county, cnp, cui, lead_status),
-          car:cars!related_car_id(id, make, model, year, stock_number, vin, mileage, list_price, fuel_type, transmission, horsepower, status, vehicle_condition, primary_image_url)
-        `)
-        .eq('id', id)
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!id,
+    queryKey: queryKeys.task(id ?? ''),
+    queryFn: id
+      ? async ({ signal }) => {
+          const { data, error } = await supabase
+            .from('tasks')
+            .select(`
+              *,
+              task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
+              assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
+              creator:profiles!tasks_created_by_fkey(id, full_name),
+              customer:customers!related_customer_id(id, first_name, last_name, company_name, customer_type, phone, email, city, county, cnp, cui, lead_status),
+              car:cars!related_car_id(id, make, model, year, stock_number, vin, mileage, list_price, fuel_type, transmission, horsepower, status, vehicle_condition, primary_image_url)
+            `)
+            .eq('id', id)
+            .abortSignal(signal)
+            .single();
+          if (error) throw error;
+          return data;
+        }
+      : skipToken,
     refetchOnMount: 'always',
   });
 
@@ -152,9 +153,13 @@ export default function TaskDetailPage() {
 
   const { data: ownerIds = new Set<string>() } = useQuery({
     queryKey: ['owner-ids', profile?.dealership_id],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!profile?.dealership_id) return new Set<string>();
-      const { data } = await supabase.from('user_roles').select('user_id').in('role', ['owner']);
+      const { data } = await supabase
+        .from('user_roles')
+        .select('user_id')
+        .in('role', ['owner'])
+        .abortSignal(signal);
       return new Set((data ?? []).map((r) => r.user_id));
     },
     enabled: !!profile?.dealership_id,
@@ -190,20 +195,76 @@ export default function TaskDetailPage() {
   // ─── Handlers ───────────────────────────────────────────────────────
 
   const handleStatusChange = async (newStatus: string) => {
-    if (!task || isStatusChanging) return;
+    if (!id || !task || isStatusChanging) return;
     const oldStatus = task.status;
-    const snapshot = queryClient.getQueryData(queryKeys.task(id!));
+    const detailKey = queryKeys.task(id);
+    const dealershipId = profile?.dealership_id;
+    const flatKey = dealershipId ? [...queryKeys.tasks, dealershipId] : null;
+    const paginatedKey = dealershipId ? [...queryKeys.tasks, 'paginated', dealershipId] : null;
     setIsStatusChanging(true);
 
     const now = new Date().toISOString();
     const updates: Record<string, unknown> = { status: newStatus, updated_at: now };
-    if (newStatus === 'completed') updates.completed_at = now;
-    else updates.completed_at = null;
+    updates.completed_at = newStatus === 'completed' ? now : null;
 
-    queryClient.setQueryData(
-      queryKeys.task(id!),
-      (old: Record<string, unknown> | null | undefined) => (old ? { ...old, ...updates } : old)
+    // Snapshot ALL affected caches so rollback is symmetric on failure.
+    // Mirrors the per-row snapshot pattern in useTaskMutations.updateTask so
+    // list views don't drift from the detail page when the mutation fails.
+    const detailSnapshot = queryClient.getQueryData(detailKey);
+    const flatSnapshots: Array<[readonly unknown[], TaskWithRelations]> = [];
+    const pageSnapshots: Array<[readonly unknown[], TaskWithRelations]> = [];
+
+    if (flatKey) {
+      for (const [key, value] of queryClient.getQueriesData<TaskWithRelations[]>({
+        queryKey: flatKey,
+      })) {
+        if (!Array.isArray(value)) continue;
+        const row = value.find((r) => r.id === task.id);
+        if (row) flatSnapshots.push([key, row]);
+      }
+    }
+    if (paginatedKey) {
+      for (const [key, value] of queryClient.getQueriesData<
+        InfiniteData<{ rows: TaskWithRelations[] }>
+      >({ queryKey: paginatedKey })) {
+        if (!value || !Array.isArray(value.pages)) continue;
+        for (const page of value.pages) {
+          const row = page.rows?.find((r) => r.id === task.id);
+          if (row) {
+            pageSnapshots.push([key, row]);
+            break;
+          }
+        }
+      }
+    }
+
+    // Optimistic patch on detail + list + paginated caches
+    queryClient.setQueryData(detailKey, (old: Record<string, unknown> | null | undefined) =>
+      old ? { ...old, ...updates } : old
     );
+    if (flatKey) {
+      queryClient.setQueriesData<TaskWithRelations[]>({ queryKey: flatKey }, (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.map((r) => (r.id === task.id ? ({ ...r, ...updates } as TaskWithRelations) : r));
+      });
+    }
+    if (paginatedKey) {
+      queryClient.setQueriesData<InfiniteData<{ rows: TaskWithRelations[] }>>(
+        { queryKey: paginatedKey },
+        (old) => {
+          if (!old || !Array.isArray(old.pages)) return old;
+          return {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              rows: page.rows.map((r) =>
+                r.id === task.id ? ({ ...r, ...updates } as TaskWithRelations) : r
+              ),
+            })),
+          };
+        }
+      );
+    }
 
     try {
       if (!perms.needsRpcForStatus) {
@@ -227,7 +288,7 @@ export default function TaskDetailPage() {
           entityId: task.id,
           customerId: task.related_customer_id || undefined,
           carId: task.related_car_id || undefined,
-          description: `Sarcină status: ${newLabel}`,
+          description: `Sarcină actualizată: ${newLabel}`,
           metadata: { old_status: oldStatus, new_status: newStatus },
         });
       }
@@ -236,9 +297,26 @@ export default function TaskDetailPage() {
       queryClient.invalidateQueries({ queryKey: ['activity-log'] });
       // INV-40: invalidate task history so Activity tab refreshes live (no setTimeout).
       queryClient.invalidateQueries({ queryKey: queryKeys.taskHistory(id) });
-      await queryClient.refetchQueries({ queryKey: queryKeys.task(id!) });
+      await queryClient.refetchQueries({ queryKey: detailKey });
     } catch (err: unknown) {
-      if (snapshot) queryClient.setQueryData(queryKeys.task(id!), snapshot);
+      if (detailSnapshot) queryClient.setQueryData(detailKey, detailSnapshot);
+      for (const [key, prev] of flatSnapshots) {
+        queryClient.setQueryData<TaskWithRelations[]>(key, (old) =>
+          Array.isArray(old) ? old.map((r) => (r.id === prev.id ? prev : r)) : old
+        );
+      }
+      for (const [key, prev] of pageSnapshots) {
+        queryClient.setQueryData<InfiniteData<{ rows: TaskWithRelations[] }>>(key, (old) => {
+          if (!old || !Array.isArray(old.pages)) return old;
+          return {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              rows: page.rows.map((r) => (r.id === prev.id ? prev : r)),
+            })),
+          };
+        });
+      }
       toast.error(err instanceof Error ? err.message : 'Nu s-a putut actualiza statusul.');
     } finally {
       setIsStatusChanging(false);
@@ -293,59 +371,71 @@ export default function TaskDetailPage() {
   const statusLabel =
     TASK_STATUSES.find((s) => s.value === normalizedStatus)?.label ?? task?.status ?? EMPTY;
 
-  const kpiConfigs: Record<string, KPICardConfig[]> = {
-    default: [
-      {
-        label: 'Zile rămase',
-        value: daysLabel,
-        icon: Clock,
-        iconBg: isOverdue ? kpiColors.red.bg : kpiColors.blue.bg,
-        iconColor: isOverdue ? kpiColors.red.text : kpiColors.blue.text,
-      },
-      {
-        label: 'Prioritate',
-        value: priorityLabel,
-        icon: AlertCircle,
-        iconBg:
-          task?.priority === 'high'
-            ? kpiColors.rose.bg
-            : task?.priority === 'medium'
-              ? kpiColors.amber.bg
-              : kpiColors.emerald.bg,
-        iconColor:
-          task?.priority === 'high'
-            ? kpiColors.rose.text
-            : task?.priority === 'medium'
-              ? kpiColors.amber.text
-              : kpiColors.emerald.text,
-      },
-      {
-        label: 'Status',
-        value: statusLabel,
-        icon: CheckCircle2,
-        iconBg:
-          normalizedStatus === 'completed'
-            ? kpiColors.emerald.bg
-            : normalizedStatus === 'in_progress'
-              ? kpiColors.blue.bg
-              : kpiColors.amber.bg,
-        iconColor:
-          normalizedStatus === 'completed'
-            ? kpiColors.emerald.text
-            : normalizedStatus === 'in_progress'
-              ? kpiColors.blue.text
-              : kpiColors.amber.text,
-      },
-      {
-        label: 'Note',
-        value: String(taskNotes.length),
-        icon: MessageSquare,
-        iconBg: kpiColors.purple.bg,
-        iconColor: kpiColors.purple.text,
-        onClick: () => changeTab('note'),
-      },
-    ],
-  };
+  const kpiConfigs = useMemo<Record<string, KPICardConfig[]>>(
+    () => ({
+      default: [
+        {
+          label: 'Zile rămase',
+          value: daysLabel,
+          icon: Clock,
+          iconBg: isOverdue ? kpiColors.red.bg : kpiColors.blue.bg,
+          iconColor: isOverdue ? kpiColors.red.text : kpiColors.blue.text,
+        },
+        {
+          label: 'Prioritate',
+          value: priorityLabel,
+          icon: AlertCircle,
+          iconBg:
+            task?.priority === 'high'
+              ? kpiColors.rose.bg
+              : task?.priority === 'medium'
+                ? kpiColors.amber.bg
+                : kpiColors.emerald.bg,
+          iconColor:
+            task?.priority === 'high'
+              ? kpiColors.rose.text
+              : task?.priority === 'medium'
+                ? kpiColors.amber.text
+                : kpiColors.emerald.text,
+        },
+        {
+          label: 'Status',
+          value: statusLabel,
+          icon: CheckCircle2,
+          iconBg:
+            normalizedStatus === 'completed'
+              ? kpiColors.emerald.bg
+              : normalizedStatus === 'in_progress'
+                ? kpiColors.blue.bg
+                : kpiColors.amber.bg,
+          iconColor:
+            normalizedStatus === 'completed'
+              ? kpiColors.emerald.text
+              : normalizedStatus === 'in_progress'
+                ? kpiColors.blue.text
+                : kpiColors.amber.text,
+        },
+        {
+          label: 'Note',
+          value: String(taskNotes.length),
+          icon: MessageSquare,
+          iconBg: kpiColors.purple.bg,
+          iconColor: kpiColors.purple.text,
+          onClick: () => changeTab('note'),
+        },
+      ],
+    }),
+    [
+      daysLabel,
+      isOverdue,
+      priorityLabel,
+      task?.priority,
+      statusLabel,
+      normalizedStatus,
+      taskNotes.length,
+      changeTab,
+    ]
+  );
 
   // ─── RENDER ─────────────────────────────────────────────────────────
 

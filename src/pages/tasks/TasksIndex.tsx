@@ -57,6 +57,9 @@ const TasksIndex = () => {
   const {
     data: tasks,
     isLoading,
+    hasMore,
+    loadMore,
+    isFetchingNextPage,
     error,
     updateTask,
     deleteTask,
@@ -293,6 +296,9 @@ const TasksIndex = () => {
         <TasksList
           tasks={tasks}
           isLoading={isLoading}
+          hasMore={hasMore}
+          onLoadMore={loadMore}
+          isFetchingNextPage={isFetchingNextPage}
           selectedIds={selectedIds}
           onSelectionChange={setSelectedIds}
           onViewDetails={handleViewDetails}

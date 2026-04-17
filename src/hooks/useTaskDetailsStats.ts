@@ -40,12 +40,13 @@ export function useTaskDetailsStats(input: UseTaskDetailsStatsInput): TaskDetail
 
   const { data: attachmentsCount = 0 } = useQuery({
     queryKey: ['task-attachments-count', taskId],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!taskId) return 0;
       const { count, error } = await supabase
         .from('task_attachments')
         .select('id', { count: 'exact', head: true })
-        .eq('task_id', taskId);
+        .eq('task_id', taskId)
+        .abortSignal(signal);
       if (error) return 0;
       return count ?? 0;
     },

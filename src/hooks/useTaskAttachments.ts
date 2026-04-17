@@ -27,12 +27,13 @@ export function useTaskAttachments(taskId: string | null) {
 
   const { data: attachments = [], isLoading } = useQuery({
     queryKey: queryKeys.taskAttachments(taskId ?? undefined),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!taskId) return [];
       const { data, error } = await supabase
         .from('task_attachments')
         .select('*, uploader:profiles!task_attachments_uploaded_by_fkey(id, full_name)')
         .eq('task_id', taskId)
+        .abortSignal(signal)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data as TaskAttachment[];

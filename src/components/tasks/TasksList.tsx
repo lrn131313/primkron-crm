@@ -24,6 +24,10 @@ interface TasksListProps {
   onBatchDelete?: () => void;
   onBatchExport?: () => void;
   onClearSelection?: () => void;
+  /** Infinite-scroll wiring (server keyset pagination) */
+  hasMore?: boolean;
+  onLoadMore?: () => void;
+  isFetchingNextPage?: boolean;
 }
 
 const ITEMS_PER_PAGE = 20;
@@ -45,10 +49,31 @@ export function TasksList({
   onBatchDelete,
   onBatchExport,
   onClearSelection,
+  hasMore,
+  onLoadMore,
+  isFetchingNextPage,
 }: TasksListProps) {
   const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  // INV-pagination: IntersectionObserver on sentinel — auto-loads next server
+  // page when user scrolls near the bottom of the loaded list. Mirrors
+  // CustomersList to give Tasks real pagination parity.
+  useEffect(() => {
+    if (!onLoadMore || !hasMore || isFetchingNextPage) return;
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) onLoadMore();
+      },
+      { rootMargin: '300px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [onLoadMore, hasMore, isFetchingNextPage]);
 
   const totalPages = Math.max(1, Math.ceil(tasks.length / ITEMS_PER_PAGE));
   const page = Math.min(currentPage, totalPages);
@@ -165,6 +190,12 @@ export function TasksList({
         onBatchExport={onBatchExport}
         onClearSelection={clearSelection}
       />
+
+      {/* Infinite-scroll sentinel + loading indicator */}
+      {hasMore && <div ref={sentinelRef} aria-hidden="true" className="h-px" />}
+      {isFetchingNextPage && (
+        <p className="text-center text-sm text-muted-foreground py-2">Se încarcă…</p>
+      )}
 
       {tasks.length > 0 && (
         <div className="flex items-center justify-between gap-2 px-2">

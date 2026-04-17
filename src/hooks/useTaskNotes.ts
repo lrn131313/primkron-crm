@@ -26,12 +26,13 @@ export function useTaskNotes(taskId: string | null) {
 
   const { data: notes = [], isLoading } = useQuery({
     queryKey: queryKeys.taskNotes(taskId ?? undefined),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!taskId) return [];
       const { data, error } = await supabase
         .from('task_notes')
         .select('*, author:profiles!task_notes_created_by_profiles_fkey(id, full_name, avatar_url)')
         .eq('task_id', taskId)
+        .abortSignal(signal)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data as TaskNote[];

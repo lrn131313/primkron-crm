@@ -263,7 +263,7 @@ export function useTasks(filters: TasksFilters = {}) {
   } = useQuery({
     placeholderData: keepPreviousData,
     queryKey: ['tasks', profile?.dealership_id, profile?.id, role, serverFilters],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!profile?.dealership_id) return [];
 
       // Agent on /tasks page: filter to assigned tasks only via !inner join
@@ -298,7 +298,8 @@ export function useTasks(filters: TasksFilters = {}) {
       let query = supabase
         .from('tasks')
         .select(selectStr)
-        .eq('dealership_id', profile.dealership_id);
+        .eq('dealership_id', profile.dealership_id)
+        .abortSignal(signal);
 
       if (isAgentFiltered) {
         query = query.eq('my_assignment.user_id', profile.id);

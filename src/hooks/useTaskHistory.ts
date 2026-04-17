@@ -22,13 +22,14 @@ export interface TaskHistoryEntry {
 
 export function useTaskHistory(taskId: string | null) {
   const { data: history = [], isLoading } = useQuery({
-    queryKey: ['task-history', taskId],
-    queryFn: async () => {
+    queryKey: queryKeys.taskHistory(taskId ?? undefined),
+    queryFn: async ({ signal }) => {
       if (!taskId) return [];
       const { data, error } = await supabase
         .from('task_history')
         .select('*, changer:profiles!task_history_changed_by_fkey(id, full_name, avatar_url)')
         .eq('task_id', taskId)
+        .abortSignal(signal)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data as TaskHistoryEntry[];
