@@ -2147,11 +2147,6 @@ export const CarFormContent = ({
           isDeleting={imageProps.isDeleting}
           disabled={imageProps.disabled}
         />
-        {!isEditMode && imageProps.pendingImages.length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            Imaginile vor fi incarcate dupa salvarea masinii.
-          </p>
-        )}
 
         {/* Notes — managed via detail page NotesTab (car_notes table) */}
       </TabsContent>
