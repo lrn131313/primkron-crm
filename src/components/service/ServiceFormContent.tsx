@@ -54,7 +54,7 @@ export function ServiceFormContent() {
               {idx < SERVICE_FORM_STEPS.length - 1 && (
                 <div
                   className={cn(
-                    'flex-1 h-px mt-4 mx-3 min-w-[24px] transition-colors duration-300',
+                    'flex-1 h-px mt-4 mx-3 transition-colors duration-300',
                     idx < currentIdx ? 'bg-primary' : 'bg-border'
                   )}
                 />

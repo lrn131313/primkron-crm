@@ -28,7 +28,7 @@ interface ActionConfig {
 const ACTION_CONFIG: Record<string, ActionConfig> = {
   service_created: { icon: Plus, bg: 'bg-emerald-500' },
   service_updated: { icon: Pencil, bg: 'bg-blue-500' },
-  service_status_changed: { icon: Wrench, bg: 'bg-indigo-500' },
+  service_status_changed: { icon: Wrench, bg: 'bg-green-500' },
   service_deleted: { icon: Trash2, bg: 'bg-red-500' },
   note_created: { icon: MessageSquare, bg: 'bg-purple-500' },
   note_updated: { icon: Pencil, bg: 'bg-purple-500' },
@@ -76,7 +76,7 @@ function groupByRelativeTime(entries: ServiceActivityLogEntry[]) {
 function ServiceActivityEntry({ entry }: { entry: ServiceActivityLogEntry }) {
   const { icon: Icon, bg } = getActionConfig(entry.action_type);
   return (
-    <div className="flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-muted/30 transition-all">
+    <div className="flex items-start gap-3 rounded-md py-3 px-3 border border-border/60 bg-muted/50 hover:bg-muted/70 transition-all">
       <div className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 ${bg}`}>
         <Icon className="h-3.5 w-3.5 text-white" />
       </div>
