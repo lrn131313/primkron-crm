@@ -1,18 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
 import { differenceInDays } from 'date-fns';
-import { ChevronDown, DollarSign, Info, MessageSquare, Shield, X } from 'lucide-react';
+import { ChevronDown, DollarSign, Info, MessageSquare, Shield } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import carImagePlaceholder from '@/assets/placeholders/car-image-placeholder.svg';
 import { FieldGrid } from '@/components/customers/FieldGrid';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { Car } from '@/hooks/useCars';
-import { supabase } from '@/integrations/supabase/client';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { CarStatusBadge } from '../CarStatusBadge';
 import { ItpRcaAlerts } from '../ItpRcaBadge';
+import { CarImageCard } from './CarImageCard';
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -80,7 +77,6 @@ function getDaysInStockColor(days: number): string {
 
 export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProps) {
   const fmt = useCurrencyFormat();
-  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
   // Collapsible state for Vehicle Details card
   const [detailsExpanded, setDetailsExpanded] = useState(() => {
@@ -102,27 +98,6 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
     }
   };
 
-  // Fetch car images
-  const { data: carImages } = useQuery({
-    queryKey: ['car-images', car.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('car_images')
-        .select('*')
-        .eq('car_id', car.id)
-        .order('is_primary', { ascending: false })
-        .order('display_order', { ascending: true });
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!car.id,
-  });
-
-  const images = carImages || [];
-  const heroImage = images[0]?.image_url || car.primary_image_url;
-  const thumbnailImages = images.slice(0, 5);
-  const overflowCount = images.length > 5 ? images.length - 5 : 0;
-
   const daysInStock = getDaysInStock(car.invoice_date);
   const hasNotes = !!car.inspection_notes;
 
@@ -137,49 +112,7 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
     <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-3 items-start">
       {/* ── LEFT COLUMN ─────────────────────────────────────────── */}
       <div className="space-y-5">
-        {/* Card: Cover Photo */}
-        <div className="rounded-xl border border-border bg-card p-5">
-          {heroImage ? (
-            <>
-              {/* biome-ignore lint/a11y/useKeyWithClickEvents: image click */}
-              <img
-                src={heroImage}
-                alt={`${car.make} ${car.model}`}
-                className="w-full max-w-[280px] aspect-square object-cover rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
-                onClick={() => setLightboxImage(heroImage)}
-              />
-              {images.length > 1 && (
-                <div className="flex items-center gap-2 mt-3">
-                  {thumbnailImages.map((img) => (
-                    // biome-ignore lint/a11y/useKeyWithClickEvents: thumbnail click
-                    <img
-                      key={img.id}
-                      src={img.image_url}
-                      alt=""
-                      className="h-16 w-16 rounded-md object-cover border border-border cursor-pointer hover:opacity-80 transition-opacity"
-                      onClick={() => setLightboxImage(img.image_url)}
-                    />
-                  ))}
-                  {overflowCount > 0 && (
-                    <div className="h-16 w-16 rounded-md border border-border bg-muted flex items-center justify-center">
-                      <span className="text-sm font-medium text-muted-foreground">
-                        +{overflowCount}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="w-full max-w-[280px] rounded-lg border border-border/60 bg-slate-50 overflow-hidden">
-              <img
-                src={carImagePlaceholder}
-                alt="Placeholder imagine mașină"
-                className="block w-full aspect-square object-cover"
-              />
-            </div>
-          )}
-        </div>
+        <CarImageCard car={car} />
 
         {/* Card: Vehicle Details (collapsible) */}
         <div className="rounded-xl border border-border bg-card p-5">
@@ -453,23 +386,6 @@ export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProp
           </div>
         )}
       </div>
-
-      {/* Lightbox */}
-      <Dialog open={!!lightboxImage} onOpenChange={() => setLightboxImage(null)}>
-        <DialogContent className="max-w-3xl p-0 bg-transparent border-none shadow-none [&>button]:text-white [&>button]:bg-black/50 [&>button]:rounded-full [&>button]:h-8 [&>button]:w-8">
-          <DialogTitle className="sr-only">
-            {car.make} {car.model}
-          </DialogTitle>
-          <DialogDescription className="sr-only">Imagine mașină mărită</DialogDescription>
-          {lightboxImage && (
-            <img
-              src={lightboxImage}
-              alt={`${car.make} ${car.model}`}
-              className="w-full rounded-lg"
-            />
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
