@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 interface CarInvoicesTabProps {
   carId: string;
@@ -66,8 +67,8 @@ export function CarInvoicesTab({ carId }: CarInvoicesTabProps) {
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ['car-invoices', carId],
-    queryFn: async () => {
+    queryKey: queryKeys.carInvoices(carId),
+    queryFn: async ({ signal }) => {
       // Invoices linked to sales that reference this car
       const { data, error } = await supabase
         .from('invoices')
@@ -76,6 +77,7 @@ export function CarInvoicesTab({ carId }: CarInvoicesTabProps) {
         )
         .not('sale_id', 'is', null)
         .is('deleted_at', null)
+        .abortSignal(signal)
         .order('issue_date', { ascending: false });
       if (error) throw error;
       // Filter to invoices where sale.car_id matches

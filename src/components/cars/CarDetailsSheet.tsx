@@ -46,6 +46,7 @@ import { EQUIPMENT_CATEGORIES } from '@/constants/carEquipment';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { Car } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 import { CarStatusBadge } from './CarStatusBadge';
 import { ItpRcaAlerts } from './ItpRcaBadge';
 
@@ -114,13 +115,14 @@ export function CarDetailsSheet({
 
   // Fetch all images for this car
   const { data: carImages } = useQuery({
-    queryKey: ['car-images', car?.id],
-    queryFn: async () => {
+    queryKey: queryKeys.carImages(car?.id),
+    queryFn: async ({ signal }) => {
       if (!car?.id) return [];
       const { data, error } = await supabase
         .from('car_images')
         .select('*')
         .eq('car_id', car.id)
+        .abortSignal(signal)
         .order('is_primary', { ascending: false })
         .order('display_order', { ascending: true });
       if (error) throw error;

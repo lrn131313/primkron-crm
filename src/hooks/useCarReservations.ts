@@ -240,7 +240,6 @@ export function useCarReservationMutations() {
     onSuccess: () => {
       toast.success('Rezervare actualizată');
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
-      queryClient.invalidateQueries({ queryKey: ['car-reservations'] });
       queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
     },
     onError: (error: Error) => {

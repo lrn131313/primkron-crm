@@ -15,6 +15,8 @@ export const queryKeys = {
   carReservationsByCustomer: (customerId?: string) => ['car-reservations', customerId] as const,
   carPriceHistory: (carId: string) => ['car-price-history', carId] as const,
   carSale: (carId: string) => ['car-sale', carId] as const,
+  carSales: (carId?: string) => ['car-sales', carId] as const,
+  carInvoices: (carId?: string) => ['car-invoices', carId] as const,
   carPipelineDeals: (carId: string) => ['car-pipeline-deals', carId] as const,
 
   // Customers

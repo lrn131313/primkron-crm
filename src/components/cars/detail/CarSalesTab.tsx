@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 interface CarSalesTabProps {
   carId: string;
@@ -22,8 +23,8 @@ export function CarSalesTab({ carId }: CarSalesTabProps) {
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ['car-sales', carId],
-    queryFn: async () => {
+    queryKey: queryKeys.carSales(carId),
+    queryFn: async ({ signal }) => {
       const { data, error } = await supabase
         .from('sales')
         .select(
@@ -31,6 +32,7 @@ export function CarSalesTab({ carId }: CarSalesTabProps) {
         )
         .eq('car_id', carId)
         .is('deleted_at', null)
+        .abortSignal(signal)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data || [];

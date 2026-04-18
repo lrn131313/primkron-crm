@@ -38,6 +38,7 @@ import { useServiceOrders } from '@/hooks/useServiceOrders';
 import { useTasks } from '@/hooks/useTasks';
 import { useTestDrivesByCar } from '@/hooks/useTestDrives';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 import { CarActivityTab } from './detail/CarActivityTab';
 import { CarDetailHeader } from './detail/CarDetailHeader';
 import { CarDetailKPIs } from './detail/CarDetailKPIs';
@@ -209,8 +210,8 @@ export function CarDetailPage({
 
   // ── Header data queries ─────────────────────────────────────────
   const { data: carSale } = useQuery({
-    queryKey: ['car-sale', car.id],
-    queryFn: async () => {
+    queryKey: queryKeys.carSale(car.id),
+    queryFn: async ({ signal }) => {
       const { data, error } = await supabase
         .from('sales')
         .select(
@@ -219,6 +220,7 @@ export function CarDetailPage({
         .eq('car_id', car.id)
         .is('deleted_at', null)
         .not('status', 'eq', 'cancelled')
+        .abortSignal(signal)
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
