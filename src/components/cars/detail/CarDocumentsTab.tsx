@@ -479,7 +479,7 @@ function UploadZone({
 
 // --- Main Component ---
 
-export function CarDocumentsTab({ car }: { car: Car }) {
+export function CarDocumentsTab({ car, enabled = true }: { car: Car; enabled?: boolean }) {
   const navigate = useNavigate();
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -493,7 +493,7 @@ export function CarDocumentsTab({ car }: { car: Car }) {
     isLoading: docsLoading,
     uploadDocument,
     deleteDocument,
-  } = useCarDocuments(car.id);
+  } = useCarDocuments(car.id, { enabled });
 
   const toggleGroup = (key: string) =>
     setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));

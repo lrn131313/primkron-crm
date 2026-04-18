@@ -222,11 +222,23 @@ export function CarDetailPage({
       },
       { id: 'echipament', content: <CarEquipmentDetailTab car={car} onUpdateCar={onUpdateCar} /> },
       { id: 'note', content: <CarNotesTab carId={car.id} /> },
-      { id: 'activitate', content: <CarActivityTab carId={car.id} /> },
+      {
+        id: 'activitate',
+        content: <CarActivityTab carId={car.id} enabled={activeTab === 'activitate'} />,
+      },
       { id: 'financiar', content: <CarFinancialsTab car={car} onUpdateCar={onUpdateCar} /> },
-      { id: 'vanzari', content: <CarSalesTab carId={car.id} /> },
-      { id: 'documente', content: <CarDocumentsTab car={car} /> },
-      { id: 'facturi', content: <CarInvoicesTab carId={car.id} /> },
+      {
+        id: 'vanzari',
+        content: <CarSalesTab carId={car.id} enabled={activeTab === 'vanzari'} />,
+      },
+      {
+        id: 'documente',
+        content: <CarDocumentsTab car={car} enabled={activeTab === 'documente'} />,
+      },
+      {
+        id: 'facturi',
+        content: <CarInvoicesTab carId={car.id} enabled={activeTab === 'facturi'} />,
+      },
       {
         id: 'rezervari',
         content: (
@@ -259,6 +271,7 @@ export function CarDetailPage({
       onUpdateReservation,
       onReserve,
       onAddTestDrive,
+      activeTab,
     ]
   );
 

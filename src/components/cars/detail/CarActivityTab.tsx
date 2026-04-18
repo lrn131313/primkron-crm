@@ -35,6 +35,7 @@ import { cn, safeFormatDate } from '@/lib/utils';
 
 interface CarActivityTabProps {
   carId: string;
+  enabled?: boolean;
 }
 
 interface EntityConfig {
@@ -249,7 +250,7 @@ function ActivityEntry({ entry }: { entry: ActivityLogEntry }) {
 
 // --- Main Component ---
 
-export function CarActivityTab({ carId }: CarActivityTabProps) {
+export function CarActivityTab({ carId, enabled = true }: CarActivityTabProps) {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -260,7 +261,7 @@ export function CarActivityTab({ carId }: CarActivityTabProps) {
     return selectedTypes.flatMap((key) => FILTER_TO_ENTITY_TYPES[key] || []);
   }, [selectedTypes]);
 
-  const { data, isLoading, error } = useCarActivityLog(carId, true, limit, serverEntityTypes);
+  const { data, isLoading, error } = useCarActivityLog(carId, enabled, limit, serverEntityTypes);
   const activityLog = data?.items ?? [];
   const hasMore = data?.hasMore ?? false;
 
@@ -274,6 +275,7 @@ export function CarActivityTab({ carId }: CarActivityTabProps) {
       if (error) throw error;
       return (data as Record<string, number>) ?? {};
     },
+    enabled: enabled && !!carId,
   });
 
   const toggleType = (value: string) => {

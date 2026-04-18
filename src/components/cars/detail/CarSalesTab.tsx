@@ -12,9 +12,10 @@ import { queryKeys } from '@/lib/queryKeys';
 
 interface CarSalesTabProps {
   carId: string;
+  enabled?: boolean;
 }
 
-export function CarSalesTab({ carId }: CarSalesTabProps) {
+export function CarSalesTab({ carId, enabled = true }: CarSalesTabProps) {
   const navigate = useNavigate();
   const fmt = useCurrencyFormat();
 
@@ -37,7 +38,7 @@ export function CarSalesTab({ carId }: CarSalesTabProps) {
       if (error) throw error;
       return data || [];
     },
-    enabled: !!carId,
+    enabled: !!carId && enabled,
   });
 
   if (isError)

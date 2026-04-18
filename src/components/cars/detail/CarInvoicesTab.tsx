@@ -11,6 +11,7 @@ import { queryKeys } from '@/lib/queryKeys';
 
 interface CarInvoicesTabProps {
   carId: string;
+  enabled?: boolean;
 }
 
 const INVOICE_TYPE_LABELS: Record<string, string> = {
@@ -60,7 +61,7 @@ const formatCurrency = (amount: number, currency = 'RON') =>
     minimumFractionDigits: 0,
   }).format(amount);
 
-export function CarInvoicesTab({ carId }: CarInvoicesTabProps) {
+export function CarInvoicesTab({ carId, enabled = true }: CarInvoicesTabProps) {
   const navigate = useNavigate();
   const {
     data: invoices = [],
@@ -85,7 +86,7 @@ export function CarInvoicesTab({ carId }: CarInvoicesTabProps) {
         (inv) => inv.sale && (inv.sale as { car_id: string | null }).car_id === carId
       );
     },
-    enabled: !!carId,
+    enabled: !!carId && enabled,
   });
 
   if (isError)
