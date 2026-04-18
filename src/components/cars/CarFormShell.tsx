@@ -129,7 +129,13 @@ export const CarFormShell = ({
                           : 'Adaugă Mașină'}
                   </Button>
                 ) : (
-                  <Button key="continue-btn" type="button" size="sm" onClick={onContinue}>
+                  <Button
+                    key="continue-btn"
+                    type="button"
+                    size="sm"
+                    variant={car ? 'outline' : 'default'}
+                    onClick={onContinue}
+                  >
                     Continuă
                   </Button>
                 )}

@@ -13,7 +13,13 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -170,6 +176,9 @@ export function ShareCarDialog({ car, open, onOpenChange }: ShareCarDialogProps)
           <DialogTitle>
             Distribuie {car.make} {car.model}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Generează un link public partajabil pentru această mașină.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">

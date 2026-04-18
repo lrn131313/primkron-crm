@@ -117,7 +117,7 @@ export function CarReserveDialog({
     selectedCustomerId !== null ||
     notes.trim() !== '' ||
     reservationType !== 'temporary' ||
-    (reservationType === 'deposit' && depositAmount !== '');
+    depositAmount !== '';
   const handleClose = () => {
     if (isDirty) {
       setShowCloseConfirm(true);
@@ -254,11 +254,7 @@ export function CarReserveDialog({
                   {/* Option: General reservation (no customer) */}
                   <button
                     type="button"
-                    onClick={() =>
-                      setSelectedCustomerId(
-                        selectedCustomerId === null && step === 'customer' ? '__none__' : null
-                      )
-                    }
+                    onClick={() => setSelectedCustomerId(null)}
                     className={`flex items-center gap-2 px-2 py-2 w-full text-left transition-all rounded-sm ${selectedCustomerId === null ? 'bg-muted/60' : 'hover:bg-muted/40 cursor-pointer'}`}
                   >
                     <Check

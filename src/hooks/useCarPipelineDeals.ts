@@ -32,7 +32,8 @@ export function useCarPipelineDeals(carId: string | null | undefined) {
         )
         .eq('car_id', carId)
         .is('deleted_at', null)
-        .not('stage', 'in', '("castigat","pierdut")')
+        .neq('stage', 'castigat')
+        .neq('stage', 'pierdut')
         .abortSignal(signal)
         .order('created_at', { ascending: false });
       if (error) throw error;

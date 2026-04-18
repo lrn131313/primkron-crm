@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { mergeFeatures, parseFeatures } from '@/constants/carEquipment';
@@ -107,9 +107,18 @@ export function useCarForm({
   });
 
   // ── Populate form when car changes (EDIT) ──
+  // Guard: hydrate once per car.id. Without this, any background refetch or
+  // queryClient.setQueryData on `cars` re-fires this effect with a new `car`
+  // object reference and clobbers the user's dirty edits (INV-22). Mirrors
+  // useServiceForm's hydratedRef pattern adapted to the page lifecycle.
+  const carIdRef = useRef<string | undefined>(undefined);
+  const hydratedRef = useRef(false);
   useEffect(() => {
     if (car) {
-      // Parse existing features into equipment checkboxes + custom text
+      if (hydratedRef.current && carIdRef.current === car.id) return;
+      hydratedRef.current = true;
+      carIdRef.current = car.id;
+
       const parsed = car.features?.length
         ? parseFeatures(car.features)
         : { selectedEquipment: [], customFeatures: [] };
@@ -130,6 +139,8 @@ export function useCarForm({
     } else {
       // In edit mode, car is null while loading — don't reset to empty
       if (isEditMode) return;
+      if (hydratedRef.current) return;
+      hydratedRef.current = true;
       form.reset({ ...EMPTY_CAR_FORM_VALUES });
       setSelectedEquipment([]);
       setCustomFeaturesText('');
