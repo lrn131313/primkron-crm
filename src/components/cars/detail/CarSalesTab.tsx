@@ -76,7 +76,7 @@ export function CarSalesTab({ carId }: CarSalesTabProps) {
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-primary" />
           Vânzări

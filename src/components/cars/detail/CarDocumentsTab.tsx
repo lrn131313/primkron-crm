@@ -536,7 +536,7 @@ export function CarDocumentsTab({ car }: { car: Car }) {
     <div className="space-y-5">
       {/* Contracts Card */}
       <div className="rounded-xl border border-border bg-card p-5">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-4 h-8">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <FileText className="h-4 w-4 text-primary" />
             Documente
@@ -609,7 +609,7 @@ export function CarDocumentsTab({ car }: { car: Car }) {
 
       {/* Uploaded Files Card (literal clone from Customer DocumentsTab) */}
       <div className="rounded-xl border border-border bg-card p-5">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-4 h-8">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <Paperclip className="h-4 w-4 text-primary" />
             Fișiere încărcate
