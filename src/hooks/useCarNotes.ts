@@ -25,12 +25,13 @@ export function useCarNotes(carId: string | null) {
 
   const { data: notes = [], isLoading } = useQuery({
     queryKey: queryKeys.carNotes(carId),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!carId) return [];
       const { data, error } = await supabase
         .from('car_notes')
         .select('*, author:profiles!car_notes_created_by_profiles_fkey(id, full_name, avatar_url)')
         .eq('car_id', carId)
+        .abortSignal(signal)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data as CarNote[];
