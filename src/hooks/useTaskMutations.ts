@@ -65,7 +65,9 @@ export function useTaskMutations() {
       );
     }
     if (carId) {
-      invalidations.push(queryClient.invalidateQueries({ queryKey: ['car-activity-log', carId] }));
+      invalidations.push(
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(carId) })
+      );
     }
     await Promise.all(invalidations);
   }

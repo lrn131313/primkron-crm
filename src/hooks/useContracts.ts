@@ -410,7 +410,7 @@ export const useCreateContract = () => {
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.customer_id] });
       }
       if (data.car_id) {
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
       }
     },
     onError: (error: Error) => {
@@ -570,7 +570,7 @@ export const useUpdateContract = () => {
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', data.customer_id] });
       }
       if (data.car_id) {
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
       }
     },
     onError: (error: Error) => {
@@ -648,7 +648,7 @@ export const useDeleteContract = () => {
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', result.customerId] });
       }
       if (result?.carId) {
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', result.carId] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(result.carId) });
       }
     },
     onError: (error: Error) => {

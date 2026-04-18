@@ -124,8 +124,8 @@ export function useCarReservationMutations() {
     onSuccess: () => {
       toast.success('Rezervare actualizată');
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
-      queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
-      queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservationsByCarPrefix });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLogPrefix });
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
       queryClient.invalidateQueries({ queryKey: ['car'] });
     },
@@ -155,8 +155,8 @@ export function useCarReservationMutations() {
     onSuccess: (_data, variables) => {
       toast.success('Rezervare creată cu succes');
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
-      queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
-      queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservationsByCarPrefix });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLogPrefix });
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
       queryClient.invalidateQueries({ queryKey: ['car'] });
       queryClient.invalidateQueries({ queryKey: ['reserved-cars-lookup'] });
@@ -194,8 +194,8 @@ export function useCarReservationMutations() {
     onSuccess: (_data, variables) => {
       toast.success('Rezervare anulată');
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
-      queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
-      queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservationsByCarPrefix });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLogPrefix });
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
       queryClient.invalidateQueries({ queryKey: ['car'] });
       queryClient.invalidateQueries({ queryKey: ['reserved-cars-lookup'] });
@@ -240,7 +240,7 @@ export function useCarReservationMutations() {
     onSuccess: () => {
       toast.success('Rezervare actualizată');
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
-      queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservationsByCarPrefix });
     },
     onError: (error: Error) => {
       toast.error(translateDbError(error.message));

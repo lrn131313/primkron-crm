@@ -190,8 +190,8 @@ const CarDetailsPage = () => {
   };
 
   const invalidateActivityLog = () => {
-    queryClient.invalidateQueries({ queryKey: ['car-activity-log'] });
-    queryClient.invalidateQueries({ queryKey: ['car-reservations-by-car'] });
+    queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLogPrefix });
+    queryClient.invalidateQueries({ queryKey: queryKeys.carReservationsByCarPrefix });
   };
 
   const handleConfirmReserve = async (params: {

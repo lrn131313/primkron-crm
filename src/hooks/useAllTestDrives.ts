@@ -577,7 +577,7 @@ export function useCreateTestDrive() {
         });
       }
       if (data?.car_id) {
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
       }
       queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
       if (data?.id) {
@@ -666,7 +666,7 @@ export function useUpdateTestDrive() {
         });
       }
       if (td?.car_id) {
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', td.car_id] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(td.car_id) });
       }
     },
   });
@@ -765,7 +765,7 @@ export function useUpdateTestDriveStatus() {
         });
       }
       if (data?.car_id) {
-        queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
         queryClient.invalidateQueries({ queryKey: ['active-test-drive-for-car', data.car_id] });
       }
     },
@@ -820,7 +820,7 @@ export function useUpdateTestDriveKmEnd() {
           });
         }
         if (data?.car_id) {
-          queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
+          queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
         }
       }
     },
@@ -1033,7 +1033,7 @@ export function useCreateOrReplaceTestDrive() {
           queryKey: queryKeys.customerActivityLog(input.customer_id),
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['car-activity-log', input.car_id] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(input.car_id) });
       queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
 
       // Notes are now inserted atomically by the RPC — just invalidate cache
@@ -1093,7 +1093,7 @@ export function useDeleteTestDrive() {
           });
         }
         if (data?.car_id) {
-          queryClient.invalidateQueries({ queryKey: ['car-activity-log', data.car_id] });
+          queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
           queryClient.invalidateQueries({ queryKey: ['active-test-drive-for-car', data.car_id] });
         }
       }
