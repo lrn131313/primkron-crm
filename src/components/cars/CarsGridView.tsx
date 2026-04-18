@@ -38,6 +38,7 @@ import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { Car } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
 import { CarStatusBadge } from './CarStatusBadge';
+import { getAgeColorClass, getDaysInStock } from './carListHelpers';
 import { ItpRcaAlerts } from './ItpRcaBadge';
 import { ShareCarDialog } from './ShareCarDialog';
 
@@ -141,19 +142,6 @@ export const CarsGridView = ({
   }, [onLoadMore, hasMore, isFetchingNextPage]);
 
   const fmt = useCurrencyFormat();
-
-  const getDaysInStock = (createdAt: string | null) => {
-    if (!createdAt) return { days: 0, label: '—' };
-    const days = Math.floor((Date.now() - new Date(createdAt).getTime()) / (1000 * 60 * 60 * 24));
-    return { days, label: `${days} zile` };
-  };
-
-  const getAgeColorClass = (days: number): string => {
-    if (days <= 30) return 'text-green-600';
-    if (days <= 60) return 'text-yellow-600';
-    if (days <= 90) return 'text-orange-500';
-    return 'text-red-600';
-  };
 
   if (!isLoading && cars.length === 0) {
     return (

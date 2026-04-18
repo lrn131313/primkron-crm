@@ -7,14 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-
-const CAR_STATUS_OPTIONS = [
-  { value: 'available', label: 'Disponibil' },
-  { value: 'reserved', label: 'Rezervat' },
-  { value: 'in_compliance', label: 'Conformizare' },
-  { value: 'in_transit', label: 'Pe drum' },
-  { value: 'sold', label: 'Vândut' },
-];
+import { STATUS_OPTIONS } from './carListHelpers';
 
 interface CarsBatchBarProps {
   selectedCount: number;
@@ -43,7 +36,7 @@ export const CarsBatchBar = ({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="text-xs">
-            {CAR_STATUS_OPTIONS.map((o) => (
+            {STATUS_OPTIONS.map((o) => (
               <DropdownMenuItem
                 key={o.value}
                 className="text-xs"

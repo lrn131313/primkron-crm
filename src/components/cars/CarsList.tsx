@@ -66,6 +66,12 @@ import { CustomerTypeBadge } from '../customers/CustomerTypeBadge';
 import { CarActionsDropdown } from './CarActionsDropdown';
 import { CarStatusBadge } from './CarStatusBadge';
 import { CarsBatchBar } from './CarsBatchBar';
+import {
+  getAgeColorClass,
+  getDaysInStock,
+  STATUS_OPTIONS,
+  statusTriggerClass,
+} from './carListHelpers';
 import { ItpRcaAlerts } from './ItpRcaBadge';
 import { ShareCarDialog } from './ShareCarDialog';
 
@@ -91,31 +97,6 @@ interface CarsListProps {
 }
 
 const ITEMS_PER_PAGE = 20;
-
-const STATUS_OPTIONS = [
-  { value: 'available', label: 'Disponibil' },
-  { value: 'reserved', label: 'Rezervat' },
-  { value: 'in_compliance', label: 'Conformizare' },
-  { value: 'in_transit', label: 'Pe drum' },
-  { value: 'sold', label: 'Vândut' },
-];
-
-const statusTriggerClass = (status: string | null) => {
-  switch (status) {
-    case 'available':
-      return 'bg-green-100 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
-    case 'reserved':
-      return 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-300 dark:border-yellow-800';
-    case 'sold':
-      return 'bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
-    case 'in_transit':
-      return 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800';
-    case 'in_compliance':
-      return 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-800';
-    default:
-      return 'bg-green-100 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
-  }
-};
 
 export const CarsList = ({
   cars,
@@ -199,19 +180,6 @@ export const CarsList = ({
 
   const fmt = useCurrencyFormat();
   const [copiedVinId, setCopiedVinId] = useState<string | null>(null);
-
-  const getDaysInStock = (createdAt: string | null) => {
-    if (!createdAt) return { days: 0, label: '—' };
-    const days = Math.floor((Date.now() - new Date(createdAt).getTime()) / (1000 * 60 * 60 * 24));
-    return { days, label: `${days} zile` };
-  };
-
-  const getAgeColorClass = (days: number): string => {
-    if (days <= 30) return 'text-green-600';
-    if (days <= 60) return 'text-yellow-600';
-    if (days <= 90) return 'text-orange-500';
-    return 'text-red-600';
-  };
 
   const handleCopyVIN = (car: Car, e: React.MouseEvent) => {
     e.stopPropagation();
