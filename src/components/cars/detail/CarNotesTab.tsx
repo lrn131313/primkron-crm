@@ -67,6 +67,7 @@ export function CarNotesTab({ carId }: { carId: string }) {
               value={newNote}
               onChange={(e) => setNewNote(e.target.value)}
               placeholder="Scrie o notă..."
+              className="bg-muted/30"
               rows={3}
               maxLength={2000}
               autoFocus
@@ -146,6 +147,7 @@ export function CarNotesTab({ carId }: { carId: string }) {
                     <Textarea
                       value={editingNoteContent}
                       onChange={(e) => setEditingNoteContent(e.target.value)}
+                      className="bg-muted/30"
                       rows={3}
                       maxLength={2000}
                       autoFocus
