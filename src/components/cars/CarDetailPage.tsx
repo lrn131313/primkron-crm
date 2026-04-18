@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import {
   Car as CarIcon,
   ClipboardList,
@@ -32,13 +31,13 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useCarDetailsStats } from '@/hooks/useCarDetailsStats';
 import { useCarNotes } from '@/hooks/useCarNotes';
+import { useCarPipelineDeals } from '@/hooks/useCarPipelineDeals';
 import { useCarReservationsByCar } from '@/hooks/useCarReservations';
+import { useCarSale } from '@/hooks/useCarSale';
 import type { Car } from '@/hooks/useCars';
 import { useServiceOrders } from '@/hooks/useServiceOrders';
 import { useTasks } from '@/hooks/useTasks';
 import { useTestDrivesByCar } from '@/hooks/useTestDrives';
-import { supabase } from '@/integrations/supabase/client';
-import { queryKeys } from '@/lib/queryKeys';
 import { CarActivityTab } from './detail/CarActivityTab';
 import { CarDetailHeader } from './detail/CarDetailHeader';
 import { CarDetailKPIs } from './detail/CarDetailKPIs';
@@ -209,45 +208,8 @@ export function CarDetailPage({
   );
 
   // ── Header data queries ─────────────────────────────────────────
-  const { data: carSale } = useQuery({
-    queryKey: queryKeys.carSale(car.id),
-    queryFn: async ({ signal }) => {
-      const { data, error } = await supabase
-        .from('sales')
-        .select(
-          'id, status, customer:customers!customer_id(first_name, last_name, company_name, customer_type)'
-        )
-        .eq('car_id', car.id)
-        .is('deleted_at', null)
-        .not('status', 'eq', 'cancelled')
-        .abortSignal(signal)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!car.id,
-  });
-
-  const { data: activePipelineDeals = [] } = useQuery({
-    queryKey: ['car-pipeline-deals', car.id],
-    queryFn: async () => {
-      if (!car.id) return [];
-      const { data, error } = await supabase
-        .from('sales_pipeline')
-        .select(
-          'id, deal_name, stage, expected_price, created_at, customer:customers!customer_id(first_name, last_name, company_name, customer_type)'
-        )
-        .eq('car_id', car.id)
-        .is('deleted_at', null)
-        .not('stage', 'in', '("castigat","pierdut")')
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!car.id,
-  });
+  const { data: carSale } = useCarSale(car.id);
+  const { data: activePipelineDeals = [] } = useCarPipelineDeals(car.id);
 
   // ── Tabs (memoized to avoid re-renders of DetailPageLayout) ────
   const tabs = useMemo(

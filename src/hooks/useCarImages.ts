@@ -20,9 +20,11 @@ export interface PendingImage {
 interface UseCarImagesOptions {
   carId: string | null;
   dealershipId: string | null;
+  /** Additional gate on top of `!!carId` (e.g. only fetch when a drawer is open). */
+  enabled?: boolean;
 }
 
-export const useCarImages = ({ carId, dealershipId }: UseCarImagesOptions) => {
+export const useCarImages = ({ carId, dealershipId, enabled = true }: UseCarImagesOptions) => {
   const queryClient = useQueryClient();
   const [pendingImages, setPendingImages] = useState<PendingImage[]>([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -43,7 +45,7 @@ export const useCarImages = ({ carId, dealershipId }: UseCarImagesOptions) => {
       if (error) throw error;
       return data as CarImage[];
     },
-    enabled: !!carId,
+    enabled: !!carId && enabled,
   });
 
   // Add pending images (before upload)

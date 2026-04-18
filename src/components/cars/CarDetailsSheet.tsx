@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
@@ -44,9 +43,8 @@ import {
 } from '@/components/ui/sheet';
 import { EQUIPMENT_CATEGORIES } from '@/constants/carEquipment';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { useCarImages } from '@/hooks/useCarImages';
 import type { Car } from '@/hooks/useCars';
-import { supabase } from '@/integrations/supabase/client';
-import { queryKeys } from '@/lib/queryKeys';
 import { CarStatusBadge } from './CarStatusBadge';
 import { ItpRcaAlerts } from './ItpRcaBadge';
 
@@ -113,22 +111,17 @@ export function CarDetailsSheet({
   const [currentSlide, setCurrentSlide] = useState(0);
   const [slideCount, setSlideCount] = useState(0);
 
-  // Fetch all images for this car
-  const { data: carImages } = useQuery({
-    queryKey: queryKeys.carImages(car?.id),
-    queryFn: async ({ signal }) => {
-      if (!car?.id) return [];
-      const { data, error } = await supabase
-        .from('car_images')
-        .select('*')
-        .eq('car_id', car.id)
-        .abortSignal(signal)
-        .order('is_primary', { ascending: false })
-        .order('display_order', { ascending: true });
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!car?.id && open,
+  // Fetch all images for this car via the shared hook; re-order client-side
+  // (primary first, then display_order) since the hook sorts by display_order
+  // only. `enabled: open` skips the fetch while the sheet is closed.
+  const { existingImages } = useCarImages({
+    carId: car?.id ?? null,
+    dealershipId: car?.dealership_id ?? null,
+    enabled: open,
+  });
+  const carImages = [...existingImages].sort((a, b) => {
+    if (a.is_primary !== b.is_primary) return a.is_primary ? -1 : 1;
+    return (a.display_order ?? 0) - (b.display_order ?? 0);
   });
 
   // Track carousel slide changes
