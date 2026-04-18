@@ -66,12 +66,8 @@ import { CustomerTypeBadge } from '../customers/CustomerTypeBadge';
 import { CarActionsDropdown } from './CarActionsDropdown';
 import { CarStatusBadge } from './CarStatusBadge';
 import { CarsBatchBar } from './CarsBatchBar';
-import {
-  getAgeColorClass,
-  getDaysInStock,
-  STATUS_OPTIONS,
-  statusTriggerClass,
-} from './carListHelpers';
+import { CarsMobileCards } from './CarsMobileCards';
+import { STATUS_OPTIONS, statusTriggerClass } from './carListHelpers';
 import { ItpRcaAlerts } from './ItpRcaBadge';
 import { ShareCarDialog } from './ShareCarDialog';
 
@@ -222,105 +218,20 @@ export const CarsList = ({
   return (
     <div className="flex flex-col gap-4" ref={tableRef}>
       {/* Mobile & Tablet: Card view */}
-      <div className="grid gap-3 lg:hidden">
-        {paginatedCars.map((car) => {
-          const { days, label } = getDaysInStock(car.invoice_date);
-          return (
-            <Card
-              key={car.id}
-              className={cn('p-4', selectedIds.has(car.id) && 'ring-2 ring-primary')}
-            >
-              <div className="flex items-start gap-3">
-                <Checkbox
-                  checked={selectedIds.has(car.id)}
-                  onCheckedChange={() => toggleSelect(car.id)}
-                  onClick={(e) => e.stopPropagation()}
-                  className="mt-1 shrink-0"
-                />
-                {/* Image */}
-                {car.primary_image_url ? (
-                  <img
-                    src={car.primary_image_url}
-                    alt={`${car.make} ${car.model}`}
-                    className="h-16 w-16 rounded object-cover object-center shrink-0"
-                  />
-                ) : (
-                  <div className="h-16 w-16 rounded bg-muted flex items-center justify-center shrink-0">
-                    <ImageIcon className="h-6 w-6 text-muted-foreground" />
-                  </div>
-                )}
-
-                {/* Info */}
-                <div className="flex-1 min-w-0 space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span
-                      className="font-medium cursor-pointer hover:underline"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onViewDetails(car);
-                      }}
-                    >
-                      {car.make} {car.model}
-                    </span>
-                    <span className="text-muted-foreground text-sm">({car.year})</span>
-                  </div>
-                  <div className="text-sm text-muted-foreground">Stoc #{car.stock_number}</div>
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    {onStatusChange ? (
-                      <div onClick={(e) => e.stopPropagation()}>
-                        <Select
-                          value={car.status || 'available'}
-                          onValueChange={(val) => onStatusChange(car, val)}
-                        >
-                          <SelectTrigger
-                            className={cn(
-                              'h-7 w-[140px] text-xs md:text-xs font-medium px-2.5 py-1',
-                              statusTriggerClass(car.status)
-                            )}
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {STATUS_OPTIONS.map((o) => (
-                              <SelectItem key={o.value} value={o.value}>
-                                {o.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    ) : (
-                      <CarStatusBadge status={car.status} />
-                    )}
-                    <span className="font-medium">{fmt(car.list_price)}</span>
-                  </div>
-                  <ItpRcaAlerts
-                    itpExpiryDate={car.itp_expiry_date}
-                    rcaExpiryDate={car.rca_expiry_date}
-                    compact
-                  />
-                  <span className={cn('text-sm font-medium', getAgeColorClass(days))}>{label}</span>
-                </div>
-
-                {/* Actions */}
-                <CarActionsDropdown
-                  car={car}
-                  onViewDetails={onViewDetails}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                  onReserve={onReserve}
-                  onStatusChange={onStatusChange}
-                  onCreateDocument={onCreateDocument}
-                  onShowReservation={setReservationCar}
-                  onCopyVIN={handleCopyVIN}
-                  onShare={setShareCar}
-                  triggerClassName="h-8 w-8 shrink-0"
-                />
-              </div>
-            </Card>
-          );
-        })}
-      </div>
+      <CarsMobileCards
+        cars={paginatedCars}
+        selectedIds={selectedIds}
+        onToggleSelect={toggleSelect}
+        onViewDetails={onViewDetails}
+        onEdit={onEdit}
+        onDelete={onDelete}
+        onReserve={onReserve}
+        onStatusChange={onStatusChange}
+        onCreateDocument={onCreateDocument}
+        onShowReservation={setReservationCar}
+        onShare={setShareCar}
+        onCopyVIN={handleCopyVIN}
+      />
 
       {/* Desktop: Table view */}
       <div className="hidden lg:block rounded-md border overflow-auto bg-white dark:bg-background">
