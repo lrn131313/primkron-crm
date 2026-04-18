@@ -342,7 +342,6 @@ const CarsIndex = () => {
 
   const handleBackToList = () => {
     setPageView('list');
-    setCarToEdit(null);
     setSelectedCar(null);
   };
 
