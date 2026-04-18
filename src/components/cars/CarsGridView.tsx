@@ -18,7 +18,7 @@ import {
   UserX,
   Wrench,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -51,6 +51,10 @@ interface CarsGridViewProps {
   onStatusChange?: (car: Car, status: string) => void;
   onCreateDocument?: (car: Car, type?: string) => void;
   onAdd?: () => void;
+  /** Infinite-scroll wiring (server keyset pagination) */
+  hasMore?: boolean;
+  onLoadMore?: () => void;
+  isFetchingNextPage?: boolean;
 }
 
 const ITEMS_PER_PAGE = 20;
@@ -102,10 +106,14 @@ export const CarsGridView = ({
   onStatusChange,
   onCreateDocument,
   onAdd,
+  hasMore,
+  onLoadMore,
+  isFetchingNextPage,
 }: CarsGridViewProps) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [shareCar, setShareCar] = useState<Car | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   const goToPage = (page: number) => {
@@ -115,6 +123,22 @@ export const CarsGridView = ({
   const totalPages = Math.ceil(cars.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const paginatedCars = cars.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
+  // INV-pagination: IntersectionObserver on sentinel — auto-loads next server
+  // page when the user scrolls near the bottom. Mirrors CarsList.
+  useEffect(() => {
+    if (!onLoadMore || !hasMore || isFetchingNextPage) return;
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) onLoadMore();
+      },
+      { rootMargin: '300px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [onLoadMore, hasMore, isFetchingNextPage]);
 
   const fmt = useCurrencyFormat();
 
@@ -416,6 +440,12 @@ export const CarsGridView = ({
           );
         })}
       </div>
+
+      {/* Infinite-scroll sentinel + loading indicator */}
+      {hasMore && <div ref={sentinelRef} aria-hidden="true" className="h-px" />}
+      {isFetchingNextPage && (
+        <p className="text-center text-sm text-muted-foreground py-2">Se încarcă…</p>
+      )}
 
       {/* Pagination */}
       {totalPages > 1 && (

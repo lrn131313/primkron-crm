@@ -601,6 +601,9 @@ const CarsIndex = () => {
           onCreateDocument={handleCreateDocument}
           onReserve={handleReserve}
           onAdd={handleAddCar}
+          hasMore={hasMore}
+          onLoadMore={loadMore}
+          isFetchingNextPage={isFetchingNextPage}
         />
       )}
 
