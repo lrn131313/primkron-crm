@@ -162,7 +162,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
         icon: DollarSign,
         iconBg: colors.blue.bg,
         iconColor: colors.blue.text,
-        onClick: () => changeTab('financials'),
+        onClick: () => changeTab('financiar'),
       },
       {
         label: 'Cost Total',
@@ -170,7 +170,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
         icon: CreditCard,
         iconBg: colors.rose.bg,
         iconColor: colors.rose.text,
-        onClick: () => changeTab('financials'),
+        onClick: () => changeTab('financiar'),
       },
       {
         label: 'Marjă %',
@@ -178,7 +178,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
         icon: TrendingUp,
         iconBg: profitColor.bg,
         iconColor: profitColor.text,
-        onClick: () => changeTab('financials'),
+        onClick: () => changeTab('financiar'),
       },
       {
         label: 'Zile în Stoc',
@@ -188,7 +188,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
         iconColor: daysColor.text,
       },
     ],
-    financials: [
+    financiar: [
       {
         label: 'Cost Total',
         value: hasTotalCost ? fmt(car.total_cost) : '—',
@@ -218,7 +218,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
         iconColor: daysColor.text,
       },
     ],
-    reservations: [
+    rezervari: [
       {
         label: 'Active',
         value: String(activeResCount ?? 0),
@@ -248,7 +248,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
         iconColor: colors.emerald.text,
       },
     ],
-    testdrives: [
+    'test-drive': [
       {
         label: 'Programate',
         value: String(scheduledTdCount ?? 0),
@@ -278,7 +278,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
         iconColor: colors.red.text,
       },
     ],
-    tasks: [
+    sarcini: [
       {
         label: 'Deschise',
         value: String(openTasksCount ?? 0),

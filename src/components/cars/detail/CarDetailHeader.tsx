@@ -112,7 +112,7 @@ function getCustomerDisplayName(
   } | null
 ): string {
   if (!customer) return '—';
-  if (customer.customer_type === 'company') return customer.company_name || '—';
+  if (customer.customer_type === 'business') return customer.company_name || '—';
   return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || '—';
 }
 

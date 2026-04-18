@@ -67,7 +67,12 @@ import { CarActionsDropdown } from './CarActionsDropdown';
 import { CarStatusBadge } from './CarStatusBadge';
 import { CarsBatchBar } from './CarsBatchBar';
 import { CarsMobileCards } from './CarsMobileCards';
-import { STATUS_OPTIONS, statusTriggerClass } from './carListHelpers';
+import {
+  getAgeColorClass,
+  getDaysInStock,
+  STATUS_OPTIONS,
+  statusTriggerClass,
+} from './carListHelpers';
 import { ItpRcaAlerts } from './ItpRcaBadge';
 import { ShareCarDialog } from './ShareCarDialog';
 
