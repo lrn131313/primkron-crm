@@ -2,6 +2,8 @@ import { differenceInDays } from 'date-fns';
 import { Shield } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
+import type { CarPipelineDeal } from '@/hooks/useCarPipelineDeals';
+import type { CarSaleHeader } from '@/hooks/useCarSale';
 import type { Car } from '@/hooks/useCars';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { CarStatusBadge } from '../CarStatusBadge';
@@ -10,18 +12,8 @@ import { CONDITION_LABELS } from './carLabels';
 
 interface CarStatusCardProps {
   car: Car;
-  carSale?: {
-    id: string;
-    status: string;
-    customer?: {
-      id: string;
-      first_name: string | null;
-      last_name: string | null;
-      company_name: string | null;
-      customer_type: string;
-    } | null;
-  } | null;
-  activePipelineDeals?: { id: string; deal_name: string; stage: string }[];
+  carSale?: CarSaleHeader | null;
+  activePipelineDeals?: CarPipelineDeal[];
 }
 
 function getDaysInStock(invoiceDate: string | null): number | null {

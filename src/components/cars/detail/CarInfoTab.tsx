@@ -1,5 +1,8 @@
 // Info tab — composes image, specs, status, pricing, and inspection-note
 // cards. Mirrors CustomerInfoTab's thin-composer pattern.
+
+import type { CarPipelineDeal } from '@/hooks/useCarPipelineDeals';
+import type { CarSaleHeader } from '@/hooks/useCarSale';
 import type { Car } from '@/hooks/useCars';
 import { CarImageCard } from './CarImageCard';
 import { CarInspectionNotesCard } from './CarInspectionNotesCard';
@@ -9,18 +12,8 @@ import { CarStatusCard } from './CarStatusCard';
 
 interface CarInfoTabProps {
   car: Car;
-  carSale?: {
-    id: string;
-    status: string;
-    customer?: {
-      id: string;
-      first_name: string | null;
-      last_name: string | null;
-      company_name: string | null;
-      customer_type: string;
-    } | null;
-  } | null;
-  activePipelineDeals?: { id: string; deal_name: string; stage: string }[];
+  carSale?: CarSaleHeader | null;
+  activePipelineDeals?: CarPipelineDeal[];
 }
 
 export function CarInfoTab({ car, carSale, activePipelineDeals }: CarInfoTabProps) {

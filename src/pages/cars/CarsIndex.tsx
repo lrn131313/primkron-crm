@@ -489,6 +489,7 @@ const CarsIndex = () => {
           onEdit={handleEdit}
           onDelete={(car) => setCarToDelete(car)}
           onStatusChange={handleStatusChange}
+          onUpdateCar={updateCar}
           onReserve={handleReserve}
           onCreateDocument={handleCreateDocument}
           isUpdating={isUpdating}
