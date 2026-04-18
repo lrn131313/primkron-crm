@@ -99,7 +99,14 @@ const CarsIndex = () => {
   const [soldContractCount, setSoldContractCount] = useState(0);
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data: allCars, isLoading, error } = useCarsPaginated(filters);
+  const {
+    data: allCars,
+    isLoading,
+    hasMore,
+    loadMore,
+    isFetchingNextPage,
+    error,
+  } = useCarsPaginated(filters);
   const { updateCar, deleteCar, isUpdating, isDeleting } = useCarMutations();
 
   // Client-side filtering: ITP/RCA alerts + age range (both depend on calculated dates, not DB fields)
@@ -579,6 +586,9 @@ const CarsIndex = () => {
           onBatchStatusChange={handleBatchStatusChange}
           onBatchDelete={() => setShowBatchDeleteConfirm(true)}
           onBatchExport={handleExport}
+          hasMore={hasMore}
+          onLoadMore={loadMore}
+          isFetchingNextPage={isFetchingNextPage}
         />
       ) : (
         <CarsGridView

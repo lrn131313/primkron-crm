@@ -83,6 +83,10 @@ interface CarsListProps {
   onBatchStatusChange?: (status: string) => void;
   onBatchDelete?: () => void;
   onBatchExport?: () => void;
+  /** Infinite-scroll wiring (server keyset pagination) */
+  hasMore?: boolean;
+  onLoadMore?: () => void;
+  isFetchingNextPage?: boolean;
 }
 
 const ITEMS_PER_PAGE = 20;
@@ -127,17 +131,38 @@ export const CarsList = ({
   onBatchStatusChange,
   onBatchDelete,
   onBatchExport,
+  hasMore,
+  onLoadMore,
+  isFetchingNextPage,
 }: CarsListProps) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [reservationCar, setReservationCar] = useState<Car | null>(null);
   const [shareCar, setShareCar] = useState<Car | null>(null);
   const tableRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   const totalPages = Math.max(1, Math.ceil(cars.length / ITEMS_PER_PAGE));
   const page = Math.min(currentPage, totalPages);
   useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
   }, [totalPages, currentPage]);
+
+  // INV-pagination: IntersectionObserver on sentinel — auto-loads next server
+  // page when user scrolls near the bottom. Without this the list is capped
+  // at the first page from useCarsPaginated. Mirrors CustomersList:77-92.
+  useEffect(() => {
+    if (!onLoadMore || !hasMore || isFetchingNextPage) return;
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) onLoadMore();
+      },
+      { rootMargin: '300px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [onLoadMore, hasMore, isFetchingNextPage]);
 
   const goToPage = (p: number) => {
     setCurrentPage(p);
@@ -574,6 +599,12 @@ export const CarsList = ({
           </TableBody>
         </Table>
       </div>
+
+      {/* Infinite-scroll sentinel + loading indicator */}
+      {hasMore && <div ref={sentinelRef} aria-hidden="true" className="h-px" />}
+      {isFetchingNextPage && (
+        <p className="text-center text-sm text-muted-foreground py-2">Se încarcă…</p>
+      )}
 
       {/* Pagination */}
       {cars.length > 0 && (
