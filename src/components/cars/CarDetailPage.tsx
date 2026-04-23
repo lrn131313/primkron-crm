@@ -296,8 +296,6 @@ export function CarDetailPage({
             onDelete={() => setShowDeleteDialog(true)}
             onCompare={() => navigate(`/comparare?carId=${car.id}`)}
             isUpdating={isUpdating}
-            carSale={carSale}
-            activePipelineDeals={activePipelineDeals}
           />
         }
         sidebarSections={sidebarSections}

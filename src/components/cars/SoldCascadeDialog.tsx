@@ -36,24 +36,26 @@ export function SoldCascadeDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Confirmare schimbare status</AlertDialogTitle>
-          <AlertDialogDescription className="space-y-2">
-            <p>
-              Mașina este marcată ca <strong>vândută</strong>. Schimbarea statusului în{' '}
-              <strong>{STATUS_LABELS[newStatus] || newStatus}</strong> va declanșa automat:
-            </p>
-            <ul className="list-disc list-inside text-sm space-y-1">
-              {contractCount > 0 && (
+          <AlertDialogDescription asChild>
+            <div className="space-y-2">
+              <p>
+                Mașina este marcată ca <strong>vândută</strong>. Schimbarea statusului în{' '}
+                <strong>{STATUS_LABELS[newStatus] || newStatus}</strong> va declanșa automat:
+              </p>
+              <ul className="list-disc list-inside text-sm space-y-1">
+                {contractCount > 0 && (
+                  <li>
+                    {contractCount} contract{contractCount > 1 ? 'e' : ''} de vânzare vor fi anulate
+                  </li>
+                )}
+                <li>Deal-urile câștigate vor reveni la &ldquo;Negociere&rdquo;</li>
                 <li>
-                  {contractCount} contract{contractCount > 1 ? 'e' : ''} de vânzare vor fi anulate
+                  Clientul va reveni la statusul &ldquo;Activ&rdquo; (dacă nu are alte contracte
+                  semnate)
                 </li>
-              )}
-              <li>Deal-urile câștigate vor reveni la &ldquo;Negociere&rdquo;</li>
-              <li>
-                Clientul va reveni la statusul &ldquo;Activ&rdquo; (dacă nu are alte contracte
-                semnate)
-              </li>
-            </ul>
-            <p className="font-medium pt-1">Ești sigur că vrei să continui?</p>
+              </ul>
+              <p className="font-medium pt-1">Ești sigur că vrei să continui?</p>
+            </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

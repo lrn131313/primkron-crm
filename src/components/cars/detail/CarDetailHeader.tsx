@@ -7,7 +7,6 @@ import {
   FileText,
   GitCompareArrows,
   Key,
-  MoreVertical,
   Pencil,
   Share2,
   Trash2,
@@ -48,28 +47,6 @@ interface CarDetailHeaderProps {
   onDelete: () => void;
   onCompare: () => void;
   isUpdating?: boolean;
-  carSale?: {
-    id: string;
-    status: string;
-    customer?: {
-      first_name?: string;
-      last_name?: string;
-      company_name?: string;
-      customer_type?: string;
-    } | null;
-  } | null;
-  activePipelineDeals?: {
-    id: string;
-    deal_name: string;
-    stage: string;
-    expected_price: number;
-    customer?: {
-      first_name?: string;
-      last_name?: string;
-      company_name?: string;
-      customer_type?: string;
-    } | null;
-  }[];
   activeReservation?: {
     customer_id?: string | null;
     customer?: {
@@ -128,8 +105,6 @@ export function CarDetailHeader({
   onDelete,
   onCompare,
   isUpdating,
-  carSale,
-  activePipelineDeals = [],
   activeReservation,
   onCancelReservation,
 }: CarDetailHeaderProps) {

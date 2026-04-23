@@ -10,6 +10,7 @@
     "biome:check": "biome check .",
     "biome:write": "biome check --write .",
     "lint": "biome check .",
+    "typecheck": "tsc --noEmit --project tsconfig.app.json",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

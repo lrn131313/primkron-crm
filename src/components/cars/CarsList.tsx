@@ -181,6 +181,13 @@ export const CarsList = ({
 
   const fmt = useCurrencyFormat();
   const [copiedVinId, setCopiedVinId] = useState<string | null>(null);
+  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
+    },
+    []
+  );
 
   const handleCopyVIN = (car: Car, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -191,8 +198,10 @@ export const CarsList = ({
           .then(() => {
             toast.success(`VIN copiat: ${car.vin}`);
             setCopiedVinId(car.id);
-            window.setTimeout(() => {
+            if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
+            copyTimeoutRef.current = setTimeout(() => {
               setCopiedVinId((current) => (current === car.id ? null : current));
+              copyTimeoutRef.current = null;
             }, 2000);
           })
           .catch(() => toast.error('Eroare: Nu am putut copia VIN-ul'));
