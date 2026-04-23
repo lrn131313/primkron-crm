@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { CarFormContent } from '@/components/cars/CarFormContent';
 import { CarFormShell } from '@/components/cars/CarFormShell';
 import { Form } from '@/components/ui/form';
+import { CarFormProvider } from '@/features/car-form/context/CarFormContext';
 import { useAuth } from '@/hooks/useAuth';
 import { getTabWithFirstError, useCarForm } from '@/hooks/useCarForm';
 import { useCarImages } from '@/hooks/useCarImages';
@@ -144,33 +145,40 @@ const CarFormPage = () => {
       onConfirmClose={hook.confirmClose}
     >
       <Form {...hook.form}>
-        <CarFormContent
-          form={hook.form}
-          car={null}
-          activeTab={hook.activeTab}
-          onTabChange={hook.handleTabChange}
-          isSubmitting={isAdding}
-          visibleOtherCosts={hook.visibleOtherCosts}
-          setVisibleOtherCosts={hook.setVisibleOtherCosts}
-          selectedEquipment={hook.selectedEquipment}
-          setSelectedEquipment={hook.setSelectedEquipment}
-          customFeaturesText={hook.customFeaturesText}
-          setCustomFeaturesText={hook.setCustomFeaturesText}
-          generateStock={hook.generateStock}
-          imageProps={{
-            existingImages: imageHook.existingImages,
-            pendingImages: imageHook.pendingImages,
-            onAddFiles: imageHook.addPendingImages,
-            onRemovePending: imageHook.removePendingImage,
-            onSetPrimaryPending: imageHook.setPrimaryPending,
-            onDeleteExisting: imageHook.deleteImage,
-            onSetPrimaryExisting: imageHook.setPrimary,
-            isUploading: imageHook.isUploading,
-            isDeleting: imageHook.isDeleting,
-            disabled: isAdding,
+        <CarFormProvider
+          value={{
+            form: hook.form,
+            car: null,
+            isEditMode: false,
+            isSubmitting: isAdding,
+            activeTab: hook.activeTab,
+            handleTabChange: hook.handleTabChange,
+            goToNextTab: hook.goToNextTab,
+            goToPrevTab: hook.goToPrevTab,
+            visibleOtherCosts: hook.visibleOtherCosts,
+            setVisibleOtherCosts: hook.setVisibleOtherCosts,
+            selectedEquipment: hook.selectedEquipment,
+            setSelectedEquipment: hook.setSelectedEquipment,
+            customFeaturesText: hook.customFeaturesText,
+            setCustomFeaturesText: hook.setCustomFeaturesText,
+            generateStock: hook.generateStock,
+            imageProps: {
+              existingImages: imageHook.existingImages,
+              pendingImages: imageHook.pendingImages,
+              onAddFiles: imageHook.addPendingImages,
+              onRemovePending: imageHook.removePendingImage,
+              onSetPrimaryPending: imageHook.setPrimaryPending,
+              onDeleteExisting: imageHook.deleteImage,
+              onSetPrimaryExisting: imageHook.setPrimary,
+              isUploading: imageHook.isUploading,
+              isDeleting: imageHook.isDeleting,
+              disabled: isAdding,
+            },
+            notesState: null,
           }}
-          notesState={null}
-        />
+        >
+          <CarFormContent />
+        </CarFormProvider>
       </Form>
     </CarFormShell>
   );

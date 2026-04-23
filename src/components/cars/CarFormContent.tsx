@@ -1,4 +1,3 @@
-import type { UseMutationResult } from '@tanstack/react-query';
 import {
   BadgeCheck,
   Banknote,
@@ -44,6 +43,7 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { useCarFormInstance, useCarFormUi } from '@/features/car-form/context/CarFormContext';
 import { useAuth } from '@/hooks/useAuth';
 import {
   BODY_TYPES,
@@ -55,82 +55,28 @@ import {
   FUEL_TYPES,
   STATUSES,
   STEPS,
-  TABS,
-  type TabValue,
   TRANSMISSIONS,
 } from '@/hooks/useCarForm';
-import type { CarImage, PendingImage } from '@/hooks/useCarImages';
-import type { CarNote } from '@/hooks/useCarNotes';
-import type { Car } from '@/hooks/useCars';
 import { CarEquipmentTab } from './CarEquipmentTab';
 import { ImageGalleryUploader } from './ImageGalleryUploader';
 
-// ─── Props ──────────────────────────────────────────────────────────────────
-
-interface CarFormContentProps {
-  form: UseFormReturn<CarFormValues>;
-  car: Car | null;
-  activeTab: TabValue;
-  onTabChange: (tab: string) => void;
-  isSubmitting: boolean;
-  // Price state
-  visibleOtherCosts: number;
-  setVisibleOtherCosts: (n: number) => void;
-  // Equipment
-  selectedEquipment: string[];
-  setSelectedEquipment: (e: string[]) => void;
-  customFeaturesText: string;
-  setCustomFeaturesText: (t: string) => void;
-  // Stock number generation (ADD only)
-  generateStock?: { mutateAsync: () => Promise<string>; isPending: boolean };
-  // Images
-  imageProps: {
-    existingImages: CarImage[];
-    pendingImages: PendingImage[];
-    onAddFiles: (files: File[]) => void;
-    onRemovePending: (id: string) => void;
-    onSetPrimaryPending: (id: string) => void;
-    onDeleteExisting: (image: CarImage) => Promise<void>;
-    onSetPrimaryExisting: (imageId: string) => Promise<void>;
-    isUploading: boolean;
-    isDeleting: boolean;
-    disabled: boolean;
-  };
-  // Notes (edit mode only)
-  notesState: {
-    carNotes: CarNote[];
-    notesLoading: boolean;
-    newNote: string;
-    setNewNote: (s: string) => void;
-    editingNoteId: string | null;
-    setEditingNoteId: (id: string | null) => void;
-    editingNoteContent: string;
-    setEditingNoteContent: (s: string) => void;
-    addNote: UseMutationResult<CarNote, Error, string, unknown>;
-    updateNote: UseMutationResult<void, Error, { noteId: string; content: string }, unknown>;
-    deleteNote: UseMutationResult<void, Error, string, unknown>;
-  } | null;
-}
-
 // ─── Component ──────────────────────────────────────────────────────────────
 
-export const CarFormContent = ({
-  form,
-  car,
-  activeTab,
-  onTabChange,
-  isSubmitting,
-  visibleOtherCosts,
-  setVisibleOtherCosts,
-  selectedEquipment,
-  setSelectedEquipment,
-  customFeaturesText,
-  setCustomFeaturesText,
-  generateStock,
-  imageProps,
-  notesState,
-}: CarFormContentProps) => {
-  const isEditMode = !!car;
+export const CarFormContent = () => {
+  const { form, car, isEditMode, isSubmitting } = useCarFormInstance();
+  const {
+    activeTab,
+    handleTabChange: onTabChange,
+    visibleOtherCosts,
+    setVisibleOtherCosts,
+    selectedEquipment,
+    setSelectedEquipment,
+    customFeaturesText,
+    setCustomFeaturesText,
+    generateStock,
+    imageProps,
+    notesState,
+  } = useCarFormUi();
   const { profile } = useAuth();
 
   return (
