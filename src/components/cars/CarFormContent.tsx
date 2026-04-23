@@ -142,11 +142,11 @@ export const CarFormContent = ({
         value="general"
         className="flex flex-col gap-5 mt-0 data-[state=inactive]:hidden"
       >
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <CarIcon className="h-4 w-4 text-primary" />
             Informații de Bază
-          </p>
+          </h3>
 
           <FormField
             control={form.control}
@@ -327,11 +327,11 @@ export const CarFormContent = ({
 
       {/* ═══ Tab 2: Technical Specs ═══ */}
       <TabsContent value="tehnic" className="flex flex-col gap-5 mt-0 data-[state=inactive]:hidden">
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <Cog className="h-4 w-4 text-primary" />
             Date Tehnice
-          </p>
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
@@ -520,11 +520,11 @@ export const CarFormContent = ({
           </div>
         </div>
 
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <Wrench className="h-4 w-4 text-primary" />
             Date Identificare Motor
-          </p>
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
@@ -605,11 +605,11 @@ export const CarFormContent = ({
           </div>
         </div>
 
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <ClipboardList className="h-4 w-4 text-primary" />
             Alte Date Tehnice
-          </p>
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
@@ -722,11 +722,11 @@ export const CarFormContent = ({
         className="flex flex-col gap-5 mt-0 data-[state=inactive]:hidden"
       >
         {/* Culori & Origine */}
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <Palette className="h-4 w-4 text-primary" />
             Culori & Origine
-          </p>
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
@@ -804,11 +804,11 @@ export const CarFormContent = ({
         </div>
 
         {/* Documente & Facturare */}
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <FileText className="h-4 w-4 text-primary" />
             Documente & Facturare
-          </p>
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
@@ -861,11 +861,11 @@ export const CarFormContent = ({
         </div>
 
         {/* Înmatriculare & Certificate */}
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <BadgeCheck className="h-4 w-4 text-primary" />
             Înmatriculare & Certificate
-          </p>
+          </h3>
 
           <FormField
             control={form.control}
@@ -999,11 +999,11 @@ export const CarFormContent = ({
         </div>
 
         {/* Stare Vehicul */}
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-primary" />
             Starea Vehiculului
-          </p>
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
@@ -1133,11 +1133,11 @@ export const CarFormContent = ({
         </div>
 
         {/* Inspecție Internă */}
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <ClipboardList className="h-4 w-4 text-primary" />
             Inspecție Internă
-          </p>
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
             <FormField
@@ -1163,20 +1163,12 @@ export const CarFormContent = ({
               name="inspection_passed"
               render={({ field }) => (
                 <FormItem>
-                  <div className="flex flex-row items-center space-x-3 rounded-md border px-3 h-8 bg-background">
-                    <FormControl>
-                      <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                    </FormControl>
-                    <span
-                      className="font-medium text-sm leading-none cursor-pointer select-none"
-                      onClick={() => field.onChange(!field.value)}
-                      onKeyDown={() => {}}
-                      role="button"
-                      tabIndex={0}
-                    >
-                      Inspecție trecută
-                    </span>
-                  </div>
+                  <label
+                    className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                  >
+                    <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                    <span className="text-sm leading-none">Inspecție trecută</span>
+                  </label>
                 </FormItem>
               )}
             />
@@ -1198,11 +1190,11 @@ export const CarFormContent = ({
         </div>
 
         {/* Garanție, ITP, RCA */}
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <Shield className="h-4 w-4 text-primary" />
             Garanție Producător
-          </p>
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
@@ -1248,11 +1240,11 @@ export const CarFormContent = ({
           </div>
         </div>
 
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <BadgeCheck className="h-4 w-4 text-primary" />
             ITP
-          </p>
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
@@ -1289,11 +1281,11 @@ export const CarFormContent = ({
           </div>
         </div>
 
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <Shield className="h-4 w-4 text-primary" />
             RCA
-          </p>
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
@@ -1345,11 +1337,11 @@ export const CarFormContent = ({
         </div>
 
         {/* Intrastat */}
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <Globe className="h-4 w-4 text-primary" />
             Intrastat
-          </p>
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
@@ -1488,11 +1480,11 @@ export const CarFormContent = ({
       {/* ═══ Tab 4: Pricing & Costs ═══ */}
       <TabsContent value="pret" className="flex flex-col gap-5 mt-0 data-[state=inactive]:hidden">
         {/* Preț Achiziție */}
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <Banknote className="h-4 w-4 text-primary" />
             Preț Achiziție
-          </p>
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
@@ -1527,11 +1519,11 @@ export const CarFormContent = ({
         </div>
 
         {/* Costuri Suplimentare */}
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <Truck className="h-4 w-4 text-primary" />
             Costuri Suplimentare
-          </p>
+          </h3>
 
           {/* Subcategory A: Pregătire Auto */}
           <p className="text-xs font-medium text-muted-foreground/70 uppercase tracking-wide pt-2">
@@ -1811,11 +1803,11 @@ export const CarFormContent = ({
         </div>
 
         {/* Total & Vânzare */}
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-primary" />
             Total & Vânzare
-          </p>
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
@@ -1996,11 +1988,11 @@ export const CarFormContent = ({
         </div>
 
         {/* Valoare & Piață */}
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
             Valoare & Piață
-          </p>
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
