@@ -62,81 +62,77 @@ export function CarSpecsCard({ car }: CarSpecsCardProps) {
         style={{ gridTemplateRows: detailsExpanded ? '1fr' : '0fr' }}
       >
         <div className="min-h-0 overflow-hidden">
-          <div className="bg-muted/30 rounded-md border border-border/60 p-3.5 divide-y divide-border">
-            <FieldGrid
-              title="Specificații"
-              collapsible
-              bare
-              defaultExpanded
-              storageKey={`crm:car_specs:${car.id}`}
-              fields={[
-                { label: 'An', value: car.year ? String(car.year) : null },
-                {
-                  label: 'Km',
-                  value: car.mileage != null ? `${car.mileage.toLocaleString('ro-RO')} km` : null,
-                },
-                {
-                  label: 'Combustibil',
-                  value: car.fuel_type ? FUEL_LABELS[car.fuel_type] || car.fuel_type : null,
-                },
-                {
-                  label: 'Transmisie',
-                  value: car.transmission
-                    ? TRANSMISSION_LABELS[car.transmission] || car.transmission
-                    : null,
-                },
-                { label: 'Putere', value: car.horsepower ? `${car.horsepower} CP` : null },
-                { label: 'Caroserie', value: car.body_type },
-                {
-                  label: 'Tracțiune',
-                  value: car.drivetrain
-                    ? DRIVETRAIN_LABELS[car.drivetrain] || car.drivetrain
-                    : null,
-                },
-                {
-                  label: 'Capacitate',
-                  value: car.engine_capacity_cc ? `${car.engine_capacity_cc} cc` : null,
-                },
-              ]}
-            />
+          <FieldGrid
+            title="Specificații"
+            collapsible
+            bare
+            defaultExpanded
+            storageKey={`crm:car_specs:${car.id}`}
+            fields={[
+              { label: 'An', value: car.year ? String(car.year) : null },
+              {
+                label: 'Km',
+                value: car.mileage != null ? `${car.mileage.toLocaleString('ro-RO')} km` : null,
+              },
+              {
+                label: 'Combustibil',
+                value: car.fuel_type ? FUEL_LABELS[car.fuel_type] || car.fuel_type : null,
+              },
+              {
+                label: 'Transmisie',
+                value: car.transmission
+                  ? TRANSMISSION_LABELS[car.transmission] || car.transmission
+                  : null,
+              },
+              { label: 'Putere', value: car.horsepower ? `${car.horsepower} CP` : null },
+              { label: 'Caroserie', value: car.body_type },
+              {
+                label: 'Tracțiune',
+                value: car.drivetrain ? DRIVETRAIN_LABELS[car.drivetrain] || car.drivetrain : null,
+              },
+              {
+                label: 'Capacitate',
+                value: car.engine_capacity_cc ? `${car.engine_capacity_cc} cc` : null,
+              },
+            ]}
+          />
 
-            <FieldGrid
-              title="Identificare"
-              collapsible
-              bare
-              defaultExpanded
-              storageKey={`crm:car_ident:${car.id}`}
-              fields={[
-                { label: 'VIN', value: car.vin, copyable: true },
-                { label: 'Nr. Stoc', value: car.stock_number, copyable: true },
-                {
-                  label: 'Condiție',
-                  value: CONDITION_LABELS[car.vehicle_condition] || car.vehicle_condition,
-                },
-                { label: 'Nr. Înmat.', value: car.registration_number, copyable: true },
-                { label: 'Serie CIV', value: car.civ_series, copyable: true },
-                {
-                  label: 'Nr. Chei',
-                  value: car.num_keys != null ? String(car.num_keys) : null,
-                },
-              ]}
-            />
+          <FieldGrid
+            title="Identificare"
+            collapsible
+            bare
+            defaultExpanded
+            storageKey={`crm:car_ident:${car.id}`}
+            fields={[
+              { label: 'VIN', value: car.vin, copyable: true },
+              { label: 'Nr. Stoc', value: car.stock_number, copyable: true },
+              {
+                label: 'Condiție',
+                value: CONDITION_LABELS[car.vehicle_condition] || car.vehicle_condition,
+              },
+              { label: 'Nr. Înmat.', value: car.registration_number, copyable: true },
+              { label: 'Serie CIV', value: car.civ_series, copyable: true },
+              {
+                label: 'Nr. Chei',
+                value: car.num_keys != null ? String(car.num_keys) : null,
+              },
+            ]}
+          />
 
-            <FieldGrid
-              title="Aspect & Origine"
-              collapsible
-              bare
-              storageKey={`crm:car_aspect:${car.id}`}
-              fields={[
-                { label: 'Exterior', value: car.color_exterior },
-                { label: 'Interior', value: car.color_interior },
-                { label: 'Tip culoare', value: car.color_type },
-                { label: 'Țara', value: car.country_of_origin },
-                { label: 'Furnizor', value: car.supplier },
-                { label: 'Locație', value: car.location_spot },
-              ]}
-            />
-          </div>
+          <FieldGrid
+            title="Aspect & Origine"
+            collapsible
+            bare
+            storageKey={`crm:car_aspect:${car.id}`}
+            fields={[
+              { label: 'Exterior', value: car.color_exterior },
+              { label: 'Interior', value: car.color_interior },
+              { label: 'Tip culoare', value: car.color_type },
+              { label: 'Țara', value: car.country_of_origin },
+              { label: 'Furnizor', value: car.supplier },
+              { label: 'Locație', value: car.location_spot },
+            ]}
+          />
         </div>
       </div>
     </div>
