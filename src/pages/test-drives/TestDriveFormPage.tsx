@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { TestDriveFormContent } from '@/components/test-drives/TestDriveFormContent';
 import { TestDriveFormShell } from '@/components/test-drives/TestDriveFormShell';
 import { Form } from '@/components/ui/form';
+import { TestDriveFormProvider } from '@/features/test-drive-form/context/TestDriveFormContext';
 import { useTestDriveForm } from '@/hooks/useTestDriveForm';
 
 const TestDriveFormPage = () => {
@@ -18,25 +19,37 @@ const TestDriveFormPage = () => {
 
   return (
     <Form {...hook.form}>
-      <TestDriveFormShell
-        testDrive={hook.testDrive}
-        isEditMode={hook.isEditMode}
-        isSubmitting={hook.isSubmitting}
-        onClose={hook.handleCloseAttempt}
-        onSubmit={() => hook.form.handleSubmit(hook.onSubmit)()}
-        showCloseConfirm={hook.showCloseConfirm}
-        setShowCloseConfirm={hook.setShowCloseConfirm}
-        onConfirmClose={hook.confirmClose}
+      <TestDriveFormProvider
+        value={{
+          form: hook.form,
+          isEditMode: hook.isEditMode,
+          isSubmitting: hook.isSubmitting,
+          editingTestDriveId: hook.testDriveId,
+          fixedCustomerId: hook.fixedCustomerId,
+          fixedCarId: hook.fixedCarId,
+          allTestDrives: hook.allTestDrives,
+          handleFormSubmit: hook.onSubmit,
+          activeTab: hook.activeTab,
+          handleTabChange: hook.handleTabChange,
+          showCloseConfirm: hook.showCloseConfirm,
+          setShowCloseConfirm: hook.setShowCloseConfirm,
+          confirmClose: hook.confirmClose,
+          handleCloseAttempt: hook.handleCloseAttempt,
+        }}
       >
-        <TestDriveFormContent
-          form={hook.form}
+        <TestDriveFormShell
+          testDrive={hook.testDrive}
           isEditMode={hook.isEditMode}
-          allTestDrives={hook.allTestDrives}
-          fixedCustomerId={hook.fixedCustomerId}
-          fixedCarId={hook.fixedCarId}
-          editingTestDriveId={hook.testDriveId}
-        />
-      </TestDriveFormShell>
+          isSubmitting={hook.isSubmitting}
+          onClose={hook.handleCloseAttempt}
+          onSubmit={() => hook.form.handleSubmit(hook.onSubmit)()}
+          showCloseConfirm={hook.showCloseConfirm}
+          setShowCloseConfirm={hook.setShowCloseConfirm}
+          onConfirmClose={hook.confirmClose}
+        >
+          <TestDriveFormContent />
+        </TestDriveFormShell>
+      </TestDriveFormProvider>
     </Form>
   );
 };

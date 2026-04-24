@@ -1,37 +1,29 @@
-import type { UseFormReturn } from 'react-hook-form';
+import { Car } from 'lucide-react';
 
-import type { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
-import type { TestDrivePageFormValues } from '@/hooks/useTestDriveForm';
+import { BasicsSection } from '@/features/test-drive-form/components/BasicsSection';
+import { MileageSection } from '@/features/test-drive-form/components/MileageSection';
+import { OutcomeSection } from '@/features/test-drive-form/components/OutcomeSection';
+import { ScheduleSection } from '@/features/test-drive-form/components/ScheduleSection';
 
-import { TestDriveDetailsSection } from './TestDriveDetailsSection';
-
-interface TestDriveFormContentProps {
-  form: UseFormReturn<TestDrivePageFormValues>;
-  isEditMode: boolean;
-  allTestDrives: TestDriveWithRelations[];
-  fixedCustomerId?: string;
-  fixedCarId?: string;
-  editingTestDriveId?: string;
-}
-
-export function TestDriveFormContent({
-  form,
-  isEditMode,
-  allTestDrives,
-  fixedCustomerId,
-  fixedCarId,
-  editingTestDriveId,
-}: TestDriveFormContentProps) {
+/**
+ * Page form body — renders the four test-drive sections inside a single
+ * INV-29 plain `bg-card` container (no gradients). The sections all
+ * subscribe to the form via the instance context, so this component
+ * takes no props. Wrap with `<TestDriveFormProvider>` at the page level.
+ */
+export function TestDriveFormContent() {
   return (
-    <div className="space-y-5 mt-4">
-      <TestDriveDetailsSection
-        form={form}
-        allTestDrives={allTestDrives}
-        isEditMode={isEditMode}
-        fixedCustomerId={fixedCustomerId}
-        fixedCarId={fixedCarId}
-        editingTestDriveId={editingTestDriveId}
-      />
+    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between mb-4 h-8">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <Car className="h-4 w-4 text-primary" />
+          Programare
+        </h3>
+      </div>
+      <BasicsSection />
+      <ScheduleSection />
+      <MileageSection />
+      <OutcomeSection />
     </div>
   );
 }

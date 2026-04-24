@@ -6,13 +6,18 @@ import { toast } from 'sonner';
 
 import { checkOverlap, hasActiveTestDrive } from '@/features/test-drive-form/helpers';
 import {
+  formValuesToTestDriveInsert,
+  formValuesToTestDriveUpdate,
+  getEmptyTestDriveFormValues,
+  testDriveToFormValues,
+} from '@/features/test-drive-form/mappers';
+import {
   TEST_DRIVE_FORM_TABS,
   type TestDriveFormTab,
   type TestDrivePageFormValues,
   testDrivePageFormSchema,
 } from '@/features/test-drive-form/schema';
 import {
-  type TestDriveDetail,
   useAllTestDrives,
   useCreateTestDrive,
   useTestDriveById,
@@ -33,46 +38,6 @@ function getInitialTab(tabParam: string | null): TestDriveFormTab {
   return validTab || 'detalii';
 }
 
-function getEditDefaults(testDrive: TestDriveDetail, profileId?: string): TestDrivePageFormValues {
-  return {
-    customer_id: testDrive.customer_id || '',
-    car_id: testDrive.car_id || '',
-    test_drive_date: testDrive.test_drive_date
-      ? new Date(testDrive.test_drive_date).toISOString().slice(0, 16)
-      : '',
-    test_drive_route: testDrive.test_drive_route || '',
-    test_drive_duration: testDrive.test_drive_duration || undefined,
-    test_drive_km_start: testDrive.test_drive_km_start ?? undefined,
-    test_drive_km_end: testDrive.test_drive_km_end ?? undefined,
-    assigned_agent_id: testDrive.assigned_agent_id || profileId || '',
-    status: testDrive.status || 'scheduled',
-    test_drive_interested: testDrive.test_drive_interested === true,
-    notes: '',
-    customer_feedback: testDrive.customer_feedback || '',
-  };
-}
-
-function getAddDefaults(
-  profileId?: string,
-  customerId?: string,
-  carId?: string
-): TestDrivePageFormValues {
-  return {
-    customer_id: customerId || '',
-    car_id: carId || '',
-    test_drive_date: '',
-    test_drive_route: '',
-    test_drive_duration: undefined,
-    test_drive_km_start: undefined,
-    test_drive_km_end: undefined,
-    assigned_agent_id: profileId || '',
-    status: 'scheduled',
-    test_drive_interested: false,
-    notes: '',
-    customer_feedback: '',
-  };
-}
-
 export function useTestDriveForm() {
   const { id } = useParams<{ id: string }>();
   const isEditMode = !!id;
@@ -91,7 +56,7 @@ export function useTestDriveForm() {
 
   const form = useForm<TestDrivePageFormValues>({
     resolver: zodResolver(testDrivePageFormSchema),
-    defaultValues: getAddDefaults(profile?.id, fixedCustomerId, fixedCarId),
+    defaultValues: getEmptyTestDriveFormValues(profile?.id, fixedCustomerId, fixedCarId),
   });
 
   const [activeTab, setActiveTab] = useState<TestDriveFormTab>(initialTab);
@@ -99,7 +64,7 @@ export function useTestDriveForm() {
 
   useEffect(() => {
     if (isEditMode && testDrive) {
-      form.reset(getEditDefaults(testDrive, profile?.id));
+      form.reset(testDriveToFormValues(testDrive, profile?.id));
     }
   }, [form, isEditMode, profile?.id, testDrive]);
 
@@ -175,36 +140,12 @@ export function useTestDriveForm() {
       }
 
       if (isEditMode && id) {
-        await updateTestDrive.mutateAsync({
-          id,
-          customer_id: values.customer_id || undefined,
-          car_id: values.car_id || undefined,
-          test_drive_date: values.test_drive_date || undefined,
-          test_drive_route: values.test_drive_route || undefined,
-          test_drive_duration: values.test_drive_duration || undefined,
-          test_drive_km_start: values.test_drive_km_start || undefined,
-          test_drive_km_end: values.test_drive_km_end || undefined,
-          assigned_agent_id: values.assigned_agent_id || undefined,
-          status: values.status || undefined,
-          test_drive_interested: values.test_drive_interested || undefined,
-        });
+        await updateTestDrive.mutateAsync(formValuesToTestDriveUpdate(values, id));
         navigate(`/test-drive/${id}`);
         return;
       }
 
-      await createTestDrive.mutateAsync({
-        customer_id: values.customer_id || undefined,
-        car_id: values.car_id || undefined,
-        customer_feedback: values.customer_feedback || undefined,
-        test_drive_date: values.test_drive_date || undefined,
-        test_drive_route: values.test_drive_route || undefined,
-        test_drive_duration: values.test_drive_duration || undefined,
-        test_drive_km_start: values.test_drive_km_start || undefined,
-        test_drive_km_end: values.test_drive_km_end || undefined,
-        assigned_agent_id: values.assigned_agent_id || undefined,
-        status: values.status || undefined,
-        test_drive_interested: values.test_drive_interested || undefined,
-      });
+      await createTestDrive.mutateAsync(formValuesToTestDriveInsert(values));
       navigate('/test-drive');
     },
     [allTestDrives, createTestDrive, id, isEditMode, navigate, updateTestDrive]

@@ -33,8 +33,8 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  type TestDriveFormValues,
   TestDriveFormFields,
+  type TestDriveFormValues,
   testDriveFormSchema,
 } from './TestDriveFormFields';
 
@@ -232,9 +232,7 @@ export function TestDriveAddDialog({
                     <FormField
                       control={form.control}
                       name="customer_id"
-                      render={({ field }) => (
-                        <CustomerCombobox field={field} />
-                      )}
+                      render={({ field }) => <CustomerCombobox field={field} />}
                     />
                   )
                 }

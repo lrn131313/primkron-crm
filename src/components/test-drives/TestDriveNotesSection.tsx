@@ -1,15 +1,15 @@
+import { Check, Pencil, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
-import { Check, Pencil, Trash2, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
+import type { TestDrivePageFormValues } from '@/hooks/useTestDriveForm';
 import { type TestDriveNote, useTestDriveNotes } from '@/hooks/useTestDriveNotes';
 import { safeFormatDate } from '@/lib/utils';
-import type { TestDrivePageFormValues } from '@/hooks/useTestDriveForm';
 
 interface TestDriveNotesSectionProps {
   form: UseFormReturn<TestDrivePageFormValues>;
@@ -190,7 +190,6 @@ export function TestDriveNotesSection({
         </div>
       ) : (
         <div className="space-y-4">
-
           <FormField
             control={form.control}
             name="customer_feedback"

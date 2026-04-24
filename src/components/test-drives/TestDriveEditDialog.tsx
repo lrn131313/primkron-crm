@@ -13,15 +13,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
-import {
-  type TestDriveWithRelations,
-  useUpdateTestDrive,
-} from '@/hooks/useAllTestDrives';
+import { type TestDriveWithRelations, useUpdateTestDrive } from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  type TestDriveFormValues,
   TestDriveFormFields,
+  type TestDriveFormValues,
   testDriveFormSchema,
 } from './TestDriveFormFields';
 
@@ -103,11 +100,7 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <TestDriveFormFields
-              form={form}
-              isEditMode
-              editingTestDriveId={testDrive.id}
-            />
+            <TestDriveFormFields form={form} isEditMode editingTestDriveId={testDrive.id} />
 
             <DialogFooter className="pt-3 border-t">
               <Button

@@ -1,11 +1,11 @@
 import { addMinutes, format, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
+  Calendar,
+  Car,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Calendar,
-  Car,
   Clock,
   Download,
   Eye,
@@ -13,10 +13,10 @@ import {
   Phone,
   Plus,
   Timer,
-  X,
   User,
+  X,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
