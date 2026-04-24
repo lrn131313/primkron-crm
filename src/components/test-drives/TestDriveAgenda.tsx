@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
+import type { TestDriveWithRelations } from '@/hooks/useTestDrives';
 import { cn } from '@/lib/utils';
 
 interface TestDriveAgendaProps {

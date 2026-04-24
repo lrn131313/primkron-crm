@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
+import type { TestDriveWithRelations } from '@/hooks/useTestDrives';
 import { cn } from '@/lib/utils';
 import { TestDriveActionsDropdown } from './TestDriveActionsDropdown';
 

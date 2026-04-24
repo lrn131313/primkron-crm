@@ -1,5 +1,5 @@
 import type { TestDrivePageFormValues } from '@/features/test-drive-form/schema';
-import type { TestDriveDetail } from '@/hooks/useAllTestDrives';
+import type { TestDriveDetail } from '@/hooks/useTestDriveById';
 
 /**
  * Hydrates the page form from an existing test drive (EDIT mode). Date is

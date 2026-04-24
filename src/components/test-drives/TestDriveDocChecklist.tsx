@@ -8,7 +8,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
-import type { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
+import type { TestDriveWithRelations } from '@/hooks/useTestDrives';
 import { cn } from '@/lib/utils';
 
 interface TestDriveDocChecklistProps {

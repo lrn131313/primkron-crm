@@ -65,13 +65,19 @@ export const queryKeys = {
   // Test Drives
   testDrives: ['test-drives'] as const,
   allTestDrives: ['all-test-drives'] as const,
+  allTestDrivesPaginated: (dealershipId?: string, filters?: unknown) =>
+    ['all-test-drives', 'paginated', dealershipId, filters] as const,
   testDrive: (id?: string, dealershipId?: string) => ['test-drive', id, dealershipId] as const,
   testDriveNotes: (id?: string) => ['test-drive-notes', id] as const,
   testDriveKpis: (dealershipId?: string) => ['test-drive-kpis', dealershipId] as const,
   testDriveActivity: (testDriveId?: string) => ['test-drive-activity', testDriveId] as const,
   testDrivesByCar: (carId?: string, dealershipId?: string) =>
     ['test-drives-by-car', carId, dealershipId] as const,
+  testDrivesByCarPrefix: ['test-drives-by-car'] as const,
   upcomingTestDrives: (dealershipId?: string) => ['upcoming-test-drives', dealershipId] as const,
+  upcomingTestDrivesPrefix: ['upcoming-test-drives'] as const,
+  activeTestDriveForCar: (carId?: string, dealershipId?: string) =>
+    ['active-test-drive-for-car', carId, dealershipId] as const,
   tdConversionStats: (dealershipId?: string) => ['td-conversion-stats', dealershipId] as const,
   tdLinkedSale: (customerId?: string, carId?: string) =>
     ['td-linked-sale', customerId, carId] as const,

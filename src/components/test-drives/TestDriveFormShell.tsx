@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import type { TestDriveDetail } from '@/hooks/useAllTestDrives';
+import type { TestDriveDetail } from '@/hooks/useTestDriveById';
 
 interface TestDriveFormShellProps {
   children: ReactNode;

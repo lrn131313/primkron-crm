@@ -32,12 +32,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  type TestDriveWithRelations,
-  useDeleteTestDrive,
-  useUpdateTestDriveStatus,
-} from '@/hooks/useAllTestDrives';
-import { useTestDrivesByCar } from '@/hooks/useTestDrives';
+import { useTestDriveMutations } from '@/hooks/useTestDriveMutations';
+import { type TestDriveWithRelations, useTestDrivesByCar } from '@/hooks/useTestDrives';
 
 // --- Types & Constants ---
 
@@ -358,8 +354,7 @@ function TestDriveCard({
 export function CarTestDrivesTab({ carId, onAddTestDrive }: CarTestDrivesTabProps) {
   const navigate = useNavigate();
   const { data: testDrives = [], isLoading } = useTestDrivesByCar(carId);
-  const deleteTestDrive = useDeleteTestDrive();
-  const updateStatus = useUpdateTestDriveStatus();
+  const { update: updateStatus, remove: deleteTestDrive } = useTestDriveMutations();
 
   const [addOpen, setAddOpen] = useState(false);
   const [editTd, setEditTd] = useState<TestDriveWithRelations | null>(null);

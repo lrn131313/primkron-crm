@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
+import type { TestDriveWithRelations } from '@/hooks/useTestDrives';
 import { cn } from '@/lib/utils';
 import { TestDriveActionsDropdown } from './TestDriveActionsDropdown';
 import { TestDrivesBatchBar } from './TestDrivesBatchBar';

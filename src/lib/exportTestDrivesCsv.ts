@@ -1,4 +1,4 @@
-import type { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
+import type { TestDriveWithRelations } from '@/hooks/useTestDrives';
 
 // Pure CSV exporter for test-drive rows. Kept outside the TestDrivesIndex page
 // so it can be unit-tested (escCsv injection protection, column ordering,

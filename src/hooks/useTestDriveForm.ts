@@ -17,13 +17,10 @@ import {
   type TestDrivePageFormValues,
   testDrivePageFormSchema,
 } from '@/features/test-drive-form/schema';
-import {
-  useAllTestDrives,
-  useCreateTestDrive,
-  useTestDriveById,
-  useUpdateTestDrive,
-} from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
+import { useTestDriveById } from '@/hooks/useTestDriveById';
+import { useTestDriveMutations } from '@/hooks/useTestDriveMutations';
+import { useAllTestDrives } from '@/hooks/useTestDrives';
 
 // Re-export for consumers that imported these from the hook previously.
 export {
@@ -47,8 +44,7 @@ export function useTestDriveForm() {
   const { profile } = useAuth();
   const { data: testDrive, isLoading: isLoadingTestDrive } = useTestDriveById(id);
   const { data: allTestDrives = [] } = useAllTestDrives();
-  const createTestDrive = useCreateTestDrive();
-  const updateTestDrive = useUpdateTestDrive();
+  const { create: createTestDrive, update: updateTestDrive } = useTestDriveMutations();
 
   const fixedCustomerId = !isEditMode ? searchParams.get('customerId') || undefined : undefined;
   const fixedCarId = !isEditMode ? searchParams.get('carId') || undefined : undefined;

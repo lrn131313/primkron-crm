@@ -75,20 +75,15 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  useDeleteTestDrive,
-  useTestDriveById,
-  useUpdateTestDrive,
-  useUpdateTestDriveInterested,
-  useUpdateTestDriveStatus,
-} from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
+import { useTestDriveById } from '@/hooks/useTestDriveById';
 import {
   parseChecklist,
   useLogTestDriveActivity,
   useTestDriveActivity,
 } from '@/hooks/useTestDriveExtras';
 import { useTestDriveIncident } from '@/hooks/useTestDriveIncident';
+import { useTestDriveMutations } from '@/hooks/useTestDriveMutations';
 import { type TestDriveNote, useTestDriveNotes } from '@/hooks/useTestDriveNotes';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
@@ -162,10 +157,10 @@ export default function TestDriveDetailPage() {
 
   // ── Data hooks ───────────────────────────────────────────────────────────────
   const { data: td, isLoading, error } = useTestDriveById(id);
-  const updateStatus = useUpdateTestDriveStatus();
-  const updateTd = useUpdateTestDrive();
-  const deleteTd = useDeleteTestDrive();
-  const updateInterested = useUpdateTestDriveInterested();
+  const { update: updateTd, remove: deleteTd } = useTestDriveMutations();
+  // status + interested flow through the same generic `update` mutation now.
+  const updateStatus = updateTd;
+  const updateInterested = updateTd;
   const logActivity = useLogTestDriveActivity();
 
   // Linked sale query
@@ -725,7 +720,9 @@ export default function TestDriveDetailPage() {
                         size="sm"
                         className="h-8 flex-1"
                         disabled={updateInterested.isPending}
-                        onClick={() => updateInterested.mutate({ id: td.id, interested: true })}
+                        onClick={() =>
+                          updateInterested.mutate({ id: td.id, test_drive_interested: true })
+                        }
                       >
                         <ThumbsUp className="h-3.5 w-3.5 mr-1" /> Da
                       </Button>
@@ -734,7 +731,9 @@ export default function TestDriveDetailPage() {
                         size="sm"
                         className="h-8 flex-1"
                         disabled={updateInterested.isPending}
-                        onClick={() => updateInterested.mutate({ id: td.id, interested: false })}
+                        onClick={() =>
+                          updateInterested.mutate({ id: td.id, test_drive_interested: false })
+                        }
                       >
                         <ThumbsDown className="h-3.5 w-3.5 mr-1" /> Nu
                       </Button>

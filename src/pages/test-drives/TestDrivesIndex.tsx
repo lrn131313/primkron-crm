@@ -30,16 +30,13 @@ import {
 import { ErrorCard } from '@/components/ui/error-card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useTestDriveMutations } from '@/hooks/useTestDriveMutations';
 import {
   type TestDriveFilters,
   type TestDriveWithRelations,
   useAllTestDrives,
   useAllTestDrivesPaginated,
-  useDeleteTestDrive,
-  useUpdateTestDriveInterested,
-  useUpdateTestDriveKmEnd,
-  useUpdateTestDriveStatus,
-} from '@/hooks/useAllTestDrives';
+} from '@/hooks/useTestDrives';
 import { downloadTestDrivesCsv } from '@/lib/exportTestDrivesCsv';
 
 type DialogType = 'delete' | 'km' | null;
@@ -94,10 +91,7 @@ const TestDrivesIndex = () => {
   } = useAllTestDrivesPaginated(filters);
   const isError = !!tdError;
   const { data: allTestDrives = [], isLoading: isLoadingAll } = useAllTestDrives({});
-  const updateStatus = useUpdateTestDriveStatus();
-  const updateInterested = useUpdateTestDriveInterested();
-  const updateKmEnd = useUpdateTestDriveKmEnd();
-  const deleteTestDriveMutation = useDeleteTestDrive();
+  const { update: updateMutation, remove: deleteTestDriveMutation } = useTestDriveMutations();
 
   useEffect(() => {
     const dateScope = searchParams.get('date');
@@ -120,7 +114,7 @@ const TestDrivesIndex = () => {
   const handleCompleteKm = (td: TestDriveWithRelations) =>
     dispatch({ type: 'open', dialog: 'km', data: td });
   const handleStatusChange = (id: string, status: string) => {
-    updateStatus.mutate({ id, status });
+    updateMutation.mutate({ id, status });
   };
 
   const confirmKmEnd = async () => {
@@ -130,14 +124,14 @@ const TestDrivesIndex = () => {
         km > 0 &&
         (dialogs.data.test_drive_km_start == null || km >= dialogs.data.test_drive_km_start);
       if (isValid) {
-        await updateKmEnd.mutateAsync({ id: dialogs.data.id, km_end: km });
+        await updateMutation.mutateAsync({ id: dialogs.data.id, test_drive_km_end: km });
         dispatch({ type: 'close' });
       }
     }
   };
 
   const _handleInterestedChange = (id: string, interested: boolean) => {
-    updateInterested.mutate({ id, interested });
+    updateMutation.mutate({ id, test_drive_interested: interested });
   };
 
   // Batch handlers
@@ -145,7 +139,7 @@ const TestDrivesIndex = () => {
     const ids = Array.from(selectedTestDriveIds);
     try {
       const results = await Promise.allSettled(
-        ids.map((id) => updateStatus.mutateAsync({ id, status }))
+        ids.map((id) => updateMutation.mutateAsync({ id, status }))
       );
       const successCount = results.filter((r) => r.status === 'fulfilled').length;
       if (successCount === ids.length) {
@@ -358,12 +352,12 @@ const TestDrivesIndex = () => {
               disabled={
                 !dialogs.kmEndValue ||
                 Number(dialogs.kmEndValue) <= 0 ||
-                updateKmEnd.isPending ||
+                updateMutation.isPending ||
                 (dialogs.data?.test_drive_km_start != null &&
                   Number(dialogs.kmEndValue) < dialogs.data.test_drive_km_start)
               }
             >
-              {updateKmEnd.isPending ? 'Se salvează...' : 'Salvează'}
+              {updateMutation.isPending ? 'Se salvează...' : 'Salvează'}
             </Button>
           </DialogFooter>
         </DialogContent>

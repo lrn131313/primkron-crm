@@ -22,8 +22,9 @@ import {
   type TestDrivePageFormValues,
   testDrivePageFormSchema,
 } from '@/features/test-drive-form/schema';
-import { type TestDriveWithRelations, useUpdateTestDrive } from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
+import { useTestDriveMutations } from '@/hooks/useTestDriveMutations';
+import type { TestDriveWithRelations } from '@/hooks/useTestDrives';
 import { supabase } from '@/integrations/supabase/client';
 
 interface TestDriveEditDialogProps {
@@ -33,7 +34,7 @@ interface TestDriveEditDialogProps {
 }
 
 export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDriveEditDialogProps) {
-  const updateTestDrive = useUpdateTestDrive();
+  const { update: updateTestDrive } = useTestDriveMutations();
   const { profile } = useAuth();
 
   const form = useForm<TestDrivePageFormValues>({

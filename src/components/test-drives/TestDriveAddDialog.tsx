@@ -32,12 +32,9 @@ import {
   type TestDrivePageFormValues,
   testDrivePageFormSchema,
 } from '@/features/test-drive-form/schema';
-import {
-  type ActiveTestDriveInfo,
-  useActiveTestDriveForCar,
-  useCreateOrReplaceTestDrive,
-} from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
+import { type ActiveTestDriveInfo, useActiveTestDriveForCar } from '@/hooks/useTestDriveById';
+import { useTestDriveMutations } from '@/hooks/useTestDriveMutations';
 import { supabase } from '@/integrations/supabase/client';
 
 interface TestDriveAddDialogProps {
@@ -60,7 +57,7 @@ export function TestDriveAddDialog({
   customerId,
   carId,
 }: TestDriveAddDialogProps) {
-  const createOrReplace = useCreateOrReplaceTestDrive();
+  const { createOrReplace } = useTestDriveMutations();
   const { profile } = useAuth();
 
   // Watch car_id for pre-check

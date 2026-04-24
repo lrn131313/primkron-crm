@@ -1,6 +1,6 @@
 import { CalendarCheck, Car, CheckCircle, UserX, XCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { type TestDriveKPIs as KPIData, useTestDriveKPIs } from '@/hooks/useAllTestDrives';
+import { type TestDriveKPIs as KPIData, useTestDriveKPIs } from '@/hooks/useTestDriveKPIs';
 
 const kpiConfig = [
   {
