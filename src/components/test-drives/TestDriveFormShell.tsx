@@ -35,7 +35,7 @@ function getCustomerLabel(testDrive: TestDriveDetail | null) {
 
 function getCarLabel(testDrive: TestDriveDetail | null) {
   if (!testDrive?.car) return '';
-  return `${testDrive.car.make} ${testDrive.car.model} (${testDrive.car.year})`;
+  return `${testDrive.car.make} ${testDrive.car.model}`;
 }
 
 export function TestDriveFormShell({

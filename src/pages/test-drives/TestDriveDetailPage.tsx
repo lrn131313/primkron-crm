@@ -285,17 +285,18 @@ export default function TestDriveDetailPage() {
   // ── Derived values (only when td exists) ─────────────────────────────────────
 
   const carLabel = td?.car ? `${td.car.make} ${td.car.model} (${td.car.year})` : EMPTY;
+  const carTitleLabel = td?.car ? `${td.car.make} ${td.car.model}` : EMPTY;
   const customerName = td?.customer
     ? td.customer.customer_type === 'business'
       ? td.customer.company_name || EMPTY
       : `${td.customer.first_name || ''} ${td.customer.last_name || ''}`.trim() || EMPTY
     : EMPTY;
   const testDriveTitle =
-    customerName !== EMPTY && carLabel !== EMPTY
-      ? `${customerName} — ${carLabel}`
+    customerName !== EMPTY && carTitleLabel !== EMPTY
+      ? `${customerName} — ${carTitleLabel}`
       : customerName !== EMPTY
         ? customerName
-        : carLabel;
+        : carTitleLabel;
   const agentLabel = td?.agent
     ? td.agent.full_name ||
       `${td.agent.first_name || ''} ${td.agent.last_name || ''}`.trim() ||

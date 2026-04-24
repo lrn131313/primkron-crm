@@ -307,3 +307,17 @@ export async function getAttachmentSignedUrl(storagePath: string): Promise<strin
   if (error) return null;
   return data.signedUrl;
 }
+
+/**
+ * Resolve a signed URL for a single attachment storage path.
+ * Cached for 50 minutes (URL valid 1h, refetch a bit earlier to avoid edge-of-expiry).
+ */
+export function useSignedAttachmentUrl(storagePath: string | null | undefined) {
+  return useQuery({
+    queryKey: ['attachment-signed-url', storagePath],
+    queryFn: async () => (storagePath ? getAttachmentSignedUrl(storagePath) : null),
+    enabled: !!storagePath,
+    staleTime: 50 * 60 * 1000,
+    gcTime: 60 * 60 * 1000,
+  });
+}

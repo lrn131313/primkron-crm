@@ -21,6 +21,7 @@ import {
   getAttachmentSignedUrl,
   useContractAttachments,
   useDeleteAttachment,
+  useSignedAttachmentUrl,
   useUploadAttachment,
 } from '@/hooks/useTestDriveExtras';
 import { cn } from '@/lib/utils';
@@ -79,6 +80,8 @@ function AttachmentEntry({
   onDownload: () => void;
 }) {
   const isImage = isImageFile(att.file_type ?? null, att.file_name);
+  const { data: signedUrl } = useSignedAttachmentUrl(isImage ? att.storage_path : null);
+  const { Icon, color, bg } = getFileIcon(att.file_name);
 
   return (
     <div
@@ -92,21 +95,16 @@ function AttachmentEntry({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1 flex items-center gap-3">
-          {isImage ? (
-            <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center shrink-0">
-              <Paperclip className="h-4 w-4 text-muted-foreground" />
-            </div>
+          {isImage && signedUrl ? (
+            <img
+              src={signedUrl}
+              alt={att.file_name}
+              className="h-10 w-10 rounded-md object-cover shrink-0 border border-border/50"
+            />
           ) : (
-            (() => {
-              const { Icon, color, bg } = getFileIcon(att.file_name);
-              return (
-                <div
-                  className={`h-10 w-10 rounded-md ${bg} flex items-center justify-center shrink-0`}
-                >
-                  <Icon className={`h-5 w-5 ${color}`} />
-                </div>
-              );
-            })()
+            <div className={`h-10 w-10 rounded-md ${bg} flex items-center justify-center shrink-0`}>
+              <Icon className={`h-5 w-5 ${color}`} />
+            </div>
           )}
           <div className="min-w-0">
             <span className="text-sm font-medium truncate block">{att.file_name}</span>
