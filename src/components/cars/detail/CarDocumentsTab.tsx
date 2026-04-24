@@ -15,9 +15,9 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
+import { FieldGrid } from '@/components/customers/FieldGrid';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type CarDocument, useCarDocuments } from '@/hooks/useCarDocuments';
 import type { Car } from '@/hooks/useCars';
@@ -183,93 +183,69 @@ function ItpRcaSection({ car }: { car: Car }) {
 
   if (!hasWarranty && !hasItpRca) return null;
 
+  const hasItp = car.itp_expiry_date || car.itp_certificate_number;
+  const hasRca = car.rca_expiry_date || car.rca_insurer || car.rca_policy_number;
+
   return (
     <div className="rounded-xl border border-border bg-card p-5">
-      <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
-        <Shield className="h-4 w-4 text-primary" />
-        Garanție & ITP / RCA
-      </h3>
+      <div className="flex items-center justify-between mb-4 h-8">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <Shield className="h-4 w-4 text-primary" />
+          Garanție & ITP / RCA
+        </h3>
+      </div>
 
       {hasWarranty && (
-        <div className="space-y-1.5 mb-3">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-            Garanție Producător
-          </p>
-          {car.warranty_date && (
-            <div className="flex items-center justify-between py-1">
-              <span className="text-sm text-muted-foreground">Expirare</span>
-              <span className="text-sm font-medium">
-                {safeFormatDate(car.warranty_date, 'dd MMM yyyy')}
-              </span>
-            </div>
-          )}
-          {car.warranty_km && (
-            <div className="flex items-center justify-between py-1">
-              <span className="text-sm text-muted-foreground">Limită KM</span>
-              <span className="text-sm font-medium">
-                {Number(car.warranty_km).toLocaleString('ro-RO')} km
-              </span>
-            </div>
-          )}
-        </div>
+        <FieldGrid
+          title="Garanție Producător"
+          bare
+          fields={[
+            {
+              label: 'Expirare',
+              value: car.warranty_date ? safeFormatDate(car.warranty_date, 'dd MMM yyyy') : null,
+            },
+            {
+              label: 'Limită KM',
+              value:
+                car.warranty_km != null
+                  ? `${Number(car.warranty_km).toLocaleString('ro-RO')} km`
+                  : null,
+            },
+          ]}
+        />
       )}
 
-      {hasWarranty && hasItpRca && <Separator className="my-3" />}
+      {hasItp && (
+        <FieldGrid
+          title="ITP"
+          bare
+          fields={[
+            {
+              label: 'Expirare ITP',
+              value: car.itp_expiry_date
+                ? safeFormatDate(car.itp_expiry_date, 'dd MMM yyyy')
+                : null,
+            },
+            { label: 'Nr. Certificat', value: car.itp_certificate_number },
+          ]}
+        />
+      )}
 
-      {hasItpRca && (
-        <div className="space-y-1.5">
-          {(car.itp_expiry_date || car.itp_certificate_number) && (
-            <>
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                ITP
-              </p>
-              {car.itp_expiry_date && (
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-sm text-muted-foreground">Expirare ITP</span>
-                  <span className="text-sm font-medium">
-                    {safeFormatDate(car.itp_expiry_date, 'dd MMM yyyy')}
-                  </span>
-                </div>
-              )}
-              {car.itp_certificate_number && (
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-sm text-muted-foreground">Nr. Certificat</span>
-                  <span className="text-sm font-medium">{car.itp_certificate_number}</span>
-                </div>
-              )}
-            </>
-          )}
-
-          {car.itp_expiry_date && car.rca_expiry_date && <Separator className="my-2" />}
-
-          {(car.rca_expiry_date || car.rca_insurer || car.rca_policy_number) && (
-            <>
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                RCA
-              </p>
-              {car.rca_expiry_date && (
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-sm text-muted-foreground">Expirare RCA</span>
-                  <span className="text-sm font-medium">
-                    {safeFormatDate(car.rca_expiry_date, 'dd MMM yyyy')}
-                  </span>
-                </div>
-              )}
-              {car.rca_insurer && (
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-sm text-muted-foreground">Asigurător</span>
-                  <span className="text-sm font-medium">{car.rca_insurer}</span>
-                </div>
-              )}
-              {car.rca_policy_number && (
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-sm text-muted-foreground">Nr. Poliță</span>
-                  <span className="text-sm font-medium">{car.rca_policy_number}</span>
-                </div>
-              )}
-            </>
-          )}
-        </div>
+      {hasRca && (
+        <FieldGrid
+          title="RCA"
+          bare
+          fields={[
+            {
+              label: 'Expirare RCA',
+              value: car.rca_expiry_date
+                ? safeFormatDate(car.rca_expiry_date, 'dd MMM yyyy')
+                : null,
+            },
+            { label: 'Asigurător', value: car.rca_insurer },
+            { label: 'Nr. Poliță', value: car.rca_policy_number },
+          ]}
+        />
       )}
     </div>
   );
