@@ -63,6 +63,7 @@ const ReferralSection = lazy(() => import('./pages/settings/sections/ReferralSec
 const SecurityOrgSection = lazy(() => import('./pages/settings/sections/SecurityOrgSection'));
 const ObjectivesSection = lazy(() => import('./pages/settings/sections/ObjectivesSection'));
 const PipelineSection = lazy(() => import('./pages/settings/sections/PipelineSection'));
+const WhatsAppSection = lazy(() => import('./pages/settings/sections/WhatsAppSection'));
 const PricingPage = lazy(() => import('./pages/pricing/PricingPage'));
 const TaskDetailPage = lazy(() => import('./pages/tasks/TaskDetailPage'));
 const TaskFormPage = lazy(() => import('./pages/tasks/TaskFormPage'));
@@ -293,6 +294,7 @@ const App = () => (
                             <Route path="securitate-org" element={<SecurityOrgSection />} />
                             <Route path="obiective" element={<ObjectivesSection />} />
                             <Route path="pipeline" element={<PipelineSection />} />
+                            <Route path="whatsapp" element={<WhatsAppSection />} />
                           </Route>
 
                           {/* Pricing — separate full page */}

@@ -1,17 +1,18 @@
 import { Loader2, Phone, User } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { useWhatsAppMessages } from '@/hooks/whatsapp';
-import { cn } from '@/lib/utils';
+import { useWhatsAppMessageMutations, useWhatsAppMessages } from '@/hooks/whatsapp';
 import type { WhatsAppMessageRow } from '@/types/whatsapp';
 import { ServiceWindowBadge } from './ServiceWindowBadge';
 import { WhatsAppMessageBubble } from './WhatsAppMessageBubble';
+import { WhatsAppMessageInput } from './WhatsAppMessageInput';
 
 interface WhatsAppChatPanelProps {
   conversationId: string | null;
+  accountId: string | null;
   title: string;
   phoneDisplay: string;
   customerId: string | null;
@@ -55,6 +56,7 @@ const groupByDay = (messages: WhatsAppMessageRow[]) => {
 
 export const WhatsAppChatPanel = ({
   conversationId,
+  accountId,
   title,
   phoneDisplay,
   customerId,
@@ -62,7 +64,19 @@ export const WhatsAppChatPanel = ({
   windowOpen,
 }: WhatsAppChatPanelProps) => {
   const { data: messages = [], isLoading } = useWhatsAppMessages(conversationId);
+  const { markRead } = useWhatsAppMessageMutations();
   const grouped = useMemo(() => groupByDay(messages), [messages]);
+
+  // Mark inbound messages as read-in-CRM when the conversation is opened
+  useEffect(() => {
+    if (!conversationId) return;
+    const hasUnread = messages.some((m) => m.direction === 'in' && !m.read_in_crm_at);
+    if (hasUnread && !markRead.isPending) {
+      markRead.mutate({ conversationId });
+    }
+    // Only depend on conversationId + message length signature to avoid loops
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId, messages.length]);
 
   if (!conversationId) {
     return (
@@ -128,14 +142,11 @@ export const WhatsAppChatPanel = ({
         )}
       </ScrollArea>
 
-      {/* Input (stub for Phase 1) */}
-      <div
-        className={cn('border-t bg-background px-4 py-3 text-center text-xs text-muted-foreground')}
-      >
-        {windowOpen
-          ? 'Interfața de trimitere vine în următorul task (send + templates)'
-          : 'Fereastra de 24h a expirat — trimite un template (UI în curând)'}
-      </div>
+      <WhatsAppMessageInput
+        conversationId={conversationId}
+        accountId={accountId}
+        windowOpen={windowOpen}
+      />
     </div>
   );
 };

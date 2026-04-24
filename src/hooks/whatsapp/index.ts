@@ -8,4 +8,6 @@ export {
   type WhatsAppConversationListItem,
 } from './useWhatsAppConversations';
 export { useWhatsAppFeatureAccess } from './useWhatsAppFeatureAccess';
+export { useWhatsAppMessageMutations } from './useWhatsAppMessageMutations';
 export { useWhatsAppMessages } from './useWhatsAppMessages';
+export { useWhatsAppTemplates } from './useWhatsAppTemplates';

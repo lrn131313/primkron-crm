@@ -27,6 +27,11 @@ export const WhatsAppInbox = () => {
     [conversations, activeConversationId]
   );
 
+  const activeAccountId = useMemo(
+    () => numbers.find((n) => n.id === activePhoneNumberId)?.account_id ?? null,
+    [numbers, activePhoneNumberId]
+  );
+
   // When phone changes or first load, auto-select first conversation
   useEffect(() => {
     if (!activeConversationId && conversations.length > 0) {
@@ -87,6 +92,7 @@ export const WhatsAppInbox = () => {
         </div>
         <WhatsAppChatPanel
           conversationId={activeConversationId}
+          accountId={activeAccountId}
           title={title}
           phoneDisplay={phoneDisplay}
           customerId={activeConversation?.customer_id ?? null}
